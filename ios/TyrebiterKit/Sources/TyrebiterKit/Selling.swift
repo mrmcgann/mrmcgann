@@ -95,10 +95,16 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var partsBand: Int
     public var dayChips: [Int]
     public var hourChips: [Int]
+    /// Shipping, one of Trade Me's ways (migration 90: free, your costs, arranged after the sale, none), up to ten costs,
+    /// and each item's or the order's.
+    public var shipModes: [Choice<String>]
+    public var shipPers: [Choice<String>]
+    public var shipMax: Int
 
     enum CodingKeys: String, CodingKey {
         case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, fields, acks, blank
         case packages, extras, runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
+        case shipModes, shipPers, shipMax
     }
 
     public init(from decoder: Decoder) throws {
@@ -132,6 +138,9 @@ public struct SellWords: Decodable, Sendable, Hashable {
         partsBand = c.or(.partsBand, 3)
         dayChips = c.or(.dayChips, [3, 5, 7, 10, 14, 21, 30])
         hourChips = c.or(.hourChips, [9, 12, 17, 18, 19, 20, 21])
+        shipModes = c.or(.shipModes, [])
+        shipPers = c.or(.shipPers, [])
+        shipMax = c.or(.shipMax, 10)
     }
 
     /// The extras a package already includes (listing_included()).
@@ -180,6 +189,17 @@ public struct ListingForm: Sendable, Equatable {
             return a.map { o in (o["label"]?.string ?? "", o["cost"].map { $0.string ?? ($0.number.map(Words.plain) ?? "") } ?? "") }
         }
         set { values["shipping"] = .array(newValue.map { ["label": .string($0.label), "cost": .string($0.cost)] }) }
+    }
+
+    /// How it's shipped, as the website's form shows it (migration 90): free, the seller's costs, arranged after the sale,
+    /// or none.
+    public var shipMode: String { flag("ship_free") ? "free" : !shipping.isEmpty ? "costs" : flag("ship_arrange") ? "later" : "none" }
+
+    /// Choosing a way to ship: free on its own, costs (one to fill in, if there are none), arranged after the sale, or none.
+    public mutating func setShipMode(_ mode: String) {
+        set("ship_free", flag: mode == "free")
+        set("ship_arrange", flag: mode == "later")
+        if mode == "costs" { if shipping.isEmpty { shipping = [(label: "", cost: "")] } } else { shipping = [] }
     }
 
     public var category: String { text("category") }

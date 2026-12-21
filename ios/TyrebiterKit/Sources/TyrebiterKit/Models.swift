@@ -53,6 +53,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     /// Buy Now only, one or several the same (migration 89): how many, and how many have sold (one, none otherwise).
     public var quantity: Int
     public var quantitySold: Int
+    /// Free shipping Australia-wide (migration 90): the tag on its card, as Trade Me's search shows it.
+    public var shipFree: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
@@ -62,13 +64,13 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met"
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
-        case cardSubtitle = "card_subtitle", spin, quantity, quantitySold = "quantity_sold"
+        case cardSubtitle = "card_subtitle", spin, quantity, quantitySold = "quantity_sold", shipFree = "ship_free"
     }
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
         self.id = id; self.title = title; self.status = status; self.category = category
         bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
-        nearOffer = false; showPhone = true; spin = false; quantity = 1; quantitySold = 0
+        nearOffer = false; showPhone = true; spin = false; quantity = 1; quantitySold = 0; shipFree = false
     }
 
     // Every field but the id, title and status may be missing or null: a missing one takes its default.
@@ -120,6 +122,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         spin = (try? c.decodeIfPresent(Bool.self, forKey: .spin)) ?? false
         quantity = (try? c.decodeIfPresent(Int.self, forKey: .quantity)) ?? 1
         quantitySold = (try? c.decodeIfPresent(Int.self, forKey: .quantitySold)) ?? 0
+        shipFree = (try? c.decodeIfPresent(Bool.self, forKey: .shipFree)) ?? false
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.
@@ -406,4 +409,6 @@ public struct Listing: Sendable {
     public var finance: FinanceEstimate?
     /// Its 360° spin, while it shows one (migration 88): second in its photos.
     public var spin: ListingSpin?
+    /// The ways a buyer can get it, in the listing's order (migration 90: lot_delivery_choices()).
+    public var delivery: [DeliveryChoice] = []
 }

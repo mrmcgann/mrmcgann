@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
 import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
+import { DELIVERY_WORDS, shipToLine, shippingCell, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { moneyAuto } from '@/lib/format';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
@@ -15,6 +17,9 @@ export type SaleView = {
   problem: { id: number; reason: string; status: string; at: string } | null;
   /** how many, from a Buy Now only listing (migration 89) */
   quantity?: number; unit_price?: number | null;
+  /** how they're getting it (migration 90): the way, its shipping, the total, the note with a cost the seller sent, and
+   *  where to send it */
+  delivery?: DeliveryChoice | null; shipping?: number | null; ship_note?: string | null; total?: number; ship_to?: ShipTo | null;
 };
 
 /** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. In the dealer
@@ -159,9 +164,36 @@ export class SellerReserve {
   template: `
     @let s = sale();
     <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="market-sale">
-      <b>{{ paid() ? w.paid : s.unit_price != null ? w.soldSome(s.quantity || 1, s.price, s.due_at) : w.sold(s.price, s.due_at) }}</b>
+      <b>{{ paid() ? (s.delivery && s.delivery.kind !== 'pickup' ? w.paidShip : w.paid) : s.unit_price != null ? w.soldSome(s.quantity || 1, s.price, s.due_at) : w.sold(s.price, s.due_at) }}</b>
       @if (s.buyer; as b) {
         <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ b.mobile }}</a>}@if (b.email) { · {{ b.email }}}</span>
+      }
+      <!-- how they're getting it (migration 90) -->
+      <div style="display:flex;flex-direction:column;gap:4px" data-testid="sale-delivery">
+        <b>{{ dw.sellerHeading }}</b>
+        @if (s.delivery; as dl) {
+          <span data-testid="sale-delivery-label">{{ dl.label }}</span>
+          @if (cell(); as sc) { <span><span class="muted">{{ dw.shipping }}: </span><b>{{ sc }}</b></span> }
+          @if (s.ship_to) { <span data-testid="sale-ship-to"><span class="muted">{{ dw.sendTo }}: </span>{{ line(s.ship_to) }}</span> }
+          @if (s.total != null && s.total !== s.price) { <span><span class="muted">{{ dw.sellerTotal }}: </span><b data-testid="sale-total">{{ money(s.total) }}</b></span> }
+        } @else {
+          <span class="muted" data-testid="sale-delivery-waiting">{{ dw.waiting }}</span>
+        }
+      </div>
+      @if (!paid() && s.delivery?.kind === 'later') {
+        @if (s.shipping != null && !sending()) {
+          <span>{{ dw.sent(s.shipping) }} <button type="button" class="linkbtn" (click)="sending.set(true)" data-testid="ship-change">{{ dw.change }}</button></span>
+        } @else {
+          <div style="display:flex;flex-direction:column;gap:8px" data-testid="ship-send">
+            <b>{{ dw.sendTitle }}</b>
+            <span class="hint" style="margin:0">{{ dw.sendLead }}</span>
+            <div class="pill-row">
+              <span class="moneyin" style="height:48px;font-size:18px;max-width:180px"><span class="muted">$</span><input inputmode="decimal" [attr.aria-label]="dw.amount" [value]="amount()" (input)="amount.set($any($event.target).value)" data-testid="ship-amount" /></span>
+              <input class="input" style="flex:1;min-width:200px" maxlength="120" [placeholder]="dw.notePlaceholder" [attr.aria-label]="dw.note" [value]="shipNote()" (input)="shipNote.set($any($event.target).value)" data-testid="ship-note" />
+            </div>
+            <button type="button" class="btn btn-dark" style="align-self:flex-start" [disabled]="busy()" (click)="sendCost()" data-testid="ship-send-btn">{{ busy() ? dw.sending : dw.send }}</button>
+          </div>
+        }
       }
       @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ w.saysPaid }}</span> }
       <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">@for (x of steps; track x) { <li>{{ x }}</li> }</ol>
@@ -200,6 +232,20 @@ export class MarketSale {
   readonly reporting = signal(false);
   readonly reason = signal<string>('no_pay');
   readonly note = signal('');
+  readonly dw = DELIVERY_WORDS;
+  readonly line = shipToLine;
+  readonly money = moneyAuto;
+  readonly cell = computed(() => { const s = this.sale(); return s.delivery ? shippingCell(s.delivery, s.shipping, s.quantity || 1, s.ship_note) : null; });
+  /** the shipping cost the seller sends, for shipping they arrange after the sale (Trade Me's "Send shipping costs") */
+  readonly sending = signal(false);
+  readonly amount = signal('');
+  readonly shipNote = signal('');
+
+  sendCost() {
+    const n = Number(String(this.amount()).replace(/[^0-9.]/g, ''));
+    if (!String(this.amount()).trim() || !Number.isFinite(n) || n < 0 || n > 20000) { this.err.set(DELIVERY_WORDS.amountProblem); return; }
+    void this.act({ action: 'shipping', invoiceId: this.sale().invoice, amount: Math.round(n * 100) / 100, note: this.shipNote().trim() }).then(() => this.sending.set(false));
+  }
 
   async act(body: Record<string, unknown>) {
     this.busy.set(true);

@@ -11,6 +11,7 @@ import {
   listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type ShipOption,
 } from "@/lib/listItem";
 import { moneyAuto } from "@/lib/format";
+import { SHIP_MAX } from "@/lib/shipping";
 import { LIST_WORDS as W } from "@/lib/sellWords";
 import { RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
 import { cleanPhoto } from "@/lib/photoPrep";
@@ -446,7 +447,7 @@ function Delivery({ f, set }: { f: ListingForm; set: SetField }) {
             <button type="button" className="linkbtn" onClick={() => set("shipping", ship.filter((_, j) => j !== i))}>{W.remove}</button>
           </div>
         ))}
-        {ship.length < 6 && <button type="button" className="btn btn-soft" style={{ alignSelf: "flex-start", height: 42 }} onClick={() => set("shipping", [...ship, { label: "", cost: 0 }])} data-testid="li-add-ship">{W.addShip}</button>}
+        {ship.length < SHIP_MAX && <button type="button" className="btn btn-soft" style={{ alignSelf: "flex-start", height: 42 }} onClick={() => set("shipping", [...ship, { label: "", cost: 0 }])} data-testid="li-add-ship">{W.addShip}</button>}
         <label style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 6 }}><input type="checkbox" checked={f.ship_arrange} onChange={(e) => set("ship_arrange", e.target.checked)} style={{ width: 20, height: 20 }} /><span>{W.shipArrange}</span></label>
         <span className="hint">{W.shipHint}</span>
       </div>

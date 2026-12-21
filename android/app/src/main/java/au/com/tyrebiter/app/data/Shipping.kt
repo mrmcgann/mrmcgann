@@ -1,0 +1,133 @@
+package au.com.tyrebiter.app.data
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+// Shipping, the Trade Me way (migration 90): the ways a buyer can get it, the address it goes to, and the words with a
+// number in them, the website's word for word (src/lib/shipping.ts), held by tests/fixtures/words/app.json's shipTotal,
+// shippingCell, shipTo and deliverySent cases, which the iPhone app's tests read too.
+
+/**
+ * One way a buyer can get it, as the API gives a listing's (its `delivery`: lot_delivery_choices()) and as a purchase
+ * keeps the one chosen: pick-up, free shipping, one of the seller's shipping costs (each item's or the order's, on a Buy
+ * Now only listing of several), or shipping the seller prices after the sale.
+ */
+@Serializable
+data class DeliveryChoice(val key: String = "", val kind: String = "", val label: String = "", val cost: Double? = null, val per: String? = null)
+
+/** Where the buyer wants it sent. Only the seller sees it (and our team, if something goes wrong). */
+@Serializable
+data class ShipTo(
+    val name: String = "",
+    val line1: String = "",
+    val line2: String? = null,
+    val suburb: String = "",
+    val state: String = "",
+    val postcode: String = "",
+) {
+    /** As the API takes it (the website's cleanShipTo(), sent tidied). */
+    val json: JsonObject
+        get() = buildJsonObject {
+            put("name", name); put("line1", line1)
+            if (!line2.isNullOrEmpty()) put("line2", line2)
+            put("suburb", suburb); put("state", state); put("postcode", postcode)
+        }
+}
+
+/** shipping.ts: what a choice comes to, the cell a purchase shows, the address checked and tidied, and in a line. */
+object ShipLines {
+    /** The states an address can be in (ship_to_clean() takes the same). */
+    val states = listOf("ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA")
+
+    /** What a choice's shipping comes to for how many they buy: each item's, once for the order, nothing for pick-up or
+     *  free shipping, or null while the seller is to send it. */
+    fun shipTotal(c: DeliveryChoice?, quantity: Int = 1): Double? {
+        if (c == null || c.kind == "later") return null
+        val cost = c.cost?.takeIf { it.isFinite() } ?: return null
+        val q = maxOf(1, quantity)
+        return MemberWords.jsRound(cost * (if (c.per == "item") q else 1) * 100) / 100
+    }
+
+    /** The shipping a purchase shows beside "Shipping": "Free", "$75 ($25 each)", "$25 for the order", the seller's cost
+     *  once sent (with their note), or that it's to come; nothing for a pick-up. */
+    fun shippingCell(d: DeliveryChoice?, shipping: Double?, quantity: Int = 1, note: String? = null, words: WordSet): String? {
+        if (d == null || d.kind == "pickup") return null
+        val q = maxOf(1, quantity)
+        if (d.kind == "later") {
+            if (shipping == null) return words["costToCome"]
+            val n = (note ?: "").trim()
+            return MemberWords.moneyAuto(shipping) + if (n.isEmpty()) "" else " ($n)"
+        }
+        val total = shipping ?: shipTotal(d, q) ?: 0.0
+        if (total == 0.0) return words["free"]
+        if (q > 1 && d.per == "item") return "${MemberWords.moneyAuto(total)} (${MemberWords.moneyAuto(d.cost ?: 0.0)} each)"
+        if (q > 1 && d.per == "order") return "${MemberWords.moneyAuto(total)} for the order"
+        return MemberWords.moneyAuto(total)
+    }
+
+    /** What's wrong with a delivery address (null when it's fine): ship_to_clean() refuses with the same words. */
+    fun shipToProblem(a: ShipTo?): String? {
+        fun t(s: String?) = (s ?: "").trim()
+        if (t(a?.name).length < 2) return "Add the name to send it to."
+        if (t(a?.line1).length < 3) return "Add the street address."
+        if (t(a?.suburb).length < 2) return "Add the suburb."
+        if (t(a?.state).uppercase() !in states) return "Choose the state."
+        if (!Regex("^[0-9]{4}$").matches(t(a?.postcode))) return "Add the 4-digit postcode."
+        return null
+    }
+
+    /** A delivery address, tidied the way ship_to_clean() keeps it. */
+    fun cleanShipTo(a: ShipTo): ShipTo {
+        fun t(s: String?, max: Int) = (s ?: "").replace(Regex("\\s+"), " ").trim().let { if (it.length > max) it.substring(0, max) else it }
+        val line2 = t(a.line2, 120)
+        return ShipTo(t(a.name, 80), t(a.line1, 120), line2.ifEmpty { null }, t(a.suburb, 60), t(a.state, 3).uppercase(), t(a.postcode, 4))
+    }
+
+    /** An address on the seller's sale: "Mel Hollis, 12 Example St, Unit 4, Paddington QLD 4064". */
+    fun shipToLine(a: ShipTo?): String {
+        if (a == null) return ""
+        val last = listOf(a.suburb, a.state, a.postcode).filter { it.isNotEmpty() }.joinToString(" ")
+        return listOf(a.name, a.line1, a.line2 ?: "", last).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+    }
+
+    /** "You sent the shipping cost: $35.50. Change it until the sale's paid." (DELIVERY_WORDS.sent) */
+    fun deliverySent(amount: Double) = "You sent the shipping cost: ${MemberWords.moneyAuto(amount)}. Change it until the sale's paid."
+
+    /** The shipping cost a seller typed (the website's sendCost()): from $0 to $20,000, to the cent, or null. */
+    fun typedCost(typed: String): Double? {
+        val text = typed.trim()
+        if (text.isEmpty()) return null
+        val n = text.filter { it in '0'..'9' || it == '.' }.toDoubleOrNull() ?: return null
+        if (!n.isFinite() || n < 0 || n > 20_000) return null
+        return MemberWords.jsRound(n * 100) / 100
+    }
+}
+
+/**
+ * A buyer's choice as they buy: which way, the address, what's wrong (null when it can go) and what's sent with Buy Now
+ * (the website's DeliveryDraft). One way only is chosen for them; the address they last used fills in.
+ */
+data class DeliveryDraft(val key: String? = null, val address: ShipTo = ShipTo()) {
+    fun chosen(choices: List<DeliveryChoice>): DeliveryChoice? = choices.firstOrNull { it.key == key }
+
+    fun start(choices: List<DeliveryChoice>, last: ShipTo?): DeliveryDraft =
+        DeliveryDraft(if (choices.size == 1) choices[0].key else null, if (last != null && address.line1.isEmpty()) last else address)
+
+    fun problem(choices: List<DeliveryChoice>, words: WordSet): String? {
+        if (choices.isEmpty()) return null
+        val c = chosen(choices) ?: return words["chooseFirst"]
+        return if (c.kind == "pickup") null else ShipLines.shipToProblem(address)
+    }
+
+    /** What Buy Now (or choosing on the purchase page) sends: the way's key, and the tidied address unless it's picked up. */
+    fun body(choices: List<DeliveryChoice>): Map<String, JsonElement> {
+        val c = chosen(choices) ?: return emptyMap()
+        val o = mutableMapOf<String, JsonElement>("delivery" to JsonPrimitive(c.key))
+        if (c.kind != "pickup") o["shipTo"] = ShipLines.cleanShipTo(address).json
+        return o
+    }
+}

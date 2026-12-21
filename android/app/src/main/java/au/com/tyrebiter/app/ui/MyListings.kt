@@ -61,6 +61,7 @@ import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellerSale
 import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.answerQuestion
@@ -71,6 +72,7 @@ import au.com.tyrebiter.app.data.endListing
 import au.com.tyrebiter.app.data.listingFeeInvoice
 import au.com.tyrebiter.app.data.relistListing
 import au.com.tyrebiter.app.data.reportFailedSale
+import au.com.tyrebiter.app.data.sendShipping
 import au.com.tyrebiter.app.data.sellerListings
 import au.com.tyrebiter.app.data.sellerQuestions
 import au.com.tyrebiter.app.data.sellerReserve
@@ -97,6 +99,8 @@ class MineActions(
     val decide: suspend (lotId: Long, action: String, offerId: String?) -> Unit = { _, _, _ -> },
     val confirmPaid: suspend (invoiceId: String) -> Unit = {},
     val report: suspend (invoiceId: String, reason: String, note: String) -> Unit = { _, _, _ -> },
+    /** The cost of shipping arranged after the sale, sent to the buyer (migration 90). */
+    val sendShipping: suspend (invoiceId: String, amount: Double, note: String) -> Unit = { _, _, _ -> },
     val end: suspend (lotId: Long, reason: String) -> Unit = { _, _ -> },
     val relist: suspend (lotId: Long) -> Long? = { null },
     val delete: suspend (lotId: Long) -> Unit = {},
@@ -114,6 +118,7 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     decide = { lot, action, offer -> member.api.decide(lot, action, offer) },
     confirmPaid = { member.api.confirmPaid(it) },
     report = { invoice, reason, note -> member.api.reportFailedSale(invoice, reason, note) },
+    sendShipping = { invoice, amount, note -> member.api.sendShipping(invoice, amount, note) },
     end = { lot, reason -> member.api.endListing(lot, reason) },
     relist = { member.api.relistListing(it) },
     delete = { member.api.deleteListing(it) },
@@ -752,13 +757,18 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
     val context = LocalContext.current
     val mine = shared.words.mine
     val w = mine.sale
+    val dw = shared.words.buy.delivery
     var reporting by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("no_pay") }
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // shipping the seller prices after the sale (migration 90): the cost and a note, sent until it's paid
+    var sending by remember { mutableStateOf(false) }
+    var amount by remember { mutableStateOf("") }
+    var shipNote by remember { mutableStateOf("") }
 
-    fun act(work: suspend () -> Unit) {
+    fun act(done: () -> Unit = {}, work: suspend () -> Unit) {
         if (busy) return
         busy = true
         error = null
@@ -766,6 +776,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
             try {
                 work()
                 reporting = false
+                done()
                 actions.reload()
             } catch (c: CancellationException) {
                 throw c
@@ -778,7 +789,11 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
     }
 
     Column(Modifier.fillMaxWidth().background(NoticeFill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(if (sale.paid) w["paid"] else if (sale.buyOnly) MineLines.soldSome(sale.quantity, sale.price, sale.dueAt) else MineLines.sold(sale.price, sale.dueAt), style = T.title)
+        Text(
+            if (sale.paid) w[if (sale.delivery != null && sale.delivery.kind != "pickup") "paidShip" else "paid"]
+            else if (sale.buyOnly) MineLines.soldSome(sale.quantity, sale.price, sale.dueAt) else MineLines.sold(sale.price, sale.dueAt),
+            style = T.title,
+        )
         sale.buyer?.let { b ->
             Text(
                 buildAnnotatedString {
@@ -793,6 +808,41 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
                 TextLink(mobile, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${mobile.filter { it.isDigit() || it == '+' }}".toUri())) } })
             }
             b.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
+        }
+        // how the buyer's getting it (migration 90): the way, its shipping, where it goes and the total they pay; or that
+        // they're still to choose (an auction's winner chooses on their purchase)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(dw["sellerHeading"], style = T.strong)
+            val d = sale.delivery
+            if (d != null) {
+                Text(d.label, style = T.body)
+                ShipLines.shippingCell(d, sale.shipping, sale.quantity, sale.shipNote, dw)?.let { DeliveryFact(dw["shipping"], it) }
+                sale.shipTo?.let { DeliveryFact(dw["sendTo"], ShipLines.shipToLine(it)) }
+                sale.total?.takeIf { it != sale.price }?.let { DeliveryFact(dw["sellerTotal"], MemberWords.moneyAuto(it)) }
+            } else {
+                Text(dw["waiting"], style = T.muted)
+            }
+        }
+        if (!sale.paid && sale.shipsLater) {
+            val sent = sale.shipping
+            if (sent != null && !sending) {
+                Text(ShipLines.deliverySent(sent), style = T.body)
+                TextLink(dw["change"], {
+                    amount = MemberWords.plain(sent)
+                    shipNote = sale.shipNote.orEmpty()
+                    sending = true
+                })
+            } else {
+                Text(dw["sendTitle"], style = T.strong)
+                Text(dw["sendLead"], style = T.small)
+                Field(dw["amount"], amount, { amount = it }, kind = FieldKind.Decimal, placeholder = "$")
+                Field(dw["note"], shipNote, { shipNote = it.take(120) }, placeholder = dw["notePlaceholder"])
+                PillButton(if (busy) dw["sending"] else dw["send"], {
+                    val cost = ShipLines.typedCost(amount)
+                    if (cost == null) error = dw["amountProblem"]
+                    else act(done = { sending = false }) { actions.sendShipping(sale.invoice, cost, shipNote.trim()) }
+                }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
+            }
         }
         if (!sale.paid && sale.buyerSaysPaidAt != null) Notice(w["saysPaid"], ok = true)
         mine.paidSteps.forEachIndexed { n, step ->

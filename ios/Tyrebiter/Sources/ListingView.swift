@@ -232,7 +232,8 @@ struct ListingBody: View {
         let parts = app.shared.category(lot.category)?.parts ?? false
         return section(buy?.lot["shipping"] ?? "") {
             Bullets(lines: Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
-                                               suburb: lot.suburb, state: lot.state))
+                                               shipFree: listing.trade.shipFree, shipPer: listing.trade.shipPer, method: lot.method,
+                                               quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state))
             if !parts && lot.registration == "unregistered" {
                 Text(buy?.lot["unregistered"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }

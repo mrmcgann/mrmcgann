@@ -3,7 +3,7 @@
 import fs from 'fs';
 import { BLANK_LISTING, EDIT_WORDS, QUANTITY_MAX, SALE_KINDS, editLocks, editState, formFromRow, listingRow, saleKindsFor, stepProblem } from '../../src/lib/listItem.ts';
 import { BUY_ONLY, availableLine, boughtLine, leftOf, saleWhat, soldCountLine, watchResult, watchState } from '../../src/lib/buyWords.ts';
-import { buyerBoughtDirectLine, soldFromListingLine } from '../../src/lib/marketplace.ts';
+import { buyerBoughtDirectLine, soldFromListingLine, sellerPayLine } from '../../src/lib/shipping.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
 import { MY_WORDS, SALE_WORDS } from '../../src/lib/sellWords.ts';
 
@@ -51,7 +51,7 @@ ok('buy: what they bought from it', boughtLine(1) === "You've bought 1 from this
 ok('buy: what\'s left', leftOf({ quantity: 10, quantity_sold: 3 }) === 7 && leftOf({}) === 1 && leftOf({ quantity: 2, quantity_sold: 5 }) === 0);
 ok('buy: a purchase\'s words are the database\'s (sale_what())', saleWhat('Wheel nuts', 3) === '3 × Wheel nuts' && saleWhat('Wheel nuts', 1) === 'Wheel nuts'
   && m89.includes("select case when coalesce(p_quantity, 1) > 1 then p_quantity || ' × ' || p_title else p_title end"));
-const bought = buyerBoughtDirectLine('Wheel nuts', 3, 75, null);
+const bought = buyerBoughtDirectLine('Wheel nuts', 3, 75, null, { kind: 'pickup' });
 ok('buy: the buyer pays the seller, told how many', bought.startsWith("You've bought 3 × Wheel nuts. Pay the seller $75 directly by bank transfer within 3 business days.")
   && buyerBoughtDirectLine('Wheel nuts', 1, 25, null).startsWith("You've bought the Wheel nuts.") && /never asks you to pay anyone else/.test(bought));
 for (const [code, words] of [['buy_now_left:there are only 3 left', 'There are only 3 left.'], ['buy_now_closed:it\'s sold out, or the listing has closed', "It's sold out, or the listing has closed."],
@@ -63,9 +63,10 @@ ok('watchlist: Buy Now only, then sold or ended', watchState(watched, 'me', Date
   && watchState({ ...watched, status: 'sold' }, 'me', Date.now()).t === 'Sold' && watchResult({ ...watched, status: 'passed' }, 'passed') === 'Its listing ran its time');
 
 // the seller's words, and the database sends the same
-const said = (m89.match(/'Congratulations\. The buyer pays you the \$' \|\| to_char\(v_total, 'FM9,999,999,990'\) \|\| ' ([\s\S]*?)'\s*\|\| case when v_out/) || [])[1];
-ok("sold: the seller's notice for each purchase says what the website says", `The buyer pays you the $64 ${sql(said || '')}It's still listed, with 3 left.` === soldFromListingLine(64, 3),
-  JSON.stringify([said && sql(said), soldFromListingLine(64, 3)]));
+// buy_now()'s notice is sale_seller_text() and what's left (migration 90), held word for word by the database test
+const m90 = fs.readFileSync(new URL('../../supabase/migrations/20261231000090_shipping.sql', import.meta.url), 'utf8');
+ok("sold: the seller's notice for each purchase says what the website says", soldFromListingLine(64, 3) === sellerPayLine(64, null, null) + " It's still listed, with 3 left."
+  && m90.includes("'Congratulations. ' || sale_seller_text(v_total, v_d, v_ship) || ' '"), soldFromListingLine(64, 3));
 ok('sold: what\'s left, or that the last one closed it', soldFromListingLine(64, 3).endsWith("It's still listed, with 3 left.") && soldFromListingLine(64, 1).endsWith("It's still listed, with 1 left.")
   && soldFromListingLine(64, 0).endsWith('That was the last one, so the listing has closed.')
   && m89.includes("'That was the last one, so the listing has closed.'") && m89.includes("'It''s still listed, with 1 left.'"));

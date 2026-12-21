@@ -49,9 +49,11 @@ public sealed class WordsTests
                     .Select((c) => (JsonNode?)new JsonArray(c.Key, c.Label))])),
                 "dateLong" => Words.DateLong(input is null ? null : DateTimeOffset.Parse((string)input!, System.Globalization.CultureInfo.InvariantCulture)),
                 "buyerWonDirectLine" => Words.BuyerWonDirectLine((string)input!["title"]!, (double)input["price"]!,
-                    input["due"] is { } due ? DateTimeOffset.Parse((string)due!, System.Globalization.CultureInfo.InvariantCulture) : null),
+                    input["due"] is { } due ? DateTimeOffset.Parse((string)due!, System.Globalization.CultureInfo.InvariantCulture) : null,
+                    (string?)input["delivery"], (double?)input["shipping"]),
                 "buyerBoughtDirectLine" => Words.BuyerBoughtDirectLine((string)input!["title"]!, (int)input["quantity"]!, (double)input["price"]!,
-                    input["due"] is { } bdue ? DateTimeOffset.Parse((string)bdue!, System.Globalization.CultureInfo.InvariantCulture) : null),
+                    input["due"] is { } bdue ? DateTimeOffset.Parse((string)bdue!, System.Globalization.CultureInfo.InvariantCulture) : null,
+                    (string?)input["delivery"], (double?)input["shipping"]),
                 "appConfig" => Canon(Services.AppConfig.Build(input!["settings"]!.AsObject(), new Services.AppEnv(
                     (string)input["env"]!["siteUrl"]!, (string)input["env"]!["phone"]!, (string)input["env"]!["supportEmail"]!, (string)input["env"]!["legalName"]!,
                     (string)input["env"]!["abn"]!, (bool)input["env"]!["testMode"]!, (bool)input["env"]!["stripe"]!, (bool)input["env"]!["sms"]!,

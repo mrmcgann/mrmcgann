@@ -2,7 +2,7 @@
 // a bid, Buy Now, offers once a listing closes below its reserve, questions to the seller, the watchlist, and a
 // purchase. The buyer pays the seller directly, with no buyer fees; a listing can be anything with tyres, so it's never
 // "vehicle". Pure: no Next or Node imports.
-import { dateLong, money } from "./format.ts";
+import { dateLong, money, moneyAuto } from "./format.ts";
 import { dayKeyIn, enquiryDay, hasHours, hoursLine, zoneCity, type StoreHours } from "./enquiries.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -355,7 +355,8 @@ export const PURCHASE = {
   boughtSome: (who: string, quantity: number, each: number, price: number) =>
     `You bought ${quantity} from ${who} for ${money(price)} (${money(each)} each). No buyer fees: that's the whole price, paid to the seller.`,
   gst: (inc: boolean) => (inc ? "The seller is GST-registered: the price includes GST, and they give you their tax invoice." : "A private sale: no GST on the price."),
-  pay: (who: string, price: number, by: string | null | undefined) => `Pay ${who} ${money(price)}${by ? ` by ${dateLong(by)}` : ""}.`,
+  /** the total to pay (migration 90: with any shipping, so dollars and cents when there are cents) */
+  pay: (who: string, price: number, by: string | null | undefined) => `Pay ${who} ${moneyAuto(price)}${by ? ` by ${dateLong(by)}` : ""}.`,
   saidPaid: "You told the seller you've paid. They confirm once it's in their account.",
   iPaid: "I've paid the seller",
   noAccount: "The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.",

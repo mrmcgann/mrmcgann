@@ -8,6 +8,8 @@ import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
+import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
+import { DELIVERY_WORDS, shipToLine, shippingCell, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
 /** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
@@ -15,6 +17,10 @@ type Contacts = {
   ref: string; price: number; due_at: string | null; status: string; seller: Party;
   pay: { account_name: string; bsb: string; account_number: string; payid: string | null } | null;
   pickup: { address: string | null; notes: string | null } | null;
+  /** how they're getting it (migration 90): the way chosen, its shipping and the total; where it's going; or the ways
+   *  to choose from while they haven't, with the address they last used */
+  delivery?: DeliveryChoice | null; shipping?: number | null; ship_note?: string | null; total?: number; ship_to?: ShipTo | null;
+  choices?: DeliveryChoice[] | null; ship_to_last?: ShipTo | null;
 } | null;
 type Purchase = {
   purchase: {
@@ -35,7 +41,7 @@ type Purchase = {
  */
 @Component({
   selector: 'tb-purchase-page',
-  imports: [RouterLink, FeedbackBox],
+  imports: [RouterLink, FeedbackBox, DeliveryPick, DeliveryTotal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:820px">
@@ -51,9 +57,27 @@ type Purchase = {
             <span class="hint">{{ w.gst(d.lot.gst_status === 'inc') }} Listing #{{ p.lot_id }}. <a class="blue" [routerLink]="['/lot', p.lot_id]">See the listing</a>.</span>
           </div>
 
+          <!-- how they're getting it (migration 90): chosen as they bought, or chosen here once -->
+          @if (c && (c.delivery || (awaiting() && c.choices?.length))) {
+            <div class="soft" style="gap:10px" data-testid="purchase-delivery">
+              <b>{{ dw.heading }}</b>
+              @if (c.delivery; as dl) {
+                <span data-testid="delivery-chosen">{{ dl.label }}</span>
+                @if (cell(); as sc) { <span><span class="muted">{{ dw.shipping }}: </span><b data-testid="delivery-shipping">{{ sc }}</b></span> }
+                @if (c.ship_to) { <span class="hint" style="margin:0"><span class="muted">{{ dw.sendTo }}: </span>{{ line(c.ship_to) }}</span> }
+              } @else {
+                <span class="hint" style="margin:0">{{ dw.chooseLead }}</span>
+                <tb-delivery-pick [choices]="c.choices!" [quantity]="p.quantity || 1" [(key)]="ship.key" [(address)]="ship.address" />
+                <div class="allin" style="border:0;padding:0"><tb-delivery-total [price]="p.price" [choice]="ship.chosen()" [quantity]="p.quantity || 1" /></div>
+                <button type="button" class="btn btn-blue" style="align-self:flex-start" (click)="saveDelivery()" [disabled]="busy()" data-testid="delivery-save">{{ busy() ? dw.saving : dw.save }}</button>
+                @if (derr()) { <div class="notice bad" role="alert">{{ derr() }}</div> }
+              }
+            </div>
+          }
+
           @if (awaiting() && c?.pay; as pay) {
             <div class="soft" style="background:var(--sun);gap:14px" data-testid="pay-seller">
-              <b style="font-size:22px;letter-spacing:-0.02em">{{ w.pay(who(), p.price, p.due_at) }}</b>
+              <b style="font-size:22px;letter-spacing:-0.02em">{{ w.pay(who(), c?.total ?? p.price, p.due_at) }}</b>
               <div class="allin" style="border-top:0;padding-top:0">
                 <div><span class="muted">Account name</span><b>{{ pay.account_name }}</b></div>
                 <div><span class="muted">BSB</span><b>{{ pay.bsb }}</b></div>
@@ -110,6 +134,15 @@ export class PurchasePage {
   readonly w = PURCHASE;
   readonly steps = PAY_SELLER_STEPS;
   readonly warning = PAY_SELLER_WARNING;
+  readonly dw = DELIVERY_WORDS;
+  readonly line = shipToLine;
+  /** how they'll get it, chosen here when they didn't as they bought (an auction's winner) */
+  readonly ship = new DeliveryDraft(() => this.data()?.contacts?.choices ?? []);
+  readonly derr = signal('');
+  readonly cell = computed(() => {
+    const c = this.data()?.contacts;
+    return c?.delivery ? shippingCell(c.delivery, c.shipping, this.data()?.purchase.quantity || 1, c.ship_note) : null;
+  });
 
   readonly data = signal<Purchase | null>(null);
   readonly missing = signal(false);
@@ -133,7 +166,9 @@ export class PurchasePage {
 
   async load() {
     try {
-      this.data.set(await firstValueFrom(this.api.get<Purchase>(`/api/purchases/${encodeURIComponent(this.id)}`)));
+      const d = await firstValueFrom(this.api.get<Purchase>(`/api/purchases/${encodeURIComponent(this.id)}`));
+      this.data.set(d);
+      if (!d.contacts?.delivery && d.contacts?.choices?.length) this.ship.start(d.contacts.ship_to_last);
     } catch {
       if (!this.data()) this.missing.set(true);
     }
@@ -147,6 +182,22 @@ export class PurchasePage {
       await this.load();
     } catch (x) {
       this.err.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** How they'll get it, once (purchase_delivery()): the seller hears how, and the total. */
+  async saveDelivery() {
+    const problem = this.ship.problem();
+    if (problem) { this.derr.set(problem); return; }
+    this.derr.set('');
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.api.post('/api/purchase', { action: 'delivery', invoiceId: this.id, ...this.ship.body() }));
+      await this.load();
+    } catch (x) {
+      this.derr.set(errorText(x));
     } finally {
       this.busy.set(false);
     }

@@ -7,6 +7,7 @@ import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicle
 import { SELLER_TYPE } from '@/lib/listing';
 import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { SPIN_TAG } from '@/lib/spins';
+import { SHIP_WORDS } from '@/lib/shipping';
 import { ASKING_WORDS, BUY_ONLY, ON_SALE, availableLine, leftOf, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
@@ -117,6 +118,8 @@ export class FactIcon {
         @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
         @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
       </span>
+      <!-- Trade Me's "Free shipping" in search (migration 90) -->
+      @if (lot().ship_free && lot().pickup !== 'must') { <span class="hint" style="margin:0;font-weight:700;color:var(--ink)" data-testid="card-free-ship">{{ freeShip }}</span> }
     </ng-template>
   `,
 })
@@ -129,6 +132,7 @@ export class LotCard {
   readonly featured = FEATURED_LABEL;
   /** the 360° tag on a listing with a spin (migration 88: Trade Me's "360° tag on your listings") */
   readonly spinTag = SPIN_TAG;
+  readonly freeShip = SHIP_WORDS.freeTag;
 
   readonly parts = computed(() => isParts(this.lot().category));
   /** the next two photos, for a live Premium listing's larger card (the API sends them only for those) */

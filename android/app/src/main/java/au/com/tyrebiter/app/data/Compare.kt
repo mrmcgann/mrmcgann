@@ -134,7 +134,10 @@ object Compare {
         fun buyNowOpen(l: JsonObject) = str(l, "status") == "live" && n(l["buy_now_price"]) > 0 && n(l["current_bid"]) < n(l["buy_now_price"])
         fun delivery(l: JsonObject): String {
             val shipping = (l["shipping"] as? JsonArray)?.map { o -> (o as? JsonObject).let { ShipOption(it?.get("label"), it?.get("cost")) } } ?: emptyList()
-            return BuyLines.deliveryLines(str(l, "pickup"), shipping, truthy(l["ship_arrange"]), str(l, "suburb"), str(l, "state")).joinToString(". ")
+            return BuyLines.deliveryLines(
+                str(l, "pickup"), shipping, truthy(l["ship_arrange"]), str(l, "suburb"), str(l, "state"),
+                shipFree = truthy(l["ship_free"]), shipPer = str(l, "ship_per"), method = str(l, "method"), quantity = n(l["quantity"]),
+            ).joinToString(". ")
         }
         fun payment(l: JsonObject): String {
             val methods = (l["pay_methods"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()

@@ -320,20 +320,40 @@ struct ListItemView: View {
             ForEach(w?.pickups ?? [], id: \.value) { p in
                 RadioRow(label: p.label, on: form.text("pickup") == p.value) { form.set("pickup", p.value) }
             }
-            Text(w?.list["shipping"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-            ForEach(Array(form.shipping.enumerated()), id: \.offset) { i, _ in
-                HStack(alignment: .bottom, spacing: 10) {
-                    FieldBox(label: w?.list["shipping"] ?? "", text: shipBinding(i, label: true), placeholder: w?.list["shipWhere"] ?? "")
-                    FieldBox(label: "$", text: shipBinding(i, label: false), kind: .decimal).frame(width: 96)
-                    Button(w?.list["remove"] ?? "") { var list = form.shipping; list.remove(at: i); form.shipping = list }
-                        .font(Txt.strong).foregroundStyle(Palette.badInk).padding(.bottom, 16)
+            // shipping, one of Trade Me's ways (migration 90): free, the seller's costs, arranged after the sale, or none
+            if form.text("pickup") == "must" {
+                Text(w?.list["shipMust"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+            } else {
+                Text(w?.list["shipping"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
+                ForEach(shipModes, id: \.value) { m in
+                    RadioRow(label: m.label, on: form.shipMode == m.value) { form.setShipMode(m.value) }
+                }
+                switch form.shipMode {
+                case "free": Text(w?.list["shipFreeHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                case "later": Text(w?.list["shipLaterHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                case "costs":
+                    ForEach(Array(form.shipping.enumerated()), id: \.offset) { i, _ in
+                        HStack(alignment: .bottom, spacing: 10) {
+                            FieldBox(label: w?.list["shipping"] ?? "", text: shipBinding(i, label: true), placeholder: w?.list["shipWhere"] ?? "")
+                            FieldBox(label: "$", text: shipBinding(i, label: false), kind: .decimal).frame(width: 96)
+                            Button(w?.list["remove"] ?? "") { var list = form.shipping; list.remove(at: i); form.shipping = list }
+                                .font(Txt.strong).foregroundStyle(Palette.badInk).padding(.bottom, 16)
+                        }
+                    }
+                    if form.shipping.count < (w?.shipMax ?? 10) {
+                        Button(w?.list["addShip"] ?? "") { form.shipping = form.shipping + [(label: "", cost: "")] }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    Text(w?.list["shipHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                    // a Buy Now only listing of several: each item's shipping, or the order's (Trade Me's per item or per order)
+                    if buyOnly && (Int(form.text("quantity")) ?? 1) > 1 {
+                        Text(w?.list["shipPer"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
+                        ForEach(w?.shipPers ?? [], id: \.value) { p in
+                            RadioRow(label: p.label, on: (form.text("ship_per").isEmpty ? "item" : form.text("ship_per")) == p.value) { form.set("ship_per", p.value) }
+                        }
+                    }
+                default: EmptyView()
                 }
             }
-            if form.shipping.count < 6 {
-                Button(w?.list["addShip"] ?? "") { form.shipping = form.shipping + [(label: "", cost: "")] }.font(Txt.strong).foregroundStyle(Palette.blue)
-            }
-            Toggle(w?.list["shipArrange"] ?? "", isOn: flag("ship_arrange")).font(Txt.body).tint(Palette.blue)
-            Text(w?.list["shipHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             Text(w?.list["payHow"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
             ForEach(w?.payMethods ?? [], id: \.value) { m in
                 CheckRow(label: m.label, on: methods.contains(m.value)) {
@@ -587,6 +607,11 @@ struct ListItemView: View {
         Binding(get: { form.flag(key) }, set: { form.set(key, flag: $0) })
     }
 
+    /// The ways to ship: "No shipping" only while it can be picked up (the website's shipModes()).
+    private var shipModes: [Choice<String>] {
+        (w?.shipModes ?? []).filter { $0.value != "none" || form.text("pickup") != "none" }
+    }
+
     private func shipBinding(_ i: Int, label: Bool) -> Binding<String> {
         Binding(get: {
             let list = form.shipping
@@ -622,10 +647,11 @@ struct LongText: View {
     }
 }
 
-/// One choice of several (pick-up), as a row with its circle.
+/// One choice of several (pick-up, a way to get it), as a row with its circle and anything it costs on the right.
 struct RadioRow: View {
     let label: String
     let on: Bool
+    var detail: String? = nil
     let pick: () -> Void
 
     var body: some View {
@@ -633,7 +659,8 @@ struct RadioRow: View {
             HStack(spacing: 12) {
                 Circle().strokeBorder(on ? Palette.blue : Palette.line, lineWidth: on ? 7 : 2).frame(width: 22, height: 22)
                 Text(label).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
+                if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing) }
             }
             .padding(14)
             .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

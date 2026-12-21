@@ -1,3 +1,4 @@
+import type { DeliveryChoice } from '@/lib/shipping';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
@@ -55,6 +56,8 @@ export interface LotBundle {
   finance?: { weekly: number; amount: number; months: number; rate: number; comparison_rate: number; basis: string; buyNow: boolean } | null;
   /** whether there are insurers to compare */
   insurers?: boolean;
+  /** the ways a buyer can get it, in the listing's order (migration 90: lot_delivery_choices()) */
+  delivery?: DeliveryChoice[];
 }
 
 /**

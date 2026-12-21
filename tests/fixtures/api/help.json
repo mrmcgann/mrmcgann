@@ -9,7 +9,7 @@
    [
     [
      "Are there any buyer fees?",
-     "No. The price you bid, offer or see is what you pay the seller. We add nothing to it. Shipping, if you choose it, is the seller's price on the listing."
+     "No. The price you bid, offer or see is what you pay the seller. We add nothing to it. Shipping, if you choose it, is the seller's price on the listing (or the cost they send you, if they arrange it after the sale), and you pay it to the seller with the price."
     ],
     [
      "Why do I need to be authenticated?",
@@ -25,7 +25,7 @@
     ],
     [
      "How do I buy more than one?",
-     "On a Buy Now only listing (car parts and car stereos) that has several the same, choose how many beside Buy Now, up to the number left, and confirm. It's yours straight away, and it's one purchase: you pay the seller for them all together and pick them up or have them sent together. Buy more later and that's a purchase of its own."
+     "On a Buy Now only listing (car parts and car stereos) that has several the same, choose how many beside Buy Now, up to the number left, and confirm. It's yours straight away, and it's one purchase: you pay the seller for them all together and pick them up or have them sent together, with shipping for each item or once for the order, as the listing says. Buy more later and that's a purchase of its own."
     ],
     [
      "Can I ask to see it, or offer a trade-in?",
@@ -37,7 +37,7 @@
     ],
     [
      "How do I get it?",
-     "The listing says: pick-up, shipping at the seller's price, or both. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave."
+     "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within a week of being paid. If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. Only the seller gets your address."
     ],
     [
      "How long does an auction run?",
@@ -98,6 +98,10 @@
     [
      "Can I sell several of the same thing?",
      "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing."
+    ],
+    [
+     "How do I offer shipping?",
+     "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), and send it within a week of being paid."
     ],
     [
      "What does it cost to sell?",

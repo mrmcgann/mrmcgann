@@ -3336,11 +3336,11 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select o.meta, (select string_agg(body, ' ') from notifications where user_id = '${U.PS}') n, (select email from profiles where id = '${U.B2}') e
     from outbox o where o.dedupe_key like 'seller-sold:${P1}%' and o.channel = 'email' limit 1`);
   let SM = r.rows?.[0] || {};
-  ok("marketplace: the seller's sold email carries the buyer's name, mobile and email, and a reply goes to them", (SM.meta?.email_extra || '').startsWith('Your buyer, to sort out the payment and the pick-up:\nBel Bidder\nMobile: 0477 000 004\nEmail: ')
+  ok("marketplace: the seller's sold email carries the buyer's name, mobile and email, and a reply goes to them", (SM.meta?.email_extra || '').startsWith('Your buyer, to sort out the payment and the pick-up or delivery:\nBel Bidder\nMobile: 0477 000 004\nEmail: ')
     && SM.meta.email_extra.endsWith('\nReply to this email and it goes straight to them.') && SM.meta.reply_to && SM.meta.email_extra.includes(SM.meta.reply_to), JSON.stringify(SM));
   ok("marketplace: only the email: the notification (what a push shows) has none of it", !/0477 000 004|0477000004/.test(SM.n || '') && !(SM.n || '').includes(SM.meta?.reply_to || '@@'), SM.n);
   r = await as('service', `select sale_contact_meta('${U.PS}', 'seller') m`);
-  ok("marketplace: the buyer's won email carries the seller's", (r.rows?.[0]?.m?.email_extra || '').startsWith('The seller, to sort out the payment and the pick-up:\nPip Private\nMobile: 0477 000 001\nEmail: pip@x.au'), JSON.stringify(r.rows || r.error));
+  ok("marketplace: the buyer's won email carries the seller's", (r.rows?.[0]?.m?.email_extra || '').startsWith('The seller, to sort out the payment and the pick-up or delivery:\nPip Private\nMobile: 0477 000 001\nEmail: pip@x.au'), JSON.stringify(r.rows || r.error));
   r = await as('B2', `select sale_contact_meta('${U.PS}', 'seller') m`); ok('marketplace: only the server reads anyone\'s details that way', !!r.error, JSON.stringify(r.rows || r.error));
 
   // each other's details
@@ -6952,6 +6952,195 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select buy_now(${Q2}, 1)`); ok('quantity: not signed out', !!r.error, r.error);
   r = await as('service', `select has_function_privilege('authenticated', 'public.lot_buynow_closed()', 'execute') a`); ok('quantity: the closing rule is the database\'s', r.rows?.[0]?.a === false, JSON.stringify(r.rows));
 
+}
+
+// ---------- shipping, the Trade Me way (migration 90): free, ten costs, each item's or the order's, the buyer's choice ----------
+{
+  Object.assign(U, { HS: 'c9c9c9c9-0000-4000-8000-0000000000c9', HB: 'caca1111-0000-4000-8000-0000000000ca', HC: 'cbcb2222-0000-4000-8000-0000000000cb' });
+  await c.query(`insert into auth.users (id, email) values ('${U.HS}', 'hal@x.example'), ('${U.HB}', 'mel@x.example'), ('${U.HC}', 'kit@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['HS', 'Hal', '0491570091'], ['HB', 'Mel', '0491570092'], ['HC', 'Kit', '0491570093']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Ship', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  let t = await as('HS', `select topup_start(1000, 'card') t`); await as('service', `select record_topup(${t.rows?.[0]?.t?.id}, 'pi_hs_ship')`);
+  const ids = (await c.query(`select nextval('lot_number_seq')::bigint a, nextval('lot_number_seq')::bigint b, nextval('lot_number_seq')::bigint c,
+    nextval('lot_number_seq')::bigint d, nextval('lot_number_seq')::bigint e`)).rows[0];
+  const [S1, S2, S3, S4, S5] = ['a', 'b', 'c', 'd', 'e'].map((k) => Number(ids[k]));
+  const COSTS = JSON.stringify([{ label: 'Courier Australia-wide', cost: 25 }, { label: 'Brisbane metro', cost: 8.5 }]);
+  const draft = async (id, o = {}) => {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per)
+      values (${id}, 'draft', '${o.title || 'Bosch alternator 12V 90A'}', 'car-parts', null, 'part', 'Toyota', 'HiLux', 'QLD', 'Eagle Farm', '4009', ${o.start ?? 1},
+        '${o.method || 'buynow'}', '${U.HS}', ${o.price ?? 289}, ${o.qty ?? 12}, 'used', 7, 19, '${o.pickup || 'allowed'}', '${o.shipping ?? COSTS}'::jsonb,
+        ${o.later ?? true}, ${o.free ?? false}, '${o.per || 'item'}')`);
+    await c.query(`insert into lot_private (lot_id, seller_address) values (${id}, 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009')`);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${U.HS}', 'test', 'Hal Ship', '{}', '{}')`);
+  };
+  const publish = async (id) => {
+    await as('HS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    return as('service', `update lots set status = 'live' where id = ${id} returning status`);
+  };
+  const ADDR = JSON.stringify({ name: '  Mel   Ship ', line1: '12 Example St', line2: '', suburb: 'Paddington', state: 'qld', postcode: '4064' });
+
+  // the listing: up to ten costs, free shipping on its own, each item's or the order's
+  await draft(S1);
+  let r = await as('service', `update lots set shipping = '${JSON.stringify(Array.from({ length: 11 }, (_, i) => ({ label: 'Zone ' + i, cost: 10 })))}' where id = ${S1}`);
+  ok('shipping: ten costs at most', !!r.error && r.error.includes('lots_shipping'), r.error);
+  r = await as('service', `update lots set shipping = '${JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ label: 'Zone ' + i, cost: 10 })))}' where id = ${S1} returning jsonb_array_length(shipping) n`);
+  ok('shipping: ten costs, as Trade Me takes', r.rows?.[0]?.n === 10, JSON.stringify(r.error || r.rows));
+  await c.query(`update lots set shipping = '${COSTS}' where id = ${S1}`);
+  r = await as('service', `update lots set ship_free = true where id = ${S1}`); ok('shipping: free shipping is one way on its own', !!r.error && r.error.includes('lots_ship_free_alone'), r.error);
+  r = await as('service', `update lots set ship_per = 'box' where id = ${S1}`); ok('shipping: each item\'s or the order\'s', !!r.error && r.error.includes('lots_ship_per_check'), r.error);
+  r = await as('service', `select lot_delivery_choices(l) c from lots l where id = ${S1}`);
+  ok('shipping: the choices, in order: pick-up, each cost (each item\'s on a listing of several), then arranged after the sale', JSON.stringify(r.rows?.[0]?.c) === JSON.stringify([
+    { key: 'pickup', cost: 0, kind: 'pickup', label: 'Pick-up from Eagle Farm, QLD' },
+    { key: 'ship:0', per: 'item', cost: 25, kind: 'ship', label: 'Courier Australia-wide' },
+    { key: 'ship:1', per: 'item', cost: 8.5, kind: 'ship', label: 'Brisbane metro' },
+    { key: 'later', cost: null, kind: 'later', label: 'Shipping arranged after the sale' }]), JSON.stringify(r.rows));
+  r = await as('anon', `select lot_delivery_choices(l) c from lots l where id = 10432`); ok('shipping: anyone reads a live listing\'s choices', !r.error && Array.isArray(r.rows?.[0]?.c), r.error);
+  await draft(S5, { title: 'Steel bull bar', shipping: '[]', later: false, pickup: 'none', qty: 1 });
+  r = await publish(S5); ok('shipping: no pick-ups and no shipping can\'t go live', !!r.error && r.error.includes("with no pick-ups, offer shipping (free, your shipping costs, or shipping you'll arrange later)"), r.error);
+  await c.query(`update lots set ship_free = true where id = ${S5}`);
+  r = await publish(S5); ok('shipping: free shipping is a way to get it there', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('service', `select lot_delivery_choices(l) c from lots l where id = ${S5}`);
+  ok('shipping: free shipping\'s choice', JSON.stringify(r.rows?.[0]?.c) === JSON.stringify([{ key: 'free', cost: 0, kind: 'free', label: 'Free shipping Australia-wide' }]), JSON.stringify(r.rows));
+  r = await as('service', `select lot_delivery_choices(jsonb_populate_record(l, '{"pickup":"must"}'::jsonb)) c from lots l where id = ${S1}`);
+  ok('shipping: a buyer who must pick it up has nothing else to choose', JSON.stringify(r.rows?.[0]?.c) === JSON.stringify([{ key: 'pickup', cost: 0, kind: 'pickup', label: 'Pick-up from Eagle Farm, QLD' }]), JSON.stringify(r.error || r.rows));
+
+  // the seller changes it until the first sale; the order's cost once
+  await publish(S1);
+  const ROW = (o) => JSON.stringify({ title: 'Bosch alternator 12V 90A', take: 'Bosch alternator, tested and working.', condition: 'used', make: 'Toyota', model: 'HiLux',
+    suburb: 'Eagle Farm', postcode: '4009', state: 'QLD', category: 'car-parts', method: 'buynow', run_days: 7, end_hour: 19, start_price: 289, buy_now_price: 289,
+    quantity: 12, pickup: 'allowed', shipping: JSON.parse(COSTS), ship_arrange: true, ship_free: false, ship_per: 'item', pay_methods: ['bank'], ...o });
+  r = await as('service', `select seller_edit_listing(${S1}, '${U.HS}', '${ROW({ ship_per: 'order' })}'::jsonb, null) x`);
+  let q = await c.query(`select ship_per from lots where id = ${S1}`);
+  ok('shipping: the seller changes each item\'s to the order\'s', !r.error && q.rows[0].ship_per === 'order', JSON.stringify([r.error, q.rows]));
+  r = await as('service', `select seller_edit_listing(${S1}, '${U.HS}', '${ROW({ ship_per: 'item' })}'::jsonb, null) x`);
+  q = await c.query(`select stock_row_columns() c`); ok('shipping: a stock file\'s row writes them too', q.rows[0].c.includes('ship_free') && q.rows[0].c.includes('ship_per'), JSON.stringify(q.rows));
+
+  // buying, with how they'll get it: checked first, nothing bought on a wrong choice or a missing address
+  r = await as('HB', `select buy_now(${S1}, 3, 'ship:7', '${ADDR}'::jsonb)`);
+  ok('shipping: a choice the listing doesn\'t offer is refused', !!r.error && r.error.includes("delivery_pick:choose how you'll get it, from the seller's options"), r.error);
+  r = await as('HB', `select buy_now(${S1}, 3, 'ship:0', '{"name":"Mel Ship","line1":"12 Example St","suburb":"Paddington","state":"QLD","postcode":"406"}'::jsonb)`);
+  ok('shipping: shipping needs the address to send it to', !!r.error && r.error.includes('ship_to:add the 4-digit postcode'), r.error);
+  r = await as('HB', `select buy_now(${S1}, 3, 'ship:0', null)`); ok('shipping: and a name', !!r.error && r.error.includes('ship_to:add the name to send it to'), r.error);
+  q = await c.query(`select quantity_sold from lots where id = ${S1}`); ok('shipping: nothing bought when it\'s refused', q.rows[0].quantity_sold === 0, JSON.stringify(q.rows));
+  r = await as('HB', `select buy_now(${S1}, 3, 'ship:0', '${ADDR}'::jsonb) x`); const I1 = r.rows?.[0]?.x;
+  q = await c.query(`select delivery, shipping, ship_to, delivery_at is not null at, price from invoices where id = '${I1}'`);
+  ok('shipping: three bought with courier: $25 each, $75, and the address tidied', !!I1 && q.rows[0]?.delivery?.key === 'ship:0' && q.rows[0].delivery.label === 'Courier Australia-wide'
+    && q.rows[0].delivery.shipping === undefined && Number(q.rows[0].shipping) === 75 && Number(q.rows[0].price) === 867 && q.rows[0].at
+    && JSON.stringify(q.rows[0].ship_to) === JSON.stringify({ name: 'Mel Ship', line1: '12 Example St', state: 'QLD', suburb: 'Paddington', postcode: '4064' }), JSON.stringify([r.error, q.rows]));
+  q = await c.query(`select title, body from notifications where user_id = '${U.HS}' and kind = 'seller' and title like 'Sold:%' order by created_at desc limit 1`);
+  ok('shipping: the seller hears the total, the shipping and how', q.rows[0]?.title === 'Sold: 3 × Bosch alternator 12V 90A for $867'
+    && q.rows[0].body === "Congratulations. The buyer pays you the $942 directly ($867 plus $75 shipping), into the account in your seller dashboard, where you'll also find their name and number. "
+      + "They chose shipping: Courier Australia-wide. Their address is in your seller dashboard. Confirm there when the money is in your account, and hand it over or send it only once it is: "
+      + "never on a screenshot, an email or a call saying it's been paid. It's still listed, with 9 left.", JSON.stringify(q.rows));
+  q = await c.query(`select amount from balance_entries where invoice_id = '${I1}' and kind = 'success_fee'`);
+  ok('shipping: the success fee is on the price, as it was (9.9% of $867)', Number(q.rows[0]?.amount) === -85.83, JSON.stringify(q.rows));
+  r = await as('HB', `select my_lot_state(${S1}) s`);
+  ok('shipping: the buyer\'s address fills in their next purchase', JSON.stringify(r.rows?.[0]?.s?.ship_to) === JSON.stringify({ name: 'Mel Ship', line1: '12 Example St', state: 'QLD', suburb: 'Paddington', postcode: '4064' }), JSON.stringify(r.rows));
+  r = await as('HC', `select my_lot_state(${S1}) s`); ok('shipping: never another member\'s', r.rows?.[0]?.s?.ship_to === null, JSON.stringify(r.rows));
+  r = await as('HB', `select buy_now(${S1}, 1, 'pickup', null) x`); const I2 = r.rows?.[0]?.x;
+  q = await c.query(`select delivery->>'kind' k, shipping, ship_to from invoices where id = '${I2}'`);
+  ok('shipping: a pick-up needs no address', q.rows[0]?.k === 'pickup' && Number(q.rows[0].shipping) === 0 && q.rows[0].ship_to === null, JSON.stringify([r.error, q.rows]));
+
+  // what each side sees: the seller the address and the total; the buyer the same of their own
+  r = await as('HS', `select sale_contacts('${I1}') c`); let C = r.rows?.[0]?.c || {};
+  ok('shipping: the seller sees how, the shipping, the total and where to send it', C.delivery?.kind === 'ship' && Number(C.shipping) === 75 && Number(C.total) === 942
+    && C.ship_to?.suburb === 'Paddington' && C.choices === null, JSON.stringify(C).slice(0, 400));
+  r = await as('HB', `select sale_contacts('${I1}') c`); C = r.rows?.[0]?.c || {};
+  ok('shipping: the buyer sees theirs', C.role === 'buyer' && Number(C.total) === 942 && C.ship_to?.postcode === '4064', JSON.stringify(C).slice(0, 400));
+  r = await as('HC', `select sale_contacts('${I1}') c`); ok('shipping: nobody else does', r.rows?.[0]?.c === null, JSON.stringify(r.rows));
+  await c.query(`update invoices set status = 'deposit_paid' where id in ('${I1}', '${I2}')`);
+  r = await as('HB', `select buyer_says_paid('${I1}')`);
+  q = await c.query(`select body from notifications where user_id = '${U.HS}' and title = 'The buyer says they''ve paid for the Bosch alternator 12V 90A' order by created_at desc limit 1`);
+  ok('shipping: "they say they\'ve sent" the total', q.rows[0]?.body?.startsWith("They say they've sent the $942 (reference"), JSON.stringify(q.rows));
+  r = await as('HS', `select seller_confirm_paid('${I1}')`);
+  q = await c.query(`select body from notifications where user_id = '${U.HB}' and title = 'Paid: the Bosch alternator 12V 90A is yours' and link = '/account/invoices/${I1}'`);
+  ok('shipping: paid: the seller sends it to the address they gave', q.rows[0]?.body === 'The seller has confirmed your payment of $942. They send it to the address you gave.', JSON.stringify(q.rows));
+  r = await as('HB', `select sale_contacts('${I1}') c`); ok('shipping: and the seller\'s street address stays with them', r.rows?.[0]?.c?.pickup === null, JSON.stringify(r.rows?.[0]?.c?.pickup));
+  r = await as('HS', `select seller_confirm_paid('${I2}')`); r = await as('HB', `select sale_contacts('${I2}') c`);
+  ok('shipping: a buyer picking it up gets it once it\'s paid', r.rows?.[0]?.c?.pickup?.address === 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009', JSON.stringify(r.rows?.[0]?.c?.pickup));
+
+  // a purchase without a choice (the first website, the Expo app): chosen on the purchase page, once
+  r = await as('HC', `select buy_now(${S1}, 2) x`); const I3 = r.rows?.[0]?.x;
+  q = await c.query(`select body from notifications where user_id = '${U.HS}' and title = 'Sold: 2 × Bosch alternator 12V 90A for $578'`);
+  ok('shipping: the seller hears they\'ll choose', q.rows[0]?.body?.includes("They'll choose on their purchase page how they get it, pick-up or your shipping, and we'll tell you."), JSON.stringify(q.rows));
+  r = await as('HC', `select sale_contacts('${I3}') c`); C = r.rows?.[0]?.c || {};
+  ok('shipping: the buyer is given the ways to choose from', C.delivery === null && C.choices?.length === 4 && C.choices[1].per === 'item', JSON.stringify(C).slice(0, 500));
+  r = await as('HS', `select sale_contacts('${I3}') c`); ok('shipping: the seller isn\'t', r.rows?.[0]?.c?.choices === null, JSON.stringify(r.rows?.[0]?.c?.choices));
+  r = await as('HB', `select purchase_delivery('${I3}', 'later', '${ADDR}'::jsonb)`); ok('shipping: only the buyer chooses', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('HC', `select purchase_delivery('${I3}', 'later', '${ADDR}'::jsonb) c`); C = r.rows?.[0]?.c || {};
+  ok('shipping: shipping arranged after the sale: nothing to pay for it yet', C.delivery?.kind === 'later' && C.shipping === null && Number(C.total) === 578, JSON.stringify([r.error, C]).slice(0, 400));
+  q = await c.query(`select title, body from notifications where user_id = '${U.HS}' and title = 'How your buyer''s getting the Bosch alternator 12V 90A'`);
+  ok('shipping: the seller hears how, and the total', q.rows[0]?.title === 'How your buyer\'s getting the Bosch alternator 12V 90A'
+    && q.rows[0].body === "They want it shipped: send them the cost from your seller dashboard, where you'll find their address. They pay you $578.", JSON.stringify(q.rows));
+  r = await as('HC', `select purchase_delivery('${I3}', 'pickup', null)`); ok('shipping: once chosen it stays', !!r.error && r.error.includes("you've already chosen how you'll get it"), r.error);
+
+  // the seller sends the shipping cost (Trade Me's "Send shipping costs"), and can change it until it's paid
+  r = await as('HC', `select seller_send_shipping('${I3}', 35, 'Courier')`); ok('shipping: only the seller sends it', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('HS', `select seller_send_shipping('${I3}', -1, null)`); ok('shipping: a real amount', !!r.error && r.error.includes('ship_cost:enter the shipping cost, from $0 to $20,000'), r.error);
+  r = await as('HS', `select seller_send_shipping('${I3}', 35, 'Call 0412 345 678')`); ok('shipping: no contact details in the note', !!r.error && r.error.includes('ship_cost:keep the note'), r.error);
+  r = await as('HS', `select seller_send_shipping('${I1}', 35, null)`); ok('shipping: only for shipping arranged after the sale', !!r.error && r.error.includes('ship_cost:'), r.error);
+  r = await as('HS', `select seller_send_shipping('${I3}', 35.5, '  Courier,   tracked ') c`); C = r.rows?.[0]?.c || {};
+  ok('shipping: sent: the shipping, its note and the total', Number(C.shipping) === 35.5 && C.ship_note === 'Courier, tracked' && Number(C.total) === 613.5 && !!C.ship_sent_at, JSON.stringify([r.error, C]).slice(0, 400));
+  q = await c.query(`select title, body, link from notifications where user_id = '${U.HC}' and title like 'Shipping for the%'`);
+  ok('shipping: the buyer hears it, and what that makes in all', q.rows[0]?.title === 'Shipping for the Bosch alternator 12V 90A: $35.50'
+    && q.rows[0].body === "The seller has sent the shipping cost: $35.50 (Courier, tracked). With the price, that's $613.50 in all: pay them into the account on your purchase page."
+    && q.rows[0].link === `/account/invoices/${I3}`, JSON.stringify(q.rows));
+  r = await as('HS', `select seller_send_shipping('${I3}', 40, 'Courier, tracked') c`);
+  q = await c.query(`select count(*)::int n from notifications where user_id = '${U.HC}' and title like 'Shipping for the%'`);
+  ok('shipping: a change is sent again', Number(r.rows?.[0]?.c?.shipping) === 40 && q.rows[0].n === 2, JSON.stringify([r.error, q.rows]));
+  await c.query(`update invoices set status = 'paid' where id = '${I3}'`);
+  r = await as('HS', `select seller_send_shipping('${I3}', 45, null)`); ok('shipping: not once it\'s paid', !!r.error && r.error.includes("ship_cost:this sale's already paid"), r.error);
+
+  // an auction: its Buy Now chooses as it buys; a winner by bidding chooses after (the earlier blocks' own test listings,
+  // one marked sold by hand with no price, are left out of the clock's notices here)
+  await c.query(`update lots set notified_status = status where id < ${S1} and status in ('referred', 'offers', 'sold', 'passed') and notified_status is distinct from status`);
+  await draft(S2, { title: 'Steel bull bar', method: 'auction', start: 200, price: 450, qty: 1 }); await publish(S2);
+  r = await as('HB', `select buy_now(${S2}, 1, 'ship:1', '${ADDR}'::jsonb) x`); const I4 = r.rows?.[0]?.x;
+  q = await c.query(`select delivery->>'label' l, delivery->>'per' per, shipping from invoices where id = '${I4 || '00000000-0000-0000-0000-000000000000'}'`);
+  ok('shipping: an auction\'s Buy Now keeps the choice, the cost once', !!I4 && q.rows[0]?.l === 'Brisbane metro' && q.rows[0].per === null && Number(q.rows[0].shipping) === 8.5, JSON.stringify([r.error, q.rows]));
+  await as('service', `select queue_status_notices()`);
+  q = await c.query(`select body from notifications where user_id = '${U.HS}' and title = 'Sold: your Steel bull bar for $450'`);
+  ok('shipping: the seller\'s sold notice says so', q.rows[0]?.body?.startsWith("Congratulations. The buyer pays you the $458.50 directly ($450 plus $8.50 shipping)")
+    && q.rows[0].body.includes('They chose shipping: Brisbane metro.') && !/vehicle/.test(q.rows[0].body), JSON.stringify(q.rows));
+  await draft(S3, { title: 'Roof racks, pair', method: 'auction', start: 50, price: null, qty: 1 }); await publish(S3);
+  r = await as('HC', `select place_bid(${S3}, 80)`);
+  await c.query(`update lots set ends_at = now() - interval '1 minute' where id = ${S3}`);
+  await as('service', `select close_due_lots()`); await as('service', `select queue_status_notices()`);
+  q = await c.query(`select i.id, i.delivery from invoices i where i.lot_id = ${S3}`);
+  const I5 = q.rows[0]?.id || '00000000-0000-0000-0000-000000000000';
+  ok('shipping: a winner by bidding hasn\'t chosen yet', q.rows.length === 1 && q.rows[0].delivery === null, JSON.stringify([r.error, q.rows]));
+  q = await c.query(`select body from notifications where user_id = '${U.HS}' and title = 'Sold: your Roof racks, pair for $50'`);
+  ok('shipping: and the seller hears they\'ll choose', q.rows[0]?.body?.includes("They'll choose on their purchase page how they get it"), JSON.stringify(q.rows));
+  r = await as('HC', `select purchase_delivery('${I5}', 'ship:0', '${ADDR}'::jsonb) c`);
+  ok('shipping: the winner chooses: one, so the cost once', Number(r.rows?.[0]?.c?.shipping) === 25 && Number(r.rows[0].c.total) === 75, JSON.stringify([r.error, r.rows?.[0]?.c]).slice(0, 300));
+
+  // a listing whose only way is pick-up is a pick-up
+  await draft(S4, { title: 'Tow bar, heavy duty', method: 'buynow', shipping: '[]', later: false, qty: 2, price: 120 }); await publish(S4);
+  r = await as('HB', `select buy_now(${S4}, 1) x`);
+  q = await c.query(`select delivery->>'kind' k, delivery->>'label' l, shipping from invoices where id = '${r.rows?.[0]?.x}'`);
+  ok('shipping: pick-up only: recorded as pick-up', q.rows[0]?.k === 'pickup' && q.rows[0].l === 'Pick-up from Eagle Farm, QLD' && Number(q.rows[0].shipping) === 0, JSON.stringify([r.error, q.rows]));
+
+  // the words, held to src/lib/shipping.ts (tests/unit/shipping.test.mjs checks the same sentences)
+  q = await c.query(`select sale_seller_text(867, '{"kind":"ship","label":"Courier Australia-wide"}', 75) a, sale_seller_text(289, '{"kind":"pickup"}', 0) b,
+    sale_seller_text(289, '{"kind":"free"}', 0) c, sale_seller_text(289, '{"kind":"later"}', null) d, sale_seller_text(25000, null, null) e`);
+  const SELLER = (pay, said) => `The buyer pays you the ${pay}, into the account in your seller dashboard, where you'll also find their name and number. ${said} `
+    + "Confirm there when the money is in your account, and hand it over or send it only once it is: never on a screenshot, an email or a call saying it's been paid.";
+  ok('shipping: the seller\'s words, each way', q.rows[0].a === SELLER('$942 directly ($867 plus $75 shipping)', 'They chose shipping: Courier Australia-wide. Their address is in your seller dashboard.')
+    && q.rows[0].b === SELLER('$289 directly', "They'll pick it up from you.")
+    && q.rows[0].c === SELLER('$289 directly', 'They chose free shipping. Their address is in your seller dashboard.')
+    && q.rows[0].d === SELLER('$289 directly', "They want it shipped: send them the cost from your seller dashboard, where you'll find their address.")
+    && q.rows[0].e === SELLER('$25,000 directly', "They'll choose on their purchase page how they get it, pick-up or your shipping, and we'll tell you."), JSON.stringify(q.rows));
+
+  // who can call what
+  r = await as('anon', `select purchase_delivery('${I3}', 'pickup', null)`); ok('shipping: not signed out', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('anon', `select buy_now(${S1}, 1, 'pickup', null)`); ok('shipping: buying isn\'t for signed-out visitors', !!r.error && r.error.includes('permission denied'), r.error);
+  for (const fn of ['lot_delivery_pick(public.lots, text, int)', 'ship_to_clean(jsonb)', 'invoice_delivery_set(uuid, jsonb, jsonb)', 'sale_seller_text(numeric, jsonb, numeric)']) {
+    r = await as('service', `select has_function_privilege('authenticated', 'public.${fn}', 'execute') a`); ok(`shipping: ${fn.split('(')[0]} is the database's own`, r.rows?.[0]?.a === false, JSON.stringify(r.rows));
+  }
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

@@ -18,6 +18,8 @@ import { errorText } from '../core/errors';
 import { Countdown } from './countdown';
 import { Modal } from './modal';
 import { WatchButton } from './watch-button';
+import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
+import type { DeliveryChoice, ShipTo } from '@/lib/shipping';
 import { BidConfirm } from './bid-confirm';
 
 /** A member's own side of a listing (my_lot_state()). */
@@ -29,6 +31,8 @@ export interface LotMe {
   watch_offer?: WatchOfferView | null;
   /** what they've bought from a Buy Now only listing, each its own purchase (migration 89) */
   purchases?: { id: string; quantity: number; price: number; created_at: string }[];
+  /** the address they last had something sent to, to fill in Buy Now (migration 90) */
+  ship_to?: ShipTo | null;
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 
@@ -49,7 +53,7 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
  */
 @Component({
   selector: 'tb-bid-panel',
-  imports: [RouterLink, Countdown, Modal, WatchButton, BidConfirm],
+  imports: [RouterLink, Countdown, Modal, WatchButton, BidConfirm, DeliveryPick, DeliveryTotal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -189,8 +193,9 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
       <tb-modal [title]="buyWords.title(bn)" (closed)="buying.set(null)">
         <p class="muted">{{ buyWords.lead(l.title) }}</p>
         <p class="hint" style="margin:0" data-testid="rights-outright">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
+        @if (choices().length) { <tb-delivery-pick [choices]="choices()" [(key)]="ship.key" [(address)]="ship.address" /> }
         <div class="allin" style="border:0;padding:0" data-testid="buynow-market">
-          <div class="tot"><span>{{ buyWords.pay }}</span><span>{{ money(bn) }}</span></div>
+          <tb-delivery-total [price]="bn" [choice]="ship.chosen()" [pay]="buyWords.pay" />
           <div class="hint" style="margin:0">{{ buyWords.note(payList()) }}</div>
         </div>
         <label style="display:flex;gap:12px;align-items:flex-start;font-size:14px">
@@ -230,6 +235,8 @@ export class BidPanel {
   readonly me = input<LotMe | null>(null);
   /** who's signed in (/api/me), for what's left before they can bid */
   readonly member = input<Me | null>(null);
+  /** the listing's ways to get it (the API's lot_delivery_choices(), migration 90) */
+  readonly choices = input<DeliveryChoice[]>([]);
   /** the listing was relisted: the new one */
   readonly relist = input<{ id: number } | null>(null);
   /** something of the member's changed (a bid, a watch): their side of it is asked for again */
@@ -264,6 +271,8 @@ export class BidPanel {
   readonly termsOpen = signal(false);
   readonly confirming = signal(false);
   readonly buying = signal<number | null>(null);
+  /** how they'll get it, chosen as they buy (migration 90) */
+  readonly ship = new DeliveryDraft(() => this.choices());
   readonly withdrawing = signal(false);
   readonly offerAsk = signal(false);
   readonly ack = signal(false);
@@ -444,13 +453,16 @@ export class BidPanel {
     if (this.needsSetup()) return;
     if (this.me()?.is_seller) { this.msg.set({ ok: false, text: BID_WORDS.own }); return; }
     this.ack.set(false);
+    this.ship.start(this.me()?.ship_to);
     this.buying.set(this.buyNow());
   }
 
   async buy() {
+    const problem = this.ship.problem();
+    if (problem) { this.msg.set({ ok: false, text: problem }); return; }
     this.busy.set(true);
     try {
-      const d = await firstValueFrom(this.api.post<{ invoiceId: string }>('/api/buy-now', { lotId: this.lot().id }));
+      const d = await firstValueFrom(this.api.post<{ invoiceId: string }>('/api/buy-now', { lotId: this.lot().id, ...this.ship.body() }));
       this.buying.set(null);
       this.changed.emit();
       await this.router.navigate(['/account/invoices', d.invoiceId]);

@@ -13,6 +13,7 @@ import {
 import { END_HOUR_CHIPS, RUN_DAY_CHIPS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
 import { LIST_DONE, LIST_GATE, LIST_PHOTOS, LIST_WORDS as W } from "@/lib/sellWords";
 import { phoneShown } from "@/lib/buyWords";
+import { SHIP_MAX } from "@/lib/shipping";
 import { moneyAuto } from "@/lib/format";
 import { MEMBER_NAME_HINT } from "@/lib/feedback";
 import { ApiError, api, errText } from "~/lib/api";
@@ -524,7 +525,7 @@ function Delivery({ f, set, nav }: { f: ListingForm; set: SetField; nav: React.R
           <Pressable accessibilityRole="button" accessibilityLabel="Remove this option" onPress={() => set("shipping", ship.filter((_, j) => j !== i))} style={s.shipX}><Icon name="close" size={18} /></Pressable>
         </View>
       ))}
-      {ship.length < 6 ? <Text accessibilityRole="button" testID="li-ship-add" onPress={() => set("shipping", [...ship, { label: "", cost: 0 }])} style={s.link}>+ Add a shipping price</Text> : null}
+      {ship.length < SHIP_MAX ? <Text accessibilityRole="button" testID="li-ship-add" onPress={() => set("shipping", [...ship, { label: "", cost: 0 }])} style={s.link}>+ Add a shipping price</Text> : null}
       <Check checked={f.ship_arrange} onChange={(v) => set("ship_arrange", v)}>I'll arrange shipping with the buyer</Check>
       <T v="small">A price of $0 shows as free shipping. Buyers pay you for shipping along with the price.</T>
       <T v="label">How the buyer can pay you</T>

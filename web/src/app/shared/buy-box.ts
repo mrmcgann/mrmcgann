@@ -13,6 +13,8 @@ import { Countdown } from './countdown';
 import { Modal } from './modal';
 import { WatchButton } from './watch-button';
 import type { LotMe } from './bid-panel';
+import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
+import type { DeliveryChoice } from '@/lib/shipping';
 
 type Live = { status: string; ends_at: string | null; quantity: number; quantity_sold: number };
 
@@ -25,7 +27,7 @@ type Live = { status: string; ends_at: string | null; quantity: number; quantity
  */
 @Component({
   selector: 'tb-buy-box',
-  imports: [RouterLink, Countdown, Modal, WatchButton],
+  imports: [RouterLink, Countdown, Modal, WatchButton, DeliveryPick, DeliveryTotal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -91,8 +93,9 @@ type Live = { status: string; ends_at: string | null; quantity: number; quantity
       <tb-modal [title]="w.title(q, q * price())" (closed)="buying.set(null)">
         <p class="muted">{{ w.lead(l.title, q) }}</p>
         <p class="hint" style="margin:0" data-testid="rights-outright">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
+        @if (choices().length) { <tb-delivery-pick [choices]="choices()" [quantity]="q" [(key)]="ship.key" [(address)]="ship.address" /> }
         <div class="allin" style="border:0;padding:0" data-testid="buy-confirm-pay">
-          <div class="tot"><span>{{ w.pay }}</span><span>{{ money(q * price()) }}</span></div>
+          <tb-delivery-total [price]="q * price()" [choice]="ship.chosen()" [quantity]="q" [pay]="w.pay" />
           <div class="hint" style="margin:0">{{ buyNow.note(payList()) }}</div>
         </div>
         <label style="display:flex;gap:12px;align-items:flex-start;font-size:14px">
@@ -131,6 +134,8 @@ export class BuyBox {
   readonly me = input<LotMe | null>(null);
   /** who's signed in (/api/me), for what's left before they can buy */
   readonly member = input<Me | null>(null);
+  /** the listing's ways to get it (the API's lot_delivery_choices(), migration 90) */
+  readonly choices = input<DeliveryChoice[]>([]);
   readonly changed = output<void>();
   readonly statusChanged = output<string>();
 
@@ -155,6 +160,8 @@ export class BuyBox {
   readonly termsOpen = signal(false);
   readonly buying = signal<number | null>(null);
   readonly ack = signal(false);
+  /** how they'll get it, chosen as they buy (migration 90) */
+  readonly ship = new DeliveryDraft(() => this.choices());
 
   readonly price = computed(() => Number(this.lot().buy_now_price ?? this.lot().start_price) || 0);
   readonly left = computed(() => Math.max(this.live().quantity - this.live().quantity_sold, 0));
@@ -221,14 +228,17 @@ export class BuyBox {
     if (this.needsSetup()) return;
     if (this.me()?.is_seller) { this.msg.set({ ok: false, text: BUY_ONLY.own }); return; }
     this.ack.set(false);
+    this.ship.start(this.me()?.ship_to);
     this.buying.set(this.qty());
   }
 
   async buy() {
     const quantity = this.buying() ?? 1;
+    const problem = this.ship.problem();
+    if (problem) { this.msg.set({ ok: false, text: problem }); return; }
     this.busy.set(true);
     try {
-      const d = await firstValueFrom(this.api.post<{ invoiceId: string }>('/api/buy-now', { lotId: this.lot().id, quantity }));
+      const d = await firstValueFrom(this.api.post<{ invoiceId: string }>('/api/buy-now', { lotId: this.lot().id, quantity, ...this.ship.body() }));
       this.buying.set(null);
       this.changed.emit();
       await this.router.navigate(['/account/invoices', d.invoiceId]);

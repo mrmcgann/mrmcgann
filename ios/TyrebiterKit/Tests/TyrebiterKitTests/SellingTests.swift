@@ -84,7 +84,7 @@ struct SellingTests {
     @Test func theSharedSellingWords() throws {
         let sell = try #require(try Fixture.shared().words.sell)
         #expect(sell.steps.map(\.value) == ["category", "details", "photos", "price", "delivery", "confirm"])
-        #expect(sell.step("delivery") == "Pick-up & payment")
+        #expect(sell.step("delivery") == "Shipping & payment")
         #expect(sell.saleKinds.map(\.key) == ["auction", "classified", "buynow"])
         #expect(sell.fields["cars"]?.map(\.key).contains("registration") == true)
         #expect(sell.fields["car-parts"]?.map(\.key) == ["condition", "make", "model"])

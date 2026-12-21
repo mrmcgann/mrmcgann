@@ -135,10 +135,12 @@ public sealed class TradeApiTests(ApiFactory api)
         var wonMeta = JsonNode.Parse((string?)(await api.Database.RunAsync("select meta::text from outbox where user_id = $1 and kind = 'won' and channel = 'email'", bea)) ?? "{}")!.AsObject();
         Assert.Null(wonMeta["invoice_id"]);
         Assert.Equal("sam.sells@example.com", (string?)wonMeta["reply_to"]);
-        Assert.StartsWith("The seller, to sort out the payment and the pick-up:\nTia Trader\nMobile: 0477 ", (string?)wonMeta["email_extra"], StringComparison.Ordinal);
+        Assert.StartsWith("The seller, to sort out the payment and the pick-up or delivery:\nTia Trader\nMobile: 0477 ", (string?)wonMeta["email_extra"], StringComparison.Ordinal);
         Assert.EndsWith("\nEmail: sam.sells@example.com\nReply to this email and it goes straight to them.", (string?)wonMeta["email_extra"], StringComparison.Ordinal);
         Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from outbox where user_id = $1 and channel = 'sms'", bea))!);
-        Assert.Equal(Wording.Words.BuyerWonDirectLine("Test Piper Cub", 45000, due is null ? null : new DateTimeOffset(DateTime.SpecifyKind(due.Value, DateTimeKind.Utc))), told);
+        // a listing that can only be picked up: that's how they get it (migration 90), so the line says what to pay
+        Assert.Equal("pickup", (string?)(await api.Database.RunAsync("select delivery->>'kind' from invoices where id = $1::uuid", invoice)));
+        Assert.Equal(Wording.Words.BuyerWonDirectLine("Test Piper Cub", 45000, due is null ? null : new DateTimeOffset(DateTime.SpecifyKind(due.Value, DateTimeKind.Utc)), "pickup", 0), told);
         res = await Send(client, HttpMethod.Post, "/api/buy-now", new { lotId = lot });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
 

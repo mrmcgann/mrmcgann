@@ -250,6 +250,14 @@ fun PurchasePaidPreview() = Frame(Tab.Account, members, me()) {
 }
 
 @PreviewTest
+@Preview(name = "Purchase, shipping", widthDp = 412, heightDp = 1600, showBackground = true)
+@Composable
+fun PurchaseShippingPreview() = Frame(Tab.Account, members, me()) {
+    // three by courier (migration 90, Trade Me's shipping): the way chosen, $25 each, where it's going, and the total
+    PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-shipping.json")), shared, nav, saidPaid = {}) {}
+}
+
+@PreviewTest
 @Preview(name = "Member", widthDp = 412, heightDp = 2500, showBackground = true)
 @Composable
 fun MemberPreview() = Frame(Tab.Discover, members, me()) {
@@ -401,6 +409,16 @@ fun MyListingLivePreview() = Frame(Tab.Account, members, me()) {
 @Composable
 fun MyListingSoldPreview() = Frame(Tab.Account, members, me()) {
     MyListingContent(mine().first { it.id == 10719L }, emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+@PreviewTest
+@Preview(name = "My listing, shipping", widthDp = 412, heightDp = 2400, showBackground = true)
+@Composable
+fun MyListingShippingPreview() = Frame(Tab.Account, members, me()) {
+    // two sales of a Buy Now only listing (migration 90): one shipped after the sale with its cost sent, one by courier
+    val listing = TyrebiterApi.json.parseToJsonElement(fixture("seller-shipping.json")).jsonObject.getValue("listings")
+        .let { TyrebiterApi.json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), it) }.first()
+    MyListingContent(listing, emptyList(), SellingDays(), shared, nav, MineActions())
 }
 
 @PreviewTest

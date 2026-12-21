@@ -838,6 +838,60 @@
         "type": "Buy Now only",
         "ranTime": "Its listing ran its time"
       },
+      "delivery": {
+        "title": "How do you want to get it?",
+        "heading": "How you're getting it",
+        "sellerHeading": "How they're getting it",
+        "choose": "Choose how you'll get it",
+        "chooseLead": "Pick it up, or choose one of the seller's shipping options. It can't change once it's saved.",
+        "chooseFirst": "Choose how you want to get it.",
+        "free": "Free",
+        "costToCome": "The seller sends you the cost",
+        "addressTitle": "Where should it go?",
+        "addressNote": "Only the seller sees your address, to send it to you.",
+        "name": "Name",
+        "line1": "Street address",
+        "line2": "Unit, level or building (optional)",
+        "suburb": "Suburb",
+        "state": "State",
+        "postcode": "Postcode",
+        "save": "Save how I'll get it",
+        "saving": "Saving…",
+        "price": "Price",
+        "shipping": "Shipping",
+        "total": "Total to pay the seller",
+        "sellerTotal": "Total they pay you",
+        "sendTo": "Send it to",
+        "waiting": "Waiting for the buyer to choose how they'll get it.",
+        "sendTitle": "Send the shipping cost",
+        "sendLead": "They want it shipped. Work out the cost to their address and send it: they pay it to you with the price.",
+        "amount": "Shipping cost",
+        "note": "How you'll send it (optional)",
+        "notePlaceholder": "e.g. Courier, tracked",
+        "send": "Send it to the buyer",
+        "sending": "Sending…",
+        "change": "Change it",
+        "amountProblem": "Enter the shipping cost, from $0 to $20,000.",
+        "noteProblem": "Keep the note to 120 characters, with no phone numbers, emails or websites."
+      },
+      "ship": {
+        "free": "Free shipping Australia-wide",
+        "later": "Shipping arranged after the sale",
+        "laterLine": "Shipping arranged after the sale: the seller sends you the cost",
+        "each": "each",
+        "anOrder": "an order",
+        "freeTag": "Free shipping"
+      },
+      "shipStates": [
+        "ACT",
+        "NSW",
+        "NT",
+        "QLD",
+        "SA",
+        "TAS",
+        "VIC",
+        "WA"
+      ],
       "closed": {
         "referredMine": "Your bid is with the seller.",
         "referred": "Referred to the seller.",
@@ -1002,10 +1056,10 @@
       "reserveNote": "If bidding doesn't reach the reserve, the highest bid goes to the seller to accept or decline, and it stays binding until they decide.",
       "safe": "Ask the seller anything before you bid, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.",
       "paySteps": [
-        "Pay the seller the full price by bank transfer (or PayID) into the account shown here, quoting the reference.",
+        "Pay the seller the total by bank transfer (or PayID) into the account shown here, quoting the reference.",
         "Tap \"I've paid the seller\" so they know to check their account.",
-        "The seller confirms the money has arrived. You then get the pickup address.",
-        "Arrange a time with the seller and collect it (or they send it, if they offered shipping). Check it's what you bought before you take it away."
+        "The seller confirms the money has arrived. You then get the pick-up address, or they send it to the address you gave.",
+        "Arrange a time with the seller and collect it, or watch for it to arrive. Check it's what you bought."
       ],
       "payWarning": "Pay only into the account shown here, in the seller's name. If anyone asks you to pay somewhere else, or sends new bank details by email, text or phone, don't pay: it's a scam. Tell us straight away.",
       "rights": {
@@ -1129,14 +1183,46 @@
         "quantityHintLive": "Change it, or the price, until the first sale.",
         "runs": "How long it runs",
         "closesAt": "It closes at",
-        "delivery": "Pick-up and payment.",
+        "delivery": "Shipping, pick-up and payment.",
         "pickup": "Pick-up",
         "shipping": "Shipping",
-        "shipWhere": "e.g. Sydney metro",
+        "shipModes": [
+          [
+            "free",
+            "Free shipping Australia-wide"
+          ],
+          [
+            "costs",
+            "Specify shipping costs"
+          ],
+          [
+            "later",
+            "I'll arrange shipping later"
+          ],
+          [
+            "none",
+            "No shipping: pick-up only"
+          ]
+        ],
+        "shipFreeHint": "Buyers see free shipping on your listing and in search. You pay to send it.",
+        "shipLaterHint": "Once it sells, you work out the cost to the buyer's address and send it to them from My listings.",
+        "shipWhere": "e.g. Courier Australia-wide",
         "remove": "Remove",
-        "addShip": "+ Add a shipping price",
-        "shipArrange": "I'll also arrange shipping with the buyer",
-        "shipHint": "A price of $0 shows as free shipping. Buyers pay you for shipping along with the price.",
+        "addShip": "+ Add a shipping cost",
+        "shipArrange": "I'll arrange shipping later",
+        "shipHint": "Up to 10. A cost of $0 shows as free. Buyers choose one when they buy, and pay you for it with the price.",
+        "shipPer": "When someone buys more than one",
+        "shipPers": [
+          [
+            "item",
+            "Charge shipping for each item"
+          ],
+          [
+            "order",
+            "Charge shipping once for the order"
+          ]
+        ],
+        "shipMust": "The buyer picks it up, so there's no shipping to set.",
         "payHow": "How buyers can pay you",
         "payElse": "How else?",
         "payHint": "Buyers pay you directly, never Tyrebiter. You add the account they pay into on the next step; they see it only once they've won.",
@@ -1258,7 +1344,7 @@
         },
         {
           "key": "delivery",
-          "label": "Pick-up & payment"
+          "label": "Shipping & payment"
         },
         {
           "key": "confirm",
@@ -1293,6 +1379,35 @@
         ]
       },
       "quantityMax": 1000,
+      "shipModes": [
+        {
+          "key": "free",
+          "label": "Free shipping Australia-wide"
+        },
+        {
+          "key": "costs",
+          "label": "Specify shipping costs"
+        },
+        {
+          "key": "later",
+          "label": "I'll arrange shipping later"
+        },
+        {
+          "key": "none",
+          "label": "No shipping: pick-up only"
+        }
+      ],
+      "shipPers": [
+        {
+          "key": "item",
+          "label": "Charge shipping for each item"
+        },
+        {
+          "key": "order",
+          "label": "Charge shipping once for the order"
+        }
+      ],
+      "shipMax": 10,
       "pickups": [
         {
           "key": "allowed",
@@ -2710,6 +2825,8 @@
         "pickup": "allowed",
         "shipping": [],
         "ship_arrange": false,
+        "ship_free": false,
+        "ship_per": "item",
         "pay_methods": [
           "bank"
         ],
@@ -2966,6 +3083,7 @@
       },
       "sale": {
         "paid": "Paid. Arrange the pickup with your buyer.",
+        "paidShip": "Paid. Send it to your buyer's address.",
         "buyer": "Your buyer:",
         "saysPaid": "Your buyer says they've paid. Check your bank account before you confirm.",
         "problemOpen": "You've told us the sale has fallen through. We've asked the buyer for their side and will let you know what happens next.",
@@ -2998,7 +3116,7 @@
       "paidSteps": [
         "The buyer pays you directly into the account in your dashboard.",
         "Check your bank: confirm here only once the money is in your account (not on a screenshot, an email or a call).",
-        "Arrange the pickup with the buyer, and hand over the keys and papers.",
+        "Arrange the pick-up with the buyer, or send it to the address they gave, with any keys and papers.",
         "Lodge your notice of disposal with your state's transport department within the time it allows."
       ],
       "relistLine": "You can list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.",

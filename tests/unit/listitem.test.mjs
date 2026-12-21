@@ -8,6 +8,7 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m52 = fs.readFileSync(new URL('../../supabase/migrations/20261211000052_list_an_item.sql', import.meta.url), 'utf8');
+const m90 = fs.readFileSync(new URL('../../supabase/migrations/20261231000090_shipping.sql', import.meta.url), 'utf8');
 
 const ute = { ...BLANK_LISTING, category: 'cars', kind: 'ute', year: '2018', make: 'Toyota', model: 'HiLux', variant: 'SR5', odometer: '142,000', registration: 'registered',
   title: '2018 Toyota HiLux SR5', description: 'One owner, full service history, new tyres. Tow bar and canopy.', suburb: 'Fortitude Valley', state: 'QLD', postcode: '4006',
@@ -31,7 +32,7 @@ ok('price: a start of $1 or more, the reserve not below it, Buy Now above it', /
 ok('delivery: no pick-ups means shipping; another way to pay is described', /offer shipping/.test(stepProblem('delivery', { ...part, pickup: 'none', shipping: [] }))
   && stepProblem('delivery', { ...part, pickup: 'none', shipping: [], ship_arrange: true }) === null && /other way to pay/.test(stepProblem('delivery', { ...part, pay_methods: ['other'], pay_note: '' }))
   && /needs a description/.test(stepProblem('delivery', { ...part, shipping: [{ label: '', cost: 5 }] })));
-ok('shipping: at most six, each a place and a price', cleanShipping(Array(8).fill({ label: 'Metro', cost: '12.5' })).length === 6 && cleanShipping([{ label: 'Metro', cost: '12.5' }])[0].cost === 12.5
+ok('shipping: at most ten (migration 90), each a place and a price', cleanShipping(Array(12).fill({ label: 'Metro', cost: '12.5' })).length === 10 && cleanShipping([{ label: 'Metro', cost: '12.5' }])[0].cost === 12.5
   && cleanShipping([{ label: 'x', cost: 1 }]).length === 0);
 const row = listingRow(ute), prow = listingRow(part);
 ok('row: what the database stores', row.category === 'cars' && row.vehicle_type === 'car' && row.odometer === 142000 && row.year === 2018 && row.take.startsWith('One owner')
@@ -41,12 +42,12 @@ const back = formFromRow({ ...row, id: 1 }, 28000);
 ok('row: back into the form for editing', back.title === ute.title && back.reserve === '28000' && back.odometer === '142000' && back.pay_methods.join() === 'bank,cash' && back.registration === 'registered');
 ok('title: suggested from the details', suggestTitle(ute) === '2018 Toyota HiLux SR5' && suggestTitle(part) === '');
 ok('words: pick-up and shipping as a listing says them', deliveryLines(prow).join('|') === 'Pick-up from Penrith, NSW|Sydney metro: $40'
-  && deliveryLines({ pickup: 'none', shipping: [{ label: 'Anywhere', cost: 0 }], ship_arrange: true }).join('|') === 'Anywhere: Free|Shipping by arrangement with the seller');
+  && deliveryLines({ pickup: 'none', shipping: [{ label: 'Anywhere', cost: 0 }], ship_arrange: true }).join('|') === 'Anywhere: Free|Shipping arranged after the sale: the seller sends you the cost');
 ok('words: how the buyer pays the seller', paymentLines({ pay_methods: ['bank', 'other'], pay_note: 'Cheque' }).join() === 'Bank transfer,Cheque' && paymentLines({}).join() === 'Bank transfer');
 // the database holds the same lists
 const pm = m52.match(/pay_methods <@ array\[([^\]]+)\]/)?.[1]?.replace(/'/g, '').split(',').map((s) => s.trim()) || [];
 ok('database: the same ways to pay', pm.join() === PAY_METHODS.map(([k]) => k).join(), JSON.stringify(pm));
-ok('database: pick-up choices and six shipping options', /pickup in \('allowed', 'must', 'none'\)/.test(m52) && /jsonb_array_length\(p\) <= 6/.test(m52) && /between 2 and 40/.test(m52));
+ok('database: pick-up choices and ten shipping options (migration 90)', /pickup in \('allowed', 'must', 'none'\)/.test(m52) && /jsonb_array_length\(p\) <= 10/.test(m90) && /between 2 and 40/.test(m90));
 ok('database: going live needs a title, where it is, a start price, a way to the buyer and (for parts) new or used', /title \(at least 5 characters\)/.test(m52)
   && /suburb, state and postcode/.test(m52) && /starting price of at least \$1/.test(m52) && /offer shipping/.test(m52) && /new or used/.test(m52));
 ok('every category has details to ask', MARKET_CATEGORIES.every((c) => detailFields(c).length >= 2), MARKET_CATEGORIES.filter((c) => detailFields(c).length < 2).join());

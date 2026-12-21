@@ -62,7 +62,8 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             .clickable(role = Role.Button) { onOpen(lot.id) }
             .semantics(mergeDescendants = true) {
                 contentDescription = "${lot.title}, ${label.lowercase()} ${Words.money(price)}" + (sale?.let { ", ${it.was.lowercase()}" } ?: "") +
-                    (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "")
+                    (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "") +
+                    (if (lot.shipFree) ", ${shared.words.buy.ship["freeTag"].lowercase()}" else "")
             },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -89,6 +90,8 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             PriceRow(label, Words.money(price))
             sale?.let { Text(it.was, style = T.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) }
             lot.buyNow?.let { PriceRow("Buy Now", Words.money(it)) }
+            // Trade Me's "Free shipping" in search (migration 90)
+            if (lot.shipFree) shared.words.buy.ship["freeTag"].takeIf { it.isNotEmpty() }?.let { Text(it, style = T.label) }
         }
     }
 }

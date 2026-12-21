@@ -78,6 +78,10 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
     public var pickup: String?
     public var shipping: [ShipOption]
     public var shipArrange: Bool
+    /// Free shipping Australia-wide, and on a Buy Now only listing of several each item's shipping or the order's
+    /// (migration 90: Trade Me's shipping).
+    public var shipFree: Bool
+    public var shipPer: String?
     public var payMethods: [String]
     public var payNote: String?
 
@@ -85,10 +89,11 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
         case pickup, shipping
         case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", reserveNear = "reserve_near", soldVia = "sold_via"
         case sellerType = "seller_type", gstStatus = "gst_status", shipArrange = "ship_arrange", payMethods = "pay_methods", payNote = "pay_note"
+        case shipFree = "ship_free", shipPer = "ship_per"
     }
 
     public init() {
-        reserveNear = false; shipping = []; shipArrange = false; payMethods = []
+        reserveNear = false; shipping = []; shipArrange = false; shipFree = false; payMethods = []
     }
 
     public init(from decoder: Decoder) throws {
@@ -103,6 +108,8 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
         pickup = c.maybe(.pickup)
         shipping = c.or(.shipping, [])
         shipArrange = c.or(.shipArrange, false)
+        shipFree = c.or(.shipFree, false)
+        shipPer = c.maybe(.shipPer)
         payMethods = c.or(.payMethods, [])
         payNote = c.maybe(.payNote)
     }
@@ -245,11 +252,13 @@ public struct LotMe: Decodable, Sendable, Hashable {
 
     /// How many they've bought from it, all told.
     public var bought: Int { purchases.reduce(0) { $0 + $1.quantity } }
+    /// The address they last had something sent to, to fill in Buy Now (migration 90).
+    public var shipTo: ShipTo?
 
     enum CodingKeys: String, CodingKey {
         case watched, questions, purchases
         case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
-        case invoiceId = "invoice_id", lastOffer = "last_offer"
+        case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to"
     }
 
     public init(from decoder: Decoder) throws {
@@ -264,6 +273,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
         lastOffer = c.maybe(.lastOffer)
         questions = c.or(.questions, [])
         purchases = c.or(.purchases, [])
+        shipTo = c.maybe(.shipTo)
     }
 }
 
@@ -493,10 +503,22 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var pay: Pay?
     public var pickup: Pickup?
     public var feedback: SaleFeedback?
+    /// How they're getting it (migration 90): the way chosen, its shipping and the total to pay; where it's going; or the
+    /// ways to choose from while they haven't, with the address they last used.
+    public var delivery: DeliveryChoice?
+    public var shipping: Double?
+    public var shipNote: String?
+    public var total: Double?
+    public var shipTo: ShipTo?
+    public var choices: [DeliveryChoice]
+    public var shipToLast: ShipTo?
 
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
-    enum ContactKeys: String, CodingKey { case seller, pay, pickup }
+    enum ContactKeys: String, CodingKey {
+        case seller, pay, pickup, delivery, shipping, total, choices
+        case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -509,7 +531,17 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         pay = k?.maybe(.pay)
         pickup = k?.maybe(.pickup)
         feedback = c.maybe(.feedback)
+        delivery = k?.maybe(.delivery)
+        shipping = k?.amount(.shipping)
+        shipNote = k?.maybe(.shipNote)
+        total = k?.amount(.total)
+        shipTo = k?.maybe(.shipTo)
+        choices = k?.maybe(.choices) ?? []
+        shipToLast = k?.maybe(.shipToLast)
     }
+
+    /// What to pay the seller: the price and any shipping that's known.
+    public var toPay: Double { total ?? purchase.price }
 
     /// Waiting for the buyer to pay the seller, paid, or cancelled.
     public var awaiting: Bool { purchase.status == "deposit_paid" }
@@ -612,11 +644,13 @@ extension TyrebiterAPI {
 
     public func withdrawBid(_ lotId: Int64) async throws { _ = try await call("DELETE", "/api/bid", body: ["lotId": .number(Double(lotId))]) }
 
-    /// Buy Now: the auction ends and it's theirs; from a Buy Now only listing (migration 89), as many as they choose. The
-    /// purchase's id.
-    public func buyNow(_ lotId: Int64, quantity: Int = 1) async throws -> String {
+    /// Buy Now: the auction ends and it's theirs; from a Buy Now only listing (migration 89), as many as they choose; and
+    /// how they'll get it (migration 90: DeliveryDraft.body()). The purchase's id.
+    public func buyNow(_ lotId: Int64, quantity: Int = 1, delivery: [String: JSON] = [:]) async throws -> String {
         struct Answer: Decodable { var invoiceId: String? }
-        let body: JSON = ["lotId": .number(Double(lotId)), "quantity": .number(Double(quantity))]
+        var o: [String: JSON] = ["lotId": .number(Double(lotId)), "quantity": .number(Double(quantity))]
+        for (k, v) in delivery { o[k] = v }
+        let body = JSON.object(o)
         guard let id = try decode(Answer.self, try await call("POST", "/api/buy-now", body: body)).invoiceId else {
             throw APIFailure(status: 200, message: APIFailure.fallback)
         }

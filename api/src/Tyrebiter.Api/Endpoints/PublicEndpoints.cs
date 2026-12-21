@@ -200,6 +200,7 @@ public static class PublicEndpoints
                         order by promo_rank desc, ends_at limit 4) m), '[]') else '[]' end,
               'history', coalesce((select jsonb_agg(jsonb_build_object('amount', h.amount, 'created_at', h.created_at, 'bidder_tag', h.bidder_tag, 'bidder_mask', h.bidder_mask, 'is_auto', h.is_auto)) from bid_history(l.id, 10) h), '[]'),
               'relist', (select jsonb_build_object('id', r.id, 'sale', null) from lots r where l.status in ('passed', 'cancelled') and r.relisted_from = l.id and r.status in ('live', 'scheduled') order by r.id desc limit 1),
+              'delivery', lot_delivery_choices(l),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
             from (select 1) one left join lots l on l.id = $3 and l.status not in ('draft', 'scheduled', 'cancelled')
             """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings));

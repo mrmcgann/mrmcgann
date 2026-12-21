@@ -1,0 +1,183 @@
+package au.com.tyrebiter.app
+
+import au.com.tyrebiter.app.data.BuyLines
+import au.com.tyrebiter.app.data.DeliveryChoice
+import au.com.tyrebiter.app.data.DeliveryDraft
+import au.com.tyrebiter.app.data.ListingForm
+import au.com.tyrebiter.app.data.LotMeAnswer
+import au.com.tyrebiter.app.data.MyListing
+import au.com.tyrebiter.app.data.PurchaseDetail
+import au.com.tyrebiter.app.data.ShipLines
+import au.com.tyrebiter.app.data.ShipTo
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.WordSet
+import au.com.tyrebiter.app.data.sendShipping
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Shipping, the Trade Me way (migration 90): the lines held to the website's (app.json's shipTotal, shippingCell, shipTo,
+ * deliverySent and delivery cases), the shared words, the choice as the buyer makes it, and the listing, the buyer's
+ * purchase and the seller's sale as the API sends them (tests/fixtures/api/lot-shipping.json, lot-me-shipping.json,
+ * purchase-shipping.json, purchase-shipping-later.json and seller-shipping.json). The iPhone kit's tests read the same.
+ */
+class ShippingTest {
+    private val json = TyrebiterApi.json
+    private val cases = json.parseToJsonElement(File("../../tests/fixtures/words/app.json").readText()).jsonObject
+    private val shared = json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText())
+    private fun fixture(name: String) = File("../../tests/fixtures/api/$name").readText()
+    private fun list(key: String) = cases.getValue(key).jsonArray.map { it.jsonObject }
+    private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.contentOrNull
+    private fun JsonObject.num(k: String) = (this[k] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.doubleOrNull
+
+    /** A choice as a case writes it. */
+    private fun choice(o: JsonObject?): DeliveryChoice? = o?.let {
+        DeliveryChoice(it.str("key").orEmpty(), it.str("kind").orEmpty(), it.str("label").orEmpty(), it.num("cost"), it.str("per"))
+    }
+
+    private fun address(o: JsonObject?) = ShipTo(
+        o?.str("name").orEmpty(), o?.str("line1").orEmpty(), o?.str("line2"), o?.str("suburb").orEmpty(), o?.str("state").orEmpty(), o?.str("postcode").orEmpty(),
+    )
+
+    @Test fun theLinesAreTheWebsites() {
+        val words = shared.words.buy.delivery
+        assertEquals(9, list("shipTotal").size)
+        for (c in list("shipTotal")) {
+            assertEquals("$c", c.num("out"), ShipLines.shipTotal(choice(c["choice"] as? JsonObject), (c.num("quantity") ?: 1.0).toInt()))
+        }
+        assertEquals(11, list("shippingCell").size)
+        for (c in list("shippingCell")) {
+            val got = ShipLines.shippingCell(choice(c["choice"] as? JsonObject), c.num("shipping"), (c.num("quantity") ?: 1.0).toInt(), c.str("note"), words)
+            assertEquals("$c", c.str("out"), got)
+        }
+        assertEquals(10, list("shipTo").size)
+        for (c in list("shipTo")) {
+            val a = address(c["address"] as? JsonObject)
+            assertEquals("$c", c.str("problem"), ShipLines.shipToProblem(a))
+            val clean = ShipLines.cleanShipTo(a)
+            assertEquals("$c", address(c["clean"] as? JsonObject), clean)
+            assertEquals("$c", c.str("line"), ShipLines.shipToLine(clean))
+        }
+        for (c in list("deliverySent")) assertEquals(c.str("out"), ShipLines.deliverySent(c.num("amount")!!))
+        // a cost the seller types: from $0 to $20,000, to the cent
+        assertEquals(35.5, ShipLines.typedCost(" $35.50 ")!!, 0.0)
+        assertNull(ShipLines.typedCost(""))
+        assertNull(ShipLines.typedCost("20001"))
+        assertNull(ShipLines.typedCost("1.2.3"))
+    }
+
+    @Test fun theSharedWords() {
+        val buy = shared.words.buy
+        assertTrue(buy.delivery["title"] == "How do you want to get it?" && buy.delivery["total"] == "Total to pay the seller" && buy.delivery["addressNote"].isNotEmpty())
+        assertTrue(buy.ship["free"] == "Free shipping Australia-wide" && buy.ship["freeTag"] == "Free shipping")
+        val sell = shared.words.sell
+        assertEquals(listOf("free", "costs", "later", "none"), sell.shipModes.map { it.id })
+        assertEquals(listOf("item", "order"), sell.shipPers.map { it.id })
+        assertEquals(10, sell.shipMax)
+        assertEquals("false", sell.blank["ship_free"]?.jsonPrimitive?.content)
+        assertEquals("item", sell.blank["ship_per"]?.jsonPrimitive?.content)
+        assertEquals("Shipping & payment", sell.step("delivery"))
+    }
+
+    @Test fun theSellersFormChoosesOneWay() {
+        var f = ListingForm(mapOf("ship_free" to JsonPrimitive(false), "ship_arrange" to JsonPrimitive(false), "shipping" to JsonArray(emptyList())))
+        assertEquals("none", f.shipMode)
+        f = f.withShipMode("costs")
+        assertTrue(f.shipMode == "costs" && f.shipping.size == 1)
+        f = f.withShipMode("free")
+        assertTrue(f.shipMode == "free" && f.shipping.isEmpty() && !f.flag("ship_arrange"))
+        f = f.withShipMode("later")
+        assertTrue(f.shipMode == "later" && !f.flag("ship_free"))
+    }
+
+    @Test fun theBuyersChoice() {
+        val choices = listOf(
+            DeliveryChoice("pickup", "pickup", "Pick-up from Eagle Farm, QLD", 0.0),
+            DeliveryChoice("ship:0", "ship", "Courier Australia-wide", 25.0, "item"),
+        )
+        val words = WordSet(mapOf("chooseFirst" to JsonPrimitive("Choose how you want to get it.")))
+        var d = DeliveryDraft().start(choices, ShipTo("Mel Hollis", "12 Example St", null, "Paddington", "QLD", "4064"))
+        assertNull(d.key)
+        assertEquals("Choose how you want to get it.", d.problem(choices, words))
+        d = d.copy(key = "ship:0")
+        assertNull(d.problem(choices, words))
+        assertEquals("ship:0", (d.body(choices)["delivery"] as JsonPrimitive).content)
+        assertEquals("Paddington", (d.body(choices)["shipTo"] as JsonObject).str("suburb"))
+        d = d.copy(address = d.address.copy(postcode = "40"))
+        assertEquals("Add the 4-digit postcode.", d.problem(choices, words))
+        d = d.copy(key = "pickup")
+        assertTrue(d.problem(choices, words) == null && d.body(choices)["shipTo"] == null)
+        assertEquals("pickup", DeliveryDraft().start(listOf(choices[0]), null).key)
+    }
+
+    @Test fun asTheAPISendsIt() {
+        val l = TyrebiterApi.parseListing(fixture("lot-shipping.json"))
+        val d = l.bundle.delivery
+        assertEquals(listOf("pickup", "ship:0", "ship:1", "later"), d.map { it.key })
+        assertTrue(d[1].per == "item" && d[2].cost == 8.5 && d[3].cost == null)
+        assertTrue(!l.trade.shipFree && l.trade.shipPer == "item")
+        val lot = l.bundle.lot
+        assertEquals(
+            listOf("Pick-up from Eagle Farm, QLD", "Courier Australia-wide: \$25 each", "Brisbane metro: \$8.50 each", "Shipping arranged after the sale: the seller sends you the cost"),
+            BuyLines.deliveryLines(l.trade.pickup, l.trade.shipping, l.trade.shipArrange, lot.suburb, lot.state, l.trade.shipFree, l.trade.shipPer, lot.method, lot.quantity.toDouble()),
+        )
+        val me = json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-shipping.json")).state!!
+        assertEquals("Paddington", me.shipTo?.suburb)
+
+        val words = shared.words.buy.delivery
+        val p = json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-shipping.json"))
+        val c = p.contacts!!
+        assertTrue(c.delivery?.kind == "ship" && c.shipping == 75.0 && c.total == 942.0 && p.toPay == 942.0 && c.shipTo?.postcode == "4064" && p.choices.isEmpty())
+        assertEquals("\$75 (\$25 each)", ShipLines.shippingCell(c.delivery, c.shipping, p.purchase.quantity, c.shipNote, words))
+        assertEquals("Pay Hal Pickering \$942.", BuyLines.purchasePay(p.who, p.toPay, null))
+        val later = json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-shipping-later.json"))
+        val lc = later.contacts!!
+        assertTrue(lc.delivery?.kind == "later" && lc.shipping == 35.5 && lc.shipNote == "Courier, tracked" && lc.total == 613.5)
+        assertEquals("\$35.50 (Courier, tracked)", ShipLines.shippingCell(lc.delivery, lc.shipping, later.purchase.quantity, lc.shipNote, words))
+
+        val listings = json.parseToJsonElement(fixture("seller-shipping.json")).jsonObject.getValue("listings")
+            .let { json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), it) }
+        val mine = listings.first()
+        assertEquals(2, mine.sales.size)
+        val laterSale = mine.sales.first().sale!!
+        assertTrue(laterSale.shipsLater && laterSale.shipping == 35.5 && laterSale.total == 613.5)
+        assertEquals("Mel Hollis, 12 Example St, Paddington QLD 4064", ShipLines.shipToLine(laterSale.shipTo))
+        val courier = mine.sales.last().sale!!
+        assertTrue(courier.delivery?.label == "Courier Australia-wide" && courier.total == 942.0 && !courier.shipsLater)
+    }
+
+    @Test fun buyingWithAWayToGetIt() = runBlocking {
+        val fake = FakeApi { r ->
+            when (r.method to r.path) {
+                "POST" to "/api/buy-now" -> 200 to """{"invoiceId":"00000000-0000-4000-8000-0000000000d3"}"""
+                "POST" to "/api/purchase", "POST" to "/api/seller/sale" -> 200 to """{"ok":true}"""
+                else -> 404 to "{}"
+            }
+        }
+        val api = fake.api()
+        val choices = listOf(DeliveryChoice("ship:0", "ship", "Courier Australia-wide", 25.0, "item"))
+        val d = DeliveryDraft().start(choices, ShipTo("Mel Hollis", "12 Example St", null, "Paddington", "qld", "4064"))
+        api.buyNow(10770, 3, d.body(choices))
+        val sent = fake.requests.last { it.path == "/api/buy-now" }.json!!
+        assertTrue(sent.str("delivery") == "ship:0" && sent.str("quantity") == "3" && (sent["shipTo"] as JsonObject).str("state") == "QLD")
+        api.chooseDelivery("inv-4", mapOf("delivery" to JsonPrimitive("later")))
+        assertTrue(fake.requests.last().str("action") == "delivery" && fake.requests.last().str("invoiceId") == "inv-4")
+        api.sendShipping("inv-4", 35.5, "Courier, tracked")
+        assertTrue(fake.requests.last().str("action") == "shipping" && fake.requests.last().str("amount") == "35.5")
+    }
+}

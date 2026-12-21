@@ -357,9 +357,11 @@ public static class SellingEndpoints
     /// <summary>
     /// The seller's side of a marketplace sale: { action: "confirm_paid", invoiceId } (the money is in their account),
     /// { action: "report", invoiceId, reason, note } (the sale fell through), { action: "relist", lotId } (list it again),
-    /// { action: "end", lotId, reason } (take it down, migration 64: an asking price any time, an auction before a bid).
+    /// { action: "end", lotId, reason } (take it down, migration 64: an asking price any time, an auction before a bid),
+    /// { action: "shipping", invoiceId, amount, note? } (the shipping cost for shipping they arrange after the sale, migration
+    /// 90: Trade Me's "Send shipping costs", answering the sale as it is now).
     /// </summary>
-    internal static async Task<IResult> Sale(HttpContext ctx, Db db, Limits limits)
+    internal static async Task<IResult> Sale(HttpContext ctx, Db db, Limits limits, Outbox outbox)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -382,6 +384,13 @@ public static class SellingEndpoints
                 case "relist":
                     var lot = await db.ScalarAsync(who, "select seller_relist($1)", [Js.Id(b.Number("lotId"))]);
                     return Edge.Json($"{{\"ok\":true,\"lotId\":{lot ?? "null"}}}");
+                case "shipping":
+                    var amount = b.Number("amount");
+                    var shipNote = b.TextOrEmpty("note");
+                    var sale = await db.ScalarAsync(who, "select seller_send_shipping($1::uuid, $2::numeric, $3)::text",
+                        [b.TextOrEmpty("invoiceId"), double.IsFinite(amount) ? amount : -1, shipNote.Length > 200 ? shipNote[..200] : shipNote]);
+                    outbox.Kick(ctx);
+                    return Edge.Json($"{{\"ok\":true,\"sale\":{sale ?? "null"}}}");
                 default:
                     return Members.Fail("Choose what to do.");
             }

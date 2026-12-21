@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
 using Tyrebiter.Api.Data;
@@ -95,15 +96,19 @@ public sealed class Sales(Db db, Notices notices)
             var meta = await db.ScalarAsync(Caller.Service, """
                 select sale_contact_meta(l.seller_id, 'seller')::text from invoices i join lots l on l.id = i.lot_id where i.id = $1::uuid and l.seller_id is not null
                 """, [id]);
+            // how they're getting it (migration 90): chosen as they bought, pick-up when it's the only way, or theirs to choose
+            var delivery = inv["delivery"] is JsonObject d && d["kind"] is JsonValue k && k.GetValueKind() == JsonValueKind.String ? k.GetValue<string>() : null;
+            double? shipping = inv["shipping"] is JsonValue sv && sv.GetValueKind() == JsonValueKind.Number ? sv.GetValue<double>() : null;
             // from a Buy Now only listing (migration 89): bought, not won, and how many
             if (inv["unit_price"] is not null)
             {
                 var quantity = (int)Js.Number(inv["quantity"] ?? 1);
                 await notices.QueueAsync(Guid.Parse(buyer), "won", quantity > 1 ? $"You've bought {quantity} × {title}" : $"You've bought the {title}",
-                    Words.BuyerBoughtDirectLine(title, quantity, Js.Number(inv["price"]), When(inv["due_at"])), link, $"won:{id}", meta: meta);
+                    Words.BuyerBoughtDirectLine(title, quantity, Js.Number(inv["price"]), When(inv["due_at"]), delivery, shipping), link, $"won:{id}", meta: meta);
                 return "paid";
             }
-            await notices.QueueAsync(Guid.Parse(buyer), "won", $"You won the {title}", Words.BuyerWonDirectLine(title, Js.Number(inv["price"]), When(inv["due_at"])), link, $"won:{id}", meta: meta);
+            await notices.QueueAsync(Guid.Parse(buyer), "won", $"You won the {title}",
+                Words.BuyerWonDirectLine(title, Js.Number(inv["price"]), When(inv["due_at"]), delivery, shipping), link, $"won:{id}", meta: meta);
             return "paid";
         }
         var deposit = Js.Number(inv["deposit_applied"] ?? 0);

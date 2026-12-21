@@ -52,6 +52,9 @@ data class ListingTrade(
     val pickup: String? = null,
     val shipping: List<ShipOption> = emptyList(),
     @SerialName("ship_arrange") val shipArrange: Boolean = false,
+    /** Free shipping Australia-wide, and on a Buy Now only listing of several each item's shipping or the order's (migration 90). */
+    @SerialName("ship_free") val shipFree: Boolean = false,
+    @SerialName("ship_per") val shipPer: String? = null,
     @SerialName("pay_methods") val payMethods: List<String> = emptyList(),
     @SerialName("pay_note") val payNote: String? = null,
 )
@@ -113,6 +116,8 @@ data class LotMe(
     /** What the member has bought from a Buy Now only listing (migration 89), oldest first, each purchase its own; the
      *  latest is [invoiceId]. */
     val purchases: List<LotPurchase> = emptyList(),
+    /** The address they last had something sent to (migration 90), to fill in the next. */
+    @SerialName("ship_to") val shipTo: ShipTo? = null,
 ) {
     /** How many they've bought from it, all told. */
     val bought: Int get() = purchases.sumOf { it.quantity }
@@ -242,9 +247,24 @@ data class SellerAccount(
 @Serializable
 data class Pickup(val address: String? = null, val notes: String? = null)
 
-/** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
+/**
+ * sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up; how they're getting it
+ * (migration 90): the way chosen, its shipping and the total to pay, where it's going, or the ways to choose from while
+ * they haven't, with the address they last used.
+ */
 @Serializable
-data class SaleContacts(val seller: Party? = null, val pay: SellerAccount? = null, val pickup: Pickup? = null)
+data class SaleContacts(
+    val seller: Party? = null,
+    val pay: SellerAccount? = null,
+    val pickup: Pickup? = null,
+    val delivery: DeliveryChoice? = null,
+    val shipping: Double? = null,
+    @SerialName("ship_note") val shipNote: String? = null,
+    val total: Double? = null,
+    @SerialName("ship_to") val shipTo: ShipTo? = null,
+    val choices: List<DeliveryChoice>? = null,
+    @SerialName("ship_to_last") val shipToLast: ShipTo? = null,
+)
 
 @Serializable
 data class PurchaseLotFacts(val title: String = "", @SerialName("gst_status") val gstStatus: String? = null)
@@ -260,6 +280,10 @@ data class PurchaseDetail(
     val awaiting: Boolean get() = purchase.status == "deposit_paid"
     val paid: Boolean get() = purchase.status == "paid"
     val cancelled: Boolean get() = purchase.status == "cancelled"
+    /** What to pay the seller: the price and any shipping that's known (migration 90). */
+    val toPay: Double get() = contacts?.total ?: purchase.price
+    /** The ways to choose from, while they haven't (an auction's winner chooses here, once). */
+    val choices: List<DeliveryChoice> get() = contacts?.choices ?: emptyList()
     /** Who they bought it from, as the purchase names them: the business, else the seller's name. */
     val who: String get() = contacts?.seller?.let { s -> s.company?.takeIf { it.isNotEmpty() } ?: s.name } ?: "the seller"
 }
@@ -483,7 +507,8 @@ object BuyLines {
         "You bought $quantity from $who for ${money(price)} (${money(each)} each). No buyer fees: that's the whole price, paid to the seller."
     fun purchaseGst(inc: Boolean) =
         if (inc) "The seller is GST-registered: the price includes GST, and they give you their tax invoice." else "A private sale: no GST on the price."
-    fun purchasePay(who: String, price: Double, by: String?) = "Pay $who ${money(price)}${by?.let { " by ${MemberWords.dateLong(it)}" } ?: ""}."
+    /** PURCHASE.pay(): the total to pay (migration 90: with any shipping, so dollars and cents when there are cents). */
+    fun purchasePay(who: String, price: Double, by: String?) = "Pay $who ${MemberWords.moneyAuto(price)}${by?.let { " by ${MemberWords.dateLong(it)}" } ?: ""}."
     fun purchasePickup(address: String, notes: String?) =
         "Pick it up from $address${notes?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""}. Agree a time with the seller, bring your licence, and check it's what you bought before you take it away."
     fun purchaseCancelled(buyerDefault: Boolean) =
@@ -515,22 +540,35 @@ object BuyLines {
         return digits.toDoubleOrNull()?.takeIf { it.isFinite() }
     }
 
-    /** The shipping the seller offers, cleaned the website's way: up to six, each named and between free and $20,000. */
-    fun cleanShipping(list: List<ShipOption>): List<Pair<String, Double>> = list.take(6).mapNotNull { o ->
+    /** The shipping the seller offers, cleaned the website's way: up to ten (Trade Me's), each named and between free and $20,000. */
+    fun cleanShipping(list: List<ShipOption>): List<Pair<String, Double>> = list.take(10).mapNotNull { o ->
         val label = jsText(o.label).trim().let { if (it.length > 40) it.substring(0, 40) else it }
         val cost = MemberWords.jsRound((shippingCost(o.cost) ?: -1.0) * 100) / 100
         if (label.length >= 2 && cost >= 0 && cost <= 20_000) label to cost else null
     }
 
-    /** How it gets to the buyer, as the listing says it. */
-    fun deliveryLines(pickup: String?, shipping: List<ShipOption>, shipArrange: Boolean, suburb: String?, state: String?): List<String> {
+    /** How it gets to the buyer, as the listing says it: the pick-up, then free shipping, each shipping cost (each item's
+     *  or the order's, on a Buy Now only listing of more than one), or shipping arranged after the sale (migration 90). */
+    fun deliveryLines(
+        pickup: String?, shipping: List<ShipOption>, shipArrange: Boolean, suburb: String?, state: String?,
+        shipFree: Boolean = false, shipPer: String? = null, method: String? = null, quantity: Double? = null,
+    ): List<String> {
         val place = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")
         val out = mutableListOf<String>()
         if (pickup != "none") {
             out += if (pickup == "must") "The buyer must pick it up${if (place.isEmpty()) "" else " from $place"}" else "Pick-up from ${place.ifEmpty { "the seller" }}"
         }
-        for ((label, cost) in cleanShipping(shipping)) out += "$label: ${if (cost == 0.0) "Free" else MemberWords.moneyAuto(cost)}"
-        if (shipArrange) out += "Shipping by arrangement with the seller"
+        if (pickup != "must") {
+            if (shipFree) {
+                out += "Free shipping Australia-wide"
+            } else {
+                val per = if (method == "buynow" && (quantity ?: 0.0) > 1) (if (shipPer == "order") "an order" else "each") else ""
+                for ((label, cost) in cleanShipping(shipping)) {
+                    out += "$label: ${if (cost == 0.0) "Free" else MemberWords.moneyAuto(cost)}${if (per.isNotEmpty() && cost > 0) " $per" else ""}"
+                }
+                if (shipArrange) out += "Shipping arranged after the sale: the seller sends you the cost"
+            }
+        }
         if (out.isEmpty()) out += "Arrange with the seller"
         return out
     }

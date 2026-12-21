@@ -5,7 +5,7 @@ import { notify } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { money, dateLong } from "@/lib/format";
 import type { Invoice } from "@/lib/types";
-import { buyerWonDirectLine } from "@/lib/marketplace";
+import { buyerWonDirectLine } from "@/lib/shipping";
 
 // Has Stripe already taken a payment for this invoice? (Used before any retry, so a
 // payment that went through but never reported back can't be taken twice.)
@@ -145,7 +145,7 @@ async function finishBankInvoice(inv: Invoice & { lots?: { title: string } }) {
     // and a reply goes straight to them (migration 64: Trade Me's sale emails)
     const { data: lot } = await db.from("lots").select("seller_id").eq("id", inv.lot_id).maybeSingle();
     const { data: meta } = lot?.seller_id ? await db.rpc("sale_contact_meta", { p_user: lot.seller_id, p_role: "seller" }) : { data: null };
-    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at), `/account/invoices/${inv.id}`,
+    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at, inv.delivery, inv.shipping == null ? null : Number(inv.shipping)), `/account/invoices/${inv.id}`,
       { dedupe: `won:${inv.id}`, meta: (meta || null) as Record<string, unknown> | null });
     return "paid";
   }

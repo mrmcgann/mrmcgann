@@ -135,7 +135,7 @@ public sealed class ClockTests(ApiFactory api) : IDisposable
         // the marketplace's won email: no tax invoice of ours attached; the seller's details to sort out the payment and the
         // pick-up, and a reply goes straight to them (migration 64)
         Assert.Equal("false|true|true", await Row("""
-            select (meta ? 'invoice_id')::text || '|' || (meta->>'email_extra' like 'The seller, to sort out the payment and the pick-up:%')::text
+            select (meta ? 'invoice_id')::text || '|' || (meta->>'email_extra' like 'The seller, to sort out the payment and the pick-up or delivery:%')::text
               || '|' || (meta->>'reply_to' = (select email from auth.users where id = $2))::text
             from outbox where user_id = $1 and kind = 'won' and channel = 'email'
             """, buyer, seller));

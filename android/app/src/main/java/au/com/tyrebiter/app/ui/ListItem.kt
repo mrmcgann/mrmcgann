@@ -829,17 +829,36 @@ private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
         StepHead(w.list["delivery"])
         Text(w.list["pickup"], style = T.label)
         w.pickups.forEach { p -> RadioRow(p.label, form.text("pickup") == p.id) { model.form = model.form.with("pickup", p.id) } }
-        Text(w.list["shipping"], style = T.label)
-        form.shipping.forEachIndexed { i, (label, cost) ->
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field(w.list["shipping"], label, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) v to s.second else s }) }, Modifier.weight(1f), placeholder = w.list["shipWhere"])
-                Field("$", cost, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) s.first to v else s }) }, Modifier.width(96.dp), kind = FieldKind.Decimal)
-                TextLink(w.list["remove"], { model.form = model.form.withShipping(model.form.shipping.filterIndexed { j, _ -> j != i }) }, Modifier.padding(bottom = 10.dp), colour = C.badInk)
+        // shipping, one of Trade Me's ways (migration 90): free, the seller's costs, arranged after the sale, or none
+        if (form.text("pickup") == "must") {
+            Text(w.list["shipMust"], style = T.small)
+        } else {
+            Text(w.list["shipping"], style = T.label)
+            // "No shipping" only while it can be picked up (the website's shipModes())
+            w.shipModes.filter { it.id != "none" || form.text("pickup") != "none" }.forEach { m ->
+                RadioRow(m.label, form.shipMode == m.id) { model.form = model.form.withShipMode(m.id) }
+            }
+            when (form.shipMode) {
+                "free" -> Text(w.list["shipFreeHint"], style = T.small)
+                "later" -> Text(w.list["shipLaterHint"], style = T.small)
+                "costs" -> {
+                    form.shipping.forEachIndexed { i, (label, cost) ->
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Field(w.list["shipping"], label, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) v to s.second else s }) }, Modifier.weight(1f), placeholder = w.list["shipWhere"])
+                            Field("$", cost, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) s.first to v else s }) }, Modifier.width(96.dp), kind = FieldKind.Decimal)
+                            TextLink(w.list["remove"], { model.form = model.form.withShipping(model.form.shipping.filterIndexed { j, _ -> j != i }) }, Modifier.padding(bottom = 10.dp), colour = C.badInk)
+                        }
+                    }
+                    if (form.shipping.size < w.shipMax) TextLink(w.list["addShip"], { model.form = model.form.withShipping(model.form.shipping + ("" to "")) })
+                    Text(w.list["shipHint"], style = T.small)
+                    // a Buy Now only listing of several: each item's shipping, or the order's (Trade Me's per item or per order)
+                    if (model.buyOnly(shared) && (form.text("quantity").toIntOrNull() ?: 1) > 1) {
+                        Text(w.list["shipPer"], style = T.label)
+                        w.shipPers.forEach { p -> RadioRow(p.label, form.text("ship_per").ifEmpty { "item" } == p.id) { model.form = model.form.with("ship_per", p.id) } }
+                    }
+                }
             }
         }
-        if (form.shipping.size < 6) TextLink(w.list["addShip"], { model.form = model.form.withShipping(model.form.shipping + ("" to "")) })
-        SwitchRow(w.list["shipArrange"], form.flag("ship_arrange")) { model.form = model.form.with("ship_arrange", it) }
-        Text(w.list["shipHint"], style = T.small)
         Text(w.list["payHow"], style = T.label)
         w.payMethods.forEach { m ->
             CheckRow(m.label, m.id in methods) { model.form = model.form.with("pay_methods", if (m.id in methods) methods - m.id else methods + m.id) }
@@ -949,13 +968,14 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
 
 /** One choice of several (pick-up), as a row with its circle. */
 @Composable
-fun RadioRow(label: String, on: Boolean, pick: () -> Unit) {
+fun RadioRow(label: String, on: Boolean, detail: String? = null, pick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).selectable(selected = on, role = Role.RadioButton, onClick = pick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.blue else C.line, CircleShape))
         Text(label, style = T.body, modifier = Modifier.weight(1f))
+        if (!detail.isNullOrEmpty()) Text(detail, style = T.strong)
     }
 }
 

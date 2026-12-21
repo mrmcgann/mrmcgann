@@ -206,7 +206,12 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
 
         // how it gets to the buyer (and, unregistered, that it can't be driven home)
         Section(buy.lot["shipping"], pad) {
-            Bullets(BuyLines.deliveryLines(listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state))
+            Bullets(
+                BuyLines.deliveryLines(
+                    listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state,
+                    listing.trade.shipFree, listing.trade.shipPer, lot.method, lot.quantity.toDouble(),
+                ),
+            )
             if (shared.category(lot.category)?.parts != true && lot.registration == "unregistered") Text(buy.lot["unregistered"], style = T.small)
         }
         // how the buyer pays the seller, no buyer fees, and their rights for this kind of seller

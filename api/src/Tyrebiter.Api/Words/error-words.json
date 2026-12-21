@@ -354,6 +354,12 @@
     "punct": true,
     "trim": true
    },
+   "delivery_pick": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "end_bids": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -691,6 +697,18 @@
     "trim": true
    },
    "seller_not_agreed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "ship_cost": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "ship_to": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

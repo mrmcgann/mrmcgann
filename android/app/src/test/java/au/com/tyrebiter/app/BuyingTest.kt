@@ -130,7 +130,10 @@ class BuyingTest {
         for (c in list("delivery")) {
             val l = c.getValue("lot").jsonObject
             val shipping = (l["shipping"] as? kotlinx.serialization.json.JsonArray)?.map { o -> o.jsonObject.let { ShipOption(it["label"], it["cost"]) } } ?: emptyList()
-            assertEquals("$l", c.strings("out"), BuyLines.deliveryLines(l.str("pickup"), shipping, l.bool("ship_arrange"), l.str("suburb"), l.str("state")))
+            assertEquals("$l", c.strings("out"), BuyLines.deliveryLines(
+                l.str("pickup"), shipping, l.bool("ship_arrange"), l.str("suburb"), l.str("state"),
+                l.bool("ship_free"), l.str("ship_per"), l.str("method"), l.num("quantity"),
+            ))
         }
         for (c in list("payment")) {
             val l = c.getValue("lot").jsonObject
@@ -140,7 +143,7 @@ class BuyingTest {
         assertEquals(45.0, BuyLines.cleanShipping(listOf(ShipOption(JsonPrimitive("Perth"), JsonPrimitive("\$45 flat")))).first().second, 0.0)
         assertTrue(BuyLines.cleanShipping(listOf(ShipOption(JsonPrimitive("Perth"), JsonPrimitive("1.2.3")))).isEmpty())
         assertTrue(BuyLines.cleanShipping(listOf(ShipOption(JsonPrimitive("Perth"), JsonNull))).isEmpty())
-        assertEquals(6, BuyLines.cleanShipping(List(8) { ShipOption(JsonPrimitive("Perth"), JsonPrimitive(5)) }).size)
+        assertEquals(10, BuyLines.cleanShipping(List(12) { ShipOption(JsonPrimitive("Perth"), JsonPrimitive(5)) }).size)
     }
 
     @Test fun feedbackWords() {

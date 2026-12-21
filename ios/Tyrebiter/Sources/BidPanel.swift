@@ -180,8 +180,9 @@ struct BidPanel: View {
                     await place()
                 } close: { model.sheet = nil }
             case let .buyNow(price):
-                BuyNowSheet(title: lot.title, sellerType: listing.trade.sellerType, price: price, payList: payList) {
-                    await buyNow()
+                BuyNowSheet(title: lot.title, sellerType: listing.trade.sellerType, price: price, payList: payList,
+                            choices: listing.delivery, last: model.me?.shipTo) { delivery in
+                    await buyNow(delivery)
                 } close: { model.sheet = nil }
             case .gate:
                 GateSheet(missing: missing) {
@@ -420,7 +421,8 @@ struct BidPanel: View {
     private var ways: String { Words.payWays(payList, gstInc: listing.trade.gstStatus == "inc", noFees: buy?.bid["noFees"] ?? "") }
     private var delivery: String {
         Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
-                            suburb: lot.suburb, state: lot.state).joined(separator: ". ") + "."
+                            shipFree: listing.trade.shipFree, shipPer: listing.trade.shipPer, method: lot.method,
+                            quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state).joined(separator: ". ") + "."
     }
     /// What's left of joining before they can bid: their details, their mobile, a top-up.
     private var missing: [Int] { (member.me?.missing ?? []).filter { (2...4).contains($0) } }
@@ -525,9 +527,9 @@ struct BidPanel: View {
     }
 
     /// Bought: straight to the purchase. An error message to show in the sheet otherwise.
-    private func buyNow() async -> String? {
+    private func buyNow(_ delivery: [String: JSON]) async -> String? {
         do {
-            let id = try await app.api.buyNow(lot.id)
+            let id = try await app.api.buyNow(lot.id, delivery: delivery)
             model.sheet = nil
             await changed()
             nav.push(.purchase(id: id))
@@ -745,12 +747,16 @@ struct BuyNowSheet: View {
     let sellerType: String?
     let price: Double
     let payList: [String]
-    /// An error message to show here, or nothing (bought).
-    let buy: () async -> String?
+    /// How they can get it (migration 90), and the address they last sent one to.
+    var choices: [DeliveryChoice] = []
+    var last: ShipTo? = nil
+    /// An error message to show here, or nothing (bought), given the way chosen and where it goes.
+    let buy: ([String: JSON]) async -> String?
     let close: () -> Void
     @State private var ack = false
     @State private var busy = false
     @State private var error: String?
+    @State private var draft = DeliveryDraft()
 
     var body: some View {
         let w = app.words.buy?.buyNow ?? WordSet()
@@ -758,21 +764,18 @@ struct BuyNowSheet: View {
             Text(Words.buyNowLead(title)).font(Txt.body).foregroundStyle(Palette.ink2)
             Text(app.linked([(app.words.buy?.rights(sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
                 .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
+            if !choices.isEmpty { DeliveryPicker(choices: choices, draft: $draft) }
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(w["pay"]).font(Txt.strong)
-                    Spacer()
-                    Text(Words.money(price)).font(Txt.price)
-                }
-                .foregroundStyle(Palette.ink)
+                DeliveryTotals(price: price, choice: draft.chosen(choices), pay: w["pay"])
                 Text(Words.buyNowNote(payList)).font(Txt.small).foregroundStyle(Palette.muted)
             }
             TickRow(on: $ack, text: app.linked(w.list("ack"), "/terms"))
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? "Buying…" : "Confirm purchase", wide: true) {
                 Task {
+                    if let p = draft.problem(choices, words: app.words.buy?.delivery ?? WordSet()) { error = p; return }
                     busy = true
-                    error = await buy()
+                    error = await buy(draft.body(choices))
                     busy = false
                 }
             }
@@ -780,6 +783,7 @@ struct BuyNowSheet: View {
             .opacity(busy || !ack ? 0.5 : 1)
             PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
         }
+        .onAppear { draft.start(choices, last: last) }
     }
 }
 

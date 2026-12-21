@@ -88,6 +88,11 @@ data class SellWords(
     val partsBand: Int = 3,
     val dayChips: List<Int> = listOf(3, 5, 7, 10, 14, 21, 30),
     val hourChips: List<Int> = listOf(9, 12, 17, 18, 19, 20, 21),
+    /** Shipping, one of Trade Me's ways (migration 90): free, the seller's costs, arranged after the sale, or none; each
+     *  item's or the order's on a Buy Now only listing of several; and how many costs at most. */
+    val shipModes: List<Choice> = emptyList(),
+    val shipPers: List<Choice> = emptyList(),
+    val shipMax: Int = 10,
 ) {
     /** The extras a package already includes (listing_included()). */
     fun included(pkg: String): List<String> = packages.firstOrNull { it.key == pkg }?.includes ?: emptyList()
@@ -129,6 +134,15 @@ data class ListingForm(val values: Map<String, JsonElement> = emptyMap()) {
 
     fun withShipping(list: List<Pair<String, String>>) =
         copy(values = values + ("shipping" to JsonArray(list.map { (label, cost) -> buildJsonObject { put("label", label); put("cost", cost) } })))
+
+    /** Which way it ships (the website's shipMode()): free, the seller's costs, arranged after the sale, or none. */
+    val shipMode: String get() = if (flag("ship_free")) "free" else if (shipping.isNotEmpty()) "costs" else if (flag("ship_arrange")) "later" else "none"
+
+    /** Choosing a way to ship: free on its own, costs (one to fill in, if there are none), arranged after the sale, or none. */
+    fun withShipMode(mode: String): ListingForm {
+        val f = with("ship_free", mode == "free").with("ship_arrange", mode == "later")
+        return f.withShipping(if (mode == "costs") shipping.ifEmpty { listOf("" to "") } else emptyList())
+    }
 
     val category: String get() = text("category")
     val json: JsonObject get() = JsonObject(values)

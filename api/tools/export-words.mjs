@@ -8,7 +8,7 @@ import { memberNameProblem, commentProblem, COMMENT_MAX, FEEDBACK_ASK } from '..
 import { describe, parseQuery, searchChips, searchHeading, suggest } from '../../src/lib/search.ts';
 import { CATEGORIES, MAKES, STATE_NAMES } from '../../src/lib/vehicles.ts';
 import { dateLong } from '../../src/lib/format.ts';
-import { buyerBoughtDirectLine, buyerWonDirectLine } from '../../src/lib/marketplace.ts';
+import { buyerBoughtDirectLine, buyerWonDirectLine } from '../../src/lib/shipping.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
 import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
@@ -62,9 +62,13 @@ const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: '
   { ending: 'never' }, { grade: 'A' }, { grade: 'C' }, { q: 'bull bar' },
   { cat: 'motorbikes', make: 'Honda', ymin: '2018', max: '12000', lams: '1', state: 'NSW', nores: '1', ending: '1h', q: 'CBR' }];
 const dates = ['2026-12-18T09:00:00Z', '2026-12-31T14:30:00Z', '2027-01-01T13:59:59Z', '2027-06-15T00:00:00+10:00', null];
-const won = [['2018 Toyota HiLux', 20000, '2026-12-18T09:00:00Z'], ['Alloy bull bar, new', 450.5, null], ['Quintrex 420 Hornet tinny', 3000, '2027-01-04T06:00:00Z']];
+// and how they're getting it (migration 90): not chosen yet, a pick-up, free shipping, a shipping cost, or shipping to come
+const deliveries = [[null, null], ['pickup', 0], ['free', 0], ['ship', 75], ['ship', 8.5], ['ship', 0], ['later', null], ['later', 35]];
+const won = [['2018 Toyota HiLux', 20000, '2026-12-18T09:00:00Z'], ['Alloy bull bar, new', 450.5, null], ['Quintrex 420 Hornet tinny', 3000, '2027-01-04T06:00:00Z']]
+  .flatMap((w) => deliveries.map(([delivery, shipping]) => [...w, delivery, shipping]));
 // a purchase from a Buy Now only listing (migration 89): one, or several
-const bought = [['Bosch alternator 12V 90A', 2, 64, '2026-12-18T09:00:00Z'], ['Wheel nuts, set of 20', 1, 25, null], ['LED light bar', 12, 1234.5, '2027-01-04T06:00:00Z']];
+const bought = [['Bosch alternator 12V 90A', 2, 64, '2026-12-18T09:00:00Z'], ['Wheel nuts, set of 20', 1, 25, null], ['LED light bar', 12, 1234.5, '2027-01-04T06:00:00Z']]
+  .flatMap((w) => deliveries.map(([delivery, shipping]) => [...w, delivery, shipping]));
 
 // paths after paying (the balance's "back"): our own site only, read the way browsers read them
 const paths = ['/account/balance', '  /account/balance?x=1#top  ', '/sell/new?step=3', '//evil.example/x', '/\\evil.example', 'https://evil.example/', 'account', '', null,
@@ -137,6 +141,13 @@ const forms = [car, part, boat, bike, registered,
   { ...car, pay_methods: ['other'], pay_note: 'ok' }, { ...car, pay_methods: ['other', 'cash'], pay_note: 'Crypto at pick-up' }, { ...car, pay_note: 'ring 0412 345 678' },
   { ...car, shipping: Array.from({ length: 7 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 10 })) }, { ...car, shipping: 'x' },
   { ...car, pickup: 'must', shipping: [{ label: 'Sydney metro', cost: '$50' }, { label: 'Free in Penrith', cost: 0 }] },
+  // shipping, the Trade Me way (migration 90): free on its own, up to ten costs, each item's or the order's, none to pick up
+  { ...car, ship_free: true }, { ...car, ship_free: true, ship_arrange: true }, { ...car, ship_free: 'yes', shipping: [{ label: 'Courier', cost: 5 }] },
+  { ...car, pickup: 'none', ship_free: true }, { ...car, pickup: 'none', ship_free: false, ship_arrange: false, shipping: [] },
+  { ...car, shipping: Array.from({ length: 11 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i })) }, { ...car, shipping: Array.from({ length: 10 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i })) },
+  { ...part, sale: 'buynow', buy_now: '35', quantity: '5', ship_per: 'order', shipping: [{ label: 'Courier Australia-wide', cost: '12.50' }] },
+  { ...car, pickup: 'must', ship_free: true, ship_arrange: true, ship_per: 'order' }, { ...car, ship_per: 'nonsense' }, { ...car, ship_per: 'item', ship_free: 0 },
+  { ...car, pickup: 'must', shipping: [{ label: '', cost: '' }] },
   // an asking price (migration 64): that alone, never on parts, the number shown or not
   { ...car, sale: 'classified', asking_price: '$27,500', near_offer: true }, { ...car, sale: 'classified', asking_price: '' }, { ...car, sale: 'classified', asking_price: '0' },
   { ...car, sale: 'classified', asking_price: '10000001' }, { ...car, sale: 'classified', asking_price: '9999.5', near_offer: 'yes', show_phone: false },
@@ -187,7 +198,8 @@ const editPairs = [
   [{ ...part, sale: 'buynow', buy_now: '35', quantity: '5' }, { ...part, sale: 'auction', buy_now: '35' }, [...someLocks, 'sale']],
   [part, { ...part, sale: 'buynow', buy_now: '450', quantity: '2' }, [...someLocks, 'sale']]];
 const shippings = [[{ label: ' Sydney metro ', cost: '$50' }, { label: 'X', cost: 5 }, { label: 'Free pick-up', cost: 0 }, { label: 'Too dear', cost: 20001 }, null, 'x', { label: 'Neg', cost: '-5' }],
-  'x', null, [{ label: 'a'.repeat(50), cost: 12.345 }], [{ label: 'Half', cost: 0.005 }, { label: 'Up', cost: 19999.995 }]];
+  'x', null, [{ label: 'a'.repeat(50), cost: 12.345 }], [{ label: 'Half', cost: 0.005 }, { label: 'Up', cost: 19999.995 }],
+  Array.from({ length: 12 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 2.5 }))];
 const rows = [
   { category: 'cars', kind: 'sedan', title: '2018 Toyota Camry', subtitle: null, take: 'One owner.', condition: null, make: 'Toyota', model: 'Camry', variant: null, year: 2018,
     odometer: 120000, hours: null, transmission: 'Automatic', fuel: 'Petrol', colour: 'White', engine_cc: null, gvm_kg: null, berths: null, length_m: null, lams: null,
@@ -196,6 +208,8 @@ const rows = [
   { category: 'boats', kind: 'tinny', title: 'Quintrex', take: 'Tidy.', length_m: 4.2, lams: false, start_price: 3000.5, buy_now_price: 4500, run_days: 10, end_hour: 0, pickup: 'must',
     shipping: null, ship_arrange: false, pay_methods: [], pay_note: 'Cash only' },
   { category: 'motorbikes', lams: true, engine_cc: 471, rego_expiry: '2027-05-01T00:00:00+00:00', pay_methods: null }, {},
+  // free shipping, and the order's cost (migration 90)
+  { category: 'car-parts', method: 'buynow', quantity: 12, pickup: 'none', shipping: [], ship_free: true, ship_per: 'order' }, { ship_free: 'yes', ship_per: 'ORDER' },
   // an asking price (migration 64)
   { category: 'cars', kind: 'hatch', title: '2015 Mazda 3 Maxx', method: 'classified', asking_price: 12500, near_offer: true, show_phone: true, start_price: 12500, run_days: null, end_hour: null },
   { category: 'cars', method: 'classified', asking_price: null, near_offer: null, show_phone: false, start_price: 1 }, { category: 'trucks', method: 'auction', asking_price: 9000, show_phone: null },
@@ -721,8 +735,10 @@ const cases = [
   ...[...filters, { type: 'ute' }, { wo: 'unknown' }, { store: 'kiwi-motors' }, { cat: 'trucks', sort: 'ending', view: 'closed', q: 'kenworth', state: 'WA' }]
     .map((input) => ({ fn: 'searchChips', input, expect: searchChips(input) })),
   ...dates.map((input) => ({ fn: 'dateLong', input, expect: dateLong(input) })),
-  ...won.map(([title, price, due]) => ({ fn: 'buyerWonDirectLine', input: { title, price, due }, expect: buyerWonDirectLine(title, price, due) })),
-  ...bought.map(([title, quantity, price, due]) => ({ fn: 'buyerBoughtDirectLine', input: { title, quantity, price, due }, expect: buyerBoughtDirectLine(title, quantity, price, due) })),
+  ...won.map(([title, price, due, delivery, shipping]) => ({ fn: 'buyerWonDirectLine', input: { title, price, due, delivery, shipping },
+    expect: buyerWonDirectLine(title, price, due, delivery ? { kind: delivery } : null, shipping) })),
+  ...bought.map(([title, quantity, price, due, delivery, shipping]) => ({ fn: 'buyerBoughtDirectLine', input: { title, quantity, price, due, delivery, shipping },
+    expect: buyerBoughtDirectLine(title, quantity, price, due, delivery ? { kind: delivery } : null, shipping) })),
   ...paths.map((input) => ({ fn: 'safePath', input, expect: safePath(input) })),
   ...paths.slice(0, 6).map((input) => ({ fn: 'safePathBalance', input, expect: safePath(input, '/account/balance') })),
   ...configs.map(([settings, env]) => ({ fn: 'appConfig', input: { settings, env }, expect: appConfig(settings, env) })),

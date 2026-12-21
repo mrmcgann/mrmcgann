@@ -1,3 +1,5 @@
+import type { DeliveryChoice, ShipTo } from "./shipping.ts";
+
 export type Grade = "A" | "B" | "C" | "D" | "E";
 export type LotStatus = "draft" | "scheduled" | "live" | "referred" | "offers" | "sold" | "passed" | "cancelled";
 
@@ -11,6 +13,9 @@ export interface Lot {
   pickup?: "allowed" | "must" | "none";
   shipping?: { label: string; cost: number }[];
   ship_arrange?: boolean;
+  /** free shipping Australia-wide, and each item's or the order's cost (migration 90) */
+  ship_free?: boolean;
+  ship_per?: "item" | "order";
   pay_methods?: string[];
   pay_note?: string | null;
   condition?: "new" | "used" | null;
@@ -264,6 +269,12 @@ export interface Profile {
 
 export interface Invoice {
   buyer_business?: { name?: string | null; abn?: string | null; gst?: boolean; dealer?: boolean } | null;
+  /** how the buyer's getting it (migration 90): the choice as it was, the shipping it comes to, where to send it */
+  delivery?: DeliveryChoice | null;
+  shipping?: number | null;
+  ship_to?: ShipTo | null;
+  ship_note?: string | null;
+  ship_sent_at?: string | null;
   id: string;
   ref: string;
   // The buyer's acknowledgement of their sale contract (migration 29): a receipt for the contract made at the fall

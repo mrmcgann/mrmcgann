@@ -199,9 +199,9 @@ function details(lot: Lot): [string, string][] {
             @if (asking()) {
               <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" (changed)="onChanged()" />
             } @else if (buyOnly()) {
-              <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" (changed)="onChanged()" (statusChanged)="reload()" />
+              <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
             } @else {
-              <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" (changed)="onChanged()" (statusChanged)="reload()" />
+              <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
             }
             @if (open() && !parts()) {
               <div class="soft finbox" data-testid="lot-finance">

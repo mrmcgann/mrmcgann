@@ -106,12 +106,15 @@ public static partial class ListItem
 
     public static double? Whole(string v) => Num(v) is { } n ? Js.Round(n) : null;
 
-    /// <summary>cleanShipping(): up to six options, each with a label and a price (0 is free).</summary>
+    /// <summary>SHIP_MAX: up to ten shipping costs on a listing, as Trade Me takes them (migration 90; it was six).</summary>
+    public const int ShipMax = 10;
+
+    /// <summary>cleanShipping(): up to ten options, each with a label and a price (0 is free).</summary>
     public static JsonArray CleanShipping(JsonNode? list)
     {
         var out_ = new JsonArray();
         if (list is not JsonArray a) return out_;
-        foreach (var o in a.Take(6))
+        foreach (var o in a.Take(ShipMax))
         {
             var labelNode = (o as JsonObject)?["label"];
             var label = Js.Trim(labelNode is null ? "" : Js.String(labelNode));
@@ -209,16 +212,24 @@ public static partial class ListItem
             }
             case "delivery":
             {
-                var ship = CleanShipping(f["shipping"]);
-                var sent = f["shipping"] switch
+                // a buyer who must pick it up has no shipping to choose (ListingRow leaves it off)
+                if (f.S("pickup") != "must")
                 {
-                    JsonArray a => a.Count,
-                    JsonValue v when v.GetValueKind() == JsonValueKind.String => v.GetValue<string>().Length,
-                    var x when !Js.Truthy(x) => 0,
-                    _ => -1,
-                };
-                if (ship.Count != sent) return "Each shipping option needs a description (like \"Sydney metro\") and a price ($0 for free).";
-                if (f.S("pickup") == "none" && ship.Count == 0 && !Js.Truthy(f["ship_arrange"])) return "With no pick-ups, offer shipping: a price, or shipping you'll arrange with the buyer.";
+                    var sent = f["shipping"] switch
+                    {
+                        JsonArray a => a.Count,
+                        JsonValue v when v.GetValueKind() == JsonValueKind.String => v.GetValue<string>().Length,
+                        var x when !Js.Truthy(x) => 0,
+                        _ => -1,
+                    };
+                    if (sent > ShipMax) return $"Offer up to {ShipMax} shipping options.";
+                    var ship = CleanShipping(f["shipping"]);
+                    if (ship.Count != sent) return "Each shipping option needs a description (like \"Sydney metro\") and a price ($0 for free).";
+                    var free = Js.Truthy(f["ship_free"]);
+                    if (free && (ship.Count > 0 || Js.Truthy(f["ship_arrange"]))) return "Choose one: free shipping, your shipping costs, or shipping you'll arrange later.";
+                    if (f.S("pickup") == "none" && ship.Count == 0 && !Js.Truthy(f["ship_arrange"]) && !free)
+                        return "With no pick-ups, offer shipping: free, your shipping costs, or shipping you'll arrange later.";
+                }
                 if (f.PayMethods.Count == 0) return "Choose at least one way the buyer can pay you.";
                 if (f.PayMethods.Contains("other") && Js.Trim(f.S("pay_note")).Length < 3) return "Say what the other way to pay is.";
                 if (Words.HasContactDetails(f.S("pay_note"))) return "Leave phone numbers, emails and websites out of how to pay.";
@@ -244,6 +255,8 @@ public static partial class ListItem
         var plate = Js.Trim(f.S("rego_plate")).ToUpperInvariant();
         var payMethods = f.PayMethods;
         var payNote = Js.Trim(f.S("pay_note"));
+        var must = IsText(f["pickup"], "must");
+        var shipFree = Js.Truthy(f["ship_free"]);
         return new JsonObject
         {
             ["method"] = asking ? "classified" : buyOnly ? "buynow" : "auction",
@@ -267,7 +280,12 @@ public static partial class ListItem
             ["buy_now_price"] = asking ? null : Number(Whole(f.S("buy_now"))),
             ["quantity"] = buyOnly ? Number(Whole(f.S("quantity")) ?? 1) : 1,
             ["run_days"] = asking ? null : Number(Whole(f.S("run_days"))), ["end_hour"] = asking ? null : Number(Whole(f.S("end_hour"))),
-            ["pickup"] = f["pickup"]?.DeepClone(), ["shipping"] = CleanShipping(f["shipping"]), ["ship_arrange"] = Js.Truthy(f["ship_arrange"]),
+            ["pickup"] = f["pickup"]?.DeepClone(),
+            // shipping, as one of Trade Me's (migration 90): free, the seller's costs, or arranged after the sale; none when
+            // the buyer must pick it up
+            ["shipping"] = must || shipFree ? new JsonArray() : CleanShipping(f["shipping"]),
+            ["ship_arrange"] = !must && !shipFree && Js.Truthy(f["ship_arrange"]), ["ship_free"] = !must && shipFree,
+            ["ship_per"] = IsText(f["ship_per"], "order") ? "order" : "item",
             ["pay_methods"] = payMethods.Count > 0 ? f["pay_methods"]!.DeepClone() : new JsonArray("bank"),
             ["pay_note"] = payMethods.Contains("other") ? OrNull(payNote.Length > 200 ? payNote[..200] : payNote) : null,
         };
@@ -300,6 +318,8 @@ public static partial class ListItem
         f["pickup"] = S("pickup") is { Length: > 0 } p ? p : "allowed";
         f["shipping"] = CleanShipping(l["shipping"]);
         f["ship_arrange"] = Js.Truthy(l["ship_arrange"]);
+        f["ship_free"] = Js.Truthy(l["ship_free"]);
+        f["ship_per"] = IsText(l["ship_per"], "order") ? "order" : "item";
         f["pay_methods"] = l["pay_methods"] is JsonArray { Count: > 0 } pm ? pm.DeepClone() : new JsonArray("bank");
         return f;
     }

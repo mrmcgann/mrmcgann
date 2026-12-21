@@ -5,6 +5,7 @@ import { CAT, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR, SUBTITLE_MAX } from "./listingPlans.ts";
 import { moneyAuto } from "./format.ts";
+import { SHIP_MAX, SHIP_WORDS, pickupFrom, type ShipPer } from "./shipping.ts";
 
 export type Pickup = "allowed" | "must" | "none";
 /** How it's sold, the Trade Me Motors way (migration 64): by auction, or with an asking price (a classified); and parts
@@ -32,6 +33,9 @@ export interface ListingForm {
   quantity: string;
   run_days: string; end_hour: string;
   pickup: Pickup; shipping: ShipOption[]; ship_arrange: boolean;
+  /** free shipping Australia-wide, and on a Buy Now only listing of more than one whether a shipping cost is each item's
+   *  or the order's (migration 90: Trade Me's shipping) */
+  ship_free: boolean; ship_per: ShipPer;
   pay_methods: PayMethod[]; pay_note: string;
 }
 
@@ -44,12 +48,12 @@ export const BLANK_LISTING: ListingForm = {
   sale: "auction", asking_price: "", near_offer: false, show_phone: true,
   start_price: "", reserve: "", buy_now: "", quantity: "1",
   run_days: String(DEFAULT_RUN_DAYS), end_hour: String(DEFAULT_END_HOUR),
-  pickup: "allowed", shipping: [], ship_arrange: false, pay_methods: ["bank"], pay_note: "",
+  pickup: "allowed", shipping: [], ship_arrange: false, ship_free: false, ship_per: "item", pay_methods: ["bank"], pay_note: "",
 };
 
 /** The steps, in order, as the form shows them. */
 export const LIST_STEPS: [key: "category" | "details" | "photos" | "price" | "delivery" | "confirm", label: string][] = [
-  ["category", "Category"], ["details", "Details"], ["photos", "Photos"], ["price", "Price"], ["delivery", "Pick-up & payment"], ["confirm", "Promote & list"],
+  ["category", "Category"], ["details", "Details"], ["photos", "Photos"], ["price", "Price"], ["delivery", "Shipping & payment"], ["confirm", "Promote & list"],
 ];
 
 /** The ways to sell, with what each means (the price step shows those its category has: saleKindsFor()). */
@@ -107,10 +111,10 @@ export function suggestTitle(f: Pick<ListingForm, "category" | "year" | "make" |
   return [f.year, f.make, f.model, f.variant].map((x) => String(x || "").trim()).filter(Boolean).join(" ").slice(0, 80);
 }
 
-/** Shipping options, tidied: up to six, each with a label and a price (0 is free). */
+/** Shipping options, tidied: up to ten (Trade Me's; migration 90), each with a label and a price (0 is free). */
 export function cleanShipping(list: unknown): ShipOption[] {
   if (!Array.isArray(list)) return [];
-  return list.slice(0, 6).map((o) => ({ label: String((o as ShipOption)?.label ?? "").trim().slice(0, 40), cost: Math.round((num(String((o as ShipOption)?.cost ?? "")) ?? -1) * 100) / 100 }))
+  return list.slice(0, SHIP_MAX).map((o) => ({ label: String((o as ShipOption)?.label ?? "").trim().slice(0, 40), cost: Math.round((num(String((o as ShipOption)?.cost ?? "")) ?? -1) * 100) / 100 }))
     .filter((o) => o.label.length >= 2 && o.cost >= 0 && o.cost <= 20000);
 }
 
@@ -179,9 +183,15 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
     return null;
   }
   if (step === "delivery") {
-    const ship = cleanShipping(f.shipping);
-    if (ship.length !== (f.shipping || []).length) return "Each shipping option needs a description (like \"Sydney metro\") and a price ($0 for free).";
-    if (f.pickup === "none" && !ship.length && !f.ship_arrange) return "With no pick-ups, offer shipping: a price, or shipping you'll arrange with the buyer.";
+    // a buyer who must pick it up has no shipping to choose (listingRow() leaves it off)
+    if (f.pickup !== "must") {
+      const sent = f.shipping || [];
+      if (sent.length > SHIP_MAX) return `Offer up to ${SHIP_MAX} shipping options.`;
+      const ship = cleanShipping(sent);
+      if (ship.length !== sent.length) return "Each shipping option needs a description (like \"Sydney metro\") and a price ($0 for free).";
+      if (f.ship_free && (ship.length || f.ship_arrange)) return "Choose one: free shipping, your shipping costs, or shipping you'll arrange later.";
+      if (f.pickup === "none" && !ship.length && !f.ship_arrange && !f.ship_free) return "With no pick-ups, offer shipping: free, your shipping costs, or shipping you'll arrange later.";
+    }
     if (!f.pay_methods.length) return "Choose at least one way the buyer can pay you.";
     if (f.pay_methods.includes("other") && f.pay_note.trim().length < 3) return "Say what the other way to pay is.";
     if (hasContact(f.pay_note)) return "Leave phone numbers, emails and websites out of how to pay.";
@@ -222,7 +232,11 @@ export function listingRow(f: ListingForm) {
     start_price: (asking ? whole(f.asking_price) : buyOnly ? whole(f.buy_now) : whole(f.start_price)) ?? 1, buy_now_price: asking ? null : whole(f.buy_now),
     quantity: buyOnly ? whole(f.quantity) ?? 1 : 1,
     run_days: asking ? null : whole(f.run_days), end_hour: asking ? null : whole(f.end_hour),
-    pickup: f.pickup, shipping: cleanShipping(f.shipping), ship_arrange: !!f.ship_arrange,
+    pickup: f.pickup,
+    // shipping, as one of Trade Me's: free, the seller's costs, or arranged after the sale; none when the buyer must pick it up
+    shipping: f.pickup === "must" || f.ship_free ? [] : cleanShipping(f.shipping),
+    ship_arrange: f.pickup !== "must" && !f.ship_free && !!f.ship_arrange, ship_free: f.pickup !== "must" && !!f.ship_free,
+    ship_per: f.ship_per === "order" ? "order" : "item",
     pay_methods: f.pay_methods.length ? f.pay_methods : ["bank"], pay_note: f.pay_methods.includes("other") ? f.pay_note.trim().slice(0, 200) || null : null,
   };
 }
@@ -243,19 +257,28 @@ export function formFromRow(l: Record<string, unknown>, reserve?: number | null)
     quantity: s(l.quantity) || "1",
     run_days: s(l.run_days) || String(DEFAULT_RUN_DAYS), end_hour: s(l.end_hour) || String(DEFAULT_END_HOUR),
     pickup: (s(l.pickup) as Pickup) || "allowed", shipping: cleanShipping(l.shipping), ship_arrange: !!l.ship_arrange,
+    ship_free: !!l.ship_free, ship_per: l.ship_per === "order" ? "order" : "item",
     pay_methods: Array.isArray(l.pay_methods) && l.pay_methods.length ? (l.pay_methods as PayMethod[]) : ["bank"], pay_note: s(l.pay_note),
   };
 }
 
 const aud = (n: number) => (n === 0 ? "Free" : `$${n.toLocaleString("en-AU", { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`);
 
-/** How it gets to the buyer, as the listing says it. */
-export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; ship_arrange?: boolean | null; suburb?: string | null; state?: string | null }): string[] {
+/** How it gets to the buyer, as the listing says it: the pick-up, then free shipping, each shipping cost (each item's or
+ *  the order's, on a Buy Now only listing of more than one), or shipping arranged after the sale (migration 90). */
+export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; ship_arrange?: boolean | null; ship_free?: boolean | null; ship_per?: string | null;
+  method?: string | null; quantity?: number | string | null; suburb?: string | null; state?: string | null }): string[] {
   const where = [l.suburb, l.state].filter(Boolean).join(", ");
   const out: string[] = [];
-  if (l.pickup !== "none") out.push(l.pickup === "must" ? `The buyer must pick it up${where ? ` from ${where}` : ""}` : `Pick-up from ${where || "the seller"}`);
-  for (const o of cleanShipping(l.shipping)) out.push(`${o.label}: ${aud(o.cost)}`);
-  if (l.ship_arrange) out.push("Shipping by arrangement with the seller");
+  if (l.pickup !== "none") out.push(l.pickup === "must" ? `The buyer must pick it up${where ? ` from ${where}` : ""}` : pickupFrom(where));
+  if (l.pickup !== "must") {
+    if (l.ship_free) out.push(SHIP_WORDS.free);
+    else {
+      const per = l.method === "buynow" && Number(l.quantity) > 1 ? (l.ship_per === "order" ? SHIP_WORDS.anOrder : SHIP_WORDS.each) : "";
+      for (const o of cleanShipping(l.shipping)) out.push(`${o.label}: ${aud(o.cost)}${per && o.cost > 0 ? ` ${per}` : ""}`);
+      if (l.ship_arrange) out.push(SHIP_WORDS.laterLine);
+    }
+  }
   if (!out.length) out.push("Arrange with the seller");
   return out;
 }

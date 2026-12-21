@@ -113,7 +113,7 @@ class SellingTest {
 
     @Test fun theSharedSellingWords() {
         assertEquals(listOf("category", "details", "photos", "price", "delivery", "confirm"), words.steps.map { it.id })
-        assertEquals("Pick-up & payment", words.step("delivery"))
+        assertEquals("Shipping & payment", words.step("delivery"))
         assertEquals(listOf("auction", "classified", "buynow"), words.saleKinds.map { it.key })
         assertTrue(words.fields.getValue("cars").any { it.key == "registration" })
         assertEquals(listOf("condition", "make", "model"), words.fields.getValue("car-parts").map { it.key })

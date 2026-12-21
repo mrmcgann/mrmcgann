@@ -57,17 +57,21 @@ import au.com.tyrebiter.app.data.BidBox
 import au.com.tyrebiter.app.data.BidRow
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.BuyWords
+import au.com.tyrebiter.app.data.DeliveryChoice
+import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.LiveState
 import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.ShipTo
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.ApiFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 import java.time.Instant
 
 /** A line under the bid box: done (green) or a problem (red). */
@@ -433,7 +437,10 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 }
                 Text(BuyLines.payWays(payList, listing.trade.gstStatus == "inc", buy.bid["noFees"]), style = T.small)
                 Text(
-                    BuyLines.deliveryLines(listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state).joinToString(". ") + ".",
+                    BuyLines.deliveryLines(
+                        listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state,
+                        listing.trade.shipFree, listing.trade.shipPer, lot.method, lot.quantity.toDouble(),
+                    ).joinToString(". ") + ".",
                     style = T.small,
                 )
             }
@@ -452,9 +459,12 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
     when (val s = model.sheet) {
         BidSheet.Confirm -> ConfirmBidDialog(lot.title, listing.trade.sellerType, model.typed, model.minNext, buy, nav, busy = model.busy,
             place = { scope.launch { place() } }, close = { model.sheet = null })
-        is BidSheet.BuyNow -> BuyNowDialog(lot.title, listing.trade.sellerType, s.price, payList, buy, nav, close = { model.sheet = null }) {
+        is BidSheet.BuyNow -> BuyNowDialog(
+            lot.title, listing.trade.sellerType, s.price, payList, buy, nav, close = { model.sheet = null },
+            choices = listing.bundle.delivery, last = model.me?.shipTo,
+        ) { delivery ->
             try {
-                val id = model.api.buyNow(lot.id)
+                val id = model.api.buyNow(lot.id, delivery = delivery)
                 model.sheet = null
                 changed()
                 nav.push(Route.Purchase(id))
@@ -717,33 +727,40 @@ fun ConfirmBidDialog(
 @Composable
 fun BuyNowDialog(
     title: String, sellerType: String?, price: Double, payList: List<String>, buy: BuyWords, nav: Nav, close: () -> Unit,
-    /** An error message to show here, or nothing (bought). */
-    confirm: suspend () -> String?,
+    /** How they can get it (migration 90), and the address they last sent one to. */
+    choices: List<DeliveryChoice> = emptyList(),
+    last: ShipTo? = null,
+    /** An error message to show here, or nothing (bought), given the way chosen and where it goes. */
+    confirm: suspend (Map<String, JsonElement>) -> String?,
 ) {
     val w = buy.buyNow
     val scope = rememberCoroutineScope()
     var ack by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var draft by remember { mutableStateOf(DeliveryDraft().start(choices, last)) }
     SheetDialog(BuyLines.buyNowTitle(price), close) {
         Text(BuyLines.buyNowLead(title), style = T.body.copy(color = C.ink2))
         Text(linked(listOf(buy.rightsFor(sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
+        if (choices.isNotEmpty()) DeliveryPicker(choices, draft, buy.delivery) { draft = it }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(w["pay"], style = T.strong, modifier = Modifier.weight(1f))
-                Text(Words.money(price), style = T.price)
-            }
+            DeliveryTotals(price, draft.chosen(choices), buy.delivery, pay = w["pay"])
             Text(BuyLines.buyNowNote(payList), style = T.small)
         }
         TickRow(ack, { ack = it }, linked(w.list("ack")) { nav.web("/terms") })
         error?.let { Notice(it) }
         PillButton(if (busy) "Buying…" else "Confirm purchase", {
-            busy = true
-            scope.launch {
-                try {
-                    error = confirm()
-                } finally {
-                    busy = false
+            val problem = draft.problem(choices, buy.delivery)
+            if (problem != null) {
+                error = problem
+            } else {
+                busy = true
+                scope.launch {
+                    try {
+                        error = confirm(draft.body(choices))
+                    } finally {
+                        busy = false
+                    }
                 }
             }
         }, Modifier.fillMaxWidth(), enabled = !busy && ack)

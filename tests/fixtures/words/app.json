@@ -7369,7 +7369,7 @@
     "items": [
       {
         "q": "Are there any buyer fees?",
-        "a": "No. The price you bid, offer or see is what you pay the seller. We add nothing to it. Shipping, if you choose it, is the seller's price on the listing."
+        "a": "No. The price you bid, offer or see is what you pay the seller. We add nothing to it. Shipping, if you choose it, is the seller's price on the listing (or the cost they send you, if they arrange it after the sale), and you pay it to the seller with the price."
       },
       {
         "q": "Why do I need to be authenticated?",
@@ -7385,7 +7385,7 @@
       },
       {
         "q": "How do I buy more than one?",
-        "a": "On a Buy Now only listing (car parts and car stereos) that has several the same, choose how many beside Buy Now, up to the number left, and confirm. It's yours straight away, and it's one purchase: you pay the seller for them all together and pick them up or have them sent together. Buy more later and that's a purchase of its own."
+        "a": "On a Buy Now only listing (car parts and car stereos) that has several the same, choose how many beside Buy Now, up to the number left, and confirm. It's yours straight away, and it's one purchase: you pay the seller for them all together and pick them up or have them sent together, with shipping for each item or once for the order, as the listing says. Buy more later and that's a purchase of its own."
       },
       {
         "q": "Can I ask to see it, or offer a trade-in?",
@@ -7397,7 +7397,7 @@
       },
       {
         "q": "How do I get it?",
-        "a": "The listing says: pick-up, shipping at the seller's price, or both. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave."
+        "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within a week of being paid. If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. Only the seller gets your address."
       },
       {
         "q": "How long does an auction run?",
@@ -7446,6 +7446,10 @@
       {
         "q": "Can I sell several of the same thing?",
         "a": "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing."
+      },
+      {
+        "q": "How do I offer shipping?",
+        "a": "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), and send it within a week of being paid."
       },
       {
         "q": "What does it cost to sell?",
@@ -7645,7 +7649,7 @@
           1,
           14,
           16,
-          60
+          61
         ]
       },
       {
@@ -7657,7 +7661,7 @@
           1,
           14,
           16,
-          60
+          61
         ]
       },
       {
@@ -7670,11 +7674,11 @@
           1,
           15,
           16,
-          38,
-          46,
-          54,
-          58,
-          62
+          39,
+          47,
+          55,
+          59,
+          63
         ]
       },
       {
@@ -7695,8 +7699,9 @@
         "hits": [
           6,
           7,
-          32,
-          43
+          20,
+          33,
+          44
         ]
       },
       {
@@ -7707,8 +7712,8 @@
         ],
         "hits": [
           16,
-          20,
-          48
+          21,
+          49
         ]
       },
       {
@@ -7740,17 +7745,17 @@
         ],
         "hits": [
           16,
-          33,
-          43,
+          34,
           44,
           45,
           46,
           47,
           48,
           49,
-          51,
+          50,
           52,
-          55
+          53,
+          56
         ]
       },
       {
@@ -7760,7 +7765,7 @@
           "reply"
         ],
         "hits": [
-          40
+          41
         ]
       },
       {
@@ -8125,14 +8130,14 @@
       ]
     },
     {
-      "html": "<b>A Buy Now only listing</b> has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own, and the listing closes once they’ve all sold or it runs its time.",
+      "html": "<b>A Buy Now only listing</b> has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own (with its own shipping: each item’s or once for the order, as the listing says), and the listing closes once they’ve all sold or it runs its time.",
       "runs": [
         {
           "text": "A Buy Now only listing",
           "bold": true
         },
         {
-          "text": " has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own, and the listing closes once they’ve all sold or it runs its time."
+          "text": " has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own (with its own shipping: each item’s or once for the order, as the listing says), and the listing closes once they’ve all sold or it runs its time."
         }
       ]
     },
@@ -8149,22 +8154,34 @@
       ]
     },
     {
-      "html": "<b>Buyers pay no fees.</b> The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice.",
+      "html": "<b>Buyers pay no fees.</b> The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing (or, for shipping the seller arranges after the sale, the cost they send you), paid to the seller with the price. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice.",
       "runs": [
         {
           "text": "Buyers pay no fees.",
           "bold": true
         },
         {
-          "text": " The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice."
+          "text": " The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing (or, for shipping the seller arranges after the sale, the cost they send you), paid to the seller with the price. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice."
         }
       ]
     },
     {
-      "html": "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the full price (and the shipping, if they chose it) directly, within 3 business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. <b>Never pay anywhere else.</b> Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us.",
+      "html": "<b>How you get it.</b> The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid.",
       "runs": [
         {
-          "text": "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the full price (and the shipping, if they chose it) directly, within 3 business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. "
+          "text": "How you get it.",
+          "bold": true
+        },
+        {
+          "text": " The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid."
+        }
+      ]
+    },
+    {
+      "html": "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the total on their purchase page (the price, and any shipping) directly, within 3 business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. <b>Never pay anywhere else.</b> Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us.",
+      "runs": [
+        {
+          "text": "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the total on their purchase page (the price, and any shipping) directly, within 3 business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. "
         },
         {
           "text": "Never pay anywhere else.",
@@ -8244,6 +8261,18 @@
         },
         {
           "text": " Buyers ring you (if you show your mobile) or email you through Tyrebiter, and you reply to them direct. Any deal is yours to make with the buyer, off Tyrebiter: agree the price, let them see it, take the payment before you hand it over, and do your part of the transfer. You can sell it anywhere you like while it’s listed, but take the listing down from My listings as soon as it’s sold."
+        }
+      ]
+    },
+    {
+      "html": "<b>Shipping.</b> Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within a week of being paid, packed properly, to the address your buyer gave. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought.",
+      "runs": [
+        {
+          "text": "Shipping.",
+          "bold": true
+        },
+        {
+          "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within a week of being paid, packed properly, to the address your buyer gave. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought."
         }
       ]
     },
@@ -14878,12 +14907,99 @@
       "record": "Purchase TB-9",
       "bought": "You bought it from Brisbane Utes Pty Ltd for $951. No buyer fees: that's the whole price, paid to the seller.",
       "gst": "A private sale: no GST on the price.",
-      "pay": "Pay Brisbane Utes Pty Ltd $951.",
+      "pay": "Pay Brisbane Utes Pty Ltd $950.50.",
       "cancelled": "This sale has been cancelled. If you think that's wrong, contact us.",
       "pickup": "Pick it up from 1 Test Street, Fortitude Valley QLD 4006. Agree a time with the seller, bring your licence, and check it's what you bought before you take it away."
     }
   ],
   "delivery": [
+    {
+      "lot": {
+        "pickup": "none",
+        "ship_free": true
+      },
+      "out": [
+        "Free shipping Australia-wide"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "must",
+        "ship_free": true,
+        "shipping": [
+          {
+            "label": "Courier",
+            "cost": 5
+          }
+        ],
+        "ship_arrange": true,
+        "suburb": "Ipswich",
+        "state": "QLD"
+      },
+      "out": [
+        "The buyer must pick it up from Ipswich, QLD"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "allowed",
+        "suburb": "Eagle Farm",
+        "state": "QLD",
+        "method": "buynow",
+        "quantity": 12,
+        "shipping": [
+          {
+            "label": "Courier Australia-wide",
+            "cost": 25
+          },
+          {
+            "label": "Local",
+            "cost": 0
+          }
+        ],
+        "ship_arrange": true
+      },
+      "out": [
+        "Pick-up from Eagle Farm, QLD",
+        "Courier Australia-wide: $25 each",
+        "Local: Free",
+        "Shipping arranged after the sale: the seller sends you the cost"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "none",
+        "method": "buynow",
+        "quantity": "3",
+        "ship_per": "order",
+        "shipping": [
+          {
+            "label": "Courier Australia-wide",
+            "cost": 12.5
+          }
+        ]
+      },
+      "out": [
+        "Courier Australia-wide: $12.50 an order"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "none",
+        "method": "buynow",
+        "quantity": 1,
+        "ship_per": "order",
+        "shipping": [
+          {
+            "label": "Courier Australia-wide",
+            "cost": 12.5
+          }
+        ]
+      },
+      "out": [
+        "Courier Australia-wide: $12.50"
+      ]
+    },
     {
       "lot": {
         "pickup": "allowed",
@@ -14947,7 +15063,7 @@
         "Brisbane metro: Free",
         "Anywhere in QLD: $149.50",
         "Interstate: $1,200",
-        "Shipping by arrangement with the seller"
+        "Shipping arranged after the sale: the seller sends you the cost"
       ]
     },
     {
@@ -15416,6 +15532,381 @@
       "bought": "You've bought 1,000 from this listing.",
       "what": "1000 × Bosch alternator 12V 90A",
       "boughtSome": "You bought 1000 from rory_qld for $35,000 ($35 each). No buyer fees: that's the whole price, paid to the seller."
+    }
+  ],
+  "shipTotal": [
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 25,
+        "per": "item"
+      },
+      "quantity": 3,
+      "out": 75
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 25,
+        "per": "order"
+      },
+      "quantity": 3,
+      "out": 25
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 8.5,
+        "per": null
+      },
+      "quantity": 2,
+      "out": 8.5
+    },
+    {
+      "choice": {
+        "kind": "free",
+        "cost": 0
+      },
+      "quantity": 2,
+      "out": 0
+    },
+    {
+      "choice": {
+        "kind": "pickup",
+        "cost": 0
+      },
+      "quantity": 1,
+      "out": 0
+    },
+    {
+      "choice": {
+        "kind": "later",
+        "cost": null
+      },
+      "quantity": 3,
+      "out": null
+    },
+    {
+      "choice": null,
+      "quantity": 1,
+      "out": null
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": "12.345",
+        "per": "item"
+      },
+      "quantity": 2,
+      "out": 24.69
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 25,
+        "per": "item"
+      },
+      "quantity": 0,
+      "out": 25
+    }
+  ],
+  "shippingCell": [
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 25,
+        "per": "item"
+      },
+      "shipping": 75,
+      "quantity": 3,
+      "note": null,
+      "out": "$75 ($25 each)"
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 25,
+        "per": "order"
+      },
+      "shipping": 25,
+      "quantity": 3,
+      "note": null,
+      "out": "$25 for the order"
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 8.5
+      },
+      "shipping": 8.5,
+      "quantity": 1,
+      "note": null,
+      "out": "$8.50"
+    },
+    {
+      "choice": {
+        "kind": "free",
+        "cost": 0
+      },
+      "shipping": 0,
+      "quantity": 2,
+      "note": null,
+      "out": "Free"
+    },
+    {
+      "choice": {
+        "kind": "pickup",
+        "cost": 0
+      },
+      "shipping": 0,
+      "quantity": 1,
+      "note": null,
+      "out": null
+    },
+    {
+      "choice": {
+        "kind": "later",
+        "cost": null
+      },
+      "shipping": null,
+      "quantity": 1,
+      "note": null,
+      "out": "The seller sends you the cost"
+    },
+    {
+      "choice": {
+        "kind": "later"
+      },
+      "shipping": 35.5,
+      "quantity": 1,
+      "note": " Courier, tracked ",
+      "out": "$35.50 (Courier, tracked)"
+    },
+    {
+      "choice": {
+        "kind": "later"
+      },
+      "shipping": 0,
+      "quantity": 1,
+      "note": null,
+      "out": "$0"
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 25,
+        "per": "item"
+      },
+      "shipping": null,
+      "quantity": 2,
+      "note": null,
+      "out": "$50 ($25 each)"
+    },
+    {
+      "choice": null,
+      "shipping": 5,
+      "quantity": 1,
+      "note": null,
+      "out": null
+    },
+    {
+      "choice": {
+        "kind": "ship",
+        "cost": 1234.5,
+        "per": "item"
+      },
+      "shipping": 2469,
+      "quantity": 2,
+      "note": null,
+      "out": "$2,469 ($1,234.50 each)"
+    }
+  ],
+  "shipTo": [
+    {
+      "address": {
+        "name": "  Mel   Ship ",
+        "line1": "12 Example St",
+        "line2": "",
+        "suburb": "Paddington",
+        "state": "qld",
+        "postcode": "4064"
+      },
+      "problem": null,
+      "clean": {
+        "name": "Mel Ship",
+        "line1": "12 Example St",
+        "suburb": "Paddington",
+        "state": "QLD",
+        "postcode": "4064"
+      },
+      "line": "Mel Ship, 12 Example St, Paddington QLD 4064"
+    },
+    {
+      "address": {
+        "name": "Mel Ship",
+        "line1": "12 Example St",
+        "line2": " Unit 4 ",
+        "suburb": "Paddington",
+        "state": "QLD",
+        "postcode": "4064"
+      },
+      "problem": null,
+      "clean": {
+        "name": "Mel Ship",
+        "line1": "12 Example St",
+        "line2": "Unit 4",
+        "suburb": "Paddington",
+        "state": "QLD",
+        "postcode": "4064"
+      },
+      "line": "Mel Ship, 12 Example St, Unit 4, Paddington QLD 4064"
+    },
+    {
+      "address": {
+        "name": "M"
+      },
+      "problem": "Add the name to send it to.",
+      "clean": {
+        "name": "M",
+        "line1": "",
+        "suburb": "",
+        "state": "",
+        "postcode": ""
+      },
+      "line": "M"
+    },
+    {
+      "address": {
+        "name": "Mel",
+        "line1": "1"
+      },
+      "problem": "Add the street address.",
+      "clean": {
+        "name": "Mel",
+        "line1": "1",
+        "suburb": "",
+        "state": "",
+        "postcode": ""
+      },
+      "line": "Mel, 1"
+    },
+    {
+      "address": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": ""
+      },
+      "problem": "Add the suburb.",
+      "clean": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": "",
+        "state": "",
+        "postcode": ""
+      },
+      "line": "Mel, 12 Example St"
+    },
+    {
+      "address": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": "Paddington",
+        "state": "NZ",
+        "postcode": "4064"
+      },
+      "problem": "Choose the state.",
+      "clean": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": "Paddington",
+        "state": "NZ",
+        "postcode": "4064"
+      },
+      "line": "Mel, 12 Example St, Paddington NZ 4064"
+    },
+    {
+      "address": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": "Paddington",
+        "state": "qld",
+        "postcode": "40640"
+      },
+      "problem": "Add the 4-digit postcode.",
+      "clean": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": "Paddington",
+        "state": "QLD",
+        "postcode": "4064"
+      },
+      "line": "Mel, 12 Example St, Paddington QLD 4064"
+    },
+    {
+      "address": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": "Paddington",
+        "state": "NT",
+        "postcode": "0800"
+      },
+      "problem": null,
+      "clean": {
+        "name": "Mel",
+        "line1": "12 Example St",
+        "suburb": "Paddington",
+        "state": "NT",
+        "postcode": "0800"
+      },
+      "line": "Mel, 12 Example St, Paddington NT 0800"
+    },
+    {
+      "address": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "line1": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "suburb": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "state": "WA",
+        "postcode": "6000"
+      },
+      "problem": null,
+      "clean": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "line1": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "suburb": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "state": "WA",
+        "postcode": "6000"
+      },
+      "line": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy, zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz WA 6000"
+    },
+    {
+      "address": {},
+      "problem": "Add the name to send it to.",
+      "clean": {
+        "name": "",
+        "line1": "",
+        "suburb": "",
+        "state": "",
+        "postcode": ""
+      },
+      "line": ""
+    }
+  ],
+  "deliverySent": [
+    {
+      "amount": 35,
+      "out": "You sent the shipping cost: $35. Change it until the sale's paid."
+    },
+    {
+      "amount": 35.5,
+      "out": "You sent the shipping cost: $35.50. Change it until the sale's paid."
+    },
+    {
+      "amount": 0,
+      "out": "You sent the shipping cost: $0. Change it until the sale's paid."
+    },
+    {
+      "amount": 1234.5,
+      "out": "You sent the shipping cost: $1,234.50. Change it until the sale's paid."
     }
   ],
   "clock": [

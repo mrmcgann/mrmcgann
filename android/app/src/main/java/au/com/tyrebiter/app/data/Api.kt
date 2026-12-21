@@ -297,10 +297,10 @@ class TyrebiterApi(
 
     suspend fun withdrawBid(lotId: Long) { call("DELETE", "/api/bid", buildJsonObject { put("lotId", lotId) }) }
 
-    /** Buy Now: the auction ends and it's theirs. The purchase's id. */
-    suspend fun buyNow(lotId: Long, quantity: Int = 1): String =
-        json.parseToJsonElement(call("POST", "/api/buy-now", buildJsonObject { put("lotId", lotId); put("quantity", quantity) })).jsonObject["invoiceId"]?.jsonPrimitive?.contentOrNull
-            ?: throw ApiFailure(200, ApiFailure.FALLBACK)
+    /** Buy Now: the auction ends and it's theirs, sent how they chose (migration 90: `delivery` and `shipTo`). The purchase's id. */
+    suspend fun buyNow(lotId: Long, quantity: Int = 1, delivery: Map<String, JsonElement> = emptyMap()): String =
+        json.parseToJsonElement(call("POST", "/api/buy-now", JsonObject(mapOf("lotId" to JsonPrimitive(lotId), "quantity" to JsonPrimitive(quantity)) + delivery)))
+            .jsonObject["invoiceId"]?.jsonPrimitive?.contentOrNull ?: throw ApiFailure(200, ApiFailure.FALLBACK)
 
     /** An offer, once a listing closes below its reserve and the seller declines the highest bid. */
     suspend fun offer(lotId: Long, amount: Double) { call("POST", "/api/offer", buildJsonObject { put("lotId", lotId); put("amount", amount) }) }
@@ -346,6 +346,11 @@ class TyrebiterApi(
 
     /** The buyer has paid the seller: the seller is asked to check their account and confirm it. */
     suspend fun saidPaid(invoiceId: String) { call("POST", "/api/purchase", buildJsonObject { put("invoiceId", invoiceId) }) }
+
+    /** How they'll get it, on their purchase page, once (an auction's winner, migration 90). */
+    suspend fun chooseDelivery(invoiceId: String, body: Map<String, JsonElement>) {
+        call("POST", "/api/purchase", JsonObject(mapOf("action" to JsonPrimitive("delivery"), "invoiceId" to JsonPrimitive(invoiceId)) + body))
+    }
 
     /** Feedback for the other person after a sale (or changed, within 30 days). */
     suspend fun leaveFeedback(invoiceId: String, rating: String, comment: String) {

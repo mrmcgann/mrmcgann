@@ -69,6 +69,8 @@ data class CardLot(
     /** Buy Now only, one or several the same (migration 89): how many, and how many have sold (one, none otherwise). */
     val quantity: Int = 1,
     @SerialName("quantity_sold") val quantitySold: Int = 0,
+    /** Free shipping Australia-wide (migration 90): the tag on its card, as Trade Me's search shows it. */
+    @SerialName("ship_free") val shipFree: Boolean = false,
 ) {
     /** Sold with an asking price (migration 64): contacted, not bid on. */
     val isAsking: Boolean get() = method == "classified"
@@ -281,6 +283,10 @@ data class BuyWords(
     /** A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order. */
     val enquiry: WordSet = WordSet(),
     val enquiryKinds: List<Choice> = emptyList(),
+    /** How a buyer gets it (migration 90, DELIVERY_WORDS): choosing as they buy, the address, the seller's shipping cost. */
+    val delivery: WordSet = WordSet(),
+    /** The listing's shipping words (SHIP_WORDS): free shipping, arranged after the sale, the card's tag. */
+    val ship: WordSet = WordSet(),
     /** The card's mark for a store's listing on sale (migration 67): "On sale" (when it's under 5% off). */
     val onSale: String = "",
     val seePurchase: String = "",
@@ -520,6 +526,8 @@ data class LotBundle(
     val finance: FinanceEstimate? = null,
     /** Its 360° spin, while it shows one (migration 88): second in its photos. */
     val spin: ListingSpin? = null,
+    /** How a buyer can get it (migration 90: lot_delivery_choices()), in the order to choose from. */
+    val delivery: List<DeliveryChoice> = emptyList(),
 )
 
 /**

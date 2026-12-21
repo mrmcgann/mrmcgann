@@ -102,6 +102,8 @@ struct LotCardView: View {
                     Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 if let buyNow = lot.buyNow { PriceRow(label: "Buy Now", value: Words.money(buyNow)) }
+                // Trade Me's "Free shipping" in search (migration 90)
+                if lot.shipFree, let tag = app.words.buy?.ship["freeTag"], !tag.isEmpty { Text(tag).font(Txt.label).foregroundStyle(Palette.ink) }
             }
             .padding(.horizontal, 4)
         }

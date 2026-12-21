@@ -1,0 +1,200 @@
+// Shipping, the Trade Me way (migration 90; register section 44). What a listing says about getting it to the buyer, the
+// ways a buyer chooses from when they buy (the API gives each listing's: lot_delivery_choices()), the delivery address
+// they give for shipping, and the lines a purchase and a sale show. Pure: both websites, the API (Words/Shipping.cs) and
+// both apps use these words, and the database's notices say the same (sale_seller_text(), ship_to_clean()).
+
+import { money, moneyAuto, dateLong } from "./format.ts";
+
+/** Up to ten shipping costs on a listing, as Trade Me's sell process takes them (it was six). */
+export const SHIP_MAX = 10;
+/** On a Buy Now only listing of more than one: a shipping cost charged for each item, or once for the order. */
+export type ShipPer = "item" | "order";
+/** How a buyer gets it: picking it up, free shipping, one of the seller's shipping costs, or shipping the seller prices
+ *  after the sale (Trade Me's "I'll arrange shipping later"). */
+export type DeliveryKind = "pickup" | "free" | "ship" | "later";
+/** One way a buyer can get it, as the API gives a listing's and as a purchase keeps the one chosen. */
+export interface DeliveryChoice { key: string; kind: DeliveryKind; label: string; cost: number | null; per?: ShipPer | null }
+/** Where the buyer wants it sent. Only the seller sees it (and our team, if something goes wrong). */
+export interface ShipTo { name: string; line1: string; line2?: string | null; suburb: string; state: string; postcode: string }
+
+/** The states an address can be in (ship_to_clean() takes the same). */
+export const SHIP_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
+
+/** A listing's shipping, as its page and the choices say it (lot_delivery_choices() writes the same labels). */
+export const SHIP_WORDS = {
+  free: "Free shipping Australia-wide",
+  later: "Shipping arranged after the sale",
+  laterLine: "Shipping arranged after the sale: the seller sends you the cost",
+  each: "each",
+  anOrder: "an order",
+  freeTag: "Free shipping",
+};
+
+/** "Pick-up from Dandenong, VIC": a pick-up choice's label. */
+export const pickupFrom = (where: string | null | undefined) => `Pick-up from ${(where || "").trim() || "the seller"}`;
+
+/** What a choice's shipping comes to for how many they buy: each item's, once for the order, nothing for pick-up or free
+ *  shipping, or null while the seller is to send it (lot_delivery_pick() works it out the same). */
+export function shipTotal(c: { kind?: string | null; cost?: number | string | null; per?: string | null } | null | undefined, quantity = 1): number | null {
+  if (!c || c.kind === "later" || c.cost == null || c.cost === "") return null;
+  const cost = Number(c.cost);
+  if (!Number.isFinite(cost)) return null;
+  const q = Math.max(1, Math.round(Number(quantity) || 1));
+  return Math.round(cost * (c.per === "item" ? q : 1) * 100) / 100;
+}
+
+/** The shipping a purchase shows beside "Shipping": "Free", "$75 ($25 each)", "$25 for the order", the seller's cost
+ *  once sent (with their note), or that it's to come. Nothing for a pick-up. */
+export function shippingCell(d: { kind?: string | null; cost?: number | string | null; per?: string | null } | null | undefined,
+  shipping: number | string | null | undefined, quantity = 1, note?: string | null): string | null {
+  if (!d || d.kind === "pickup") return null;
+  const q = Math.max(1, Math.round(Number(quantity) || 1));
+  if (d.kind === "later") {
+    if (shipping == null || shipping === "") return DELIVERY_WORDS.costToCome;
+    const n = (note || "").trim();
+    return `${moneyAuto(Number(shipping))}${n ? ` (${n})` : ""}`;
+  }
+  const total = shipping == null || shipping === "" ? shipTotal(d, q) : Number(shipping);
+  if (!total) return DELIVERY_WORDS.free;
+  if (q > 1 && d.per === "item") return `${moneyAuto(total)} (${moneyAuto(Number(d.cost))} each)`;
+  if (q > 1 && d.per === "order") return `${moneyAuto(total)} for the order`;
+  return moneyAuto(total);
+}
+
+/** The words of choosing how to get it, the address, the totals, and the seller sending a shipping cost. */
+export const DELIVERY_WORDS = {
+  title: "How do you want to get it?",
+  heading: "How you're getting it",
+  sellerHeading: "How they're getting it",
+  choose: "Choose how you'll get it",
+  chooseLead: "Pick it up, or choose one of the seller's shipping options. It can't change once it's saved.",
+  chooseFirst: "Choose how you want to get it.",
+  free: "Free",
+  costToCome: "The seller sends you the cost",
+  addressTitle: "Where should it go?",
+  addressNote: "Only the seller sees your address, to send it to you.",
+  name: "Name",
+  line1: "Street address",
+  line2: "Unit, level or building (optional)",
+  suburb: "Suburb",
+  state: "State",
+  postcode: "Postcode",
+  save: "Save how I'll get it",
+  saving: "Saving…",
+  price: "Price",
+  shipping: "Shipping",
+  total: "Total to pay the seller",
+  sellerTotal: "Total they pay you",
+  sendTo: "Send it to",
+  waiting: "Waiting for the buyer to choose how they'll get it.",
+  // the seller sends the shipping cost (Trade Me's "Send shipping costs")
+  sendTitle: "Send the shipping cost",
+  sendLead: "They want it shipped. Work out the cost to their address and send it: they pay it to you with the price.",
+  amount: "Shipping cost",
+  note: "How you'll send it (optional)",
+  notePlaceholder: "e.g. Courier, tracked",
+  send: "Send it to the buyer",
+  sending: "Sending…",
+  sent: (amount: number) => `You sent the shipping cost: ${moneyAuto(amount)}. Change it until the sale's paid.`,
+  change: "Change it",
+  amountProblem: "Enter the shipping cost, from $0 to $20,000.",
+  noteProblem: "Keep the note to 120 characters, with no phone numbers, emails or websites.",
+};
+
+/** What's wrong with a delivery address (null when it's fine): ship_to_clean() refuses with the same words. */
+export function shipToProblem(a: Partial<ShipTo> | null | undefined): string | null {
+  const t = (v: unknown) => String(v ?? "").trim();
+  if (t(a?.name).length < 2) return "Add the name to send it to.";
+  if (t(a?.line1).length < 3) return "Add the street address.";
+  if (t(a?.suburb).length < 2) return "Add the suburb.";
+  if (!SHIP_STATES.includes(t(a?.state).toUpperCase())) return "Choose the state.";
+  if (!/^[0-9]{4}$/.test(t(a?.postcode))) return "Add the 4-digit postcode.";
+  return null;
+}
+
+/** A delivery address, tidied the way ship_to_clean() keeps it. */
+export function cleanShipTo(a: Partial<ShipTo>): ShipTo {
+  const t = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const line2 = t(a.line2, 120);
+  return { name: t(a.name, 80), line1: t(a.line1, 120), ...(line2 ? { line2 } : {}), suburb: t(a.suburb, 60), state: t(a.state, 3).toUpperCase(), postcode: t(a.postcode, 4) };
+}
+
+/** An address on the seller's sale: "Mel Hollis, 12 Example St, Unit 4, Paddington QLD 4064". */
+export const shipToLine = (a: Partial<ShipTo> | null | undefined) =>
+  a ? [a.name, a.line1, a.line2, [a.suburb, a.state, a.postcode].filter(Boolean).join(" ")].map((x) => String(x ?? "").trim()).filter(Boolean).join(", ") : "";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The sale's words: what the seller is told (sale_seller_text() in the database says the same), and how the buyer pays
+// and gets it (the API's Words.DirectPayLine).
+// ---------------------------------------------------------------------------------------------------------------------
+
+type Chosen = { kind?: string | null; label?: string | null } | null | undefined;
+
+/** How the buyer's getting it, in the seller's sale notice. */
+export function sellerDeliverySaid(d: Chosen): string {
+  switch (d?.kind) {
+    case "pickup": return "They'll pick it up from you.";
+    case "free": return "They chose free shipping. Their address is in your seller dashboard.";
+    case "ship": return `They chose shipping: ${d.label}. Their address is in your seller dashboard.`;
+    case "later": return "They want it shipped: send them the cost from your seller dashboard, where you'll find their address.";
+    default: return "They'll choose on their purchase page how they get it, pick-up or your shipping, and we'll tell you.";
+  }
+}
+
+/** The seller's sale notice after "Congratulations. ": what the buyer pays them (the price and any shipping), how
+ *  they're getting it, and to hand it over or send it only once the money's there. */
+export function sellerPayLine(price: number, d: Chosen, shipping?: number | null): string {
+  const ship = d?.kind === "ship" && shipping ? Number(shipping) : 0;
+  return `The buyer pays you the ${moneyAuto(price + ship)} directly${ship ? ` (${moneyAuto(price)} plus ${moneyAuto(ship)} shipping)` : ""}, into the account in your seller dashboard, `
+    + `where you'll also find their name and number. ${sellerDeliverySaid(d)} `
+    + "Confirm there when the money is in your account, and hand it over or send it only once it is: never on a screenshot, an email or a call saying it's been paid.";
+}
+
+/** How the buyer pays the seller and gets it, after "You've won the …. " or "You've bought …. " (the notice and the
+ *  purchase page). */
+export function directPayLine(price: number, dueAt: string | null | undefined, d: Chosen, shipping?: number | null): string {
+  const by = dueAt ? ` by ${dateLong(dueAt)}` : " within 3 business days";
+  const safe = "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, "
+    + "and never asks you to pay anyone else. Check the account name matches the seller's name before you pay.";
+  const sends = "Once the seller confirms the money has arrived, they send it to the address you gave.";
+  switch (d?.kind) {
+    case "pickup":
+      return `Pay the seller ${money(price)} directly by bank transfer${by}. ${safe} Once the seller confirms the money has arrived, you get the pick-up address.`;
+    case "free":
+      return `Pay the seller ${money(price)} directly by bank transfer${by}: shipping is free. ${safe} ${sends}`;
+    case "ship": {
+      const ship = Number(shipping) || 0;
+      return ship
+        ? `Pay the seller ${moneyAuto(price + ship)} (${money(price)} plus ${moneyAuto(ship)} shipping) directly by bank transfer${by}. ${safe} ${sends}`
+        : `Pay the seller ${money(price)} directly by bank transfer${by}: shipping is free. ${safe} ${sends}`;
+    }
+    case "later":
+      return `Pay the seller ${money(price)} directly by bank transfer${by}, and the shipping once they send you the cost. ${safe} ${sends}`;
+    default:
+      return `First, choose on your purchase page how you'll get it: pick-up, or the seller's shipping. Then pay the seller ${money(price)}, plus any shipping, `
+        + `directly by bank transfer${by}. ${safe} Once the seller confirms the money has arrived, you get the pick-up address, or they send it.`;
+  }
+}
+
+/** Word for word with the seller's "Sold" notice in the marketplace (queue_status_notices(), sale_seller_text()), after
+ *  "Congratulations. ": what the buyer pays them, the price and any shipping, and how the buyer's getting it (migration 90). */
+export const sellerSoldLine = (price: number, delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null) =>
+  sellerPayLine(price, delivery, shipping);
+
+/** Word for word with the seller's notice for each purchase from a Buy Now only listing (buy_now(), migration 89), after
+ *  "Congratulations. ": what the buyer pays and how they're getting it (migration 90), then what's left, or that the last
+ *  one closed it. */
+export const soldFromListingLine = (price: number, left: number, delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null) =>
+  `${sellerPayLine(price, delivery, shipping)} `
+  + (left <= 0 ? "That was the last one, so the listing has closed." : left === 1 ? "It's still listed, with 1 left." : `It's still listed, with ${left} left.`);
+
+/** What a buyer is told of a purchase from a Buy Now only listing (the notice): "the Bosch alternator", or "2 × …", then
+ *  how they pay the seller and get it (migration 90: the shipping they chose, if any). */
+export const buyerBoughtDirectLine = (title: string, quantity: number, price: number, dueAt?: string | null,
+  delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null) =>
+  `You've bought ${quantity > 1 ? `${quantity} × ${title}` : `the ${title}`}. ${directPayLine(price, dueAt, delivery, shipping)}`;
+
+/** What the winner is told (the notice, the purchase page): an auction's winner, its Buy Now or an accepted offer. */
+export const buyerWonDirectLine = (title: string, price: number, dueAt?: string | null,
+  delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null) =>
+  `You've won the ${title}. ${directPayLine(price, dueAt, delivery, shipping)}`;

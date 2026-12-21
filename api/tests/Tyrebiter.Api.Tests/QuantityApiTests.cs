@@ -68,7 +68,8 @@ public sealed class QuantityApiTests(ApiFactory api)
             "select status || '|' || quantity || '|' || unit_price || '|' || price from invoices where id = $1::uuid", first));
         var told = (string?)await api.Database.RunAsync("select title || '|' || body from notifications where user_id = $1 and kind = 'won' order by created_at desc limit 1", buyer);
         Assert.StartsWith("You've bought 2 × Test wheel nuts, set of 20|You've bought 2 × Test wheel nuts, set of 20. Pay the seller $50 directly", told, StringComparison.Ordinal);
-        Assert.EndsWith("or they send it if you're having it shipped.", told, StringComparison.Ordinal);
+        // pick-up is its only way, so that's how they get it (migration 90)
+        Assert.EndsWith("Once the seller confirms the money has arrived, you get the pick-up address.", told, StringComparison.Ordinal);
 
         // the listing as everyone sees it, kept current
         var live = await Get(api.CreateClient(), $"/api/lots/{lot}/live");

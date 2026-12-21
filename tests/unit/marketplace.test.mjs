@@ -1,7 +1,8 @@
 // Tyrebiter, the marketplace (migration 44): the words the database sends match the website's, and the wording
 // never slips back into the agent model (no premium, no consultants, no introduction fee).
 import fs from 'fs';
-import { MARKET_PASSED_IN_TOP, marketPassedInTop, MARKET_RELIST_LINE, MARKET_VIEWING_ACK, marketInspectionAck, sellerSoldLine, buyerWonDirectLine,
+import { sellerSoldLine, buyerWonDirectLine } from '../../src/lib/shipping.ts';
+import { MARKET_PASSED_IN_TOP, marketPassedInTop, MARKET_RELIST_LINE, MARKET_VIEWING_ACK, marketInspectionAck,
   NO_BUYER_FEES, PAY_SELLER_WARNING, PAY_SELLER_STEPS, FAILED_SALE_REASONS, MARKET_RESERVE_NOTE, listingFeeLine, privateLimitLine, isMarketplace,
   listingFee, privateLimit, marketplaceError } from '../../src/lib/marketplace.ts';
 import { timeLeft } from '../../src/lib/format.ts';
@@ -32,14 +33,20 @@ ok('mechanic: the fee in whole dollars, and the owner pays us to list (not "we s
 const inspSql = m44.match(/'The owner pays Tyrebiter to list the vehicle: the owner is told what the mechanic finds, and '/);
 ok('mechanic: the database says the same about who pays whom', !!inspSql);
 
-const sold = (m44.match(/'Congratulations\. The buyer pays you the \$' \|\| to_char\(l\.sold_price, 'FM999,999,990'\) \|\| ' ([\s\S]*?)',\s+'\/sell\/dashboard'/) || [])[1];
-ok("sold: the seller's notice says what the dashboard says", `The buyer pays you the $7,000 ${sql(sold || '')}` === sellerSoldLine(7000), JSON.stringify([sold && sql(sold), sellerSoldLine(7000)]));
+// the seller's "Sold" notice: sale_seller_text() in the database (migration 90: the price, any shipping, how the buyer's
+// getting it), held word for word by the database test and tests/unit/shipping.test.mjs
+const m90 = fs.readFileSync(new URL('../../supabase/migrations/20261231000090_shipping.sql', import.meta.url), 'utf8');
+ok("sold: the seller's notice says what the dashboard says", sellerSoldLine(7000) === "The buyer pays you the $7,000 directly, into the account in your seller dashboard, "
+  + "where you'll also find their name and number. They'll choose on their purchase page how they get it, pick-up or your shipping, and we'll tell you. "
+  + "Confirm there when the money is in your account, and hand it over or send it only once it is: never on a screenshot, an email or a call saying it's been paid."
+  && m90.includes("'Congratulations. ' || sale_seller_text(l.sold_price, v_d, v_ship)"), sellerSoldLine(7000));
 ok('sold: hand over only once the money is in the account', /never on a screenshot, an email or a call/.test(sellerSoldLine(7000)));
 
-const won = buyerWonDirectLine('2016 Toyota Hilux SR', 25000, '2026-12-10T10:00:00Z');
+const won = buyerWonDirectLine('2016 Toyota Hilux SR', 25000, '2026-12-10T10:00:00Z', { kind: 'pickup' });
 ok('won: pay the seller directly, the details only on the purchase page, and check the name', /Pay the seller \$25,000 directly by bank transfer by /.test(won) && /only there/.test(won)
-  && /never asks you to pay anyone else/.test(won) && /account name matches the seller's name/.test(won));
+  && /never asks you to pay anyone else/.test(won) && /account name matches the seller's name/.test(won) && won.endsWith('you get the pick-up address.'));
 ok('won: within 3 business days when there is no date', /within 3 business days/.test(buyerWonDirectLine('x', 1, null)));
+ok('won: an auction\'s winner chooses how they get it first (migration 90)', buyerWonDirectLine('x', 50, null).startsWith("You've won the x. First, choose on your purchase page how you'll get it"));
 ok('scams: the warning says never to pay anywhere else', /don't pay: it's a scam/.test(PAY_SELLER_WARNING) && PAY_SELLER_STEPS.length === 4);
 ok('fees: no buyer fees, and listing costs from the cheapest package, with nothing off the price', /No buyer fees/.test(NO_BUYER_FEES) && listingFeeLine(19).startsWith('From $19 to list, including GST')
   && /Nothing comes off the price/.test(listingFeeLine(19)) && /2 to 30 days/.test(listingFeeLine(19)) && /free within 90 days/.test(listingFeeLine(19)));

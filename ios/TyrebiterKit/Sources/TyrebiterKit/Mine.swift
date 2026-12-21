@@ -159,9 +159,17 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     /// How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise).
     public var quantity: Int
     public var unitPrice: Double?
+    /// How they're getting it (migration 90): the way, its shipping, the total they pay, the note with a cost the seller
+    /// sent, and where to send it.
+    public var delivery: DeliveryChoice?
+    public var shipping: Double?
+    public var total: Double?
+    public var shipNote: String?
+    public var shipTo: ShipTo?
 
     enum CodingKeys: String, CodingKey {
         case invoice, ref, price, status, buyer, problem, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
+        case delivery, shipping, total, shipNote = "ship_note", shipTo = "ship_to"
     }
 
     public init(from decoder: Decoder) throws {
@@ -176,7 +184,15 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         problem = c.maybe(.problem)
         quantity = Int(c.amount(.quantity) ?? 1)
         unitPrice = c.amount(.unitPrice)
+        delivery = c.maybe(.delivery)
+        shipping = c.amount(.shipping)
+        total = c.amount(.total)
+        shipNote = c.maybe(.shipNote)
+        shipTo = c.maybe(.shipTo)
     }
+
+    /// Shipping the seller arranges after the sale (Trade Me's "Send shipping costs"): they send its cost until it's paid.
+    public var shipsLater: Bool { delivery?.kind == "later" }
 
     /// A purchase from a Buy Now only listing (migration 89): one of several sales.
     public var buyOnly: Bool { unitPrice != nil }

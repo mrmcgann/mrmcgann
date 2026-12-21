@@ -2,7 +2,7 @@
 // the seller directly and pay us nothing; sellers pay a listing fee. Pure: shared by the website and the phone app.
 // The sentences marked "word for word" are also sent by the database (migration 44): tests/unit/marketplace.test.mjs
 // holds the two together.
-import { money, dateLong } from "./format.ts";
+import { money } from "./format.ts";
 
 export type SellingSettings = { model?: string; listing_fee?: number | string; private_limit?: number | string } | null | undefined;
 
@@ -112,29 +112,8 @@ export const marketInspectionAck = (fee: number) =>
   + "opinion on the day, and it comes to me. The owner pays Tyrebiter to list the vehicle: the owner is told what the mechanic finds, and any fault is "
   + "added to the listing for every bidder. I can cancel for a full refund until 24 hours before the booked time.";
 
-/** Word for word with the seller's "Sold" notice in the marketplace (queue_status_notices), after "Congratulations. ". */
-export const sellerSoldLine = (price: number) =>
-  `The buyer pays you the ${money(price)} directly, into the account in your seller dashboard, where you'll also find their name and number to arrange the pickup. `
-  + "Confirm there when the money is in your account, and hand the vehicle over only once it is: never on a screenshot, an email or a call saying it's been paid.";
-
-/** Word for word with the seller's notice for each purchase from a Buy Now only listing (buy_now(), migration 89), after
- *  "Congratulations. ": what's left, or that the last one closed it. */
-export const soldFromListingLine = (total: number, left: number) =>
-  `The buyer pays you the ${money(total)} directly, into the account in your seller dashboard, where you'll also find their name and number to arrange the pick-up or delivery. `
-  + "Confirm there when the money is in your account, and hand it over or send it only once it is: never on a screenshot, an email or a call saying it's been paid. "
-  + (left <= 0 ? "That was the last one, so the listing has closed." : left === 1 ? "It's still listed, with 1 left." : `It's still listed, with ${left} left.`);
-
-/** What a buyer is told of a purchase from a Buy Now only listing (the notice): "the Bosch alternator", or "2 × …". */
-export const buyerBoughtDirectLine = (title: string, quantity: number, price: number, dueAt?: string | null) =>
-  `You've bought ${quantity > 1 ? `${quantity} × ${title}` : `the ${title}`}. Pay the seller ${money(price)} directly by bank transfer${dueAt ? ` by ${dateLong(dueAt)}` : " within 3 business days"}. `
-  + "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. "
-  + "Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pick-up address, or they send it if you're having it shipped.";
-
-/** What the winner is told (the notice, the purchase page). */
-export const buyerWonDirectLine = (title: string, price: number, dueAt?: string | null) =>
-  `You've won the ${title}. Pay the seller ${money(price)} directly by bank transfer${dueAt ? ` by ${dateLong(dueAt)}` : " within 3 business days"}. `
-  + "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. "
-  + "Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pickup address.";
+// The sale's lines (the seller's "Sold" notice, the buyer's won or bought message) are in shipping.ts (migration 90):
+// they say how the buyer's getting it, and the header's first download never carries them.
 
 /** Beside the seller's account details on the purchase page (web and app). */
 export const PAY_SELLER_WARNING =
@@ -143,17 +122,17 @@ export const PAY_SELLER_WARNING =
 
 /** The steps on the purchase page. */
 export const PAY_SELLER_STEPS = [
-  "Pay the seller the full price by bank transfer (or PayID) into the account shown here, quoting the reference.",
+  "Pay the seller the total by bank transfer (or PayID) into the account shown here, quoting the reference.",
   "Tap \"I've paid the seller\" so they know to check their account.",
-  "The seller confirms the money has arrived. You then get the pickup address.",
-  "Arrange a time with the seller and collect it (or they send it, if they offered shipping). Check it's what you bought before you take it away.",
+  "The seller confirms the money has arrived. You then get the pick-up address, or they send it to the address you gave.",
+  "Arrange a time with the seller and collect it, or watch for it to arrive. Check it's what you bought.",
 ];
 
 /** The seller's steps on their dashboard once it's sold. */
 export const SELLER_PAID_STEPS = [
   "The buyer pays you directly into the account in your dashboard.",
   "Check your bank: confirm here only once the money is in your account (not on a screenshot, an email or a call).",
-  "Arrange the pickup with the buyer, and hand over the keys and papers.",
+  "Arrange the pick-up with the buyer, or send it to the address they gave, with any keys and papers.",
   "Lodge your notice of disposal with your state's transport department within the time it allows.",
 ];
 

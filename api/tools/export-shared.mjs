@@ -84,6 +84,7 @@ import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WAR
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
+import { DELIVERY_WORDS, SHIP_MAX, SHIP_STATES, SHIP_WORDS, cleanShipTo, shipToLine, shipToProblem, shipTotal, shippingCell } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
@@ -206,6 +207,8 @@ const apps = {
       buyNow: { label: BUY_NOW.label, pay: BUY_NOW.pay, ack: BUY_NOW.ack },
       // Buy Now only, with a quantity (migration 89): the listing's box and its confirming step
       buyOnly: statics(BUY_ONLY),
+      // shipping (migration 90): choosing how to get it, the address, the totals, and the seller sending a cost
+      delivery: statics(DELIVERY_WORDS), ship: SHIP_WORDS, shipStates: SHIP_STATES,
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
@@ -228,6 +231,8 @@ const apps = {
       // the kinds each sells by (saleKindsFor()): parts and accessories by auction or Buy Now only, the rest by auction or
       // with an asking price; and the most a Buy Now only listing holds (migration 89)
       kindsFor: { parts: saleKindsFor('car-parts'), other: saleKindsFor('cars') }, quantityMax: QUANTITY_MAX,
+      // shipping, one of Trade Me's ways (migration 90), up to ten costs, and each item's or the order's
+      shipModes: LIST_WORDS.shipModes.map(([key, label]) => ({ key, label })), shipPers: LIST_WORDS.shipPers.map(([key, label]) => ({ key, label })), shipMax: SHIP_MAX,
       pickups: PICKUP.map(([key, label]) => ({ key, label })), payMethods: PAY_METHODS.map(([key, label]) => ({ key, label })), states: LIST_STATES,
       kinds: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].kinds.map(([key, label]) => ({ key, label }))])),
       ones: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].one])),
@@ -553,6 +558,11 @@ const appCases = {
     cancelled: PURCHASE.cancelled(inc), pickup: PURCHASE.pickup('1 Test Street, Fortitude Valley QLD 4006', inc ? 'Ring the bell at the back gate' : null),
   })),
   delivery: [
+    // shipping, the Trade Me way (migration 90): free, each item's or the order's, none to pick up, arranged after the sale
+    { pickup: 'none', ship_free: true }, { pickup: 'must', ship_free: true, shipping: [{ label: 'Courier', cost: 5 }], ship_arrange: true, suburb: 'Ipswich', state: 'QLD' },
+    { pickup: 'allowed', suburb: 'Eagle Farm', state: 'QLD', method: 'buynow', quantity: 12, shipping: [{ label: 'Courier Australia-wide', cost: 25 }, { label: 'Local', cost: 0 }], ship_arrange: true },
+    { pickup: 'none', method: 'buynow', quantity: '3', ship_per: 'order', shipping: [{ label: 'Courier Australia-wide', cost: 12.5 }] },
+    { pickup: 'none', method: 'buynow', quantity: 1, ship_per: 'order', shipping: [{ label: 'Courier Australia-wide', cost: 12.5 }] },
     { pickup: 'allowed', suburb: 'Fortitude Valley', state: 'QLD' }, { pickup: 'must', suburb: 'Ipswich', state: 'QLD' }, { pickup: 'must' }, { pickup: 'none' },
     { pickup: 'none', shipping: [{ label: 'Brisbane metro', cost: 0 }, { label: 'Anywhere in QLD', cost: 149.5 }, { label: 'x', cost: 10 }, { label: 'Interstate', cost: 1200 }], ship_arrange: true },
     { pickup: 'allowed', state: 'WA', shipping: [{ label: 'Perth', cost: '45' }, { label: 'Too far', cost: 25000 }] }, { pickup: null, suburb: 'Hobart' }, {},
@@ -579,6 +589,21 @@ const appCases = {
     q, total, title: BUY_ONLY.title(q, total), lead: BUY_ONLY.lead('Bosch alternator 12V 90A', q), available: availableLine(q), sold: soldCountLine(q), bought: boughtLine(q),
     what: saleWhat('Bosch alternator 12V 90A', q), boughtSome: PURCHASE.boughtSome('rory_qld', q, total / q, total),
   })),
+  // shipping (shipping.ts, migration 90): what a choice comes to, the cell a purchase shows, the address and its line
+  shipTotal: [[{ kind: 'ship', cost: 25, per: 'item' }, 3], [{ kind: 'ship', cost: 25, per: 'order' }, 3], [{ kind: 'ship', cost: 8.5, per: null }, 2], [{ kind: 'free', cost: 0 }, 2],
+    [{ kind: 'pickup', cost: 0 }, 1], [{ kind: 'later', cost: null }, 3], [null, 1], [{ kind: 'ship', cost: '12.345', per: 'item' }, 2], [{ kind: 'ship', cost: 25, per: 'item' }, 0]]
+    .map(([choice, quantity]) => ({ choice, quantity, out: shipTotal(choice, quantity) })),
+  shippingCell: [[{ kind: 'ship', cost: 25, per: 'item' }, 75, 3, null], [{ kind: 'ship', cost: 25, per: 'order' }, 25, 3, null], [{ kind: 'ship', cost: 8.5 }, 8.5, 1, null],
+    [{ kind: 'free', cost: 0 }, 0, 2, null], [{ kind: 'pickup', cost: 0 }, 0, 1, null], [{ kind: 'later', cost: null }, null, 1, null], [{ kind: 'later' }, 35.5, 1, ' Courier, tracked '],
+    [{ kind: 'later' }, 0, 1, null], [{ kind: 'ship', cost: 25, per: 'item' }, null, 2, null], [null, 5, 1, null], [{ kind: 'ship', cost: 1234.5, per: 'item' }, 2469, 2, null]]
+    .map(([choice, shipping, quantity, note]) => ({ choice, shipping, quantity, note, out: shippingCell(choice, shipping, quantity, note) })),
+  shipTo: [{ name: '  Mel   Ship ', line1: '12 Example St', line2: '', suburb: 'Paddington', state: 'qld', postcode: '4064' },
+    { name: 'Mel Ship', line1: '12 Example St', line2: ' Unit 4 ', suburb: 'Paddington', state: 'QLD', postcode: '4064' }, { name: 'M' }, { name: 'Mel', line1: '1' },
+    { name: 'Mel', line1: '12 Example St', suburb: '' }, { name: 'Mel', line1: '12 Example St', suburb: 'Paddington', state: 'NZ', postcode: '4064' },
+    { name: 'Mel', line1: '12 Example St', suburb: 'Paddington', state: 'qld', postcode: '40640' }, { name: 'Mel', line1: '12 Example St', suburb: 'Paddington', state: 'NT', postcode: '0800' },
+    { name: 'x'.repeat(90), line1: 'y'.repeat(130), suburb: 'z'.repeat(70), state: 'WA', postcode: '6000' }, {}]
+    .map((a) => ({ address: a, problem: shipToProblem(a), clean: cleanShipTo(a), line: shipToLine(cleanShipTo(a)) })),
+  deliverySent: [35, 35.5, 0, 1234.5].map((n) => ({ amount: n, out: DELIVERY_WORDS.sent(n) })),
   // a bid's time in the history ("6:16:17 pm"), on a given clock (the website shows the browser's own)
   clock: instants.map((iso) => ({ iso, zone: 'Australia/Brisbane', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Brisbane' }) }))
     .concat(instants.slice(0, 6).map((iso) => ({ iso, zone: 'Australia/Perth', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Perth' }) }))),

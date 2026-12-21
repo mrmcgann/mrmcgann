@@ -514,12 +514,18 @@ struct SaleBox: View {
     @State private var note = ""
     @State private var busy = false
     @State private var error: String?
+    /// Shipping the seller prices after the sale (migration 90): the cost and a note, sent until it's paid.
+    @State private var sending = false
+    @State private var amount = ""
+    @State private var shipNote = ""
 
     private var w: WordSet { app.words.mine?.sale ?? WordSet() }
+    private var dw: WordSet { app.words.buy?.delivery ?? WordSet() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(sale.paid ? w["paid"] : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt))
+            Text(sale.paid ? (sale.delivery.map { $0.kind != "pickup" } == true ? w["paidShip"] : w["paid"])
+                 : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt))
                 .font(Txt.title).foregroundStyle(Palette.ink)
             if let b = sale.buyer {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
@@ -531,6 +537,22 @@ struct SaleBox: View {
                     .font(Txt.strong).foregroundStyle(Palette.blue)
                 }
                 if let email = b.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
+            }
+            delivery
+            if !sale.paid && sale.shipsLater {
+                if let shipping = sale.shipping, !sending {
+                    Text(Words.deliverySent(shipping)).font(Txt.body).foregroundStyle(Palette.ink)
+                    Button(dw["change"]) { amount = Words.plain(shipping); shipNote = sale.shipNote ?? ""; sending = true }
+                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(dw["sendTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                        Text(dw["sendLead"]).font(Txt.small).foregroundStyle(Palette.muted)
+                        FieldBox(label: dw["amount"], text: $amount, kind: .decimal, placeholder: "$")
+                        FieldBox(label: dw["note"], text: $shipNote, placeholder: dw["notePlaceholder"])
+                        PillButton(title: busy ? dw["sending"] : dw["send"], kind: .dark, wide: true) { Task { await sendCost() } }
+                    }
+                }
             }
             if !sale.paid, sale.buyerSaysPaidAt != nil { NoticeBox(text: w["saysPaid"], ok: true) }
             ForEach(Array((app.words.mine?.paidSteps ?? []).enumerated()), id: \.offset) { i, step in
@@ -557,6 +579,39 @@ struct SaleBox: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    /// How the buyer's getting it (migration 90): the way, its shipping, where it goes and the total they pay; or that
+    /// they're still to choose (an auction's winner chooses on their purchase).
+    private var delivery: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(dw["sellerHeading"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            if let d = sale.delivery {
+                Text(d.label).font(Txt.body).foregroundStyle(Palette.ink)
+                if let cell = Words.shippingCell(d, shipping: sale.shipping, quantity: sale.quantity, note: sale.shipNote, words: dw) {
+                    (Text("\(dw["shipping"]): ").foregroundStyle(Palette.muted) + Text(cell).bold().foregroundStyle(Palette.ink)).font(Txt.body)
+                }
+                if let to = sale.shipTo {
+                    (Text("\(dw["sendTo"]): ").foregroundStyle(Palette.muted) + Text(Words.shipToLine(to)).foregroundStyle(Palette.ink)).font(Txt.body)
+                        .textSelection(.enabled)
+                }
+                if let total = sale.total, total != sale.price {
+                    (Text("\(dw["sellerTotal"]): ").foregroundStyle(Palette.muted) + Text(Words.moneyAuto(total)).bold().foregroundStyle(Palette.ink)).font(Txt.body)
+                }
+            } else {
+                Text(dw["waiting"]).font(Txt.body).foregroundStyle(Palette.muted)
+            }
+        }
+    }
+
+    /// The shipping cost sent to the buyer (the website's sendCost()): from $0 to $20,000, to the cent.
+    private func sendCost() async {
+        let typed = amount.trimmingCharacters(in: .whitespaces)
+        let n = Double(typed.filter { ("0"..."9").contains($0) || $0 == "." })
+        guard !typed.isEmpty, let n, n.isFinite, n >= 0, n <= 20000 else { error = dw["amountProblem"]; return }
+        let cost = (n * 100).rounded() / 100, line = shipNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        await act { try await app.api.sendShipping(sale.invoice, amount: cost, note: line) }
+        if error == nil { sending = false }
     }
 
     private func act(_ work: () async throws -> Void) async {

@@ -11,6 +11,7 @@ import {
   isPartsCategory, listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption,
 } from '@/lib/listItem';
 import { moneyAuto } from '@/lib/format';
+import { SHIP_MAX } from '@/lib/shipping';
 import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
 import { phoneShown } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
@@ -326,18 +327,40 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                 @for (p of pickups; track p[0]) { <button type="button" [attr.aria-pressed]="f().pickup === p[0]" (click)="set('pickup', p[0])" [attr.data-testid]="'li-pickup-' + p[0]">{{ p[1] }}</button> }
               </div>
             </div>
-            <div class="field"><span>{{ w.shipping }}</span>
-              @for (o of f().shipping; track $index; let i = $index) {
-                <div class="li-ship">
-                  <input class="input" [value]="o.label" maxlength="40" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="w.shipWhere" aria-label="Where to" [attr.data-testid]="'li-ship-label-' + i" />
-                  <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'li-ship-cost-' + i" /></span>
-                  <button type="button" class="linkbtn" (click)="removeShip(i)">{{ w.remove }}</button>
+            <!-- shipping, one of Trade Me's ways (migration 90): free, your costs, arranged after the sale, or none -->
+            @if (f().pickup === 'must') {
+              <p class="hint" style="margin:0" data-testid="li-ship-must">{{ w.shipMust }}</p>
+            } @else {
+              <div class="field"><span>{{ w.shipping }}</span>
+                <div class="chips" role="group" aria-label="Shipping">
+                  @for (m of shipModes(); track m[0]) {
+                    <button type="button" [attr.aria-pressed]="shipMode() === m[0]" (click)="setShipMode(m[0])" [attr.data-testid]="'li-ship-' + m[0]">{{ m[1] }}</button>
+                  }
                 </div>
-              }
-              @if (f().shipping.length < 6) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="li-add-ship">{{ w.addShip }}</button> }
-              <label style="display:flex;gap:10px;align-items:center;margin-top:6px"><input type="checkbox" [checked]="f().ship_arrange" (change)="set('ship_arrange', $any($event.target).checked)" style="width:20px;height:20px" /><span>{{ w.shipArrange }}</span></label>
-              <span class="hint">{{ w.shipHint }}</span>
-            </div>
+                @switch (shipMode()) {
+                  @case ('free') { <span class="hint">{{ w.shipFreeHint }}</span> }
+                  @case ('later') { <span class="hint">{{ w.shipLaterHint }}</span> }
+                  @case ('costs') {
+                    @for (o of f().shipping; track $index; let i = $index) {
+                      <div class="li-ship">
+                        <input class="input" [value]="o.label" maxlength="40" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="w.shipWhere" aria-label="Where to" [attr.data-testid]="'li-ship-label-' + i" />
+                        <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'li-ship-cost-' + i" /></span>
+                        <button type="button" class="linkbtn" (click)="removeShip(i)">{{ w.remove }}</button>
+                      </div>
+                    }
+                    @if (f().shipping.length < shipMax) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="li-add-ship">{{ w.addShip }}</button> }
+                    <span class="hint">{{ w.shipHint }}</span>
+                    @if (several()) {
+                      <div class="field" style="margin-top:10px"><span>{{ w.shipPer }}</span>
+                        <div class="chips" role="group" [attr.aria-label]="w.shipPer">
+                          @for (p of shipPers; track p[0]) { <button type="button" [attr.aria-pressed]="f().ship_per === p[0]" (click)="set('ship_per', $any(p[0]))" [attr.data-testid]="'li-ship-per-' + p[0]">{{ p[1] }}</button> }
+                        </div>
+                      </div>
+                    }
+                  }
+                }
+              </div>
+            }
             <div class="field"><span>{{ w.payHow }}</span>
               <div class="chips" role="group" aria-label="Payment">
                 @for (p of payMethods; track p[0]) { <button type="button" [attr.aria-pressed]="f().pay_methods.includes(p[0])" (click)="togglePay(p[0])" [attr.data-testid]="'li-pay-' + p[0]">{{ p[1] }}</button> }
@@ -440,6 +463,13 @@ export class ListItemPage {
   readonly fuels = FUELS;
   readonly states = STATES;
   readonly pickups = PICKUP;
+  readonly shipMax = SHIP_MAX;
+  readonly shipPers = LIST_WORDS.shipPers;
+  /** how it's shipped, one of Trade Me's (migration 90): no shipping only while it can be picked up */
+  readonly shipModes = computed(() => LIST_WORDS.shipModes.filter(([k]) => k !== 'none' || this.f().pickup !== 'none'));
+  readonly shipMode = computed(() => { const x = this.f(); return x.ship_free ? 'free' : x.shipping.length ? 'costs' : x.ship_arrange ? 'later' : 'none'; });
+  /** a Buy Now only listing of several: each item's shipping, or the order's */
+  readonly several = computed(() => this.f().sale === 'buynow' && Number(this.f().quantity) > 1);
   readonly payMethods = PAY_METHODS;
   readonly acksList = MARKET_SELLER_ACKS;
   readonly dayList = Array.from({ length: RUN_DAYS_MAX - RUN_DAYS_MIN + 1 }, (_, i) => i + RUN_DAYS_MIN);
@@ -561,6 +591,10 @@ export class ListItemPage {
   shipNumber(s: string) { return Number(s.replace(/[^0-9.]/g, '') || 0); }
   setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }
   addShip() { this.set('shipping', [...this.f().shipping, { label: '', cost: 0 }]); }
+  setShipMode(mode: string) {
+    this.f.update((x) => ({ ...x, ship_free: mode === 'free', ship_arrange: mode === 'later',
+      shipping: mode === 'costs' ? (x.shipping.length ? x.shipping : [{ label: '', cost: 0 }]) : [] }));
+  }
   removeShip(i: number) { this.set('shipping', this.f().shipping.filter((_, j) => j !== i)); }
   togglePay(m: PayMethod) { const p = this.f().pay_methods; this.set('pay_methods', p.includes(m) ? p.filter((x) => x !== m) : [...p, m]); }
   setC<K extends keyof ConfirmForm>(k: K, v: ConfirmForm[K]) { this.c.update((x) => ({ ...x, [k]: v })); }

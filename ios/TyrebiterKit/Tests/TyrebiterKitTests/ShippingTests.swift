@@ -1,0 +1,139 @@
+import Foundation
+import Testing
+@testable import TyrebiterKit
+
+/// Shipping, the Trade Me way (migration 90): the lines held to the website's (app.json's shipTotal, shippingCell,
+/// shipTo, deliverySent and delivery cases), the shared words, the choice as the buyer makes it, and the listing, the
+/// buyer's purchase and the seller's sale as the API sends them (tests/fixtures/api/lot-shipping.json,
+/// lot-me-shipping.json, purchase-shipping.json, purchase-shipping-later.json and seller-shipping.json).
+struct ShippingTests {
+    static func list(_ key: String) -> [JSON] { MemberWordsTests.list(key) }
+
+    /// A choice as a case writes it (its cost a number, or text as the seller typed it).
+    static func choice(_ j: JSON?) -> DeliveryChoice? {
+        guard let j, !j.isNull else { return nil }
+        let cost: Double? = j["cost"].flatMap { $0.isNull ? nil : $0.jsNumber }
+        return DeliveryChoice(key: j["key"]?.string ?? "", kind: j["kind"]?.string ?? "", label: j["label"]?.string ?? "", cost: cost, per: j["per"]?.string)
+    }
+
+    static func address(_ j: JSON?) -> ShipTo {
+        ShipTo(name: j?["name"]?.string ?? "", line1: j?["line1"]?.string ?? "", line2: j?["line2"]?.string, suburb: j?["suburb"]?.string ?? "",
+               state: j?["state"]?.string ?? "", postcode: j?["postcode"]?.string ?? "")
+    }
+
+    @Test func theLinesAreTheWebsites() throws {
+        let words = try #require(try Fixture.shared().words.buy).delivery
+        #expect(Self.list("shipTotal").count == 9)
+        for c in Self.list("shipTotal") {
+            let got = Words.shipTotal(Self.choice(c["choice"]), quantity: Int(c["quantity"]?.jsNumber ?? 1))
+            #expect(got == c["out"].flatMap { $0.isNull ? nil : $0.jsNumber }, "\(c)")
+        }
+        #expect(Self.list("shippingCell").count == 11)
+        for c in Self.list("shippingCell") {
+            let shipping: Double? = c["shipping"].flatMap { $0.isNull ? nil : $0.jsNumber }
+            let got = Words.shippingCell(Self.choice(c["choice"]), shipping: shipping, quantity: Int(c["quantity"]?.jsNumber ?? 1), note: c["note"]?.string, words: words)
+            #expect(got == c["out"]?.string, "\(c)")
+        }
+        #expect(Self.list("shipTo").count == 10)
+        for c in Self.list("shipTo") {
+            let a = Self.address(c["address"])
+            #expect(Words.shipToProblem(a) == c["problem"]?.string, "\(c)")
+            let clean = Words.cleanShipTo(a)
+            #expect(clean == Self.address(c["clean"]), "\(c)")
+            #expect(Words.shipToLine(clean) == c["line"]?.string, "\(c)")
+        }
+        for c in Self.list("deliverySent") { #expect(Words.deliverySent(c["amount"]?.jsNumber ?? 0) == c["out"]?.string) }
+    }
+
+    @Test func theSharedWords() throws {
+        let words = try Fixture.shared().words
+        let buy = try #require(words.buy)
+        #expect(buy.delivery["title"] == "How do you want to get it?" && buy.delivery["total"] == "Total to pay the seller" && !buy.delivery["addressNote"].isEmpty)
+        #expect(buy.ship["free"] == "Free shipping Australia-wide" && buy.ship["freeTag"] == "Free shipping")
+        let sell = try #require(words.sell)
+        #expect(sell.shipModes.map(\.value) == ["free", "costs", "later", "none"] && sell.shipPers.map(\.value) == ["item", "order"] && sell.shipMax == 10)
+        #expect(sell.blank["ship_free"] == false && sell.blank["ship_per"]?.string == "item")
+        #expect(sell.step("delivery") == "Shipping & payment")
+    }
+
+    @Test func theSellersFormChoosesOneWay() {
+        var f = ListingForm(["ship_free": false, "ship_arrange": false, "shipping": .array([])])
+        #expect(f.shipMode == "none")
+        f.setShipMode("costs")
+        #expect(f.shipMode == "costs" && f.shipping.count == 1)
+        f.setShipMode("free")
+        #expect(f.shipMode == "free" && f.shipping.isEmpty && !f.flag("ship_arrange"))
+        f.setShipMode("later")
+        #expect(f.shipMode == "later" && !f.flag("ship_free"))
+    }
+
+    @Test func theBuyersChoice() {
+        let choices = [DeliveryChoice(key: "pickup", kind: "pickup", label: "Pick-up from Eagle Farm, QLD", cost: 0),
+                       DeliveryChoice(key: "ship:0", kind: "ship", label: "Courier Australia-wide", cost: 25, per: "item")]
+        let words = WordSet(text: ["chooseFirst": "Choose how you want to get it."])
+        var d = DeliveryDraft()
+        d.start(choices, last: ShipTo(name: "Mel Hollis", line1: "12 Example St", suburb: "Paddington", state: "QLD", postcode: "4064"))
+        #expect(d.key == nil && d.problem(choices, words: words) == "Choose how you want to get it.")
+        d.key = "ship:0"
+        #expect(d.problem(choices, words: words) == nil)
+        #expect(d.body(choices)["delivery"] == "ship:0" && d.body(choices)["shipTo"]?["suburb"] == "Paddington")
+        d.address.postcode = "40"
+        #expect(d.problem(choices, words: words) == "Add the 4-digit postcode.")
+        d.key = "pickup"
+        #expect(d.problem(choices, words: words) == nil && d.body(choices)["shipTo"] == nil)
+        var one = DeliveryDraft()
+        one.start([choices[0]], last: nil)
+        #expect(one.key == "pickup")
+    }
+
+    @Test func asTheAPISendsIt() throws {
+        let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-shipping.json"))
+        #expect(l.delivery.map(\.key) == ["pickup", "ship:0", "ship:1", "later"] && l.delivery[1].per == "item" && l.delivery[2].cost == 8.5 && l.delivery[3].cost == nil)
+        #expect(!l.trade.shipFree && l.trade.shipPer == "item")
+        let lines = Words.deliveryLines(pickup: l.trade.pickup, shipping: l.trade.shipping, shipArrange: l.trade.shipArrange, shipFree: l.trade.shipFree,
+                                        shipPer: l.trade.shipPer, method: "buynow", quantity: Double(l.lot.quantity), suburb: l.lot.suburb, state: l.lot.state)
+        #expect(lines == ["Pick-up from Eagle Farm, QLD", "Courier Australia-wide: $25 each", "Brisbane metro: $8.50 each",
+                          "Shipping arranged after the sale: the seller sends you the cost"])
+        struct Me: Decodable { var state: LotMe? }
+        let me = try #require(try JSONDecoder().decode(Me.self, from: Fixture.api("lot-me-shipping.json")).state)
+        #expect(me.shipTo?.suburb == "Paddington")
+
+        let words = try #require(try Fixture.shared().words.buy).delivery
+        let p = try JSONDecoder().decode(PurchaseDetail.self, from: Fixture.api("purchase-shipping.json"))
+        #expect(p.delivery?.kind == "ship" && p.shipping == 75 && p.total == 942 && p.toPay == 942 && p.shipTo?.postcode == "4064" && p.choices.isEmpty)
+        #expect(Words.shippingCell(p.delivery, shipping: p.shipping, quantity: p.purchase.quantity, note: p.shipNote, words: words) == "$75 ($25 each)")
+        #expect(Words.purchasePay(p.who, price: p.toPay, by: nil) == "Pay Hal Pickering $942.")
+        let later = try JSONDecoder().decode(PurchaseDetail.self, from: Fixture.api("purchase-shipping-later.json"))
+        #expect(later.delivery?.kind == "later" && later.shipping == 35.5 && later.shipNote == "Courier, tracked" && later.total == 613.5)
+        #expect(Words.shippingCell(later.delivery, shipping: later.shipping, quantity: later.purchase.quantity, note: later.shipNote, words: words) == "$35.50 (Courier, tracked)")
+
+        struct Answer: Decodable { var listings: [MyListing]? }
+        let mine = try #require(try JSONDecoder().decode(Answer.self, from: Fixture.api("seller-shipping.json")).listings?.first)
+        #expect(mine.sales.count == 2)
+        let laterSale = try #require(mine.sales.first?.sale)
+        #expect(laterSale.shipsLater && laterSale.shipping == 35.5 && laterSale.total == 613.5 && Words.shipToLine(laterSale.shipTo) == "Mel Hollis, 12 Example St, Paddington QLD 4064")
+        let courier = try #require(mine.sales.last?.sale)
+        #expect(courier.delivery?.label == "Courier Australia-wide" && courier.total == 942 && !courier.shipsLater)
+    }
+
+    @Test func buyingWithAWayToGetIt() async throws {
+        let fake = FakeAPI { r in
+            switch (r.method, r.path) {
+            case ("POST", "/api/buy-now"): return (200, #"{"invoiceId":"00000000-0000-4000-8000-0000000000d3"}"#)
+            case ("POST", "/api/purchase"), ("POST", "/api/seller/sale"): return (200, #"{"ok":true}"#)
+            default: return (404, "{}")
+            }
+        }
+        let api = SignInTests.api(fake)
+        let choices = [DeliveryChoice(key: "ship:0", kind: "ship", label: "Courier Australia-wide", cost: 25, per: "item")]
+        var d = DeliveryDraft()
+        d.start(choices, last: ShipTo(name: "Mel Hollis", line1: "12 Example St", suburb: "Paddington", state: "qld", postcode: "4064"))
+        _ = try await api.buyNow(10770, quantity: 3, delivery: d.body(choices))
+        let sent = try #require(fake.requests.first { $0.path == "/api/buy-now" }?.json)
+        #expect(sent["delivery"] == "ship:0" && sent["quantity"] == 3 && sent["shipTo"]?["state"] == "QLD")
+        try await api.chooseDelivery("inv-4", body: ["delivery": "later"])
+        #expect(fake.requests.last?.json?["action"] == "delivery" && fake.requests.last?.json?["invoiceId"] == "inv-4")
+        try await api.sendShipping("inv-4", amount: 35.5, note: "Courier, tracked")
+        #expect(fake.requests.last?.json?["action"] == "shipping" && fake.requests.last?.json?["amount"] == 35.5)
+    }
+}

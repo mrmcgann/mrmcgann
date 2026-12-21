@@ -94,7 +94,8 @@ struct BuyingTests {
                 shipping = a.map { ShipOption(label: $0["label"].map { $0.isNull ? "" : $0.jsString } ?? "", cost: $0["cost"] ?? .null) }
             }
             let got = Words.deliveryLines(pickup: l?["pickup"]?.string, shipping: shipping, shipArrange: l?["ship_arrange"] == true,
-                                          suburb: l?["suburb"]?.string, state: l?["state"]?.string)
+                                          shipFree: l?["ship_free"] == true, shipPer: l?["ship_per"]?.string, method: l?["method"]?.string,
+                                          quantity: l?["quantity"].flatMap { $0.isNull ? nil : $0.jsNumber }, suburb: l?["suburb"]?.string, state: l?["state"]?.string)
             #expect(got == Self.strings(c["out"]), "\(l ?? .null)")
         }
         for c in Self.list("payment") {
@@ -105,7 +106,7 @@ struct BuyingTests {
         #expect(Words.cleanShipping([ShipOption(label: "Perth", cost: "$45 flat")]).first?.cost == 45)
         #expect(Words.cleanShipping([ShipOption(label: "Perth", cost: "1.2.3")]).isEmpty)
         #expect(Words.cleanShipping([ShipOption(label: "Perth", cost: .null)]).isEmpty)
-        #expect(Words.cleanShipping(Array(repeating: ShipOption(label: "Perth", cost: 5), count: 8)).count == 6)
+        #expect(Words.cleanShipping(Array(repeating: ShipOption(label: "Perth", cost: 5), count: 12)).count == 10)
     }
 
     @Test func feedbackWords() throws {

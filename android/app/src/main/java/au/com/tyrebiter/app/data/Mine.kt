@@ -85,9 +85,17 @@ data class SellerSale(
     /** How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise). */
     val quantity: Int = 1,
     @SerialName("unit_price") val unitPrice: Double? = null,
+    /** How the buyer's getting it (migration 90): the way, its shipping, the total they pay and where it goes. */
+    val delivery: DeliveryChoice? = null,
+    val shipping: Double? = null,
+    val total: Double? = null,
+    @SerialName("ship_note") val shipNote: String? = null,
+    @SerialName("ship_to") val shipTo: ShipTo? = null,
 ) {
     /** A purchase from a Buy Now only listing (migration 89): one of several sales. */
     val buyOnly: Boolean get() = unitPrice != null
+    /** Shipping the seller prices after the sale (migration 90): they send the buyer the cost. */
+    val shipsLater: Boolean get() = delivery?.kind == "later"
 
     @Serializable
     data class Buyer(val name: String = "", val company: String? = null, val mobile: String? = null, val email: String? = null)
@@ -356,6 +364,12 @@ suspend fun TyrebiterApi.decide(lotId: Long, action: String, offerId: String? = 
 /** The money's in their account: the buyer gets the pick-up address. */
 suspend fun TyrebiterApi.confirmPaid(invoiceId: String) {
     call("POST", "/api/seller/sale", buildJsonObject { put("action", "confirm_paid"); put("invoiceId", invoiceId) })
+}
+
+/** The cost of shipping the seller arranges after the sale (migration 90, Trade Me's "Send shipping costs"): the buyer
+ *  is told; it can change until the sale's paid. */
+suspend fun TyrebiterApi.sendShipping(invoiceId: String, amount: Double, note: String) {
+    call("POST", "/api/seller/sale", buildJsonObject { put("action", "shipping"); put("invoiceId", invoiceId); put("amount", amount); put("note", note) })
 }
 
 /** The sale has fallen through: we ask the buyer for their side. */

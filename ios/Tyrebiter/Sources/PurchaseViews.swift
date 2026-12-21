@@ -141,6 +141,10 @@ struct PurchaseView: View {
                 .padding(22)
                 .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
 
+                // how they're getting it (migration 90): chosen as they bought, or chosen here once
+                if d.delivery != nil || (d.awaiting && !d.choices.isEmpty) {
+                    PurchaseDelivery(detail: d) { await model.load(app.api, id) }
+                }
                 if d.awaiting, let pay = d.pay { payBox(d, pay) }
                 if d.awaiting && d.pay == nil { NoticeBox(text: w["noAccount"]) }
                 if d.awaiting || d.paid, let s = d.seller { sellerBox(s, title: w["seller"]) }
@@ -172,7 +176,7 @@ struct PurchaseView: View {
         let w = words?.purchase ?? WordSet()
         let p = d.purchase
         return VStack(alignment: .leading, spacing: 14) {
-            Text(Words.purchasePay(d.who, price: p.price, by: p.dueAt)).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink)
+            Text(Words.purchasePay(d.who, price: d.toPay, by: p.dueAt)).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink)
             VStack(spacing: 0) {
                 payRow("Account name", pay.accountName)
                 payRow("BSB", pay.bsb)

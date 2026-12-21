@@ -290,7 +290,19 @@ how many, as many as are left, and each purchase is a sale of its own: its own r
 success fee (on each purchase, capped) and feedback. It closes once they've all sold or when it runs its time, and the
 seller relists what's left from My listings; a purchase that falls through gives its items back while it's listed. It
 can be changed until the first sale. On the new website and in both apps (List an item, the listing, the watchlist, My
-listings and purchases). Not yet: shipping per item or per order (it's per purchase), listing it through stock files and
-the partner API, and the first website (it shows such a listing's Buy Now for one).
+listings and purchases). Not yet: listing it through stock files and the partner API, and the first website (it shows
+such a listing's Buy Now for one).
+
+## Stage 2, part 14: shipping, the Trade Me way (built)
+
+Migration 90. A listing offers pick-up (or only pick-up, or none), free shipping Australia-wide, up to 10 shipping costs
+of the seller's own, or shipping the seller arranges after the sale; on a Buy Now only listing of several, each cost is
+for each item or once for the order. The buyer chooses one as they use Buy Now, with the address to send it to, and sees
+the price, the shipping and the total before confirming; an auction's winner (or an accepted offer's buyer) chooses on
+their purchase page, once. For shipping arranged after the sale, the seller sends the cost from My listings, and can
+change it until it's paid. The buyer pays the seller the total; only that seller gets the address. Cards show "Free
+shipping". On the new website and in both apps. Not yet: Shipping Templates and combined shipping, a "Free shipping"
+search filter, shipping on the staff listing page, and choosing on the first website and in the Expo app. The success fee
+stays on the price alone (Trade Me's includes shipping: Rory's call).
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

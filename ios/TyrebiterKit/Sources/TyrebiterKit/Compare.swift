@@ -140,6 +140,8 @@ public enum Compare {
                 shipping = a.map { ShipOption(label: $0["label"].map { $0.isNull ? "" : $0.jsString } ?? "", cost: $0["cost"] ?? .null) }
             }
             return Words.deliveryLines(pickup: l["pickup"]?.string, shipping: shipping, shipArrange: truthy(l["ship_arrange"]),
+                                       shipFree: truthy(l["ship_free"]), shipPer: l["ship_per"]?.string, method: l["method"]?.string,
+                                       quantity: l["quantity"].flatMap { $0.isNull ? nil : $0.jsNumber },
                                        suburb: l["suburb"]?.string, state: l["state"]?.string).joined(separator: ". ")
         }
         func payment(_ l: JSON) -> String {

@@ -210,8 +210,9 @@ extension Words {
     public static func purchaseGst(_ inc: Bool) -> String {
         inc ? "The seller is GST-registered: the price includes GST, and they give you their tax invoice." : "A private sale: no GST on the price."
     }
+    /// The total to pay (migration 90: with any shipping, so dollars and cents when there are cents).
     public static func purchasePay(_ who: String, price: Double, by: String?) -> String {
-        "Pay \(who) \(money(price))\(by.map { " by \(dateLong($0))" } ?? "")."
+        "Pay \(who) \(moneyAuto(price))\(by.map { " by \(dateLong($0))" } ?? "")."
     }
     public static func purchasePickup(_ address: String, notes: String?) -> String {
         "Pick it up from \(address)\(notes.flatMap { $0.isEmpty ? nil : " (\($0))" } ?? ""). Agree a time with the seller, bring your licence, and check it's what you bought before you take it away."
@@ -241,9 +242,10 @@ extension Words {
         return n.isFinite ? n : nil
     }
 
-    /// The shipping the seller offers, cleaned the website's way: up to six, each named and between free and $20,000.
+    /// The shipping the seller offers, cleaned the website's way: up to ten (migration 90), each named and between free
+    /// and $20,000.
     public static func cleanShipping(_ list: [ShipOption]) -> [(label: String, cost: Double)] {
-        list.prefix(6).compactMap { o in
+        list.prefix(10).compactMap { o in
             let trimmed = o.label.trimmingCharacters(in: .whitespacesAndNewlines)
             let label = String(trimmed.utf16.prefix(40)) ?? trimmed
             let cost = jsRound((shippingCost(o.raw) ?? -1) * 100) / 100
@@ -251,15 +253,24 @@ extension Words {
         }
     }
 
-    /// How it gets to the buyer, as the listing says it.
-    public static func deliveryLines(pickup: String?, shipping: [ShipOption], shipArrange: Bool, suburb: String?, state: String?) -> [String] {
+    /// How it gets to the buyer, as the listing says it: the pick-up, then free shipping, each shipping cost (each item's or
+    /// the order's, on a Buy Now only listing of several), or shipping arranged after the sale (migration 90).
+    public static func deliveryLines(pickup: String?, shipping: [ShipOption], shipArrange: Bool, shipFree: Bool = false, shipPer: String? = nil,
+                                     method: String? = nil, quantity: Double? = nil, suburb: String?, state: String?) -> [String] {
         let place = [suburb, state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
         var out: [String] = []
         if pickup != "none" {
             out.append(pickup == "must" ? "The buyer must pick it up\(place.isEmpty ? "" : " from \(place)")" : "Pick-up from \(place.isEmpty ? "the seller" : place)")
         }
-        for o in cleanShipping(shipping) { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))") }
-        if shipArrange { out.append("Shipping by arrangement with the seller") }
+        if pickup != "must" {
+            if shipFree {
+                out.append("Free shipping Australia-wide")
+            } else {
+                let per = method == "buynow" && (quantity ?? 0) > 1 ? (shipPer == "order" ? "an order" : "each") : ""
+                for o in cleanShipping(shipping) { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))\(!per.isEmpty && o.cost > 0 ? " \(per)" : "")") }
+                if shipArrange { out.append("Shipping arranged after the sale: the seller sends you the cost") }
+            }
+        }
         if out.isEmpty { out.append("Arrange with the seller") }
         return out
     }

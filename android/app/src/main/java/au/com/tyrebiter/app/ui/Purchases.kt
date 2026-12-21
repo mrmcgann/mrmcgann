@@ -48,6 +48,7 @@ import au.com.tyrebiter.app.data.SaleFeedback
 import au.com.tyrebiter.app.data.Shared
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 
 /** What they've won and bought: each purchase, and where it's up to (pay the seller, you've paid, paid). */
 @Composable
@@ -144,6 +145,9 @@ fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
                 PurchaseContent(s.value, shared, nav, saidPaid = {
                     member.api.saidPaid(s.value.purchase.id)
                     load()
+                }, chooseDelivery = { body ->
+                    member.api.chooseDelivery(s.value.purchase.id, body)
+                    load()
                 }) { scope.launch { load() } }
             }
         }
@@ -151,7 +155,12 @@ fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
 }
 
 @Composable
-fun PurchaseContent(d: PurchaseDetail, shared: Shared, nav: Nav, saidPaid: suspend () -> Unit, changed: () -> Unit) {
+fun PurchaseContent(
+    d: PurchaseDetail, shared: Shared, nav: Nav, saidPaid: suspend () -> Unit,
+    /** How they'll get it, chosen here once (an auction's winner, migration 90). */
+    chooseDelivery: suspend (Map<String, JsonElement>) -> Unit = {},
+    changed: () -> Unit,
+) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val words = shared.words.buy
@@ -173,10 +182,14 @@ fun PurchaseContent(d: PurchaseDetail, shared: Shared, nav: Nav, saidPaid: suspe
             TextLink("See the listing", { nav.go(Route.Listing(p.lotId)) })
         }
 
+        // how they're getting it (migration 90): chosen as they bought, or chosen here once
+        if (d.contacts?.delivery != null || (d.awaiting && d.choices.isNotEmpty())) {
+            PurchaseDelivery(d, words.delivery, chooseDelivery) { member.words(it) }
+        }
         val pay = d.contacts?.pay
         if (d.awaiting && pay != null) {
             Column(Modifier.fillMaxWidth().background(C.sun, RoundedCornerShape(Shape.soft)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(BuyLines.purchasePay(d.who, p.price, p.dueAt), style = T.h)
+                Text(BuyLines.purchasePay(d.who, d.toPay, p.dueAt), style = T.h)
                 Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
                     PayRow("Account name", pay.accountName)
                     PayRow("BSB", pay.bsb)

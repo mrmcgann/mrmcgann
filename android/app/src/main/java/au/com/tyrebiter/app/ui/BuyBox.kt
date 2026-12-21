@@ -35,11 +35,15 @@ import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.BuyWords
+import au.com.tyrebiter.app.data.DeliveryChoice
+import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.ShipTo
 import au.com.tyrebiter.app.data.Words
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 
 /** What opens over a Buy Now only listing: confirming a purchase of so many, what's left before buying, the new Terms. */
 private sealed interface BuySheet {
@@ -177,7 +181,10 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
                 }
                 Text(BuyLines.payWays(payList, listing.trade.gstStatus == "inc", buy.bid["noFees"]), style = T.small)
                 Text(
-                    BuyLines.deliveryLines(listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state).joinToString(". ") + ".",
+                    BuyLines.deliveryLines(
+                        listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state,
+                        listing.trade.shipFree, listing.trade.shipPer, lot.method, lot.quantity.toDouble(),
+                    ).joinToString(". ") + ".",
                     style = T.small,
                 )
             }
@@ -205,9 +212,12 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
     }
 
     when (val s = sheet) {
-        is BuySheet.Buying -> BuyOnlyDialog(lot.title, listing.trade.sellerType, s.quantity, price, payList, buy, nav, close = { sheet = null }) {
+        is BuySheet.Buying -> BuyOnlyDialog(
+            lot.title, listing.trade.sellerType, s.quantity, price, payList, buy, nav, close = { sheet = null },
+            choices = listing.bundle.delivery, last = model.me?.shipTo,
+        ) { delivery ->
             try {
-                val id = model.api.buyNow(lot.id, s.quantity)
+                val id = model.api.buyNow(lot.id, s.quantity, delivery)
                 sheet = null
                 changed()
                 nav.push(Route.Purchase(id))
@@ -263,34 +273,41 @@ private fun StepButton(glyph: String, label: String, enabled: Boolean, onClick: 
 @Composable
 fun BuyOnlyDialog(
     title: String, sellerType: String?, quantity: Int, price: Double, payList: List<String>, buy: BuyWords, nav: Nav, close: () -> Unit,
-    /** An error message to show here, or nothing (bought). */
-    confirm: suspend () -> String?,
+    /** How they can get it (migration 90), and the address they last sent one to. */
+    choices: List<DeliveryChoice> = emptyList(),
+    last: ShipTo? = null,
+    /** An error message to show here, or nothing (bought), given the way chosen and where it goes. */
+    confirm: suspend (Map<String, JsonElement>) -> String?,
 ) {
     val w = buy.buyOnly
     val scope = rememberCoroutineScope()
     var ack by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var draft by remember { mutableStateOf(DeliveryDraft().start(choices, last)) }
     val total = quantity * price
     SheetDialog(BuyLines.buyOnlyTitle(quantity, total), close) {
         Text(BuyLines.buyOnlyLead(title, quantity), style = T.body.copy(color = C.ink2))
         Text(linked(listOf(buy.rightsFor(sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
+        if (choices.isNotEmpty()) DeliveryPicker(choices, draft, buy.delivery, quantity) { draft = it }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(w["pay"], style = T.strong, modifier = Modifier.weight(1f))
-                Text(Words.money(total), style = T.price)
-            }
+            DeliveryTotals(total, draft.chosen(choices), buy.delivery, quantity, w["pay"])
             Text(BuyLines.buyNowNote(payList), style = T.small)
         }
         TickRow(ack, { ack = it }, linked(buy.buyNow.list("ack")) { nav.web("/terms") })
         error?.let { Notice(it) }
         PillButton(if (busy) w["buying"] else w["confirm"], {
-            busy = true
-            scope.launch {
-                try {
-                    error = confirm()
-                } finally {
-                    busy = false
+            val problem = draft.problem(choices, buy.delivery)
+            if (problem != null) {
+                error = problem
+            } else {
+                busy = true
+                scope.launch {
+                    try {
+                        error = confirm(draft.body(choices))
+                    } finally {
+                        busy = false
+                    }
                 }
             }
         }, Modifier.fillMaxWidth(), enabled = !busy && ack)

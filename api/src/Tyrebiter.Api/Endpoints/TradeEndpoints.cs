@@ -157,7 +157,9 @@ public static partial class TradeEndpoints
     }
 
     /// <summary>
-    /// Buy Now { lotId, quantity? }: an auction's Buy Now, or how many from a Buy Now only listing (migration 89). The
+    /// Buy Now { lotId, quantity?, delivery?, shipTo? }: an auction's Buy Now, or how many from a Buy Now only listing
+    /// (migration 89), and how the buyer will get it (migration 90: one of the listing's ways, its key from the listing's
+    /// <c>delivery</c>, and the address to send it to unless it's picked up; without one, they choose on their purchase page). The
     /// marketplace's purchase (pay_method 'direct') is finished straight away: the buyer is told to pay the seller
     /// (finishBankInvoice() in src/lib/charges.ts). Anything else is left to the clock, which charges it within the minute.
     /// </summary>
@@ -172,7 +174,9 @@ public static partial class TradeEndpoints
             // how many, from a Buy Now only listing (migration 89): a whole number, one when it isn't sent
             var n = b.Number("quantity");
             var quantity = double.IsNaN(n) ? 1 : n == Math.Floor(n) && n is >= 0 and <= 100_000 ? (int)n : 0;
-            invoiceId = await db.ScalarAsync(who, "select buy_now($1, $2)::text", [Js.Id(b.Number("lotId")), quantity]);
+            var delivery = b.Text("delivery") is { Length: > 0 and <= 40 } key ? key : null;
+            invoiceId = await db.ScalarAsync(who, "select buy_now($1, $2, $3, $4)::text",
+                [Js.Id(b.Number("lotId")), quantity, delivery, ShipTo(b)]);
         }
         catch (PostgresException e)
         {
@@ -183,8 +187,16 @@ public static partial class TradeEndpoints
         return Results.Json(new { invoiceId });
     }
 
-    /// <summary>The buyer says they've paid the seller: the seller is asked to check their account and confirm it.</summary>
-    internal static async Task<IResult> Purchase(HttpContext ctx, Db db, Limits limits)
+    /// <summary>The delivery address a buyer sends ({ name, line1, line2, suburb, state, postcode }) as the database checks
+    /// it (ship_to_clean()), or nothing.</summary>
+    internal static object ShipTo(Body b) => b.Object("shipTo") is { } a ? Db.Json(a.ToJsonString()) : DBNull.Value;
+
+    /// <summary>
+    /// The buyer's side of a purchase: { invoiceId } says they've paid the seller (the seller is asked to check their
+    /// account and confirm it); { action: "delivery", invoiceId, delivery, shipTo? } chooses how they'll get it, once,
+    /// when they didn't as they bought (an auction's winner, migration 90), answering the purchase as it is now.
+    /// </summary>
+    internal static async Task<IResult> Purchase(HttpContext ctx, Db db, Limits limits, Outbox outbox)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -192,6 +204,13 @@ public static partial class TradeEndpoints
         if (!await limits.AllowAsync($"purchase:{who.UserId}", 20, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
         try
         {
+            if (b.Text("action") == "delivery")
+            {
+                var sale = await db.ScalarAsync(who, "select purchase_delivery($1::uuid, $2, $3)::text",
+                    [b.TextOrEmpty("invoiceId"), b.Text("delivery") ?? "", ShipTo(b)]);
+                outbox.Kick(ctx);
+                return Edge.Json($"{{\"ok\":true,\"sale\":{sale ?? "null"}}}");
+            }
             await db.ScalarAsync(who, "select buyer_says_paid($1::uuid)::text", [b.TextOrEmpty("invoiceId")]);
             return Results.Json(new { ok = true });
         }
