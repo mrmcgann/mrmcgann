@@ -91,11 +91,12 @@ data class SellerSale(
     val total: Double? = null,
     @SerialName("ship_note") val shipNote: String? = null,
     @SerialName("ship_to") val shipTo: ShipTo? = null,
-    /** The day it's to be sent by, and once it's sent, how (migration 93). */
+    /** The day it's to be sent by, and once it's sent, how (migration 93); where it's up to on the seller's clock (migration 95). */
     @SerialName("send_by") val sendBy: String? = null,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("sent_courier") val sentCourier: String? = null,
     @SerialName("sent_number") val sentNumber: String? = null,
+    @SerialName("send_state") val sendState: String? = null,
 ) {
     /** Sent to the buyer, not picked up (migration 93): it's marked as sent once it's paid. */
     val sends: Boolean get() = delivery?.kind in setOf("free", "ship", "combine", "later")
@@ -238,8 +239,36 @@ private data class QuestionsAnswer(val questions: List<SellerQuestion> = emptyLi
 
 // ---- the sentences
 
+/**
+ * A sale still to be sent (migration 95), for My listings' "To send" (Trade Me's sold items by status: paid for, not yet
+ * shipped): which listing, what ("2 × Alternator" for several), the sale, where it's up to and the day it's due.
+ */
+data class ToSend(val lot: Long, val what: String, val invoice: String, val ref: String, val state: String, val sendBy: String)
+
 object MineLines {
     private fun money(n: Double) = MemberWords.money(n, cents = false)
+
+    /**
+     * The seller's sales still to send (toSendList()): each listing's sale, or every purchase from a Buy Now only
+     * listing; late first, then due today, then by the day they're due.
+     */
+    fun toSendList(listings: List<MyListing>): List<ToSend> {
+        val order = listOf("late", "today", "due")
+        val out = mutableListOf<ToSend>()
+        for (l in listings) {
+            val sales = if (l.buyOnly) l.sales.map { it.sale } else listOf(l.sale)
+            for (s in sales) {
+                if (s == null) continue
+                val state = s.sendState ?: continue
+                val by = s.sendBy
+                if (state !in order || by.isNullOrEmpty()) continue
+                val n = maxOf(1, s.quantity)
+                out += ToSend(l.id, if (n > 1) "$n × ${l.title}" else l.title, s.invoice, s.ref, state, by)
+            }
+        }
+        // a stable sort, as the website's
+        return out.sortedWith(compareBy<ToSend> { order.indexOf(it.state) }.thenBy { it.sendBy }.thenBy { it.ref })
+    }
 
     // My listings (MY_WORDS)
     fun noneInTab(label: String) = "No ${label.lowercase()} listings."

@@ -279,11 +279,12 @@ data class SaleContacts(
     @SerialName("ship_to_last") val shipToLast: ShipTo? = null,
     /** While they're choosing: their other purchase from the seller combined shipping would go with (migration 92). */
     val combine: CombineWith? = null,
-    /** The day it's to be sent by, and once it's sent, how (migration 93). */
+    /** The day it's to be sent by, and once it's sent, how (migration 93); where it's up to on the seller's clock (migration 95). */
     @SerialName("send_by") val sendBy: String? = null,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("sent_courier") val sentCourier: String? = null,
     @SerialName("sent_number") val sentNumber: String? = null,
+    @SerialName("send_state") val sendState: String? = null,
 )
 
 @Serializable

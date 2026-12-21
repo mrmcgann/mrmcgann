@@ -567,7 +567,12 @@ struct SaleBox: View {
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         if sale.sentAt == nil { Text(dw["markTitle"]).font(Txt.strong).foregroundStyle(Palette.ink) }
-                        if let by = Words.sendByLine(sale.sendBy, seller: true) { Text(by).font(Txt.body).foregroundStyle(Palette.ink) }
+                        if let by = Words.sendByLine(sale.sendBy, seller: true, state: sale.sendState) {
+                            // due today, or late (migration 95)
+                            if sale.sendState == "late" { NoticeBox(text: by) } else {
+                                Text(by).font(sale.sendState == "today" ? Txt.strong : Txt.body).foregroundStyle(Palette.ink)
+                            }
+                        }
                         Text(dw["markLead"]).font(Txt.small).foregroundStyle(Palette.muted)
                         FieldBox(label: dw["courier"], text: $courier, placeholder: dw["courierPlaceholder"])
                         FieldBox(label: dw["number"], text: $number)

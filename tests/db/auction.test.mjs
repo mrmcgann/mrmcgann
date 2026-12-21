@@ -7058,7 +7058,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('shipping: "they say they\'ve sent" the total', q.rows[0]?.body?.startsWith("They say they've sent the $942 (reference"), JSON.stringify(q.rows));
   r = await as('HS', `select seller_confirm_paid('${I1}')`);
   q = await c.query(`select body from notifications where user_id = '${U.HB}' and title = 'Paid: the Bosch alternator 12V 90A is yours' and link = '/account/invoices/${I1}'`);
-  ok('shipping: paid: the seller sends it to the address they gave', q.rows[0]?.body === 'The seller has confirmed your payment of $942. They send it to the address you gave.', JSON.stringify(q.rows));
+  // (without a handling time, within a week: 5 business days on the seller's clock, migration 95)
+  const WK = (await c.query(`select to_char(ship_sent_by(now(), ship_week_days(), null, state), 'FMDay FMDD FMMonth') d from lots l join invoices i on i.lot_id = l.id where i.id = $1`, [I1])).rows[0]?.d;
+  ok('shipping: paid: the seller sends it to the address they gave', q.rows[0]?.body === `The seller has confirmed your payment of $942. They send it to the address you gave, by ${WK}.`, JSON.stringify([q.rows, WK]));
   r = await as('HB', `select sale_contacts('${I1}') c`); ok('shipping: and the seller\'s street address stays with them', r.rows?.[0]?.c?.pickup === null, JSON.stringify(r.rows?.[0]?.c?.pickup));
   r = await as('HS', `select seller_confirm_paid('${I2}')`); r = await as('HB', `select sale_contacts('${I2}') c`);
   ok('shipping: a buyer picking it up gets it once it\'s paid', r.rows?.[0]?.c?.pickup?.address === 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009', JSON.stringify(r.rows?.[0]?.c?.pickup));
@@ -7360,7 +7362,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update invoices set status = 'deposit_paid' where id in ($1, $2)`, [IA, IB]);
   r = await as('TS', `select seller_confirm_paid('${IB}')`);
   q = await c.query(`select body from notifications where user_id = $1 and link = $2 and title like 'Paid:%'`, [U.TB, `/account/invoices/${IB}`]);
-  ok('combined: paid: it comes with the other', q.rows[0]?.body === 'The seller has confirmed your payment of $80. They send it with your other purchase, to the address you gave.', JSON.stringify(q.rows));
+  const WKC = (await c.query(`select to_char(ship_sent_by(now(), ship_week_days(), null, state), 'FMDay FMDD FMMonth') d from lots l join invoices i on i.lot_id = l.id where i.id = $1`, [IB])).rows[0]?.d;
+  ok('combined: paid: it comes with the other', q.rows[0]?.body === `The seller has confirmed your payment of $80. They send it with your other purchase, to the address you gave, by ${WKC}.`, JSON.stringify([q.rows, WKC]));
   r = await as('TS', `select seller_confirm_paid('${IA}')`);
   r = await as('TB', `select my_lot_state(${L4}) s`); ok('combined: once the other\'s paid (and so sent), there\'s nothing to combine with', r.rows?.[0]?.s?.combine === null, JSON.stringify(r.rows));
 
@@ -7698,6 +7701,123 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     JSON.stringify([r.error, q.rows]));
   r = await as('EB', `select buy_now(${L1}, 1, 'ship:0', $1::jsonb) x`, [JSON.stringify(NSW)]);
   ok('destinations: Australia-wide goes anywhere', !r.error && !!r.rows?.[0]?.x, r.error);
+}
+
+// ---------- sending it on time (migration 95): a day for every shipped sale, where it's up to, and the seller reminded ----------
+{
+  Object.assign(U, { SS: 'f7f7aaaa-0000-4000-8000-0000000000f7', SB: 'f8f8bbbb-0000-4000-8000-0000000000f8' });
+  await c.query(`insert into auth.users (id, email) values ('${U.SS}', 'sam@x.example'), ('${U.SB}', 'sid@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['SS', 'Sam', '0491570106'], ['SB', 'Sid', '0491570107']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Sender', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`update profiles set company_name = 'Sam Spares Pty Ltd', abn = '53004085616' where id = $1`, [U.SS]);
+  const t0 = await as('SS', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_send_ss')`);
+
+  // a week is 5 business days; where sending it is up to is worked out on the seller's own clock
+  let r; let q = await c.query(`select ship_week_days() w`);
+  ok('sending on time: a week is 5 business days', q.rows[0].w === 5, JSON.stringify(q.rows));
+  for (const [what, args, want] of [
+    ['due before its day', `'paid', 'ship', '2026-12-23', null, 'QLD', '2026-12-22 09:00+10'`, 'due'],
+    ['due today on its day', `'paid', 'ship', '2026-12-23', null, 'QLD', '2026-12-23 09:00+10'`, 'today'],
+    ['late from the day after', `'paid', 'ship', '2026-12-23', null, 'QLD', '2026-12-24 00:30+10'`, 'late'],
+    ['on the seller\'s clock: still its day in Perth', `'paid', 'ship', '2026-12-23', null, 'WA', '2026-12-24 01:00+10'`, 'today'],
+    ['sent once it\'s marked as sent', `'paid', 'free', '2026-12-23', '2026-12-23 10:00+10', 'QLD', '2026-12-28 09:00+10'`, 'sent'],
+    ['nothing before it\'s paid', `'deposit_paid', 'ship', '2026-12-23', null, 'QLD', '2026-12-22 09:00+10'`, null],
+    ['nothing for a pick-up', `'paid', 'pickup', null, null, 'QLD', '2026-12-22 09:00+10'`, null],
+    ['nothing without a day', `'paid', 'ship', null, null, 'QLD', '2026-12-22 09:00+10'`, null],
+  ]) {
+    q = await c.query(`select ship_send_state(${args}) s`);
+    ok(`sending on time: ${what}`, q.rows[0].s === want, JSON.stringify(q.rows));
+  }
+
+  // two listings sold with their seller's own shipping and no handling time: one in Queensland, one in Western Australia
+  const ids = (await c.query(`select nextval('lot_number_seq')::bigint a, nextval('lot_number_seq')::bigint b`)).rows[0];
+  const [L1, L2] = [Number(ids.a), Number(ids.b)];
+  for (const [id, title, state, suburb, postcode] of [[L1, 'Narva LED work light 9in', 'QLD', 'Eagle Farm', '4009'], [L2, 'Hella horn pair 12V', 'WA', 'Osborne Park', '6017']]) {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per)
+      values ($1, 'draft', $2, 'car-parts', null, 'part', 'Toyota', 'HiLux', $3, $4, $5, 60, 'buynow', $6, 60, 9, 'new', 7, 19,
+        'allowed', '[{"label":"Courier Australia-wide","cost":15}]', false, false, 'item')`, [id, title, state, suburb, postcode, U.SS]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, 'Unit 4, 12 Sample Street, ' || $2 || ' ' || $3 || ' ' || $4)`, [id, suburb, state, postcode]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sam Sender', '{}', '{}')`, [id, U.SS]);
+    await as('SS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    await as('service', `update lots set status = 'live', published_at = now() where id = ${id}`);
+  }
+  const ADDR = { name: 'Sid Sender', line1: '7 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' };
+  const buy = async (lot, qty, how) => (await as('SB', `select buy_now(${lot}, ${qty}, '${how}', $1::jsonb) x`, [how === 'pickup' ? null : JSON.stringify(ADDR)])).rows?.[0]?.x;
+  const I1 = await buy(L1, 1, 'ship:0'), I2 = await buy(L1, 2, 'ship:0'), I3 = await buy(L1, 1, 'pickup'), I4 = await buy(L1, 1, 'ship:0'), I5 = await buy(L2, 1, 'ship:0');
+  ok('sending on time: the purchases are made', [I1, I2, I3, I4, I5].every(Boolean), JSON.stringify([I1, I2, I3, I4, I5]));
+  await c.query(`update invoices set status = 'deposit_paid' where id = any($1::uuid[])`, [[I1, I2, I3, I4, I5]]);
+  for (const i of [I1, I2, I3, I4, I5]) await as('SS', `select seller_confirm_paid('${i}')`);
+
+  // without a handling time it's sent within a week of being paid, and the buyer's told by when
+  q = await c.query(`select to_char(send_by, 'YYYY-MM-DD') d, to_char(ship_sent_by(now(), 5, null, 'QLD'), 'YYYY-MM-DD') w, to_char(send_by, 'FMDay FMDD FMMonth') words
+    from invoices where id = $1`, [I1]);
+  const SB = q.rows[0];
+  ok('sending on time: no handling time: within a week, 5 business days from the day it\'s paid', !!SB?.d && SB.d === SB.w, JSON.stringify(q.rows));
+  q = await c.query(`select body from notifications where user_id = $1 and link = $2 and title like 'Paid:%'`, [U.SB, `/account/invoices/${I1}`]);
+  ok('sending on time: the buyer\'s told by when', q.rows[0]?.body === `The seller has confirmed your payment of $75. They send it to the address you gave, by ${SB?.words}.`, JSON.stringify(q.rows));
+  q = await c.query(`select send_by from invoices where id = $1`, [I3]); ok('sending on time: still no day for a pick-up', q.rows[0].send_by === null, JSON.stringify(q.rows));
+
+  // both sides see where it's up to: due, then due today, then late, then sent
+  const state = async (who, i) => (await as(who, `select sale_contacts('${i}') c`)).rows?.[0]?.c?.send_state ?? null;
+  ok('sending on time: the seller and the buyer see it\'s due', await state('SS', I1) === 'due' && await state('SB', I1) === 'due', String(await state('SS', I1)));
+  ok('sending on time: nothing for a pick-up', await state('SS', I3) === null, String(await state('SS', I3)));
+  await c.query(`update invoices set send_by = (now() at time zone 'Australia/Brisbane')::date where id = $1`, [I1]);
+  ok('sending on time: due today, on the seller\'s clock', await state('SB', I1) === 'today', String(await state('SB', I1)));
+  await c.query(`update invoices set send_by = (now() at time zone 'Australia/Brisbane')::date - 1 where id = $1`, [I1]);
+  ok('sending on time: late once its day has passed', await state('SS', I1) === 'late' && await state('SB', I1) === 'late', String(await state('SS', I1)));
+
+  // the reminders: 8 am on the seller's clock on the day it's due (not when the payment was confirmed that day), and the
+  // next business day if it's late; never the buyer, and once each
+  await c.query(`update invoices set send_by = '2027-01-06', balance_paid_at = '2027-01-04 10:00+10' where id = any($1::uuid[])`, [[I1, I2, I5]]);
+  await c.query(`update invoices set send_by = '2027-01-06', balance_paid_at = '2027-01-06 07:00+10' where id = $1`, [I4]);
+  const rem = (at) => as('service', `select ship_send_reminders($1::timestamptz) n`, [at]);
+  const said = async () => (await c.query(`select title, body, link from notifications where user_id = $1 and (title like 'Send it today:%' or title like 'Late:%')
+    order by created_at, title`, [U.SS])).rows;
+  await rem('2027-01-06 07:30+10');
+  ok('reminders: not before 8 am', (await said()).length === 0, JSON.stringify(await said()));
+  await rem('2027-01-06 08:05+10');
+  let N = await said();
+  const DUE = 'You\'ve confirmed your buyer\'s payment, so it\'s due to be sent today, Wednesday 6 January. Send it to the address they gave, then mark it as sent '
+    + 'in My listings, with its courier and tracking number if it has them: we\'ll tell your buyer. If something\'s holding it up, let them know straight away.';
+  ok('reminders: on the morning it\'s due, with what to do', N.length === 2 && N.some((x) => x.title === 'Send it today: the Narva LED work light 9in' && x.body === DUE
+    && x.link === '/sell/dashboard') && N.some((x) => x.title === 'Send it today: 2 × Narva LED work light 9in'), JSON.stringify(N));
+  q = await c.query(`select send_reminded_at is not null r from invoices where id = $1`, [I4]);
+  ok('reminders: not when the payment was confirmed that same day (two, not three)', N.length === 2 && q.rows[0].r === true, JSON.stringify([N, q.rows]));
+  await rem('2027-01-06 08:10+10');
+  ok('reminders: once', (await said()).length === 2, JSON.stringify(await said()));
+  await rem('2027-01-06 10:05+10');
+  N = await said();
+  ok('reminders: on the seller\'s clock (8 am in Perth)', N.length === 3 && N[2].title === 'Send it today: the Hella horn pair 12V', JSON.stringify(N));
+  r = await as('SS', `select seller_mark_sent('${I2}', 'Australia Post', null) s`);
+  await rem('2027-01-07 07:55+10');
+  ok('reminders: late only from 8 am the next day', (await said()).length === 3, JSON.stringify(await said()));
+  await rem('2027-01-07 08:01+10');
+  N = (await said()).filter((x) => x.title.startsWith('Late:'));
+  const LATE = 'It was due to be sent by Wednesday 6 January and isn\'t marked as sent yet. Send it as soon as you can and mark it as sent in My listings '
+    + '(if it\'s already on its way, mark it now so your buyer knows), or tell your buyer what\'s holding it up.';
+  ok('reminders: late, the next business day, for what isn\'t marked as sent', N.length === 2 && N.some((x) => x.title === 'Late: send the Narva LED work light 9in' && x.body === LATE)
+    && !N.some((x) => x.title.includes('2 ×')), JSON.stringify(N));
+  await rem('2027-01-07 11:00+10');
+  N = (await said()).filter((x) => x.title.startsWith('Late:'));
+  ok('reminders: late in Perth from its own 8 am, and each once', N.length === 3 && N.filter((x) => x.title === 'Late: send the Narva LED work light 9in').length === 2
+    && N.some((x) => x.title === 'Late: send the Hella horn pair 12V'), JSON.stringify(N));
+  // a day due on a Friday is late on the Monday, never the weekend
+  await c.query(`update invoices set send_by = '2027-01-08', balance_paid_at = '2027-01-05 10:00+10', send_reminded_at = null, send_late_at = null, sent_at = null where id = $1`, [I2]);
+  await rem('2027-01-08 08:30+10'); await rem('2027-01-09 09:00+10');
+  N = (await said()).filter((x) => x.title === 'Late: send 2 × Narva LED work light 9in');
+  ok('reminders: never late on a weekend', N.length === 0, JSON.stringify(N));
+  await rem('2027-01-11 08:30+10');
+  N = (await said()).filter((x) => x.title === 'Late: send 2 × Narva LED work light 9in');
+  ok('reminders: late on the next business day', N.length === 1, JSON.stringify(N));
+  q = await c.query(`select (select count(*)::int from notifications where user_id = $1 and (title like 'Send it today:%' or title like 'Late:%')) n,
+    (select send_reminded_at is null and send_late_at is null from invoices where id = $2) pick`, [U.SB, I3]);
+  ok('reminders: never to the buyer, and nothing for a pick-up', q.rows[0].n === 0 && q.rows[0].pick === true, JSON.stringify(q.rows));
+  r = await as('SS', `select ship_send_reminders(now()) n`); ok('reminders: the clock\'s alone', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('anon', `select ship_send_reminders(now()) n`); ok('reminders: never a visitor\'s', !!r.error && r.error.includes('permission denied'), r.error);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

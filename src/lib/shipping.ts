@@ -140,6 +140,8 @@ export const DELIVERY_WORDS = {
   saveTracking: "Save the tracking",
   courierProblem: "Give the courier's name in up to 40 letters and numbers.",
   numberProblem: "Give the tracking number in up to 40 letters and numbers.",
+  // sending it on time (migration 95): a buyer whose purchase is late tells us, once they've asked the seller
+  contactUs: "Contact us",
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -183,10 +185,15 @@ export function arriveLine(arrive: readonly (string | null | undefined)[] | null
   if (!a || !b) return null;
   return `${DELIVERY_WORDS.estimate}: ${a === b ? a : `${a} to ${b}`}`;
 }
-/** The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer. */
-export function sendByLine(day: string | null | undefined, seller: boolean): string | null {
+/** The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer, as where it's up to
+ *  says (migration 95: sale_contacts()' send_state): due today, or late, with what to do now. */
+export function sendByLine(day: string | null | undefined, seller: boolean, state?: string | null): string | null {
   const d = enquiryDay(String(day ?? ""));
   if (!d) return null;
+  if (state === "today") return seller ? `Send it today, ${d}.` : `The seller sends it today, ${d}.`;
+  if (state === "late") return seller
+    ? `Late: it was due to be sent by ${d}. Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up.`
+    : `It was due to be sent by ${d} and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us.`;
   return seller ? `Send it by ${d}.` : `The seller sends it by ${d}.`;
 }
 /** How it was sent (ship_tracking_line() in the database says the same): "Tracking number: 33ABC1234 (Australia Post)." */
@@ -412,3 +419,37 @@ export const buyerBoughtDirectLine = (title: string, quantity: number, price: nu
 export const buyerWonDirectLine = (title: string, price: number, dueAt?: string | null,
   delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null) =>
   `You've won the ${title}. ${directPayLine(price, dueAt, delivery, shipping)}`;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sending it on time (migration 95; register section 49): every shipped sale has a day it's to be sent by once the seller
+// confirms the payment (the listing's handling time, or a week: 5 business days), and where it's up to comes with the
+// sale (sale_contacts()' send_state, worked out on the seller's clock): due, due today, late or sent. The seller is
+// reminded on the morning it's due and told the next business day if it's late; the buyer sees it on their purchase page.
+// Trade Me asks sellers to ship within a week of being paid and lists its sold items by status (paid for, shipped).
+// ---------------------------------------------------------------------------------------------------------------------
+/** A listing without a handling time is sent within a week of being paid: this many business days on the seller's clock
+ *  (ship_week_days() in the database). */
+export const SEND_WEEK_DAYS = 5;
+/** Where sending it is up to, as the sale says it (null for a pick-up, a sale not paid yet, or one without a day). */
+export type SendState = "due" | "today" | "late" | "sent";
+/** The ones still to send, in the order a seller deals with them: late, then due today, then due. */
+const TO_SEND: readonly string[] = ["late", "today", "due"];
+/** A sale still to be sent, for My listings' "To send" (Trade Me's sold items by status: paid for, not yet shipped). */
+export interface ToSend { lot: number; what: string; invoice: string; ref: string; state: "late" | "today" | "due"; sendBy: string }
+type SendSale = { invoice?: string | null; ref?: string | null; quantity?: number | null; send_state?: string | null; send_by?: string | null };
+/** A seller's sales still to send, from their listings as My listings gets them (each one's sale, or every purchase from
+ *  a Buy Now only listing): late first, then due today, then by the day they're due. "2 × Alternator" for several. */
+export function toSendList(rows: readonly { id: number; title: string; sale?: SendSale | null; sales?: readonly { sale?: SendSale | null }[] | null }[]): ToSend[] {
+  const out: ToSend[] = [];
+  for (const l of rows) {
+    for (const s of l.sales ? l.sales.map((x) => x.sale) : [l.sale]) {
+      const state = String(s?.send_state ?? "");
+      if (!s || !TO_SEND.includes(state) || !s.send_by) continue;
+      const n = Math.max(1, Number(s.quantity) || 1);
+      out.push({ lot: l.id, what: n > 1 ? `${n} × ${l.title}` : l.title, invoice: String(s.invoice ?? ""), ref: String(s.ref ?? ""),
+        state: state as ToSend["state"], sendBy: String(s.send_by) });
+    }
+  }
+  return out.sort((a, b) => TO_SEND.indexOf(a.state) - TO_SEND.indexOf(b.state) || (a.sendBy < b.sendBy ? -1 : a.sendBy > b.sendBy ? 1 : 0)
+    || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
+}

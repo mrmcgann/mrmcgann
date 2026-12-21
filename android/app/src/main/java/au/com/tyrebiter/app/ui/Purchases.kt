@@ -184,7 +184,7 @@ fun PurchaseContent(
 
         // how they're getting it (migration 90): chosen as they bought, or chosen here once
         if (d.contacts?.delivery != null || (d.awaiting && d.choices.isNotEmpty())) {
-            PurchaseDelivery(d, words.delivery, chooseDelivery) { member.words(it) }
+            PurchaseDelivery(d, words.delivery, chooseDelivery, contact = { nav.web("/contact") }) { member.words(it) }
         }
         val pay = d.contacts?.pay
         if (d.awaiting && pay != null) {

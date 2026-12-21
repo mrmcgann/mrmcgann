@@ -193,5 +193,39 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
   ok('lines: a cost for one state says so', JSON.stringify(deliveryLines({ pickup: 'none', shipping: COSTS })) === JSON.stringify(['Courier Australia-wide: $15', 'Brisbane metro (Queensland only): $8']));
 }
 
+// ---------- sending it on time (migration 95): a week is 5 business days, where it's up to, and what's still to send ----------
+{
+  const m95 = fs.readFileSync(new URL('../../supabase/migrations/20261231000095_send_reminders.sql', import.meta.url), 'utf8');
+  const { SEND_WEEK_DAYS, sendByLine, toSendList } = await import('../../src/lib/shipping.ts');
+  const { MY_WORDS } = await import('../../src/lib/sellWords.ts');
+  ok('a week: 5 business days, as the database says', SEND_WEEK_DAYS === 5 && /function public\.ship_week_days\(\) returns int\s+language sql immutable as \$\$ select 5 \$\$/.test(m95));
+  // the states the database gives are the ones the lines know
+  for (const st of ["'sent'", "'late'", "'today'", "'due'"]) ok(`states: ${st} is the database's`, m95.includes(`then ${st}`) || m95.includes(`else ${st}`));
+  const D = '2026-12-23';
+  ok('lines: due, to the seller and the buyer, as before', sendByLine(D, true) === 'Send it by Wednesday 23 December.' && sendByLine(D, false, 'due') === 'The seller sends it by Wednesday 23 December.'
+    && sendByLine(D, true, 'sent') === 'Send it by Wednesday 23 December.');
+  ok('lines: due today', sendByLine(D, true, 'today') === 'Send it today, Wednesday 23 December.' && sendByLine(D, false, 'today') === 'The seller sends it today, Wednesday 23 December.');
+  ok('lines: late, with what to do now', sendByLine(D, true, 'late') === 'Late: it was due to be sent by Wednesday 23 December. Send it as soon as you can and mark it as sent, or tell your buyer what\'s holding it up.'
+    && sendByLine(D, false, 'late') === 'It was due to be sent by Wednesday 23 December and isn\'t marked as sent yet. Ask the seller first; if you can\'t sort it out, tell us.');
+  ok('lines: none without a day', sendByLine(null, true, 'late') === null && sendByLine('nope', false, 'today') === null);
+  // the reminders say the same in their own words: the day it's due, the courier and tracking number, telling the buyer
+  ok('reminders: the morning it\'s due, and late the next business day, at 8 am on the seller\'s clock', m95.includes("'Send it today: ' || v_what") && m95.includes("'Late: send ' || v_what")
+    && m95.includes("v_at::time < time '08:00'") && m95.includes('ship_business_day(v_today, r.state)') && m95.includes("'ship-due:' || r.id") && m95.includes("'ship-late:' || r.id"));
+  const rows = [
+    { id: 1, title: 'Alternator', sales: [{ sale: { invoice: 'a', ref: 'TB-3', quantity: 2, send_state: 'due', send_by: '2026-12-30' } },
+      { sale: { invoice: 'b', ref: 'TB-2', quantity: 1, send_state: 'sent', send_by: '2026-12-22' } }, { sale: null }], sale: { invoice: 'a', ref: 'TB-3', quantity: 2, send_state: 'due', send_by: '2026-12-30' } },
+    { id: 2, title: 'Spotlights', sale: { invoice: 'c', ref: 'TB-5', quantity: 1, send_state: 'late', send_by: '2026-12-21' } },
+    { id: 3, title: 'Horn', sale: { invoice: 'd', ref: 'TB-6', quantity: 1, send_state: 'today', send_by: '2026-12-23' } },
+    { id: 4, title: 'Wheel nuts', sale: { invoice: 'e', ref: 'TB-7', quantity: 1, send_state: 'due', send_by: '2026-12-24' } },
+    { id: 5, title: 'Picked up', sale: { invoice: 'f', ref: 'TB-8', quantity: 1, send_state: null, send_by: null } },
+    { id: 6, title: 'Odd', sale: { invoice: 'g', ref: 'TB-9', quantity: 1, send_state: 'constructor', send_by: '2026-12-20' } },
+  ];
+  ok('to send: late, then today, then by the day; a Buy Now only listing\'s purchases once each; never what\'s sent or picked up',
+    JSON.stringify(toSendList(rows).map((x) => [x.lot, x.invoice, x.state, x.what, x.sendBy])) === JSON.stringify([
+      [2, 'c', 'late', 'Spotlights', '2026-12-21'], [3, 'd', 'today', 'Horn', '2026-12-23'], [4, 'e', 'due', 'Wheel nuts', '2026-12-24'], [1, 'a', 'due', '2 × Alternator', '2026-12-30']]),
+    JSON.stringify(toSendList(rows)));
+  ok('to send: its words', MY_WORDS.toSend === 'To send' && MY_WORDS.toSendLead.startsWith('Your buyers have paid') && MY_WORDS.showIt === 'Show it');
+}
+
 console.log(`shiptemplates: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

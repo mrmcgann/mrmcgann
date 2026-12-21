@@ -23,8 +23,9 @@ type Contacts = {
   choices?: DeliveryChoice[] | null; ship_to_last?: ShipTo | null;
   /** their other purchase from the seller that combined shipping would go with (migration 92) */
   combine?: CombineWith | null;
-  /** the day it's to be sent by, and when it was sent, with what (migration 93) */
-  send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null;
+  /** the day it's to be sent by, and when it was sent, with what (migration 93), and where it's up to on the seller's
+   *  clock (migration 95): sent, due, due today or late */
+  send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null; send_state?: string | null;
 } | null;
 type Purchase = {
   purchase: {
@@ -73,8 +74,13 @@ type Purchase = {
                 <!-- the day it's to be sent by, and once it's sent, how (migration 93) -->
                 @if (c.sent_at) {
                   <span data-testid="delivery-sent"><b>{{ dw.sentBuyer }}</b>@if (tracking(c); as tl) { {{ tl }}}</span>
-                } @else if (sendBy(c.send_by); as sb) {
-                  <span data-testid="delivery-send-by">{{ sb }}</span>
+                } @else if (sendBy(c.send_by, c.send_state); as sb) {
+                  <!-- late (migration 95): ask the seller first, then tell us -->
+                  @if (c.send_state === 'late') {
+                    <span class="notice bad" style="margin:0" role="status" data-testid="delivery-send-by">{{ sb }} <a routerLink="/contact" data-testid="delivery-late-contact">{{ dw.contactUs }}</a></span>
+                  } @else {
+                    <span data-testid="delivery-send-by">{{ sb }}</span>
+                  }
                 }
               } @else {
                 <span class="hint" style="margin:0">{{ dw.chooseLead }}</span>
@@ -155,7 +161,7 @@ export class PurchasePage {
     return c?.delivery ? shippingCell(c.delivery, c.shipping, this.data()?.purchase.quantity || 1, c.ship_note) : null;
   });
   /** the day it's to be sent by, and how it was sent (migration 93) */
-  sendBy(day: string | null | undefined) { return sendByLine(day, false); }
+  sendBy(day: string | null | undefined, state?: string | null) { return sendByLine(day, false, state); }
   tracking(c: NonNullable<Contacts>) { return trackingLine(c.sent_courier, c.sent_number); }
 
   readonly data = signal<Purchase | null>(null);

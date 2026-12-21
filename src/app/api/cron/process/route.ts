@@ -83,6 +83,11 @@ export async function GET(req: Request) {
   await guard("ending reminders", async () => { s.reminders = Number((await call("queue_ending_reminders", { p_limit: 50000 })) || 0); });
   // The buyer's own registration transfer is chased here rather than by a person, and never gates their vehicle.
   await guard("transfer reminders", async () => { s.transferNudges = Number((await call("queue_transfer_reminders", { p_limit: 2000 })) || 0); });
+  // 4a. Sending it on time (migration 95): a seller reminded at 8 am on their own clock on the day a sale's due to be
+  //     sent, and told the next business day if it's late (every five minutes)
+  if (new Date().getMinutes() % 5 === 3) {
+    await guard("sending reminders", async () => { s.sendReminders = Number((await call("ship_send_reminders")) || 0); });
+  }
 
   // 4b. A store's sale price that has run its time goes back to the listing's price (migration 67)
   await guard("sale prices", async () => { s.salesEnded = Number((await call("end_due_sales")) || 0); });

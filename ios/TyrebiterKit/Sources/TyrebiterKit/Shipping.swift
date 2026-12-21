@@ -203,10 +203,17 @@ extension Words {
         return "Estimated delivery: \(a == b ? a : "\(a) to \(b)")"
     }
 
-    /// The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer.
-    public static func sendByLine(_ day: String?, seller: Bool) -> String? {
+    /// The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer, as where it's up to
+    /// says (migration 95: the sale's send_state): due today, or late with what to do now (sendByLine()).
+    public static func sendByLine(_ day: String?, seller: Bool, state: String? = nil) -> String? {
         let d = enquiryDay(day ?? "")
         if d.isEmpty { return nil }
+        if state == "today" { return seller ? "Send it today, \(d)." : "The seller sends it today, \(d)." }
+        if state == "late" {
+            return seller
+                ? "Late: it was due to be sent by \(d). Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up."
+                : "It was due to be sent by \(d) and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us."
+        }
         return seller ? "Send it by \(d)." : "The seller sends it by \(d)."
     }
 

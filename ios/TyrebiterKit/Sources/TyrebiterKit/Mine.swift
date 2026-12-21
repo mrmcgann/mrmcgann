@@ -166,16 +166,18 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var total: Double?
     public var shipNote: String?
     public var shipTo: ShipTo?
-    /// The day it's to be sent by, and once it's sent, how (migration 93).
+    /// The day it's to be sent by, and once it's sent, how (migration 93); where it's up to on the seller's clock
+    /// (migration 95): "sent", "due", "today" or "late".
     public var sendBy: String?
     public var sentAt: String?
     public var sentCourier: String?
     public var sentNumber: String?
+    public var sendState: String?
 
     enum CodingKeys: String, CodingKey {
         case invoice, ref, price, status, buyer, problem, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
         case delivery, shipping, total, shipNote = "ship_note", shipTo = "ship_to"
-        case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number"
+        case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
     }
 
     public init(from decoder: Decoder) throws {
@@ -199,6 +201,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         sentAt = c.maybe(.sentAt)
         sentCourier = c.maybe(.sentCourier)
         sentNumber = c.maybe(.sentNumber)
+        sendState = c.maybe(.sendState)
     }
 
     /// Sent to the buyer, not picked up (migration 93): it's marked as sent once it's paid.
@@ -614,5 +617,42 @@ extension TyrebiterAPI {
         let answer = try decode(JSON.self, try await call("POST", "/api/seller/sale", body: ["action": "relist", "lotId": .number(Double(lotId))]))
         guard let id = answer["lotId"], !id.isNull else { return nil }
         return Int64(id.jsNumber)
+    }
+}
+
+/// A sale still to be sent (migration 95), for My listings' "To send" (Trade Me's sold items by status: paid for, not yet
+/// shipped): which listing, what ("2 × Alternator" for several), the sale, where it's up to and the day it's due.
+public struct ToSend: Sendable, Hashable, Identifiable {
+    public var lot: Int64
+    public var what: String
+    public var invoice: String
+    public var ref: String
+    public var state: String
+    public var sendBy: String
+
+    public var id: String { invoice }
+}
+
+extension Words {
+    /// The seller's sales still to send (toSendList()): each listing's sale, or every purchase from a Buy Now only
+    /// listing; late first, then due today, then by the day they're due.
+    public static func toSendList(_ listings: [MyListing]) -> [ToSend] {
+        let order = ["late", "today", "due"]
+        var out: [(ToSend, Int)] = []
+        for l in listings {
+            let sales: [SellerSale?] = l.buyOnly ? l.sales.map(\.sale) : [l.sale]
+            for case let s? in sales {
+                guard let state = s.sendState, order.contains(state), let by = s.sendBy, !by.isEmpty else { continue }
+                let n = max(1, s.quantity)
+                out.append((ToSend(lot: l.id, what: n > 1 ? "\(n) × \(l.title)" : l.title, invoice: s.invoice, ref: s.ref, state: state, sendBy: by), out.count))
+            }
+        }
+        return out.sorted { a, b in
+            let x = order.firstIndex(of: a.0.state) ?? 3, y = order.firstIndex(of: b.0.state) ?? 3
+            if x != y { return x < y }
+            if a.0.sendBy != b.0.sendBy { return a.0.sendBy < b.0.sendBy }
+            if a.0.ref != b.0.ref { return a.0.ref < b.0.ref }
+            return a.1 < b.1
+        }.map(\.0)
     }
 }

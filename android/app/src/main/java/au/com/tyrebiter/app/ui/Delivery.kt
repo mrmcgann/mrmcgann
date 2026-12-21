@@ -120,7 +120,10 @@ fun DeliveryFact(label: String, value: String) {
  * the choice made here, as the website's purchase page.
  */
 @Composable
-fun PurchaseDelivery(d: PurchaseDetail, words: WordSet, choose: suspend (Map<String, kotlinx.serialization.json.JsonElement>) -> Unit, error: (Exception) -> String) {
+fun PurchaseDelivery(
+    d: PurchaseDetail, words: WordSet, choose: suspend (Map<String, kotlinx.serialization.json.JsonElement>) -> Unit,
+    contact: () -> Unit = {}, error: (Exception) -> String,
+) {
     val scope = rememberCoroutineScope()
     val c = d.contacts
     val q = d.purchase.quantity
@@ -146,7 +149,15 @@ fun PurchaseDelivery(d: PurchaseDetail, words: WordSet, choose: suspend (Map<Str
             if (c.sentAt != null) {
                 Text(words["sentBuyer"] + (ShipLines.trackingLine(c.sentCourier, c.sentNumber)?.let { " $it" } ?: ""), style = T.body)
             } else {
-                ShipLines.sendByLine(c.sendBy, seller = false)?.let { Text(it, style = T.body) }
+                ShipLines.sendByLine(c.sendBy, seller = false, state = c.sendState)?.let {
+                    // late (migration 95): ask the seller first, then tell us
+                    if (c.sendState == "late") {
+                        Notice(it)
+                        TextLink(words["contactUs"], contact)
+                    } else {
+                        Text(it, style = if (c.sendState == "today") T.strong else T.body)
+                    }
+                }
             }
         } else {
             Text(words["chooseLead"], style = T.small)

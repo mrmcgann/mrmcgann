@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Tests;
 
@@ -125,5 +127,59 @@ public sealed class ShippingApiTests(ApiFactory api)
         Assert.Equal(2, sales.Count);
         Assert.Equal("later", (string?)sales[0]!["sale"]!["delivery"]!["kind"]);
         Assert.Equal("Paddington", (string?)sales[1]!["sale"]!["ship_to"]!["suburb"]);
+    }
+
+    /// <summary>
+    /// Sending it on time (migration 95): a sale whose listing gives no handling time is sent within a week (5 business days)
+    /// of being paid; both sides see where it's up to; and the clock reminds the seller at 8 am on their own clock on its
+    /// day, then the next business day if it isn't marked as sent.
+    /// </summary>
+    [Fact]
+    public async Task TheSellerIsRemindedToSendItOnItsDayAndToldWhenItsLate()
+    {
+        var seller = await MemberAsync("pat.sends@example.com");
+        var buyer = await MemberAsync("ned.waits@example.com");
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, suburb, postcode, condition, method, buy_now_price, quantity, starts_at, ends_at, seller_id, run_days, end_hour,
+              pickup, shipping)
+            values ('live', 'Test spotlight pair 7in', 'car-parts', 'QLD', 'Eagle Farm', '4009', 'new', 'buynow', 120, 10, now() - interval '1 hour', now() + interval '7 days', $1, 7, 19,
+              'allowed', '[{"label": "Courier Australia-wide", "cost": 15}]')
+            returning id
+            """, seller))!;
+        var ned = api.MemberClient(buyer);
+        var invoice = (string)(await Json(await Post(ned, "/api/buy-now", new { lotId = lot, quantity = 1, delivery = "ship:0", shipTo = Address })))["invoiceId"]!;
+        await api.Database.RunAsync("update invoices set status = 'deposit_paid' where id = $1::uuid and status <> 'paid'", invoice);
+        var pat = api.MemberClient(seller);
+        Assert.Equal(HttpStatusCode.OK, (await Post(pat, "/api/seller/sale", new { action = "confirm_paid", invoiceId = invoice })).StatusCode);
+        Assert.Equal("t", (string?)await api.Database.RunAsync("select (send_by = ship_sent_by(now(), 5, null, 'QLD'))::text::char from invoices where id = $1::uuid", invoice));
+        Assert.Equal("due", (string?)(await Get(ned, $"/api/purchases/{invoice}"))["contacts"]!["send_state"]);
+        JsonNode Mine(JsonNode listings) => listings["listings"]!.AsArray().Single((l) => (long)l!["id"]! == lot)!["sales"]![0]!["sale"]!;
+        Assert.Equal("due", (string?)Mine(await Get(pat, "/api/seller/listings"))["send_state"]);
+
+        // the clock, at its own time: its day is a Wednesday, confirmed paid on the Monday
+        await api.Database.RunAsync("update invoices set send_by = '2031-03-12', balance_paid_at = '2031-03-10 10:00+10' where id = $1::uuid", invoice);
+        var clock = api.Services.GetRequiredService<Clock>();
+        async Task<string?> Told(string like) => (string?)await api.Database.RunAsync(
+            "select title || '|' || link from notifications where user_id = $1 and title like $2 order by created_at desc limit 1", seller, like);
+        var early = await clock.ProcessAsync(new DateTimeOffset(2031, 3, 12, 7, 58, 0, TimeSpan.FromHours(10)));
+        Assert.True(early["sendReminders"] is not null, early.ToJsonString());
+        Assert.Null(await Told("Send it today:%"));
+        var due = await clock.ProcessAsync(new DateTimeOffset(2031, 3, 12, 8, 3, 0, TimeSpan.FromHours(10)));
+        Assert.True(due["sendReminders"] is not null && (long)due["sendReminders"]! >= 1, due.ToJsonString());
+        Assert.Equal("Send it today: the Test spotlight pair 7in|/sell/dashboard", await Told("Send it today:%"));
+        // every five minutes only
+        Assert.False((await clock.ProcessAsync(new DateTimeOffset(2031, 3, 12, 8, 4, 0, TimeSpan.FromHours(10)))).ContainsKey("sendReminders"));
+        await clock.ProcessAsync(new DateTimeOffset(2031, 3, 13, 8, 8, 0, TimeSpan.FromHours(10)));
+        Assert.Equal("Late: send the Test spotlight pair 7in|/sell/dashboard", await Told("Late:%"));
+        Assert.Null((string?)await api.Database.RunAsync(
+            "select title from notifications where user_id = $1 and (title like 'Send it today:%' or title like 'Late:%') limit 1", buyer));
+        // late now (by the database's own clock) for the buyer too
+        await api.Database.RunAsync("update invoices set send_by = (now() at time zone 'Australia/Brisbane')::date - 1 where id = $1::uuid", invoice);
+        Assert.Equal("late", (string?)(await Get(ned, $"/api/purchases/{invoice}"))["contacts"]!["send_state"]);
+
+        // marked as sent: that's where it's up to, for both
+        Assert.Equal(HttpStatusCode.OK, (await Post(pat, "/api/seller/sale", new { action = "sent", invoiceId = invoice, courier = "Australia Post" })).StatusCode);
+        Assert.Equal("sent", (string?)Mine(await Get(pat, "/api/seller/listings"))["send_state"]);
+        Assert.Equal("sent", (string?)(await Get(ned, $"/api/purchases/{invoice}"))["contacts"]!["send_state"]);
     }
 }

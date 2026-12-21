@@ -84,7 +84,7 @@ import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WAR
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
-import { CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, trackingLine } from '../../src/lib/shipping.ts';
+import { CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
@@ -608,7 +608,24 @@ const appCases = {
   dispatch: [[2, '14:00', 'QLD'], [1, '09:30', 'WA'], [0, '12:00', 'NSW'], [0, null, 'TAS'], [10, '21:00', null], [null, '14:00', 'QLD'], ['3', '00:00', 'SA']]
     .map(([handling, cutoff, state]) => ({ handling, cutoff, state, zone: ZONE[String(state || '').toUpperCase()] || ZONE.QLD, out: dispatchLine(handling, cutoff, state) })),
   arrive: [['2026-12-29', '2027-01-04'], ['2026-12-24', '2026-12-24'], ['2026-12-24', null], null, ['2026-02-30', '2026-03-02']].map((arrive) => ({ arrive, out: arriveLine(arrive) })),
-  sendBy: [['2026-12-23', true], ['2026-12-23', false], [null, true], ['nope', false]].map(([day, seller]) => ({ day, seller, out: sendByLine(day, seller) })),
+  // (and where it's up to, migration 95: due today, or late with what to do now)
+  sendBy: [['2026-12-23', true], ['2026-12-23', false], [null, true], ['nope', false], ['2026-12-23', true, 'due'], ['2026-12-23', true, 'today'], ['2026-12-23', false, 'today'],
+    ['2026-12-23', true, 'late'], ['2026-12-23', false, 'late'], ['2026-12-23', false, 'sent'], [null, true, 'late']]
+    .map(([day, seller, state]) => ({ day, seller, state: state ?? null, out: sendByLine(day, seller, state) })),
+  // what's still to send on My listings (migration 95): late, then due today, then by its day; a Buy Now only listing's
+  // purchases each once
+  toSend: [[
+    { id: 1, title: 'Alternator', method: 'buynow', sales: [{ sale: { invoice: 'a', ref: 'TB-3', quantity: 2, send_state: 'due', send_by: '2026-12-30' } },
+      { sale: { invoice: 'b', ref: 'TB-2', quantity: 1, send_state: 'sent', send_by: '2026-12-22' } }, { sale: null }],
+      sale: { invoice: 'a', ref: 'TB-3', quantity: 2, send_state: 'due', send_by: '2026-12-30' } },
+    { id: 2, title: 'Spotlights', sale: { invoice: 'c', ref: 'TB-5', quantity: 1, send_state: 'late', send_by: '2026-12-21' } },
+    { id: 3, title: 'Horn', sale: { invoice: 'd', ref: 'TB-6', quantity: 1, send_state: 'today', send_by: '2026-12-23' } },
+    { id: 4, title: 'Wheel nuts', sale: { invoice: 'e', ref: 'TB-7', quantity: 1, send_state: 'due', send_by: '2026-12-24' } },
+    { id: 5, title: 'Wheel studs', sale: { invoice: 'h', ref: 'TB-4', quantity: 1, send_state: 'due', send_by: '2026-12-24' } },
+    { id: 6, title: 'Picked up', sale: { invoice: 'f', ref: 'TB-8', quantity: 1, send_state: null, send_by: null } },
+    { id: 7, title: 'No day', sale: { invoice: 'g', ref: 'TB-9', quantity: 1, send_state: 'due', send_by: null } },
+    { id: 8, title: 'Nothing yet', sale: null },
+  ], []].map((rows) => ({ rows, out: toSendList(rows) })),
   tracking: [['Australia Post', '33ABC1234'], [null, 'CP123'], ['Couriers Please', null], [null, null], ['  ', '  ']].map(([courier, number]) => ({ courier, number, out: trackingLine(courier, number) })),
   shipTimes: SHIP_TIMES.map(([key, label]) => ({ key, label })),
   payment: [{ pay_methods: ['bank', 'payid', 'cash'] }, { pay_methods: [] }, {}, { pay_methods: ['other'], pay_note: 'Bank cheque only' }, { pay_methods: ['other'] }, { pay_methods: ['cash', 'nope'] }]

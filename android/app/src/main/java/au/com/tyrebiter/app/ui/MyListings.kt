@@ -53,6 +53,7 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MineLines
+import au.com.tyrebiter.app.data.ToSend
 import au.com.tyrebiter.app.data.MineWords
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Relisted
@@ -216,6 +217,9 @@ fun MyListingsContent(
         when {
             listings != null -> {
                 if (questions.isNotEmpty() || listings.any { it.status == "live" }) SellerQuestionsBox(questions, true, shared, answer)
+                // sending it on time (migration 95): what's paid for and still to send, late first
+                val toSend = MineLines.toSendList(listings)
+                if (toSend.isNotEmpty()) ToSendBox(toSend, shared) { nav.push(Route.MyListing(it)) }
                 if (listings.isEmpty()) {
                     Empty(w.words["empty"], w.words["emptyLine"])
                 } else {
@@ -232,6 +236,34 @@ fun MyListingsContent(
             else -> Loading()
         }
         Box(Modifier.heightIn(min = 40.dp))
+    }
+}
+
+/** What's paid for and still to send (migration 95; the website's "To send"), late first: each opens its listing's page. */
+@Composable
+private fun ToSendBox(items: List<ToSend>, shared: Shared, open: (Long) -> Unit) {
+    val w = shared.words.mine.words
+    Column(
+        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(22.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("${w["toSend"]} (${items.size})", style = T.title, modifier = Modifier.semantics { heading() })
+        Text(w["toSendLead"], style = T.small)
+        items.forEach { t ->
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { open(t.lot) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(t.what, style = T.strong)
+                    Text(
+                        ShipLines.sendByLine(t.sendBy, seller = true, state = t.state).orEmpty(),
+                        style = (if (t.state == "due") T.small else T.label).copy(color = if (t.state == "late") C.urgent else C.ink),
+                    )
+                }
+                Glyph(Ico.Chevron, size = 14.dp, color = C.muted)
+            }
+        }
     }
 }
 
@@ -862,7 +894,10 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
                 })
             } else {
                 if (sale.sentAt == null) Text(dw["markTitle"], style = T.strong)
-                ShipLines.sendByLine(sale.sendBy, seller = true)?.let { Text(it, style = T.body) }
+                ShipLines.sendByLine(sale.sendBy, seller = true, state = sale.sendState)?.let {
+                    // due today, or late (migration 95)
+                    if (sale.sendState == "late") Notice(it) else Text(it, style = if (sale.sendState == "today") T.strong else T.body)
+                }
                 Text(dw["markLead"], style = T.small)
                 Field(dw["courier"], courier, { courier = it.take(40) }, placeholder = dw["courierPlaceholder"])
                 Field(dw["number"], number, { number = it.take(60) })

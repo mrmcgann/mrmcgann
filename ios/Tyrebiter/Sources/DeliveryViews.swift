@@ -98,6 +98,7 @@ struct DeliveryTotals: View {
 /// the choice made here; the website's purchase page.
 struct PurchaseDelivery: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
     @Environment(MemberSession.self) private var member
     let detail: PurchaseDetail
     let saved: () async -> Void
@@ -125,8 +126,14 @@ struct PurchaseDelivery: View {
                 if detail.sentAt != nil {
                     (Text(w["sentBuyer"]).font(Txt.strong) + Text(Words.trackingLine(courier: detail.sentCourier, number: detail.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)
-                } else if let by = Words.sendByLine(detail.sendBy, seller: false) {
-                    Text(by).font(Txt.body).foregroundStyle(Palette.ink)
+                } else if let by = Words.sendByLine(detail.sendBy, seller: false, state: detail.sendState) {
+                    // late (migration 95): ask the seller first, then tell us
+                    if detail.sendState == "late" {
+                        NoticeBox(text: by)
+                        Button(w["contactUs"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    } else {
+                        Text(by).font(detail.sendState == "today" ? Txt.strong : Txt.body).foregroundStyle(Palette.ink)
+                    }
                 }
             } else {
                 Text(w["chooseLead"]).font(Txt.small).foregroundStyle(Palette.muted)

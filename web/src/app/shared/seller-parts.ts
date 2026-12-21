@@ -20,8 +20,9 @@ export type SaleView = {
   /** how they're getting it (migration 90): the way, its shipping, the total, the note with a cost the seller sent, and
    *  where to send it */
   delivery?: DeliveryChoice | null; shipping?: number | null; ship_note?: string | null; total?: number; ship_to?: ShipTo | null;
-  /** the day it's to be sent by, and when it was sent, with what (migration 93) */
-  send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null;
+  /** the day it's to be sent by, and when it was sent, with what (migration 93), and where it's up to on the seller's
+   *  clock (migration 95): sent, due, due today or late */
+  send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null; send_state?: string | null;
 };
 
 /** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. In the dealer
@@ -206,7 +207,10 @@ export class SellerReserve {
         } @else {
           <div style="display:flex;flex-direction:column;gap:8px" data-testid="sale-mark">
             @if (!s.sent_at) { <b>{{ dw.markTitle }}</b> }
-            @if (sendBy(); as sb) { <span data-testid="sale-send-by">{{ sb }}</span> }
+            @if (sendBy(); as sb) {
+              @if (s.send_state === 'late') { <span class="notice bad" style="margin:0" role="status" data-testid="sale-send-by">{{ sb }}</span> }
+              @else { <span [style.font-weight]="s.send_state === 'today' ? 700 : null" data-testid="sale-send-by">{{ sb }}</span> }
+            }
             <span class="hint" style="margin:0">{{ dw.markLead }}</span>
             <div class="pill-row">
               <input class="input" style="flex:1;min-width:160px" maxlength="40" [placeholder]="dw.courierPlaceholder" [attr.aria-label]="dw.courier" [value]="courier()" (input)="courier.set($any($event.target).value)" data-testid="sent-courier" />
@@ -263,7 +267,7 @@ export class MarketSale {
   readonly shipNote = signal('');
   /** sending it (migration 93): what's sent (not a pick-up), the day it's due, and its courier and tracking number */
   readonly sends = computed(() => ['free', 'ship', 'combine', 'later'].includes(this.sale().delivery?.kind ?? ''));
-  readonly sendBy = computed(() => sendByLine(this.sale().send_by, true));
+  readonly sendBy = computed(() => sendByLine(this.sale().send_by, true, this.sale().send_state));
   readonly tracking = computed(() => trackingLine(this.sale().sent_courier, this.sale().sent_number));
   readonly marking = signal(false);
   readonly courier = signal('');

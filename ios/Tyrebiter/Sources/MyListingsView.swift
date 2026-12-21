@@ -48,6 +48,9 @@ struct MyListingsView: View {
         if !questions.isEmpty || all.contains(where: { $0.status == "live" }) {
             SellerQuestionsBox(questions: questions, showListing: true) { await load() }
         }
+        // sending it on time (migration 95): what's paid for and still to send, late first
+        let toSend = Words.toSendList(all)
+        if !toSend.isEmpty { ToSendBox(items: toSend) }
         if all.isEmpty {
             EmptyBox(title: w?.words["empty"] ?? "", sub: w?.words["emptyLine"] ?? "")
         } else {
@@ -78,6 +81,43 @@ struct MyListingsView: View {
         } catch {
             if listings == nil { failed = true }
         }
+    }
+}
+
+/// What's paid for and still to send (migration 95; the website's "To send"), late first: each opens its listing's page,
+/// where it's marked as sent.
+struct ToSendBox: View {
+    @Environment(AppModel.self) private var app
+    let items: [ToSend]
+
+    var body: some View {
+        let w = app.words.mine?.words ?? WordSet()
+        VStack(alignment: .leading, spacing: 10) {
+            Text("\(w["toSend"]) (\(items.count))").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(w["toSendLead"]).font(Txt.small).foregroundStyle(Palette.muted)
+            ForEach(items) { t in
+                NavigationLink(value: Route.myListing(id: t.lot)) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(t.what).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                            Text(Words.sendByLine(t.sendBy, seller: true, state: t.state) ?? "")
+                                .font(t.state == "due" ? Txt.small : Txt.label)
+                                .foregroundStyle(t.state == "late" ? Palette.urgent : Palette.ink)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 0)
+                        Glyph(ico: .chevron, size: 14).foregroundStyle(Palette.muted)
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .combine)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 

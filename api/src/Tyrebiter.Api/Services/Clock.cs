@@ -177,6 +177,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // 4. watchlist reminders, and the buyer's own registration transfer (the agent model's)
         await Guard("ending reminders", async () => s["reminders"] = await CountAsync("queue_ending_reminders", "p_limit => 50000"));
         await Guard("transfer reminders", async () => s["transferNudges"] = await CountAsync("queue_transfer_reminders", "p_limit => 2000"));
+        // 4a. sending it on time (migration 95): a seller reminded at 8 am on their own clock on the day a sale's due to be
+        //     sent, and told the next business day if it's late (every five minutes, at the clock's own time)
+        if (minute % 5 == 3)
+            await Guard("sending reminders", async () => s["sendReminders"] = await CountAsync("ship_send_reminders", "p_now => $1", now.ToUniversalTime()));
 
         // 4b. a store's sale price that has run its time goes back to the listing's price (migration 67)
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));

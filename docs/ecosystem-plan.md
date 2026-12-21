@@ -331,8 +331,8 @@ Migration 93. A shipping template has Trade Me's handling time, order cut-off an
 buyers see an estimated delivery for each way (business days on the seller's clock, a guide from the seller's own
 times), and each listing says how quickly it's sent. Confirming a payment sets the day it's to be sent by; the seller
 marks it as sent with its courier and tracking number, and the buyer is told. Search has Trade Me's Free shipping
-filter, for parts and across everything, in saved search alerts and in the search engine. Not yet: a reminder on the
-day it's due, carriers and Book a Courier.
+filter, for parts and across everything, in saved search alerts and in the search engine. Not yet: carriers and Book a
+Courier (a reminder on the day it's due came in part 19).
 
 ## Stage 2, part 18: shipping by destination, and delivery estimates in search (built)
 
@@ -344,5 +344,15 @@ know: the state of the member's address, or the one chosen under Refine (Deliver
 phone. Worked out where the card's shown, so nothing about where a buyer is reaches our servers. On the new website and
 both apps. Not yet: a listing page's dates for the buyer's own state, an urban and rural split, and a search boost for
 templates.
+
+## Stage 2, part 19: sending it on time (built)
+
+Migration 95. Every shipped sale has a day it's to be sent by once the seller confirms the payment: the listing's
+handling time, or a week (5 business days on the seller's clock) where it gives none, as Trade Me asks sellers to ship
+within a week of payment. The seller's reminded at 8 am on their own clock that day, and told the next business day if
+it isn't marked as sent; both sides see where it's up to (due, due today, late, sent), and My listings lists what's still
+to send, late first (Trade Me's sold items by status). On the new website and both apps. Not yet: the buyer cancelling a
+trade that isn't sent within a week through Tyrebiter, a dispute report for one that doesn't arrive, and a seller's
+on-time record.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

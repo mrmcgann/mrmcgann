@@ -281,10 +281,18 @@ object ShipLines {
         return "Estimated delivery: " + if (a == b) a else "$a to $b"
     }
 
-    /** The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer. */
-    fun sendByLine(day: String?, seller: Boolean): String? {
+    /**
+     * The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer, as where it's up to
+     * says (migration 95: the sale's send_state): due today, or late with what to do now (sendByLine()).
+     */
+    fun sendByLine(day: String?, seller: Boolean, state: String? = null): String? {
         val d = BuyLines.enquiryDay(day ?: "")
         if (d.isEmpty()) return null
+        if (state == "today") return if (seller) "Send it today, $d." else "The seller sends it today, $d."
+        if (state == "late") {
+            return if (seller) "Late: it was due to be sent by $d. Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up."
+            else "It was due to be sent by $d and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us."
+        }
         return if (seller) "Send it by $d." else "The seller sends it by $d."
     }
 

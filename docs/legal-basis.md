@@ -1013,6 +1013,27 @@ Not done yet: estimated delivery dates on a listing's page for the buyer's own s
 calendar), an urban and rural split, delivery estimates on the first website's cards and in the Expo app, and a search
 boost for templates (Trade Me's "boost in search", which would need to be disclosed).
 
+## 49. Sending it on time, the Trade Me way (21 December 2026)
+
+Rory (21 December 2026, "Next" after shipping by destination): a reminder to sellers on the day an item's due to be
+sent. Trade Me asks sellers to ship "within a week of receiving payment and the delivery address, unless the listing says
+otherwise", its professional sellers "no later than three days after receiving payment", with Ping "within three working
+days of notification of payment", and to tell the buyer right away about a delay; a buyer can cancel a trade that isn't
+shipped within a week of payment, and its sold items are filtered by where they're up to ("Payment received", "Goods
+shipped"). The reminders are ours (we found no Trade Me source for one): they help sellers keep the time the listing or
+the terms give. Migration 95.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Every shipped sale has a day it's to be sent by once the seller confirms the payment: the listing's handling time from its cut-off (section 47), or a week where it gives none, defined as 5 business days on the seller's own clock (weekends and public holidays left out), which the buyer is told as they're told it's paid. | `seller_confirm_paid()`, `ship_week_days()`, `ship_sent_by()`; `SEND_WEEK_DAYS` | Trade Me Help, "Problems with a trade" (within a week of payment); ACL s 36 (supply within the time specified, or a reasonable time) |
+| Where it's up to (due, due today, late, sent) is worked out on the seller's clock and shown to both: the seller's sale on My listings and in the apps, and the buyer's purchase page, which when it's late says to ask the seller first and then tell us (Contact us). Nothing is sent to the buyer: it may well be sent and not yet marked. | `ship_send_state()` in `sale_contacts()`'s `send_state`; `sendByLine()` (both apps' copies held by app.json's cases) | Trade Me, "Payment, shipping and pick up" (tell the buyer right away about a delay); our buyer terms (the buyer contacts the seller first, then us) |
+| The seller is reminded at 8 am on their own clock on the day it's due (not when they confirmed the payment that same day), and told at 8 am the next business day if it still isn't marked as sent; once each, never on a weekend or public holiday, ended by marking it as sent. Both clocks run it every five minutes. | `ship_send_reminders()` (`send_reminded_at`, `send_late_at`); `Clock.cs` step "sending reminders", the first website's clock | Trade Me Ping terms 10.1 (three working days); Spam Act 2003 (Cth) s 6 (a commercial electronic message is one with a purpose of offering, advertising or promoting goods or services: a reminder about the seller's own sale, promoting nothing, isn't one; it carries nothing else) |
+| My listings lists what's paid for and still to send, late first, then due today, then by its day (Trade Me's sold items by status), on the website and in both apps. | `toSendList()` (the apps' `Words.toSendList`, `MineLines.toSendList`, held by app.json's cases) | Trade Me API, "Retrieve your sold items" (PaymentReceived and GoodsShipped statuses) |
+| Legal copy: buyer terms s 7 (the purchase page shows the day it's due, and says so if it's late; a week is 5 business days), seller terms s 6 (My listings shows the day; we remind you, but sending it on time is up to you; tell your buyer about a delay), Help ("How do I get it?", "How do I offer shipping?", "When do I have to send it?"). | `src/content/marketplace.ts` | ACL ss 18, 29(1)(i) and 36 |
+
+Not done yet: the buyer cancelling a trade that isn't sent within a week of payment through Tyrebiter (today they ask
+the seller, then tell us), a dispute report for one that doesn't arrive, and a seller's on-time record.
+
 ## Sources
 
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
@@ -1226,3 +1247,8 @@ boost for templates (Trade Me's "boost in search", which would need to be disclo
 - Trade Me, "Personalised delivery location now available" (a delivery location from the member's most recent account address): https://www.trademe.co.nz/c/marketplace/article/personalised-delivery-location-now-available
 - Trade Me API, "General search" (each listing's SuggestedShipping: its price, destination and delivery time, "based on member preferences"): https://developer.trademe.co.nz/api-reference/search-methods/general-search
 - Trade Me store pages, search results' shipping lines ("$9.99 shipping nationwide", "Expected delivery in 4-6 business days", "Shipping from $7.99"): https://www.trademe.co.nz/a/marketplace/stores/complete-angler
+- Trade Me Help, "Problems with a trade" (ship within a week of receiving payment and the delivery address, unless the listing says otherwise; a buyer can cancel if it isn't shipped within a week of payment): https://help.trademe.co.nz/hc/en-us/articles/360007264251
+- Trade Me, "Payment, shipping and pick up" (ship as soon as possible, no later than three days after receiving payment; if there's a delay with shipping, let the buyer know right away): https://www.trademe.co.nz/c/marketplace/article/payment-and-shipping
+- Trade Me Help, "Ping terms and conditions" cl 10.1 (ship within three working days of notification of payment): https://help.trademe.co.nz/hc/en-us/articles/360007264771
+- Trade Me API, "Retrieve your sold items" (filters by status: PaymentReceived, GoodsShipped): https://developer.trademe.co.nz/api-reference/my-trade-me-methods/retrieve-your-sold-items
+- Spam Act 2003 (Cth) s 6 (a commercial electronic message is one with a purpose of offering, advertising or promoting goods or services): https://www.legislation.gov.au/C2004A01214/latest/text

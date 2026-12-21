@@ -254,6 +254,31 @@ describe('Delivery times and sending it (migration 93): estimated delivery, the 
   });
 });
 
+describe('Sending it on time (migration 95): due today, and late', () => {
+  function saleOf(o: Partial<SaleView>) {
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: { post: () => of({ ok: true }) } }] });
+    const fixture = TestBed.createComponent(MarketSale);
+    fixture.componentRef.setInput('sale', {
+      invoice: 'inv-8', ref: 'TB-8', price: 120, due_at: null, status: 'paid', buyer_says_paid_at: null, problem: null, quantity: 1, unit_price: null,
+      buyer: { name: 'Kit Ship', company: null, mobile: '0491570110', email: 'kit@example.com' },
+      delivery: { key: 'ship:0', kind: 'ship', label: 'Courier Australia-wide', cost: 15 }, shipping: 15, total: 135,
+      ship_to: { name: 'Kit Ship', line1: '12 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' }, send_by: '2026-12-23', ...o,
+    } as SaleView);
+    fixture.detectChanges();
+    return (id: string) => (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  }
+
+  it('the seller sees it\'s due today, or late with what to do', () => {
+    let q = saleOf({ send_state: 'today' });
+    expect(q('sale-send-by')!.textContent).toBe('Send it today, Wednesday 23 December.');
+    TestBed.resetTestingModule();
+    q = saleOf({ send_state: 'late' });
+    expect(q('sale-send-by')!.textContent).toBe("Late: it was due to be sent by Wednesday 23 December. Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up.");
+    expect(q('sale-send-by')!.className).toContain('bad');
+    expect(q('sent-btn')).not.toBeNull();
+  });
+});
+
 describe('Shipping by destination (migration 94): an option for one state goes only to an address in it', () => {
   it('says which state it delivers to, and won\'t go elsewhere', async () => {
     const { fixture, q, sent, settle, type } = buyBox({ me: me({ ship_to: { name: 'Mel Ship', line1: '3 Example Rd', suburb: 'Newtown', state: 'NSW', postcode: '2042' } }) });

@@ -5,8 +5,10 @@ import au.com.tyrebiter.app.data.DeliveryChoice
 import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.LotMeAnswer
+import au.com.tyrebiter.app.data.MineLines
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.PurchaseDetail
+import au.com.tyrebiter.app.data.SellerSale
 import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.ShipTo
 import au.com.tyrebiter.app.data.Shared
@@ -81,6 +83,26 @@ class ShippingTest {
         assertNull(ShipLines.typedCost("1.2.3"))
     }
 
+    /** Sending it on time (migration 95): app.json's toSend cases (My listings' "To send": late, then due today, then by
+     *  its day; a Buy Now only listing's purchases each once), and where it's up to as the API sends it with a sale. */
+    @Test fun sendingOnTime() {
+        assertEquals(2, list("toSend").size)
+        for (c in list("toSend")) {
+            val rows = json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), c["rows"]!!)
+            val got = MineLines.toSendList(rows).map { "${it.lot}|${it.what}|${it.invoice}|${it.ref}|${it.state}|${it.sendBy}" }
+            val want = (c["out"] as JsonArray).map { o ->
+                val x = o as JsonObject
+                "${x.str("lot")?.toDouble()?.toLong()}|${x.str("what")}|${x.str("invoice")}|${x.str("ref")}|${x.str("state")}|${x.str("sendBy")}"
+            }
+            assertEquals("$c", want, got)
+        }
+        val sale = json.decodeFromString(SellerSale.serializer(), """{"invoice":"i","ref":"TB-1","price":60,"status":"paid","send_by":"2026-12-23","send_state":"late"}""")
+        assertEquals("late", sale.sendState)
+        assertTrue(ShipLines.sendByLine(sale.sendBy, true, sale.sendState)!!.startsWith("Late: it was due to be sent by Wednesday 23 December."))
+        assertEquals("Contact us", shared.words.buy.delivery["contactUs"])
+        assertEquals("To send", shared.words.mine.words["toSend"])
+    }
+
     /** Delivery times and sending it (migration 93): app.json's dispatch, arrive, sendBy, tracking and shipTimes cases,
      *  the courier's and tracking number's checks in the shared words, and a choice's days and estimate as the API sends them. */
     @Test fun deliveryTimes() {
@@ -94,9 +116,10 @@ class ShippingTest {
             val arrive = (c["arrive"] as? JsonArray)?.map { (it as? JsonPrimitive)?.takeUnless { p -> p is JsonNull }?.contentOrNull }
             assertEquals("$c", c.str("out"), ShipLines.arriveLine(arrive))
         }
+        assertEquals(11, list("sendBy").size)
         for (c in list("sendBy")) {
             val seller = (c["seller"] as? JsonPrimitive)?.content == "true"
-            assertEquals("$c", c.str("out"), ShipLines.sendByLine(c.str("day"), seller))
+            assertEquals("$c", c.str("out"), ShipLines.sendByLine(c.str("day"), seller, c.str("state")))
         }
         for (c in list("tracking")) assertEquals("$c", c.str("out"), ShipLines.trackingLine(c.str("courier"), c.str("number")))
         for (c in list("shipTimes")) assertEquals("$c", c.str("label"), ShipLines.shipTimeLabel(c.str("key")))

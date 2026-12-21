@@ -419,6 +419,10 @@ export const MY_WORDS = {
   saleCancelled: "Cancelled: they count as unsold.",
   noneBought: "Nobody bought it this time.",
   relistLeft: (left: number) => (left === 1 ? "Relist the 1 left" : `Relist the ${left} left`),
+  // sending it on time (migration 95): what's paid for and still to send, late first (Trade Me's sold items by status)
+  toSend: "To send",
+  toSendLead: "Your buyers have paid for these. Send each by its day, then mark it as sent.",
+  showIt: "Show it",
 };
 /** Accepting or declining the highest bid below the reserve, or an offer (asked on the page, never a pop-up). */
 export const DECIDE = {

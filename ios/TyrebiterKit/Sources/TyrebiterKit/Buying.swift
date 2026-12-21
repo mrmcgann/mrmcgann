@@ -535,18 +535,20 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var shipToLast: ShipTo?
     /// While they're choosing: their other purchase from the seller combined shipping would go with (migration 92).
     public var combine: CombineWith?
-    /// The day it's to be sent by, and once it's sent, how (migration 93).
+    /// The day it's to be sent by, and once it's sent, how (migration 93); where it's up to on the seller's clock
+    /// (migration 95): "sent", "due", "today" or "late".
     public var sendBy: String?
     public var sentAt: String?
     public var sentCourier: String?
     public var sentNumber: String?
+    public var sendState: String?
 
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
         case seller, pay, pickup, delivery, shipping, total, choices, combine
         case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
-        case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number"
+        case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
     }
 
     public init(from decoder: Decoder) throws {
@@ -572,6 +574,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         sentAt = k?.maybe(.sentAt)
         sentCourier = k?.maybe(.sentCourier)
         sentNumber = k?.maybe(.sentNumber)
+        sendState = k?.maybe(.sendState)
     }
 
     /// What to pay the seller: the price and any shipping that's known.

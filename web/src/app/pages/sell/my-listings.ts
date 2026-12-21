@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
-import { Location, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
@@ -10,6 +10,7 @@ import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab }
 import { leftOf } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { TEMPLATES_PAGE } from '@/lib/shipTemplates';
+import { sendByLine, toSendList, type ToSend } from '@/lib/shipping';
 import { Api, type CardLot } from '../../core/api';
 import { Session } from '../../core/session';
 import { Site } from '../../core/site';
@@ -61,6 +62,19 @@ type Prices = Parameters<typeof classifiedDays>[0];
         @if (questions().length || hasLive()) {
           <tb-seller-questions [questions]="questions()" (answered)="loadQuestions()" />
         }
+        <!-- sending it on time (migration 95): what's paid for and still to send, late first (Trade Me's sold items by status) -->
+        @if (toSend().length) {
+          <div class="soft" style="gap:10px" role="region" [attr.aria-label]="w.toSend" data-testid="my-to-send">
+            <b style="font-size:20px;letter-spacing:-0.01em">{{ w.toSend }} ({{ toSend().length }})</b>
+            <span class="hint" style="margin:0">{{ w.toSendLead }}</span>
+            @for (t of toSend(); track t.invoice) {
+              <div style="display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;align-items:baseline" [attr.data-testid]="'to-send-' + t.invoice">
+                <span style="min-width:0;flex:1 1 280px"><b>{{ t.what }}</b>&nbsp;<span [style.color]="t.state === 'late' ? 'var(--urgent)' : null" [style.font-weight]="t.state === 'due' ? null : 700" [attr.data-testid]="'to-send-line-' + t.invoice">{{ sendLine(t) }}</span></span>
+                <button type="button" class="linkbtn" (click)="showSale(t.lot)" [attr.data-testid]="'to-send-show-' + t.invoice">{{ w.showIt }}</button>
+              </div>
+            }
+          </div>
+        }
         @if (all.length) {
           <nav class="seg" aria-label="Your listings" style="align-self:flex-start" data-testid="my-tabs">
             @for (t of tabs; track t[0]) {
@@ -75,7 +89,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
 
         @for (l of shown(); track l.id) {
           @let st = status(l);
-          <div class="soft" style="background:#FFFFFF;border:1px solid var(--line);gap:14px" [attr.data-testid]="'mine-' + l.id">
+          <div class="soft" style="background:#FFFFFF;border:1px solid var(--line);gap:14px;scroll-margin-top:96px" [attr.id]="'mine-' + l.id" [attr.data-testid]="'mine-' + l.id">
             <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
               <a [routerLink]="['/lot', l.id]" style="font-size:24px;font-weight:800;letter-spacing:-0.02em">{{ l.title }}</a>
               <span class="tag" [style.background]="st[1]" [attr.data-testid]="'mine-status-' + l.id">{{ st[0] }}</span>
@@ -302,6 +316,7 @@ export class MyListingsPage {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly doc = inject(DOCUMENT);
   readonly phone = inject(Site).config.phone;
 
   readonly w = MY_WORDS;
@@ -345,6 +360,8 @@ export class MyListingsPage {
     return (this.listings() || []).filter((l) => st.includes(l.status));
   });
   readonly hasLive = computed(() => (this.listings() || []).some((l) => l.status === 'live'));
+  /** what's paid for and still to send (migration 95): late, then due today, then by its day */
+  readonly toSend = computed(() => toSendList(this.listings() || []));
 
   constructor() {
     privatePage('My listings');
@@ -389,6 +406,16 @@ export class MyListingsPage {
   pickTab(k: string) {
     this.asked.set(k);
     this.location.replaceState('/sell/dashboard', `tab=${k}`);
+  }
+
+  /** a sale still to send, said as the seller's line for it ("Send it today, …") */
+  sendLine(t: ToSend) { return sendByLine(t.sendBy, true, t.state); }
+  /** to the listing a sale still to send is on: its tab, then the listing itself */
+  showSale(lot: number) {
+    const l = (this.listings() || []).find((x) => x.id === lot);
+    const k = MY_TABS.find(([, , st]) => !!l && st.includes(l.status))?.[0];
+    if (k) this.pickTab(k);
+    setTimeout(() => this.doc.getElementById('mine-' + lot)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
   }
 
   status(l: MyListing) { return (this.asking(l) && MY_STATUS_ASKING[l.status]) || MY_STATUS[l.status] || [l.status, 'var(--panel)']; }

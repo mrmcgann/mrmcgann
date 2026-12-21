@@ -7403,7 +7403,7 @@
       },
       {
         "q": "How do I get it?",
-        "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
+        "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller first, and if you can't sort it out, tell us. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
       },
       {
         "q": "How long does an auction run?",
@@ -7455,7 +7455,7 @@
       },
       {
         "q": "How do I offer shipping?",
-        "a": "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), send it within your handling time (or a week) of being paid, and mark it as sent in My listings, with its tracking number if it has one: we tell your buyer. To set it once for many listings, with your delivery times and where each cost goes, use a shipping template."
+        "a": "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), send it within your handling time (or a week, 5 business days) of being paid, and mark it as sent in My listings, with its tracking number if it has one: we tell your buyer. We remind you on the morning it's due, and the next business day if it's late. To set it once for many listings, with your delivery times and where each cost goes, use a shipping template."
       },
       {
         "q": "What's a shipping template?",
@@ -7496,6 +7496,10 @@
       {
         "q": "How do I get paid?",
         "a": "After an auction, your buyer pays you directly, in a way your listing offers. Confirm in My listings once the money is in your account, then hand it over or send it. Never on a screenshot or an email saying it's been paid."
+      },
+      {
+        "q": "When do I have to send it?",
+        "a": "Once you've confirmed your buyer's payment in My listings: within your listing's handling time, or within a week (5 business days on your own clock) if it gives none. My listings shows the day each sale is due to be sent, with what's paid for and still to send at the top, late first. We remind you that morning, and the next business day if it isn't marked as sent yet. Send it to the address your buyer gave and mark it as sent, with its courier and tracking number if it has them; if something holds it up, tell your buyer straight away."
       },
       {
         "q": "Should I sign up as a person or a business?",
@@ -7659,7 +7663,7 @@
           1,
           14,
           16,
-          62
+          63
         ]
       },
       {
@@ -7671,7 +7675,7 @@
           1,
           14,
           16,
-          62
+          63
         ]
       },
       {
@@ -7684,11 +7688,12 @@
           1,
           15,
           16,
-          40,
-          48,
-          56,
-          60,
-          64
+          31,
+          41,
+          49,
+          57,
+          61,
+          65
         ]
       },
       {
@@ -7711,9 +7716,9 @@
           7,
           20,
           21,
-          34,
-          45,
-          55
+          35,
+          46,
+          56
         ]
       },
       {
@@ -7725,7 +7730,7 @@
         "hits": [
           16,
           22,
-          50
+          51
         ]
       },
       {
@@ -7758,16 +7763,16 @@
         "hits": [
           16,
           19,
-          35,
-          45,
+          36,
           46,
           47,
           48,
           49,
           50,
           51,
-          53,
-          54
+          52,
+          54,
+          55
         ]
       },
       {
@@ -7777,7 +7782,7 @@
           "reply"
         ],
         "hits": [
-          42
+          43
         ]
       },
       {
@@ -8178,14 +8183,14 @@
       ]
     },
     {
-      "html": "<b>How you get it.</b> The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid. Where the seller offers combined shipping, you can choose it for an item sent with another you’ve bought from them that isn’t paid for yet: it costs what the listing says (sometimes nothing), and it goes with the other item, to the address you gave for it. Where the listing gives the seller’s handling time and delivery times, the estimated delivery we show is worked out from them (business days on the seller’s clock, without weekends and public holidays): it’s a guide, not a promise, and the seller’s handling time counts from your payment reaching them. A shipping cost the listing gives for one state or territory goes only to an address there. In search, a car part’s or car stereo’s card shows the cheapest shipping that reaches the state you’re delivering to (the state of your address, or the one you choose under Refine) and its expected delivery in business days from your payment: also a guide, not a promise. When the seller marks it as sent we tell you, with its courier and tracking number if they give them.",
+      "html": "<b>How you get it.</b> The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid. Where the seller offers combined shipping, you can choose it for an item sent with another you’ve bought from them that isn’t paid for yet: it costs what the listing says (sometimes nothing), and it goes with the other item, to the address you gave for it. Where the listing gives the seller’s handling time and delivery times, the estimated delivery we show is worked out from them (business days on the seller’s clock, without weekends and public holidays): it’s a guide, not a promise, and the seller’s handling time counts from your payment reaching them. A shipping cost the listing gives for one state or territory goes only to an address there. In search, a car part’s or car stereo’s card shows the cheapest shipping that reaches the state you’re delivering to (the state of your address, or the one you choose under Refine) and its expected delivery in business days from your payment: also a guide, not a promise. When the seller marks it as sent we tell you, with its courier and tracking number if they give them; your purchase page shows the day it’s due to be sent by, and says so if it’s late.",
       "runs": [
         {
           "text": "How you get it.",
           "bold": true
         },
         {
-          "text": " The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid. Where the seller offers combined shipping, you can choose it for an item sent with another you’ve bought from them that isn’t paid for yet: it costs what the listing says (sometimes nothing), and it goes with the other item, to the address you gave for it. Where the listing gives the seller’s handling time and delivery times, the estimated delivery we show is worked out from them (business days on the seller’s clock, without weekends and public holidays): it’s a guide, not a promise, and the seller’s handling time counts from your payment reaching them. A shipping cost the listing gives for one state or territory goes only to an address there. In search, a car part’s or car stereo’s card shows the cheapest shipping that reaches the state you’re delivering to (the state of your address, or the one you choose under Refine) and its expected delivery in business days from your payment: also a guide, not a promise. When the seller marks it as sent we tell you, with its courier and tracking number if they give them."
+          "text": " The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid. Where the seller offers combined shipping, you can choose it for an item sent with another you’ve bought from them that isn’t paid for yet: it costs what the listing says (sometimes nothing), and it goes with the other item, to the address you gave for it. Where the listing gives the seller’s handling time and delivery times, the estimated delivery we show is worked out from them (business days on the seller’s clock, without weekends and public holidays): it’s a guide, not a promise, and the seller’s handling time counts from your payment reaching them. A shipping cost the listing gives for one state or territory goes only to an address there. In search, a car part’s or car stereo’s card shows the cheapest shipping that reaches the state you’re delivering to (the state of your address, or the one you choose under Refine) and its expected delivery in business days from your payment: also a guide, not a promise. When the seller marks it as sent we tell you, with its courier and tracking number if they give them; your purchase page shows the day it’s due to be sent by, and says so if it’s late."
         }
       ]
     },
@@ -8277,14 +8282,14 @@
       ]
     },
     {
-      "html": "<b>Shipping.</b> Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other.",
+      "html": "<b>Shipping.</b> Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, 5 business days on your own clock, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. My listings shows the day each sale is due to be sent; we remind you that morning, and the next business day if it isn’t marked as sent, but sending it on time is up to you, and if something holds it up, tell your buyer straight away. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other.",
       "runs": [
         {
           "text": "Shipping.",
           "bold": true
         },
         {
-          "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other."
+          "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, 5 business days on your own clock, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. My listings shows the day each sale is due to be sent; we remind you that morning, and the next business day if it isn’t marked as sent, but sending it on time is up to you, and if something holds it up, tell your buyer straight away. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other."
         }
       ]
     },
@@ -16036,22 +16041,226 @@
     {
       "day": "2026-12-23",
       "seller": true,
+      "state": null,
       "out": "Send it by Wednesday 23 December."
     },
     {
       "day": "2026-12-23",
       "seller": false,
+      "state": null,
       "out": "The seller sends it by Wednesday 23 December."
     },
     {
       "day": null,
       "seller": true,
+      "state": null,
       "out": null
     },
     {
       "day": "nope",
       "seller": false,
+      "state": null,
       "out": null
+    },
+    {
+      "day": "2026-12-23",
+      "seller": true,
+      "state": "due",
+      "out": "Send it by Wednesday 23 December."
+    },
+    {
+      "day": "2026-12-23",
+      "seller": true,
+      "state": "today",
+      "out": "Send it today, Wednesday 23 December."
+    },
+    {
+      "day": "2026-12-23",
+      "seller": false,
+      "state": "today",
+      "out": "The seller sends it today, Wednesday 23 December."
+    },
+    {
+      "day": "2026-12-23",
+      "seller": true,
+      "state": "late",
+      "out": "Late: it was due to be sent by Wednesday 23 December. Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up."
+    },
+    {
+      "day": "2026-12-23",
+      "seller": false,
+      "state": "late",
+      "out": "It was due to be sent by Wednesday 23 December and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us."
+    },
+    {
+      "day": "2026-12-23",
+      "seller": false,
+      "state": "sent",
+      "out": "The seller sends it by Wednesday 23 December."
+    },
+    {
+      "day": null,
+      "seller": true,
+      "state": "late",
+      "out": null
+    }
+  ],
+  "toSend": [
+    {
+      "rows": [
+        {
+          "id": 1,
+          "title": "Alternator",
+          "method": "buynow",
+          "sales": [
+            {
+              "sale": {
+                "invoice": "a",
+                "ref": "TB-3",
+                "quantity": 2,
+                "send_state": "due",
+                "send_by": "2026-12-30"
+              }
+            },
+            {
+              "sale": {
+                "invoice": "b",
+                "ref": "TB-2",
+                "quantity": 1,
+                "send_state": "sent",
+                "send_by": "2026-12-22"
+              }
+            },
+            {
+              "sale": null
+            }
+          ],
+          "sale": {
+            "invoice": "a",
+            "ref": "TB-3",
+            "quantity": 2,
+            "send_state": "due",
+            "send_by": "2026-12-30"
+          }
+        },
+        {
+          "id": 2,
+          "title": "Spotlights",
+          "sale": {
+            "invoice": "c",
+            "ref": "TB-5",
+            "quantity": 1,
+            "send_state": "late",
+            "send_by": "2026-12-21"
+          }
+        },
+        {
+          "id": 3,
+          "title": "Horn",
+          "sale": {
+            "invoice": "d",
+            "ref": "TB-6",
+            "quantity": 1,
+            "send_state": "today",
+            "send_by": "2026-12-23"
+          }
+        },
+        {
+          "id": 4,
+          "title": "Wheel nuts",
+          "sale": {
+            "invoice": "e",
+            "ref": "TB-7",
+            "quantity": 1,
+            "send_state": "due",
+            "send_by": "2026-12-24"
+          }
+        },
+        {
+          "id": 5,
+          "title": "Wheel studs",
+          "sale": {
+            "invoice": "h",
+            "ref": "TB-4",
+            "quantity": 1,
+            "send_state": "due",
+            "send_by": "2026-12-24"
+          }
+        },
+        {
+          "id": 6,
+          "title": "Picked up",
+          "sale": {
+            "invoice": "f",
+            "ref": "TB-8",
+            "quantity": 1,
+            "send_state": null,
+            "send_by": null
+          }
+        },
+        {
+          "id": 7,
+          "title": "No day",
+          "sale": {
+            "invoice": "g",
+            "ref": "TB-9",
+            "quantity": 1,
+            "send_state": "due",
+            "send_by": null
+          }
+        },
+        {
+          "id": 8,
+          "title": "Nothing yet",
+          "sale": null
+        }
+      ],
+      "out": [
+        {
+          "lot": 2,
+          "what": "Spotlights",
+          "invoice": "c",
+          "ref": "TB-5",
+          "state": "late",
+          "sendBy": "2026-12-21"
+        },
+        {
+          "lot": 3,
+          "what": "Horn",
+          "invoice": "d",
+          "ref": "TB-6",
+          "state": "today",
+          "sendBy": "2026-12-23"
+        },
+        {
+          "lot": 5,
+          "what": "Wheel studs",
+          "invoice": "h",
+          "ref": "TB-4",
+          "state": "due",
+          "sendBy": "2026-12-24"
+        },
+        {
+          "lot": 4,
+          "what": "Wheel nuts",
+          "invoice": "e",
+          "ref": "TB-7",
+          "state": "due",
+          "sendBy": "2026-12-24"
+        },
+        {
+          "lot": 1,
+          "what": "2 × Alternator",
+          "invoice": "a",
+          "ref": "TB-3",
+          "state": "due",
+          "sendBy": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "rows": [],
+      "out": []
     }
   ],
   "tracking": [

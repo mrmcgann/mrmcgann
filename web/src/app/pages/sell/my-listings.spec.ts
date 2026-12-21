@@ -91,3 +91,33 @@ describe('My listings: Buy Now only, with a quantity (migration 89)', () => {
     expect(q('list-again-10900')!.textContent).toBe('Relist the 10 left');
   });
 });
+
+describe('My listings: what\'s still to send (migration 95)', () => {
+  /** a purchase paid for and being sent, as sale_contacts() gives it, with where sending it is up to */
+  const paid = (invoice: string, quantity: number, state: string, sendBy: string) => {
+    const s = sale(invoice, quantity, 35 * quantity, 'paid');
+    return { ...s, sale: { ...s.sale, delivery: { key: 'ship:0', kind: 'ship', label: 'Courier Australia-wide', cost: 15 }, shipping: 15,
+      ship_to: { name: 'Bea Parts', line1: '12 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' }, send_by: sendBy, send_state: state } };
+  };
+
+  it('lists what\'s paid for and not yet sent, late first, and takes the seller to it', async () => {
+    const q = await open([parts({ sales: [paid('c1', 1, 'due', '2026-12-30'), paid('c2', 2, 'late', '2026-12-21'), paid('c3', 1, 'sent', '2026-12-20')] }),
+      live([])], 'active');
+    const box = q('my-to-send')!;
+    expect(box.textContent).toContain('To send (2)');
+    expect(box.textContent).toContain('Your buyers have paid for these. Send each by its day, then mark it as sent.');
+    const rows = Array.from(box.querySelectorAll('[data-testid^="to-send-line-"]')).map((x) => x.getAttribute('data-testid'));
+    expect(rows).toEqual(['to-send-line-c2', 'to-send-line-c1']);
+    expect(q('to-send-c2')!.textContent).toContain('2 × Bosch alternator 12V 90A');
+    expect(q('to-send-line-c2')!.textContent).toBe("Late: it was due to be sent by Monday 21 December. Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up.");
+    expect(q('to-send-line-c1')!.textContent).toBe('Send it by Wednesday 30 December.');
+    expect(q('to-send-c3')).toBeNull();
+    q('to-send-show-c2')!.click();
+    expect(q('mine-10900')!.id).toBe('mine-10900');
+  });
+
+  it('shows nothing when everything\'s sent or picked up', async () => {
+    const q = await open([parts({ sales: [paid('c3', 1, 'sent', '2026-12-20')] })]);
+    expect(q('my-to-send')).toBeNull();
+  });
+});

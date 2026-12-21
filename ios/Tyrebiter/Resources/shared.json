@@ -887,7 +887,8 @@
         "editTracking": "Add or change the tracking",
         "saveTracking": "Save the tracking",
         "courierProblem": "Give the courier's name in up to 40 letters and numbers.",
-        "numberProblem": "Give the tracking number in up to 40 letters and numbers."
+        "numberProblem": "Give the tracking number in up to 40 letters and numbers.",
+        "contactUs": "Contact us"
       },
       "ship": {
         "free": "Free shipping Australia-wide",
@@ -3012,7 +3013,10 @@
         "buyOnly": "Buy Now",
         "quantity": "Quantity",
         "saleCancelled": "Cancelled: they count as unsold.",
-        "noneBought": "Nobody bought it this time."
+        "noneBought": "Nobody bought it this time.",
+        "toSend": "To send",
+        "toSendLead": "Your buyers have paid for these. Send each by its day, then mark it as sent.",
+        "showIt": "Show it"
       },
       "tabs": [
         {
