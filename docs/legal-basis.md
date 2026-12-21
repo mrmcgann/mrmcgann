@@ -1244,6 +1244,24 @@ The number is Twilio's monthly price for an Australian mobile number, and each r
 Not done yet: resolving or passing a problem on by text (On call closes a problem itself when nothing's failing), and
 saying you're on it from the apps.
 
+## 59. The apps send members to the status page when they can't reach Tyrebiter (22 December 2026)
+
+Rory (22 December 2026, "Okay next" after replying to say you're on it): when the iPhone and Android apps can't reach
+Tyrebiter, they say so across the top of every screen and send members to the status page kept apart from the site
+(section 56), the way services do it: Slack's help sends people to its status site to see whether it's working on an issue
+when its apps can't connect, and Atlassian's Status embed puts an open incident's title inside the product itself (and
+nothing when there isn't one). No migration.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| The app notices from its own calls: one that couldn't connect, or an answer of 500 or more, starts a check (no more than one every 30 seconds): /api/health (never kept at the edge) and the status page's two files, side by side. The API answering, even with a check failing or its clock stopped, is all's well (the app still works); the API not answering while the status page does is the banner; neither answering, the phone's offline: no banner, and each screen says it couldn't reach Tyrebiter and to check the connection, never that Tyrebiter's down. While the banner's up, it looks again every minute; any answer from the API takes it away. | `troubled()`, `appReach()`, `APP_STATUS_TIMES` in `src/lib/appStatus.ts`, held by app.json's cases; the kits' `Reach` and `ReachLines` (`Reach.swift`, `data/Reach.kt`); the iPhone app's `WatchedTransport`, Android's `Reach.interceptor` | Section 57 (`readHealth()`: the API's own answer); Slack, "Troubleshoot connection issues" |
+| What the banner says is the status page's own: staff's notice first (its title); else the problem posted, or maintenance under way, and where it's up to ("Bidding isn't working" over "Looking into it."); else, once the API has stopped updating the page (a quarter of an hour by the server's own clock, so a phone's clock being out never says so wrongly), that Tyrebiter may not be working properly; else how the page says Tyrebiter's going; else "We can't reach Tyrebiter right now" and "Try again in a few minutes." Never a time it'll be back that staff haven't posted. Under it, "See what's happening ›" opens the status page in the phone's browser. | `appBanner()`, `APP_STATUS` (shared.json `words.status`); `OutageBanner` in both apps | Atlassian Statuspage, "What is Status embed?"; ACL s 18 (only what staff posted, or that we can't tell) |
+| Where the status page is: the API says (`/api/app/config`'s `status`, once the page is set up) and the phone keeps it, since the API can't say when it's down; until then, status.<the site's domain>. The app asks for the status page's two files and /api/health as any browser would: never with the member's sign-in, a cookie or the phone's key, so nothing about the member goes with them, and the status page keeps nothing about anyone (section 56). The Privacy policy doesn't change. | `statusPageFor()`; `appConfig()`'s `status` (= `AppConfig.cs`, from `StatusSite.Url` while it's set up); `tb-status-page` (iPhone), the `status` preferences (Android) | Privacy Act 1988 (Cth), APP 3 (nothing collected); section 56 |
+| The banner is in the site's own warning colours, above the screen's own content, and VoiceOver and TalkBack read it out when it comes up, without moving the member's place on the screen. | `OutageBanner` (`UIAccessibility.post(notification: .announcement, …)`; Compose `liveRegion` polite); screenshot "Discover, can't reach Tyrebiter" | W3C, WCAG 2.2 SC 4.1.3 Status Messages (Level AA) |
+
+Not done yet: the Expo app (it's being replaced by the two native apps), and the websites (when the site's down they can't
+load at all; /status says where the page is also kept).
+
 ## Sources
 
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
@@ -1270,6 +1288,9 @@ saying you're on it from the apps.
 - Twilio, "Webhooks security" (X-Twilio-Signature): https://www.twilio.com/docs/usage/webhooks/webhooks-security; "Security" (the worked example): https://www.twilio.com/docs/usage/security
 - Twilio, "Twilio's request to your incoming message Webhook URL": https://www.twilio.com/docs/messaging/guides/webhook-request
 - Twilio, "Message resource" (read a list of messages, DateSent filters): https://www.twilio.com/docs/messaging/api/message-resource
+- Slack, "Troubleshoot connection issues" (visit the Slack Status site to see whether there are issues being worked on): https://slack.com/help/articles/205138367-Troubleshoot-connection-issues
+- Atlassian Statuspage, "What is Status embed?" (an open incident's title shown in your product; nothing when there isn't one): https://support.atlassian.com/statuspage/docs/what-is-status-embed/
+- W3C, "Understanding SC 4.1.3: Status Messages": https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html
 
 - Australian Consumer Law, Schedule 2 to the Competition and Consumer Act 2010 (Cth): https://classic.austlii.edu.au/au/legis/cth/consol_act/caca2010265/sch2.html
 - ACCC, consumer guarantees and auctions: https://www.accc.gov.au/node/231

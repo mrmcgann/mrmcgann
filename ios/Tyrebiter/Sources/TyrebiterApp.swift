@@ -39,6 +39,10 @@ struct TyrebiterApp: App {
                     await member.start()
                     await Push.refresh()
                 }
+                .task {
+                    // the banner while Tyrebiter can't be reached (its status page can)
+                    await app.watchReach()
+                }
                 .onChange(of: phase) { _, now in
                     // back to the front: what's new since (the unread count, the balance)
                     let member = member

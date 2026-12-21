@@ -475,4 +475,16 @@ by their checked mobile; 5 codes that don't match in an hour and that mobile's c
 whole site is down, the outside watcher's texts carry their own code and it reads the replies from Twilio itself, so
 nobody has to open GitHub. Site health warns when replies can't come back. Set up at launch (infra/README.md, step 15).
 
+## Stage 4, part 9: the apps send members to the status page (built)
+
+No migration (register section 59). When the iPhone and Android apps can't reach Tyrebiter, they say so across the top
+of every screen, with what the status page says ("Bidding isn't working. Looking into it.", staff's notice, or that we
+can't reach Tyrebiter right now), and "See what's happening ›" opens the status page kept apart from the site, the way
+Slack's help sends people to its status site and Atlassian's Status embed shows an incident inside the product. The app
+notices from its own calls (one that can't connect, or a server error), checks /api/health and the status page side by
+side, looks again every minute while it's down, and takes the banner away as soon as Tyrebiter answers. A phone that's
+just offline gets no banner (each screen says it couldn't reach Tyrebiter and to check the connection). The API tells the
+apps where the status page is and the phone keeps it; nothing about the member goes to it. Nothing to set up: the status
+page from part 6 is all it needs.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

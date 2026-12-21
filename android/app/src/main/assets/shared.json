@@ -5955,6 +5955,58 @@
         "android": "market://details?id=au.com.tyrebiter.app"
       }
     },
+    "status": {
+      "unreachable": "We can't reach Tyrebiter right now",
+      "tryAgain": "Try again in a few minutes.",
+      "link": "See what's happening ›",
+      "staleState": "Tyrebiter may not be working properly",
+      "pageStates": {
+        "ok": "Everything's working",
+        "minor": "Some things aren't working properly",
+        "major": "Tyrebiter isn't working properly",
+        "maintenance": "Planned maintenance is under way"
+      },
+      "postStatuses": {
+        "incident": [
+          {
+            "key": "investigating",
+            "label": "Looking into it"
+          },
+          {
+            "key": "identified",
+            "label": "Found the cause"
+          },
+          {
+            "key": "monitoring",
+            "label": "Fixed: keeping an eye on it"
+          },
+          {
+            "key": "resolved",
+            "label": "Fixed"
+          }
+        ],
+        "maintenance": [
+          {
+            "key": "scheduled",
+            "label": "Planned"
+          },
+          {
+            "key": "in_progress",
+            "label": "Under way"
+          },
+          {
+            "key": "completed",
+            "label": "Done"
+          }
+        ]
+      },
+      "times": {
+        "gap": 30,
+        "again": 60,
+        "timeout": 10
+      },
+      "staleMinutes": 15
+    },
     "stores": {
       "list": {
         "title": "Stores",

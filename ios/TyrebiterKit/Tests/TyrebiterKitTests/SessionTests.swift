@@ -71,7 +71,7 @@ struct SessionTests {
         #expect(store.load()?.refresh == "r1")
         let down = TyrebiterAPI(site: Self.site, transport: FakeAPI { _ in (-1, "") })
         let failure = await #expect(throws: APIFailure.self) { try await down.me() }
-        #expect(failure?.isOffline == true && failure?.message == "You're offline. Check your connection and try again.")
+        #expect(failure?.isOffline == true && failure?.message == "We couldn't reach Tyrebiter. Check your connection and try again.")
     }
 
     @Test func refusalsComeBackInTheAPIsWords() async throws {

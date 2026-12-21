@@ -437,7 +437,8 @@ class ApiFailure(
 
     companion object {
         const val FALLBACK = "Something went wrong. Please try again."
-        const val OFFLINE = "You're offline. Check your connection and try again."
+        // not "you're offline": it may be Tyrebiter that can't be reached (Reach shows the banner then)
+        const val OFFLINE = "We couldn't reach Tyrebiter. Check your connection and try again."
 
         fun offline() = ApiFailure(0, OFFLINE)
         fun signedOut() = ApiFailure(401, "Log in again.", "signed_out")

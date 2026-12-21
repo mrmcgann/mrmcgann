@@ -427,10 +427,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var finance: FinanceWords?
     /// 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in).
     public var spins: [String: String]
+    /// When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's.
+    public var status: ReachWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status
     }
 
     public init(from decoder: Decoder) throws {
@@ -466,6 +468,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         legal = c.maybe(.legal)
         finance = c.maybe(.finance)
         spins = c.or(.spins, ["tag": "360°"])
+        status = c.maybe(.status)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

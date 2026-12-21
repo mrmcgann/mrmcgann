@@ -250,9 +250,13 @@ data class AppConfig(
     /** How to reach us (Help's "Still need help?"): the business's phone, when it has one, and its email. */
     val phone: String? = null,
     val supportEmail: String? = null,
+    /** The status page kept apart from the site (https://status.<domain>), once it's set up: the app keeps it, to send members there when it can't reach Tyrebiter (Reach). */
+    val status: String? = null,
 ) {
     val minAndroid: String get() = minVersion["android"] ?: "1.0.0"
     val androidStore: String? get() = stores["android"]?.takeIf { it.isNotEmpty() }
+    /** The status page, only ever a web page of our own. */
+    val statusPage: String? get() = status?.takeIf { it.startsWith("https://") }
 
     companion object {
         /** Whether version [a] is older than [b] (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing one or one that isn't a number counting as 0). */

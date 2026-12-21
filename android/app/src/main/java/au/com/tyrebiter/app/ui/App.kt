@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import au.com.tyrebiter.app.data.AppConfig
+import au.com.tyrebiter.app.data.Reach
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
@@ -70,10 +72,25 @@ val LocalAppConfig = compositionLocalOf<AppConfig?> { null }
 
 @Composable
 fun TyrebiterApp(
-    api: TyrebiterApi, shared: Shared, siteUrl: String, member: MemberSession, link: String? = null, version: String = "1.0.0", onLinkHandled: () -> Unit = {},
+    api: TyrebiterApi, shared: Shared, siteUrl: String, member: MemberSession, link: String? = null, version: String = "1.0.0",
+    /** Whether Tyrebiter can be reached, as the app finds out from its own calls (none in the screenshots). */
+    reach: Reach? = null,
+    /** Keeps where the status page is on this phone, for the next time the app opens without reaching Tyrebiter. */
+    keepStatusPage: (String) -> Unit = {},
+    onLinkHandled: () -> Unit = {},
 ) {
     var config by remember { mutableStateOf<AppConfig?>(null) }
-    LaunchedEffect(api) { config = loadConfig(api) ?: config }
+    /** Keeps the API's settings, and where it says the status page is. */
+    fun keep(fresh: AppConfig?) {
+        if (fresh == null) return
+        config = fresh
+        val page = fresh.statusPage ?: return
+        if (reach != null && reach.statusPage != page) {
+            reach.statusPage = page
+            keepStatusPage(page)
+        }
+    }
+    LaunchedEffect(api) { keep(loadConfig(api)) }
     val stacks = rememberSaveable(saver = StacksSaver) { Tab.entries.associateWith { mutableListOf(it.root).toMutableStateList() } }
     var tab by rememberSaveable { mutableStateOf(Tab.Discover) }
     /** Signing in, joining or a forgotten password, over the top. */
@@ -144,7 +161,7 @@ fun TyrebiterApp(
     LifecycleResumeEffect(member) {
         val job = scope.launch {
             if (member.state != MemberSession.State.Unknown) member.load()
-            config = loadConfig(api) ?: config
+            keep(loadConfig(api))
         }
         onPauseOrDispose { job.cancel() }
     }
@@ -157,10 +174,21 @@ fun TyrebiterApp(
 
     BackHandler(enabled = auth == null && stack.size > 1) { stack.removeAt(stack.lastIndex) }
 
+    // while Tyrebiter can't be reached but its status page can: the banner across the top, on every screen
+    val reached = reach?.state?.collectAsState()?.value
+    val outage = (reached as? Reach.State.Down)?.banner
+
     CompositionLocalProvider(LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = C.bg,
+                topBar = {
+                    // nothing here otherwise, so the screens sit under the status bar as before
+                    if (outage != null) {
+                        val page = reach.statusPage
+                        OutageBanner(outage, shared.words.status.link.takeIf { page != null && it.isNotEmpty() }) { page?.let { Browser.open(context, it) } }
+                    }
+                },
                 bottomBar = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         // the listings picked to compare, above the tabs on every screen but Compare's own

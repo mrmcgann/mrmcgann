@@ -57,7 +57,7 @@ public sealed class WordsTests
                 "appConfig" => Canon(Services.AppConfig.Build(input!["settings"]!.AsObject(), new Services.AppEnv(
                     (string)input["env"]!["siteUrl"]!, (string)input["env"]!["phone"]!, (string)input["env"]!["supportEmail"]!, (string)input["env"]!["legalName"]!,
                     (string)input["env"]!["abn"]!, (bool)input["env"]!["testMode"]!, (bool)input["env"]!["stripe"]!, (bool)input["env"]!["sms"]!,
-                    (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"]))),
+                    (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"]))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
                     (string?)input["site"]!["siteUrl"]))),

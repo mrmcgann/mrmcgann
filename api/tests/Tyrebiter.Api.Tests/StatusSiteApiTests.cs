@@ -161,6 +161,8 @@ public sealed class StatusSiteApiTests(ApiFactory api)
         var open = JsonNode.Parse(await anyone.GetStringAsync(new Uri("/api/status", UriKind.Relative)))!;
         Assert.Equal(Url, (string?)open["elsewhere"]);
         Assert.Equal("major", (string?)open["state"]);
+        // and the apps keep where it is, to send members there when they can't reach us (docs/legal-basis.md section 59)
+        Assert.Equal(Url, (string?)JsonNode.Parse(await anyone.GetStringAsync(new Uri("/api/app/config", UriKind.Relative)))!["status"]);
 
         // staff see where it is, when it was last written, and the notice from GitHub
         var admins = JsonNode.Parse(await staff.GetStringAsync(new Uri("/api/admin/site-status", UriKind.Relative)))!;
@@ -234,6 +236,7 @@ public sealed class StatusSiteApiTests(ApiFactory api)
         Assert.False((bool)(await MarkAsync("status_site"))!["ready"]!);
         using var anyone = plain.CreateClient();
         Assert.Null(JsonNode.Parse(await anyone.GetStringAsync(new Uri("/api/status", UriKind.Relative)))!["elsewhere"]);
+        Assert.Null(JsonNode.Parse(await anyone.GetStringAsync(new Uri("/api/app/config", UriKind.Relative)))!["status"]);
         var who = await AdminAsync();
         using var admin2 = Staff(plain, who);
         var apart2 = JsonNode.Parse(await admin2.GetStringAsync(new Uri("/api/admin/site-status", UriKind.Relative)))!["apart"]!;

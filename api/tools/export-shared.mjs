@@ -71,7 +71,10 @@ import {
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
-import { STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
+import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
+import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
+import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
+import { readHealth } from '../../src/lib/watchWords.ts';
 import { WATCH_LIMITS } from '../../src/lib/watchLimits.ts';
 import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeLine } from '../../src/lib/disputes.ts';
 import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
@@ -284,6 +287,14 @@ const apps = {
     },
     // the screen a build older than the API's minVersion shows (appConfig.ts), and where its button goes without a store link
     update: { ...UPDATE_WORDS, fallback: STORE_FALLBACK },
+    // when the apps can't reach Tyrebiter (appStatus.ts; docs/legal-basis.md section 59): the banner's own words, the
+    // status page's (how it says Tyrebiter's going, where a post's up to, that it may not be working) and how often they
+    // look; appBanner(), statusPageFor(), serverNow(), readHealth(), appReach() and troubled() are held by app.json
+    status: {
+      ...APP_STATUS, staleState: STATUS_SITE.staleState, pageStates: PAGE_STATES,
+      postStatuses: Object.fromEntries(Object.entries(POST_STATUSES).map(([kind, list]) => [kind, list.map(([key, label]) => ({ key, label }))])),
+      times: { ...APP_STATUS_TIMES }, staleMinutes: STATUS_SITE_TIMES.staleMinutes,
+    },
     // stores (pageWords.ts, stores.ts): the list and a store's page; the lines with a name or a number in them are the
     // apps' own, held by app.json (storeMeta(), storeRecord(), storePlace(), STORE_PAGE's sentences, storeSearch())
     stores: { list: statics(STORES_PAGE), page: statics(STORE_PAGE), searchFrom: STORE_SEARCH_FROM, promoSeconds: STORE_PROMO_SECONDS,
@@ -364,6 +375,43 @@ const facetSets = [
 ];
 const filterSets = [{}, { cat: 'cars' }, { cat: 'trucks' }, { cat: 'boats' }, { cat: 'cheap' }, { cat: 'car-parts' }, { cat: 'nope' }, { cat: 'utes', make: 'Ford' }, { make: 'Toyota' }, { cat: 'cars', make: 'toyota' },
   { cat: 'cars', make: 'Toyota', model: 'Supra' }, { cat: 'trucks', make: 'Isuzu' }, { make: 'Not A Make', model: 'X' }, { cat: 'motorbikes', make: 'Honda' }, { cat: 'caravans', make: 'Jayco' }];
+// when the apps can't reach Tyrebiter (appStatus.ts): status.json and notice.json as the status page has them (status_page()
+// with how to reach us, and staff's notice from GitHub), and odd ones, each read at a time (by the status page's server)
+const STATUS_NOW = Date.parse('2026-12-22T15:00:00Z');
+const statusAgo = (ms) => new Date(STATUS_NOW - ms).toISOString();
+const statusPost = (kind, title, status, more = {}) => ({
+  id: 7, kind, title, impact: kind === 'incident' ? 'major' : null, status, parts: ['buying'], starts_at: '2026-12-22T14:30:00+00:00', ends_at: null,
+  resolved_at: null, created_at: '2026-12-22T14:30:00.123456+00:00', updated_at: '2026-12-22T14:40:00+00:00',
+  updates: [{ status, body: 'We know bidding is down and we are fixing it.', at: '2026-12-22T14:40:00+00:00' }], ...more,
+});
+const statusJson = (at, state, current = [], more = {}) => ({
+  at, state, parts: [{ key: 'buying', state }], current, past: [],
+  contact: { site: 'https://tyrebiter.com.au', email: 'help@tyrebiter.com.au', phone: '1300 000 000' }, ...more,
+});
+const fresh = statusAgo(60_000);
+const bidding = statusPost('incident', "Bidding isn't working", 'investigating');
+const upkeep = statusPost('maintenance', 'Planned maintenance on payments', 'in_progress');
+const later = statusPost('maintenance', 'Planned maintenance next week', 'scheduled');
+const noticeJson = { title: 'Tyrebiter is down for maintenance', body: 'We are moving to a new database. Your bids are safe.', at: '2026-12-22T14:00:00Z' };
+const bannerInputs = [
+  [null, null], ['x', null], [{}, null], [[], null], [statusJson('soon', 'ok'), null], [statusJson(5, 'ok'), null], [statusJson('', 'ok'), null],
+  [statusJson(fresh, 'ok'), null], [statusJson(fresh, 'bogus'), null], [statusJson(fresh, 'major'), null], [statusJson(fresh, 'minor'), null],
+  [statusJson(fresh, 'maintenance'), null],
+  [statusJson(statusAgo(15 * 60_000), 'ok'), null], [statusJson(statusAgo(15 * 60_000 + 1), 'ok'), null], [statusJson(statusAgo(3 * 3600_000), 'major'), null],
+  [statusJson('2026-12-22T14:59:00.123456+00:00', 'ok'), null], [statusJson('2026-12-22T15:50:00+10:00', 'ok'), null],
+  [statusJson(fresh, 'major', [bidding]), null], [statusJson(statusAgo(3600_000), 'major', [bidding]), null],
+  [statusJson(fresh, 'major', [{ ...bidding, status: 'identified' }]), null], [statusJson(fresh, 'major', [{ ...bidding, status: 'monitoring' }]), null],
+  [statusJson(fresh, 'major', [{ ...bidding, status: 'weird' }]), null], [statusJson(fresh, 'major', [{ ...bidding, status: '' }]), null],
+  [statusJson(fresh, 'major', [{ ...bidding, title: '   ' }]), null], [statusJson(fresh, 'major', [{ ...bidding, title: '  Search is slow  ' }]), null],
+  [statusJson(fresh, 'major', [{ ...bidding, kind: 'outage' }]), null], [statusJson(fresh, 'major', ['x', null, 5, bidding]), null],
+  [statusJson(fresh, 'maintenance', [upkeep]), null], [statusJson(fresh, 'ok', [later]), null], [statusJson(fresh, 'maintenance', [later, upkeep]), null],
+  [statusJson(fresh, 'major', [upkeep, bidding]), null], [statusJson(fresh, 'major', [bidding, { ...bidding, title: "Search isn't working" }]), null],
+  [statusJson(fresh, 'ok', 'x'), null],
+  [statusJson(fresh, 'major', [bidding]), noticeJson], [null, noticeJson], ['x', noticeJson], [statusJson(fresh, 'ok'), { ...noticeJson, body: '' }],
+  [statusJson(fresh, 'ok'), { ...noticeJson, title: '  ' }], [statusJson(fresh, 'ok'), { ...noticeJson, at: 'soon' }], [statusJson(fresh, 'ok'), 'null'],
+  [statusJson(fresh, 'ok'), [noticeJson]], [statusJson(fresh, 'ok'), { title: '  Down for an hour  ', body: ' Back at 2 pm. ' }],
+];
+
 const appCases = {
   now: NOW,
   filterGroups: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: filterGroups(cat) })),
@@ -510,6 +558,21 @@ const appCases = {
   isPostcode: ['4006', '400', '40066', 'abcd', ' 4006', '０４００', ''].map((v) => ({ v, out: isPostcode(v) })),
   versionOlder: [['1.0.0', '1.0.0'], ['1.0.0', '1.0.1'], ['1.2', '1.2.0'], ['1.10.0', '1.9.9'], ['2', '1.99.99'], ['1.0.0', '2.0'], ['0.9.12', '0.10.0'], ['1.0.0.5', '1.0.0.9'],
     ['', '1.0.0'], ['1.0.0', ''], ['1.x.0', '1.1.0']].map(([a, b]) => ({ a, b, out: versionOlder(a, b) })),
+  // when the apps can't reach Tyrebiter (appStatus.ts): what the banner says from the status page's two files at a time,
+  // the status page for an app not told yet, the time by the status page's server, /api/health read, what a check
+  // found, and which answers start one
+  appBanner: bannerInputs.map(([status, notice]) => ({ status, notice, now: STATUS_NOW, out: appBanner(status, notice, STATUS_NOW) })),
+  statusPageFor: ['https://tyrebiter.com.au', 'https://www.tyrebiter.com.au/', 'https://TYREBITER.com.au', 'https://tyrebiter.com.au:8443/x', 'http://localhost:3000',
+    'http://10.0.2.2:5000', 'https://[::1]:8080', 'https://staging.tyrebiter.com.au', 'not a url', ''].map((url) => ({ url, out: statusPageFor(url) })),
+  serverNow: [['Tue, 22 Dec 2026 15:00:00 GMT', null], ['Tue, 22 Dec 2026 15:00:00 GMT', '12'], ['Tue, 22 Dec 2026 15:00:00 GMT', '0'], ['Tue, 22 Dec 2026 15:00:00 GMT', ''],
+    ['Tue, 22 Dec 2026 15:00:00 GMT', 'abc'], ['Tue, 22 Dec 2026 15:00:00 GMT', '-5'], ['Wed, 23 Dec 2026 01:02:03 GMT', '300'], ['soon', '12'], [null, null], ['', '5']]
+    .map(([date, age]) => ({ date, age, fallback: STATUS_NOW, out: serverNow({ get: (n) => (n === 'date' ? date : n === 'age' ? age : null) }, STATUS_NOW) })),
+  readHealth: [[200, '{"ok":true}'], [200, '  {"ok":true}  '], [200, '{"ok":false}'], [200, 'true'], [200, ''], [503, '{"ok":false,"reason":"check"}'],
+    [503, '{"ok":false,"reason":"clock"}'], [503, '{"ok":false,"reason":"database"}'], [503, '{"ok":false,"reason":"other"}'], [503, '{"ok":true}'],
+    [502, '{"ok":true}'], [503, '<html>Service Unavailable</html>'], [0, ''], [500, '{"ok":false,"reason":"database"}']]
+    .map(([status, body]) => ({ status, body, out: readHealth(status, body) })),
+  appReach: ['ok', 'check', 'clock', 'database', 'unreachable'].flatMap((health) => [true, false].map((answered) => ({ health, answered, out: appReach(health, answered) }))),
+  troubled: [0, 200, 204, 301, 304, 400, 401, 404, 429, 499, 500, 502, 503, 504, 599].map((status) => ({ status, out: troubled(status) })),
   money: [0, 1, 10, 10.25, 0.81, 49, 1234567, -5, -0.5, 99.999, 1000000.5, 4.1, 12.5, 359.7].flatMap((n) => [
     { n, cents: false, out: money(n, false) }, { n, cents: true, out: money(n, true) }, { n, auto: true, out: moneyAuto(n) },
   ]),

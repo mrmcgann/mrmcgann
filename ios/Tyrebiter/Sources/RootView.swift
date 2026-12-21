@@ -12,7 +12,11 @@ struct RootView: View {
         if app.mustUpdate {
             UpdateView()
         } else {
-            tabs
+            VStack(spacing: 0) {
+                // Tyrebiter can't be reached, though its status page can: what the page says, over every screen
+                if let banner = app.outage { OutageBanner(banner: banner) }
+                tabs
+            }
         }
     }
 

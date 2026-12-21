@@ -15,13 +15,25 @@ final class AppModel {
     let now: @Sendable () -> Date
     /// What the API says at start-up: the oldest version that may still be used, where to update, a notice for everyone.
     var config: AppConfig?
+    /// Whether Tyrebiter can be reached, as the app finds out from its own calls (docs/legal-basis.md section 59).
+    let reach: Reach?
+    /// While Tyrebiter can't be reached but its status page can: what the status page says, over every screen.
+    var outage: ReachBanner?
+    /// The status page kept apart from the site: where the API last said it is (kept on this phone), else
+    /// status.<the site's domain>.
+    private(set) var statusPage: URL?
 
-    init(api: TyrebiterAPI, shared: Shared, site: URL, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(api: TyrebiterAPI, shared: Shared, site: URL, reach: Reach? = nil, statusPage: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.api = api
         self.shared = shared
         self.site = site
+        self.reach = reach
+        self.statusPage = statusPage
         self.now = now
     }
+
+    /// Where this phone keeps the status page's address.
+    private static let statusKey = "tb-status-page"
 
     /// The app as it runs: the website's address from Info.plist, the shared lists from the app's own resources, and
     /// the member's session in the Keychain.
@@ -32,8 +44,21 @@ final class AppModel {
               let data = try? Data(contentsOf: file), let shared = try? Shared.load(data) else {
             fatalError("shared.json is missing from the app: run node --experimental-strip-types api/tools/export-shared.mjs")
         }
+        // the status page: where the API last said it is, else status.<the site's domain>; each call to the API tells
+        // Reach how it went, so the app notices when Tyrebiter can't be reached
+        let page = UserDefaults.standard.string(forKey: statusKey).flatMap { URL(string: $0) } ?? ReachLines.statusPage(for: site.absoluteString)
+        let reach = shared.words.status.map { Reach(site: site, statusPage: page, words: $0) }
+        let transport: any Transport
+        if let reach { transport = WatchedTransport(URLSessionTransport(), reach: reach) } else { transport = URLSessionTransport() }
         // this phone's key for our own sign-in (X-Device), made once and kept in the Keychain
-        return AppModel(api: TyrebiterAPI(site: site, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain()), shared: shared, site: site)
+        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain())
+        return AppModel(api: api, shared: shared, site: site, reach: reach, statusPage: page)
+    }
+
+    /// The banner while Tyrebiter can't be reached, for as long as the app runs.
+    func watchReach() async {
+        guard let reach else { return }
+        for await state in reach.changes { outage = state.banner }
     }
 
     /// A page on the website ("/signin?next=/watchlist").
@@ -50,9 +75,16 @@ final class AppModel {
     /// Too old to use: the API asks for a newer version than this one.
     var mustUpdate: Bool { config.map { AppConfig.older(version, $0.minIOS) } ?? false }
 
-    /// Reads the API's settings for the app (kept as they were when it can't be reached).
+    /// Reads the API's settings for the app (kept as they were when it can't be reached), and keeps where the status page
+    /// is on this phone, for when it can't reach Tyrebiter.
     func loadConfig() async {
-        if let fresh = try? await api.appConfig() { config = fresh }
+        guard let fresh = try? await api.appConfig() else { return }
+        config = fresh
+        if let page = fresh.status, page != statusPage {
+            statusPage = page
+            UserDefaults.standard.set(page.absoluteString, forKey: Self.statusKey)
+            await reach?.setStatusPage(page)
+        }
     }
 }
 

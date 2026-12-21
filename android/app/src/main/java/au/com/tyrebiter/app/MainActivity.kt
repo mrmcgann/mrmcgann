@@ -12,8 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import au.com.tyrebiter.app.data.Shared
-import au.com.tyrebiter.app.data.TyrebiterApi
+import androidx.core.content.edit
 import au.com.tyrebiter.app.push.PermissionQuestion
 import au.com.tyrebiter.app.push.Push
 import au.com.tyrebiter.app.ui.LocalCardPayer
@@ -22,7 +21,7 @@ import au.com.tyrebiter.app.ui.TyrebiterTheme
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as TyrebiterApplication
-    private val shared by lazy { assets.open("shared.json").bufferedReader().use { TyrebiterApi.json.decodeFromString(Shared.serializer(), it.readText()) } }
+    private val shared get() = app.shared
     private var link by mutableStateOf<String?>(null)
     private val question = PermissionQuestion()
     /** Android's own question about alerts (Android 13 and later), asked when the member first watches something or from Alerts. */
@@ -42,7 +41,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalCardPayer provides cards) {
                 TyrebiterTheme {
-                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, version = BuildConfig.VERSION_NAME) { link = null }
+                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, version = BuildConfig.VERSION_NAME, reach = app.reach,
+                        keepStatusPage = { page -> app.statusPrefs.edit { putString("page", page) } }) { link = null }
                 }
             }
         }

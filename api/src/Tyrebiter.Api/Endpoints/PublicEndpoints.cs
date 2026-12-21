@@ -352,15 +352,18 @@ public static class PublicEndpoints
 
     /// <summary>
     /// What the apps read at start-up (AppConfig, as src/lib/appConfig.ts): the public settings as the marketplace means
-    /// them, and the business's details. Apps keep it for a minute, the edge for five.
+    /// them, the business's details, and the status page kept apart from the site once it's set up (the apps keep it, to
+    /// send members there when they can't reach us). Apps keep it for a minute, the edge for five.
     /// </summary>
-    internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config)
+    internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config,
+        StatusSite statusSite)
     {
         var s = site.Value;
         var env = new AppEnv(s.SiteUrl, s.Phone, s.SupportEmail, s.LegalName, s.Abn, s.TestMode,
             Stripe: payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
             Sms: TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
-            s.IosStoreUrl, s.AndroidStoreUrl);
+            s.IosStoreUrl, s.AndroidStoreUrl,
+            Status: statusSite.Ready ? statusSite.Url : null);
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());

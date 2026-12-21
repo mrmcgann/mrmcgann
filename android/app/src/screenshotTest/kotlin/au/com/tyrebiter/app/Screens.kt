@@ -27,6 +27,7 @@ import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.PlanView
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
+import au.com.tyrebiter.app.data.ReachBanner
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SecurityFactor
 import au.com.tyrebiter.app.data.SecurityPage
@@ -62,6 +63,7 @@ import au.com.tyrebiter.app.ui.MyListingsContent
 import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
 import au.com.tyrebiter.app.ui.NotificationsContent
+import au.com.tyrebiter.app.ui.OutageBanner
 import au.com.tyrebiter.app.ui.PartnerForm
 import au.com.tyrebiter.app.ui.PhotoActions
 import au.com.tyrebiter.app.ui.PlanState
@@ -113,13 +115,13 @@ private val shopping = Instant.parse("2026-12-19T06:00:00Z")
 private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixture("me.json"))
 
 @Composable
-private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread: Int = 0, content: @Composable () -> Unit) {
+private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread: Int = 0, top: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     // never asked for anything: the API isn't called while the screens are drawn
     val session = remember { MemberSession(api).also { it.show(member) } }
     // the times in Brisbane, whatever the build machine's own zone
     CompositionLocalProvider(LocalNow provides { now }, LocalZone provides ZoneId.of("Australia/Brisbane"), LocalMember provides session) {
         TyrebiterTheme {
-            Scaffold(containerColor = C.bg, bottomBar = { TabBar(tab, unread) {} }) { padding ->
+            Scaffold(containerColor = C.bg, topBar = top, bottomBar = { TabBar(tab, unread) {} }) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) { content() }
             }
         }
@@ -130,6 +132,16 @@ private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread:
 @Preview(name = "Discover", widthDp = 412, heightDp = 2400, showBackground = true)
 @Composable
 fun DiscoverPreview() = Frame(Tab.Discover) {
+    DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
+}
+
+/** Tyrebiter can't be reached but its status page can (docs/legal-basis.md section 59): the banner across the top, with what the status page says. */
+@PreviewTest
+@Preview(name = "Discover, can't reach Tyrebiter", widthDp = 412, heightDp = 900, showBackground = true)
+@Composable
+fun OutagePreview() = Frame(Tab.Discover, top = {
+    OutageBanner(ReachBanner("Bidding isn't working", "Looking into it."), shared.words.status.link) {}
+}) {
     DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
 }
 

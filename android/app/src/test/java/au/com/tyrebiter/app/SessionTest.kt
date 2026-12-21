@@ -139,7 +139,7 @@ class SessionTest {
         val down = FakeApi { -1 to "" }.api()
         val f = failure { down.me() }
         assertTrue(f.offline)
-        assertEquals("You're offline. Check your connection and try again.", f.message)
+        assertEquals("We couldn't reach Tyrebiter. Check your connection and try again.", f.message)
     }
 
     @Test fun refusalsComeBackInTheApisWords() = runBlocking {

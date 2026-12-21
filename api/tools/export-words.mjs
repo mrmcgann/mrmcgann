@@ -104,9 +104,9 @@ const settingsOdd = {
 };
 const settingsWeek = { auction: { weekly: { open_day: '2', open_time: 9, close_day: 7, close_time: '00:00' }, payment_days: 2.5 }, selling: { mechanic_fee: null, packages: null } };
 const envLive = { siteUrl: 'https://tyrebiter.com.au', phone: '1300 000 000', supportEmail: 'help@tyrebiter.com.au', legalName: 'Tyrebiter Pty Ltd', abn: '12 345 678 901', testMode: false, stripe: true, sms: true,
-  iosStore: 'https://apps.apple.com/au/app/tyrebiter/id1', androidStore: '' };
-const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null };
-const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev]];
+  iosStore: 'https://apps.apple.com/au/app/tyrebiter/id1', androidStore: '', status: 'https://status.tyrebiter.com.au' };
+const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null, status: null };
+const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev], [settingsNow, { ...envLive, status: '' }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
 const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },

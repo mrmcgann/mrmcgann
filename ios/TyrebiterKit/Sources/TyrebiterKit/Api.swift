@@ -32,7 +32,8 @@ public struct APIFailure: Error, Equatable, Sendable {
         self.due = due
     }
 
-    public static let offline = APIFailure(status: 0, message: "You're offline. Check your connection and try again.")
+    // not "you're offline": it may be Tyrebiter that can't be reached (Reach shows the banner then)
+    public static let offline = APIFailure(status: 0, message: "We couldn't reach Tyrebiter. Check your connection and try again.")
     public static let signedOut = APIFailure(status: 401, message: "Log in again.", code: "signed_out")
     static let fallback = "Something went wrong. Please try again."
 

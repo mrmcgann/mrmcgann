@@ -387,6 +387,8 @@ data class SharedWords(
     val finance: FinanceWords = FinanceWords(),
     /** 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in). */
     val spins: Map<String, String> = mapOf("tag" to "360°"),
+    /** When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's. */
+    val status: ReachWords = ReachWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)
