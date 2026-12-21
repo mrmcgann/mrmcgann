@@ -267,8 +267,10 @@ ok('down once: noted', code === 0 && outputs.includes('save=true') && !texts().l
 ok('down: it tried three times, 20 seconds apart', calls.filter((c) => c.url.includes('/api/health')).length === WATCH_LIMITS.tries);
 code = await step(15, { assignees: [] });
 const t1 = texts();
+// the one link in the text is the issue's, exactly (the link ends at a space or the end of the text)
+const t1Links = t1.length ? t1[0].Body.match(/https:\/\/\S+/g) ?? [] : [];
 ok('down twice: the person on call is texted, with the issue\'s link', code === 0 && t1.length === 1 && t1[0].To === '+61491570201' && t1[0].MessagingServiceSid === 'MG0000'
-  && t1[0].Body.includes('https://github.com/mrmcgann/mrmcgann/issues/7'), JSON.stringify(t1));
+  && t1Links.length === 1 && t1Links[0] === 'https://github.com/mrmcgann/mrmcgann/issues/7', JSON.stringify(t1));
 ok('down twice: the issue is opened and locked (only the team can say they\'re on it)', calls.some((c) => c.url.endsWith('/repos/mrmcgann/mrmcgann/issues') && c.method === 'POST')
   && calls.some((c) => c.url.endsWith('/issues/7/lock') && c.method === 'PUT'));
 ok('twilio: with the key, never the account\'s own token', calls.find((c) => c.url.startsWith('https://api.twilio.com/')).headers.Authorization === `Basic ${Buffer.from('SK0000:keysecret').toString('base64')}`
