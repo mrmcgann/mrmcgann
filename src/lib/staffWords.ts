@@ -8,14 +8,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** The marketplace's staff menu, in order (the first website's MARKET_NAV). Every page is on both websites but NEW_STAFF_PAGES. */
 export const STAFF_NAV: [href: string, label: string][] = [
-  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
+  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/money", "/admin/prices", "/admin/invoicing"];
+export const NEW_STAFF_PAGES = ["/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -63,13 +63,13 @@ export const TWO_STEP_PAGE = {
 
 // ---- The dashboard ----
 
-export type TodayKey = "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "reports" | "feedback" | "stores" | "messages" | "leads" | "invoicing";
+export type TodayKey = "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "disputes" | "reports" | "feedback" | "stores" | "messages" | "leads" | "invoicing";
 
 /** What's waiting on the team (admin_today(), migration 58): each tile's words, number, page and colour. */
 export const TODAY_TILES: [label: string, key: TodayKey, href: string, colour: string][] = [
   ["Live listings", "live", "/admin/listings?status=live", "sky"], ["Closing in 24 hours", "closing", "/admin/listings?status=live", "tangerine"], ["Listed in 24 hours", "listed", "/admin/listings", "lime"],
   ["Joined in 24 hours", "joined", "/admin/users", "panel"], ["Top-ups to match", "topups", "/admin/balances", "lilac"], ["Withdrawals to pay", "withdrawals", "/admin/balances", "lilac"],
-  ["Sales that fell through", "sales_problems", "/admin/sales-problems", "berry"], ["Open reports", "reports", "/admin/reports", "coral"], ["Feedback reports", "feedback", "/admin/feedback", "coral"],
+  ["Sales that fell through", "sales_problems", "/admin/sales-problems", "berry"], ["Dispute reports", "disputes", "/admin/disputes", "berry"], ["Open reports", "reports", "/admin/reports", "coral"], ["Feedback reports", "feedback", "/admin/feedback", "coral"],
   ["Stores to check", "stores", "/admin/stores", "sun"], ["Contact messages", "messages", "/admin/messages", "panel"], ["New finance & insurance leads", "leads", "/admin/leads", "mint"],
   ["Invoicing to check", "invoicing", "/admin/invoicing", "sun"],
 ];
@@ -468,6 +468,44 @@ export const PROBLEMS_PAGE = {
   reject: "Reject the report",
   rejectWhy: "Why (the seller is told)",
   person: (name: string, mobile: string | null) => `${name} (${mobile || "no mobile"})`,
+};
+
+/** Dispute reports (migration 96): a buyer's report of a problem with a purchase, the seller's side, ours. */
+export const DISPUTES_PAGE = {
+  title: "Dispute reports",
+  heading: "Dispute reports.",
+  lede: "A buyer files one when they and the seller can't sort out a problem with a purchase. The seller is told straight away and has 2 business days to give their side. Look at each within 5 business days: write to either side, then close it with what happened. Buyers pay sellers directly, so we can't refund anything ourselves; we can cancel the sale on Tyrebiter and close a seller's account.",
+  open: "Open",
+  closedTab: "Closed",
+  nothing: "Nothing waiting.",
+  noneClosed: "None closed yet.",
+  columns: ["Report", "Sale", "What's wrong", "Waiting on", "Look by"],
+  waiting: (last: string | null) => last === "buyer" ? "The seller" : last === "seller" ? "The buyer, or us" : "The buyer and the seller",
+  messages: (n: number) => n === 1 ? "1 message" : `${n} messages`,
+  people: (buyer: string, seller: string) => `Buyer ${buyer} · seller ${seller}`,
+  person: (p: { name?: string | null; company?: string | null; member?: string | null; mobile?: string | null; email?: string | null } | null) =>
+    !p ? "–" : `${p.company ? `${p.company} (${p.name})` : p.name || "–"}${p.member ? `, ${p.member}` : ""}`,
+  contact: (p: { mobile?: string | null; email?: string | null } | null) => [p?.mobile, p?.email].filter(Boolean).join(" · ") || "No contact details",
+  back: "All dispute reports",
+  sale: "The sale",
+  saidBy: { buyer: "The buyer", seller: "The seller", staff: "Our team" } as Record<string, string>,
+  to: { both: "to both", buyer: "to the buyer only", seller: "to the seller only" } as Record<string, string>,
+  write: "Write to them",
+  writeTo: "Who it's for",
+  toBoth: "Both",
+  toBuyer: "The buyer",
+  toSeller: "The seller",
+  writeSend: "Send it",
+  close: "Close the report",
+  outcome: "How it ended",
+  note: "What you found (both are told)",
+  cancelSale: "Cancel the sale on Tyrebiter (the seller refunds the buyer, and gets back any success fee)",
+  closeAccount: "Close the seller's account",
+  closeIt: "Close it",
+  closedOn: (when: string) => `Closed ${when}.`,
+  cancelledToo: "The sale was cancelled.",
+  accountClosed: "The seller's account was closed.",
+  openListing: "See the listing",
 };
 
 // ---- Reports, questions, feedback, members, stores, messages ----

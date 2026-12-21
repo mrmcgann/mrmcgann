@@ -22,20 +22,22 @@ const purchase = (contacts: Record<string, unknown>) => ({
   feedback: null,
 });
 
-async function open(contacts: Record<string, unknown>) {
+async function open(contacts: Record<string, unknown>, status = 'paid', posted: unknown[] = []) {
+  const data = purchase(contacts);
+  data.purchase.status = status;
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'inv-9' }) } } },
       { provide: Session, useValue: { me: signal(null), member: async () => true, load: async () => null } },
-      { provide: Api, useValue: { get: () => of(purchase(contacts)), post: () => of({}) } },
+      { provide: Api, useValue: { get: () => of(data), post: (path: string, body: unknown) => { posted.push([path, body]); return of({}); } } },
     ],
   });
   const f = TestBed.createComponent(PurchasePage);
   f.detectChanges();
   for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); }
   const el = f.nativeElement as HTMLElement;
-  return (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  return Object.assign((id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null, { fixture: f });
 }
 
 describe('Your purchase: sending it on time (migration 95)', () => {
@@ -48,17 +50,49 @@ describe('Your purchase: sending it on time (migration 95)', () => {
     expect(q('delivery-late-contact')).toBeNull();
   });
 
-  it('once it\'s late: ask the seller first, then tell us', async () => {
-    const q = await open({ send_state: 'late' });
-    expect(q('delivery-send-by')!.textContent).toContain("It was due to be sent by Monday 21 December and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us.");
+  it('once it\'s late: ask the seller first, and from when it can be cancelled', async () => {
+    const q = await open({ send_state: 'late', cancel_from: '2026-12-29', can_cancel: false });
+    expect(q('delivery-send-by')!.textContent).toBe("It was due to be sent by Monday 21 December and isn't marked as sent yet. Ask the seller what's happening.");
     expect(q('delivery-send-by')!.className).toContain('bad');
-    expect(q('delivery-late-contact')!.textContent).toBe('Contact us');
-    expect(q('delivery-late-contact')!.getAttribute('href')).toBe('/contact');
+    expect(q('purchase-cancel-line')!.textContent).toBe("If it still isn't sent, you can cancel the sale from Tuesday 29 December.");
+    expect(q('cancel-sale')).toBeNull();
   });
 
   it('once it\'s sent, how it was sent instead', async () => {
     const q = await open({ send_state: 'sent', sent_at: '2026-12-21T01:00:00Z', sent_courier: 'Australia Post', sent_number: '33ABC1234' });
     expect(q('delivery-send-by')).toBeNull();
     expect(q('delivery-sent')!.textContent).toContain('Tracking number: 33ABC1234 (Australia Post).');
+  });
+});
+
+describe('Your purchase: cancelling one that isn\'t sent, and dispute reports (migration 96)', () => {
+  it('a week on, the buyer cancels it, asked on the page', async () => {
+    const posted: unknown[] = [];
+    const q = await open({ send_state: 'late', cancel_from: '2026-12-29', can_cancel: true }, 'paid', posted);
+    expect(q('purchase-cancel-line')!.textContent).toContain("It's more than a week since the seller confirmed your payment, so you can cancel the sale.");
+    q('cancel-sale')!.click();
+    q.fixture.detectChanges();
+    expect(q('cancel-confirm')!.textContent).toContain("We'll tell the seller to refund your $304 straight away, to the account it came from. You can't undo it.");
+    q('cancel-yes')!.click();
+    await wait();
+    expect(posted).toContainEqual(['/api/purchase', { action: 'cancel', invoiceId: 'inv-9' }]);
+  });
+
+  it('a cancelled sale: who, the refund owed, and filing a dispute report', async () => {
+    const until = new Date(Date.now() + 20 * 86400000).toISOString();
+    const q = await open({ status: 'cancelled', cancelled_by: 'buyer', cancelled_day: '2026-12-29', refund_due: 304, refunded_day: null, dispute: null, dispute_until: until }, 'cancelled');
+    expect(q('purchase-delivery')).toBeNull();
+    expect(q('purchase-cancelled-line')!.textContent).toBe("You cancelled this sale on Tuesday 29 December, because it wasn't sent.");
+    expect(q('purchase-refund')!.textContent).toBe('The seller must refund your $304 straight away, to the account it came from.');
+    expect(q('seller-contact')).not.toBeNull();
+    expect(q('purchase-file-link')!.getAttribute('href')).toBe('/account/invoices/inv-9/dispute');
+  });
+
+  it('a dispute report: where it\'s up to, and no second one while it\'s open', async () => {
+    const until = new Date(Date.now() + 20 * 86400000).toISOString();
+    const q = await open({ send_state: 'due', dispute: { id: 41, status: 'open', reason: 'faulty', outcome: null, day: '2026-12-22', closed_day: null }, dispute_until: until });
+    expect(q('purchase-dispute-line')!.textContent).toBe("You filed a dispute report on Tuesday 22 December: it's faulty.");
+    expect(q('purchase-dispute-see')!.getAttribute('href')).toBe('/account/disputes/41');
+    expect(q('purchase-file')).toBeNull();
   });
 });

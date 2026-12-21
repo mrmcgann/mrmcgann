@@ -24,6 +24,9 @@ export const routes: Routes = [
   { path: 'account/security', loadComponent: () => import('./pages/member/security').then((m) => m.LoginSecurityPage) },
   { path: 'watchlist', loadComponent: () => import('./pages/member/watchlist').then((m) => m.WatchlistPage) },
   { path: 'account/invoices/:id', loadComponent: () => import('./pages/member/purchase').then((m) => m.PurchasePage) },
+  // dispute reports (migration 96): the buyer files one about a purchase; both of them see it and add to it
+  { path: 'account/invoices/:id/dispute', loadComponent: () => import('./pages/member/dispute-new').then((m) => m.DisputeNewPage) },
+  { path: 'account/disputes/:id', loadComponent: () => import('./pages/member/dispute').then((m) => m.DisputePage) },
   { path: 'members/:name', loadComponent: () => import('./pages/member/member-profile').then((m) => m.MemberPage) },
   { path: 'sell', loadComponent: () => import('./pages/sell/sell').then((m) => m.SellPage) },
   { path: 'sell/new', loadComponent: () => import('./pages/sell/list-item').then((m) => m.ListItemPage) },

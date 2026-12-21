@@ -48,6 +48,7 @@ public static partial class AdminEndpoints
         MapMoney(app);
         MapPrices(app);
         MapInvoicing(app);
+        MapDisputes(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -277,6 +278,10 @@ public static partial class AdminEndpoints
                 // ---- Invoicing: businesses' monthly invoicing decided, held, paid, debited again, a store moved (migration 82; AdminEndpoints.Invoicing.cs) ----
                 case "billing" or "billing-payment" or "billing-retry" or "billing-store":
                     return await InvoicingActionAsync(ctx, db, who, action, b);
+
+                // ---- Dispute reports: a message to either side, or closing one with how it ended (migration 96; AdminEndpoints.Disputes.cs) ----
+                case "dispute":
+                    return await DisputeActionAsync(ctx, db, who, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

@@ -43,6 +43,8 @@ import au.com.tyrebiter.app.data.FeedbackWords
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.NotFound
 import au.com.tyrebiter.app.data.PurchaseDetail
+import au.com.tyrebiter.app.data.TradeLines
+import au.com.tyrebiter.app.data.cancelSale
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.SaleFeedback
 import au.com.tyrebiter.app.data.Shared
@@ -145,6 +147,9 @@ fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
                 PurchaseContent(s.value, shared, nav, saidPaid = {
                     member.api.saidPaid(s.value.purchase.id)
                     load()
+                }, cancelSale = {
+                    member.api.cancelSale(s.value.purchase.id)
+                    load()
                 }, chooseDelivery = { body ->
                     member.api.chooseDelivery(s.value.purchase.id, body)
                     load()
@@ -159,6 +164,8 @@ fun PurchaseContent(
     d: PurchaseDetail, shared: Shared, nav: Nav, saidPaid: suspend () -> Unit,
     /** How they'll get it, chosen here once (an auction's winner, migration 90). */
     chooseDelivery: suspend (Map<String, JsonElement>) -> Unit = {},
+    /** Cancelling one that isn't sent a week after its payment (migration 96). */
+    cancelSale: suspend () -> Unit = {},
     changed: () -> Unit,
 ) {
     val member = LocalMember.current
@@ -182,9 +189,10 @@ fun PurchaseContent(
             TextLink("See the listing", { nav.go(Route.Listing(p.lotId)) })
         }
 
-        // how they're getting it (migration 90): chosen as they bought, or chosen here once
-        if (d.contacts?.delivery != null || (d.awaiting && d.choices.isNotEmpty())) {
-            PurchaseDelivery(d, words.delivery, chooseDelivery, contact = { nav.web("/contact") }) { member.words(it) }
+        // how they're getting it (migration 90): chosen as they bought, or chosen here once; a week on and not sent,
+        // cancelled here (migration 96)
+        if (!d.cancelled && (d.contacts?.delivery != null || (d.awaiting && d.choices.isNotEmpty()))) {
+            PurchaseDelivery(d, words.delivery, chooseDelivery, cancelWords = words.cancel, cancel = cancelSale) { member.words(it) }
         }
         val pay = d.contacts?.pay
         if (d.awaiting && pay != null) {
@@ -236,8 +244,19 @@ fun PurchaseContent(
             }
         }
         if (d.awaiting && pay == null) Notice(w["noAccount"])
+        // a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes
+        val c = d.contacts
+        if (d.cancelled && c?.cancelledBy != null) {
+            val cw = words.cancel
+            Column(Modifier.fillMaxWidth().background(C.badBg, RoundedCornerShape(Shape.field)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(cw["cancelledTitle"], style = T.strong.copy(color = C.badInk))
+                Text(TradeLines.cancelledLine(c.cancelledDay, c.cancelledBy, seller = false), style = T.body.copy(color = C.badInk))
+                TradeLines.refundLine(c.refundDue, c.refundedDay, seller = false)?.let { Text(it, style = T.body.copy(color = C.badInk)) }
+                if (c.refundDue != null && c.dispute == null) Text(cw["notBack"], style = T.small.copy(color = C.badInk))
+            }
+        }
         val seller = d.contacts?.seller
-        if ((d.awaiting || d.paid) && seller != null) {
+        if ((d.awaiting || d.paid || (d.cancelled && c?.cancelledBy != null)) && seller != null) {
             val context = LocalContext.current
             Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(w["seller"], style = T.strong)
@@ -257,7 +276,23 @@ fun PurchaseContent(
                 Text(w["rego"], style = T.small.copy(color = Tone.okInk))
             }
         }
-        if (d.cancelled) Notice(BuyLines.purchaseCancelled(p.cancelReason == "buyer_default"))
+        if (d.cancelled && c?.cancelledBy == null) Notice(BuyLines.purchaseCancelled(p.cancelReason == "buyer_default"))
+        // its dispute report (migration 96): where the latest is up to, and filing one while it can be (the website's pages)
+        val dw = words.dispute
+        val report = c?.dispute
+        TradeLines.disputeLine(report, seller = false, words = dw)?.let { line ->
+            Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(dw.heading, style = T.strong)
+                Text(line, style = T.body)
+                TextLink(dw.see, { nav.web("/account/disputes/${report?.id}") })
+            }
+        }
+        if (d.canFileDispute()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(dw.fileLead, style = T.small)
+                TextLink(dw.file, { nav.web("/account/invoices/${p.id}/dispute") })
+            }
+        }
         // feedback both ways: once it's paid for, or after a sale that fell through
         val fb = d.feedback
         if (fb != null && (d.paid || d.cancelled)) FeedbackBox(p.id, fb, "the seller", shared, nav, changed)

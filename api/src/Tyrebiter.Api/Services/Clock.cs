@@ -424,6 +424,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("spinsPrune", async () => JsonValue.Create(await spins.PruneAsync()))) await Done("spins_prune");
         }
+        // dispute reports (migration 96): 2 years after one's closed, it goes with what was said and its pictures
+        if (Due("disputes_prune", 4, 25) && Left() > 60_000)
+        {
+            if (await Step("disputesPrune", async () => JsonNode.Parse(await CallAsync("disputes_prune") ?? "null"))) await Done("disputes_prune");
+        }
         // a business's success fee on a part still waiting a week on for how its buyer's getting it (migration 92): taken
         // on the price
         if (Due("success_due", 4, 15) && Left() > 60_000)

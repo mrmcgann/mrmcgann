@@ -7403,7 +7403,15 @@
       },
       {
         "q": "How do I get it?",
-        "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller first, and if you can't sort it out, tell us. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
+        "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
+      },
+      {
+        "q": "It hasn't been sent. Can I cancel?",
+        "a": "Yes, if it's being shipped and the seller hasn't marked it as sent within a week (5 business days) of confirming your payment, or by the end of the listing's handling time if that's later: your purchase page says from when. Ask the seller first, since they may have sent it without saying so. Then choose Cancel the sale on your purchase page. We tell the seller to refund everything you paid straight away, to the account it came from, and we tell you when they say they have. If it isn't back with you within 2 business days, file a dispute report. Once it's marked as sent you can't cancel it: if it doesn't arrive, file a dispute report."
+      },
+      {
+        "q": "What's a dispute report?",
+        "a": "How you get our team's help when something goes wrong with a sale on Tyrebiter and you can't sort it out with the seller: it hasn't arrived 7 days after you paid, it isn't as described, it's faulty, you can't arrange shipping or pick-up, or you haven't been refunded for a sale that was cancelled. File it from your purchase page within 30 days of buying (or of the cancellation), saying what happened and what you've both done, with photos or screenshots that show it. The seller has 2 business days to give their side, and you can both add to it; if you sort it out, close it. If not, our team looks at both sides within 5 business days and tells you both what we've decided: we can cancel the sale on Tyrebiter and close the seller's account. We don't hold your payment, so we can't refund it ourselves: if it's still not sorted out, your state's fair trading office or civil and administrative tribunal can help."
       },
       {
         "q": "How long does an auction run?",
@@ -7500,6 +7508,14 @@
       {
         "q": "When do I have to send it?",
         "a": "Once you've confirmed your buyer's payment in My listings: within your listing's handling time, or within a week (5 business days on your own clock) if it gives none. My listings shows the day each sale is due to be sent, with what's paid for and still to send at the top, late first. We remind you that morning, and the next business day if it isn't marked as sent yet. Send it to the address your buyer gave and mark it as sent, with its courier and tracking number if it has them; if something holds it up, tell your buyer straight away."
+      },
+      {
+        "q": "My buyer cancelled because it wasn't sent. What now?",
+        "a": "A buyer can cancel a sale that isn't marked as sent within a week (5 business days) of your confirming their payment, or by the end of your handling time if that's later. Refund everything they paid straight away, only to the account it came from, then choose I've refunded them on the sale in My listings: we tell your buyer. Any success fee on it comes back to your balance, and you can list the item again from My listings. If it was already on its way, contact your buyer and us straight away, with its tracking number."
+      },
+      {
+        "q": "How do I answer a dispute report?",
+        "a": "We tell you when your buyer files one, and the sale in My listings links to it. Give your side within 2 business days: what happened and what you've done, sticking to the facts, with photos, messages or tracking that show it. If you sort it out together, your buyer closes it. If not, our team looks at both sides within 5 business days and tells you both what we've decided: we can cancel the sale on Tyrebiter (you then refund your buyer) and close an account that breaks our terms. Either of you can still go to your state's fair trading office or civil and administrative tribunal."
       },
       {
         "q": "Should I sign up as a person or a business?",
@@ -7661,9 +7677,10 @@
         ],
         "hits": [
           1,
-          14,
           16,
-          63
+          18,
+          34,
+          67
         ]
       },
       {
@@ -7673,9 +7690,10 @@
         ],
         "hits": [
           1,
-          14,
           16,
-          63
+          18,
+          34,
+          67
         ]
       },
       {
@@ -7686,14 +7704,14 @@
         ],
         "hits": [
           1,
-          15,
-          16,
-          31,
-          41,
-          49,
-          57,
+          17,
+          18,
+          33,
+          45,
+          53,
           61,
-          65
+          65,
+          69
         ]
       },
       {
@@ -7703,7 +7721,7 @@
           "met"
         ],
         "hits": [
-          18
+          20
         ]
       },
       {
@@ -7714,11 +7732,12 @@
         "hits": [
           6,
           7,
-          20,
-          21,
-          35,
-          46,
-          56
+          9,
+          22,
+          23,
+          39,
+          50,
+          60
         ]
       },
       {
@@ -7728,9 +7747,9 @@
           "gst"
         ],
         "hits": [
-          16,
-          22,
-          51
+          18,
+          24,
+          55
         ]
       },
       {
@@ -7761,18 +7780,18 @@
           "store"
         ],
         "hits": [
-          16,
-          19,
-          36,
-          46,
-          47,
-          48,
-          49,
+          18,
+          21,
+          40,
           50,
           51,
           52,
+          53,
           54,
-          55
+          55,
+          56,
+          58,
+          59
         ]
       },
       {
@@ -7782,7 +7801,7 @@
           "reply"
         ],
         "hits": [
-          43
+          47
         ]
       },
       {
@@ -8210,6 +8229,30 @@
       ]
     },
     {
+      "html": "<b>If it isn’t sent.</b> For shipping, if the seller hasn’t marked it as sent within a week (5 business days on the seller’s clock) of confirming the buyer’s payment, or by the end of the listing’s handling time if that’s later, the buyer can cancel the sale from their purchase page (it says from when); ask the seller first, since they may have sent it without saying so. The seller must then refund everything the buyer paid, straight away and only to the account it came from, and say so on Tyrebiter, and we tell the buyer. If it was already on its way, the seller tells the buyer and us straight away, with its tracking number, and if it arrives the buyer sends it back or keeps it and pays for it, as they agree. Once an item is marked as sent, the sale can’t be cancelled this way: if it doesn’t arrive, the buyer files a dispute report.",
+      "runs": [
+        {
+          "text": "If it isn’t sent.",
+          "bold": true
+        },
+        {
+          "text": " For shipping, if the seller hasn’t marked it as sent within a week (5 business days on the seller’s clock) of confirming the buyer’s payment, or by the end of the listing’s handling time if that’s later, the buyer can cancel the sale from their purchase page (it says from when); ask the seller first, since they may have sent it without saying so. The seller must then refund everything the buyer paid, straight away and only to the account it came from, and say so on Tyrebiter, and we tell the buyer. If it was already on its way, the seller tells the buyer and us straight away, with its tracking number, and if it arrives the buyer sends it back or keeps it and pays for it, as they agree. Once an item is marked as sent, the sale can’t be cancelled this way: if it doesn’t arrive, the buyer files a dispute report."
+        }
+      ]
+    },
+    {
+      "html": "<b>Dispute reports.</b> If something goes wrong with a sale on Tyrebiter (an auction, Buy Now or an accepted offer) and the buyer can’t sort it out with the seller, the buyer can file a dispute report from their purchase page, within 30 days of buying: when it hasn’t arrived 7 days after they paid, isn’t as described, is faulty, or they can’t arrange shipping or pick-up with the seller; or, within 30 days of a cancellation, when they haven’t been refunded. The buyer says what happened and what they’ve both done, with photos or screenshots that show it. We tell the seller, who has 2 business days to give their side on the report, and both can add to it; if they sort it out, the buyer closes it. If not, our team looks at both sides within 5 business days and tells them both what we’ve decided: we can cancel the sale on Tyrebiter (the seller then refunds the buyer, as above) and close the seller’s account if they’ve broken these terms. We don’t hold the buyer’s payment, so we can’t refund it ourselves, and like our other decisions in this section, ours doesn’t decide the buyer’s and the seller’s legal rights against each other: either can still go to their state’s fair trading office or civil and administrative tribunal.",
+      "runs": [
+        {
+          "text": "Dispute reports.",
+          "bold": true
+        },
+        {
+          "text": " If something goes wrong with a sale on Tyrebiter (an auction, Buy Now or an accepted offer) and the buyer can’t sort it out with the seller, the buyer can file a dispute report from their purchase page, within 30 days of buying: when it hasn’t arrived 7 days after they paid, isn’t as described, is faulty, or they can’t arrange shipping or pick-up with the seller; or, within 30 days of a cancellation, when they haven’t been refunded. The buyer says what happened and what they’ve both done, with photos or screenshots that show it. We tell the seller, who has 2 business days to give their side on the report, and both can add to it; if they sort it out, the buyer closes it. If not, our team looks at both sides within 5 business days and tells them both what we’ve decided: we can cancel the sale on Tyrebiter (the seller then refunds the buyer, as above) and close the seller’s account if they’ve broken these terms. We don’t hold the buyer’s payment, so we can’t refund it ourselves, and like our other decisions in this section, ours doesn’t decide the buyer’s and the seller’s legal rights against each other: either can still go to their state’s fair trading office or civil and administrative tribunal."
+        }
+      ]
+    },
+    {
       "html": "<b>From a private seller</b> (someone selling their own things, not in a business), the law guarantees that they own it and can sell it, that nobody will disturb your possession of it, and that it’s free of any money owing that you weren’t told about. Other things, such as its condition, are between you and the seller and what the listing and its answers say, so ask, and look it over or have it inspected first.",
       "runs": [
         {
@@ -8290,6 +8333,30 @@
         },
         {
           "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, 5 business days on your own clock, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. My listings shows the day each sale is due to be sent; we remind you that morning, and the next business day if it isn’t marked as sent, but sending it on time is up to you, and if something holds it up, tell your buyer straight away. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other."
+        }
+      ]
+    },
+    {
+      "html": "<b>If it isn’t sent in time.</b> If you haven’t marked a sale as sent within a week (5 business days on your own clock) of confirming your buyer’s payment, or by the end of your listing’s handling time if that’s later, your buyer can cancel it; My listings says from when. So mark each sale as sent the day you send it. If your buyer cancels, refund everything they paid straight away, only to the account it came from, and tell them in My listings that you have; any success fee on it comes back to your balance. If it was already on its way, contact your buyer and us straight away, with its tracking number.",
+      "runs": [
+        {
+          "text": "If it isn’t sent in time.",
+          "bold": true
+        },
+        {
+          "text": " If you haven’t marked a sale as sent within a week (5 business days on your own clock) of confirming your buyer’s payment, or by the end of your listing’s handling time if that’s later, your buyer can cancel it; My listings says from when. So mark each sale as sent the day you send it. If your buyer cancels, refund everything they paid straight away, only to the account it came from, and tell them in My listings that you have; any success fee on it comes back to your balance. If it was already on its way, contact your buyer and us straight away, with its tracking number."
+        }
+      ]
+    },
+    {
+      "html": "<b>Dispute reports.</b> If your buyer can’t sort out a problem with you (it hasn’t arrived, it isn’t as described, it’s faulty, you can’t arrange shipping or pick-up, or they haven’t been refunded for a sale that was cancelled), they can file a dispute report, and we tell you. Give your side on the report within 2 business days: what happened and what you’ve done, sticking to the facts, with the photos, messages and tracking that show it. If it isn’t sorted out between you, our team looks at both sides within 5 business days and decides what happens on Tyrebiter: we can cancel the sale (you then refund your buyer, as above) and close your account if you’ve broken these terms. Our decision doesn’t decide your and your buyer’s legal rights against each other: either of you can still go to your state’s fair trading office or civil and administrative tribunal.",
+      "runs": [
+        {
+          "text": "Dispute reports.",
+          "bold": true
+        },
+        {
+          "text": " If your buyer can’t sort out a problem with you (it hasn’t arrived, it isn’t as described, it’s faulty, you can’t arrange shipping or pick-up, or they haven’t been refunded for a sale that was cancelled), they can file a dispute report, and we tell you. Give your side on the report within 2 business days: what happened and what you’ve done, sticking to the facts, with the photos, messages and tracking that show it. If it isn’t sorted out between you, our team looks at both sides within 5 business days and decides what happens on Tyrebiter: we can cancel the sale (you then refund your buyer, as above) and close your account if you’ve broken these terms. Our decision doesn’t decide your and your buyer’s legal rights against each other: either of you can still go to your state’s fair trading office or civil and administrative tribunal."
         }
       ]
     },
@@ -16090,7 +16157,7 @@
       "day": "2026-12-23",
       "seller": false,
       "state": "late",
-      "out": "It was due to be sent by Wednesday 23 December and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us."
+      "out": "It was due to be sent by Wednesday 23 December and isn't marked as sent yet. Ask the seller what's happening."
     },
     {
       "day": "2026-12-23",
@@ -16261,6 +16328,198 @@
     {
       "rows": [],
       "out": []
+    }
+  ],
+  "cancelLine": [
+    {
+      "from": "2027-01-12",
+      "can": false,
+      "seller": false,
+      "out": "If it still isn't sent, you can cancel the sale from Tuesday 12 January."
+    },
+    {
+      "from": "2027-01-12",
+      "can": true,
+      "seller": false,
+      "out": "It's more than a week since the seller confirmed your payment, so you can cancel the sale. Ask the seller first: it may be on its way and just not marked as sent."
+    },
+    {
+      "from": "2027-01-12",
+      "can": false,
+      "seller": true,
+      "out": "If it isn't marked as sent, your buyer can cancel the sale from Tuesday 12 January."
+    },
+    {
+      "from": null,
+      "can": true,
+      "seller": true,
+      "out": "Your buyer can now cancel the sale. Send it and mark it as sent, or tell them what's holding it up."
+    },
+    {
+      "from": null,
+      "can": false,
+      "seller": false,
+      "out": null
+    },
+    {
+      "from": "2027-02-30",
+      "can": false,
+      "seller": true,
+      "out": null
+    }
+  ],
+  "cancelledLine": [
+    {
+      "day": "2027-01-12",
+      "by": "buyer",
+      "seller": false,
+      "out": "You cancelled this sale on Tuesday 12 January, because it wasn't sent."
+    },
+    {
+      "day": "2027-01-12",
+      "by": "buyer",
+      "seller": true,
+      "out": "Your buyer cancelled this sale on Tuesday 12 January: it wasn't marked as sent within a week of their payment."
+    },
+    {
+      "day": "2027-01-12",
+      "by": "staff",
+      "seller": false,
+      "out": "Our team cancelled this sale on Tuesday 12 January."
+    },
+    {
+      "day": "2027-01-12",
+      "by": "seller",
+      "seller": false,
+      "out": "The seller cancelled this sale on Tuesday 12 January."
+    },
+    {
+      "day": "2027-01-12",
+      "by": "seller",
+      "seller": true,
+      "out": "You cancelled this sale on Tuesday 12 January."
+    },
+    {
+      "day": null,
+      "by": null,
+      "seller": true,
+      "out": "This sale was cancelled."
+    },
+    {
+      "day": "nope",
+      "by": "buyer",
+      "seller": false,
+      "out": "You cancelled this sale, because it wasn't sent."
+    }
+  ],
+  "refundLine": [
+    {
+      "total": 150,
+      "day": null,
+      "seller": true,
+      "out": "Refund them the full $150 straight away, only to the account it came from (never to a different one someone asks for), then tell them here that you have."
+    },
+    {
+      "total": 52.5,
+      "day": null,
+      "seller": false,
+      "out": "The seller must refund your $52.50 straight away, to the account it came from."
+    },
+    {
+      "total": 150,
+      "day": "2027-01-14",
+      "seller": true,
+      "out": "You told your buyer you refunded them on Thursday 14 January."
+    },
+    {
+      "total": 150,
+      "day": "2027-01-14",
+      "seller": false,
+      "out": "The seller says they refunded your $150 on Thursday 14 January. Check your bank account."
+    },
+    {
+      "total": null,
+      "day": null,
+      "seller": false,
+      "out": null
+    },
+    {
+      "total": 0,
+      "day": null,
+      "seller": true,
+      "out": "Refund them the full $0 straight away, only to the account it came from (never to a different one someone asks for), then tell them here that you have."
+    }
+  ],
+  "disputeLine": [
+    {
+      "dispute": {
+        "status": "open",
+        "reason": "cant_arrange",
+        "day": "2027-01-12"
+      },
+      "seller": false,
+      "out": "You filed a dispute report on Tuesday 12 January: you can't arrange shipping or pick-up."
+    },
+    {
+      "dispute": {
+        "status": "open",
+        "reason": "faulty",
+        "day": "2027-01-12"
+      },
+      "seller": false,
+      "out": "You filed a dispute report on Tuesday 12 January: it's faulty."
+    },
+    {
+      "dispute": {
+        "status": "open",
+        "reason": "no_refund",
+        "day": null
+      },
+      "seller": false,
+      "out": "You filed a dispute report: you haven't been refunded."
+    },
+    {
+      "dispute": {
+        "status": "open",
+        "reason": "not_arrived",
+        "day": "2027-01-12"
+      },
+      "seller": true,
+      "out": "Your buyer filed a dispute report on Tuesday 12 January: they say it hasn't arrived. Give your side on the report within 2 business days."
+    },
+    {
+      "dispute": {
+        "status": "open",
+        "reason": "nonsense",
+        "day": "2027-01-12"
+      },
+      "seller": true,
+      "out": "Your buyer filed a dispute report on Tuesday 12 January: they say there's a problem with the sale. Give your side on the report within 2 business days."
+    },
+    {
+      "dispute": {
+        "status": "closed",
+        "outcome": "refunded",
+        "day": "2027-01-12",
+        "closed_day": "2027-01-15"
+      },
+      "seller": true,
+      "out": "The dispute report was closed on Friday 15 January. The seller has refunded the buyer."
+    },
+    {
+      "dispute": {
+        "status": "closed",
+        "outcome": "unresolved",
+        "day": "2027-01-12",
+        "closed_day": null
+      },
+      "seller": false,
+      "out": "The dispute report was closed. We couldn't sort it out between you. Your state's fair trading office or civil and administrative tribunal can help from here."
+    },
+    {
+      "dispute": null,
+      "seller": false,
+      "out": null
     }
   ],
   "tracking": [

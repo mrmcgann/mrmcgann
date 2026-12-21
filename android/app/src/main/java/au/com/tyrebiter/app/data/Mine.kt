@@ -97,7 +97,18 @@ data class SellerSale(
     @SerialName("sent_courier") val sentCourier: String? = null,
     @SerialName("sent_number") val sentNumber: String? = null,
     @SerialName("send_state") val sendState: String? = null,
+    /** The first day the buyer can cancel it if it isn't marked as sent, and whether they can now; a cancelled sale's who
+     *  and day, the refund owed and the day the seller said they'd refunded it; its dispute report (migration 96). */
+    @SerialName("cancel_from") val cancelFrom: String? = null,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+    @SerialName("cancelled_by") val cancelledBy: String? = null,
+    @SerialName("cancelled_day") val cancelledDay: String? = null,
+    @SerialName("refund_due") val refundDue: Double? = null,
+    @SerialName("refunded_day") val refundedDay: String? = null,
+    val dispute: DisputeSummary? = null,
 ) {
+    /** Cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund is what's left to do. */
+    val cancelled: Boolean get() = status == "cancelled"
     /** Sent to the buyer, not picked up (migration 93): it's marked as sent once it's paid. */
     val sends: Boolean get() = delivery?.kind in setOf("free", "ship", "combine", "later")
     /** A purchase from a Buy Now only listing (migration 89): one of several sales. */

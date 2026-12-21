@@ -542,6 +542,17 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var sentCourier: String?
     public var sentNumber: String?
     public var sendState: String?
+    /// Cancelling one that isn't sent (migration 96): the first day it can be, and whether it can now; a cancelled sale's
+    /// who and day, and the refund the seller owes (the day they said they'd refunded it); its dispute report, and the last
+    /// moment one can be filed.
+    public var cancelFrom: String?
+    public var canCancel: Bool
+    public var cancelledBy: String?
+    public var cancelledDay: String?
+    public var refundDue: Double?
+    public var refundedDay: String?
+    public var dispute: DisputeSummary?
+    public var disputeUntil: String?
 
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
@@ -549,6 +560,8 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         case seller, pay, pickup, delivery, shipping, total, choices, combine
         case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
         case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
+        case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day"
+        case refundDue = "refund_due", refundedDay = "refunded_day", dispute, disputeUntil = "dispute_until"
     }
 
     public init(from decoder: Decoder) throws {
@@ -575,6 +588,20 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         sentCourier = k?.maybe(.sentCourier)
         sentNumber = k?.maybe(.sentNumber)
         sendState = k?.maybe(.sendState)
+        cancelFrom = k?.maybe(.cancelFrom)
+        canCancel = k?.maybe(.canCancel) ?? false
+        cancelledBy = k?.maybe(.cancelledBy)
+        cancelledDay = k?.maybe(.cancelledDay)
+        refundDue = k?.amount(.refundDue)
+        refundedDay = k?.maybe(.refundedDay)
+        dispute = k?.maybe(.dispute)
+        disputeUntil = k?.maybe(.disputeUntil)
+    }
+
+    /// A dispute report can be filed while none is open, until its last moment (Trade Me's 30 days).
+    public func canFileDispute(now: Date = Date()) -> Bool {
+        guard dispute?.open != true, let until = Words.instant(disputeUntil) else { return false }
+        return until > now
     }
 
     /// What to pay the seller: the price and any shipping that's known.

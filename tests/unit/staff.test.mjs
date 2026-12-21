@@ -35,11 +35,13 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s twenty-three pages, each under /admin', STAFF_NAV.length === 23 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s twenty-four pages, each under /admin', STAFF_NAV.length === 24 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
 ok('menu: Money, after Balances', STAFF_NAV.findIndex(([h]) => h === '/admin/money') === STAFF_NAV.findIndex(([h]) => h === '/admin/balances') + 1);
 ok('menu: Prices, after Money, on the new website only', STAFF_NAV.findIndex(([h]) => h === '/admin/prices') === STAFF_NAV.findIndex(([h]) => h === '/admin/money') + 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/prices') && !fs.existsSync(new URL('../../src/app/admin/prices', import.meta.url)));
+ok('menu: Dispute reports, after sales that fell through, on the new website only (migration 96)', STAFF_NAV.findIndex(([h]) => h === '/admin/disputes') === STAFF_NAV.findIndex(([h]) => h === '/admin/sales-problems') + 1
+  && STAFF.NEW_STAFF_PAGES.includes('/admin/disputes') && !fs.existsSync(new URL('../../src/app/admin/disputes', import.meta.url)));
 ok('menu: Invoicing, after Prices, on the new website only', STAFF_NAV.findIndex(([h]) => h === '/admin/invoicing') === STAFF_NAV.findIndex(([h]) => h === '/admin/prices') + 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/invoicing') && !fs.existsSync(new URL('../../src/app/admin/invoicing', import.meta.url)));
 ok('menu: the first website\'s staff layout uses it, less the pages only the new website has',
@@ -110,7 +112,7 @@ for (const [label, key, href] of TODAY_TILES) {
   ok(`today: "${label}" is one of admin_today()'s numbers`, todayFn.includes(`'${key}'`), key);
   ok(`today: "${label}" goes to a staff page`, STAFF_NAV.some(([h]) => h === href.split('?')[0]), href);
 }
-ok('today: thirteen tiles, and the latest sales', TODAY_TILES.length === 13 && TODAY_PAGE.columns.length === 5);
+ok('today: fourteen tiles, and the latest sales', TODAY_TILES.length === 14 && TODAY_PAGE.columns.length === 5);
 ok("today: the first website's dashboard leaves out the tiles for pages only the new website has",
   /MARKET_TILES = TODAY_TILES\.filter\(\(\[, , href\]\) => !NEW_STAFF_PAGES\.includes\(href\.split\("\?"\)\[0\]\)\)/.test(read('src/app/admin/page.tsx'))
   && !/\{TODAY_TILES\.map/.test(read('src/app/admin/page.tsx')) && TODAY_TILES.some(([, k, h]) => k === 'invoicing' && STAFF.NEW_STAFF_PAGES.includes(h)));

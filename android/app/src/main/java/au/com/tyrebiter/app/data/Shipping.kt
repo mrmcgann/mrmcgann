@@ -291,7 +291,7 @@ object ShipLines {
         if (state == "today") return if (seller) "Send it today, $d." else "The seller sends it today, $d."
         if (state == "late") {
             return if (seller) "Late: it was due to be sent by $d. Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up."
-            else "It was due to be sent by $d and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us."
+            else "It was due to be sent by $d and isn't marked as sent yet. Ask the seller what's happening."
         }
         return if (seller) "Send it by $d." else "The seller sends it by $d."
     }

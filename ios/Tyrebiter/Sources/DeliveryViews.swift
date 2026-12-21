@@ -105,9 +105,12 @@ struct PurchaseDelivery: View {
     @State private var draft = DeliveryDraft()
     @State private var busy = false
     @State private var error: String?
+    /// Cancelling one that isn't sent a week after its payment (migration 96), asked first.
+    @State private var confirming = false
 
     var body: some View {
         let w = app.words.buy?.delivery ?? WordSet()
+        let cw = app.words.buy?.cancel ?? WordSet()
         let q = detail.purchase.quantity
         VStack(alignment: .leading, spacing: 10) {
             Text(w["heading"]).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
@@ -127,12 +130,30 @@ struct PurchaseDelivery: View {
                     (Text(w["sentBuyer"]).font(Txt.strong) + Text(Words.trackingLine(courier: detail.sentCourier, number: detail.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)
                 } else if let by = Words.sendByLine(detail.sendBy, seller: false, state: detail.sendState) {
-                    // late (migration 95): ask the seller first, then tell us
-                    if detail.sendState == "late" {
-                        NoticeBox(text: by)
-                        Button(w["contactUs"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue)
-                    } else {
+                    // late (migration 95): ask the seller first; a week on, cancel it (migration 96: Trade Me's rule)
+                    if detail.sendState == "late" { NoticeBox(text: by) } else {
                         Text(by).font(detail.sendState == "today" ? Txt.strong : Txt.body).foregroundStyle(Palette.ink)
+                    }
+                }
+                if detail.sentAt == nil, detail.sendState == "late" || detail.canCancel,
+                   let line = Words.cancelLine(from: detail.cancelFrom, can: detail.canCancel, seller: false) {
+                    Text(line).font(Txt.body).foregroundStyle(Palette.ink)
+                    if detail.canCancel {
+                        // asked on the page, never a pop-up
+                        if !confirming {
+                            PillButton(title: cw["button"], kind: .white) { confirming = true }
+                        } else {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(cw["confirmTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                                Text(cw["confirmLead"].replacingOccurrences(of: "{total}", with: Words.moneyAuto(detail.toPay))).font(Txt.body).foregroundStyle(Palette.ink)
+                                PillButton(title: busy ? cw["cancelling"] : cw["confirm"], kind: .dark, wide: true) { Task { await cancel() } }
+                                    .disabled(busy)
+                                PillButton(title: cw["keep"], kind: .white, wide: true) { confirming = false }
+                            }
+                            .padding(14)
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line, lineWidth: 2))
+                        }
+                        if let error { NoticeBox(text: error) }
                     }
                 }
             } else {
@@ -148,6 +169,20 @@ struct PurchaseDelivery: View {
         .padding(18)
         .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
         .onAppear { draft.start(detail.choices, last: detail.shipToLast) }
+    }
+
+    /// The buyer cancels it (the website's cancelSale()): the seller's told to refund it.
+    private func cancel() async {
+        guard !busy else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            try await app.api.cancelSale(detail.purchase.id)
+            await saved()
+        } catch {
+            self.error = member.words(error)
+        }
     }
 
     private func save() async {

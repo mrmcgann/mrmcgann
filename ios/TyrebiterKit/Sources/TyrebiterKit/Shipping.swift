@@ -212,7 +212,7 @@ extension Words {
         if state == "late" {
             return seller
                 ? "Late: it was due to be sent by \(d). Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up."
-                : "It was due to be sent by \(d) and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us."
+                : "It was due to be sent by \(d) and isn't marked as sent yet. Ask the seller what's happening."
         }
         return seller ? "Send it by \(d)." : "The seller sends it by \(d)."
     }

@@ -60,7 +60,42 @@ struct ShippingTests {
         #expect(sale.sendState == "late" && Words.sendByLine(sale.sendBy, seller: true, state: sale.sendState)?.hasPrefix("Late: it was due to be sent by Wednesday 23 December.") == true)
         let words = try #require(try Fixture.shared().words.buy).delivery
         #expect(words["contactUs"] == "Contact us")
+        #expect(Words.sendByLine("2026-12-23", seller: false, state: "late") == "It was due to be sent by Wednesday 23 December and isn't marked as sent yet. Ask the seller what's happening.")
         #expect(try Fixture.shared().words.mine?.words["toSend"] == "To send")
+    }
+
+    /// Problems with a trade (migration 96): app.json's cancelLine, cancelledLine, refundLine and disputeLine cases, the
+    /// purchase and the sale as the API sends a cancelled one, and the shared words.
+    @Test func problemsWithATrade() throws {
+        #expect(Self.list("cancelLine").count == 6)
+        for c in Self.list("cancelLine") {
+            #expect(Words.cancelLine(from: c["from"]?.string, can: c["can"]?.bool ?? false, seller: c["seller"]?.bool ?? false) == c["out"]?.string, "\(c)")
+        }
+        #expect(Self.list("cancelledLine").count == 7)
+        for c in Self.list("cancelledLine") {
+            #expect(Words.cancelledLine(day: c["day"]?.string, by: c["by"]?.string, seller: c["seller"]?.bool ?? false) == c["out"]?.string, "\(c)")
+        }
+        #expect(Self.list("refundLine").count == 6)
+        for c in Self.list("refundLine") {
+            let total = c["total"].flatMap { $0.isNull ? nil : $0.jsNumber }
+            #expect(Words.refundLine(total: total, refundedDay: c["day"]?.string, seller: c["seller"]?.bool ?? false) == c["out"]?.string, "\(c)")
+        }
+        let words = try #require(try Fixture.shared().words.buy)
+        #expect(Self.list("disputeLine").count == 8)
+        for c in Self.list("disputeLine") {
+            let d = try c["dispute"].flatMap { $0.isNull ? nil : try JSONDecoder().decode(DisputeSummary.self, from: try JSONEncoder().encode($0)) }
+            #expect(Words.disputeLine(d, seller: c["seller"]?.bool ?? false, words: words.dispute) == c["out"]?.string, "\(c)")
+        }
+        #expect(words.cancel["button"] == "Cancel the sale" && words.cancel["confirmLead"].contains("{total}") && words.dispute["file"] == "File a dispute report")
+        #expect(words.dispute.reasons.count == 6 && words.dispute.outcomes.count == 5)
+        let p = try JSONDecoder().decode(PurchaseDetail.self, from: Data(#"""
+            {"purchase":{"id":"i","ref":"TB-1","lot_id":7,"status":"cancelled","price":60},"lot":{"title":"Horn"},
+             "contacts":{"status":"cancelled","cancelled_by":"buyer","cancelled_day":"2027-01-12","refund_due":75,"refunded_day":null,"can_cancel":false,
+              "dispute":{"id":41,"status":"open","reason":"no_refund","day":"2027-01-15","closed_day":null},"dispute_until":"2099-01-01T00:00:00+10:00"}}
+            """#.utf8))
+        #expect(p.cancelledBy == "buyer" && p.refundDue == 75 && p.dispute?.id == 41 && p.dispute?.open == true && !p.canFileDispute())
+        let s = try JSONDecoder().decode(SellerSale.self, from: Data(#"{"invoice":"i","ref":"TB-1","price":60,"status":"paid","send_state":"late","cancel_from":"2027-01-12","can_cancel":true}"#.utf8))
+        #expect(s.canCancel && s.cancelFrom == "2027-01-12" && !s.cancelled)
     }
 
     /// Delivery times and sending it (migration 93): app.json's dispatch, arrive, sendBy, tracking and shipTimes cases, the

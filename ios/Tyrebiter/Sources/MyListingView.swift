@@ -294,8 +294,13 @@ struct MyListingView: View {
                     PillButton(title: words[inTime ? "renew" : "listAgain"]) { Task { await relist(l) } }
                 }
             } else {
-                Text((l.bidCount > 0 ? Words.myPassedBids(l.currentBid) : words["passedNone"]) + (l.relist == nil ? " " + (w?.relistLine ?? "") : ""))
-                    .font(Txt.muted).foregroundStyle(Palette.muted)
+                // a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it
+                if let sale = l.sale {
+                    SaleBox(sale: sale) { await load() }
+                } else {
+                    Text((l.bidCount > 0 ? Words.myPassedBids(l.currentBid) : words["passedNone"]) + (l.relist == nil ? " " + (w?.relistLine ?? "") : ""))
+                        .font(Txt.muted).foregroundStyle(Palette.muted)
+                }
                 if let again = l.relist {
                     relistedLink(again)
                 } else {
@@ -504,6 +509,7 @@ struct MyListingView: View {
 /// The seller's side of a sale on the marketplace: who bought it, confirming the money's in, or a sale that fell through.
 struct SaleBox: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
     @Environment(MemberSession.self) private var member
     @Environment(\.openURL) private var openURL
     let sale: SellerSale
@@ -526,6 +532,53 @@ struct SaleBox: View {
     private var dw: WordSet { app.words.buy?.delivery ?? WordSet() }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            disputeLine
+            if sale.cancelled { cancelledBox } else { saleBox }
+        }
+    }
+
+    /// Its dispute report (migration 96): what the buyer says, and the report on the website to give their side.
+    @ViewBuilder private var disputeLine: some View {
+        let dw = app.words.buy?.dispute ?? DisputeWords()
+        if let report = sale.dispute, let line = Words.disputeLine(report, seller: true, words: dw) {
+            VStack(alignment: .leading, spacing: 6) {
+                if report.open { NoticeBox(text: line) } else { Text(line).font(Txt.body).foregroundStyle(Palette.ink) }
+                Button(report.open ? dw["answer"] : dw["see"]) { nav.open(link: "/account/disputes/\(report.id)") }
+                    .font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+        }
+    }
+
+    /// Cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund owed, and saying it's done.
+    private var cancelledBox: some View {
+        let cw = app.words.buy?.cancel ?? WordSet()
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(cw["cancelledTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
+            Text(Words.cancelledLine(day: sale.cancelledDay, by: sale.cancelledBy, seller: true)).font(Txt.body).foregroundStyle(Palette.ink)
+            if let b = sale.buyer {
+                (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
+                    .font(Txt.body).foregroundStyle(Palette.ink)
+                if let email = b.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
+                if let mobile = b.mobile, !mobile.isEmpty { Text(mobile).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
+            }
+            if let refund = Words.refundLine(total: sale.refundDue, refundedDay: sale.refundedDay, seller: true) {
+                if sale.refundedDay == nil { NoticeBox(text: refund) } else { Text(refund).font(Txt.body).foregroundStyle(Palette.ink) }
+            }
+            if sale.refundDue != nil && sale.refundedDay == nil {
+                Text(cw["onItsWay"]).font(Txt.small).foregroundStyle(Palette.muted)
+                PillButton(title: busy ? cw["refunding"] : cw["refunded"], kind: .dark, wide: true) {
+                    Task { await act { try await app.api.markRefunded(sale.invoice) } }
+                }
+            }
+            if let error { NoticeBox(text: error) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Palette.badBg, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var saleBox: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(sale.paid ? (sale.delivery.map { $0.kind != "pickup" } == true ? w["paidShip"] : w["paid"])
                  : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt))
@@ -572,6 +625,10 @@ struct SaleBox: View {
                             if sale.sendState == "late" { NoticeBox(text: by) } else {
                                 Text(by).font(sale.sendState == "today" ? Txt.strong : Txt.body).foregroundStyle(Palette.ink)
                             }
+                        }
+                        // late: from when the buyer can cancel it (migration 96)
+                        if sale.sentAt == nil, sale.sendState == "late", let line = Words.cancelLine(from: sale.cancelFrom, can: sale.canCancel, seller: true) {
+                            Text(line).font(Txt.body).foregroundStyle(Palette.ink)
                         }
                         Text(dw["markLead"]).font(Txt.small).foregroundStyle(Palette.muted)
                         FieldBox(label: dw["courier"], text: $courier, placeholder: dw["courierPlaceholder"])

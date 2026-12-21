@@ -91,6 +91,7 @@ final class PurchaseModel {
 /// not a tax invoice: we aren't the seller, and add nothing to the price.
 struct PurchaseView: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
     @Environment(MemberSession.self) private var member
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -121,6 +122,43 @@ struct PurchaseView: View {
         .task(id: id) { await model.load(app.api, id) }
     }
 
+    /// A cancelled sale (migration 96): who cancelled it and when, and the refund the seller owes or said they'd sent.
+    private func cancelledBox(_ d: PurchaseDetail) -> some View {
+        let cw = app.words.buy?.cancel ?? WordSet()
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(cw["cancelledTitle"]).font(Txt.strong)
+            Text(Words.cancelledLine(day: d.cancelledDay, by: d.cancelledBy, seller: false)).font(Txt.body)
+            if let refund = Words.refundLine(total: d.refundDue, refundedDay: d.refundedDay, seller: false) { Text(refund).font(Txt.body) }
+            if d.refundDue != nil && d.dispute == nil { Text(cw["notBack"]).font(Txt.small) }
+        }
+        .foregroundStyle(Palette.badInk)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Palette.badBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// Its dispute report (migration 96): where the latest is up to, and filing one while it can be. Both pages are the
+    /// website's, which opens in Safari.
+    @ViewBuilder private func disputeBox(_ d: PurchaseDetail) -> some View {
+        let dw = app.words.buy?.dispute ?? DisputeWords()
+        if let report = d.dispute, let line = Words.disputeLine(report, seller: false, words: dw) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(dw["heading"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                Text(line).font(Txt.body).foregroundStyle(Palette.ink)
+                Button(dw["see"]) { nav.open(link: "/account/disputes/\(report.id)") }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        if d.canFileDispute() {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(dw["fileLead"]).font(Txt.small).foregroundStyle(Palette.muted)
+                Button(dw["file"]) { nav.open(link: "/account/invoices/\(d.purchase.id)/dispute") }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+        }
+    }
+
     private func page(_ d: PurchaseDetail) -> some View {
         let w = app.words.buy?.purchase ?? WordSet()
         let p = d.purchase
@@ -142,12 +180,14 @@ struct PurchaseView: View {
                 .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
 
                 // how they're getting it (migration 90): chosen as they bought, or chosen here once
-                if d.delivery != nil || (d.awaiting && !d.choices.isEmpty) {
+                if !d.cancelled && (d.delivery != nil || (d.awaiting && !d.choices.isEmpty)) {
                     PurchaseDelivery(detail: d) { await model.load(app.api, id) }
                 }
                 if d.awaiting, let pay = d.pay { payBox(d, pay) }
                 if d.awaiting && d.pay == nil { NoticeBox(text: w["noAccount"]) }
-                if d.awaiting || d.paid, let s = d.seller { sellerBox(s, title: w["seller"]) }
+                // a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes
+                if d.cancelled && d.cancelledBy != nil { cancelledBox(d) }
+                if d.awaiting || d.paid || (d.cancelled && d.cancelledBy != nil), let s = d.seller { sellerBox(s, title: w["seller"]) }
                 if d.paid {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(w["paid"]).font(Txt.strong)
@@ -159,7 +199,8 @@ struct PurchaseView: View {
                     .padding(16)
                     .background(Palette.okBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                if d.cancelled { NoticeBox(text: Words.purchaseCancelled(buyerDefault: p.cancelReason == "buyer_default")) }
+                if d.cancelled && d.cancelledBy == nil { NoticeBox(text: Words.purchaseCancelled(buyerDefault: p.cancelReason == "buyer_default")) }
+                disputeBox(d)
                 // feedback both ways: once it's paid for, or after a sale that fell through
                 if let fb = d.feedback, d.paid || d.cancelled {
                     FeedbackBox(invoiceId: p.id, view: fb, other: "the seller") { await model.load(app.api, id) }

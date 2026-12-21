@@ -262,6 +262,9 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var shipDests: [String]
     public var deliverTo: WordSet
     public var cardShip: WordSet
+    /// Problems with a trade (migration 96): cancelling one that isn't sent and its refund, and a dispute report's words.
+    public var cancel: WordSet
+    public var dispute: DisputeWords
     /// A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order.
     public var enquiry: WordSet
     public var enquiryKinds: [Choice<String>]
@@ -278,7 +281,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, delivery, ship, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
-        case shipDests, deliverTo, cardShip
+        case shipDests, deliverTo, cardShip, cancel, dispute
     }
 
     public init(from decoder: Decoder) throws {
@@ -300,6 +303,8 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         shipDests = c.or(.shipDests, [])
         deliverTo = c.or(.deliverTo, WordSet())
         cardShip = c.or(.cardShip, WordSet())
+        cancel = c.or(.cancel, WordSet())
+        dispute = c.or(.dispute, DisputeWords())
         enquiry = c.or(.enquiry, WordSet())
         enquiryKinds = c.or(.enquiryKinds, [])
         onSale = c.or(.onSale, "")

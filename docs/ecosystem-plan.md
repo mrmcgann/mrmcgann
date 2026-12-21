@@ -351,8 +351,21 @@ Migration 95. Every shipped sale has a day it's to be sent by once the seller co
 handling time, or a week (5 business days on the seller's clock) where it gives none, as Trade Me asks sellers to ship
 within a week of payment. The seller's reminded at 8 am on their own clock that day, and told the next business day if
 it isn't marked as sent; both sides see where it's up to (due, due today, late, sent), and My listings lists what's still
-to send, late first (Trade Me's sold items by status). On the new website and both apps. Not yet: the buyer cancelling a
-trade that isn't sent within a week through Tyrebiter, a dispute report for one that doesn't arrive, and a seller's
-on-time record.
+to send, late first (Trade Me's sold items by status). On the new website and both apps. Not yet: a seller's on-time
+record (cancelling and dispute reports are part 20).
+
+## Stage 2, part 20: problems with a trade (built)
+
+Migration 96. As on Trade Me, a buyer can cancel a shipped sale that isn't marked as sent within a week of the seller
+confirming their payment (or by the end of the listing's handling time, if that's later), from their purchase page. The
+seller is told to refund everything straight away, only to the account it came from, and says so in My listings; a
+parts success fee comes back. A buyer who can't sort out a problem with the seller (it hasn't arrived, it isn't as
+described, it's faulty, they can't arrange shipping or pick-up, or they haven't been refunded) files a dispute report
+within 30 days, with photos and screenshots: the seller gives their side within 2 business days, and if it isn't sorted
+out our team looks at both sides within 5 business days, writing to either side and closing it with what happened. Staff
+can cancel the sale on Tyrebiter and close the seller's account; we hold no member's money, so we never refund anyone
+ourselves. A report's pictures stay in the database, seen only by the two members and our team, and a closed report goes
+after 2 years. On the new website; the apps cancel and record the refund in place and open the reports on the website.
+Not yet: Trade Me's Buyer Protection (refunds through its own payments) and a seller's on-time record.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

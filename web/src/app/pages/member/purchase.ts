@@ -9,7 +9,9 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
-import { DELIVERY_WORDS, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
+import { moneyAuto } from '@/lib/format';
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
 /** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
@@ -26,6 +28,12 @@ type Contacts = {
   /** the day it's to be sent by, and when it was sent, with what (migration 93), and where it's up to on the seller's
    *  clock (migration 95): sent, due, due today or late */
   send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null; send_state?: string | null;
+  /** cancelling one that isn't sent (migration 96): from which day, whether it can be now; a cancelled sale's who, day
+   *  and refund (the price and the shipping, once it was paid for); and its dispute report, with the last day to file one */
+  cancel_from?: string | null; can_cancel?: boolean; cancelled_by?: string | null; cancelled_day?: string | null;
+  refund_due?: number | null; refunded_day?: string | null;
+  dispute?: { id: number; status: string; reason: string; outcome: string | null; day: string | null; closed_day: string | null } | null;
+  dispute_until?: string | null;
 } | null;
 type Purchase = {
   purchase: {
@@ -63,7 +71,7 @@ type Purchase = {
           </div>
 
           <!-- how they're getting it (migration 90): chosen as they bought, or chosen here once -->
-          @if (c && (c.delivery || (awaiting() && c.choices?.length))) {
+          @if (c && p.status !== 'cancelled' && (c.delivery || (awaiting() && c.choices?.length))) {
             <div class="soft" style="gap:10px" data-testid="purchase-delivery">
               <b>{{ dw.heading }}</b>
               @if (c.delivery; as dl) {
@@ -75,12 +83,32 @@ type Purchase = {
                 @if (c.sent_at) {
                   <span data-testid="delivery-sent"><b>{{ dw.sentBuyer }}</b>@if (tracking(c); as tl) { {{ tl }}}</span>
                 } @else if (sendBy(c.send_by, c.send_state); as sb) {
-                  <!-- late (migration 95): ask the seller first, then tell us -->
+                  <!-- late (migration 95): ask the seller first; a week on, cancel it (migration 96: Trade Me's rule) -->
                   @if (c.send_state === 'late') {
-                    <span class="notice bad" style="margin:0" role="status" data-testid="delivery-send-by">{{ sb }} <a routerLink="/contact" data-testid="delivery-late-contact">{{ dw.contactUs }}</a></span>
+                    <span class="notice bad" style="margin:0" role="status" data-testid="delivery-send-by">{{ sb }}</span>
                   } @else {
                     <span data-testid="delivery-send-by">{{ sb }}</span>
                   }
+                }
+                @if (!c.sent_at && (c.send_state === 'late' || c.can_cancel) && cancelText(c); as cl) {
+                  <div style="display:flex;flex-direction:column;gap:8px" data-testid="purchase-cancel">
+                    <span data-testid="purchase-cancel-line">{{ cl }}</span>
+                    @if (c.can_cancel) {
+                      @if (!confirming()) {
+                        <button type="button" class="btn btn-soft" style="align-self:flex-start" (click)="confirming.set(true)" data-testid="cancel-sale">{{ cw.button }}</button>
+                      } @else {
+                        <div class="soft" style="gap:10px;border:2px solid var(--line)" role="group" [attr.aria-label]="cw.confirmTitle" data-testid="cancel-confirm">
+                          <b>{{ cw.confirmTitle }}</b>
+                          <span>{{ cw.confirmLead(money(c.total ?? p.price)) }}</span>
+                          <div class="pill-row">
+                            <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="cancelSale()" data-testid="cancel-yes">{{ busy() ? cw.cancelling : cw.confirm }}</button>
+                            <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="confirming.set(false)" data-testid="cancel-keep">{{ cw.keep }}</button>
+                          </div>
+                        </div>
+                      }
+                      @if (cerr()) { <div class="notice bad" role="alert">{{ cerr() }}</div> }
+                    }
+                  </div>
                 }
               } @else {
                 <span class="hint" style="margin:0">{{ dw.chooseLead }}</span>
@@ -115,7 +143,16 @@ type Purchase = {
             </div>
           }
           @if (awaiting() && !c?.pay) { <div class="notice">{{ w.noAccount }}</div> }
-          @if ((awaiting() || paid()) && c?.seller; as s) {
+          <!-- a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes -->
+          @if (p.status === 'cancelled' && c?.cancelled_by) {
+            <div class="notice bad" style="display:flex;flex-direction:column;gap:6px;margin:0" data-testid="purchase-cancelled">
+              <b>{{ cw.cancelledTitle }}</b>
+              <span data-testid="purchase-cancelled-line">{{ cancelled(c!) }}</span>
+              @if (refund(c!); as rl) { <span data-testid="purchase-refund">{{ rl }}</span> }
+              @if (c!.refund_due != null && !c!.dispute) { <span class="hint" style="margin:0">{{ cw.notBack }}</span> }
+            </div>
+          }
+          @if ((awaiting() || paid() || (p.status === 'cancelled' && c?.cancelled_by)) && c?.seller; as s) {
             <div class="soft" style="gap:6px" data-testid="seller-contact">
               <b>{{ w.seller }}</b>
               <span>{{ s.company ? s.company + ' (' + s.name + ')' : s.name }}</span>
@@ -130,7 +167,21 @@ type Purchase = {
               <span class="hint">{{ w.rego }}</span>
             </div>
           }
-          @if (p.status === 'cancelled') { <div class="notice bad">{{ w.cancelled(p.cancel_reason === 'buyer_default') }}</div> }
+          @if (p.status === 'cancelled' && !c?.cancelled_by) { <div class="notice bad">{{ w.cancelled(p.cancel_reason === 'buyer_default') }}</div> }
+          <!-- a dispute report (migration 96): the latest one, and filing one while it can be -->
+          @if (c?.dispute; as dsp) {
+            <div class="soft" style="gap:6px" data-testid="purchase-dispute">
+              <b>{{ dsw.heading }}</b>
+              <span data-testid="purchase-dispute-line">{{ disputeText(dsp) }}</span>
+              <a class="blue" [routerLink]="['/account/disputes', dsp.id]" data-testid="purchase-dispute-see">{{ dsw.see }}</a>
+            </div>
+          }
+          @if (canFile()) {
+            <div style="display:flex;flex-direction:column;gap:4px" data-testid="purchase-file">
+              <span class="hint" style="margin:0">{{ dsw.fileLead }}</span>
+              <a class="blue" [routerLink]="['/account/invoices', p.id, 'dispute']" data-testid="purchase-file-link">{{ dsw.file }}</a>
+            </div>
+          }
           <!-- feedback both ways (migration 48): once it's paid for, or after a sale that fell through -->
           @if (d.feedback && (paid() || p.status === 'cancelled')) {
             <tb-feedback-box [invoiceId]="p.id" [view]="d.feedback" other="the seller" (changed)="load()" />
@@ -152,6 +203,9 @@ export class PurchasePage {
   readonly steps = PAY_SELLER_STEPS;
   readonly warning = PAY_SELLER_WARNING;
   readonly dw = DELIVERY_WORDS;
+  readonly cw = CANCEL_WORDS;
+  readonly dsw = DISPUTE_WORDS;
+  readonly money = moneyAuto;
   readonly line = shipToLine;
   /** how they'll get it, chosen here when they didn't as they bought (an auction's winner) */
   readonly ship = new DeliveryDraft(() => this.data()?.contacts?.choices ?? [], () => this.data()?.contacts?.combine);
@@ -163,6 +217,18 @@ export class PurchasePage {
   /** the day it's to be sent by, and how it was sent (migration 93) */
   sendBy(day: string | null | undefined, state?: string | null) { return sendByLine(day, false, state); }
   tracking(c: NonNullable<Contacts>) { return trackingLine(c.sent_courier, c.sent_number); }
+  /** cancelling one that isn't sent (migration 96), a cancelled sale and its refund, and its dispute report */
+  cancelText(c: NonNullable<Contacts>) { return cancelLine(c.cancel_from, c.can_cancel, false); }
+  cancelled(c: NonNullable<Contacts>) { return cancelledLine(c.cancelled_day, c.cancelled_by, false); }
+  refund(c: NonNullable<Contacts>) { return refundLine(c.refund_due, c.refunded_day, false); }
+  disputeText(d: NonNullable<NonNullable<Contacts>['dispute']>) { return disputeLine(d, false); }
+  /** a report can be filed while there's none open, until its last day */
+  readonly canFile = computed(() => {
+    const c = this.data()?.contacts;
+    return !!c && c.dispute?.status !== 'open' && !!c.dispute_until && Date.parse(c.dispute_until) > Date.now();
+  });
+  readonly confirming = signal(false);
+  readonly cerr = signal('');
 
   readonly data = signal<Purchase | null>(null);
   readonly missing = signal(false);
@@ -202,6 +268,21 @@ export class PurchasePage {
       await this.load();
     } catch (x) {
       this.err.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Cancel a sale that isn't sent a week after the seller confirmed the payment (buyer_cancel_unsent()). */
+  async cancelSale() {
+    this.cerr.set('');
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.api.post('/api/purchase', { action: 'cancel', invoiceId: this.id }));
+      this.confirming.set(false);
+      await this.load();
+    } catch (x) {
+      this.cerr.set(errorText(x));
     } finally {
       this.busy.set(false);
     }

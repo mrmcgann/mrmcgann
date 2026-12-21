@@ -10,6 +10,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'prices', loadComponent: () => import('./prices').then((m) => m.AdminPricesPage) },
   { path: 'invoicing', loadComponent: () => import('./invoicing').then((m) => m.AdminInvoicingPage) },
   { path: 'sales-problems', loadComponent: () => import('./problems').then((m) => m.AdminProblemsPage) },
+  { path: 'disputes', loadComponent: () => import('./disputes').then((m) => m.AdminDisputesPage) },
   { path: 'reports', loadComponent: () => import('./reports').then((m) => m.AdminReportsPage) },
   { path: 'questions', loadComponent: () => import('./questions').then((m) => m.AdminQuestionsPage) },
   { path: 'feedback', loadComponent: () => import('./feedback').then((m) => m.AdminFeedbackPage) },

@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
 import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
-import { DELIVERY_WORDS, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
 import { moneyAuto } from '@/lib/format';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
@@ -23,6 +24,11 @@ export type SaleView = {
   /** the day it's to be sent by, and when it was sent, with what (migration 93), and where it's up to on the seller's
    *  clock (migration 95): sent, due, due today or late */
   send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null; send_state?: string | null;
+  /** the day the buyer can cancel it if it isn't marked as sent, and whether they can now; a cancelled sale's who, day and
+   *  refund owed, and the day the seller said they'd refunded it; its dispute report (migration 96) */
+  cancel_from?: string | null; can_cancel?: boolean; cancelled_by?: string | null; cancelled_day?: string | null;
+  refund_due?: number | null; refunded_day?: string | null;
+  dispute?: { id: number; status: string; reason: string; outcome: string | null; day: string | null; closed_day: string | null } | null;
 };
 
 /** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. In the dealer
@@ -162,10 +168,34 @@ export class SellerReserve {
 /** The seller's side of a sale on the marketplace: who bought it, confirming the money's in, or a sale that fell through. */
 @Component({
   selector: 'tb-market-sale',
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
     @let s = sale();
+    <!-- a dispute report about it (migration 96): what the buyer says, and where to give their side -->
+    @if (s.dispute; as dsp) {
+      <div class="notice" [class.bad]="dsp.status === 'open'" style="display:flex;flex-direction:column;gap:6px;margin:0" data-testid="sale-dispute">
+        <span data-testid="sale-dispute-line">{{ disputeText(dsp) }}</span>
+        <a class="blue" [routerLink]="['/account/disputes', dsp.id]" data-testid="sale-dispute-see">{{ dsp.status === 'open' ? dsw.answer : dsw.see }}</a>
+      </div>
+    }
+    @if (s.status === 'cancelled') {
+      <!-- cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund the seller owes, and saying it's done -->
+      <div class="notice bad" style="display:flex;flex-direction:column;gap:10px" data-testid="sale-cancelled">
+        <b>{{ cw.cancelledTitle }}</b>
+        <span data-testid="sale-cancelled-line">{{ cancelled() }}</span>
+        @if (s.buyer; as b) {
+          <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ b.mobile }}</a>}@if (b.email) { · {{ b.email }}}</span>
+        }
+        @if (refund(); as rl) { <span data-testid="sale-refund">{{ rl }}</span> }
+        @if (s.refund_due != null && !s.refunded_day) {
+          <span class="hint" style="margin:0">{{ cw.onItsWay }}</span>
+          <button type="button" class="btn btn-dark" style="align-self:flex-start" [disabled]="busy()" (click)="act({ action: 'refunded', invoiceId: s.invoice })" data-testid="sale-refunded">{{ busy() ? cw.refunding : cw.refunded }}</button>
+        }
+        @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }
+      </div>
+    } @else {
     <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="market-sale">
       <b>{{ paid() ? (s.delivery && s.delivery.kind !== 'pickup' ? w.paidShip : w.paid) : s.unit_price != null ? w.soldSome(s.quantity || 1, s.price, s.due_at) : w.sold(s.price, s.due_at) }}</b>
       @if (s.buyer; as b) {
@@ -211,6 +241,8 @@ export class SellerReserve {
               @if (s.send_state === 'late') { <span class="notice bad" style="margin:0" role="status" data-testid="sale-send-by">{{ sb }}</span> }
               @else { <span [style.font-weight]="s.send_state === 'today' ? 700 : null" data-testid="sale-send-by">{{ sb }}</span> }
             }
+            <!-- late: from when the buyer can cancel it (migration 96) -->
+            @if (!s.sent_at && s.send_state === 'late' && cancelSeller(); as cl) { <span data-testid="sale-cancel-line">{{ cl }}</span> }
             <span class="hint" style="margin:0">{{ dw.markLead }}</span>
             <div class="pill-row">
               <input class="input" style="flex:1;min-width:160px" maxlength="40" [placeholder]="dw.courierPlaceholder" [attr.aria-label]="dw.courier" [value]="courier()" (input)="courier.set($any($event.target).value)" data-testid="sent-courier" />
@@ -241,6 +273,7 @@ export class SellerReserve {
       }
       @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }
     </div>
+    }
   `,
 })
 export class MarketSale {
@@ -268,6 +301,13 @@ export class MarketSale {
   /** sending it (migration 93): what's sent (not a pick-up), the day it's due, and its courier and tracking number */
   readonly sends = computed(() => ['free', 'ship', 'combine', 'later'].includes(this.sale().delivery?.kind ?? ''));
   readonly sendBy = computed(() => sendByLine(this.sale().send_by, true, this.sale().send_state));
+  /** cancelling, a cancelled sale's refund and its dispute report (migration 96) */
+  readonly cw = CANCEL_WORDS;
+  readonly dsw = DISPUTE_WORDS;
+  readonly cancelSeller = computed(() => cancelLine(this.sale().cancel_from, this.sale().can_cancel, true));
+  readonly cancelled = computed(() => cancelledLine(this.sale().cancelled_day, this.sale().cancelled_by, true));
+  readonly refund = computed(() => refundLine(this.sale().refund_due, this.sale().refunded_day, true));
+  disputeText(d: NonNullable<SaleView['dispute']>) { return disputeLine(d, true); }
   readonly tracking = computed(() => trackingLine(this.sale().sent_courier, this.sale().sent_number));
   readonly marking = signal(false);
   readonly courier = signal('');

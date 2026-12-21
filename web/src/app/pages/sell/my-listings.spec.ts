@@ -121,3 +121,29 @@ describe('My listings: what\'s still to send (migration 95)', () => {
     expect(q('my-to-send')).toBeNull();
   });
 });
+
+describe('My listings: a sale the buyer cancelled because it wasn\'t sent (migration 96)', () => {
+  /** a purchase the buyer cancelled a week on, as sale_contacts() gives it: the refund owed and the day it was cancelled */
+  const cancelled = (invoice: string, refunded: string | null) => {
+    const s = sale(invoice, 1, 35, 'cancelled');
+    return { ...s, sale: { ...s.sale, delivery: { key: 'ship:0', kind: 'ship', label: 'Courier Australia-wide', cost: 15 }, shipping: 15, total: 50,
+      cancelled_by: 'buyer', cancelled_day: '2026-12-29', refund_due: 50, refunded_day: refunded, send_state: null,
+      dispute: { id: 41, status: 'open', reason: 'no_refund', outcome: null, day: '2026-12-31', closed_day: null } } };
+  };
+
+  it('says what the seller owes, and takes their word that it\'s refunded', async () => {
+    const q = await open([parts({ sales: [cancelled('d1', null), sale('b1', 2, 70)] })]);
+    expect(q('sale-cancelled-line')!.textContent).toBe("Your buyer cancelled this sale on Tuesday 29 December: it wasn't marked as sent within a week of their payment.");
+    expect(q('sale-refund')!.textContent).toBe('Refund them the full $50 straight away, only to the account it came from (never to a different one someone asks for), then tell them here that you have.');
+    expect(q('sale-refunded')!.textContent).toBe("I've refunded them");
+    expect(q('sale-dispute-line')!.textContent).toBe("Your buyer filed a dispute report on Thursday 31 December: they say they haven't been refunded for the sale that was cancelled. Give your side on the report within 2 business days.");
+    expect(q('sale-dispute-see')!.getAttribute('href')).toBe('/account/disputes/41');
+    expect(q('my-to-send')).toBeNull();
+  });
+
+  it('once they say it\'s refunded, says when', async () => {
+    const q = await open([parts({ sales: [cancelled('d1', '2026-12-30')] })]);
+    expect(q('sale-refund')!.textContent).toBe('You told your buyer you refunded them on Wednesday 30 December.');
+    expect(q('sale-refunded')).toBeNull();
+  });
+});

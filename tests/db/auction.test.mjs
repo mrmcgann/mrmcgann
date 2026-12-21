@@ -7820,6 +7820,271 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select ship_send_reminders(now()) n`); ok('reminders: never a visitor\'s', !!r.error && r.error.includes('permission denied'), r.error);
 }
 
+// ---------- problems with a trade (migration 96): cancelling one that isn't sent, and dispute reports ----------
+{
+  Object.assign(U, { DS: 'f9f9aaaa-0000-4000-8000-0000000000f9', DB: 'fafabbbb-0000-4000-8000-0000000000fa', DX: 'fbfbcccc-0000-4000-8000-0000000000fb' });
+  await c.query(`insert into auth.users (id, email) values ('${U.DS}', 'dee@x.example'), ('${U.DB}', 'dan@x.example'), ('${U.DX}', 'dot@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['DS', 'Dee', '0491570108'], ['DB', 'Dan', '0491570109'], ['DX', 'Dot', '0491570110']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Trader', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`update profiles set company_name = 'Dee Parts Pty Ltd', abn = '53004085616' where id = $1`, [U.DS]);
+  const t0 = await as('DS', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_trade_ds')`);
+
+  // the first day the buyer can cancel: the day after a week (5 business days) from the payment, or after a longer handling time
+  let r; let q;
+  for (const [what, args, want] of [
+    ['a week after the payment', `'2027-01-11', '2027-01-04 10:00+10', 'QLD'`, '2027-01-12'],
+    ['a week, even when the handling time is shorter', `'2027-01-05', '2027-01-04 10:00+10', 'QLD'`, '2027-01-12'],
+    ['after a longer handling time', `'2027-01-15', '2027-01-04 10:00+10', 'QLD'`, '2027-01-16'],
+  ]) {
+    q = await c.query(`select to_char(ship_cancel_from(${args}), 'YYYY-MM-DD') d`);
+    ok(`cancelling: from ${what}`, q.rows[0].d === want, JSON.stringify(q.rows));
+  }
+  for (const [what, args, want] of [
+    ['open on its day', `'paid', 'ship', null, '2027-01-12', 'QLD', '2027-01-12 00:30+10'`, true],
+    ['not the day before', `'paid', 'ship', null, '2027-01-12', 'QLD', '2027-01-11 23:30+10'`, false],
+    ['on the seller\'s clock (still the day before in Perth)', `'paid', 'ship', null, '2027-01-12', 'WA', '2027-01-12 01:00+10'`, false],
+    ['not once it\'s marked as sent', `'paid', 'ship', '2027-01-10 10:00+10', '2027-01-12', 'QLD', '2027-01-13 09:00+10'`, false],
+    ['not for a pick-up', `'paid', 'pickup', null, '2027-01-12', 'QLD', '2027-01-13 09:00+10'`, false],
+    ['not before it\'s paid', `'deposit_paid', 'ship', null, '2027-01-12', 'QLD', '2027-01-13 09:00+10'`, false],
+  ]) {
+    q = await c.query(`select ship_cancel_open(${args}) o`);
+    ok(`cancelling: ${what}`, q.rows[0].o === want, JSON.stringify(q.rows));
+  }
+
+  // three listings: a Buy Now only one of 9 and one of 2, and an auction of one, each with a courier
+  const ids = (await c.query(`select nextval('lot_number_seq')::bigint a, nextval('lot_number_seq')::bigint b, nextval('lot_number_seq')::bigint c`)).rows[0];
+  const [L1, L2, L3] = [Number(ids.a), Number(ids.b), Number(ids.c)];
+  for (const [id, title, method, qty] of [[L1, 'Bosch wiper blade 22in', 'buynow', 9], [L2, 'Ryco oil filter Z411', 'buynow', 2], [L3, 'Ironman snorkel kit', 'auction', 1]]) {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per)
+      values ($1, 'draft', $2, 'car-parts', null, 'part', 'Toyota', 'HiLux', 'QLD', 'Eagle Farm', '4009', 60, $3, $4, 60, $5, 'new', 7, 19,
+        'allowed', '[{"label":"Courier Australia-wide","cost":15}]', false, false, 'item')`, [id, title, method, U.DS, qty]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, 'Unit 9, 3 Sample Road, Eagle Farm QLD 4009')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Dee Trader', '{}', '{}')`, [id, U.DS]);
+    await as('DS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    await as('service', `update lots set status = 'live', published_at = now() where id = ${id}`);
+  }
+  const ADDR = JSON.stringify({ name: 'Dan Trader', line1: '7 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' });
+  const buy = async (lot, qty, how) => (await as('DB', `select buy_now(${lot}, ${qty}, '${how}', $1::jsonb) x`, [how === 'pickup' ? null : ADDR])).rows?.[0]?.x;
+  const I1 = await buy(L1, 2, 'ship:0'), I2 = await buy(L1, 1, 'pickup'), I5 = await buy(L1, 1, 'ship:0'), I6 = await buy(L1, 1, 'ship:0'), I3 = await buy(L2, 2, 'ship:0');
+  // the auction of one: won, then shipping chosen on the purchase page
+  await as('service', `update lots set status = 'sold', winner_id = '${U.DB}', sold_price = 300, sold_via = 'auction', current_bid = 300, notified_status = 'sold' where id = ${L3}`);
+  const I4 = (await as('service', `select create_invoice(${L3}, '${U.DB}', 300, 'auction') i`)).rows?.[0]?.i;
+  await as('DB', `select purchase_delivery('${I4}', 'ship:0', $1::jsonb)`, [ADDR]);
+  ok('cancelling: the purchases are made', [I1, I2, I3, I4, I5, I6].every(Boolean), JSON.stringify([I1, I2, I3, I4, I5, I6]));
+  await c.query(`update invoices set status = 'deposit_paid' where id = any($1::uuid[])`, [[I1, I2, I3, I4, I5, I6]]);
+  await as('DB', `select buyer_says_paid('${I1}')`);
+  for (const i of [I1, I2, I3, I4, I5]) await as('DS', `select seller_confirm_paid('${i}')`);
+  q = await c.query(`select status, quantity, quantity_sold from lots where id = any($1::bigint[]) order by id`, [[L1, L2]]);
+  ok('cancelling: one listing still selling, the other sold out', q.rows[0].status === 'live' && q.rows[0].quantity_sold === 5 && q.rows[1].status === 'sold', JSON.stringify(q.rows));
+
+  // not before the week's up: the buyer's told the day, and both sides see it
+  const FROM = (await c.query(`select to_char(ship_cancel_from(send_by, balance_paid_at, 'QLD'), 'FMDay FMDD FMMonth') w, to_char(ship_cancel_from(send_by, balance_paid_at, 'QLD'), 'YYYY-MM-DD') d
+    from invoices where id = $1`, [I1])).rows[0];
+  r = await as('DB', `select buyer_cancel_unsent('${I1}')`);
+  ok('cancelling: not before the week\'s up, with the day it can be', !!r.error && r.error.includes(`trade_cancel:you can cancel it from ${FROM.w}, if it hasn't been sent by then`), r.error);
+  r = await as('DB', `select sale_contacts('${I1}') c`); let C = r.rows?.[0]?.c || {};
+  ok('cancelling: the buyer sees from when, and that they can\'t yet', C.cancel_from === FROM.d && C.can_cancel === false && C.dispute === null && !!C.dispute_until, JSON.stringify(C).slice(0, 300));
+  r = await as('DB', `select buyer_cancel_unsent('${I2}')`);
+  ok('cancelling: not a pick-up', !!r.error && r.error.includes('trade_cancel:only something being sent to you can be cancelled here'), r.error);
+  r = await as('DB', `select buyer_cancel_unsent('${I6}')`);
+  ok('cancelling: not before the seller confirms the payment', !!r.error && r.error.includes("trade_cancel:the seller hasn't confirmed your payment yet"), r.error);
+  r = await as('DS', `select seller_mark_sent('${I5}', 'Australia Post', null)`);
+  await c.query(`update invoices set balance_paid_at = now() - interval '20 days', send_by = (now() at time zone 'Australia/Brisbane')::date - 13
+    where id = any($1::uuid[])`, [[I1, I3, I4, I5]]);
+  r = await as('DB', `select buyer_cancel_unsent('${I5}')`);
+  ok('cancelling: not once it\'s marked as sent', !!r.error && r.error.includes('trade_cancel:the seller has marked it as sent, so it can\'t be cancelled'), r.error);
+  r = await as('DB', `select sale_contacts('${I1}') c`); C = r.rows?.[0]?.c || {};
+  ok('cancelling: a week on and not sent, the buyer can cancel', C.can_cancel === true && C.send_state === 'late', JSON.stringify(C).slice(0, 300));
+  r = await as('DS', `select buyer_cancel_unsent('${I1}')`); ok('cancelling: only the buyer', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('DX', `select buyer_cancel_unsent('${I1}')`); ok('cancelling: nobody else', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('anon', `select buyer_cancel_unsent('${I1}')`); ok('cancelling: never signed out', !!r.error && r.error.includes('permission denied'), r.error);
+
+  // the buyer cancels: the seller refunds the price and the shipping, what was bought comes off the listing, and the success fee comes back
+  r = await as('DB', `select buyer_cancel_unsent('${I1}') x`); const X = r.rows?.[0]?.x || {};
+  ok('cancelling: the buyer cancels it', X.cancelled === true && X.listing === 'live' && X.refund === '$150', JSON.stringify([r.error, X]));
+  q = await c.query(`select status, cancelled_by, cancel_reason, cancelled_at is not null at from invoices where id = $1`, [I1]);
+  ok('cancelling: cancelled by the buyer, because it wasn\'t sent', q.rows[0].status === 'cancelled' && q.rows[0].cancelled_by === 'buyer' && q.rows[0].cancel_reason === 'not_sent' && q.rows[0].at,
+    JSON.stringify(q.rows));
+  q = await c.query(`select quantity, quantity_sold, status from lots where id = $1`, [L1]);
+  ok('cancelling: what they bought comes off the listing, neither sold nor for sale', q.rows[0].quantity === 7 && q.rows[0].quantity_sold === 3 && q.rows[0].status === 'live', JSON.stringify(q.rows));
+  q = await c.query(`select title, body, link from notifications where user_id = $1 and title like 'Your buyer cancelled:%'`, [U.DS]);
+  ok('cancelling: the seller is told to refund it, only to the account it came from', q.rows.length === 1 && q.rows[0].title === 'Your buyer cancelled: 2 × Bosch wiper blade 22in'
+    && q.rows[0].body === 'They cancelled the sale because it wasn\'t marked as sent within a week of their payment. Refund them the full $150 straight away, only to the account it came from, '
+      + 'then tell them in My listings that you have. If it was already on its way, contact your buyer and us straight away, with its tracking number.' && q.rows[0].link === '/sell/dashboard',
+    JSON.stringify(q.rows));
+  q = await c.query(`select title, body, link from notifications where user_id = $1 and title like 'You''ve cancelled:%'`, [U.DB]);
+  ok('cancelling: the buyer is told what happens next', q.rows.length === 1 && q.rows[0].title === "You've cancelled: 2 × Bosch wiper blade 22in"
+    && q.rows[0].body === "We've told the seller to refund your $150 straight away. If it isn't back with you within 2 business days, file a dispute report from your purchase page and our team will step in."
+    && q.rows[0].link === `/account/invoices/${I1}`, JSON.stringify(q.rows));
+  q = await c.query(`select kind, amount::numeric n from balance_entries where invoice_id = $1 order by id`, [I1]);
+  ok('cancelling: the success fee comes back', q.rows.some((x) => x.kind === 'success_fee') && q.rows.some((x) => x.kind === 'refund')
+    && q.rows.reduce((s, x) => s + Number(x.n), 0) === 0, JSON.stringify(q.rows));
+  r = await as('DB', `select sale_contacts('${I1}') c`); C = r.rows?.[0]?.c || {};
+  ok('cancelling: the buyer sees it cancelled, and the refund they\'re owed', C.status === 'cancelled' && C.cancelled_by === 'buyer' && Number(C.refund_due) === 150
+    && C.seller_refunded_at === null && C.pay === null && C.can_cancel === false && C.send_state === null, JSON.stringify(C).slice(0, 400));
+  r = await as('DS', `select sale_contacts('${I1}') c`); C = r.rows?.[0]?.c || {};
+  ok('cancelling: the seller sees what they owe, but no longer the address', Number(C.refund_due) === 150 && C.ship_to === null && C.buyer?.email === 'dan@x.example', JSON.stringify(C).slice(0, 400));
+  r = await as('DS', `select seller_lot_sales(${L1}) s`);
+  ok('cancelling: My listings shows the cancelled purchase with what\'s owed', (r.rows?.[0]?.s || []).some((x) => x.invoice === I1 && x.sale?.status === 'cancelled' && Number(x.sale?.refund_due) === 150),
+    JSON.stringify(r.rows?.[0]?.s).slice(0, 300));
+  r = await as('DB', `select buyer_cancel_unsent('${I1}')`); ok('cancelling: once', !!r.error && r.error.includes('trade_cancel:this sale is already cancelled'), r.error);
+  q = await c.query(`select account_deletion_blockers($1) b`, [U.DS]);
+  ok('cancelling: the seller can\'t delete their account owing a refund', q.rows[0].b.includes('You owe a buyer a refund for a sale that was cancelled. Refund them, then say so in My listings.'),
+    JSON.stringify(q.rows[0].b));
+
+  // the seller says they've refunded it: the buyer's told to check
+  r = await as('DB', `select seller_mark_refunded('${I1}')`); ok('refunding: only the seller says so', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('DS', `select seller_mark_refunded('${I2}')`); ok('refunding: only a cancelled sale', !!r.error && r.error.includes("trade_refund:only a sale that's been cancelled is refunded here"), r.error);
+  r = await as('DS', `select seller_mark_refunded('${I1}') x`); ok('refunding: the seller says they have', r.rows?.[0]?.x === true, JSON.stringify([r.error, r.rows]));
+  r = await as('DS', `select seller_mark_refunded('${I1}') x`); ok('refunding: once', r.rows?.[0]?.x === false, JSON.stringify([r.error, r.rows]));
+  q = await c.query(`select title, body from notifications where user_id = $1 and title like 'The seller says they''ve refunded you:%'`, [U.DB]);
+  ok('refunding: the buyer is told to check their bank account', q.rows.length === 1 && q.rows[0].title === "The seller says they've refunded you: 2 × Bosch wiper blade 22in"
+    && q.rows[0].body === "They say they've sent back your $150. Check your bank account: if it isn't there within 2 business days, file a dispute report from your purchase page.", JSON.stringify(q.rows));
+  q = await c.query(`select account_deletion_blockers($1) b`, [U.DS]);
+  ok('refunding: then nothing\'s owed', !q.rows[0].b.some((x) => x.startsWith('You owe a buyer a refund')), JSON.stringify(q.rows[0].b));
+
+  // a sold-out listing: what was bought is left over, to relist; an auction of one: it didn't sell, and nobody's told it was passed in
+  r = await as('DB', `select buyer_cancel_unsent('${I3}') x`);
+  q = await c.query(`select status, notified_status, quantity, quantity_sold, sold_price from lots where id = $1`, [L2]);
+  ok('cancelling: a sold-out listing has them left over', r.rows?.[0]?.x?.listing === 'left' && q.rows[0].status === 'passed' && q.rows[0].notified_status === 'passed'
+    && q.rows[0].quantity === 2 && q.rows[0].quantity_sold === 0 && q.rows[0].sold_price === null, JSON.stringify([r.error, r.rows, q.rows]));
+  r = await as('DS', `select seller_relist(${L2}) x`); ok('cancelling: and can be relisted', !r.error && !!r.rows?.[0]?.x, r.error);
+  r = await as('DB', `select buyer_cancel_unsent('${I4}') x`);
+  q = await c.query(`select status from lots where id = $1`, [L3]);
+  ok('cancelling: an auction of one didn\'t sell after all', r.rows?.[0]?.x?.listing === 'unsold' && q.rows[0].status === 'passed', JSON.stringify([r.error, r.rows, q.rows]));
+  await as('service', `select queue_status_notices()`);
+  q = await c.query(`select count(*)::int n from outbox where dedupe_key like 'passed%:${L3}%' or dedupe_key like 'seller-passed:${L3}%' or dedupe_key like 'lost:${L3}%'`);
+  const q2 = await c.query(`select notified_status from lots where id = $1`, [L3]);
+  ok('cancelling: nobody\'s told it was passed in', q.rows[0].n === 0 && q2.rows[0].notified_status === 'passed', JSON.stringify([q.rows, q2.rows]));
+  r = await as('DS', `select seller_lot_sale(${L3}) s`); C = r.rows?.[0]?.s || {};
+  ok('cancelling: the seller still sees the sale, and what they owe', C.status === 'cancelled' && Number(C.refund_due) === 315 && C.invoice === I4, JSON.stringify(C).slice(0, 300));
+  r = await as('DS', `select seller_relist(${L3}) x`); ok('cancelling: it can be relisted', !r.error && !!r.rows?.[0]?.x, r.error);
+
+  // dispute reports: the reasons, each with when it can be chosen
+  q = await c.query(`select dispute_limits() l, dispute_reason_words('cant_arrange') w, dispute_outcome_words('unresolved') o`);
+  ok('disputes: the limits and the words', q.rows[0].l.reportMin === 20 && q.rows[0].l.days === 30 && q.rows[0].l.pictures === 5
+    && q.rows[0].w === "they can't arrange shipping or pick-up with you" && q.rows[0].o.startsWith("We couldn't sort it out between you."), JSON.stringify(q.rows));
+  const why = async (who, i) => Object.fromEntries(((await as(who, `select dispute_reasons('${i}') d`)).rows?.[0]?.d?.reasons || []).map((x) => [x.key, x.problem]));
+  q = await c.query(`select to_char(((least(buyer_says_paid_at, balance_paid_at) + interval '7 days') at time zone 'Australia/Brisbane')::date, 'FMDay FMDD FMMonth') a,
+    to_char(ship_add_days((created_at at time zone 'Australia/Brisbane')::date, 2, 'QLD'), 'FMDay FMDD FMMonth') b from invoices where id = $1`, [I6]);
+  await as('DB', `select buyer_says_paid('${I6}')`);
+  let W = await why('DB', I6);
+  const SEVEN = (await c.query(`select to_char(((buyer_says_paid_at + interval '7 days') at time zone 'Australia/Brisbane')::date, 'FMDay FMDD FMMonth') a from invoices where id = $1`, [I6])).rows[0].a;
+  ok('disputes: it hasn\'t arrived: 7 days after paying', W.not_arrived === `from ${SEVEN}, 7 days after you paid, if it hasn't arrived`, JSON.stringify(W));
+  ok('disputes: not as described or faulty: once paid', W.not_as_described === null && W.faulty === null && W.other === null, JSON.stringify(W));
+  ok('disputes: can\'t arrange it: 2 business days after buying', W.cant_arrange === `from ${q.rows[0].b}, 2 business days after you bought it`, JSON.stringify([W, q.rows]));
+  ok('disputes: no refund: only for a cancelled sale', W.no_refund === "that's for a sale that's been cancelled", JSON.stringify(W));
+  W = await why('DB', I1);
+  ok('disputes: a cancelled sale: only that it hasn\'t been refunded, 2 business days on', /^from \w+day \d+ \w+, if it isn't back with you by then$/.test(W.no_refund || '')
+    && W.not_arrived === 'this sale has been cancelled', JSON.stringify(W));
+  r = await as('DS', `select dispute_reasons('${I6}') d`); ok('disputes: only the buyer files one', r.rows?.[0]?.d === null, JSON.stringify(r.rows));
+  r = await as('DB', `select dispute_open('${I6}', 'not_arrived', 'It never came, and the seller doesn''t answer.')`);
+  ok('disputes: not before its day', !!r.error && r.error.includes(`trade_dispute:from ${SEVEN}, 7 days after you paid`), r.error);
+  r = await as('DB', `select dispute_open('${I6}', 'faulty', 'Broken.')`);
+  ok('disputes: what happened, in at least 20 characters', !!r.error && r.error.includes("trade_dispute:say what's happened and what you've done"), r.error);
+  r = await as('DB', `select dispute_open('${I6}', 'faulty', '  The wiper arm clip   snapped on first use. I emailed the seller on Monday and haven''t heard back.  ') d`);
+  const D1 = r.rows?.[0]?.d || {};
+  ok('disputes: the buyer files one', D1.id > 0 && D1.message > 0, JSON.stringify([r.error, D1]));
+  q = await c.query(`select body from trade_dispute_messages where id = $1`, [D1.message]);
+  ok('disputes: what they said, tidied', q.rows[0]?.body === "The wiper arm clip snapped on first use. I emailed the seller on Monday and haven't heard back.", JSON.stringify(q.rows));
+  q = await c.query(`select title, body, link from notifications where user_id = $1 and title like 'A dispute report about%'`, [U.DS]);
+  ok('disputes: the seller hears straight away, with how long they have', q.rows.length === 1 && q.rows[0].title === 'A dispute report about the Bosch wiper blade 22in'
+    && q.rows[0].body === "Your buyer says it's faulty. See what they've said, and give your side on the report within 2 business days. If it isn't sorted out between you, our team looks at it within 5 business days."
+    && q.rows[0].link === `/account/disputes/${D1.id}`, JSON.stringify(q.rows));
+  q = await c.query(`select title, link from outbox where dedupe_key like 'dispute-staff:${D1.id}%' and kind = 'staff'`);
+  ok('disputes: and so does our team', q.rows.length >= 1 && q.rows[0].title.startsWith('Dispute report: Bosch wiper blade 22in (') && q.rows[0].link === `/admin/disputes?d=${D1.id}`, JSON.stringify(q.rows));
+  r = await as('DB', `select dispute_open('${I6}', 'other', 'And there''s something else wrong with it as well.')`);
+  ok('disputes: one open at a time', !!r.error && r.error.includes("trade_dispute:you've already filed a dispute report about this purchase"), r.error);
+  q = await c.query(`select account_deletion_blockers($1) b, account_deletion_blockers($2) s`, [U.DB, U.DS]);
+  ok('disputes: neither side deletes their account while it\'s open', q.rows[0].b.includes("You have a dispute report that's still open.") && q.rows[0].s.includes("You have a dispute report that's still open."),
+    JSON.stringify(q.rows[0]));
+
+  // both sides see it; the seller answers; pictures go with what someone says
+  r = await as('DB', `select dispute_view(${D1.id}) v`); let V = r.rows?.[0]?.v || {};
+  ok('disputes: the buyer sees it, with the seller\'s details', V.role === 'buyer' && V.reason === 'faulty' && V.status === 'open' && V.seller?.name === 'Dee Trader' && V.buyer === null
+    && V.messages.length === 1 && V.messages[0].mine === true && V.can?.add === true && V.can?.sorted === true && !!V.review_by, JSON.stringify(V).slice(0, 400));
+  r = await as('DS', `select dispute_view(${D1.id}) v`); V = r.rows?.[0]?.v || {};
+  ok('disputes: the seller sees it, with the buyer\'s', V.role === 'seller' && V.buyer?.email === 'dan@x.example' && V.seller === null && V.can?.add === true && V.can?.sorted === false,
+    JSON.stringify(V).slice(0, 400));
+  r = await as('DX', `select dispute_view(${D1.id}) v`); ok('disputes: nobody else', r.rows?.[0]?.v === null, JSON.stringify(r.rows));
+  r = await as('anon', `select dispute_view(${D1.id}) v`); ok('disputes: never signed out', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('DS', `select dispute_add(${D1.id}, 'x')`); ok('disputes: something to say', !!r.error && r.error.includes('trade_dispute:write what you want to say'), r.error);
+  r = await as('DX', `select dispute_add(${D1.id}, 'Not mine to say.')`); ok('disputes: only the two of them', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('DS', `select dispute_add(${D1.id}, 'Sorry, I was away. I''ll send a new clip today, with tracking.') m`); const M2 = r.rows?.[0]?.m;
+  ok('disputes: the seller gives their side', M2 > 0, JSON.stringify([r.error, r.rows]));
+  q = await c.query(`select title, link from notifications where user_id = $1 and title like 'The seller has answered your dispute report%'`, [U.DB]);
+  ok('disputes: the buyer hears', q.rows.length === 1 && q.rows[0].title === 'The seller has answered your dispute report about the Bosch wiper blade 22in' && q.rows[0].link === `/account/disputes/${D1.id}`,
+    JSON.stringify(q.rows));
+  const PIC = `decode(repeat('ab', 120), 'hex')`;
+  r = await as('DS', `select dispute_picture_add(${M2}, ${PIC}, 'image/jpeg', 640, 480) p`); const P1 = r.rows?.[0]?.p;
+  ok('disputes: a picture with what they said', P1 > 0, JSON.stringify([r.error, r.rows]));
+  r = await as('DB', `select dispute_picture_add(${M2}, ${PIC}, 'image/jpeg', 640, 480)`); ok('disputes: only with their own words', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('DS', `select dispute_picture_add(${M2}, ${PIC}, 'image/gif', 640, 480)`); ok('disputes: pictures only', !!r.error && r.error.includes('trade_dispute:pictures must be JPEG, PNG or WebP'), r.error);
+  for (let k = 0; k < 4; k++) await as('DS', `select dispute_picture_add(${M2}, ${PIC}, 'image/png', 640, 480)`);
+  r = await as('DS', `select dispute_picture_add(${M2}, ${PIC}, 'image/webp', 640, 480)`); ok('disputes: up to 5 with each message', !!r.error && r.error.includes('trade_dispute:up to 5 pictures with each message'), r.error);
+  r = await as('DB', `select dispute_picture(${P1}) p`);
+  ok('disputes: the other side sees the picture', r.rows?.[0]?.p?.type === 'image/jpeg' && Buffer.from(r.rows[0].p.data.replace(/\s/g, ''), 'base64').length === 120, JSON.stringify(r.rows).slice(0, 200));
+  r = await as('DX', `select dispute_picture(${P1}) p`); ok('disputes: nobody else', r.rows?.[0]?.p === null, JSON.stringify(r.rows));
+
+  // our team: the list, a message to one side, and closing it with what happened
+  r = await as('DB', `select admin_disputes() d`); ok('disputes: the list is our team\'s', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_disputes() d`); const LIST = r.rows?.[0]?.d || [];
+  ok('disputes: our team sees what\'s open, who spoke last and by when to look', LIST.some((x) => x.id === D1.id && x.last_role === 'seller' && x.messages === 2 && x.buyer?.name === 'Dan Trader' && !!x.review_by),
+    JSON.stringify(LIST).slice(0, 400));
+  q = await as('ADM', `select admin_today() t`); ok('disputes: and the dashboard counts them', q.rows?.[0]?.t?.disputes >= 1, JSON.stringify(q.rows?.[0]?.t?.disputes));
+  r = await as('ADM', `select admin_dispute(${D1.id}, 'message', 'seller', 'Please add the new clip''s tracking number here when it''s sent.', null) x`);
+  const SM = r.rows?.[0]?.x?.message; ok('disputes: our team writes to the seller alone', SM > 0, JSON.stringify([r.error, r.rows]));
+  r = await as('DB', `select dispute_view(${D1.id}) v`); V = r.rows?.[0]?.v || {};
+  ok('disputes: the buyer doesn\'t see what was for the seller alone', !V.messages.some((m) => m.id === SM) && V.messages.some((m) => m.pictures.length === 5), JSON.stringify(V.messages).slice(0, 300));
+  r = await as('DS', `select dispute_view(${D1.id}) v`); V = r.rows?.[0]?.v || {};
+  ok('disputes: the seller does', V.messages.some((m) => m.id === SM && m.role === 'staff' && m.to === 'seller'), JSON.stringify(V.messages).slice(0, 300));
+  q = await c.query(`select title from notifications where user_id = $1 and title = 'A message from our team about a dispute report'`, [U.DS]);
+  ok('disputes: the seller hears from us', q.rows.length === 1, JSON.stringify(q.rows));
+  r = await as('ADM', `select admin_dispute(${D1.id}, 'close', null, 'Done', 'refunded') x`); ok('disputes: closing says why', !!r.error && r.error.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_dispute(${D1.id}, 'close', null, 'The seller refunded the buyer, who sent the blade back.', 'banana') x`);
+  ok('disputes: closing says how it ended', !!r.error && r.error.includes('trade_dispute:choose how it ended'), r.error);
+  r = await as('ADM', `select admin_dispute(${D1.id}, 'close', null, 'The seller refunded the buyer, who sent the blade back.', 'refunded', true, false) x`);
+  ok('disputes: our team closes it, cancelling the sale', r.rows?.[0]?.x?.closed === true && r.rows[0].x.cancelled === true, JSON.stringify([r.error, r.rows]));
+  q = await c.query(`select i.status, i.cancelled_by, i.seller_refunded_at is not null refunded, d.outcome, d.sale_cancelled, d.closed_at is not null closed
+    from invoices i join trade_disputes d on d.invoice_id = i.id where d.id = $1`, [D1.id]);
+  ok('disputes: the sale is cancelled by our team, refunded, and the report closed', q.rows[0].status === 'cancelled' && q.rows[0].cancelled_by === 'staff' && q.rows[0].outcome === 'refunded'
+    && q.rows[0].refunded === true && q.rows[0].sale_cancelled === true && q.rows[0].closed, JSON.stringify(q.rows));
+  q = await c.query(`select body from notifications where user_id = $1 and title = 'Your dispute report is closed: the Bosch wiper blade 22in'`, [U.DB]);
+  ok('disputes: both are told how it ended', q.rows[0]?.body === 'The seller has refunded the buyer. The seller refunded the buyer, who sent the blade back. We\'ve cancelled the sale on Tyrebiter.',
+    JSON.stringify(q.rows));
+  q = await c.query(`select body from notifications where user_id = $1 and title = 'The dispute report about the Bosch wiper blade 22in is closed' and body like 'The seller has%'`, [U.DS]);
+  ok('disputes: the seller too, without being told to refund it again', q.rows[0]?.body === 'The seller has refunded the buyer. The seller refunded the buyer, who sent the blade back. We\'ve cancelled the sale on Tyrebiter.',
+    JSON.stringify(q.rows));
+  r = await as('DS', `select dispute_add(${D1.id}, 'One more thing.')`); ok('disputes: nothing more once it\'s closed', !!r.error && r.error.includes('trade_dispute:this dispute report is closed'), r.error);
+
+  // the buyer closes one that's sorted out; one closed with the seller's account
+  r = await as('DB', `select dispute_open('${I2}', 'other', 'The seller won''t give me a time to pick it up, three emails now.') d`); const D2 = r.rows?.[0]?.d?.id;
+  ok('disputes: a pick-up\'s problem, as something else', D2 > 0, JSON.stringify([r.error, r.rows]));
+  r = await as('DS', `select dispute_sorted(${D2})`); ok('disputes: only the buyer closes it', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('DB', `select dispute_sorted(${D2}) x`); ok('disputes: the buyer says it\'s sorted out', r.rows?.[0]?.x === true, JSON.stringify([r.error, r.rows]));
+  q = await c.query(`select status, outcome from trade_disputes where id = $1`, [D2]);
+  ok('disputes: closed as sorted out', q.rows[0].status === 'closed' && q.rows[0].outcome === 'sorted', JSON.stringify(q.rows));
+  q = await c.query(`select body from notifications where user_id = $1 and title = 'The dispute report about the Bosch wiper blade 22in is closed' and body like 'Your buyer%'`, [U.DS]);
+  ok('disputes: the seller hears it\'s closed', q.rows.length === 1 && q.rows[0].body === "Your buyer says it's sorted out, and has closed the report.", JSON.stringify(q.rows));
+  r = await as('DB', `select dispute_open('${I5}', 'other', 'It came, but the box was empty when I opened it.') d`); const D3 = r.rows?.[0]?.d?.id;
+  r = await as('ADM', `select admin_dispute(${D3}, 'close', null, 'The seller sent an empty box and won''t answer us.', 'unresolved', false, true) x`);
+  q = await c.query(`select d.account_closed, p.suspended from trade_disputes d join profiles p on p.id = d.seller_id where d.id = $1`, [D3]);
+  ok('disputes: our team can close the seller\'s account', r.rows?.[0]?.x?.account_closed === true && q.rows[0].account_closed === true && q.rows[0].suspended === true, JSON.stringify([r.error, q.rows]));
+
+  // the server's alone, and a closed report goes 2 years on
+  r = await as('DB', `select trade_cancel_core('${I2}', 'buyer', 'x')`); ok('disputes: the cancel itself is the server\'s', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('DB', `select dispute_problem('${I2}', 'other')`); ok('disputes: and the rules', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('DB', `select disputes_prune(now())`); ok('disputes: and the tidy-up', !!r.error && r.error.includes('permission denied'), r.error);
+  await c.query(`update trade_disputes set closed_at = now() - interval '25 months' where id = $1`, [D1.id]);
+  r = await as('service', `select disputes_prune(now()) n`);
+  q = await c.query(`select (select count(*)::int from trade_disputes where id = $1) d, (select count(*)::int from trade_dispute_pictures where dispute_id = $1) p`, [D1.id]);
+  ok('disputes: 2 years after it\'s closed, it goes with its pictures', r.rows?.[0]?.n === 1 && q.rows[0].d === 0 && q.rows[0].p === 0, JSON.stringify([r.rows, q.rows]));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

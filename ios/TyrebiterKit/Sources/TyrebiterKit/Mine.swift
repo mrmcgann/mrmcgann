@@ -173,8 +173,19 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var sentCourier: String?
     public var sentNumber: String?
     public var sendState: String?
+    /// The first day the buyer can cancel it if it isn't marked as sent, and whether they can now; a cancelled sale's who
+    /// and day, the refund owed and the day the seller said they'd refunded it; its dispute report (migration 96).
+    public var cancelFrom: String?
+    public var canCancel: Bool
+    public var cancelledBy: String?
+    public var cancelledDay: String?
+    public var refundDue: Double?
+    public var refundedDay: String?
+    public var dispute: DisputeSummary?
 
     enum CodingKeys: String, CodingKey {
+        case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day"
+        case refundDue = "refund_due", refundedDay = "refunded_day", dispute
         case invoice, ref, price, status, buyer, problem, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
         case delivery, shipping, total, shipNote = "ship_note", shipTo = "ship_to"
         case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
@@ -202,7 +213,17 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         sentCourier = c.maybe(.sentCourier)
         sentNumber = c.maybe(.sentNumber)
         sendState = c.maybe(.sendState)
+        cancelFrom = c.maybe(.cancelFrom)
+        canCancel = c.maybe(.canCancel) ?? false
+        cancelledBy = c.maybe(.cancelledBy)
+        cancelledDay = c.maybe(.cancelledDay)
+        refundDue = c.amount(.refundDue)
+        refundedDay = c.maybe(.refundedDay)
+        dispute = c.maybe(.dispute)
     }
+
+    /// Cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund is what's left to do.
+    public var cancelled: Bool { status == "cancelled" }
 
     /// Sent to the buyer, not picked up (migration 93): it's marked as sent once it's paid.
     public var sends: Bool { ["free", "ship", "combine", "later"].contains(delivery?.kind ?? "") }

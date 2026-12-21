@@ -5,7 +5,7 @@ import { crossSite } from '../../src/lib/csrf.ts';
 import { auditDetail } from '../../src/lib/redact.ts';
 import { needsSignIn } from '../../src/lib/signinPaths.ts';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts, originOf } from '../../src/lib/webSecurity.ts';
-import { APP_LINK_PATHS, appleAppSiteAssociation, assetLinks, securityTxt } from '../../src/lib/appLinks.ts';
+import { APP_LINK_EXCLUDED, APP_LINK_PATHS, appleAppSiteAssociation, assetLinks, securityTxt } from '../../src/lib/appLinks.ts';
 import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
@@ -81,7 +81,9 @@ ok('app links: none until the team id is real', appleAppSiteAssociation('') === 
 const aasa = appleAppSiteAssociation(' ABCDE12345 ');
 ok('app links: Apple file names the app', aasa.applinks.details[0].appIDs[0] === 'ABCDE12345.au.com.tyrebiter.app' && aasa.webcredentials.apps[0] === 'ABCDE12345.au.com.tyrebiter.app');
 const comps = aasa.applinks.details[0].components.map((c) => c['/']);
-ok('app links: sections end in *, pages exact', comps.includes('/lot/*') && comps.includes('/account') && comps.includes('/stores') && comps.includes('/stores/*') && comps.length === APP_LINK_PATHS.length, JSON.stringify(comps));
+ok('app links: sections end in *, pages exact', comps.includes('/lot/*') && comps.includes('/account') && comps.includes('/stores') && comps.includes('/stores/*') && comps.length === APP_LINK_PATHS.length + APP_LINK_EXCLUDED.length, JSON.stringify(comps));
+ok('app links: a dispute report\'s form stays on the website, left out before its section (migration 96)', aasa.applinks.details[0].components[0]['/'] === '/account/invoices/*/dispute'
+  && aasa.applinks.details[0].components[0].exclude === true && comps.indexOf('/account/invoices/*') > 0);
 const fp = Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':');
 ok('app links: Android file only with real fingerprints', assetLinks('') === null && assetLinks('nonsense') === null && assetLinks(`${fp}, bad`)[0].target.sha256_cert_fingerprints.length === 1);
 ok('app links: fingerprints in capitals', assetLinks(fp)[0].target.sha256_cert_fingerprints[0] === fp.toUpperCase());

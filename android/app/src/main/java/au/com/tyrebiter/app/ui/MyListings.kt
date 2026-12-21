@@ -54,6 +54,8 @@ import androidx.core.net.toUri
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MineLines
 import au.com.tyrebiter.app.data.ToSend
+import au.com.tyrebiter.app.data.TradeLines
+import au.com.tyrebiter.app.data.markRefunded
 import au.com.tyrebiter.app.data.MineWords
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Relisted
@@ -105,6 +107,8 @@ class MineActions(
     val sendShipping: suspend (invoiceId: String, amount: Double, note: String) -> Unit = { _, _, _ -> },
     /** Marked as sent, with its courier and tracking number if there are (migration 93). */
     val markSent: suspend (invoiceId: String, courier: String, number: String) -> Unit = { _, _, _ -> },
+    /** A cancelled sale's refund is sent back (migration 96): the buyer's told to check. */
+    val refunded: suspend (invoiceId: String) -> Unit = {},
     val end: suspend (lotId: Long, reason: String) -> Unit = { _, _ -> },
     val relist: suspend (lotId: Long) -> Long? = { null },
     val delete: suspend (lotId: Long) -> Unit = {},
@@ -124,6 +128,7 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     report = { invoice, reason, note -> member.api.reportFailedSale(invoice, reason, note) },
     sendShipping = { invoice, amount, note -> member.api.sendShipping(invoice, amount, note) },
     markSent = { invoice, courier, number -> member.api.markSent(invoice, courier, number) },
+    refunded = { member.api.markRefunded(it) },
     end = { lot, reason -> member.api.endListing(lot, reason) },
     relist = { member.api.relistListing(it) },
     delete = { member.api.deleteListing(it) },
@@ -587,7 +592,10 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                         PillButton(words[if (inTime) "renew" else "listAgain"], { relist() }, enabled = !busy)
                     }
                 } else {
-                    Text((if (l.bidCount > 0) MineLines.passedBids(l.currentBid) else words["passedNone"]) + if (again == null) " ${w.relistLine}" else "", style = T.muted)
+                    // a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it
+                    val cancelled = l.sale
+                    if (cancelled != null) SaleBox(cancelled, shared, actions, nav.web)
+                    else Text((if (l.bidCount > 0) MineLines.passedBids(l.currentBid) else words["passedNone"]) + if (again == null) " ${w.relistLine}" else "", style = T.muted)
                     if (again != null) RelistedLink(again, words, nav) else PillButton(words["listAgain"], { relist() }, enabled = !busy)
                 }
             }
@@ -598,7 +606,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 // each purchase is under Sales; what's left after it closed can be listed again
                 if (l.left > 0) RelistRest(l, words, nav, busy) { relist() }
             } else {
-                l.sale?.let { SaleBox(it, shared, actions) }
+                l.sale?.let { SaleBox(it, shared, actions, nav.web) }
             }
         }
         if (l.buyOnly && l.sales.isNotEmpty()) Sales(l, words, shared, nav, actions)
@@ -726,7 +734,7 @@ private fun Sales(l: MyListing, words: WordSet, shared: Shared, nav: Nav, action
             ) {
                 Text(MineLines.saleLine(x.quantity, x.price, x.at), style = T.strong)
                 val sale = x.sale
-                if (sale != null) SaleBox(sale, shared, actions) else Text(words["saleCancelled"], style = T.muted)
+                if (sale != null) SaleBox(sale, shared, actions, nav.web) else Text(words["saleCancelled"], style = T.muted)
                 x.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
             }
         }
@@ -787,7 +795,7 @@ private fun run(l: MyListing, shared: Shared, days: SellingDays) =
 
 /** The seller's side of a sale: who bought it, confirming the money's in, or a sale that fell through. */
 @Composable
-private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
+private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web: (String) -> Unit = {}) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -827,6 +835,35 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
         }
     }
 
+    // its dispute report (migration 96): what the buyer says, and the report on the website to give their side
+    val report = sale.dispute
+    val dispW = shared.words.buy.dispute
+    TradeLines.disputeLine(report, seller = true, words = dispW)?.let { line ->
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (report?.open == true) Notice(line) else Text(line, style = T.body)
+            TextLink(if (report?.open == true) dispW.answer else dispW.see, { web("/account/disputes/${report?.id}") })
+        }
+    }
+    if (sale.cancelled) {
+        // cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund owed, and saying it's done
+        val cw = shared.words.buy.cancel
+        Column(Modifier.fillMaxWidth().background(C.badBg, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(cw["cancelledTitle"], style = T.title)
+            Text(TradeLines.cancelledLine(sale.cancelledDay, sale.cancelledBy, seller = true), style = T.body)
+            sale.buyer?.let { b ->
+                Text(w["buyer"] + " " + (b.company?.takeIf { it.isNotEmpty() }?.let { "$it (${b.name})" } ?: b.name), style = T.body)
+                b.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
+                b.mobile?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
+            }
+            TradeLines.refundLine(sale.refundDue, sale.refundedDay, seller = true)?.let { if (sale.refundedDay == null) Notice(it) else Text(it, style = T.body) }
+            if (sale.refundDue != null && sale.refundedDay == null) {
+                Text(cw["onItsWay"], style = T.small)
+                PillButton(if (busy) cw["refunding"] else cw["refunded"], { act { actions.refunded(sale.invoice) } }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
+            }
+            error?.let { Notice(it) }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth().background(NoticeFill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             if (sale.paid) w[if (sale.delivery != null && sale.delivery.kind != "pickup") "paidShip" else "paid"]
@@ -898,6 +935,8 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
                     // due today, or late (migration 95)
                     if (sale.sendState == "late") Notice(it) else Text(it, style = if (sale.sendState == "today") T.strong else T.body)
                 }
+                // late: from when the buyer can cancel it (migration 96)
+                if (sale.sentAt == null && sale.sendState == "late") TradeLines.cancelLine(sale.cancelFrom, sale.canCancel, seller = true)?.let { Text(it, style = T.body) }
                 Text(dw["markLead"], style = T.small)
                 Field(dw["courier"], courier, { courier = it.take(40) }, placeholder = dw["courierPlaceholder"])
                 Field(dw["number"], number, { number = it.take(60) })

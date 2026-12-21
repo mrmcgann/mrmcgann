@@ -1,6 +1,7 @@
 package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.ShipLines
+import au.com.tyrebiter.app.data.TradeLines
 import au.com.tyrebiter.app.data.WordSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -122,7 +124,9 @@ fun DeliveryFact(label: String, value: String) {
 @Composable
 fun PurchaseDelivery(
     d: PurchaseDetail, words: WordSet, choose: suspend (Map<String, kotlinx.serialization.json.JsonElement>) -> Unit,
-    contact: () -> Unit = {}, error: (Exception) -> String,
+    /** cancelling one that isn't sent a week after its payment (migration 96): its words, and doing it */
+    cancelWords: WordSet = WordSet(), cancel: suspend () -> Unit = {},
+    error: (Exception) -> String,
 ) {
     val scope = rememberCoroutineScope()
     val c = d.contacts
@@ -130,6 +134,7 @@ fun PurchaseDelivery(
     var draft by remember(d.purchase.id) { mutableStateOf(DeliveryDraft()) }
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var confirming by remember { mutableStateOf(false) }
     LaunchedEffect(d.purchase.id) { draft = draft.start(d.choices, c?.shipToLast) }
     Column(
         Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp),
@@ -150,12 +155,43 @@ fun PurchaseDelivery(
                 Text(words["sentBuyer"] + (ShipLines.trackingLine(c.sentCourier, c.sentNumber)?.let { " $it" } ?: ""), style = T.body)
             } else {
                 ShipLines.sendByLine(c.sendBy, seller = false, state = c.sendState)?.let {
-                    // late (migration 95): ask the seller first, then tell us
-                    if (c.sendState == "late") {
-                        Notice(it)
-                        TextLink(words["contactUs"], contact)
-                    } else {
-                        Text(it, style = if (c.sendState == "today") T.strong else T.body)
+                    // late (migration 95): ask the seller first; a week on, cancel it (migration 96: Trade Me's rule)
+                    if (c.sendState == "late") Notice(it) else Text(it, style = if (c.sendState == "today") T.strong else T.body)
+                }
+                val line = if (c.sendState == "late" || c.canCancel) TradeLines.cancelLine(c.cancelFrom, c.canCancel, seller = false) else null
+                if (line != null) {
+                    Text(line, style = T.body)
+                    if (c.canCancel) {
+                        // asked on the page, never a pop-up
+                        if (!confirming) {
+                            PillButton(cancelWords["button"], { confirming = true }, kind = ButtonKind.White)
+                        } else {
+                            Column(
+                                Modifier.fillMaxWidth().border(2.dp, C.line, RoundedCornerShape(14.dp)).padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(cancelWords["confirmTitle"], style = T.strong)
+                                Text(cancelWords["confirmLead"].replace("{total}", MemberWords.moneyAuto(d.toPay)), style = T.body)
+                                PillButton(if (busy) cancelWords["cancelling"] else cancelWords["confirm"], {
+                                    busy = true
+                                    problem = null
+                                    scope.launch {
+                                        try {
+                                            cancel()
+                                            confirming = false
+                                        } catch (x: CancellationException) {
+                                            throw x
+                                        } catch (x: Exception) {
+                                            problem = error(x)
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                }, enabled = !busy, kind = ButtonKind.Dark)
+                                PillButton(cancelWords["keep"], { confirming = false }, kind = ButtonKind.White)
+                            }
+                        }
+                        problem?.let { Notice(it) }
                     }
                 }
             }

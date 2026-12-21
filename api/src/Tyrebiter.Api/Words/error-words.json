@@ -768,6 +768,24 @@
     "punct": true,
     "trim": true
    },
+   "trade_cancel": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "trade_dispute": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "trade_refund": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "transport_step": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That step doesn't fit where it's up to.",

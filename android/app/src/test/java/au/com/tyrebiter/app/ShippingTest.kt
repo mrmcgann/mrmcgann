@@ -3,6 +3,7 @@ package au.com.tyrebiter.app
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.DeliveryChoice
 import au.com.tyrebiter.app.data.DeliveryDraft
+import au.com.tyrebiter.app.data.DisputeSummary
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.MineLines
@@ -12,6 +13,7 @@ import au.com.tyrebiter.app.data.SellerSale
 import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.ShipTo
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TradeLines
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.sendShipping
@@ -100,7 +102,47 @@ class ShippingTest {
         assertEquals("late", sale.sendState)
         assertTrue(ShipLines.sendByLine(sale.sendBy, true, sale.sendState)!!.startsWith("Late: it was due to be sent by Wednesday 23 December."))
         assertEquals("Contact us", shared.words.buy.delivery["contactUs"])
+        assertEquals("It was due to be sent by Wednesday 23 December and isn't marked as sent yet. Ask the seller what's happening.", ShipLines.sendByLine("2026-12-23", false, "late"))
         assertEquals("To send", shared.words.mine.words["toSend"])
+    }
+
+    /** Problems with a trade (migration 96): app.json's cancelLine, cancelledLine, refundLine and disputeLine cases, the
+     *  purchase and the sale as the API sends a cancelled one, and the shared words. */
+    @Test fun problemsWithATrade() {
+        assertEquals(6, list("cancelLine").size)
+        for (c in list("cancelLine")) {
+            assertEquals("$c", c.str("out"), TradeLines.cancelLine(c.str("from"), c["can"]?.jsonPrimitive?.content == "true", c["seller"]?.jsonPrimitive?.content == "true"))
+        }
+        assertEquals(7, list("cancelledLine").size)
+        for (c in list("cancelledLine")) {
+            assertEquals("$c", c.str("out"), TradeLines.cancelledLine(c.str("day"), c.str("by"), c["seller"]?.jsonPrimitive?.content == "true"))
+        }
+        assertEquals(6, list("refundLine").size)
+        for (c in list("refundLine")) {
+            val total = (c["total"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.doubleOrNull
+            assertEquals("$c", c.str("out"), TradeLines.refundLine(total, c.str("day"), c["seller"]?.jsonPrimitive?.content == "true"))
+        }
+        val words = shared.words.buy
+        assertEquals(8, list("disputeLine").size)
+        for (c in list("disputeLine")) {
+            val d = (c["dispute"] as? JsonObject)?.let { json.decodeFromJsonElement(DisputeSummary.serializer(), it) }
+            assertEquals("$c", c.str("out"), TradeLines.disputeLine(d, c["seller"]?.jsonPrimitive?.content == "true", words.dispute))
+        }
+        assertEquals("Cancel the sale", words.cancel["button"])
+        assertTrue(words.cancel["confirmLead"].contains("{total}"))
+        assertEquals("File a dispute report", words.dispute.file)
+        assertEquals(6, words.dispute.reasons.size)
+        assertEquals(5, words.dispute.outcomes.size)
+        val p = json.decodeFromString(PurchaseDetail.serializer(), """
+            {"purchase":{"id":"i","ref":"TB-1","lot_id":7,"status":"cancelled","price":60},"lot":{"title":"Horn"},
+             "contacts":{"status":"cancelled","cancelled_by":"buyer","cancelled_day":"2027-01-12","refund_due":75,"refunded_day":null,"can_cancel":false,
+              "dispute":{"id":41,"status":"open","reason":"no_refund","day":"2027-01-15","closed_day":null},"dispute_until":"2099-01-01T00:00:00+10:00"}}
+        """.trimIndent())
+        assertEquals("buyer", p.contacts?.cancelledBy)
+        assertEquals(75.0, p.contacts?.refundDue)
+        assertTrue(p.contacts?.dispute?.open == true && !p.canFileDispute())
+        val s = json.decodeFromString(SellerSale.serializer(), """{"invoice":"i","ref":"TB-1","price":60,"status":"paid","send_state":"late","cancel_from":"2027-01-12","can_cancel":true}""")
+        assertTrue(s.canCancel && s.cancelFrom == "2027-01-12" && !s.cancelled)
     }
 
     /** Delivery times and sending it (migration 93): app.json's dispatch, arrive, sendBy, tracking and shipTimes cases,

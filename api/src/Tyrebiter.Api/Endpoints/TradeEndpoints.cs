@@ -194,7 +194,9 @@ public static partial class TradeEndpoints
     /// <summary>
     /// The buyer's side of a purchase: { invoiceId } says they've paid the seller (the seller is asked to check their
     /// account and confirm it); { action: "delivery", invoiceId, delivery, shipTo? } chooses how they'll get it, once,
-    /// when they didn't as they bought (an auction's winner, migration 90), answering the purchase as it is now.
+    /// when they didn't as they bought (an auction's winner, migration 90), answering the purchase as it is now;
+    /// { action: "cancel", invoiceId } cancels one that isn't marked as sent a week after the seller confirmed the payment
+    /// (migration 96: Trade Me's rule), and the seller is told to refund it.
     /// </summary>
     internal static async Task<IResult> Purchase(HttpContext ctx, Db db, Limits limits, Outbox outbox)
     {
@@ -210,6 +212,12 @@ public static partial class TradeEndpoints
                     [b.TextOrEmpty("invoiceId"), b.Text("delivery") ?? "", ShipTo(b)]);
                 outbox.Kick(ctx);
                 return Edge.Json($"{{\"ok\":true,\"sale\":{sale ?? "null"}}}");
+            }
+            if (b.Text("action") == "cancel")
+            {
+                var cancelled = await db.ScalarAsync(who, "select buyer_cancel_unsent($1::uuid)::text", [b.TextOrEmpty("invoiceId")]);
+                outbox.Kick(ctx);
+                return Edge.Json($"{{\"ok\":true,\"cancelled\":{cancelled ?? "null"}}}");
             }
             await db.ScalarAsync(who, "select buyer_says_paid($1::uuid)::text", [b.TextOrEmpty("invoiceId")]);
             return Results.Json(new { ok = true });

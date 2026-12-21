@@ -285,6 +285,17 @@ data class SaleContacts(
     @SerialName("sent_courier") val sentCourier: String? = null,
     @SerialName("sent_number") val sentNumber: String? = null,
     @SerialName("send_state") val sendState: String? = null,
+    /** Cancelling one that isn't sent (migration 96): the first day it can be, and whether it can now; a cancelled sale's
+     *  who and day, and the refund the seller owes (the day they said they'd refunded it); its dispute report, and the
+     *  last moment one can be filed. */
+    @SerialName("cancel_from") val cancelFrom: String? = null,
+    @SerialName("can_cancel") val canCancel: Boolean = false,
+    @SerialName("cancelled_by") val cancelledBy: String? = null,
+    @SerialName("cancelled_day") val cancelledDay: String? = null,
+    @SerialName("refund_due") val refundDue: Double? = null,
+    @SerialName("refunded_day") val refundedDay: String? = null,
+    val dispute: DisputeSummary? = null,
+    @SerialName("dispute_until") val disputeUntil: String? = null,
 )
 
 @Serializable
@@ -307,6 +318,13 @@ data class PurchaseDetail(
     val choices: List<DeliveryChoice> get() = contacts?.choices ?: emptyList()
     /** Who they bought it from, as the purchase names them: the business, else the seller's name. */
     val who: String get() = contacts?.seller?.let { s -> s.company?.takeIf { it.isNotEmpty() } ?: s.name } ?: "the seller"
+    /** A dispute report can be filed while none is open, until its last moment (Trade Me's 30 days). */
+    fun canFileDispute(now: java.time.Instant = java.time.Instant.now()): Boolean {
+        val c = contacts ?: return false
+        if (c.dispute?.open == true) return false
+        val until = runCatching { java.time.OffsetDateTime.parse(c.disputeUntil ?: return false).toInstant() }.getOrNull() ?: return false
+        return until.isAfter(now)
+    }
 }
 
 /** A member's public page (GET /api/members/{name}): their feedback and what they're selling now. */

@@ -302,6 +302,9 @@ data class BuyWords(
     val shipDests: List<String> = emptyList(),
     val deliverTo: WordSet = WordSet(),
     val cardShip: WordSet = WordSet(),
+    /** Problems with a trade (migration 96): cancelling one that isn't sent and its refund, and a dispute report's words. */
+    val cancel: WordSet = WordSet(),
+    val dispute: DisputeWords = DisputeWords(),
     /** The card's mark for a store's listing on sale (migration 67): "On sale" (when it's under 5% off). */
     val onSale: String = "",
     val seePurchase: String = "",

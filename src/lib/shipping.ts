@@ -193,7 +193,7 @@ export function sendByLine(day: string | null | undefined, seller: boolean, stat
   if (state === "today") return seller ? `Send it today, ${d}.` : `The seller sends it today, ${d}.`;
   if (state === "late") return seller
     ? `Late: it was due to be sent by ${d}. Send it as soon as you can and mark it as sent, or tell your buyer what's holding it up.`
-    : `It was due to be sent by ${d} and isn't marked as sent yet. Ask the seller first; if you can't sort it out, tell us.`;
+    : `It was due to be sent by ${d} and isn't marked as sent yet. Ask the seller what's happening.`;
   return seller ? `Send it by ${d}.` : `The seller sends it by ${d}.`;
 }
 /** How it was sent (ship_tracking_line() in the database says the same): "Tracking number: 33ABC1234 (Australia Post)." */
@@ -452,4 +452,57 @@ export function toSendList(rows: readonly { id: number; title: string; sale?: Se
   }
   return out.sort((a, b) => TO_SEND.indexOf(a.state) - TO_SEND.indexOf(b.state) || (a.sendBy < b.sendBy ? -1 : a.sendBy > b.sendBy ? 1 : 0)
     || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Problems with a trade (migration 96; register section 50). Trade Me: "If a seller doesn't ship an item within a week of
+// receiving payment, the buyer can cancel the trade", and the seller refunds the full amount, back to where it came
+// from. Here the buyer cancels on their purchase page once a shipped sale isn't marked as sent a week (5 business days
+// on the seller's clock) after the seller confirmed the payment, or after the listing's handling time if that's longer
+// (sale_contacts()' cancel_from and can_cancel); the seller refunds it and says so (refund_due, seller_refunded_at).
+// ---------------------------------------------------------------------------------------------------------------------
+/** The buttons and the few words around them. */
+export const CANCEL_WORDS = {
+  button: "Cancel the sale",
+  confirmTitle: "Cancel the sale?",
+  confirmLead: (total: string) => `We'll tell the seller to refund your ${total} straight away, to the account it came from. You can't undo it.`,
+  confirm: "Yes, cancel it",
+  keep: "Keep waiting",
+  cancelling: "Cancelling…",
+  cancelledTitle: "Cancelled",
+  refundTitle: "Refund your buyer",
+  refunded: "I've refunded them",
+  refunding: "Saving…",
+  onItsWay: "Already on its way? Contact your buyer and us straight away, with its tracking number.",
+  notBack: "Not back with you within 2 business days? File a dispute report.",
+};
+/** Whether, and from when, the buyer can cancel a sale that's late (null when there's nothing to say). */
+export function cancelLine(from: string | null | undefined, can: boolean | null | undefined, seller: boolean): string | null {
+  if (can) return seller
+    ? "Your buyer can now cancel the sale. Send it and mark it as sent, or tell them what's holding it up."
+    : "It's more than a week since the seller confirmed your payment, so you can cancel the sale. Ask the seller first: it may be on its way and just not marked as sent.";
+  const d = enquiryDay(String(from ?? ""));
+  if (!d) return null;
+  return seller ? `If it isn't marked as sent, your buyer can cancel the sale from ${d}.` : `If it still isn't sent, you can cancel the sale from ${d}.`;
+}
+/** Who cancelled a sale, and when (its day on the seller's clock): to the buyer, or to the seller. */
+export function cancelledLine(day: string | null | undefined, by: string | null | undefined, seller: boolean): string {
+  const d = enquiryDay(String(day ?? ""));
+  const on = d ? ` on ${d}` : "";
+  if (by === "staff") return `Our team cancelled this sale${on}.`;
+  if (by === "buyer") return seller
+    ? `Your buyer cancelled this sale${on}: it wasn't marked as sent within a week of their payment.`
+    : `You cancelled this sale${on}, because it wasn't sent.`;
+  if (by === "seller") return seller ? `You cancelled this sale${on}.` : `The seller cancelled this sale${on}.`;
+  return `This sale was cancelled${on}.`;
+}
+/** A cancelled sale's refund: what the seller owes (the price and the shipping, once it was paid for), or the day they
+ *  said they'd refunded it. Null when nothing was paid. */
+export function refundLine(total: number | null | undefined, refundedDay: string | null | undefined, seller: boolean): string | null {
+  if (total == null) return null;
+  const m = moneyAuto(total), d = enquiryDay(String(refundedDay ?? ""));
+  if (d) return seller ? `You told your buyer you refunded them on ${d}.` : `The seller says they refunded your ${m} on ${d}. Check your bank account.`;
+  return seller
+    ? `Refund them the full ${m} straight away, only to the account it came from (never to a different one someone asks for), then tell them here that you have.`
+    : `The seller must refund your ${m} straight away, to the account it came from.`;
 }

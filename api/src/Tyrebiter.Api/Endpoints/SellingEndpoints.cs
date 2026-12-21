@@ -74,7 +74,8 @@ public static class SellingEndpoints
                   then (select coalesce(jsonb_agg(to_jsonb(b)), '[]'::jsonb) from (select * from seller_lot_bids(l.id) limit 50) b) end,
                 'offers', case when l.status in ('referred', 'offers')
                   then (select coalesce(jsonb_agg(to_jsonb(o) order by o.created_at), '[]'::jsonb) from seller_lot_offers(l.id) o) end,
-                'sale', case when l.status = 'sold' then seller_lot_sale(l.id) end,
+                -- a sale, or one the buyer or our team cancelled (migration 96: the refund the seller owes)
+                'sale', case when l.status in ('sold', 'passed') then seller_lot_sale(l.id) end,
                 -- each purchase from a Buy Now only listing (migration 89), newest first, with its payment, problem and feedback
                 'sales', case when l.method = 'buynow' then seller_lot_sales(l.id) end,
                 'fee_paid', case when l.status in ('draft', 'scheduled') then listing_fee_ok(l.id) else true end,
@@ -360,7 +361,8 @@ public static class SellingEndpoints
     /// { action: "end", lotId, reason } (take it down, migration 64: an asking price any time, an auction before a bid),
     /// { action: "shipping", invoiceId, amount, note? } (the shipping cost for shipping they arrange after the sale, migration
     /// 90: Trade Me's "Send shipping costs", answering the sale as it is now), { action: "sent", invoiceId, courier?, number? }
-    /// (it's sent, with its tracking if it has one, migration 93: the buyer is told).
+    /// (it's sent, with its tracking if it has one, migration 93: the buyer is told), { action: "refunded", invoiceId } (a
+    /// cancelled sale's refund is sent back, migration 96: the buyer is told to check).
     /// </summary>
     internal static async Task<IResult> Sale(HttpContext ctx, Db db, Limits limits, Outbox outbox)
     {
@@ -399,6 +401,10 @@ public static class SellingEndpoints
                         [b.TextOrEmpty("invoiceId"), courier.Length > 80 ? courier[..80] : courier, number.Length > 80 ? number[..80] : number]);
                     outbox.Kick(ctx);
                     return Edge.Json($"{{\"ok\":true,\"sale\":{sent ?? "null"}}}");
+                case "refunded":
+                    await db.ScalarAsync(who, "select seller_mark_refunded($1::uuid)::text", [b.TextOrEmpty("invoiceId")]);
+                    outbox.Kick(ctx);
+                    return Results.Json(new { ok = true });
                 default:
                     return Members.Fail("Choose what to do.");
             }

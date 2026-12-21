@@ -206,7 +206,7 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
     && sendByLine(D, true, 'sent') === 'Send it by Wednesday 23 December.');
   ok('lines: due today', sendByLine(D, true, 'today') === 'Send it today, Wednesday 23 December.' && sendByLine(D, false, 'today') === 'The seller sends it today, Wednesday 23 December.');
   ok('lines: late, with what to do now', sendByLine(D, true, 'late') === 'Late: it was due to be sent by Wednesday 23 December. Send it as soon as you can and mark it as sent, or tell your buyer what\'s holding it up.'
-    && sendByLine(D, false, 'late') === 'It was due to be sent by Wednesday 23 December and isn\'t marked as sent yet. Ask the seller first; if you can\'t sort it out, tell us.');
+    && sendByLine(D, false, 'late') === 'It was due to be sent by Wednesday 23 December and isn\'t marked as sent yet. Ask the seller what\'s happening.');
   ok('lines: none without a day', sendByLine(null, true, 'late') === null && sendByLine('nope', false, 'today') === null);
   // the reminders say the same in their own words: the day it's due, the courier and tracking number, telling the buyer
   ok('reminders: the morning it\'s due, and late the next business day, at 8 am on the seller\'s clock', m95.includes("'Send it today: ' || v_what") && m95.includes("'Late: send ' || v_what")

@@ -225,8 +225,10 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 } @else if (buyOnly(l)) {
                   <ng-container *ngTemplateOutlet="relistRest; context: { $implicit: l }" />
                 } @else {
+                <!-- a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it -->
+                @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
                 <div style="display:flex;flex-direction:column;gap:8px" data-testid="passed-next">
-                  <span class="muted">{{ l.bid_count ? w.passedBids(+l.current_bid) : w.passedNone }} {{ l.relist ? '' : relistLine }}</span>
+                  @if (!l.sale) { <span class="muted">{{ l.bid_count ? w.passedBids(+l.current_bid) : w.passedNone }} {{ l.relist ? '' : relistLine }}</span> }
                   @if (l.relist; as again) {
                     <span>{{ w.listedAgain[0] }}@if (again.status === 'draft') {<button type="button" class="linkbtn" (click)="pickTab('pending')">{{ w.listedAgain[1] }}</button>} @else {<a class="blue" [routerLink]="['/lot', again.id]">{{ w.listedAgain[1] }}</a>}{{ w.listedAgain[2] }}</span>
                   } @else {

@@ -930,6 +930,86 @@
         "free": "Free shipping",
         "available": "Shipping available"
       },
+      "cancel": {
+        "button": "Cancel the sale",
+        "confirmTitle": "Cancel the sale?",
+        "confirm": "Yes, cancel it",
+        "keep": "Keep waiting",
+        "cancelling": "Cancelling…",
+        "cancelledTitle": "Cancelled",
+        "refundTitle": "Refund your buyer",
+        "refunded": "I've refunded them",
+        "refunding": "Saving…",
+        "onItsWay": "Already on its way? Contact your buyer and us straight away, with its tracking number.",
+        "notBack": "Not back with you within 2 business days? File a dispute report.",
+        "confirmLead": "We'll tell the seller to refund your {total} straight away, to the account it came from. You can't undo it."
+      },
+      "dispute": {
+        "file": "File a dispute report",
+        "fileLead": "Something wrong that you and the seller can't sort out? Our team can help.",
+        "see": "See the report",
+        "answer": "See it and give your side",
+        "heading": "Dispute report",
+        "reasons": [
+          {
+            "key": "not_arrived",
+            "label": "It hasn't arrived",
+            "said": "it hasn't arrived"
+          },
+          {
+            "key": "not_as_described",
+            "label": "It isn't as described",
+            "said": "it isn't as described"
+          },
+          {
+            "key": "faulty",
+            "label": "It's faulty",
+            "said": "it's faulty"
+          },
+          {
+            "key": "cant_arrange",
+            "label": "I can't arrange shipping or pick-up",
+            "said": "they can't arrange shipping or pick-up with you"
+          },
+          {
+            "key": "no_refund",
+            "label": "I haven't been refunded",
+            "said": "they haven't been refunded for the sale that was cancelled"
+          },
+          {
+            "key": "other",
+            "label": "Something else",
+            "said": "there's a problem with the sale"
+          }
+        ],
+        "outcomes": [
+          {
+            "key": "sorted",
+            "label": "Sorted out between them",
+            "words": "It's been sorted out between the buyer and the seller."
+          },
+          {
+            "key": "refunded",
+            "label": "The seller refunded the buyer",
+            "words": "The seller has refunded the buyer."
+          },
+          {
+            "key": "sent",
+            "label": "The seller showed it was sent",
+            "words": "The seller has shown it was sent."
+          },
+          {
+            "key": "no_action",
+            "label": "Not taking it further",
+            "words": "We've looked at both sides, and we won't be taking it further."
+          },
+          {
+            "key": "unresolved",
+            "label": "Couldn't be sorted out",
+            "words": "We couldn't sort it out between you. Your state's fair trading office or civil and administrative tribunal can help from here."
+          }
+        ]
+      },
       "closed": {
         "referredMine": "Your bid is with the seller.",
         "referred": "Referred to the seller.",

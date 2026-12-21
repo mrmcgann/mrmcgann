@@ -70,6 +70,7 @@ import {
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
+import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeLine } from '../../src/lib/disputes.ts';
 import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
 import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS, WATCH_NOTE_MAX, remindLabel, remindOption } from '../../src/lib/reminders.ts';
 import {
@@ -84,7 +85,7 @@ import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WAR
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
-import { CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
+import { CANCEL_WORDS, CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cancelLine, cancelledLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, refundLine, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
@@ -212,6 +213,12 @@ const apps = {
       // shipping by destination, and delivery estimates in search (migration 94): where an option can deliver to, choosing
       // where you're delivering to, and a card's fixed lines
       shipDests: SHIP_DESTS, deliverTo: DELIVER_TO, cardShip: statics(CARD_SHIP),
+      // problems with a trade (migration 96): cancelling one that isn't sent and its refund ({total} in confirmLead), and a
+      // purchase's or a sale's dispute report: its few words, each reason (what the buyer picks, what the seller's told)
+      // and how one ended
+      cancel: { ...statics(CANCEL_WORDS), confirmLead: CANCEL_WORDS.confirmLead('{total}') },
+      dispute: { ...Object.fromEntries(['file', 'fileLead', 'see', 'answer', 'heading'].map((k) => [k, DISPUTE_WORDS[k]])),
+        reasons: DISPUTE_REASONS.map(([key, label, , said]) => ({ key, label, said })), outcomes: DISPUTE_OUTCOMES.map(([key, label, words]) => ({ key, label, words })) },
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
@@ -626,6 +633,19 @@ const appCases = {
     { id: 7, title: 'No day', sale: { invoice: 'g', ref: 'TB-9', quantity: 1, send_state: 'due', send_by: null } },
     { id: 8, title: 'Nothing yet', sale: null },
   ], []].map((rows) => ({ rows, out: toSendList(rows) })),
+  // cancelling one that isn't sent (migration 96): from when, or now, to the buyer and the seller; who cancelled it; the refund
+  cancelLine: [['2027-01-12', false, false], ['2027-01-12', true, false], ['2027-01-12', false, true], [null, true, true], [null, false, false], ['2027-02-30', false, true]]
+    .map(([from, can, seller]) => ({ from, can, seller, out: cancelLine(from, can, seller) })),
+  cancelledLine: [['2027-01-12', 'buyer', false], ['2027-01-12', 'buyer', true], ['2027-01-12', 'staff', false], ['2027-01-12', 'seller', false], ['2027-01-12', 'seller', true], [null, null, true], ['nope', 'buyer', false]]
+    .map(([day, by, seller]) => ({ day, by, seller, out: cancelledLine(day, by, seller) })),
+  refundLine: [[150, null, true], [52.5, null, false], [150, '2027-01-14', true], [150, '2027-01-14', false], [null, null, false], [0, null, true]]
+    .map(([total, day, seller]) => ({ total, day, seller, out: refundLine(total, day, seller) })),
+  // a purchase's or a sale's dispute report (migration 96): open, to either side, or closed with how it ended
+  disputeLine: [[{ status: 'open', reason: 'cant_arrange', day: '2027-01-12' }, false], [{ status: 'open', reason: 'faulty', day: '2027-01-12' }, false],
+    [{ status: 'open', reason: 'no_refund', day: null }, false], [{ status: 'open', reason: 'not_arrived', day: '2027-01-12' }, true],
+    [{ status: 'open', reason: 'nonsense', day: '2027-01-12' }, true], [{ status: 'closed', outcome: 'refunded', day: '2027-01-12', closed_day: '2027-01-15' }, true],
+    [{ status: 'closed', outcome: 'unresolved', day: '2027-01-12', closed_day: null }, false], [null, false]]
+    .map(([d, seller]) => ({ dispute: d, seller, out: disputeLine(d, seller) })),
   tracking: [['Australia Post', '33ABC1234'], [null, 'CP123'], ['Couriers Please', null], [null, null], ['  ', '  ']].map(([courier, number]) => ({ courier, number, out: trackingLine(courier, number) })),
   shipTimes: SHIP_TIMES.map(([key, label]) => ({ key, label })),
   payment: [{ pay_methods: ['bank', 'payid', 'cash'] }, { pay_methods: [] }, {}, { pay_methods: ['other'], pay_note: 'Bank cheque only' }, { pay_methods: ['other'] }, { pay_methods: ['cash', 'nope'] }]
@@ -877,6 +897,8 @@ const out = {
   },
   // 360° spins (src/lib/spins.ts; Words/Spins.cs, migration 88): how many pictures, how big, and what the API says
   spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
+  // dispute reports (src/lib/disputes.ts; Words/Disputes.cs, migration 96): how much a report takes, and what the API says
+  disputes: { limits: { ...DISPUTE_LIMITS }, words: DISPUTE_ERRORS },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS },
   // dealer packages (src/lib/dealers.ts; Dealers.cs): the levels, their names, and Stripe's lines for a plan by the month

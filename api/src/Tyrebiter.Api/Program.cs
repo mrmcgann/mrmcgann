@@ -360,6 +360,7 @@ app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapPublicEndpoints();
 app.MapMemberEndpoints();
 app.MapBuyingEndpoints();
+app.MapDisputeEndpoints();
 app.MapTradeEndpoints();
 app.MapBalanceEndpoints();
 app.MapSellingEndpoints();
