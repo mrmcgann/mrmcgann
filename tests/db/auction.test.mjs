@@ -7542,6 +7542,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // buying: the choice recorded keeps its delivery time, never a date that would go stale
   for (const id of [L1, L3, F1, F2]) await publish(id, 'DS');
+  r = await as('anon', `select lot_delivery_choices(l) c from lots l where id = ${L1}`);
+  ok('delivery times: worked out for a visitor who isn\'t signed in', !r.error && (r.rows?.[0]?.c || []).find((x) => x.key === 'ship:0')?.arrive?.length === 2, JSON.stringify(r.rows || r.error));
   const ADDR = { name: 'Dan Delivery', line1: '12 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' };
   r = await as('DB', `select buy_now(${L1}, 1, 'ship:0', $1::jsonb) x`, [JSON.stringify(ADDR)]); const I1 = r.rows?.[0]?.x;
   q = await c.query(`select delivery, send_by from invoices where id = $1`, [I1 || null]);

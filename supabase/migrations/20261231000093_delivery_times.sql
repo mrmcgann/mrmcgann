@@ -590,5 +590,8 @@ $$;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 6. Who may run what
 -- ---------------------------------------------------------------------------------------------------------------------
+-- a listing's estimated delivery is worked out as whoever's looking at it, signed in or not: the state's time zone is a
+-- fixed list, so anyone may read it (migration 26 kept it from visitors; only ship_sent_by() needs it for them)
+grant execute on function public.state_tz(text) to anon;
 revoke execute on function public.seller_mark_sent(uuid, text, text) from public, anon;
 grant execute on function public.seller_mark_sent(uuid, text, text) to authenticated, service_role;
