@@ -156,6 +156,7 @@ public sealed class WordsTests
                 "givePlan" => Canon(AdminActions.GivePlan(input)),
                 "givenNote" => AdminActions.GivenNote(input),
                 "bidsRemovedNote" => AdminActions.BidsRemovedNote(input),
+                "extendedNote" => AdminActions.ExtendedNote(input),
                 "correctionInput" => AdminActions.CorrectionInput(input!["lot"]!.AsObject(), input["b"]) is var (crow, cnote, cchanged, cerr)
                     ? Canon(cerr is not null ? new JsonObject { ["error"] = cerr }
                         : new JsonObject { ["row"] = crow, ["note"] = cnote, ["changed"] = new JsonArray([.. cchanged!.Select((x) => (JsonNode)x)]) }) : null,
@@ -225,7 +226,7 @@ public sealed class WordsTests
 
     // the clock's last jobs (api/tools/clock-cases.mjs): SEO, the numbers, insights and the briefing, Site health, Claude Code
     private static readonly HashSet<string> Clock = ["toFixed", "lotIssues", "pageIssues", "gscRows", "expectedCtr", "kpiValues", "fmtValue", "change", "breakdown",
-        "moverInsights", "opsWords", "marketOpsWords", "growthWords", "seoWords", "safeTerm", "headlineLines", "briefing", "evaluate", "ago", "alertFor", "directAlert",
+        "moverInsights", "opsWords", "marketOpsWords", "growthWords", "seoWords", "safeTerm", "headlineLines", "briefing", "evaluate", "ago", "directAlert",
         "parseClaudeComment", "claudeComments", "fixState"];
 
     private static JsonArray Array<T>(IEnumerable<T> items, Func<T, JsonNode?> json) => new([.. items.Select(json)]);
@@ -322,12 +323,6 @@ public sealed class WordsTests
                 return Canon(new JsonObject { ["checks"] = Array(checks, (x) => x.ToJson()), ["overall"] = new JsonObject { ["status"] = status, ["title"] = title } });
             }
             case "ago": return HealthChecks.Ago((double)input!);
-            case "alertFor":
-            {
-                var ch = input!["c"]!;
-                var a = HealthChecks.AlertFor((string?)ch["from"], (string)ch["to"]!, (string)ch["title"]!, (string?)ch["detail"], Js.Truthy(ch["alerted"]), (string)input["site"]!);
-                return a is { } x ? Canon(new JsonObject { ["title"] = x.Title, ["body"] = x.Body, ["urgent"] = x.Urgent }) : null;
-            }
             case "directAlert":
             {
                 var (subject, text, html) = HealthChecks.DirectAlert((string)input!["reason"]!, (string)input["site"]!, (string?)input["host"]);

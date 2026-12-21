@@ -4,7 +4,7 @@ import { env, has } from "@/lib/env";
 import { kickOutbox } from "@/lib/notify";
 import { clockRunMessage, retryMessage } from "@/lib/adminWords";
 import { sendEmail } from "@/lib/email";
-import { QUICK_FIXES, alertFor, directAlert as directAlertMail, evaluate, type Check, type Clock, type Probe, type QuickFix, type Setup, type Snapshot, type Status } from "@/lib/healthChecks";
+import { QUICK_FIXES, directAlert as directAlertMail, evaluate, type Check, type Clock, type Probe, type QuickFix, type Setup, type Snapshot, type Status } from "@/lib/healthChecks";
 
 // Runs the site health checks (every minute from the clock, and from the message sender when the clock has
 // stopped), saves them, logs every change and tells admins when something breaks or recovers. The rules
@@ -92,16 +92,11 @@ export async function runHealth(opts: { probe?: boolean; skipProbe?: boolean; db
   const { data: changed, error: saveError } = await db.rpc("save_health", { p_checks: checks });
   if (saveError) throw new Error(`Couldn't save the health checks: ${saveError.message}`);
   const changes = (changed || []) as { key: string; from: Status | null; to: Status; title: string; detail: string | null; alerted: boolean }[];
-  let alerts = 0;
-  const bucket = Math.floor(Date.now() / 1_800_000); // one alert per check per half hour, however much it flips
-  for (const c of changes) {
-    const a = alertFor(c, env.siteUrl);
-    if (!a) continue;
-    const { data: n } = await db.rpc("queue_health_alert", { p_title: a.title.slice(0, 160), p_body: a.body, p_link: "/admin/health",
-      p_dedupe: `health:${c.key}:${c.to}:${bucket}`, p_urgent: a.urgent });
-    alerts += Number(n || 0);
-    await db.from("health_checks").update({ alerted_at: c.to === "fail" ? new Date().toISOString() : null }).eq("key", c.key);
-  }
+  // what's failing becomes the problem the person on call is paged about (then the backup, then everyone), and "Fixed"
+  // once nothing fails (oncall_tick(), migration 101)
+  const { data: tick, error: tickError } = await db.rpc("oncall_tick", {});
+  if (tickError) throw new Error(`Couldn't page the person on call: ${tickError.message}`);
+  const alerts = Number((tick as { paged?: number } | null)?.paged || 0);
   if (alerts) kickOutbox();
   return { checks, changes, alerts, dbMs, snapshot: snap };
 }

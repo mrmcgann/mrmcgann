@@ -451,6 +451,12 @@
     "punct": true,
     "trim": true
    },
+   "extend_closing": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "forms_needed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -566,6 +572,12 @@
     "trim": true
    },
    "offer_open": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "oncall": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,
@@ -758,6 +770,12 @@
     "trim": true
    },
    "sign_name": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "site_status": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

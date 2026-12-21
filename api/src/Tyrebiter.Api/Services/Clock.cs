@@ -39,7 +39,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
         ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up",
-        ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores",
+        ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
     };
 
     /// <summary>
@@ -462,6 +462,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("risk_sweep", 4, 50) && Left() > 60_000)
         {
             if (await Step("riskSweep", async () => JsonNode.Parse(await CallAsync("risk_sweep") ?? "null"))) await Done("risk_sweep");
+        }
+        // on call and the status page (migration 101): problems, posts and closes moved 2 years after, shifts a year after
+        if (Due("oncall_prune", 4, 55) && Left() > 60_000)
+        {
+            if (await Step("oncallPrune", async () => JsonNode.Parse(await CallAsync("oncall_prune") ?? "null"))) await Done("oncall_prune");
         }
         // a business's success fee on a part still waiting a week on for how its buyer's getting it (migration 92): taken
         // on the price

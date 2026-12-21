@@ -1,7 +1,7 @@
 // Site health: error cleaning and grouping, the health rules and alerts, and what's sent to Claude Code.
 // node --experimental-strip-types tests/unit/health.test.mjs
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise, errorFields } from '../../src/lib/errorTrack.ts';
-import { evaluate, overall, alertFor, ago, RANK, directAlert, entitlementProblems, ledgerProblems, pricesProblems } from '../../src/lib/healthChecks.ts';
+import { evaluate, overall, ago, RANK, directAlert, entitlementProblems, ledgerProblems, pricesProblems } from '../../src/lib/healthChecks.ts';
 import { asData, issueBody, issueTitle, replyBody, parseClaudeComment, fixState, errorFacts, claudeComments } from '../../src/lib/claudeBrief.ts';
 
 let pass = 0, fail = 0;
@@ -199,7 +199,6 @@ ok("ledger: anything that doesn't add up fails, saying what", c?.status === 'fai
 c = get(run({ marks: { ledger: { at: iso(60 * 3600_000), value: fine } } }), 'money.ledger');
 ok('ledger: not checked for over two days is a warning', c?.status === 'warn' && c.title === "The money ledger hasn't been checked for 3 days" && /Check now/.test(c.fix), JSON.stringify(c));
 ok('ledger: no check before it has run once', !get(run({}), 'money.ledger') && !get(run({ marks: { ledger: { value: fine } } }), 'money.ledger'));
-ok('ledger: a failure alerts the admins', alertFor({ key: 'money.ledger', from: 'ok', to: 'fail', title: "The money ledger doesn't add up" }, 'https://tyrebiter.com.au')?.urgent === true);
 // matching with Stripe (migration 72): the clock matches every hour; nothing shown until it has run once
 c = get(run({ marks: { stripe: { at: iso(20 * 60_000), value: { problems: 0, healed: 0, read: 12, lines: 40 } } } }), 'money.stripe');
 ok('stripe: it matches, and says when', c?.status === 'ok' && c.area === 'Money' && c.title === 'Stripe matches our books' && /^Matched 20 minutes ago: every card payment Stripe took is recorded/.test(c.detail), JSON.stringify(c));
@@ -305,12 +304,19 @@ ok('market: the same checks otherwise, in the same order', run({ market: true })
 ok('database down email: where to look, by host', /Supabase/.test(directAlert('timeout', 'https://t.au').text) && /AlloyDB/.test(directAlert('timeout', 'https://t.au', 'cloud').text)
   && directAlert('<b>x</b>', 'https://t.au').html.includes('bx/b') && directAlert('x', 'https://t.au').text.endsWith('Site health: https://t.au/admin/health'));
 
-const a1 = alertFor({ key: 'clock.running', from: 'ok', to: 'fail', title: 'The auction clock has stopped', detail: 'Auctions aren\'t closing.' }, 'https://tyrebiter.com.au');
-ok('alert: failure is urgent, links to the page', a1 && a1.urgent && /^Tyrebiter problem: The auction clock has stopped/.test(a1.title) && a1.body.includes('https://tyrebiter.com.au/admin/health'));
-ok('alert: recovery after an alert', alertFor({ key: 'x', from: 'fail', to: 'ok', title: 'Fine again', alerted: true }, 's')?.urgent === false);
-ok('alert: no recovery message if nobody was told', alertFor({ key: 'x', from: 'fail', to: 'ok', title: 'Fine', alerted: false }, 's') === null);
-ok('alert: warnings wait for the page', alertFor({ key: 'x', from: 'ok', to: 'warn', title: 'Hmm' }, 's') === null);
-ok('alert: a new failing check alerts', alertFor({ key: 'x', from: null, to: 'fail', title: 'Broken' }, 's')?.urgent === true);
+// on call (migration 101): nothing until the rota's been used; nobody on call, or someone who can't get texts, is a warning
+const rota = (value, at = iso(60_000)) => get(run({ marks: { oncall: { at, value } } }), 'oncall.cover');
+ok('on call: nothing until the rota has been used', !rota({ used: false, primary: false }) && !get(run({}), 'oncall.cover') && !rota({ used: true, primary: true }, ''));
+c = rota({ used: true, primary: false, backup: true, texts: false });
+ok("on call: nobody on call is a warning, saying everyone's texted instead", c?.status === 'warn' && c.area === 'On call' && c.title === "Nobody's on call right now"
+  && /everyone on the team is texted/.test(c.detail) && /Admin → On call/.test(c.fix), JSON.stringify(c));
+c = rota({ used: true, primary: true, backup: true, texts: false });
+ok("on call: someone who can't get texts is a warning", c?.status === 'warn' && c.title === "The person on call can't get texts" && /check their mobile/.test(c.fix), JSON.stringify(c));
+c = rota({ used: true, primary: true, backup: true, texts: true });
+ok('on call: someone on call with a backup', c?.status === 'ok' && c.title === "Someone's on call, with a backup" && c.detail === undefined, JSON.stringify(c));
+c = rota({ used: true, primary: true, backup: false, texts: true });
+ok("on call: without a backup it says it goes to everyone", c?.status === 'ok' && c.title === "Someone's on call" && /goes to everyone on the team/.test(c.detail), JSON.stringify(c));
+ok('on call: only true counts as yes', rota({ used: true, primary: 'true', texts: true })?.title === "Nobody's on call right now" && !rota({ used: 'true', primary: true }));
 
 // ---------- what Claude Code is sent ----------
 ok('data: fences defused', !asData('a ``` b').includes('```'));

@@ -35,7 +35,11 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s twenty-five pages, each under /admin', STAFF_NAV.length === 25 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s twenty-seven pages, each under /admin', STAFF_NAV.length === 27 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: On call and Site status, after Site health, on the new website only (migration 101)',
+  STAFF_NAV.findIndex(([h]) => h === '/admin/on-call') === STAFF_NAV.findIndex(([h]) => h === '/admin/health') + 1
+  && STAFF_NAV.findIndex(([h]) => h === '/admin/site-status') === STAFF_NAV.findIndex(([h]) => h === '/admin/on-call') + 1
+  && ['/admin/on-call', '/admin/site-status'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/on-call', import.meta.url)));
 ok('menu: the queue, straight after the dashboard, on the new website only (migration 97)', STAFF_NAV.findIndex(([h]) => h === '/admin/queue') === 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/queue') && !fs.existsSync(new URL('../../src/app/admin/queue', import.meta.url)));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));

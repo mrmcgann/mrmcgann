@@ -40,6 +40,6 @@ export class SiteFooter {
     { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Browse by make', '/makes'], ['Stores', '/stores'], ['Watchlist', '/watchlist'], ['Finance', '/finance'], ['Insurance', '/insurance']] },
     { title: 'Sell', links: [['Start a listing', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Seller terms', '/seller-agreement'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard'], ['Dealer software API', '/developers'], ['Advertise with us', '/advertise']] },
     { title: 'My Tyrebiter', links: [['Balance and authentication', '/account/balance'], ['Notifications', '/account/notifications'], ['Your details', '/account'], ['Sign up', '/join']] },
-    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms'], ['Complaints', '/contact'], ['Contact us', '/contact'], ['Report a security problem', '/security-policy']] },
+    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms'], ['Complaints', '/contact'], ['Contact us', '/contact'], ['Report a security problem', '/security-policy'], ['Site status', '/status']] },
   ];
 }

@@ -496,6 +496,14 @@ public static partial class AdminActions
         return n == 1 ? Word("bidsRemovedOne") : Fill("bidsRemoved", ("n", n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
+    /// <summary>extendedNote(): what staff are told once auctions' closes are moved later (admin_extend_closing()).</summary>
+    public static string ExtendedNote(JsonNode? r)
+    {
+        var raw = Js.Number((r as JsonObject)?["listings"]);
+        var n = double.IsFinite(raw) && raw > 0 ? Math.Truncate(raw) : 0;
+        return n == 1 ? Word("extendedOne") : Fill("extended", ("n", n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
     /// <summary>correctedNote(): what staff are told once a listing is corrected.</summary>
     public static string CorrectedNote(JsonNode? r) =>
         Fill("corrected", ("extended", IsTrue((r as JsonObject)?["extended"]) ? Word("correctedExtended") : ""));

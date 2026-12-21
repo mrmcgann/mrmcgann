@@ -422,6 +422,21 @@ theirs there already) goes to the queue, every item shows its member's risk with
 list shows the riskiest, Balances shows it beside a cash-out, and a person says it looks fine (they come back only if it
 goes up) or acts on the member's page. Privacy now says which decisions a program makes alone and which it helps our team
 make (APP 1.7 and 1.8, in force from 10 December 2026). On the new website; both clocks work it out again daily.
-Not yet: someone on call when the site breaks, and the risk score on the first website.
+Not yet: the risk score on the first website (someone on call: part 5).
+
+## Stage 4, part 5: on call and the status page (built)
+
+Migration 101. The way PagerDuty's escalation policies page a team, and the way Trade Me tells members when its site
+breaks. Staff keep a rota: one person on call and a backup at a time, each with a checked mobile. When Site health finds
+something failing, it's a problem: the person on call gets a text and an email straight away, the backup 10 minutes
+later, then everyone on the team, and everyone again every 30 minutes, 3 more times, until someone presses "I'm on it"
+(the others are told). Something else breaking while someone's on it goes to them; once nothing fails, everyone who was
+told hears it's fixed; failing again within half an hour is the same problem. With nobody on call, everyone is texted
+straight away, as before. Site health warns when nobody's on call or they can't get texts. Members see a status page at
+/status (linked from every page's footer): each part of Tyrebiter, what's happening and what's planned, in plain words,
+which staff write and update. And Trade Me's normal practice after an outage: staff move the close of the auctions that
+were due to close while it wasn't working later (checked first, the same hours for each, never twice), and every bidder,
+watcher and seller is told; the terms now say so. On the new website; both Site health runners page.
+Not yet: a status page hosted apart from the site, and saying you're on it by replying to the text.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

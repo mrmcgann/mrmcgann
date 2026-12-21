@@ -25,6 +25,22 @@ export const ACTION_WORDS = {
   riskMember: "That member isn't there any more.",
   riskDo: "Say what you checked.",
   riskSeen: "Done: they've left the queue. They come back only if their risk goes up.",
+  // on call and the status page (migration 101): the rota, "I'm on it", posts, and moving closes later
+  shiftDo: "Say whether you're adding, ending or deleting a shift.",
+  shiftItem: "That shift isn't there any more.",
+  shiftWho: "Choose someone on the team.",
+  shiftTimes: "Choose when the shift starts and ends.",
+  shiftAdded: "Added to the rota.",
+  shiftEnded: "Done: that shift has ended.",
+  shiftRemoved: "Done: it's off the rota.",
+  incidentItem: "That problem isn't there any more.",
+  incidentAck: "Done: the paging has stopped, and the others have been told you're on it.",
+  statusDo: "Say whether you're posting or adding an update.",
+  statusPosted: "Posted: it's on the status page now.",
+  statusUpdated: "Added to the status page.",
+  extendTimes: "Choose when the window starts and ends, and how many hours later.",
+  extendedOne: "Done: 1 auction closes later, and its bidders, watchers and seller have been told.",
+  extended: "Done: {n} auctions close later, and their bidders, watchers and sellers have been told.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",
@@ -136,6 +152,12 @@ export function topupNote(r: unknown): string {
 export function bidsRemovedNote(r: unknown): string {
   const n = Math.max(0, Math.trunc(Number(body(r).removed) || 0));
   return n === 1 ? ACTION_WORDS.bidsRemovedOne : fill(ACTION_WORDS.bidsRemoved, { n: String(n) });
+}
+
+/** What staff are told once auctions' closes are moved later (admin_extend_closing()). */
+export function extendedNote(r: unknown): string {
+  const n = Math.max(0, Math.trunc(Number(body(r).listings) || 0));
+  return n === 1 ? ACTION_WORDS.extendedOne : fill(ACTION_WORDS.extended, { n: String(n) });
 }
 
 /** What a refusal from admin_withdrawal means (null: the general words). */

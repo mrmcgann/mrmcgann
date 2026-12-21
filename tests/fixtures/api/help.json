@@ -52,6 +52,10 @@
      "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 10 minutes pushes the close back 10 minutes, so nobody is sniped."
     ],
     [
+     "What if Tyrebiter isn't working when an auction closes?",
+     "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+    ],
+    [
      "What's a 360° spin?",
      "Pictures taken all the way round a listing's item, which you turn by dragging (or with the arrow keys). It's second in the listing's photos, and listings with one have a 360° tag in search. The business selling it made it: like its photos, it's of the item listed and part of what the listing tells you."
     ],

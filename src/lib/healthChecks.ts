@@ -650,6 +650,25 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `${plural(n("checked"), "check")} in the last day, ${n("flagged").toLocaleString("en-AU")} flagged for the team.` });
   }
 
+  // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota
+  // has been used. Nobody on call means everyone on the team is texted, and someone without a checked mobile only emailed.
+  const rota = s.marks?.oncall;
+  if (rota?.at && rota.value?.used === true) {
+    const AREA_ONCALL = "On call";
+    const v = rota.value;
+    add(v.primary !== true
+      ? { key: "oncall.cover", area: AREA_ONCALL, status: "warn", title: "Nobody's on call right now",
+          detail: "If something breaks, everyone on the team is texted instead.", fix: "Add someone to the rota in Admin → On call." }
+      : v.texts !== true
+      ? { key: "oncall.cover", area: AREA_ONCALL, status: "warn", title: "The person on call can't get texts",
+          detail: "Their mobile isn't checked, so a problem only reaches them by email.",
+          fix: "They check their mobile in My Tyrebiter, or someone else goes on call in Admin → On call." }
+      : v.backup === true
+      ? { key: "oncall.cover", area: AREA_ONCALL, status: "ok", title: "Someone's on call, with a backup" }
+      : { key: "oncall.cover", area: AREA_ONCALL, status: "ok", title: "Someone's on call",
+          detail: "There's no backup, so if they don't say they're on it, it goes to everyone on the team." });
+  }
+
   return out;
 }
 
@@ -702,12 +721,4 @@ export function directAlert(reason: string, siteUrl: string, host?: Host): { sub
     text: `The site's health check couldn't reach the database: ${reason}\n\n${w.database} Site health: ${siteUrl}/admin/health`,
     html: `<p>The site's health check couldn't reach the database: ${reason.replace(/[<>&]/g, "")}</p><p>${w.database} <a href="${siteUrl}/admin/health">Site health</a></p>`,
   };
-}
-
-/** What admins are told when a check breaks or recovers (null: no alert). Only failures alert; warnings wait for the page. */
-export function alertFor(change: { key: string; from: Status | null; to: Status; title: string; detail?: string | null; alerted?: boolean }, siteUrl: string):
-  { title: string; body: string; urgent: boolean } | null {
-  if (change.to === "fail") return { title: `Tyrebiter problem: ${change.title}`, body: `${change.title}.${change.detail ? ` ${change.detail}` : ""}\n\nOpen Site health to see what to do, or ask Claude about it: ${siteUrl}/admin/health`, urgent: true };
-  if (change.from === "fail" && change.alerted && (change.to === "ok" || change.to === "warn")) return { title: `Fixed: ${change.title}`, body: `This is back to normal: ${change.title}.\n\n${siteUrl}/admin/health`, urgent: false };
-  return null;
 }

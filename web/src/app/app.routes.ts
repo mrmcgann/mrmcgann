@@ -54,6 +54,7 @@ export const routes: Routes = [
   { path: 'advertise', loadComponent: () => import('./pages/advertise').then((m) => m.AdvertisePage) },
   { path: 'delete-account', loadComponent: () => import('./pages/delete-account').then((m) => m.DeleteAccountPage) },
   { path: 'security-policy', loadComponent: () => import('./pages/security-policy').then((m) => m.SecurityPolicyPage) },
+  { path: 'status', loadComponent: () => import('./pages/status').then((m) => m.StatusPageView) },
   // the partner API's reference, for dealer software (migration 81)
   { path: 'developers', loadComponent: () => import('./pages/developers').then((m) => m.DevelopersPage) },
   { path: 'finance', loadComponent: () => import('./pages/finance').then((m) => m.FinancePage) },

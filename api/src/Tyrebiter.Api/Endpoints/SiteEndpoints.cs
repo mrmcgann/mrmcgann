@@ -25,6 +25,19 @@ public static class SiteEndpoints
         app.MapGet("/api/estimate", Estimate);
         app.MapGet("/api/legal/{doc}", LegalDoc);
         app.MapGet("/api/ads", Ads);
+        app.MapGet("/api/status", Status);
+    }
+
+    /// <summary>
+    /// GET /api/status: the status page (status_page(), migration 101: how each part of Tyrebiter is now, what's happening,
+    /// the maintenance planned for the next 14 days and the last 30 days; never who on our team wrote it). The same for
+    /// everyone: 30 seconds at the edge, which keeps a day-old copy to answer with if we can't (stale-if-error).
+    /// </summary>
+    internal static async Task<IResult> Status(HttpContext ctx, Db db)
+    {
+        var json = await db.ScalarAsync(Caller.Anon, "select status_page()::text", ct: ctx.RequestAborted);
+        Edge.Public(ctx, 30, 60);
+        return Edge.Json(json ?? "null");
     }
 
     /// <summary>

@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { SITE_STATUS_PAGE, type StatusPost } from '@/lib/statusWords';
+import { Api } from '../../core/api';
+import { AdminSiteStatusPage } from './site-status';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+
+const post = (more: Partial<StatusPost> = {}): StatusPost => ({
+  id: 4, kind: 'incident', title: "Bidding isn't working", impact: 'major', status: 'investigating', parts: ['buying', 'website'],
+  starts_at: '2026-12-22T04:00:00Z', ends_at: null, resolved_at: null, created_at: '2026-12-22T04:00:00Z', updated_at: '2026-12-22T04:00:00Z',
+  updates: [{ status: 'investigating', body: "Some members can't bid. We're looking into it.", at: '2026-12-22T04:00:00Z', by: 'Ada Status' }], by: 'Ada Status', incident: 12, ...more,
+});
+
+async function open(data: Record<string, unknown>, answers: Record<string, unknown> = {}) {
+  const posted: { path: string; body: Record<string, unknown> }[] = [];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: Api, useValue: {
+        get: () => of(data),
+        post: (path: string, body: Record<string, unknown>) => { posted.push({ path, body }); return of(answers[`${path}:${body['dry'] ?? ''}`] ?? answers[path] ?? { note: 'Posted: it\'s on the status page now.' }); },
+      } },
+    ],
+  });
+  const f = TestBed.createComponent(AdminSiteStatusPage);
+  f.detectChanges();
+  const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
+  await settle();
+  const el = f.nativeElement as HTMLElement;
+  const q = (id: string, from: ParentNode = el) => from.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const set = (id: string, value: string, event = 'input') => { const i = q(id) as HTMLInputElement; i.value = value; i.dispatchEvent(new Event(event)); };
+  return { el, q, posted, f, settle, set };
+}
+
+const data = (more: Record<string, unknown> = {}) => ({
+  now: '2026-12-22T05:00:00Z', open: [post()], recent: [post({ id: 2, title: 'Emails were late', status: 'resolved', impact: 'minor', resolved_at: '2026-12-20T03:00:00Z' })],
+  extensions: [{ id: 1, from: '2026-12-22T01:00:00Z', to: '2026-12-22T03:30:00Z', hours: 5, reason: 'outage', why: 'The site was down.', post: 4, listings: 38, by: 'Ada Status', at: '2026-12-22T04:10:00Z' }],
+  incident: { id: 12, title: 'The auction clock has stopped', status: 'open' }, ...more,
+});
+
+describe('Site status (migration 101)', () => {
+  it("shows what's posted, with its updates, and adds an update", async () => {
+    const r = await open(data());
+    const p = r.q('site-post-4')!;
+    expect(p.textContent).toContain("Bidding isn't working");
+    expect(p.textContent).toContain('A problem · Looking into it · Not working · Bidding and buying, Website');
+    expect(p.textContent).toContain("Some members can't bid. We're looking into it. (Ada Status, Tuesday 22 December, 2:00 pm)");
+    r.set('site-post-status-4', 'resolved', 'change');
+    r.set('site-post-body-4', 'Fixed: bidding works again.');
+    await r.settle();
+    r.q('site-post-update-4-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted[0]).toEqual({ path: '/api/admin/status-post', body: { do: 'update', postId: 4, status: 'resolved', impact: 'major', body: 'Fixed: bidding works again.' } });
+    expect(r.q('site-past-2')!.textContent).toContain('Closed: fixed.');
+  });
+
+  it('posts a problem about the open one, or planned maintenance with its times in Brisbane time', async () => {
+    const r = await open(data({ open: [] }));
+    expect(r.q('site-status-none')!.textContent).toBe(SITE_STATUS_PAGE.noneOpen);
+    r.set('site-post-title', 'Bidding is slow');
+    r.set('site-post-body', 'Bids are taking a while to show.');
+    (r.q('site-post-part-buying') as HTMLInputElement).click();
+    r.set('site-post-impact', 'minor', 'change');
+    await r.settle();
+    expect(r.q('site-post-incident')!.parentElement!.textContent).toContain('#12: The auction clock has stopped');
+    r.q('site-post-it-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted[0].body).toEqual({ do: 'post', kind: 'incident', title: 'Bidding is slow', parts: ['website', 'buying'], status: 'investigating', body: 'Bids are taking a while to show.',
+      impact: 'minor', incident: 12 });
+    r.set('site-post-kind', 'maintenance', 'change');
+    await r.settle();
+    r.set('site-post-starts', '2027-01-06T01:00');
+    r.set('site-post-ends', '2027-01-06T02:00');
+    await r.settle();
+    r.q('site-post-it-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted[1].body).toMatchObject({ do: 'post', kind: 'maintenance', status: 'scheduled', starts: '2027-01-06T01:00:00+10:00', ends: '2027-01-06T02:00:00+10:00' });
+    expect(r.posted[1].body['impact']).toBeUndefined();
+  });
+
+  it('checks the auctions due to close in a window first, then moves them later, and lists the moves', async () => {
+    const checked = { extend: { dry: true, listings: 2, first: [{ id: 10432, title: 'Mazda 3 bonnet', was: '2026-12-22T04:00:00Z', new: '2026-12-22T09:00:00Z' }] } };
+    const r = await open(data(), { '/api/admin/extend-closing:true': checked, '/api/admin/extend-closing:false': { extend: { listings: 2 }, note: 'Done: 2 auctions close later, and their bidders, watchers and sellers have been told.' } });
+    expect(r.q('extend-moves')!.textContent).toContain('38 auctions due between Tuesday 22 December, 11:00 am and Tuesday 22 December, 1:30 pm, 5 hours later: The site was down.');
+    r.set('extend-from', '2026-12-22T11:00');
+    r.set('extend-to', '2026-12-22T13:30');
+    r.set('extend-hours', '5', 'change');
+    r.set('extend-post', '4', 'change');
+    r.set('extend-why', 'The site was down from 11.');
+    await r.settle();
+    r.q('extend-check-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted[0]).toEqual({ path: '/api/admin/extend-closing', body: { from: '2026-12-22T11:00:00+10:00', to: '2026-12-22T13:30:00+10:00', hours: 5, reason: 'outage',
+      why: 'The site was down from 11.', postId: 4, dry: true } });
+    expect(r.q('extend-checked')!.textContent).toContain('2 auctions are due to close then:');
+    expect(r.q('extend-checked')!.textContent).toContain('Mazda 3 bonnet: Tuesday 22 December, 2:00 pm → Tuesday 22 December, 7:00 pm');
+    r.q('extend-move')!.click();
+    await r.settle();
+    expect(r.q('extend-move-open')!.textContent).toContain(SITE_STATUS_PAGE.confirm);
+    r.q('extend-move-open')!.querySelectorAll('button')[0].click();
+    await r.settle();
+    expect(r.posted[1].body['dry']).toBe(false);
+    expect(r.q('site-status-notice')!.textContent).toContain('2 auctions close later');
+    expect(r.q('extend-checked')).toBeNull();
+  });
+});

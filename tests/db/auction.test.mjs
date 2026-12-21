@@ -1385,7 +1385,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`);
   const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots',
-    'member_profile', 'lot_seller_card', 'store_page']);
+    'member_profile', 'lot_seller_card', 'store_page', 'status_page']);
   const extra = r.rows.map((x) => x.proname).filter((n) => !ANON_OK.has(n));
   ok('functions open to the public are only the reviewed ones', extra.length === 0, 'review and add to ANON_OK if safe: ' + [...new Set(extra)].join(', '));
   r = await c.query(`select public_function_allowlist() l`);
@@ -9045,6 +9045,329 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as(who, sql);
     ok(`risk: never for members or visitors (${sql.slice(0, 40)})`, !!r.error && r.error.includes('permission denied'), JSON.stringify(r));
   }
+}
+
+// ---------- on call and the status page (migration 101): who's paged when the site breaks, the status page, more time to bid ----------
+{
+  let r; let q; let I; let T;
+  const STAFF = { OP: ['Pia', 'Oncall', '0491570151'], OB: ['Ben', 'Backup', '0491570152'], OC: ['Cy', 'Nomobile', null], OS: ['Sal', 'Seller', null] };
+  let n0 = 0;
+  for (const [k, [first, last, mobile]] of Object.entries(STAFF)) {
+    n0++;
+    U[k] = `0c0c00${String(n0).padStart(2, '0')}-0000-4000-8000-0000000001${String(n0).padStart(2, '0')}`;
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], `${first.toLowerCase()}@oncall.example`]);
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = $3, mobile = $4::text, mobile_verified = $4::text is not null,
+                   terms_version = $5, role = case when $6 then 'admin' else role end where id = $1`, [U[k], first, last, mobile, TERMS_REAL.buyer_version, k !== 'OS']);
+  }
+  await c.query(`delete from health_checks; delete from incidents; delete from oncall_shifts`);
+  const team = Number((await c.query(`select count(*) n from profiles where role = 'admin' and deleted_at is null and suspended_at is null`)).rows[0].n);
+  const tick = async (mins = 0) => (await as('service', `select oncall_tick(now() + make_interval(mins => $1)) t`, [mins])).rows?.[0]?.t;
+  const fail = (key, title, detail = null) => c.query(`insert into health_checks (key, area, status, title, detail, fix) values ($1, 'Test', 'fail', $2, $3, 'Press the button.')
+    on conflict (key) do update set status = 'fail', title = excluded.title, detail = excluded.detail`, [key, title, detail]);
+  const okAll = () => c.query(`update health_checks set status = 'ok'`);
+  const sent = async (id, tag) => (await c.query(`select o.to_addr, o.channel, o.title, o.body, o.user_id from outbox o where o.dedupe_key like $1 order by o.id`,
+    [`oncall:${id}:${tag}:%`])).rows;
+  const latest = async () => (await c.query(`select * from incidents order by id desc limit 1`)).rows[0];
+  const mark = async () => (await c.query(`select value from health_marks where key = 'oncall'`)).rows[0]?.value;
+
+  // the numbers
+  q = await c.query(`select oncall_limits() l, status_limits() s, extend_limits() e, status_parts() p`);
+  ok('on call: the numbers', q.rows[0].l.escalate === 10 && q.rows[0].l.repeat === 30 && q.rows[0].l.repeats === 3 && q.rows[0].l.reopen === 30 && q.rows[0].l.shiftDays === 31
+    && q.rows[0].e.hours === 24 && q.rows[0].e.window === 24 && q.rows[0].s.pastDays === 30 && q.rows[0].p.length === 8, JSON.stringify(q.rows[0]));
+
+  // the rota: someone on the team with a checked mobile, one on call and one backup at a time, nobody both
+  const shift = (op, args) => as('ADM', `select admin_oncall_shift($1, $2, $3, $4, $5, $6) s`, [op, args.id ?? null, args.staff ?? null, args.role ?? null, args.from ?? null, args.to ?? null]);
+  const inDays = (d) => new Date(Date.now() + d * 86400_000).toISOString();
+  r = await shift('add', { staff: U.OP, role: 'primary', from: inDays(-0.1), to: inDays(7) });
+  const S1 = r.rows?.[0]?.s;
+  ok('on call: a shift added, starting now if it starts in the past', S1?.done === 'add' && S1.name === 'Pia Oncall' && S1.role === 'primary' && Math.abs(Date.parse(S1.from) - Date.now()) < 60_000, JSON.stringify(r));
+  r = await shift('add', { staff: U.OB, role: 'primary', from: inDays(1), to: inDays(2) });
+  ok("on call: one on call at a time, saying who and until when", /oncall:Pia Oncall is on call then \(until \w{3} \d{1,2} \w{3}, \d{1,2}:\d{2} [ap]m\)/.test(r.error || ''), r.error);
+  r = await shift('add', { staff: U.OC, role: 'backup', from: inDays(0), to: inDays(2) });
+  ok('on call: only someone whose texts reach them', (r.error || '').includes('oncall:Cy Nomobile needs a checked mobile first'), r.error);
+  r = await shift('add', { staff: U.OB, role: 'backup', from: inDays(0), to: inDays(7) });
+  const S2 = r.rows?.[0]?.s;
+  ok('on call: a backup alongside', S2?.role === 'backup' && S2.name === 'Ben Backup', JSON.stringify(r));
+  r = await shift('add', { staff: U.OP, role: 'backup', from: inDays(8), to: inDays(9) });
+  const S3 = r.rows?.[0]?.s;
+  r = await shift('add', { staff: U.OP, role: 'primary', from: inDays(8.5), to: inDays(10) });
+  ok('on call: nobody on call and the backup at once', (r.error || '').includes('oncall:nobody can be on call and the backup at the same time') && !!S3?.id, r.error);
+  r = await shift('add', { staff: U.OB, role: 'primary', from: inDays(10), to: inDays(42) });
+  ok('on call: a shift is 31 days at most', (r.error || '').includes('oncall:a shift can be 31 days at most'), r.error);
+  r = await shift('add', { staff: U.OB, role: 'primary', from: inDays(3), to: inDays(2) });
+  ok('on call: it ends after it starts', (r.error || '').includes('oncall:the shift has to end after it starts'), r.error);
+  r = await shift('add', { staff: U.A, role: 'primary', from: inDays(10), to: inDays(11) });
+  ok('on call: only someone on the team', (r.error || '').includes('oncall:only someone on the team can be on call'), r.error);
+  r = await shift('end', { id: S3.id });
+  ok("on call: only a shift that's on can be ended", (r.error || '').includes("oncall:only a shift that's on now can be ended"), r.error);
+  r = await shift('delete', { id: S1.id });
+  ok("on call: one that's started is ended, not deleted", (r.error || '').includes("oncall:a shift that's started can be ended, not deleted"), r.error);
+  r = await shift('delete', { id: S3.id });
+  ok('on call: one that hasn\'t started is deleted', r.rows?.[0]?.s?.done === 'delete' && (await c.query(`select count(*) n from oncall_shifts where id = $1`, [S3.id])).rows[0].n === '0', JSON.stringify(r));
+  for (const who of ['A', 'ADM_PW']) {
+    r = await as(who, `select admin_oncall_shift('add', null, $1, 'primary', now() + interval '20 days', now() + interval '21 days')`, [U.OB]);
+    ok(`on call: the rota is our team's (${who})`, (r.error || '').includes('not_admin'), r.error);
+  }
+
+  // nothing broken: nothing happens, and Site health hears who's on
+  T = await tick();
+  ok('on call: nothing failing, no problem', T?.incident === null && T.paged === 0 && !(await latest()), JSON.stringify(T));
+  ok('on call: Site health hears who\'s on call', JSON.stringify(await mark()) === JSON.stringify({ open: null, used: true, acked: false, texts: true, backup: true, primary: true }), JSON.stringify(await mark()));
+
+  // a check fails: the person on call, straight away, by text and email
+  await fail('clock.running', 'The auction clock has stopped', "Auctions aren't closing.");
+  T = await tick();
+  I = await latest();
+  let m = await sent(I.id, 'p1.0.r0');
+  ok('on call: a failing check is a problem: the person on call is texted and emailed', T.paged === 1 && T.level === 1 && I.status === 'open' && I.title === 'The auction clock has stopped'
+    && m.length === 2 && m.every((x) => x.user_id === U.OP) && m.some((x) => x.channel === 'sms' && x.to_addr === '0491570151') && m[0].title === 'Site problem: The auction clock has stopped'
+    && m[0].body === "The auction clock has stopped. Auctions aren't closing.\n\nYou're on call. Open On call and press “I'm on it” so nobody else is woken. If nobody does within 10 minutes, it goes to Ben Backup, the backup.",
+  JSON.stringify([T, m]));
+  q = await c.query(`select kind, link, channels from notifications where user_id = $1 and title like 'Site problem: %'`, [U.OP]);
+  ok('on call: on their bell too, linking to On call', q.rows[0]?.kind === 'health' && q.rows[0].link === '/admin/on-call' && q.rows[0].channels.join() === 'sms,email', JSON.stringify(q.rows));
+  T = await tick(5);
+  ok('on call: nothing more within 10 minutes', T.paged === 0 && T.level === 1, JSON.stringify(T));
+  T = await tick(11);
+  m = await sent(I.id, 'p2.0.r0');
+  ok('on call: nobody on it after 10 minutes: the backup', T.paged === 1 && T.level === 2 && m.length === 2 && m.every((x) => x.user_id === U.OB)
+    && m[0].title === "Nobody's on it yet: The auction clock has stopped"
+    && m[0].body.endsWith("It went to Pia Oncall 10 minutes ago and nobody has said they're on it. You're the backup: open On call and press “I'm on it”. If nobody does within 10 minutes, it goes to everyone on the team."),
+  JSON.stringify([T, m]));
+  T = await tick(22);
+  m = await sent(I.id, 'p3.0.r0');
+  q = await c.query(`select staff_id, by_text from incident_events where incident_id = $1 and kind = 'page' and level = 3`, [I.id]);
+  ok('on call: then everyone on the team (texted where their mobile is checked)', T.paged === team && T.level === 3 && q.rows.length === team
+    && q.rows.find((x) => x.staff_id === U.OC)?.by_text === false && q.rows.find((x) => x.staff_id === U.OP)?.by_text === true
+    && m.find((x) => x.user_id === U.OC && x.channel === 'email')?.body.endsWith("It went to Pia Oncall and Ben Backup and nobody has said they're on it, so it's gone to everyone on the team. Open On call and press “I'm on it” so the others know.")
+    && !m.some((x) => x.user_id === U.OC && x.channel === 'sms'), JSON.stringify([T, q.rows.length, team]));
+  for (const mins of [40, 53]) T = await tick(mins);
+  m = await sent(I.id, 'p4.1.r0');
+  ok('on call: everyone again after 30 minutes', T.paged === team && m.find((x) => x.user_id === U.OP && x.channel === 'email')?.title === 'Still nobody on it: The auction clock has stopped'
+    && /It's been 53 minutes and nobody has said they're on it/.test(m.find((x) => x.user_id === U.OP && x.channel === 'email')?.body), JSON.stringify(T));
+  for (const mins of [84, 115]) T = await tick(mins);
+  T = await tick(146);
+  I = await latest();
+  ok('on call: 3 more times, then it stops', T.paged === 0 && I.repeats === 3 && I.level === 3 && (await sent(I.id, 'p4.3.r0')).length > 0 && (await sent(I.id, 'p4.4.r0')).length === 0, JSON.stringify(I));
+  r = await as('ADM', `select admin_oncall() o`);
+  let O = r.rows?.[0]?.o;
+  ok('on call: the page: who\'s on, the rota, the team, the problem with what happened', O?.on?.primary?.name === 'Pia Oncall' && O.on.backup.name === 'Ben Backup' && O.shifts.length === 2
+    && O.staff.find((x) => x.id === U.OC)?.texts === false && O.open?.id === Number(I.id) && O.open.next === null && O.open.checks[0].failing === true && O.open.checks[0].fix === 'Press the button.'
+    && O.open.events[0].kind === 'opened' && O.open.events.filter((e) => e.kind === 'page').length === 2 + team * 4 && O.recent[0].id === Number(I.id) && O.alerts === true, JSON.stringify(O?.open?.next));
+
+  // "I'm on it": the paging stops and the others are told, the way they were paged
+  r = await as('OB', `select admin_incident_ack($1) i`, [I.id]);
+  ok("on call: \"I'm on it\" is our team's", (r.error || '').includes('not_admin'), r.error);
+  const ackAs = async (who) => {
+    const claims = { sub: U[who], role: 'authenticated', aal: 'aal2' };
+    await c.query('begin');
+    try {
+      await c.query(`set local role authenticated`);
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims)]);
+      const x = await c.query(`select admin_incident_ack($1) i`, [I.id]);
+      await c.query('commit');
+      return { rows: x.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  r = await ackAs('OB');
+  ok("on call: Ben's on it", r.rows?.[0]?.i?.status === 'acknowledged' && r.rows[0].i.ack?.name === 'Ben Backup' && r.rows[0].i.ack.me === true, JSON.stringify(r));
+  m = await sent(I.id, 'ack.r0');
+  ok('on call: everyone else who was paged hears, by text where they were texted', m.find((x) => x.user_id === U.OP && x.channel === 'sms')?.title === "Ben Backup's on it: The auction clock has stopped"
+    && /^Ben Backup said they're on it at \w{3} \d{1,2} \w{3}, \d{1,2}:\d{2} [ap]m\. You don't need to do anything\.$/.test(m.find((x) => x.user_id === U.OP && x.channel === 'email')?.body)
+    && !m.some((x) => x.user_id === U.OB) && !m.some((x) => x.user_id === U.OC && x.channel === 'sms') && m.some((x) => x.user_id === U.OC && x.channel === 'email'), JSON.stringify(m.length));
+  r = await ackAs('OP');
+  ok('on call: once someone\'s on it, the others are told who', (r.error || '').includes('oncall:Ben Backup is on it already'), r.error);
+  r = await ackAs('OB');
+  ok('on call: saying it twice is fine', r.rows?.[0]?.i?.ack?.me === true, JSON.stringify(r));
+  T = await tick(200);
+  ok('on call: nothing more is paged while someone\'s on it', T.paged === 0 && T.status === 'acknowledged', JSON.stringify(T));
+
+  // something else breaks while Ben's on it: Ben hears, and so does the person on call
+  await fail('website.up', "The site isn't loading", '/ answered 502.');
+  T = await tick(201);
+  m = await sent(I.id, 'also.website.up.r0');
+  ok('on call: another check failing goes to whoever\'s on it and the person on call', T.paged === 2 && m.filter((x) => x.channel === 'email').map((x) => x.user_id).sort().join() === [U.OB, U.OP].sort().join()
+    && m[0].title === "Also failing: The site isn't loading" && m[0].body === "The site isn't loading. / answered 502.\n\nIt's part of the problem Ben Backup is on (it started with: The auction clock has stopped).",
+  JSON.stringify(m));
+
+  // fixed: everyone who was told hears, by email
+  await okAll();
+  T = await tick(230);
+  I = await latest();
+  m = await sent(I.id, 'fixed.r0');
+  ok("on call: nothing failing: it's fixed, and everyone who was told hears by email", T.status === 'resolved' && I.status === 'resolved' && !!I.resolved_at && m.length === team && m.every((x) => x.channel === 'email')
+    && m[0].title === 'Fixed: The auction clock has stopped' && m[0].body === "It's back to normal: The auction clock has stopped; The site isn't loading. It was failing for 4 hours. Ben Backup was on it.",
+  JSON.stringify([T, m.length, m[0]]));
+  ok('on call: Site health hears nothing is open', (await mark())?.open === null && (await mark())?.acked === false);
+
+  // failing again within half an hour: the same problem, back to whoever was on it
+  await fail('website.up', "The site isn't loading", '/ answered 503.');
+  T = await tick(240);
+  I = await latest();
+  m = await sent(I.id, 'again.r1');
+  ok('on call: failing again soon after is the same problem, back to whoever was on it', T.incident === Number(I.id) && I.status === 'acknowledged' && I.reopened === 1 && I.round === 1
+    && m.filter((x) => x.channel === 'sms').map((x) => x.user_id).sort().join() === [U.OB, U.OP].sort().join() && m[0].title === 'Failing again: The auction clock has stopped'
+    && /It was fixed 10 minutes ago and has failed again\. Ben Backup was on it, so it's gone to them and to Pia Oncall, who's on call\.$/.test(m[0].body), JSON.stringify([T, m[0]?.body]));
+  await okAll(); await tick(241);
+  await fail('website.up', "The site isn't loading");
+  T = await tick(280);
+  const I2 = await latest();
+  ok('on call: later than half an hour, a new problem', I2.id !== I.id && I2.status === 'open' && I2.title === "The site isn't loading" && T.level === 1, JSON.stringify([T, I2.id, I.id]));
+
+  // paged every time and nobody answered, then something else breaks: the paging starts again
+  for (const mins of [291, 302, 333, 364, 395]) T = await tick(mins);
+  ok('on call: everyone paged every time', (await latest()).repeats === 3, JSON.stringify(await latest()));
+  await fail('database.size', 'The database is nearly full');
+  T = await tick(400);
+  m = await sent(I2.id, 'p1.0.r1');
+  ok('on call: something new breaking starts the paging again, from the person on call', T.level === 1 && (await latest()).round === 1 && m.length === 2
+    && m[0].body.includes('Also failing: The database is nearly full.'), JSON.stringify([T, m[0]?.body]));
+  await okAll(); T = await tick(401);
+
+  // nobody on call: everyone, straight away (as before)
+  await c.query(`update oncall_shifts set ends_at = now() - interval '1 second', starts_at = now() - interval '1 hour'`);
+  await fail('clock.running', 'The auction clock has stopped');
+  T = await tick(500);
+  const I3 = await latest();
+  m = await sent(I3.id, 'p3.0.r0');
+  ok('on call: nobody on call: everyone on the team, straight away', T.level === 3 && T.paged === team && m.find((x) => x.user_id === U.OP && x.channel === 'email')?.title === 'Site problem: The auction clock has stopped'
+    && m.find((x) => x.user_id === U.OP && x.channel === 'email').body.endsWith("Nobody's on call, so this has gone to everyone on the team. Open On call and press “I'm on it” so the others know."),
+  JSON.stringify(T));
+  ok('on call: Site health hears nobody\'s on call', (await mark())?.used === true && (await mark())?.primary === false && (await mark())?.open === Number(I3.id));
+  await okAll(); await tick(501);
+
+  // alerts switched off: the problem is kept, nobody is paged
+  await c.query(`insert into settings (key, value) values ('health', '{"alerts": false}') on conflict (key) do update set value = settings.value || '{"alerts": false}'`);
+  await fail('clock.running', 'The auction clock has stopped');
+  T = await tick(560);
+  ok('on call: with alerts off, nobody is paged', T.paged === 0 && T.level === 0 && T.status === 'open', JSON.stringify(T));
+  await c.query(`update settings set value = value - 'alerts' where key = 'health'`);
+  await okAll(); await tick(561);
+  await c.query(`delete from health_checks`);
+
+  // the status page
+  const post = (p) => as('ADM', `select admin_status_post($1::jsonb) p`, [JSON.stringify(p)]);
+  r = await post({ do: 'post', kind: 'incident', title: 'Bids', parts: ['buying'], impact: 'major', body: 'Some members can\'t bid.' });
+  ok('status: a title of 5 to 120 characters', (r.error || '').includes('site_status:give it a title'), r.error);
+  r = await post({ do: 'post', kind: 'incident', title: "Bidding isn't working", parts: ['buying', 'nope'], impact: 'major', body: "Some members can't bid." });
+  ok('status: only the parts there are', (r.error || '').includes('site_status:choose what it affects'), r.error);
+  r = await post({ do: 'post', kind: 'incident', title: "Bidding isn't working", parts: ['buying'], body: "Some members can't bid." });
+  ok('status: how bad a problem is', (r.error || '').includes('site_status:choose how bad it is'), r.error);
+  r = await post({ do: 'post', kind: 'maintenance', title: 'Planned maintenance', parts: ['website'], body: 'An hour offline.', starts: inDays(2), ends: inDays(9.5) });
+  ok('status: planned maintenance is 7 days at most', (r.error || '').includes('site_status:planned maintenance can be 7 days at most'), r.error);
+  r = await post({ do: 'post', kind: 'maintenance', title: 'Planned maintenance', parts: ['website'], body: 'An hour offline.', starts: 'soon', ends: inDays(1) });
+  ok('status: maintenance says when', (r.error || '').includes('site_status:choose when it starts and ends'), r.error);
+  r = await post({ do: 'post', kind: 'incident', title: "  Bidding   isn't working ", parts: ['website', 'buying', 'buying'], impact: 'major', body: "Some members can't bid.\nWe're looking into it.", incident: I3.id });
+  const P1 = r.rows?.[0]?.p;
+  ok('status: a problem posted (spaces tidied, about the problem the person on call was paged for)', P1?.title === "Bidding isn't working" && P1.status === 'investigating' && P1.impact === 'major'
+    && JSON.stringify(P1.parts) === '["buying","website"]' && P1.updates[0].body === "Some members can't bid. We're looking into it." && P1.by === 'Ada Admin' && P1.incident === Number(I3.id), JSON.stringify(r));
+  r = await post({ do: 'post', kind: 'maintenance', title: 'Planned database maintenance', parts: ['website', 'apps'], body: 'Tyrebiter will be offline for an hour.', starts: inDays(2), ends: inDays(2.05) });
+  const P2 = r.rows?.[0]?.p;
+  ok('status: planned maintenance posted', P2?.status === 'scheduled' && P2.impact === null && !!P2.ends_at, JSON.stringify(r));
+  r = await as('anon', `select status_page() s`);
+  let SP = r.rows?.[0]?.s;
+  ok('status: the public page: how each part is, what\'s happening and planned', SP?.state === 'major' && SP.parts.find((x) => x.key === 'buying')?.state === 'major'
+    && SP.parts.find((x) => x.key === 'apps')?.state === 'ok' && SP.current.map((x) => x.id).join() === [P1.id, P2.id].join() && SP.past.length === 0, JSON.stringify(SP?.parts));
+  ok('status: never who on our team wrote it', !JSON.stringify(SP).includes('Ada') && SP.current[0].by === undefined && SP.current[0].updates[0].by === undefined && SP.current[0].incident === undefined);
+  r = await post({ do: 'update', postId: P1.id, status: 'identified', impact: 'minor', body: "We've found the cause." });
+  ok('status: an update, and how bad it is now', r.rows?.[0]?.p?.status === 'identified' && r.rows[0].p.impact === 'minor' && r.rows[0].p.updates[0].body === "We've found the cause.", JSON.stringify(r));
+  r = await post({ do: 'update', postId: P2.id, status: 'in_progress', body: "It's under way." });
+  SP = (await as('anon', `select status_page() s`)).rows?.[0]?.s;
+  ok('status: maintenance under way, and a problem that\'s smaller now', SP.state === 'minor' && SP.parts.find((x) => x.key === 'apps')?.state === 'maintenance' && SP.parts.find((x) => x.key === 'buying')?.state === 'minor', JSON.stringify(SP.parts));
+  r = await post({ do: 'update', postId: P2.id, status: 'resolved', body: 'Done.' });
+  ok("status: each kind's own steps", (r.error || '').includes("site_status:choose where it's up to"), r.error);
+  r = await post({ do: 'update', postId: P1.id, status: 'resolved', body: 'Fixed: bidding works again.' });
+  ok('status: fixed', r.rows?.[0]?.p?.status === 'resolved' && !!r.rows[0].p.resolved_at, JSON.stringify(r));
+  r = await post({ do: 'update', postId: P1.id, status: 'monitoring', body: 'Again.' });
+  ok('status: a closed post stays closed', (r.error || '').includes("site_status:that's closed"), r.error);
+  r = await post({ do: 'delete', postId: P1.id, body: 'Gone now.' });
+  ok("status: posts aren't deleted", (r.error || '').includes("site_status:that can't be done to a post"), r.error);
+  SP = (await as('anon', `select status_page() s`)).rows?.[0]?.s;
+  ok('status: the last 30 days', SP.past.map((x) => x.id).join() === String(P1.id) && SP.past[0].updates.length === 3 && SP.current.map((x) => x.id).join() === String(P2.id), JSON.stringify(SP.past.map((x) => x.id)));
+
+  // more time to bid: the auctions due to close in a window, moved later, with everyone told
+  const lotAt = async (title, status, endsIn, method = 'auction') => {
+    await c.query(`set session_replication_role = replica`);
+    try {
+      return (await c.query(`insert into lots (id, title, status, method, seller_id, starts_at, ends_at, start_price, current_bid, bid_count, collect_from, category, state)
+        values ((select max(id) + 1 from lots), $1, $2, $3, $4, now() - interval '5 days', now() + make_interval(mins => $5), 100, 300, 1, 'seller', 'car-parts', 'QLD') returning id`,
+      [title, status, method, U.OS, endsIn])).rows[0].id;
+    } finally { await c.query(`set session_replication_role = origin`); }
+  };
+  // (20 days ahead, a window nothing else in this test closes in; and one still live 47 hours after its close)
+  const D20 = 20 * 1440;
+  const L1 = await lotAt('Mazda 3 bonnet', 'live', D20 + 60);
+  const L2 = await lotAt('Mazda 3 boot lid', 'live', -2820);
+  const L3 = await lotAt('Mazda 3 door', 'sold', D20 + 90);
+  const L4 = await lotAt('Mazda 3 mirror', 'live', D20 + 60, 'classified');
+  const L5 = await lotAt('Mazda 3 bumper', 'live', D20 + 600);
+  await c.query(`insert into bids (lot_id, bidder_id, amount) values ($1, $2, 300)`, [L1, U.B]);
+  await c.query(`insert into watchlist (user_id, lot_id, remind, remind_hours) values ($1, $2, true, 1)`, [U.A, L1]);
+  const ext = (p) => as('ADM', `select admin_extend_closing(now() + make_interval(mins => $1), now() + make_interval(mins => $2), $3, $4, $5, $6, $7) e`,
+    [p.from, p.to, p.hours, p.reason ?? 'outage', p.why ?? 'The site was down from 2 pm.', p.post ?? null, p.dry ?? true]);
+  r = await ext({ from: D20, to: D20 + 1500, hours: 3 });
+  ok('extend: a window is 24 hours at most', (r.error || '').includes('extend_closing:a window can be 24 hours at most'), r.error);
+  r = await ext({ from: -3000, to: -2900, hours: 3 });
+  ok('extend: a window starts up to 2 days ago', (r.error || '').includes('extend_closing:the window can start up to 2 days ago'), r.error);
+  r = await ext({ from: D20, to: D20 + 120, hours: 25 });
+  ok('extend: 1 to 24 hours', (r.error || '').includes('extend_closing:choose 1 to 24 hours'), r.error);
+  r = await ext({ from: D20, to: D20 + 120, hours: 2, why: 'no' });
+  ok('extend: saying what happened', (r.error || '').includes('extend_closing:say what happened'), r.error);
+  r = await ext({ from: D20, to: D20 + 120, hours: 2, reason: 'bored' });
+  ok('extend: why', (r.error || '').includes('extend_closing:choose why'), r.error);
+  r = await ext({ from: D20, to: D20 + 120, hours: 2 });
+  let E = r.rows?.[0]?.e;
+  ok('extend: checked first: the live auctions due then, nothing changed', E?.dry === true && E.listings === 1 && E.first.map((x) => x.id).join() === String(L1)
+    && (await c.query(`select count(*) n from closing_extensions`)).rows[0].n === '0', JSON.stringify(E));
+  const before = (await c.query(`select id, ends_at from lots where id = any($1) order by id`, [[L1, L2]])).rows;
+  r = await ext({ from: D20, to: D20 + 120, hours: 2, post: P2.id, dry: false });
+  E = r.rows?.[0]?.e;
+  r = await ext({ from: -2830, to: -2810, hours: 1, reason: 'maintenance', why: 'Planned database work ran over.', dry: false });
+  const E2 = r.rows?.[0]?.e;
+  const after = (await c.query(`select id, ends_at, status from lots where id = any($1) order by id`, [[L1, L2, L3, L4, L5]])).rows;
+  const moved = (id) => after.find((x) => x.id === id).ends_at.getTime() - before.find((x) => x.id === id).ends_at.getTime();
+  ok('extend: moved later by the hours, and at least an hour from now', E?.listings === 1 && Math.abs(moved(L1) - 2 * 3600_000) < 1000 && E2?.listings === 1
+    && Math.abs(after.find((x) => x.id === L2).ends_at.getTime() - (Date.now() + 3600_000)) < 60_000, JSON.stringify([E, E2, after]));
+  ok("extend: never a sale that's closed, an asking price, or one due later", after.find((x) => x.id === L3).status === 'sold'
+    && (await c.query(`select count(*) n from closing_extension_lots where lot_id = any($1)`, [[L3, L4, L5]])).rows[0].n === '0');
+  q = await c.query(`select user_id, kind, title, body from outbox where dedupe_key like $1 and channel = 'email' order by id`, [`extended%:${L1}:%`]);
+  ok('extend: the bidder is told', q.rows.find((x) => x.user_id === U.B)?.title === 'More time to bid: Mazda 3 bonnet' && q.rows.find((x) => x.user_id === U.B).kind === 'account'
+    && /^We've moved the close of an auction you bid on later, because Tyrebiter wasn't working properly around when it was due to close\. It now closes \w+day \d{1,2} \w+, \d{1,2}:\d{2} [ap]m \(Queensland time\)\.$/.test(q.rows.find((x) => x.user_id === U.B).body),
+  JSON.stringify(q.rows));
+  ok('extend: the watcher and the seller are told', q.rows.find((x) => x.user_id === U.A)?.title === "An auction you're watching closes later: Mazda 3 bonnet" && q.rows.find((x) => x.user_id === U.A).kind === 'ending'
+    && q.rows.find((x) => x.user_id === U.OS)?.title === 'Your auction closes later: Mazda 3 bonnet' && /so bidders get a fair chance/.test(q.rows.find((x) => x.user_id === U.OS).body), JSON.stringify(q.rows.map((x) => x.title)));
+  q = await c.query(`select body from outbox where dedupe_key like $1 and channel = 'email' and user_id = $2`, [`extended%:${L2}:%`, U.OS]);
+  ok('extend: for planned maintenance, it says so', /because of planned maintenance on Tyrebiter around when it was due to close, so bidders get a fair chance/.test(q.rows[0]?.body), JSON.stringify(q.rows));
+  q = await c.query(`select status, body from status_updates where post_id = $1 order by id desc limit 1`, [P2.id]);
+  ok('extend: the post says so', q.rows[0]?.status === 'in_progress'
+    && /^We've moved the close of 1 auction that was due to close between \w+day \d{1,2} \w+, \d{1,2}:\d{2} [ap]m and \w+day \d{1,2} \w+, \d{1,2}:\d{2} [ap]m \(Brisbane time\) later by 2 hours, so everyone gets a fair chance to bid\.$/.test(q.rows[0].body), JSON.stringify(q.rows));
+  r = await ext({ from: D20, to: D20 + 120, hours: 2, dry: false });
+  ok('extend: never moved twice for the same window', (r.error || '').includes("extend_closing:no auctions are due to close then (or they've been moved already)"), r.error);
+  r = await ext({ from: D20 - 30, to: D20 + 200, hours: 2 });
+  ok('extend: nor for one that meets it', r.rows?.[0]?.e?.listings === 0, JSON.stringify(r));
+  r = await as('ADM', `select admin_status() s`);
+  ok('extend: Site status lists the moves', r.rows?.[0]?.s?.extensions?.length === 2 && r.rows[0].s.extensions[1].listings === 1 && r.rows[0].s.extensions[0].by === 'Ada Admin' && r.rows[0].s.open.length === 1
+    && r.rows[0].s.recent.length === 1, JSON.stringify(r.rows?.[0]?.s?.extensions));
+
+  // who can do what
+  for (const [who, sql] of [['anon', 'select admin_oncall()'], ['A', 'select admin_oncall()'], ['A', `select admin_incident_ack(1)`], ['ADM_PW', 'select admin_status()'],
+    ['A', `select admin_status_post('{"do":"post"}')`], ['A', `select admin_extend_closing(now(), now() + interval '1 hour', 1, 'outage', 'Down a while.', null, true)`]]) {
+    r = await as(who, sql);
+    ok(`on call: our team's only (${who}: ${sql.slice(0, 30)})`, !!r.error && /not_admin|permission denied/.test(r.error), JSON.stringify(r));
+  }
+  for (const [who, sql] of [['A', 'select oncall_tick()'], ['A', 'select * from incidents'], ['A', 'select * from oncall_shifts'], ['anon', 'select * from status_posts'],
+    ['A', 'select * from status_updates'], ['A', 'select * from closing_extensions'], ['A', `select oncall_send(1, '${U.A}', 'x', 'page', 1, null, 'x', 'x', true)`],
+    ['anon', 'select oncall_prune()'], ['A', `select * from extend_targets(now(), now())`]]) {
+    r = await as(who, sql);
+    ok(`on call: never for members or visitors (${sql.slice(0, 40)})`, !!r.error && r.error.includes('permission denied'), JSON.stringify(r));
+  }
+
+  // tidying up: 2 years after
+  await c.query(`update incidents set opened_at = now() - interval '3 years', resolved_at = now() - interval '3 years' where id = $1`, [I.id]);
+  await c.query(`update status_posts set resolved_at = now() - interval '3 years' where id = $1`, [P1.id]);
+  r = await as('service', `select oncall_prune() p`);
+  ok('on call: problems and posts go 2 years after', r.rows?.[0]?.p?.incidents === 1 && r.rows[0].p.posts === 1
+    && (await c.query(`select count(*) n from incident_events where incident_id = $1`, [I.id])).rows[0].n === '0', JSON.stringify(r));
+  await c.query(`delete from oncall_shifts; delete from incidents; delete from health_marks where key = 'oncall'`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

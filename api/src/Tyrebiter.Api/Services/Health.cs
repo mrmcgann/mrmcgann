@@ -165,18 +165,11 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
         var payload = SeoEngine.Clean(new JsonArray([.. checks.Select((c) => (JsonNode)c.ToJson())])).ToJsonString();
         var changes = (JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select save_health($1::jsonb)::text", [Db.Json(payload)], cancel) ?? "[]") as JsonArray ?? [])
             .OfType<JsonObject>().ToList();
-        var alerts = 0;
-        var bucket = (long)Math.Floor(now.ToUnixTimeMilliseconds() / 1_800_000.0); // one alert per check per half hour, however much it flips
-        foreach (var c in changes)
-        {
-            var key = Js.String(c["key"]);
-            var to = Js.String(c["to"]);
-            var a = HealthChecks.AlertFor(c["from"] is { } f ? Js.String(f) : null, to, Js.String(c["title"]), c["detail"] is { } d ? Js.String(d) : null, Js.Truthy(c["alerted"]), site.Value.SiteUrl);
-            if (a is not { } alert) continue;
-            alerts += (int)Js.Number(JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select queue_health_alert($1, $2, '/admin/health', $3, $4)::text",
-                [Js.WellFormed(Js.Cut(alert.Title, 160)), Js.WellFormed(alert.Body), $"health:{key}:{to}:{bucket}", alert.Urgent], cancel) ?? "0"));
-            await db.ScalarAsync(Caller.Service, "update health_checks set alerted_at = case when $2 = 'fail' then now() end where key = $1", [key, to], cancel);
-        }
+        // what's failing becomes the problem the person on call is paged about (then the backup, then everyone), and
+        // "Fixed" once nothing fails (oncall_tick(), migration 101)
+        var tick = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select oncall_tick($1)::text", [now], cancel) ?? "{}") as JsonObject;
+        var paged = Js.Number(tick?["paged"]);
+        var alerts = double.IsNaN(paged) ? 0 : (int)paged;
         return new HealthRun(alerts, checks, changes.Count);
     }
 

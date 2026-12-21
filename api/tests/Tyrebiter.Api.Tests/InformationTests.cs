@@ -297,6 +297,9 @@ public sealed class InformationTests(ApiFactory api)
         var admin = await MemberAsync($"health.admin.{Guid.NewGuid():N}@example.com", admin: true);
         // (the money ledger's check is the other tests' books: other tests write money rows by hand, so it isn't this one's)
         await api.Database.RunAsync("delete from health_marks where key in ('probe', 'ledger', 'stripe', 'bank', 'catalogue', 'entitlements')");
+        // nobody on call and nothing open (migration 101): whatever fails is paged to everyone on the team, this admin too
+        await api.Database.RunAsync("delete from oncall_shifts");
+        await api.Database.RunAsync("delete from incidents");
 
         var (_, checks, _) = await health.RunAsync(DateTimeOffset.UtcNow);
         Assert.True(checks >= 25, $"{checks}");
@@ -307,14 +310,30 @@ public sealed class InformationTests(ApiFactory api)
         // the marketplace holds no motor dealer licence, so there's no appointment form to check, and charges no winner
         Assert.Null(await Row("select key from health_checks where key = 'setup.form9'"));
         Assert.Null(await Row("select key from health_checks where key like 'payments.%' limit 1"));
-        Assert.Equal("Tyrebiter problem: /api/home didn't load (error 502)", await Row("select title from notifications where user_id = $1 and kind = 'health' order by created_at desc limit 1", admin));
+        // it's a problem, paged to everyone: this admin is told what's failing
+        var incident = await Row("select id from incidents where status = 'open'");
+        Assert.NotNull(incident);
+        Assert.Contains("\"key\": \"website.up\"", await Row("select checks::text from incidents where id = $1::bigint", incident), StringComparison.Ordinal);
+        Assert.StartsWith("Site problem: ", await Row("select title from notifications where user_id = $1 and kind = 'health' order by created_at desc limit 1", admin), StringComparison.Ordinal);
+        Assert.Contains("/api/home didn't load (error 502)", await Row("select body from notifications where user_id = $1 and kind = 'health' order by created_at desc limit 1", admin), StringComparison.Ordinal);
         Assert.True(await health.ChecksAgeAsync() < 60_000);
 
-        // back up: the next probe (5 minutes on) finds it loading, and the admins who were told hear it's fixed
+        // back up: the next probe (5 minutes on) finds it loading; once nothing else fails, the admins who were told hear
+        // it's fixed
         site.Pages.Remove("/api/home");
         await health.RunAsync(DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.StartsWith("ok|The site loads (/ 120 ms, /api/home 120 ms)", await Row("select status || '|' || title from health_checks where key = 'website.up'"), StringComparison.Ordinal);
-        Assert.Equal("Fixed: The site loads (/ 120 ms, /api/home 120 ms)", await Row("select title from notifications where user_id = $1 and kind = 'health' order by created_at desc limit 1", admin));
+        if (await Row("select count(*) from health_checks where status = 'fail'") == "0")
+        {
+            Assert.Equal("resolved", await Row("select status from incidents where id = $1::bigint", incident));
+            Assert.StartsWith("Fixed: ", await Row("select title from notifications where user_id = $1 and kind = 'health' order by created_at desc limit 1", admin), StringComparison.Ordinal);
+        }
+        else
+        {
+            // (something else these tests left behind still fails: the problem stays open, and the site's part of it is working)
+            Assert.Equal("False", await Row("select (admin_incident_ok.c ->> 'failing') from (select oncall_incident_doc($1::bigint) d) x, jsonb_array_elements(x.d -> 'checks') as admin_incident_ok(c) where c ->> 'key' = 'website.up'", incident) is { } f ? (f == "true" ? "True" : "False") : "missing");
+        }
+        await api.Database.RunAsync("delete from incidents");
     }
 
     [Fact]

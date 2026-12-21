@@ -52,6 +52,7 @@ public static partial class AdminEndpoints
         MapQueue(app);
         MapChecks(app);
         MapPatterns(app);
+        MapOnCall(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -302,6 +303,16 @@ public static partial class AdminEndpoints
                 // ---- Risk scores: "Looks fine" on a member at elevated or high risk (migration 100; AdminEndpoints.Patterns.cs) ----
                 case "risk":
                     return await RiskActionAsync(ctx, db, who, b);
+
+                // ---- On call and the status page: the rota, "I'm on it", posts, and moving closes later (migration 101; AdminEndpoints.OnCall.cs) ----
+                case "oncall-shift":
+                    return await ShiftActionAsync(ctx, db, who, b);
+                case "incident-ack":
+                    return await IncidentAckAsync(ctx, db, who, b);
+                case "status-post":
+                    return await StatusPostAsync(ctx, db, who, b);
+                case "extend-closing":
+                    return await ExtendClosingAsync(ctx, db, who, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

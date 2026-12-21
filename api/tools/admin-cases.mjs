@@ -5,7 +5,7 @@ import { auditDetail } from '../../src/lib/redact.ts';
 import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { askMessages, askSystem, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { asData, checkFacts, errorFacts, fillWords, issueBody, issueTitle, readablePath, replyBody, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
-import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, bidsRemovedNote, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
+import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, bidsRemovedNote, extendedNote, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
   givePlan, givenNote, leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, reportNotice, staffReason, topupNote, topupProblem,
   topupReceived, withdrawalProblem, withdrawnNote } from '../../src/lib/adminActions.ts';
 import { bannerProblem, stripGif } from '../../src/lib/ads.ts';
@@ -247,6 +247,7 @@ export function adminCases() {
     ...[{ name: 'Premium' }, { name: 'Basic + Home page + Highlight' }, { name: '' }, { name: 7 }, {}, null, 'x'].map((r) => ({ fn: 'givenNote', input: r, expect: givenNote(r) })),
     // patterns (migration 99): a bidder's bids taken off the seller's live auctions
     ...[{ removed: 1 }, { removed: 2 }, { removed: 0 }, { removed: '3' }, { removed: 2.7 }, { removed: -1 }, { removed: 'x' }, {}, null].map((r) => ({ fn: 'bidsRemovedNote', input: r, expect: bidsRemovedNote(r) })),
+    ...[{ listings: 1 }, { listings: 38903 }, { listings: 0 }, { listings: '3' }, { listings: 2.7 }, { listings: -1 }, { listings: 'x' }, {}, null, []].map((r) => ({ fn: 'extendedNote', input: r, expect: extendedNote(r) })),
     ...corrections.map(([lot, b]) => ({ fn: 'correctionInput', input: { lot, b }, expect: correctionInput(lot, b) })),
     // the spreadsheets (src/lib/csv.ts): formulas never run, quotes where needed, CRLF, a BOM for Excel
     ...csvs.map(([head, rows]) => ({ fn: 'toCsv', input: { head, rows }, expect: toCsv(head, rows) })),

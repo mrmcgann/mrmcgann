@@ -603,8 +603,29 @@ public static partial class HealthChecks
                             : new("jobs.screening", AreaJobs, "ok", "Claude is checking new listings, photos and questions",
                                 $"{Plural(Count("checked"), "check")} in the last day, {Js.Locale(Count("flagged"))} flagged for the team."));
         }
+        // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
+        // rota has been used
+        if ((s["marks"] as JsonObject)?["oncall"] is JsonObject oc && Js.Truthy(oc["at"]) && IsTrue((oc["value"] as JsonObject)?["used"]))
+        {
+            const string AreaOnCall = "On call";
+            var v = oc["value"] as JsonObject;
+            Add(!IsTrue(v?["primary"])
+                ? new("oncall.cover", AreaOnCall, "warn", "Nobody's on call right now",
+                    "If something breaks, everyone on the team is texted instead.", "Add someone to the rota in Admin → On call.")
+                : !IsTrue(v?["texts"])
+                    ? new("oncall.cover", AreaOnCall, "warn", "The person on call can't get texts",
+                        "Their mobile isn't checked, so a problem only reaches them by email.",
+                        "They check their mobile in My Tyrebiter, or someone else goes on call in Admin → On call.")
+                    : IsTrue(v?["backup"])
+                        ? new("oncall.cover", AreaOnCall, "ok", "Someone's on call, with a backup")
+                        : new("oncall.cover", AreaOnCall, "ok", "Someone's on call",
+                            "There's no backup, so if they don't say they're on it, it goes to everyone on the team."));
+        }
         return output;
     }
+
+    // v === true
+    private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == System.Text.Json.JsonValueKind.True;
 
     // Math.round(), keeping the sign of a negative that rounds to nothing (-0, which toLocaleString writes "-0")
     private static double RoundKeepingSign(double d)
@@ -668,14 +689,6 @@ public static partial class HealthChecks
         if (fail > 0) return ("fail", $"{Plural(fail, "problem")} {(fail == 1 ? "needs" : "need")} you now");
         if (warn > 0) return ("warn", $"Running, with {Plural(warn, "thing")} to keep an eye on");
         return ("ok", "Everything's running normally");
-    }
-
-    /// <summary>alertFor(): what admins are told when a check breaks or recovers (null: nothing; warnings wait for the page).</summary>
-    public static (string Title, string Body, bool Urgent)? AlertFor(string? from, string to, string title, string? detail, bool alerted, string siteUrl)
-    {
-        if (to == "fail") return ($"Tyrebiter problem: {title}", $"{title}.{(!string.IsNullOrEmpty(detail) ? $" {detail}" : "")}\n\nOpen Site health to see what to do, or ask Claude about it: {siteUrl}/admin/health", true);
-        if (from == "fail" && alerted && to is "ok" or "warn") return ($"Fixed: {title}", $"This is back to normal: {title}.\n\n{siteUrl}/admin/health", false);
-        return null;
     }
 
     /// <summary>directAlert(): the one email sent straight out when the database itself can't be reached.</summary>

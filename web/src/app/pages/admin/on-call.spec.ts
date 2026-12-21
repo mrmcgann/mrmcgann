@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { ONCALL_PAGE, type Incident } from '@/lib/onCallWords';
+import { Api } from '../../core/api';
+import { AdminOnCallPage } from './on-call';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+
+const incident = (more: Partial<Incident> = {}): Incident => ({
+  id: 12, status: 'open', title: 'The auction clock has stopped', opened_at: '2026-12-22T15:00:00Z', level: 1, repeats: 0, paged_at: '2026-12-22T15:00:00Z',
+  reopened: 0, resolved_at: null, next: { at: '2026-12-22T15:10:00Z', level: 2, name: 'Ben Backup' }, ack: null,
+  checks: [{ key: 'clock.running', title: 'The auction clock has stopped', at: '2026-12-22T15:00:00Z', failing: true, fix: 'Press Run the clock now.' },
+    { key: 'website.up', title: "The site isn't loading", at: '2026-12-22T15:02:00Z', failing: false, fix: null }],
+  events: [{ at: '2026-12-22T15:00:00Z', kind: 'opened', level: null, name: null, me: null, text: false, email: false, note: 'The auction clock has stopped' },
+    { at: '2026-12-22T15:00:00Z', kind: 'page', level: 1, name: 'Pia Oncall', me: true, text: true, email: true, note: null }],
+  ...more,
+});
+
+const page = (more: Record<string, unknown> = {}) => ({
+  now: '2026-12-22T15:05:00Z', alerts: true, texts: true,
+  on: { primary: { id: 'p', name: 'Pia Oncall', until: '2026-12-29T08:00:00Z', me: true, texts: true }, backup: { id: 'b', name: 'Ben Backup', until: '2026-12-29T08:00:00Z', me: false, texts: false } },
+  shifts: [
+    { id: 1, role: 'primary', from: '2026-12-22T08:00:00Z', to: '2026-12-29T08:00:00Z', now: true, over: false, staff: { id: 'p', name: 'Pia Oncall', me: true }, by: 'Pia Oncall' },
+    { id: 2, role: 'backup', from: '2026-12-30T08:00:00Z', to: '2027-01-06T08:00:00Z', now: false, over: false, staff: { id: 'b', name: 'Ben Backup', me: false }, by: 'Pia Oncall' },
+  ],
+  staff: [{ id: 'p', name: 'Pia Oncall', me: true, texts: true, email: true }, { id: 'c', name: 'Cy Nomobile', me: false, texts: false, email: true }],
+  open: incident(),
+  recent: [{ id: 12, title: 'The auction clock has stopped', status: 'open', checks: 2, opened_at: '2026-12-22T15:00:00Z', ack_at: null, ack: null, resolved_at: null },
+    { id: 9, title: "The site isn't loading", status: 'resolved', checks: 1, opened_at: '2026-12-20T01:00:00Z', ack_at: '2026-12-20T01:04:00Z', ack: 'Ben Backup', resolved_at: '2026-12-20T01:40:00Z' }],
+  ...more,
+});
+
+async function open(data: Record<string, unknown>, query: Record<string, string> = {}, one: Incident | null = null) {
+  const asked: string[] = [];
+  const posted: { path: string; body: Record<string, unknown> }[] = [];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(query)) } },
+      { provide: Api, useValue: {
+        get: (path: string) => { asked.push(path); return of(path === '/api/admin/on-call' ? data : one); },
+        post: (path: string, body: Record<string, unknown>) => { posted.push({ path, body }); return of({ note: 'Done: the paging has stopped, and the others have been told you\'re on it.' }); },
+      } },
+    ],
+  });
+  const f = TestBed.createComponent(AdminOnCallPage);
+  f.detectChanges();
+  for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); }
+  const el = f.nativeElement as HTMLElement;
+  const q = (id: string, from: ParentNode = el) => from.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
+  return { el, q, asked, posted, f, settle };
+}
+
+describe('On call (migration 101)', () => {
+  it("shows what's failing, who's been told, when it goes further, and \"I'm on it\"", async () => {
+    const r = await open(page());
+    expect(r.asked).toContain('/api/admin/on-call');
+    expect(r.q('oncall-title')!.textContent).toBe('The auction clock has stopped');
+    expect(r.q('oncall-check-clock.running')!.textContent).toContain('Still failing · Press Run the clock now.');
+    expect(r.q('oncall-check-website.up')!.textContent).toContain(ONCALL_PAGE.better);
+    expect(r.q('oncall-next')!.textContent).toBe("If nobody says they're on it by Wed 23 Dec, 1:10 am, it goes to Ben Backup, the backup.");
+    expect(r.q('oncall-history')!.textContent).toContain('Texted and emailed Pia Oncall (on call)');
+    const ack = r.q('oncall-ack-open')!.querySelector('button')!;
+    expect(ack.textContent).toBe("I'm on it");
+    ack.click();
+    await r.settle();
+    expect(r.posted[0]).toEqual({ path: '/api/admin/incident-ack', body: { incidentId: 12 } });
+    expect(r.q('oncall-notice')!.textContent).toContain('the paging has stopped');
+  });
+
+  it("says who's on call now and the backup, the rota with ending and deleting, and adds a shift in Brisbane time", async () => {
+    const r = await open(page());
+    expect(r.q('oncall-primary')!.textContent).toContain('On call: Pia Oncall (you)');
+    expect(r.q('oncall-backup')!.textContent).toContain(ONCALL_PAGE.noTexts);
+    expect(r.q('oncall-end-1')!.textContent).toBe(ONCALL_PAGE.end);
+    expect(r.q('oncall-delete-2')!.textContent).toBe(ONCALL_PAGE.remove);
+    r.q('oncall-end-1')!.click();
+    await r.settle();
+    expect(r.q('oncall-end-1-open')!.textContent).toContain(ONCALL_PAGE.endConfirm);
+    // Cy can't be chosen: no checked mobile
+    const cy = r.q('oncall-who')!.querySelector('option[value="c"]') as HTMLOptionElement;
+    expect(cy.disabled).toBe(true);
+    const who = r.q('oncall-who') as HTMLSelectElement;
+    who.value = 'p'; who.dispatchEvent(new Event('change'));
+    const from = r.q('oncall-from') as HTMLInputElement;
+    from.value = '2027-01-06T09:00'; from.dispatchEvent(new Event('input'));
+    const to = r.q('oncall-to') as HTMLInputElement;
+    to.value = '2027-01-13T09:00'; to.dispatchEvent(new Event('input'));
+    await r.settle();
+    r.q('oncall-add-it-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted.at(-1)).toEqual({ path: '/api/admin/oncall-shift',
+      body: { do: 'add', staffId: 'p', role: 'primary', from: '2027-01-06T09:00:00+10:00', to: '2027-01-13T09:00:00+10:00' } });
+    expect(r.q('oncall-recent-9')!.textContent).toContain('Ben Backup, after 4 minutes');
+    expect(r.q('oncall-recent-9')!.textContent).toContain('After 40 minutes');
+  });
+
+  it("says nothing's broken, nobody's on call, and when alerts are off", async () => {
+    const r = await open(page({ open: null, on: {}, alerts: false, recent: [] }));
+    expect(r.q('oncall-nothing')!.textContent).toBe(ONCALL_PAGE.nothing);
+    expect(r.q('oncall-nobody')!.textContent).toBe(ONCALL_PAGE.nobody);
+    expect(r.q('oncall-alerts-off')!.textContent).toBe(ONCALL_PAGE.alertsOff);
+    expect(r.q('oncall-ack-open')).toBeNull();
+  });
+
+  it('opens one problem from the last 30 days, with who was on it', async () => {
+    const done = incident({ id: 9, status: 'resolved', title: "The site isn't loading", resolved_at: '2026-12-20T01:40:00Z', opened_at: '2026-12-20T01:00:00Z', next: null,
+      ack: { name: 'Ben Backup', me: false, at: '2026-12-20T01:04:00Z' } });
+    const r = await open(page(), { i: '9' }, done);
+    expect(r.asked).toContain('/api/admin/on-call/9');
+    expect(r.q('oncall-back')).not.toBeNull();
+    expect(r.q('oncall-title')!.textContent).toBe("The site isn't loading");
+    expect(r.q('oncall-ack-line')!.textContent).toBe("Ben Backup said they're on it at Sun 20 Dec, 11:04 am.");
+    expect(r.q('oncall-ack-open')).toBeNull();
+  });
+});

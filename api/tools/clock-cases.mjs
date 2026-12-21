@@ -7,7 +7,7 @@ import { lotIssues, pageIssues, gscRows } from '../../src/lib/seoChecks.ts';
 import { expectedCtr } from '../../src/lib/seo.ts';
 import { KPIS, MARKET_KPIS, kpiValue, change, fmtValue, breakdown } from '../../src/lib/metrics.ts';
 import { moverInsights, opsWords, marketOpsWords, growthWords, seoWords, headlineLines, briefingBody, briefingTitle, bySeverity, summaryPrompt, safeTerm } from '../../src/lib/insightWords.ts';
-import { evaluate, overall, alertFor, ago, directAlert } from '../../src/lib/healthChecks.ts';
+import { evaluate, overall, ago, directAlert } from '../../src/lib/healthChecks.ts';
 import { parseClaudeComment, claudeComments, fixState } from '../../src/lib/claudeBrief.ts';
 
 // a small seeded generator (mulberry32): the same cases every run
@@ -189,6 +189,10 @@ export function clockCases() {
   const pr = rng(74);
   const er = rng(83);
   const cr = rng(98);
+  const or = rng(101);
+  const oncallMarks = [{ used: true, primary: true, backup: true, texts: true, open: null, acked: false }, { used: true, primary: true, backup: false, texts: true },
+    { used: true, primary: false, backup: true, texts: false }, { used: true, primary: true, backup: true, texts: false, open: 12, acked: true }, { used: false, primary: false },
+    { used: 'true', primary: 'true', texts: 1 }, {}, { used: true }, { used: true, primary: true, texts: true, backup: 'yes' }, 'x', [], null];
   const screenMarks = [{ ready: true, waiting: 0, oldest: 0, checked: 42, flagged: 3, failed: 0 }, { ready: true, waiting: 2, oldest: 150, checked: 1, flagged: 0, failed: 0 },
     { ready: false, waiting: 12, oldest: 9000, checked: 0, flagged: 0, failed: 0 }, { ready: true, waiting: 40, oldest: 3601, checked: 1200, flagged: 1500, failed: 2 },
     { ready: true, waiting: 1, oldest: 3600, checked: 5, flagged: 1, failed: 1 }, { ready: true, failed: 3 }, {}, { ready: 'true', checked: '7' }, { ready: true, oldest: -5, failed: 0.4, checked: 2.5 }];
@@ -277,6 +281,11 @@ export function clockCases() {
       const cpick = (a) => a[Math.floor(cr() * a.length)];
       s.marks = { ...(s.marks || {}), screening: { at: cpick([iso(cpick(ages)), pgIso(cpick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1)]), value: cpick(screenMarks) } };
     }
+    // on call (migration 101), from its own generator too
+    if (or() < 0.4) {
+      const opick = (a) => a[Math.floor(or() * a.length)];
+      s.marks = { ...(s.marks || {}), oncall: { at: opick([iso(opick(ages)), pgIso(opick(ages)), '', null]), value: opick(oncallMarks) } };
+    }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);
     if (chance(0.8)) s.jobs = Object.fromEntries(['metrics_backfill', 'seo_audit', 'insights'].filter(() => chance(0.7)).map((k) => [k, pick(['2026-12-17', '2026-12-16'])]));
@@ -304,12 +313,6 @@ export function clockCases() {
     cases.push({ fn: 'evaluate', input: { s, setup, probe, clock, opts }, expect: { checks, overall: overall(checks) } });
   }
   for (const ms of [-5, 0, 499, 500, 89_999, 90_000, 5_369_999, 5_370_000, 129_599_999, 129_600_000, 4 * 86400_000, 1e12]) cases.push({ fn: 'ago', input: ms, expect: ago(ms) });
-  for (const c of [
-    { key: 'clock.running', from: 'ok', to: 'fail', title: 'The auction clock has stopped', detail: "Auctions aren't closing." },
-    { key: 'x', from: null, to: 'fail', title: 'Broken' }, { key: 'x', from: null, to: 'fail', title: 'Broken', detail: null }, { key: 'x', from: 'fail', to: 'ok', title: 'Fine again', alerted: true },
-    { key: 'x', from: 'fail', to: 'warn', title: 'Better', alerted: true }, { key: 'x', from: 'fail', to: 'ok', title: 'Fine', alerted: false }, { key: 'x', from: 'ok', to: 'warn', title: 'Hmm' },
-    { key: 'x', from: 'fail', to: 'off', title: 'Off', alerted: true }, { key: 'x', from: 'warn', to: 'ok', title: 'Fine', alerted: true },
-  ]) for (const site of ['https://tyrebiter.com.au', '']) cases.push({ fn: 'alertFor', input: { c, site }, expect: alertFor(c, site) });
   for (const reason of ['timeout', '<b>x</b> & y', '']) for (const host of [undefined, 'vercel', 'cloud']) cases.push({ fn: 'directAlert', input: { reason, site: 'https://tyrebiter.com.au', host: host ?? null }, expect: directAlert(reason, 'https://tyrebiter.com.au', host) });
 
   // ---- Claude Code's progress comments

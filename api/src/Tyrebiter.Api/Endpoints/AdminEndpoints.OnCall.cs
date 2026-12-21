@@ -1,0 +1,109 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// On call and the status page (migration 101). GET /api/admin/on-call (admin_oncall(): who's on call now, the rota, the
+/// team, the problem that's open and the last 30 days) and /api/admin/on-call/{id} (admin_incident(): one problem), with
+/// the actions 'oncall-shift' { do: "add" | "end" | "delete", shiftId, staffId, role, from, to } (admin_oncall_shift())
+/// and 'incident-ack' { incidentId } ("I'm on it": admin_incident_ack()). GET /api/admin/site-status (admin_status(): the
+/// posts, the closes moved, the problem a post can be about), with 'status-post' { do: "post" | "update", postId, kind,
+/// title, parts, impact, status, body, starts, ends, incident } (admin_status_post()) and 'extend-closing' { from, to,
+/// hours, reason, why, postId, dry } (admin_extend_closing()). As the admin, so the database checks too.
+/// </summary>
+public static partial class AdminEndpoints
+{
+    private static void MapOnCall(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/admin/on-call", (HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select admin_oncall()::text", []));
+        app.MapGet("/api/admin/on-call/{id:long}", IncidentPage);
+        app.MapGet("/api/admin/site-status", (HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select admin_status()::text", []));
+    }
+
+    /// <summary>GET /api/admin/on-call/{id}: one problem, or 404.</summary>
+    internal static async Task<IResult> IncidentPage(long id, HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var json = await db.ScalarAsync(who!.Value, "select admin_incident($1::bigint)::text", [id], ctx.RequestAborted);
+        return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("incidentItem") }, statusCode: 404) : Edge.Json(json);
+    }
+
+    /// <summary>An instant the page sent ("2026-12-23T09:00:00+10:00"), in UTC as Npgsql writes it, or null.</summary>
+    private static DateTimeOffset? Instant(JsonNode? v) =>
+        v is JsonValue j && j.TryGetValue<string>(out var s) && s.Length <= 40
+            && DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at.ToUniversalTime() : null;
+
+    /// <summary>A whole number the page sent (a number, or its digits), or null.</summary>
+    private static long? WholeNumber(JsonNode? v)
+    {
+        var n = Js.Number(v);
+        return double.IsFinite(n) && n == Math.Truncate(n) && n is >= 1 and <= 1e12 ? (long)n : null;
+    }
+
+    private static async Task<(int Status, JsonObject Answer)> ShiftActionAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        string? r;
+        switch (b.Text("do"))
+        {
+            case "add":
+            {
+                if (!Guid.TryParse(Js.String(b["staffId"]), out var staff)) return Refuse(AdminActions.Word("shiftWho"));
+                var (from, to) = (Instant(b["from"]), Instant(b["to"]));
+                if (from is null || to is null) return Refuse(AdminActions.Word("shiftTimes"));
+                r = await db.ScalarAsync(who, "select admin_oncall_shift('add', null, $1::uuid, $2::text, $3, $4)::text",
+                    [staff, b.Text("role") ?? "", from.Value, to.Value], ctx.RequestAborted);
+                return Done(new JsonObject { ["shift"] = JsonNode.Parse(r ?? "null"), ["note"] = AdminActions.Word("shiftAdded") });
+            }
+            case "end" or "delete":
+            {
+                if (WholeNumber(b["shiftId"]) is not { } id) return Refuse(AdminActions.Word("shiftItem"), 404);
+                var op = b.Text("do")!;
+                r = await db.ScalarAsync(who, "select admin_oncall_shift($1::text, $2::bigint)::text", [op, id], ctx.RequestAborted);
+                return Done(new JsonObject { ["shift"] = JsonNode.Parse(r ?? "null"), ["note"] = AdminActions.Word(op == "end" ? "shiftEnded" : "shiftRemoved") });
+            }
+            default:
+                return Refuse(AdminActions.Word("shiftDo"));
+        }
+    }
+
+    private static async Task<(int Status, JsonObject Answer)> IncidentAckAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        if (WholeNumber(b["incidentId"]) is not { } id) return Refuse(AdminActions.Word("incidentItem"), 404);
+        var r = await db.ScalarAsync(who, "select admin_incident_ack($1::bigint)::text", [id], ctx.RequestAborted);
+        return Done(new JsonObject { ["incident"] = JsonNode.Parse(r ?? "null"), ["note"] = AdminActions.Word("incidentAck") });
+    }
+
+    private static readonly string[] PostKeys = ["do", "postId", "kind", "title", "parts", "impact", "status", "body", "starts", "ends", "incident"];
+
+    private static async Task<(int Status, JsonObject Answer)> StatusPostAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        var op = b.Text("do");
+        if (op is not ("post" or "update")) return Refuse(AdminActions.Word("statusDo"));
+        // only what a post is made of goes to the database, which checks each
+        var p = new JsonObject();
+        foreach (var k in PostKeys)
+        {
+            if (b[k] is { } v) p[k] = v.DeepClone();
+        }
+        var r = await db.ScalarAsync(who, "select admin_status_post($1::jsonb)::text", [Db.Json(p.ToJsonString())], ctx.RequestAborted);
+        return Done(new JsonObject { ["post"] = JsonNode.Parse(r ?? "null"), ["note"] = AdminActions.Word(op == "post" ? "statusPosted" : "statusUpdated") });
+    }
+
+    private static async Task<(int Status, JsonObject Answer)> ExtendClosingAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        var (from, to, hours) = (Instant(b["from"]), Instant(b["to"]), WholeNumber(b["hours"]));
+        if (from is null || to is null || hours is null or > 1000) return Refuse(AdminActions.Word("extendTimes"));
+        var dry = !(b["dry"] is JsonValue d && d.GetValueKind() == System.Text.Json.JsonValueKind.False);
+        var r = await db.ScalarAsync(who, "select admin_extend_closing($1, $2, $3::int, $4::text, $5::text, $6::bigint, $7)::text",
+            [from.Value, to.Value, (int)hours.Value, b.Text("reason") ?? "", b.Text("why") ?? "", WholeNumber(b["postId"]), dry], ctx.RequestAborted);
+        var answer = JsonNode.Parse(r ?? "null");
+        var done = new JsonObject { ["extend"] = answer };
+        if (!dry) done["note"] = AdminActions.ExtendedNote(answer);
+        return Done(done);
+    }
+}
