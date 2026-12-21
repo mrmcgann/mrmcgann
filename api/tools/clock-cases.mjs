@@ -192,6 +192,10 @@ export function clockCases() {
   const or = rng(101);
   const ar = rng(102);
   const wr = rng(103);
+  const rr = rng(104);
+  const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
+    { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
+    { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
   const oncallMarks = [{ used: true, primary: true, backup: true, texts: true, open: null, acked: false }, { used: true, primary: true, backup: false, texts: true },
     { used: true, primary: false, backup: true, texts: false }, { used: true, primary: true, backup: true, texts: false, open: 12, acked: true }, { used: false, primary: false },
     { used: 'true', primary: 'true', texts: 1 }, {}, { used: true }, { used: true, primary: true, texts: true, backup: 'yes' }, 'x', [], null];
@@ -308,6 +312,11 @@ export function clockCases() {
       const wpick = (a) => a[Math.floor(wr() * a.length)];
       s.marks = { ...(s.marks || {}), watcher: { at: wpick([iso(wpick(ages)), pgIso(wpick(ages)), iso(120 * 60_000), iso(120 * 60_000 + 1), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null, 'x']), value: wpick(watcherMarks) } };
     }
+    // replying to say you're on it (register section 58), from its own generator too
+    if (rr() < 0.55) {
+      const rpick = (a) => a[Math.floor(rr() * a.length)];
+      s.marks = { ...(s.marks || {}), oncall_reply: { at: iso(rpick(ages)), value: rpick(replyMarks) } };
+    }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);
     if (chance(0.8)) s.jobs = Object.fromEntries(['metrics_backfill', 'seo_audit', 'insights'].filter(() => chance(0.7)).map((k) => [k, pick(['2026-12-17', '2026-12-16'])]));
@@ -331,6 +340,8 @@ export function clockCases() {
   for (let i = 0; i < 140; i++) {
     const s = snapshot(), setup = setupOf(), probe = pick(probes), clock = pick(clocks);
     if (wr() < 0.5) setup.watch = wr() < 0.7;
+    const rx = rr();
+    if (rx < 0.3) setup.replies = true; else if (rx < 0.5) setup.replies = false; else if (rx < 0.55) setup.replies = 'true';
     const opts = { ...(chance(0.8) ? { dbMs: pick([3, 40, 999.6, 1500, 4000]) } : {}), ...(s.now && chance(0.3) ? {} : { now: NOW }) };
     const checks = evaluate(s, setup, probe, clock, opts);
     cases.push({ fn: 'evaluate', input: { s, setup, probe, clock, opts }, expect: { checks, overall: overall(checks) } });

@@ -92,6 +92,9 @@ export type Setup = {
   signIn?: "forwarding" | "shared" | "missing" | "own";
   // the outside watcher (GitHub, register section 57) has its secret here, so it can check in (the API's Watch__Secret)
   watch?: boolean;
+  // on-call texts can be replied to (register section 58): they come from a number of their own, and the API can check
+  // Twilio's signature on each reply (only the API knows)
+  replies?: boolean;
 };
 
 export type Probe = { at: string; results: { path: string; status: number; ms: number; error?: string }[] } | null;
@@ -743,6 +746,28 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   } else if (setup.watch === true && setup.production) {
     add({ key: "oncall.watcher", area: "On call", status: "warn", title: "Nothing's watching the site from outside yet",
       detail: "If the whole site goes down, nothing inside it can text anyone.", fix: "Switch on GitHub's watcher (infra/README.md, step 14)." });
+  }
+
+  // ---- Replying to say you're on it (migration 103; docs/legal-basis.md section 58): on-call texts come from a number
+  // of their own, so whoever's texted can reply with the problem's code (Twilio hands each reply to the API, which checks
+  // its signature: the mark 'oncall_reply'). Only the API knows (setup.replies); nothing shows until the rota has been
+  // used, or on the live site. Texts that can't be replied to, or a reply turned away in the last day with none getting
+  // through since (Twilio's signature didn't match), a warning.
+  if (typeof setup.replies === "boolean" && ((rota?.at && rota.value?.used === true) || setup.production)) {
+    const AREA_REPLY = "On call";
+    const v = s.marks?.oncall_reply?.value || {};
+    const last = typeof v.last === "string" ? new Date(v.last).getTime() : NaN;
+    const refused = typeof v.refused === "string" ? new Date(v.refused).getTime() : NaN;
+    add(!setup.replies
+      ? { key: "oncall.replies", area: AREA_REPLY, status: "warn", title: "Whoever's texted can't reply to say they're on it",
+          detail: "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+          fix: "Give on-call texts a number (infra/README.md, step 15)." }
+      : !Number.isNaN(refused) && now - refused <= 24 * 60 * MIN && !(last > refused)
+      ? { key: "oncall.replies", area: AREA_REPLY, status: "warn", title: "Replies to on-call texts are being turned away",
+          detail: "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+          fix: `Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to ${setup.siteUrl}/api/oncall/reply (infra/README.md, step 15).` }
+      : { key: "oncall.replies", area: AREA_REPLY, status: "ok", title: "Whoever's texted can reply to say they're on it",
+          detail: Number.isNaN(last) ? "Nobody has replied yet: text TEST to the on-call number to try it." : `The last reply came in ${ago(now - last)} ago.` });
   }
 
   return out;

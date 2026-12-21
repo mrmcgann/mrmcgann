@@ -84,7 +84,7 @@ var messages = new MessageOptions
 {
     ResendApiKey = Set(config["Resend:ApiKey"]), EmailFrom = config["Email:From"] is { Length: > 0 } from ? from : "Tyrebiter <hello@tyrebiter.com.au>",
     TwilioAccountSid = Set(config["Twilio:AccountSid"]), TwilioAuthToken = Set(config["Twilio:AuthToken"]), TwilioVerifySid = Set(config["Twilio:VerifySid"]),
-    TwilioMessagingServiceSid = Set(config["Twilio:MessagingServiceSid"]), TwilioFrom = Set(config["Twilio:From"]),
+    TwilioMessagingServiceSid = Set(config["Twilio:MessagingServiceSid"]), TwilioFrom = Set(config["Twilio:From"]), TwilioOnCallFrom = Set(config["Twilio:OnCallFrom"]),
     ExpoAccessToken = Set(config["Push:ExpoAccessToken"]), PushDisabled = config.GetValue<bool>("Push:Disabled"),
     ApnsKeyId = config["Apns:KeyId"] ?? "", ApnsTeamId = config["Apns:TeamId"] ?? "", ApnsPrivateKey = Set(config["Apns:PrivateKey"]),
     ApnsTopic = config["Apns:Topic"] is { Length: > 0 } topic ? topic : "au.com.tyrebiter.app",
@@ -97,7 +97,7 @@ builder.Services.AddSingleton<IEmail>((sp) => messages.ResendApiKey.Length > 0
     : new LoggedEmail(sp.GetRequiredService<ILogger<LoggedEmail>>()));
 // texts (staff alerts only: members are never texted) through Twilio's Messaging, and the sender
 builder.Services.AddSingleton<ISms>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0
-    && (messages.TwilioMessagingServiceSid.Length > 0 || messages.TwilioFrom.Length > 0)
+    && (messages.TwilioMessagingServiceSid.Length > 0 || messages.TwilioFrom.Length > 0 || messages.OnCallNumber.Length > 0)
     ? new TwilioSms(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
     : new LoggedSms(sp.GetRequiredService<ILogger<LoggedSms>>()));
 // pushes: the iPhone app's through Apple's own service (HTTP/2), the Android app's through Google's, the first app's
@@ -398,6 +398,7 @@ app.MapGoEndpoints();
 app.MapLeadsEndpoints();
 app.MapClockEndpoints();
 app.MapWatchEndpoints();
+app.MapOnCallReplyEndpoints();
 app.MapPaperEndpoints();
 app.MapStripeWebhook();
 app.MapAuthEndpoints();

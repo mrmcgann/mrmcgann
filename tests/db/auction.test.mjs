@@ -9438,6 +9438,169 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from oncall_shifts; delete from health_marks where key = 'watcher'`);
 }
 
+// ---------- replying to say you're on it (migration 103): each problem's code, a reply from Twilio, the watcher's code ----------
+{
+  let r; let q; let T; let I;
+  await c.query(`delete from health_checks; delete from incidents; delete from oncall_shifts; delete from oncall_replies; delete from health_marks where key in ('oncall_reply', 'watcher')`);
+  await c.query(`insert into oncall_shifts (staff_id, role, starts_at, ends_at) values ($1, 'primary', now() - interval '1 hour', now() + interval '5 days'),
+    ($2, 'backup', now() - interval '1 hour', now() + interval '5 days')`, [U.OP, U.OB]);
+  const tick = async (mins = 0) => (await as('service', `select oncall_tick(now() + make_interval(mins => $1)) t`, [mins])).rows?.[0]?.t;
+  const fail = (key, title) => c.query(`insert into health_checks (key, area, status, title, detail, fix) values ($1, 'Test', 'fail', $2, null, 'Press the button.')
+    on conflict (key) do update set status = 'fail', title = excluded.title`, [key, title]);
+  let n = 0;
+  const sidOf = (k) => `SM${String(k).padStart(32, '0')}`;
+  const reply = async (from, body, extra = {}, sid = sidOf(++n)) => {
+    const x = await as('service', `select oncall_text_reply($1::jsonb) r`, [JSON.stringify({ sid, from, body, ...extra })]);
+    return x.rows?.[0]?.r ?? { error: x.error };
+  };
+  const PIA = '+61491570151', BEN = '+61491570152';
+  const WHEN = '\\w{3} \\d{1,2} \\w{3}, \\d{1,2}:\\d{2} [ap]m';
+
+  // a problem's code: 4 digits, from a strong random source
+  q = await as('service', `select array_agg(oncall_code()) c from generate_series(1, 200)`);
+  const codes = q.rows?.[0]?.c ?? [];
+  ok('replies: a code is 4 digits, different each time', codes.length === 200 && codes.every((x) => /^[0-9]{4}$/.test(x)) && new Set(codes).size > 150, JSON.stringify(codes.slice(0, 5)));
+
+  // nothing broken: says so; TEST says replies work; anyone not on the team gets no answer
+  r = await reply(PIA, 'hello?');
+  ok("replies: nothing's broken: says so", r?.outcome === 'none' && r.reply === "Nothing's broken right now. When you're texted about a problem, reply with its code to say you're on it.", JSON.stringify(r));
+  r = await reply(PIA, ' test ');
+  ok('replies: TEST says replies work', r?.outcome === 'test' && r.reply === "Replies work. When you're texted about a problem, reply with its code to say you're on it.", JSON.stringify(r));
+  r = await reply('+61491570185', 'TEST');
+  ok('replies: anyone not on the team gets no answer', r?.outcome === 'unknown' && r.reply === null, JSON.stringify(r));
+  r = await reply('0491 570 151', 'Test from Pia');
+  ok('replies: the number however Twilio writes it', r?.outcome === 'test', JSON.stringify(r));
+  q = await c.query(`select value v from health_marks where key = 'oncall_reply'`);
+  ok('replies: Site health hears a reply got through', Date.now() - Date.parse(q.rows[0]?.v?.last) < 60_000, JSON.stringify(q.rows));
+
+  // a problem: each page's text carries its code (the email doesn't need it)
+  await fail('clock.running', 'The auction clock has stopped');
+  T = await tick(0);
+  I = (await c.query(`select * from incidents order by id desc limit 1`)).rows[0];
+  q = await c.query(`select channel, meta from outbox where dedupe_key like $1 order by id`, [`oncall:${I.id}:p1.0.r0:%`]);
+  ok("replies: a problem has its own code, and its page's text carries it", T?.level === 1 && /^[0-9]{4}$/.test(I.reply_code)
+    && q.rows.find((x) => x.channel === 'sms')?.meta?.reply_code === I.reply_code && JSON.stringify(q.rows.find((x) => x.channel === 'email')?.meta) === '{}', JSON.stringify(q.rows));
+  T = await tick(11);
+  q = await c.query(`select meta from outbox where dedupe_key like $1 and channel = 'sms'`, [`oncall:${I.id}:p2.0.r0:%`]);
+  ok("replies: the backup's text carries the same code", T?.level === 2 && q.rows[0]?.meta?.reply_code === I.reply_code, JSON.stringify(q.rows));
+  const used = new Set((await c.query(`select reply_code from incidents`)).rows.map((x) => x.reply_code));
+  const wrongCode = ['1234', '2345', '3456', '4567', '5678', '6789', '7890'].find((x) => !used.has(x));
+  r = await reply(BEN, "I'm on it");
+  ok('replies: without the code: says what it is', r?.outcome === 'nocode' && r.reply === `To say you're on it, reply ${I.reply_code}.`, JSON.stringify(r));
+  r = await reply(BEN, `on it ${wrongCode}`);
+  ok("replies: a code that doesn't match: says so, and what it is", r?.outcome === 'wrong' && r.reply === `That code doesn't match. To say you're on it, reply ${I.reply_code}.`, JSON.stringify(r));
+  r = await reply(BEN, `${I.reply_code}5`);
+  ok('replies: only 4 digits on their own are a code', r?.outcome === 'nocode', JSON.stringify(r));
+  const ackSid = sidOf(++n);
+  r = await reply(BEN, `ok ${I.reply_code} thanks`, {}, ackSid);
+  I = (await c.query(`select * from incidents where id = $1`, [I.id])).rows[0];
+  ok("replies: the code: he's on it, the paging stops", r?.outcome === 'ack' && r.incident === Number(I.id) && I.status === 'acknowledged' && I.ack_by === U.OB
+    && r.reply === "Thanks, Ben. You're on it: The auction clock has stopped. The texts have stopped, and the others have been told.", JSON.stringify(r));
+  q = await c.query(`select o.channel, o.title, o.body, o.meta from outbox o where o.dedupe_key like $1 and o.user_id = $2 order by o.id`, [`oncall:${I.id}:ack.r0:%`, U.OP]);
+  ok('replies: the others hear he replied to the text, the way they were paged', q.rows.find((x) => x.channel === 'sms')?.title === "Ben Backup's on it: The auction clock has stopped"
+    && new RegExp(`^Ben Backup replied to the text at ${WHEN} to say they're on it\\. You don't need to do anything\\.$`).test(q.rows.find((x) => x.channel === 'email')?.body)
+    && JSON.stringify(q.rows.find((x) => x.channel === 'sms')?.meta) === '{}', JSON.stringify(q.rows));
+  T = await tick(25);
+  ok('replies: nothing more is paged', T?.paged === 0 && T.status === 'acknowledged', JSON.stringify(T));
+  r = await reply(BEN, `ok ${I.reply_code} thanks`, {}, ackSid);
+  q = await c.query(`select count(*)::int n from incident_events where incident_id = $1 and kind = 'ack'`, [I.id]);
+  ok('replies: the same message again (Twilio can send it twice): the same answer, once', r?.outcome === 'ack' && r.reply.startsWith('Thanks, Ben.') && q.rows[0].n === 1, JSON.stringify([r, q.rows]));
+  r = await reply(PIA, I.reply_code);
+  ok("replies: someone else is on it: says who, since when", r?.outcome === 'taken'
+    && new RegExp(`^Ben Backup is already on it \\(since ${WHEN}\\)\\. You don't need to do anything\\.$`).test(r.reply), JSON.stringify(r));
+  r = await reply(BEN, I.reply_code);
+  ok("replies: you're on it already: says so", r?.outcome === 'yours' && new RegExp(`^You're already on it \\(since ${WHEN}\\)\\.$`).test(r.reply), JSON.stringify(r));
+  r = await reply(PIA, 'anyone on this?');
+  ok("replies: without a code while someone's on it: says who", r?.outcome === 'nocode' && new RegExp(`^Ben Backup is on it \\(since ${WHEN}\\)\\.$`).test(r.reply), JSON.stringify(r));
+  r = await as('ADM', `select admin_oncall() o`);
+  const open = r.rows?.[0]?.o?.open;
+  ok('replies: On call shows he replied to the text', open?.ack?.name === 'Ben Backup' && open.ack.how === 'text' && open.events.some((e) => e.kind === 'ack' && e.note === 'text'), JSON.stringify(open?.ack));
+
+  // fixed: says so; a code from a problem fixed over a day ago is just a code that doesn't match
+  await c.query(`update health_checks set status = 'ok'`);
+  T = await tick(30);
+  r = await reply(PIA, `${I.reply_code}`);
+  ok("replies: fixed already: says so", T?.status === 'resolved' && r?.outcome === 'fixed'
+    && new RegExp(`^That one's fixed already \\(at ${WHEN}\\)\\. You don't need to do anything\\.$`).test(r.reply), JSON.stringify([T, r]));
+  await c.query(`update incidents set resolved_at = now() - interval '2 days' where id = $1`, [I.id]);
+  r = await reply(PIA, `${I.reply_code}`);
+  ok('replies: an old code is one that matches nothing', r?.outcome === 'wrong'
+    && r.reply === "That code doesn't match. Nothing's broken right now. When you're texted about a problem, reply with its code to say you're on it.", JSON.stringify(r));
+
+  // the outside watcher's code (the site answers while GitHub pages)
+  const wcode = ['8642', '9753', '1357', '2468'].find((x) => !used.has(x) && x !== wrongCode);
+  await c.query(`insert into health_marks (key, at, value) values ('watcher', now(), $1::jsonb) on conflict (key) do update set at = now(), value = excluded.value`,
+    [JSON.stringify({ round: { since: new Date().toISOString(), what: 'clock', level: 1, texted: ['Ben Backup'], ack: null, ack_by: null, issue_url: null }, code: wcode })]);
+  r = await reply(BEN, wcode);
+  ok("replies: the outside watcher's code: it'll pass it on", r?.outcome === 'watcher'
+    && r.reply === "Thanks, Ben. GitHub's watcher checks for replies every 5 minutes: it'll stop the texts and tell the others you're on it.", JSON.stringify(r));
+  await c.query(`update health_marks set value = jsonb_set(value, '{round,ack_by}', '"Pia Oncall"') where key = 'watcher'`);
+  r = await reply(BEN, wcode);
+  ok("replies: the watcher's round has someone on it: says who", r?.outcome === 'watcher' && r.reply === 'Pia Oncall is already on it.', JSON.stringify(r));
+  await c.query(`update health_marks set at = now() - interval '31 minutes' where key = 'watcher'`);
+  r = await reply(BEN, wcode);
+  ok("replies: an old check-in's code is one that matches nothing", r?.outcome === 'wrong', JSON.stringify(r));
+
+  // too many codes that don't match in an hour: refused for the hour (a text pretending to be someone's has to guess)
+  for (let k = 0; k < 4; k++) await reply(PIA, wrongCode);
+  r = await reply(PIA, `${wrongCode} again`);
+  ok('replies: 5 codes that matched nothing in an hour, then refused', r?.outcome === 'locked'
+    && r.reply === "Too many codes that didn't match in the last hour. To say you're on it, open On call in Tyrebiter's staff tools.", JSON.stringify(r));
+  r = await reply(PIA, 'test');
+  ok('replies: a reply without a code still gets an answer', r?.outcome === 'test', JSON.stringify(r));
+
+  // nobody else: a suspended account, a STOP (Twilio answers those)
+  await c.query(`update profiles set suspended_at = now() where id = $1`, [U.OB]);
+  r = await reply(BEN, 'test');
+  ok("replies: someone who's been suspended gets no answer", r?.outcome === 'unknown' && r.reply === null, JSON.stringify(r));
+  await c.query(`update profiles set suspended_at = null where id = $1`, [U.OB]);
+  r = await reply(PIA, 'STOP', { optout: 'STOP' });
+  ok('replies: STOP and the like are left to Twilio', r?.outcome === 'optout' && r.reply === null, JSON.stringify(r));
+  r = await as('service', `select oncall_text_reply($1::jsonb) r`, [JSON.stringify({ sid: 'not a sid!', from: PIA, body: 'test' })]);
+  ok("replies: something that isn't a reply from Twilio is nothing", r.rows?.[0]?.r?.outcome === null && r.rows[0].r.reply === null, JSON.stringify(r));
+
+  // kept: what it did and said, never the number or the words
+  q = await c.query(`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'oncall_replies' order by ordinal_position`);
+  ok('replies: kept without the number or what it said', q.rows.map((x) => x.column_name).join() === 'id,sid,at,staff_id,incident_id,outcome,reply', JSON.stringify(q.rows));
+  q = await c.query(`select outcome, count(*)::int n from oncall_replies group by outcome`);
+  ok('replies: each reply kept once', q.rows.find((x) => x.outcome === 'ack')?.n === 1 && q.rows.find((x) => x.outcome === 'unknown')?.n === 2, JSON.stringify(q.rows));
+
+  // Site health: a reply turned away
+  await as('service', `select oncall_reply_refused()`);
+  q = await c.query(`select value v from health_marks where key = 'oncall_reply'`);
+  ok('replies: a reply turned away is marked, the last one that got through kept', Date.now() - Date.parse(q.rows[0]?.v?.refused) < 60_000 && !!q.rows[0].v.last, JSON.stringify(q.rows));
+
+  // the watcher's check-in keeps its code (only with a round) and whether it reads replies; who replied to its text
+  const report = { saw: { api: 'clock', web: 'ok' }, key: true, repo: 'mrmcgann/mrmcgann', run: '78', replies: true,
+    round: { since: '2026-12-22T17:00:00Z', what: 'clock', level: 1, texted: [U.OP], ack: null, ack_id: U.OP, ack_how: 'text', issue: 10, code: '4821' },
+    last: { since: '2026-12-21T17:00:00Z', to: '2026-12-21T17:40:00Z', what: 'unreachable', level: 2, texted: [U.OP], ack_id: U.A, ack_how: 'carrier pigeon', issue: 9 } };
+  await as('service', `select watch_check_in($1::jsonb)`, [JSON.stringify(report)]);
+  let w = (await c.query(`select value v from health_marks where key = 'watcher'`)).rows[0]?.v;
+  ok("replies: the watcher's code and whether it reads replies are kept; who replied to its text by name, staff only",
+    w?.code === '4821' && w.replies === true && w.round?.ack_by === 'Pia Oncall' && w.round.ack_how === 'text' && w.round.ack === null
+    && w.last?.ack_by === null && w.last.ack_how === null, JSON.stringify(w));
+  await as('service', `select watch_check_in($1::jsonb)`, [JSON.stringify({ ...report, replies: 'yes', round: null, last: null })]);
+  w = (await c.query(`select value v from health_marks where key = 'watcher'`)).rows[0]?.v;
+  ok("replies: no round, no code; anything else isn't a yes", w?.code === null && w.replies === null, JSON.stringify(w));
+  await as('service', `select watch_check_in($1::jsonb)`, [JSON.stringify({ ...report, round: { ...report.round, code: '48213' } })]);
+  w = (await c.query(`select value v from health_marks where key = 'watcher'`)).rows[0]?.v;
+  ok('replies: a code is 4 digits', w?.code === null && w.round !== null, JSON.stringify(w));
+
+  // tidied after 30 days
+  await c.query(`update oncall_replies set at = now() - interval '31 days' where sid = $1`, [ackSid]);
+  q = await as('service', `select oncall_prune() p`);
+  ok('replies: kept 30 days', q.rows?.[0]?.p?.replies === 1 && (await c.query(`select count(*)::int n from oncall_replies where sid = $1`, [ackSid])).rows[0].n === 0, JSON.stringify(q.rows));
+
+  // the API's alone (it checks Twilio's signature first)
+  for (const who of ['anon', 'A', 'ADM']) {
+    for (const sql of [`select oncall_text_reply('{}')`, `select incident_ack_core(1, null, 'text')`, `select oncall_reply_refused()`, `select oncall_code()`]) {
+      r = await as(who, sql);
+      ok(`replies: never for anyone but the API (${who}: ${sql})`, !!r.error && r.error.includes('permission denied'), JSON.stringify(r));
+    }
+  }
+  await c.query(`delete from health_checks; delete from incidents; delete from oncall_shifts; delete from oncall_replies; delete from health_marks where key in ('oncall_reply', 'watcher', 'oncall')`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

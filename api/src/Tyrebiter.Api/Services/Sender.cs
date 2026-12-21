@@ -115,7 +115,8 @@ public sealed class Sender(Db db, IEmail email, ISms sms, IPush push, SignedLink
                     {
                         var r = texts[i];
                         await smsPace.WaitAsync();
-                        var res = await sms.SendAsync(r.To, OutboxWords.SmsText(business, r, links.Sign));
+                        // on-call texts (kind health) come from the on-call number, and a page asks for its code back
+                        var res = await sms.SendAsync(r.To, OutboxWords.SmsText(business, r, links.Sign, sms.Replies), r.Kind == "health");
                         if (res.Ok) Done(r.Id); else Fail(r.Id, $"{res.Status} {res.Error}");
                     }
                 }));

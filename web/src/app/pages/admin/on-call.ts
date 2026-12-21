@@ -24,6 +24,8 @@ interface OnCallData {
   recent: { id: number; title: string; status: string; checks: number; opened_at: string; ack_at: string | null; ack: string | null; resolved_at: string | null }[];
   /** the outside watcher (GitHub): whether its secret is set, and its last check-in (the mark 'watcher') */
   watcher?: { set: boolean; at: string | null; value: WatcherMark | null };
+  /** replying to the text (register section 58): whether replies can come back, and when one last did, or was turned away */
+  replies?: { set: boolean; last: string | null; refused: string | null };
 }
 
 /**
@@ -76,7 +78,7 @@ interface OnCallData {
             }
           </ul>
           @if (i.ack; as a) {
-            <p style="margin:0" data-testid="oncall-ack-line"><b>{{ w.onItBy(a.name, when(a.at), a.me) }}</b></p>
+            <p style="margin:0" data-testid="oncall-ack-line"><b>{{ w.onItBy(a.name, when(a.at), a.me, a.how) }}</b></p>
           } @else if (i.status === 'open') {
             <p style="margin:0">{{ w.onItLead }}</p>
             <div class="oc-acts">
@@ -192,12 +194,13 @@ interface OnCallData {
         } @else {
           <span data-testid="oncall-watcher-checked">{{ ww.checked(took(d.watcher.at, d.now)) }} {{ webDown(d.watcher.value) ? ww.sawWeb : ww.sawOk }}</span>
           <span [class.muted]="!cantText(d.watcher.value)" data-testid="oncall-watcher-texts">{{ textsLine(d.watcher.value) }}</span>
+          @if (!cantText(d.watcher.value)) { <span data-testid="oncall-watcher-replies">{{ repliesLine(d) }}</span> }
           @if (d.watcher.value?.round; as r) {
             <div class="notice bad" data-testid="oncall-watcher-paging">{{ ww.paging(whatTitle(r.what), when(r.since)) }}</div>
           }
           @if (d.watcher.value?.last; as l) {
             <div data-testid="oncall-watcher-last">
-              <b>{{ ww.lastTitle }}:</b> {{ ww.last(when(l.since), when(l.to), took(l.since, l.to)) }} {{ textedLine(l.texted) }}@if (l.ack) { {{ ww.ackBy(l.ack) }}}
+              <b>{{ ww.lastTitle }}:</b> {{ ww.last(when(l.since), when(l.to), took(l.since, l.to)) }} {{ textedLine(l.texted) }}@if (l.ack) { {{ ww.ackBy(l.ack) }}} @else if (l.ack_by) { {{ ww.ackByText(l.ack_by) }}}
               @if (l.issue_url) {&nbsp;<a class="blue" style="font-weight:700" [href]="l.issue_url" target="_blank" rel="noopener noreferrer">{{ ww.record }}</a>}
             </div>
           }
@@ -207,7 +210,7 @@ interface OnCallData {
 
       <div class="admin-card oc-card" role="region" aria-labelledby="oc-how-h" data-testid="oncall-how">
         <h2 id="oc-how-h">{{ w.howTitle }}</h2>
-        <ul style="margin:0;padding-left:18px;display:grid;gap:6px">@for (h of how; track $index) { <li>{{ h }}</li> }</ul>
+        <ul style="margin:0;padding-left:18px;display:grid;gap:6px">@for (h of how; track $index) { <li>{{ h }}</li> }<li data-testid="oncall-replies">{{ d.replies?.set ? w.repliesSet : w.repliesNotSet }}</li></ul>
       </div>
     }
   `,
@@ -254,6 +257,9 @@ export class AdminOnCallPage {
   textsLine(v: WatcherMark | null) { return v?.key !== true ? WATCH_CARD.cantKey : !((v?.people ?? 0) > 0) ? WATCH_CARD.nobody : WATCH_CARD.people(v?.people ?? 0); }
   whatTitle(what: string) { return (WATCH_WHAT[what as WhatKey] ?? WATCH_WHAT.unreachable).title; }
   textedLine(names: string[]) { const n = namesLine(Array.isArray(names) ? names : []); return n ? WATCH_CARD.texted(n) : WATCH_CARD.nobodyTexted; }
+  /** whether whoever the watcher texts can reply to say they're on it: its key can't read replies, or its texts come from
+   *  the on-call number (it reads them), or they don't */
+  repliesLine(d: OnCallData) { return d.watcher?.value?.replies === false ? WATCH_CARD.cantReadReplies : d.replies?.set ? WATCH_CARD.readsReplies : WATCH_CARD.noReplies; }
 
   after(answer: unknown): void {
     this.notice.set(saidNote(answer));

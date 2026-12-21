@@ -18,6 +18,22 @@ public sealed class MessageOptions
     public string TwilioMessagingServiceSid { get; set; } = "";
     public string TwilioFrom { get; set; } = "";
 
+    /// <summary>
+    /// The number on-call texts come from (+61…, Twilio:OnCallFrom), so whoever's texted can reply to say they're on it:
+    /// a sender name can't be replied to. Twilio hands each reply to POST /api/oncall/reply (register section 58).
+    /// </summary>
+    public string TwilioOnCallFrom { get; set; } = "";
+
+    /// <summary>The number on-call texts come from when they can be replied to: the on-call number, else the usual one when
+    /// texts come from a number rather than a Messaging Service. Empty: they can't be.</summary>
+    public string OnCallNumber => IsNumber(TwilioOnCallFrom) ? TwilioOnCallFrom
+        : TwilioMessagingServiceSid.Length == 0 && IsNumber(TwilioFrom) ? TwilioFrom : "";
+
+    /// <summary>Whether replies can come back: a number to reply to, and the account and its token to check Twilio's signature.</summary>
+    public bool RepliesReady => OnCallNumber.Length > 0 && TwilioAccountSid.Length > 0 && TwilioAuthToken.Length > 0;
+
+    private static bool IsNumber(string s) => System.Text.RegularExpressions.Regex.IsMatch(s, @"^\+[1-9][0-9]{7,14}\z");
+
     /// <summary>Expo's push service: an access token when "enhanced push security" is on; Disabled marks pushes sent without sending.</summary>
     public string ExpoAccessToken { get; set; } = "";
     public bool PushDisabled { get; set; }
@@ -272,7 +288,12 @@ public interface ISms
     /// <summary>False when texts only go to the log (Twilio's Messaging isn't set up).</summary>
     bool Real { get; }
 
-    Task<SendResult> SendAsync(string to, string body);
+    /// <summary>Whether on-call texts can be replied to (they come from a number, and replies reach /api/oncall/reply): only
+    /// then does a page ask for its code back.</summary>
+    bool Replies { get; }
+
+    /// <summary>A text. An on-call one (kind health) comes from the on-call number when there is one.</summary>
+    Task<SendResult> SendAsync(string to, string body, bool onCall = false);
 }
 
 /// <summary>Twilio's Messages API, from the Messaging Service (the registered sender) or the number.</summary>
@@ -280,11 +301,15 @@ public sealed class TwilioSms(HttpClient http, MessageOptions options) : ISms
 {
     public bool Real => true;
 
-    public async Task<SendResult> SendAsync(string to, string body)
+    public bool Replies => options.RepliesReady;
+
+    public async Task<SendResult> SendAsync(string to, string body, bool onCall = false)
     {
         var form = new Dictionary<string, string> { ["To"] = TwilioVerify.E164(to), ["Body"] = body };
-        if (options.TwilioMessagingServiceSid.Length > 0) form["MessagingServiceSid"] = options.TwilioMessagingServiceSid;
-        else form["From"] = options.TwilioFrom;
+        if (onCall && options.OnCallNumber.Length > 0) form["From"] = options.OnCallNumber;
+        else if (options.TwilioMessagingServiceSid.Length > 0) form["MessagingServiceSid"] = options.TwilioMessagingServiceSid;
+        else if (options.TwilioFrom.Length > 0) form["From"] = options.TwilioFrom;
+        else form["From"] = options.OnCallNumber;
         using var req = new HttpRequestMessage(HttpMethod.Post, new Uri($"https://api.twilio.com/2010-04-01/Accounts/{options.TwilioAccountSid}/Messages.json"))
         {
             Content = new FormUrlEncodedContent(form),
@@ -309,7 +334,9 @@ public sealed class LoggedSms(ILogger<LoggedSms> log) : ISms
 {
     public bool Real => false;
 
-    public Task<SendResult> SendAsync(string to, string body)
+    public bool Replies => false;
+
+    public Task<SendResult> SendAsync(string to, string body, bool onCall = false)
     {
         log.LogInformation("[sms:test] to {To}: {Body}", to, body);
         return Task.FromResult(new SendResult(true, 200));

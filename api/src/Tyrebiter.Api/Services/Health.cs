@@ -46,11 +46,12 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
         return new HealthSetup("cloud", env.IsProduction(), s.TestMode, s.SiteUrl,
             stripeKey.Length == 0 ? "missing" : TestKey().IsMatch(stripeKey) ? "test" : "live",
             Set(config["Stripe:WebhookSecret"]).Length > 0, messages.ResendApiKey.Length > 0,
-            messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && (messages.TwilioMessagingServiceSid.Length > 0 || messages.TwilioFrom.Length > 0),
+            messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0
+                && (messages.TwilioMessagingServiceSid.Length > 0 || messages.TwilioFrom.Length > 0 || messages.OnCallNumber.Length > 0),
             messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0,
             // Cloud Scheduler's Google-signed token, or a cron secret long enough to be accepted (CronAuth)
             c.Secret.Length >= 16 || (c.Audience.Length > 0 && c.Invoker.Length > 0),
-            links.Value.Secret.Length > 0, business, messages.TwilioFrom, signIn.Addresses, watch.Value.Ready);
+            links.Value.Secret.Length > 0, business, messages.TwilioFrom, signIn.Addresses, watch.Value.Ready, messages.RepliesReady);
     }
 
     /// <summary>brisbaneClock(): Brisbane's day, hour and minute.</summary>

@@ -464,4 +464,15 @@ closes when the site's back. The website failing from outside while the API answ
 /api/health is no longer kept at Fastly's edge (Fastly would serve a stale "all's well" while the API is down). Site
 health warns when it hasn't checked in for 2 hours. Free on GitHub. Set up at launch (infra/README.md, step 14).
 
+## Stage 4, part 8: replying to say you're on it (built)
+
+Migration 103 (register section 58). Whoever's texted about a problem says they're on it by replying to the text, the way
+PagerDuty's and Splunk On-Call's texts take a code: each problem has its own 4-digit code, its texts say "Reply 4821 if
+you're on it", and a reply with it does what the "I'm on it" button does (the paging stops, the others are told). Texts can
+only be replied to when they come from a number, so on-call texts come from an Australian mobile number of their own;
+Twilio hands each reply to the API, which checks Twilio's signature and texts back what it did. Only someone on the team,
+by their checked mobile; 5 codes that don't match in an hour and that mobile's codes are refused for the hour. When the
+whole site is down, the outside watcher's texts carry their own code and it reads the replies from Twilio itself, so
+nobody has to open GitHub. Site health warns when replies can't come back. Set up at launch (infra/README.md, step 15).
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

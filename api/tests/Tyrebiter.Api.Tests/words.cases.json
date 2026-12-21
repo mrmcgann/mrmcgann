@@ -71924,6 +71924,600 @@
    "expect": "Tyrebiter: An offer on the 2019 Toyota HiLux SR5 you're watching. https://test.example:8443/lot/10835"
   },
   {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 500,
+     "user_id": "u0",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": "4821"
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. Reply 4821 if you're on it. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 500,
+     "user_id": "u0",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": "4821"
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 501,
+     "user_id": "u1",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": "0007"
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. Reply 0007 if you're on it. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 501,
+     "user_id": "u1",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": "0007"
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 502,
+     "user_id": "u2",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": 4821
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. Reply 4821 if you're on it. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 502,
+     "user_id": "u2",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": 4821
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 503,
+     "user_id": "u3",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": "48213"
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 503,
+     "user_id": "u3",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": "48213"
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 504,
+     "user_id": "u4",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": " 4821"
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 504,
+     "user_id": "u4",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": " 4821"
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 505,
+     "user_id": "u5",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": "482"
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 505,
+     "user_id": "u5",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": "482"
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 506,
+     "user_id": "u6",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": ""
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 506,
+     "user_id": "u6",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": ""
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 507,
+     "user_id": "u7",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {}
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 507,
+     "user_id": "u7",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {}
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 508,
+     "user_id": "u8",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": "48a1"
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 508,
+     "user_id": "u8",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": "48a1"
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 509,
+     "user_id": "u9",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": "４８２１"
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 509,
+     "user_id": "u9",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": null,
+     "meta": {
+      "reply_code": "４８２１"
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 510,
+     "user_id": "u10",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": {
+       "x": 1
+      }
+     }
+    },
+    "replies": true
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 510,
+     "user_id": "u10",
+     "channel": "sms",
+     "to_addr": "0491570151",
+     "kind": "health",
+     "title": "Site problem: The auction clock has stopped",
+     "body": "",
+     "link": "/admin/on-call",
+     "meta": {
+      "reply_code": {
+       "x": 1
+      }
+     }
+    },
+    "replies": false
+   },
+   "expect": "Tyrebiter: Site problem: The auction clock has stopped. https://tyrebiter.com.au/admin/on-call"
+  },
+  {
    "fn": "consentText",
    "input": {
     "partner": {
@@ -220803,7 +221397,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -221141,6 +221736,10 @@
       "watcher": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -221170,7 +221769,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "replies": "true"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -221528,6 +222128,10 @@
         "recorded": 3,
         "matched_now": 4
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": null
       }
      },
      "holidays": {
@@ -221911,7 +222515,8 @@
      "smsVerify": true,
      "cronSecret": false,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "replies": "true"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -222668,6 +223273,12 @@
       "watcher": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "form9": {
@@ -223054,7 +223665,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "signIn": "missing"
+     "signIn": "missing",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -223303,6 +223915,13 @@
       "title": "Nobody's on call right now",
       "detail": "If something breaks, everyone on the team is texted instead.",
       "fix": "Add someone to the rota in Admin → On call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -223445,7 +224064,8 @@
      ],
      "smsSender": "",
      "signIn": "forwarding",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -223720,6 +224340,13 @@
       "title": "The outside watcher can't text anyone",
       "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
       "fix": "Add it (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -224214,7 +224841,8 @@
       "The phone number"
      ],
      "signIn": "shared",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -224526,6 +225154,13 @@
       "status": "ok",
       "title": "GitHub watches the site from outside",
       "detail": "It last checked 15 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -225084,6 +225719,10 @@
         "people": "2",
         "failing": "web"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": "x"
       }
      },
      "form9": {
@@ -225992,7 +226631,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -226277,6 +226917,13 @@
       "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -226393,6 +227040,13 @@
         "key": true,
         "people": 1.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "last": "2026-12-17T09:50:00.000Z",
+        "refused": "2026-12-17T08:00:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -226420,7 +227074,8 @@
      "smsVerify": true,
      "cronSecret": false,
      "linkSecret": true,
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -226713,6 +227368,13 @@
       "status": "ok",
       "title": "GitHub watches the site from outside",
       "detail": "It last checked 8 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "The last reply came in 10 minutes ago."
      }
     ],
     "overall": {
@@ -227137,7 +227799,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter 🚗",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -227446,6 +228109,12 @@
         "restored": 1,
         "wrong": 0,
         "products": []
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "refused": "2026-12-17T10:05:00.000Z"
        }
       }
      },
@@ -227924,7 +228593,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -228284,6 +228954,10 @@
        "value": {
         "ready": "false"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -228317,7 +228991,8 @@
       "The phone number"
      ],
      "signIn": "own",
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -228611,6 +229286,13 @@
       "status": "ok",
       "title": "The status page kept apart from the site is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -228688,6 +229370,12 @@
         "problems": 3,
         "lines": 40
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "last": "2026-12-15T18:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -228711,7 +229399,8 @@
      "business": [],
      "smsSender": "Tyrebiter",
      "signIn": "own",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -228981,6 +229670,14 @@
       "title": "Nothing's watching the site from outside yet",
       "detail": "If the whole site goes down, nothing inside it can text anyone.",
       "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -229067,6 +229764,10 @@
         "ready": false,
         "url": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -229488,7 +230189,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter",
-     "watch": false
+     "watch": false,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -229799,6 +230501,10 @@
        "value": {
         "used": true
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": null
       }
      },
      "holidays": {
@@ -229818,7 +230524,8 @@
      "smsVerify": false,
      "cronSecret": true,
      "linkSecret": true,
-     "smsSender": "Tyre-biter"
+     "smsSender": "Tyre-biter",
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -230061,6 +230768,13 @@
       "title": "Nobody's on call right now",
       "detail": "If something breaks, everyone on the team is texted instead.",
       "fix": "Add someone to the rota in Admin → On call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -230140,6 +230854,13 @@
        "value": {
         "ready": false,
         "url": null
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "last": "2026-12-17T09:59:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
        }
       }
      },
@@ -230554,6 +231275,10 @@
         "people": "2",
         "failing": "web"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -230590,7 +231315,8 @@
      ],
      "smsSender": "Tyre-biter",
      "signIn": "shared",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -230848,6 +231574,13 @@
       "title": "The outside watcher can't text anyone",
       "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
       "fix": "Add it (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -230925,6 +231658,10 @@
         "key": true,
         "people": 1.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": []
       }
      },
      "jobs": {
@@ -230947,7 +231684,8 @@
      "linkSecret": true,
      "business": [
       "The ABN"
-     ]
+     ],
+     "replies": false
     },
     "probe": null,
     "clock": {
@@ -231182,6 +231920,14 @@
       "title": "Claude couldn't do 3 checks",
       "detail": "Each is in the queue for one of us to look at instead.",
       "fix": "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -231304,7 +232050,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -231573,6 +232320,13 @@
       "title": "The outside watcher has nobody to text",
       "detail": "Nobody on the team has a checked mobile.",
       "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -231639,6 +232393,13 @@
       "oncall": {
        "at": "",
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "last": "2026-12-17T09:50:00.000Z",
+        "refused": "2026-12-17T08:00:00.000Z"
+       }
       }
      },
      "market": true
@@ -231981,6 +232742,13 @@
        "value": {
         "used": true
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -232309,7 +233077,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyrebiter",
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -232603,6 +233372,13 @@
       "title": "The website can't be reached from outside",
       "detail": "GitHub couldn't load it through Fastly, though the API answered.",
       "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -232743,7 +233519,8 @@
       "The phone number"
      ],
      "smsSender": "",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": null,
     "clock": {
@@ -233014,6 +233791,14 @@
       "title": "Nothing's watching the site from outside yet",
       "detail": "If the whole site goes down, nothing inside it can text anyone.",
       "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -233108,6 +233893,12 @@
         "last": null,
         "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "last": "2026-12-17T09:55:00.000Z"
+       }
       }
      },
      "form9": {
@@ -233137,7 +233928,8 @@
      ],
      "smsSender": "Tyrebiter Australia",
      "signIn": "own",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -233405,6 +234197,13 @@
       "status": "ok",
       "title": "GitHub watches the site from outside",
       "detail": "It last checked 20 seconds ago. If nothing inside the site can text anyone, it texts whoever's on call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "The last reply came in 5 minutes ago."
      }
     ],
     "overall": {
@@ -233519,6 +234318,12 @@
         ],
         "key": true,
         "people": 3
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "refused": "2026-12-17T08:00:00.000456+00:00"
        }
       }
      },
@@ -234443,6 +235248,13 @@
         "key": true,
         "people": 1.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -234474,7 +235286,8 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter 🚗",
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -234757,6 +235570,14 @@
       "status": "ok",
       "title": "GitHub watches the site from outside",
       "detail": "It last checked 3 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Replies to on-call texts are being turned away",
+      "detail": "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+      "fix": "Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to https://tyrebiter.com.au/api/oncall/reply (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -234845,6 +235666,12 @@
       "watcher": {
        "at": null,
        "value": []
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "form9": {
@@ -235231,6 +236058,12 @@
         "primary": "true",
         "texts": 1
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "refused": "2026-12-17T08:00:00.000456+00:00"
+       }
       }
      },
      "form9": {
@@ -235253,7 +236086,8 @@
      "linkSecret": true,
      "smsSender": "Tyre-biter",
      "signIn": "missing",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -235581,6 +236415,13 @@
         "backup": false,
         "texts": true
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "last": "2026-12-17T09:59:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "form9": {
@@ -235610,7 +236451,8 @@
       "The phone number"
      ],
      "smsSender": "+61400000000",
-     "signIn": "own"
+     "signIn": "own",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -235895,6 +236737,14 @@
       "title": "SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -235971,6 +236821,12 @@
          "x"
         ]
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "refused": "2026-12-16T09:59:59.999Z"
+       }
       }
      },
      "holidays": {
@@ -236001,7 +236857,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -236328,6 +237185,10 @@
         "key": false,
         "people": 1
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -236684,6 +237545,10 @@
       "watcher": {
        "at": null,
        "value": null
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -236710,7 +237575,8 @@
      "linkSecret": true,
      "smsSender": "Tyrebiter",
      "signIn": "forwarding",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": null,
     "clock": {
@@ -236969,6 +237835,14 @@
       "title": "Nothing's watching the site from outside yet",
       "detail": "If the whole site goes down, nothing inside it can text anyone.",
       "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -237064,6 +237938,13 @@
        "value": {
         "key": true,
         "people": -1
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "last": "",
+        "refused": ""
        }
       }
      },
@@ -237847,6 +238728,10 @@
        "value": {
         "problems": -1
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": []
       }
      },
      "form9": {
@@ -237872,7 +238757,8 @@
      ],
      "smsSender": "Tyrebiter 🚗",
      "signIn": "own",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -238937,6 +239823,12 @@
         "key": true,
         "people": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "form9": {
@@ -238961,7 +239853,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "smsSender": ""
+     "smsSender": "",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -239218,6 +240111,14 @@
       "title": "The outside watcher has nobody to text",
       "detail": "Nobody on the team has a checked mobile.",
       "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Replies to on-call texts are being turned away",
+      "detail": "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+      "fix": "Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to http://127.0.0.1:8080/api/oncall/reply (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -239325,7 +240226,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -239995,6 +240897,12 @@
         "people": "2",
         "failing": "web"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "refused": "2026-12-17T08:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -240418,6 +241326,12 @@
        "value": {
         "used": true
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -240773,6 +241687,12 @@
        "value": {
         "key": true,
         "people": null
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
        }
       }
      },
@@ -241168,7 +242088,8 @@
      ],
      "smsSender": "Tyrebiter Australia",
      "signIn": "own",
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -241879,6 +242800,13 @@
         "ready": false,
         "url": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "last": "2026-12-17T09:59:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "jobs": {
@@ -242267,6 +243195,10 @@
         "key": true,
         "people": 3
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -242297,7 +243229,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "missing",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -242597,6 +243530,13 @@
       "title": "The status page kept apart from the site hasn't been updated for 2 hours",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -242736,7 +243676,8 @@
       "The ABN",
       "The phone number"
      ],
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -243078,6 +244019,12 @@
         "key": true,
         "people": 1.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "last": "2026-12-17T09:55:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -243109,7 +244056,8 @@
      "cronSecret": false,
      "linkSecret": true,
      "smsSender": "Tyre-biter",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -243395,6 +244343,14 @@
       "status": "ok",
       "title": "GitHub watches the site from outside",
       "detail": "It last checked 20 seconds ago. If nothing inside the site can text anyone, it texts whoever's on call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -243469,6 +244425,13 @@
       "watcher": {
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": {}
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -243824,6 +244787,13 @@
         "people": "2",
         "failing": "web"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -243857,7 +244827,8 @@
      ],
      "smsSender": "+61400000000",
      "signIn": "own",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -244206,6 +245177,13 @@
       "status_site": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": []
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "last": "",
+        "refused": ""
+       }
       }
      },
      "form9": {
@@ -244227,7 +245205,8 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "Tyrebiter 🚗",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -244548,6 +245527,13 @@
       "status": "ok",
       "title": "The status page kept apart from the site is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -244622,6 +245608,10 @@
       "status_site_error": {
        "at": null,
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": null
       }
      },
      "holidays": {
@@ -244653,7 +245643,8 @@
      "business": [
       "The ABN"
      ],
-     "signIn": "own"
+     "signIn": "own",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -244912,6 +245903,14 @@
       "status": "ok",
       "title": "Someone's on call",
       "detail": "There's no backup, so if they don't say they're on it, it goes to everyone on the team."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -245030,6 +246029,12 @@
       "watcher": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {}
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "refused": "2026-12-17T10:05:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -245058,7 +246063,8 @@
      "business": [],
      "smsSender": "Tyrebiter 🚗",
      "signIn": "forwarding",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -245316,6 +246322,14 @@
       "title": "The outside watcher can't text anyone",
       "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
       "fix": "Add it (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Replies to on-call texts are being turned away",
+      "detail": "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+      "fix": "Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to http://127.0.0.1:8080/api/oncall/reply (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -245387,6 +246401,10 @@
         "key": true,
         "people": 1.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -245837,6 +246855,12 @@
       "watcher": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": null
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "form9": {
@@ -245856,7 +246880,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -246123,6 +247148,14 @@
       "title": "The outside watcher can't text anyone",
       "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
       "fix": "Add it (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -246213,6 +247246,12 @@
         "open": null,
         "acked": false
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "refused": "2026-12-17T08:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -246243,7 +247282,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "missing",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -246514,6 +247554,14 @@
       "title": "SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -247104,6 +248152,12 @@
         "key": true,
         "people": 1.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "jobs": {
@@ -247536,6 +248590,10 @@
         "url": "HTTPS://Status.Example.com.au//",
         "notice": ""
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -247878,6 +248936,12 @@
       "status_site": {
        "at": null,
        "value": null
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "last": "2026-12-15T18:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -247901,7 +248965,8 @@
      "linkSecret": true,
      "business": [],
      "signIn": "own",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -248136,6 +249201,13 @@
       "title": "Nothing's watching the site from outside yet",
       "detail": "If the whole site goes down, nothing inside it can text anyone.",
       "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "The last reply came in 2 days ago."
      }
     ],
     "overall": {
@@ -248228,6 +249300,12 @@
         "key": true,
         "people": 3
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "refused": "2026-12-16T09:59:59.999Z"
+       }
       }
      },
      "holidays": {
@@ -248260,7 +249338,8 @@
      "business": [
       "The ABN"
      ],
-     "smsSender": "Tyrebiter"
+     "smsSender": "Tyrebiter",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -248499,6 +249578,13 @@
       "title": "The website can't be reached from outside",
       "detail": "GitHub couldn't load it through Fastly, though the API answered.",
       "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -248598,6 +249684,12 @@
        "value": {
         "listings": -1,
         "stores": 0.4
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "refused": "2026-12-17T10:05:00.000Z"
        }
       }
      },
@@ -249408,6 +250500,13 @@
         "key": false,
         "people": 1
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "last": "2026-12-17T09:59:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -249764,6 +250863,12 @@
       "status_site": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": null
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "last": "2026-12-15T18:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -250109,6 +251214,12 @@
        "value": {
         "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "refused": "2026-12-17T10:05:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -250141,7 +251252,8 @@
      ],
      "smsSender": "Tyre-biter",
      "signIn": "missing",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -250445,6 +251557,14 @@
       "title": "Nothing's watching the site from outside yet",
       "detail": "If the whole site goes down, nothing inside it can text anyone.",
       "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -250560,6 +251680,13 @@
       "status_site_error": {
        "at": "",
        "value": null
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "last": "2026-12-17T09:59:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -250594,7 +251721,8 @@
       "The ABN",
       "The phone number"
      ],
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -250881,6 +252009,14 @@
       "title": "Overnight numbers didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Replies to on-call texts are being turned away",
+      "detail": "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+      "fix": "Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to https://tyrebiter.com.au/api/oncall/reply (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -251408,6 +252544,13 @@
         "key": true,
         "people": 1.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "last": "x",
+        "refused": 7
+       }
       }
      },
      "form9": {
@@ -251432,7 +252575,8 @@
      "cronSecret": false,
      "linkSecret": true,
      "business": [],
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": "true"
     },
     "probe": null,
     "clock": {
@@ -251785,6 +252929,10 @@
         "key": true,
         "people": -1
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {}
       }
      },
      "jobs": {
@@ -252195,6 +253343,10 @@
       "oncall": {
        "at": "2026-12-17T09:58:20.000456+00:00",
        "value": []
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": []
       }
      },
      "form9": {
@@ -252223,7 +253375,8 @@
      "business": [
       "The ABN"
      ],
-     "smsSender": "Tyre-biter"
+     "smsSender": "Tyre-biter",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -252480,6 +253633,14 @@
       "title": "The automatic checks haven't run for 15 minutes",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -252557,6 +253718,13 @@
          null,
          "x"
         ]
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
        }
       }
      },
@@ -252949,6 +254117,13 @@
         "key": true,
         "people": 0
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "last": "",
+        "refused": ""
+       }
       }
      },
      "holidays": {
@@ -252980,7 +254155,8 @@
       "The phone number"
      ],
      "smsSender": "Tyre-biter",
-     "watch": false
+     "watch": false,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -253247,6 +254423,14 @@
       "title": "The outside watcher has nobody to text",
       "detail": "Nobody on the team has a checked mobile.",
       "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -253388,7 +254572,8 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "Tyre-biter",
-     "signIn": "own"
+     "signIn": "own",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -253653,6 +254838,13 @@
       "title": "The automatic checks haven't run for 15 minutes",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -253799,7 +254991,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -254102,6 +255295,14 @@
       "title": "Overnight numbers didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -254206,7 +255407,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "smsSender": "Tyre-biter",
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -254473,6 +255675,13 @@
       "title": "A notice is still up on status.tyrebiter.com.au",
       "detail": "“Tyrebiter is down”, put up from GitHub while the site couldn't be used.",
       "fix": "Once everything's working again, take it down in Admin → Site status."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -254560,6 +255769,12 @@
        "value": {
         "ready": false,
         "url": null
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "refused": "2026-12-16T09:59:59.999Z"
        }
       }
      },
@@ -255022,7 +256237,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -255338,6 +256554,14 @@
       "title": "status.tyrebiter.com.au can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -255456,6 +256680,13 @@
        "value": {
         "key": true,
         "people": 1.5
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
        }
       }
      },
@@ -255835,7 +257066,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -256096,6 +257328,13 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -256199,6 +257438,12 @@
       "watcher": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "refused": "2026-12-17T10:05:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -256613,7 +257858,8 @@
      "cronSecret": false,
      "linkSecret": false,
      "business": [],
-     "signIn": "own"
+     "signIn": "own",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -256883,6 +258129,14 @@
       "title": "The status page kept apart from the site hasn't been updated for 2 hours",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -257443,6 +258697,12 @@
         "key": true,
         "people": -1
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "last": "2026-12-17T09:55:00.000Z"
+       }
       }
      },
      "form9": {
@@ -257843,6 +259103,13 @@
         "key": true,
         "people": 3
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -257875,7 +259142,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter",
-     "signIn": "missing"
+     "signIn": "missing",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -258194,6 +259462,14 @@
       "title": "The website can't be reached from outside",
       "detail": "GitHub couldn't load it through Fastly, though the API answered.",
       "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Replies to on-call texts are being turned away",
+      "detail": "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+      "fix": "Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to https://tyrebiter.com.au/api/oncall/reply (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -258320,7 +259596,8 @@
      "smsVerify": true,
      "cronSecret": false,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -258649,6 +259926,12 @@
         "people": "2",
         "failing": "web"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "refused": "2026-12-17T08:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -258683,7 +259966,8 @@
       "The ABN",
       "The phone number"
      ],
-     "smsSender": ""
+     "smsSender": "",
+     "replies": "true"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -259060,6 +260344,10 @@
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -259086,7 +260374,8 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -259343,6 +260632,14 @@
       "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
       "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -259454,6 +260751,13 @@
         "key": true,
         "people": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "last": "2026-12-17T09:50:00.000Z",
+        "refused": "2026-12-17T08:00:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -259479,7 +260783,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -259848,6 +261153,12 @@
         "last": null,
         "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "last": "2026-12-17T09:55:00.000Z"
+       }
       }
      },
      "form9": {
@@ -259874,7 +261185,8 @@
      "business": [
       "The ABN"
      ],
-     "watch": false
+     "watch": false,
+     "replies": false
     },
     "probe": null,
     "clock": {
@@ -260118,6 +261430,14 @@
       "title": "Nothing has watched the site from outside for 5 days",
       "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
       "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -260203,6 +261523,10 @@
         "key": true,
         "people": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": []
       }
      },
      "holidays": {
@@ -260226,7 +261550,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -260599,7 +261924,8 @@
      "business": [
       "The ABN"
      ],
-     "smsSender": "Tyre-biter"
+     "smsSender": "Tyre-biter",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -260851,6 +262177,13 @@
       "title": "status.tyrebiter.com.au hasn't been updated for 5 days",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -261293,6 +262626,10 @@
        "value": {
         "total": -0.5
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": "x"
       }
      },
      "form9": {
@@ -261705,6 +263042,10 @@
         "key": true,
         "people": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": []
       }
      },
      "holidays": {
@@ -261732,7 +263073,8 @@
      "business": [
       "The ABN"
      ],
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -262120,7 +263462,8 @@
      ],
      "smsSender": "Tyre-biter",
      "signIn": "forwarding",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": null,
     "clock": {
@@ -262380,6 +263723,14 @@
       "title": "The outside watcher can't text anyone",
       "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
       "fix": "Add it (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -262510,6 +263861,13 @@
       "watcher": {
        "at": "2026-12-17T07:59:59.999Z",
        "value": {}
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "last": "2026-12-17T09:59:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "jobs": {
@@ -262887,6 +264245,10 @@
        "value": {
         "url": "https://status.example.com.au"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": null
       }
      },
      "form9": {
@@ -262915,7 +264277,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -263619,6 +264982,13 @@
         "last": null,
         "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "last": "2026-12-17T09:50:00.000Z",
+        "refused": "2026-12-17T08:00:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -263648,7 +265018,8 @@
       "The ABN",
       "The phone number"
      ],
-     "watch": false
+     "watch": false,
+     "replies": false
     },
     "probe": null,
     "clock": {
@@ -264470,6 +265841,12 @@
        "value": {
         "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "last": "2026-12-15T18:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -264497,7 +265874,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -264868,6 +266246,12 @@
       "watcher": {
        "at": "x",
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "refused": "2026-12-17T08:00:00.000456+00:00"
+       }
       }
      },
      "holidays": {
@@ -264903,7 +266287,8 @@
       "The phone number"
      ],
      "smsSender": "",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -265181,6 +266566,14 @@
       "title": "The automatic checks haven't run for 15 minutes",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Replies to on-call texts are being turned away",
+      "detail": "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+      "fix": "Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to https://tyrebiter.com.au/api/oncall/reply (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -265319,6 +266712,12 @@
         "url": "http://status.tyrebiter.com.au",
         "notice": "Bidding's down 🚗"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "form9": {
@@ -265342,7 +266741,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter 🚗",
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -265648,6 +267048,14 @@
       "title": "A notice is still up on status.tyrebiter.com.au",
       "detail": "“Bidding's down 🚗”, put up from GitHub while the site couldn't be used.",
       "fix": "Once everything's working again, take it down in Admin → Site status."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -266166,7 +267574,8 @@
      "linkSecret": false,
      "business": [
       "The ABN"
-     ]
+     ],
+     "replies": "true"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -266477,6 +267886,12 @@
       "watcher": {
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": null
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "refused": "2026-12-17T10:05:00.000Z"
+       }
       }
      },
      "form9": {
@@ -266501,7 +267916,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -266727,6 +268143,14 @@
       "title": "The outside watcher can't text anyone",
       "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
       "fix": "Add it (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -266829,6 +268253,10 @@
         "written": "2026-12-17T09:58:00.000Z",
         "notice": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -267222,6 +268650,10 @@
       "watcher": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": null
       }
      },
      "holidays": {
@@ -268060,7 +269492,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "signIn": "own"
+     "signIn": "own",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -268372,6 +269805,12 @@
       "oncall": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": "x"
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "refused": "2026-12-16T10:00:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -268403,7 +269842,8 @@
      ],
      "smsSender": "Tyrebiter Australia",
      "signIn": "shared",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -268700,6 +270140,14 @@
       "title": "Nothing's watching the site from outside yet",
       "detail": "If the whole site goes down, nothing inside it can text anyone.",
       "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Replies to on-call texts are being turned away",
+      "detail": "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+      "fix": "Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to http://127.0.0.1:8080/api/oncall/reply (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -268812,6 +270260,12 @@
         "people": "2",
         "failing": "web"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "refused": "2026-12-16T09:59:59.999Z"
+       }
       }
      },
      "holidays": {
@@ -268842,7 +270296,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -270086,6 +271541,13 @@
       "status_site_error": {
        "at": null,
        "value": null
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "last": "2026-12-17T09:59:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "jobs": {
@@ -270508,7 +271970,8 @@
      "linkSecret": false,
      "business": [],
      "signIn": "missing",
-     "watch": true
+     "watch": true,
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -270789,6 +272252,14 @@
       "title": "Nothing has watched the site from outside for 30 hours",
       "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
       "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -270902,6 +272373,13 @@
         "last": null,
         "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "last": "2026-12-17T07:00:00.000Z",
+        "refused": "2026-12-17T09:59:00.000Z"
+       }
       }
      },
      "holidays": {
@@ -270926,7 +272404,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -271236,6 +272715,10 @@
         "ready": true,
         "failed": 3
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
       }
      },
      "form9": {
@@ -271260,7 +272743,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "smsSender": "Tyre-biter"
+     "smsSender": "Tyre-biter",
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -271530,6 +273014,13 @@
       "title": "The automatic checks haven't run for 15 minutes",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -271623,7 +273114,8 @@
      "cronSecret": true,
      "linkSecret": false,
      "business": [],
-     "smsSender": "Tyrebiter"
+     "smsSender": "Tyrebiter",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -271894,6 +273386,13 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -272003,7 +273502,8 @@
      "business": [
       "The ABN"
      ],
-     "signIn": "shared"
+     "signIn": "shared",
+     "replies": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -272259,6 +273759,14 @@
       "title": "The status page kept apart from the site can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "warn",
+      "title": "Whoever's texted can't reply to say they're on it",
+      "detail": "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+      "fix": "Give on-call texts a number (infra/README.md, step 15)."
      }
     ],
     "overall": {
@@ -272385,7 +273893,8 @@
      "business": [],
      "smsSender": "+61400000000",
      "signIn": "missing",
-     "watch": true
+     "watch": true,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -273106,6 +274615,12 @@
         "written": "2026-12-17T09:58:00.000Z",
         "notice": null
        }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "refused": "2026-12-16T09:59:59.999Z"
+       }
       }
      },
      "form9": {
@@ -273131,7 +274646,8 @@
      "linkSecret": true,
      "business": [],
      "signIn": "own",
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": null,
     "clock": {
@@ -273379,6 +274895,13 @@
       "title": "SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -273480,7 +275003,8 @@
      "cronSecret": true,
      "linkSecret": false,
      "business": [],
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -273756,6 +275280,13 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {
@@ -273853,6 +275384,13 @@
         "oldest": -5,
         "failed": 0.4,
         "checked": 2.5
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "last": "",
+        "refused": ""
        }
       }
      },
@@ -274235,6 +275773,13 @@
        "value": {
         "key": true,
         "people": null
+       }
+      },
+      "oncall_reply": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "last": "x",
+        "refused": 7
        }
       }
      },
@@ -274678,7 +276223,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter 🚗",
-     "watch": false
+     "watch": false,
+     "replies": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -274920,6 +276466,13 @@
       "title": "The website can't be reached from outside",
       "detail": "GitHub couldn't load it through Fastly, though the API answered.",
       "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
+     },
+     {
+      "key": "oncall.replies",
+      "area": "On call",
+      "status": "ok",
+      "title": "Whoever's texted can reply to say they're on it",
+      "detail": "Nobody has replied yet: text TEST to the on-call number to try it."
      }
     ],
     "overall": {

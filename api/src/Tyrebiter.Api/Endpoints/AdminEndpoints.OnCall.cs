@@ -32,16 +32,27 @@ public static partial class AdminEndpoints
     /// <summary>
     /// GET /api/admin/on-call: admin_oncall(), and 'watcher': the outside watcher (GitHub, register section 57) as the site
     /// last heard from it: whether its secret is here (set), and when it last checked in and what it said (the mark
-    /// 'watcher', watch_check_in(): what it saw, whether it can text, the round it's on or the last one), or null before.
+    /// 'watcher', watch_check_in(): what it saw, whether it can text and read replies, the round it's on or the last one;
+    /// never its code), or null before; and 'replies' (register section 58): whether a reply to an on-call text can come
+    /// back here (set), and when one last did, or was last turned away (the mark 'oncall_reply').
     /// </summary>
-    internal static async Task<IResult> OnCallPage(HttpContext ctx, Db db, IOptions<WatchOptions> watch)
+    internal static async Task<IResult> OnCallPage(HttpContext ctx, Db db, IOptions<WatchOptions> watch, MessageOptions messages)
     {
         var (who, refused) = await GateAsync(ctx, db);
         if (refused is not null) return refused;
         var page = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_oncall()::text", [], ctx.RequestAborted) ?? "null") as JsonObject ?? [];
-        var mark = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
-            "select coalesce((select jsonb_build_object('at', at, 'value', value) from health_marks where key = 'watcher'), 'null'::jsonb)::text", [], ctx.RequestAborted) ?? "null") as JsonObject;
-        page["watcher"] = new JsonObject { ["set"] = watch.Value.Ready, ["at"] = mark?["at"]?.DeepClone(), ["value"] = mark?["value"]?.DeepClone() };
+        var marks = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
+            "select jsonb_build_object('watcher', (select jsonb_build_object('at', at, 'value', value) from health_marks where key = 'watcher'), "
+            + "'reply', (select value from health_marks where key = 'oncall_reply'))::text", [], ctx.RequestAborted) ?? "null") as JsonObject;
+        var mark = marks?["watcher"] as JsonObject;
+        // the watcher's code stays with the site (a reply it gets with it is answered there); it's never shown
+        var value = mark?["value"]?.DeepClone();
+        if (value is JsonObject v) v.Remove("code");
+        page["watcher"] = new JsonObject { ["set"] = watch.Value.Ready, ["at"] = mark?["at"]?.DeepClone(), ["value"] = value };
+        // replying to say you're on it (register section 58): whether a reply can come back here, and when one last did,
+        // or was last turned away (Twilio's signature didn't match)
+        var reply = marks?["reply"] as JsonObject;
+        page["replies"] = new JsonObject { ["set"] = messages.RepliesReady, ["last"] = reply?["last"]?.DeepClone(), ["refused"] = reply?["refused"]?.DeepClone() };
         return Edge.Json(page.ToJsonString());
     }
 

@@ -1222,8 +1222,27 @@ issue opened when a site is down and closed when it's back). Migration 102.
 It's free (GitHub Actions costs nothing for a public repository); the texts are Twilio's usual price, and only when the
 site's down.
 
-Not done yet: saying you're on it by replying to the text (the issue does it now), a second watcher somewhere other than
-GitHub (GitHub can run a schedule late or skip one when it's busy), and the apps pointing members to the status page.
+Not done yet: a second watcher somewhere other than GitHub (GitHub can run a schedule late or skip one when it's busy),
+and the apps pointing members to the status page. Saying you're on it by replying to the text is section 58.
+
+## 58. Replying to say you're on it (22 December 2026)
+
+Rory (22 December 2026, "Next" after the outside watcher): whoever's texted about a problem says they're on it by replying
+to the text, instead of opening On call (or GitHub, when the outside watcher texted them). The way the paging services
+take replies: PagerDuty's texts say "Reply 4: Ack, 6: Resolve", and Splunk On-Call's carry their own 5-digit codes, which
+expire. Migration 103.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Each problem has its own 4-digit code from a strong random source, for its life (reopened, it's the same problem and the same code). Its page texts say "Reply 4821 if you're on it", and a reply with the code is "I'm on it", exactly as the button is: the paging stops, and everyone else who was paged hears who's on it (by text, the way they were paged) and that they replied to the text. A code that's the problem's own means an old reply never stops a new problem's paging, and a text that only pretends to come from someone's mobile has to know it; 5 codes that match nothing in an hour and that mobile's codes are refused for the hour. | `oncall_code()`, `incidents.reply_code`, `oncall_send()` (a page's `meta.reply_code`), `incident_ack_core()`, `oncall_text_reply()` (migration 103) | PagerDuty, "SMS Notifications"; Splunk On-Call, "Notification types" |
+| Who: only someone on the team, by their checked mobile; anyone else gets no answer. What comes back: what it did, or what to do (the code, if it was missing or didn't match; who's on it already; that it's fixed; that nothing's broken; TEST: that replies work), in plain characters a text carries. Nothing of the reply is kept but what it did and what was answered: never the number it came from or what it said (30 days, for Twilio sending the same one twice and the refusals). | `oncall_replies`, `oncall_prune()` | Privacy Act 1988 (Cth), APP 11 (keep only what's needed) |
+| A reply can only come back to a number: a sender name ("Tyrebiter", the registered alphanumeric sender) is one-way. So on-call texts come from an Australian mobile number of their own when it's set (two-way SMS is supported in Australia), and only then do they ask for the code; the rest of the site's texts are unchanged. Twilio hands each reply to the API, which reads it only when Twilio's signature (HMAC-SHA1 of the address it called and every parameter it sent, keyed by the account's auth token) matches, and answers in TwiML. A reply that's ours but doesn't match (the token or the address is wrong) is turned away and Site health warns, as it does when on-call texts can't be replied to at all. | `MessageOptions.OnCallNumber`, `TwilioSms`, `OutboxWords.SmsText` (= `smsText()`), `POST /api/oncall/reply` (`OnCallReplyEndpoints.cs`, `TwilioSignature.cs`); `oncall.replies` (exported cases from `rng(104)`); `oncall_sms_from` in Terraform, `infra/README.md` step 15 | Twilio, "Alphanumeric Sender ID" (one-way only); Twilio, Australia SMS guidelines (two-way supported) and regulatory requirements; Twilio, "Webhooks security" |
+| When the whole site is down, the outside watcher's texts (section 57) come from the same number and carry the round's own code: each run it reads the replies from Twilio's record of the messages to the number (its own key, with List on Messages) and a reply with the code stops its texts as assigning yourself on GitHub does; someone it texted who replied without the code is told it, once. The public issue says someone replied, never who. It tells the site its code (kept with the site, never shown), so a reply the site gets while its checks have stopped is answered. | `textReplies()`, `watchStep()`, `watchReport()` in `src/lib/watchWords.ts`; `scripts/watch.mjs`; `watch_check_in()`, `watch_round()` (migration 103) | Section 57; Twilio, "Message resource" (read a list of messages) and "Restricted API keys" |
+
+The number is Twilio's monthly price for an Australian mobile number, and each reply Twilio's price for a text received.
+
+Not done yet: resolving or passing a problem on by text (On call closes a problem itself when nothing's failing), and
+saying you're on it from the apps.
 
 ## Sources
 
@@ -1244,6 +1263,13 @@ GitHub (GitHub can run a schedule late or skip one when it's busy), and the apps
 - Fastly, "Serving stale content": https://www.fastly.com/documentation/guides/full-site-delivery/performance/serving-stale-content/
 - Fastly, Health check (all backends unhealthy: serve stale): https://docs.fastly.com/documentation/reference/api/services/healthcheck
 - Twilio, "Restricted API keys": https://www.twilio.com/docs/iam/api-keys/restricted-api-keys; generally available: https://www.twilio.com/en-us/changelog/restricted-api-keys-ga
+- PagerDuty, "SMS Notifications" (reply with the numeric code to acknowledge): https://support.pagerduty.com/docs/sms-notifications
+- Splunk On-Call, "Notification types" (two-way SMS response codes, expiring after an hour): https://docs.splunk.com/observability/sp-oncall/notifications/notification-types.html
+- Twilio, "Alphanumeric Sender ID" (one-way messaging only; recipients cannot reply): https://www.twilio.com/docs/numbers-and-senders/alphanumeric-senders
+- Twilio, Australia SMS guidelines (two-way SMS supported): https://www.twilio.com/en-us/guidelines/au/sms; regulatory requirements for Australian numbers: https://www.twilio.com/en-us/guidelines/au/regulatory
+- Twilio, "Webhooks security" (X-Twilio-Signature): https://www.twilio.com/docs/usage/webhooks/webhooks-security; "Security" (the worked example): https://www.twilio.com/docs/usage/security
+- Twilio, "Twilio's request to your incoming message Webhook URL": https://www.twilio.com/docs/messaging/guides/webhook-request
+- Twilio, "Message resource" (read a list of messages, DateSent filters): https://www.twilio.com/docs/messaging/api/message-resource
 
 - Australian Consumer Law, Schedule 2 to the Competition and Consumer Act 2010 (Cth): https://classic.austlii.edu.au/au/legis/cth/consol_act/caca2010265/sch2.html
 - ACCC, consumer guarantees and auctions: https://www.accc.gov.au/node/231

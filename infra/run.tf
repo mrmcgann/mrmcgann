@@ -198,6 +198,11 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Twilio__From"
         value = var.sms_from
       }
+      # on-call texts, from a number whoever's texted can reply to (POST /api/oncall/reply)
+      env {
+        name  = "Twilio__OnCallFrom"
+        value = var.oncall_sms_from
+      }
       env {
         name = "Twilio__AuthToken"
         value_source {

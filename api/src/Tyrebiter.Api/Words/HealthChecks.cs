@@ -20,7 +20,7 @@ public sealed record HealthCheck(string Key, string Area, string Status, string 
 
 /// <summary>What the checks know about how this copy of the site is set up (never a secret, only whether it's there).</summary>
 public sealed record HealthSetup(string? Host, bool Production, bool TestMode, string SiteUrl, string Stripe, bool StripeWebhook, bool Email, bool Sms, bool SmsVerify,
-    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null, string? SignIn = null, bool Watch = false);
+    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null, string? SignIn = null, bool Watch = false, bool? Replies = null);
 
 /// <summary>Brisbane's time now (for the nightly jobs).</summary>
 public sealed record HealthClock(string Day, int Hour, int Minute);
@@ -692,6 +692,27 @@ public static partial class HealthChecks
         {
             Add(new("oncall.watcher", "On call", "warn", "Nothing's watching the site from outside yet",
                 "If the whole site goes down, nothing inside it can text anyone.", "Switch on GitHub's watcher (infra/README.md, step 14)."));
+        }
+        // ---- Replying to say you're on it (register section 58): on-call texts from a number of their own, and Twilio's
+        // signature on each reply (the mark 'oncall_reply'); only the API knows, and nothing shows until the rota has been
+        // used, or on the live site
+        var rotaUsed = (s["marks"] as JsonObject)?["oncall"] is JsonObject rota && Js.Truthy(rota["at"]) && IsTrue((rota["value"] as JsonObject)?["used"]);
+        if (setup.Replies is bool replies && (rotaUsed || setup.Production))
+        {
+            const string AreaReply = "On call";
+            var rv = ((s["marks"] as JsonObject)?["oncall_reply"] as JsonObject)?["value"] as JsonObject;
+            var last = TextOf(rv?["last"]) is { } l ? Js.DateMs(l) : double.NaN;
+            var turnedAway = TextOf(rv?["refused"]) is { } r ? Js.DateMs(r) : double.NaN;
+            Add(!replies
+                ? new("oncall.replies", AreaReply, "warn", "Whoever's texted can't reply to say they're on it",
+                    "On-call texts don't come from a number of their own, so they have to open On call and press “I'm on it”.",
+                    "Give on-call texts a number (infra/README.md, step 15).")
+                : !double.IsNaN(turnedAway) && now - turnedAway <= 24 * 60 * Min && !(last > turnedAway)
+                    ? new("oncall.replies", AreaReply, "warn", "Replies to on-call texts are being turned away",
+                        "A reply came in, but Twilio's signature didn't match, so it wasn't read.",
+                        $"Check that the Twilio auth token in Secret Manager (twilio-auth-token) is the account's current one, and that the on-call number's incoming messages go to {setup.SiteUrl}/api/oncall/reply (infra/README.md, step 15).")
+                    : new("oncall.replies", AreaReply, "ok", "Whoever's texted can reply to say they're on it",
+                        double.IsNaN(last) ? "Nobody has replied yet: text TEST to the on-call number to try it." : $"The last reply came in {Ago(now - last)} ago."));
         }
         return output;
     }

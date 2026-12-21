@@ -106,7 +106,8 @@ public sealed class WordsTests
                 "listingEstimate" => Canon(Finance.ListingEstimate((double)input!["price"]!, input["partners"]!.AsArray(), input["settings"] as JsonObject, (bool)input["buyNow"]!)),
                 "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"]),
                 "outboxMail" => Canon(MailJson(OutboxWords.MailFor(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer))),
-                "outboxSms" => OutboxWords.SmsText(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer),
+                "outboxSms" => OutboxWords.SmsText(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer,
+                    input["replies"] is JsonValue replies && replies.GetValueKind() == System.Text.Json.JsonValueKind.True),
                 "personClicked" => Traffic.PersonClicked((string?)input!["ua"], input["purposes"]!.AsArray().Select((x) => (string?)x)) ? "true" : "false",
                 "isNoise" => ErrorTrack.IsNoise((string?)input!["name"], (string?)input["message"], (string?)input["stack"], (string)input["source"]!) ? "true" : "false",
                 "storeProblem" => Stores.StoreProblem(input!.AsObject()),
@@ -314,7 +315,9 @@ public sealed class WordsTests
                 var su = input!["setup"]!.AsObject();
                 var setup = new HealthSetup((string?)su["host"], (bool)su["production"]!, (bool)su["testMode"]!, (string)su["siteUrl"]!, (string)su["stripe"]!, (bool)su["stripeWebhook"]!,
                     (bool)su["email"]!, (bool)su["sms"]!, (bool)su["smsVerify"]!, (bool)su["cronSecret"]!, (bool)su["linkSecret"]!,
-                    su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"], (string?)su["signIn"], su["watch"] is JsonValue wv && wv.GetValueKind() == System.Text.Json.JsonValueKind.True);
+                    su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"], (string?)su["signIn"], su["watch"] is JsonValue wv && wv.GetValueKind() == System.Text.Json.JsonValueKind.True,
+                    su["replies"] is JsonValue rpv && rpv.GetValueKind() is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False
+                        ? rpv.GetValueKind() == System.Text.Json.JsonValueKind.True : null);
                 var clock = input["clock"]!;
                 var opts = input["opts"]!.AsObject();
                 var checks = HealthChecks.Evaluate(input["s"]!.AsObject(), setup, input["probe"] as JsonObject, new HealthClock((string)clock["day"]!, (int)clock["hour"]!, (int)clock["minute"]!),

@@ -145,5 +145,27 @@ describe('On call (migration 101)', () => {
     expect(r.q('oncall-watcher-paging')!.textContent).toBe("It's texting the team now: Tyrebiter's checks have stopped running, since Wed 23 Dec, 12:50 am.");
     expect(r.q('oncall-watcher-last')).toBeNull();
     expect(r.q('oncall-watcher-run')).toBeNull();
+    expect(r.q('oncall-watcher-replies')).toBeNull();
+  });
+
+  it('says whoever was texted can reply to say they\'re on it, and who did (migration 103)', async () => {
+    const replied = incident({ status: 'acknowledged', next: null, ack: { name: 'Ben Backup', me: false, at: '2026-12-22T15:04:00Z', how: 'text' },
+      events: [...incident().events, { at: '2026-12-22T15:04:00Z', kind: 'ack', level: null, name: 'Ben Backup', me: false, text: false, email: false, note: 'text' }] });
+    const watcher = (more: Record<string, unknown> = {}) => ({ set: true, at: '2026-12-22T15:01:00Z', value: { saw: { api: 'ok', web: 'ok' }, failing: [], key: true, people: 3,
+      round: null, run_url: null, last: { since: '2026-12-20T17:00:00Z', to: '2026-12-20T17:35:00Z', what: 'unreachable', texted: ['Pia Oncall'], ack: null, ack_by: 'Pia Oncall', ack_how: 'text', issue_url: null },
+      ...more } });
+    let r = await open(page({ open: replied, replies: { set: true, last: '2026-12-22T15:04:00Z', refused: null }, watcher: watcher() }));
+    expect(r.q('oncall-ack-line')!.textContent).toBe("Ben Backup replied to the text at Wed 23 Dec, 1:04 am to say they're on it.");
+    expect(r.el.textContent).toContain("Ben Backup replied to the text to say they're on it");
+    expect(r.q('oncall-replies')!.textContent).toBe(ONCALL_PAGE.repliesSet);
+    expect(r.q('oncall-watcher-replies')!.textContent).toBe(WATCH_CARD.readsReplies);
+    expect(r.q('oncall-watcher-last')!.textContent).toContain(WATCH_CARD.ackByText('Pia Oncall'));
+    TestBed.resetTestingModule();
+    r = await open(page({ replies: { set: true, last: null, refused: null }, watcher: watcher({ replies: false }) }));
+    expect(r.q('oncall-watcher-replies')!.textContent).toBe(WATCH_CARD.cantReadReplies);
+    TestBed.resetTestingModule();
+    r = await open(page({ replies: { set: false, last: null, refused: null }, watcher: watcher() }));
+    expect(r.q('oncall-replies')!.textContent).toBe(ONCALL_PAGE.repliesNotSet);
+    expect(r.q('oncall-watcher-replies')!.textContent).toBe(WATCH_CARD.noReplies);
   });
 });

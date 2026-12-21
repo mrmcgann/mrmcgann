@@ -63,9 +63,22 @@ public static partial class OutboxWords
     private static string Url(Business b, OutboxRow r) => !string.IsNullOrEmpty(r.Link) ? b.SiteUrl + r.Link : b.SiteUrl;
 
     /// <summary>smsText(): the title, the link, and the opt-out link for alerts people can turn off.</summary>
-    public static string SmsText(Business b, OutboxRow r, Func<string, string> sign)
+    /// <summary>replyCode(): a page's code (meta.reply_code, migration 103), 4 digits, or none.</summary>
+    public static string? ReplyCode(JsonObject? meta)
     {
-        var t = $"Tyrebiter: {r.Title}. {Url(b, r)}";
+        var v = meta?["reply_code"] is { } n ? Js.String(n) : "";
+        return ReplyCodeShape().IsMatch(v) ? v : null;
+    }
+
+    [GeneratedRegex("^[0-9]{4}\\z")]
+    private static partial Regex ReplyCodeShape();
+
+    /// <summary>smsText(): a text's words. A page carries its problem's code and asks for it back, only when replies can
+    /// come back (it's sent from the on-call number, and Twilio hands each reply to POST /api/oncall/reply).</summary>
+    public static string SmsText(Business b, OutboxRow r, Func<string, string> sign, bool replies = false)
+    {
+        var code = replies ? ReplyCode(r.Meta) : null;
+        var t = $"Tyrebiter: {r.Title}.{(code is null ? "" : $" Reply {code} if you're on it.")} {Url(b, r)}";
         if (Optional.Contains(r.Kind) && !string.IsNullOrEmpty(r.UserId)) t += $" Opt out: {b.SiteUrl}/u/{sign($"u:{r.UserId}")}";
         return t;
     }

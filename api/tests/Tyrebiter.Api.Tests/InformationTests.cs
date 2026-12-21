@@ -101,7 +101,9 @@ public sealed class InformationTests(ApiFactory api)
 
     private async Task<Guid> MemberAsync(string email, bool admin = false)
     {
-        var id = Guid.NewGuid();
+        // staff sort first: a staff alert reaches only the first 20 of the team (queue_health_alert), and the tests share one
+        // database, so these tests' own staff must be among them however many other tests have made
+        var id = admin ? Guid.Parse($"00000000-0000-4000-8000-{RandomNumberGenerator.GetHexString(12, lowercase: true)}") : Guid.NewGuid();
         await api.Database.RunAsync("insert into auth.users (id, email) values ($1, $2)", id, email);
         await api.Database.RunAsync("""
             update profiles set details_done = true, first_name = 'Ida', last_name = 'Info', mobile = $2, mobile_verified = true, role = case when $3 then 'admin' else role end

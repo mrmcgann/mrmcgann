@@ -102,12 +102,26 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     - **Secrets**: `WATCH_SECRET`, the site's own (in Cloud Shell, `gcloud secrets versions access latest
       --secret=watch-secret`, then paste it in); and `TWILIO_KEY_SID` and `TWILIO_KEY_SECRET`, a Twilio API key of its
       own (Twilio console → Account → API keys & tokens → Create API key, named "Tyrebiter watcher", type Restricted,
-      with Messaging → Messages → Create allowed; the secret is shown once). It never uses the site's own Twilio token.
+      with Messaging → Messages → Create and List allowed: List lets it read the replies to its texts, step 15; the
+      secret is shown once). It never uses the site's own Twilio token.
     Then switch it on (GitHub → Actions → **Watch from outside** → Enable workflow) and run it once by hand with
     "Send a test text to whoever's on call" ticked: whoever's on call gets a text, and Admin → On call shows it checked
-    in. When it texts, it opens an issue in the repository: whoever's on it assigns themselves (the texts stop) and it
-    closes itself when the site's back. GitHub switches scheduled jobs off in a public repository after 60 days without
-    changes; Site health warns when it hasn't checked in for 2 hours, and switching it on again is the same button.
+    in. When it texts, it opens an issue in the repository: whoever's on it replies to the text with its code (step 15)
+    or assigns themselves (the texts stop), and it closes itself when the site's back. GitHub switches scheduled jobs off
+    in a public repository after 60 days without changes; Site health warns when it hasn't checked in for 2 hours, and
+    switching it on again is the same button.
+15. **Replying to say you're on it** (docs/legal-basis.md section 58): on-call texts ask for the problem's code back
+    ("Reply 4821 if you're on it"), so they have to come from a number: a sender name ("Tyrebiter") can't be replied to.
+    - **The number**: in Twilio, Phone Numbers → Buy a number → Australia, a Mobile number with SMS (Twilio asks for the
+      business's details for an Australian number). Keep it out of any Messaging Service.
+    - **Where its replies go**: on the number's page, Messaging configuration → "A message comes in": Webhook,
+      `https://tyrebiter.com.au/api/oncall/reply` (the site's address, exactly), HTTP POST. The API checks Twilio's
+      signature on each one with the account's auth token (`twilio-auth-token`, step 4).
+    - **Terraform**: `oncall_sms_from = "+614…"` in `terraform.tfvars`, then `terraform apply`. On-call texts (and the
+      outside watcher's, step 14) come from it from then on; everything else is unchanged.
+    - **Try it**: from a phone whose mobile is checked on a staff account, text TEST to the number: "Replies work" comes
+      back within seconds, and Site health says whoever's texted can reply. Save the number in your phone as
+      "Tyrebiter on call".
 
 ## What it costs to run
 
@@ -118,6 +132,8 @@ small nodes (Elastic Cloud or OpenSearch), and only once it's set up. Fastly's N
 Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on
 GitHub Actions, which is free for a public repository; its texts are Twilio's usual price, only when the site's down.
+The on-call number is Twilio's monthly price for an Australian mobile number, and each reply Twilio's price for a text
+received.
 
 ## Checks
 

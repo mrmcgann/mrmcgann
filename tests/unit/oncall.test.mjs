@@ -59,6 +59,11 @@ ok('record: who was paged, how, at what level', incidentEventLine(ev('page', { l
   && incidentEventLine(ev('page', { level: 3, email: true, note: 'repeat' })) === 'Emailed Pia Staff again' && incidentEventLine(ev('page', { level: 3 })) === 'Told in Tyrebiter Pia Staff (everyone)'
   && PAGE_LEVELS[1] === 'on call');
 ok("record: who's on it", incidentEventLine(ev('ack')) === "Pia Staff said they're on it" && incidentEventLine(ev('ack', { me: true })) === "You said you're on it");
+ok("record: who replied to the text (migration 103)", incidentEventLine(ev('ack', { note: 'text' })) === "Pia Staff replied to the text to say they're on it"
+  && incidentEventLine(ev('ack', { note: 'text', me: true })) === "You replied to the text to say you're on it");
+ok("who's on it, and how they said so", ONCALL_PAGE.onItBy('Pia Staff', 'Wed 23 Dec, 3:05 am', false, 'text') === "Pia Staff replied to the text at Wed 23 Dec, 3:05 am to say they're on it."
+  && ONCALL_PAGE.onItBy('Pia Staff', 'x', true, 'text') === "You replied to the text at x to say you're on it." && ONCALL_PAGE.onItBy('Pia Staff', 'x', false, 'site') === "Pia Staff said they're on it at x."
+  && ONCALL_PAGE.onItBy('Pia Staff', 'x', true) === "You said you're on it at x.");
 ok('record: who was told what', incidentEventLine(ev('told', { note: 'ack', text: true, email: true })) === "Texted and emailed Pia Staff: someone's on it"
   && incidentEventLine(ev('told', { note: 'fixed', email: true })) === "Emailed Pia Staff: it's fixed"
   && incidentEventLine(ev('told', { note: 'also', text: true, email: true })) === 'Texted and emailed Pia Staff: something else is failing'

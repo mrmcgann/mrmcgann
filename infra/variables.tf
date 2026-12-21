@@ -134,6 +134,16 @@ variable "sms_from" {
   default     = ""
 }
 
+variable "oncall_sms_from" {
+  description = "The Australian mobile number on-call texts come from (+614…), so whoever's texted can reply with the problem's code to say they're on it (infra/README.md, step 15). Empty: they come from the usual sender, which can't be replied to."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.oncall_sms_from == "" || can(regex("^\\+614[0-9]{8}$", var.oncall_sms_from))
+    error_message = "oncall_sms_from is an Australian mobile number written +614 then 8 digits, or empty."
+  }
+}
+
 variable "email_from" {
   description = "Who emails come from (a sender verified in Resend)."
   type        = string

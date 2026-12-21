@@ -24,7 +24,7 @@ export interface IncidentEvent { at: string; kind: "opened" | "check" | "page" |
 export interface Incident {
   id: number; status: "open" | "acknowledged" | "resolved"; title: string; opened_at: string; level: number; repeats: number; paged_at: string | null;
   reopened: number; resolved_at: string | null; next: { at: string; level: number; name: string | null } | null;
-  ack: { name: string; me: boolean; at: string } | null;
+  ack: { name: string; me: boolean; at: string; how?: "site" | "text" } | null;
   checks: { key: string; title: string; at: string; failing: boolean; fix: string | null }[];
   events: IncidentEvent[];
 }
@@ -53,7 +53,12 @@ export const ONCALL_PAGE = {
   onIt: "I'm on it",
   onItLead: "Say you're on it and the paging stops: the others are told, so nobody else gets up.",
   onItDone: "Done: the paging has stopped, and the others have been told you're on it.",
-  onItBy: (name: string, when: string, me: boolean) => me ? `You said you're on it at ${when}.` : `${name} said they're on it at ${when}.`,
+  onItBy: (name: string, when: string, me: boolean, how?: string) => how === "text"
+    ? me ? `You replied to the text at ${when} to say you're on it.` : `${name} replied to the text at ${when} to say they're on it.`
+    : me ? `You said you're on it at ${when}.` : `${name} said they're on it at ${when}.`,
+  // replying to the text (migration 103; register section 58)
+  repliesSet: "Whoever's texted can also say they're on it by replying to the text with the code in it.",
+  repliesNotSet: "On-call texts don't come from a number of their own yet, so whoever's texted says they're on it here (infra/README.md, step 15).",
   next: (when: string, who: string) => `If nobody says they're on it by ${when}, it goes to ${who}.`,
   nextAgain: (when: string) => `If nobody says they're on it, everyone on the team is texted again at ${when}.`,
   exhausted: "Everyone's been texted and nobody has said they're on it.",
@@ -129,7 +134,9 @@ export function incidentEventLine(e: IncidentEvent): string {
     case "check": return `Also failing: ${e.note ?? ""}`;
     case "again": return `Failing again: ${e.note ?? ""}`;
     case "resolved": return "Fixed: nothing's failing now";
-    case "ack": return e.me ? "You said you're on it" : `${who} said they're on it`;
+    case "ack": return e.note === "text"
+      ? e.me ? "You replied to the text to say you're on it" : `${who} replied to the text to say they're on it`
+      : e.me ? "You said you're on it" : `${who} said they're on it`;
     case "page": return e.note === "repeat" ? `${told(e)} ${who} again` : `${told(e)} ${who} (${PAGE_LEVELS[e.level ?? 3] ?? "everyone"})`;
     case "told": {
       const what = e.note === "ack" ? "someone's on it" : e.note === "also" ? "something else is failing" : e.note === "again" ? "it's failing again" : e.note === "fixed" ? "it's fixed" : "";

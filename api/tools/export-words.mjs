@@ -779,6 +779,12 @@ const cases = [
   ...htmlCases.map((c) => ({ fn: 'mailHtml', input: c, expect: mailHtmlFor(c.b, c.title, c.body, c.link, c.label, c.footer) })),
   ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxMail', input: { b, row }, expect: mailFor(b, row, signer) }))),
   ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxSms', input: { b, row }, expect: smsText(b, row, signer) }))),
+  // a page's text asks for its problem's code back, only when replies can come back (migration 103)
+  ...['4821', '0007', 4821, '48213', ' 4821', '482', '', null, '48a1', '\uff14\uff18\uff12\uff11', { x: 1 }].flatMap((reply_code, i) => [true, false].map((replies) => {
+    const row = { id: 500 + i, user_id: 'u' + i, channel: 'sms', to_addr: '0491570151', kind: 'health', title: 'Site problem: The auction clock has stopped', body: bodies[0],
+      link: i % 3 ? '/admin/on-call' : null, meta: reply_code === null ? {} : { reply_code } };
+    return { fn: 'outboxSms', input: { b: business, row, replies }, expect: smsText(business, row, signer, replies) };
+  })),
   ...partnersFor.flatMap((partner) => [true, false].map((withVehicle) => ({ fn: 'consentText', input: { partner, withVehicle }, expect: consentText(partner, withVehicle) }))),
   ...addresses.map((input) => ({ fn: 'webUrl', input, expect: href(input) })),
   ...relatives.map(([x, base]) => ({ fn: 'webUrlBase', input: { x, base }, expect: href(x, base) })),

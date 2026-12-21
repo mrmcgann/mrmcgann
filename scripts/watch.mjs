@@ -2,18 +2,19 @@
 // The outside watcher (src/lib/watchWords.ts; docs/legal-basis.md, section 57). GitHub runs it every 5 minutes
 // (.github/workflows/watch.yml), outside Google Cloud: it loads Tyrebiter the way members do (through Fastly), checks in
 // with the site (POST /api/watcher: what it saw, and a copy of the rota back), and when nothing inside the site can text
-// anyone it texts whoever's on call itself, straight through Twilio, keeping the record on a GitHub issue.
-// From its setup: SITE (the site's address), WATCH_SECRET (the site's own, Secret Manager's watch-secret),
-// TWILIO_KEY_SID and TWILIO_KEY_SECRET (a Twilio API key that can send messages), GITHUB_TOKEN, GITHUB_REPOSITORY,
+// anyone it texts whoever's on call itself, straight through Twilio, keeping the record on a GitHub issue. Its texts ask
+// for the round's code back when they come from the on-call number: it reads the replies from Twilio's record each run
+// (section 58). From its setup: SITE (the site's address), WATCH_SECRET (the site's own, Secret Manager's watch-secret),
+// TWILIO_KEY_SID and TWILIO_KEY_SECRET (a Twilio API key that can send and list messages), GITHUB_TOKEN, GITHUB_REPOSITORY,
 // GITHUB_RUN_ID, GITHUB_SERVER_URL, GITHUB_API_URL; STATE (its sealed state, which GitHub's cache keeps between runs),
 // TEST ("true": a test text to whoever's on call). The repository is public, and so is its log: it never writes a name,
 // a mobile or anything from the rota there (each is masked as well).
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, randomInt } from 'node:crypto';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  ISSUE_LINK, WATCH_ISSUE, WATCH_LIMITS, WATCH_TEXTS, ackFrom, cantText, freshState, onCallAt, readHealth, readState, readWeb, watchReport, watchStep,
+  ISSUE_LINK, WATCH_ISSUE, WATCH_LIMITS, WATCH_TEXTS, ackFrom, cantText, freshState, onCallAt, readHealth, readState, readWeb, textReplies, watchReport, watchStep,
 } from '../src/lib/watchWords.ts';
 
 const UA = 'TyrebiterWatcher/1.0 (+https://github.com)';
@@ -51,7 +52,7 @@ export function cleanCopy(x) {
   const shifts = x.shifts.filter((s) => s && Number.isInteger(s.id) && (s.role === 'primary' || s.role === 'backup') && str(s.staff) && !Number.isNaN(Date.parse(s.from)) && !Number.isNaN(Date.parse(s.to)))
     .map((s) => ({ id: s.id, role: s.role, staff: s.staff, from: s.from, to: s.to }));
   const sms = x.sms && typeof x.sms === 'object' && str(x.sms.account) && (str(x.sms.service) || str(x.sms.from))
-    ? { account: x.sms.account, service: str(x.sms.service), from: str(x.sms.from) } : null;
+    ? { account: x.sms.account, service: str(x.sms.service), from: str(x.sms.from), replies: x.sms.replies === true && /^\+\d{8,15}$/.test(str(x.sms.from) ?? '') } : null;
   return { at: str(x.at) ?? new Date(0).toISOString(), alerts: x.alerts !== false, texts: x.texts !== false, shifts, staff, sms };
 }
 
@@ -141,8 +142,34 @@ export async function run(env, io) {
     const [i, c] = await Promise.all([gh(`/repos/${repo}/issues/${n}`), gh(`/repos/${repo}/issues/${n}/comments?per_page=100&since=${encodeURIComponent(state.round.since)}`)]);
     ack = ackFrom(json(i), Array.isArray(json(c)) ? json(c) : [], state.round.since, now);
   }
+  // or a reply to its texts with the round's code (Twilio's record of the messages to the on-call number: the site may be
+  // down, so they're read here); and whether its key can read them (a test run asks too)
+  const sender = state.copy?.sms;
+  const reading = !!(sender?.replies && sender.from && key);
+  const waiting = !!(state.round && !state.round.ack && state.round.code);
+  let nudge = [];
+  if (reading && (waiting || env.TEST === 'true')) {
+    const day = String(state.round?.since ?? now).slice(0, 10);
+    const r = await answer(io, `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sender.account)}/Messages.json?To=${encodeURIComponent(sender.from)}&DateSent%3E=${day}&PageSize=100`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${key.sid}:${key.secret}`).toString('base64')}`, 'User-Agent': UA },
+    }, 20);
+    if (r.status === 200) {
+      state.replies = true;
+      if (waiting) {
+        const said = textReplies(json(r)?.messages, state.round, state.copy);
+        if (!ack && said.ack) {
+          ack = said.ack;
+          log.info("Someone on the team replied to the text to say they're on it.");
+        }
+        nudge = said.nudge;
+      }
+    } else if (r.status === 401 || r.status === 403) {
+      state.replies = false;
+      log.error(`Couldn't read the replies to its texts: Twilio said ${r.status}. Give its key List on Messages (infra/README.md, step 14).`);
+    }
+  }
 
-  const step = watchStep(state, { now, saw, checkedIn: !!copy, canText: !!key, ack });
+  const step = watchStep(state, { now, saw, checkedIn: !!copy, canText: !!key, ack, code: String(randomInt(0, 10000)).padStart(4, '0'), nudge });
   const next = step.state;
   let failed = 0;
 

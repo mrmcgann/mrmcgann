@@ -47,9 +47,18 @@ Tyrebiter never sends bank details by email or text. If anyone asks you to pay s
 }
 
 /** A queued text message as it's sent: the title, the link, and the opt-out link for alerts people can turn off. */
-export function smsText(b: Business, r: OutboxRow, sign: (payload: string) => string) {
+/** A page's code (meta.reply_code, migration 103): 4 digits, or none. */
+export function replyCode(meta: Record<string, string> | null | undefined): string | null {
+  const v = String(meta?.reply_code ?? "");
+  return /^[0-9]{4}$/.test(v) ? v : null;
+}
+
+/** A text's words. A page carries its problem's code (meta.reply_code) and asks for it back, only when replies can come
+ *  back (it's sent from the on-call number, and Twilio hands each reply to the API: replies). */
+export function smsText(b: Business, r: OutboxRow, sign: (payload: string) => string, replies = false) {
   const url = r.link ? b.siteUrl + r.link : b.siteUrl;
-  let t = `Tyrebiter: ${r.title}. ${url}`;
+  const code = replies ? replyCode(r.meta) : null;
+  let t = `Tyrebiter: ${r.title}.${code ? ` Reply ${code} if you're on it.` : ""} ${url}`;
   if (OPTIONAL.has(r.kind) && r.user_id) t += ` Opt out: ${b.siteUrl}/u/${sign(`u:${r.user_id}`)}`;
   return t;
 }

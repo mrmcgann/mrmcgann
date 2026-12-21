@@ -22,8 +22,8 @@ public sealed class WatchOptions
 /// POST /api/watcher: the outside watcher checks in (scripts/watch.mjs, which GitHub runs every 5 minutes from outside Google
 /// Cloud; register section 57). With "Authorization: Bearer &lt;Watch:Secret&gt;" (compared in constant time), what it saw
 /// and the round it's on (or the last one) are kept as Site health's mark 'watcher', and the copy of the rota comes back
-/// (watch_check_in(), migration 102), with the API's Twilio sender (its account and Messaging Service, never a key or a
-/// token: the watcher has its own key). Never kept by Fastly; 120 an hour; 16 KB at most. No secret here: not found.
+/// (watch_check_in(), migration 102), with the API's Twilio sender (its account, and the on-call number its texts can be
+/// replied to from, else its Messaging Service; never a key or a token: the watcher has its own key). Never kept by Fastly; 120 an hour; 16 KB at most. No secret here: not found.
 /// </summary>
 public static class WatchEndpoints
 {
@@ -47,13 +47,17 @@ public static class WatchEndpoints
         if (!await limits.AllowAsync("watch", 120, 3600)) return Results.StatusCode(429);
         var body = await Body.ReadAsync(ctx, MaxBytes);
         var copy = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select watch_check_in($1::jsonb)::text", [Db.Json(body.Root.ToJsonString())], ctx.RequestAborted) ?? "{}") as JsonObject ?? [];
-        var service = messages.TwilioMessagingServiceSid.Length > 0;
-        copy["sms"] = messages.TwilioAccountSid.Length > 0 && (service || messages.TwilioFrom.Length > 0)
+        // the on-call number when there is one (so its texts can be replied to: the watcher reads the replies from Twilio
+        // itself), else the usual sender
+        var number = messages.OnCallNumber;
+        var service = number.Length == 0 && messages.TwilioMessagingServiceSid.Length > 0;
+        copy["sms"] = messages.TwilioAccountSid.Length > 0 && (number.Length > 0 || service || messages.TwilioFrom.Length > 0)
             ? new JsonObject
             {
                 ["account"] = messages.TwilioAccountSid,
                 ["service"] = service ? messages.TwilioMessagingServiceSid : null,
-                ["from"] = service ? null : messages.TwilioFrom,
+                ["from"] = number.Length > 0 ? number : service ? null : messages.TwilioFrom,
+                ["replies"] = number.Length > 0,
             }
             : null;
         return Edge.Json(copy.ToJsonString());

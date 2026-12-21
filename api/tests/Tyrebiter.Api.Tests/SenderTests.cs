@@ -9,15 +9,24 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>Texts kept, not sent (Real decides whether the sender may send them).</summary>
-internal sealed class FakeSms(bool real = true) : ISms
+internal sealed class FakeSms(bool real = true, bool replies = false) : ISms
 {
     public List<(string To, string Body)> Sent { get; } = [];
 
+    /// <summary>Which texts were on-call ones (sent from the on-call number).</summary>
+    public List<bool> OnCall { get; } = [];
+
     public bool Real => real;
 
-    public Task<SendResult> SendAsync(string to, string body)
+    public bool Replies => replies;
+
+    public Task<SendResult> SendAsync(string to, string body, bool onCall = false)
     {
-        lock (Sent) Sent.Add((to, body));
+        lock (Sent)
+        {
+            Sent.Add((to, body));
+            OnCall.Add(onCall);
+        }
         return Task.FromResult(new SendResult(true, 201));
     }
 }
