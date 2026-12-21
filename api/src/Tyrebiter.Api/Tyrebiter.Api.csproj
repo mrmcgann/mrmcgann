@@ -23,6 +23,8 @@
     <!-- the shared search lists, exported from src/lib by tools/export-shared.mjs -->
     <EmbeddedResource Include="Search/shared.json" LogicalName="shared.json" />
     <EmbeddedResource Include="Words/error-words.json" LogicalName="Tyrebiter.Api.Words.error-words.json" />
+    <!-- the status page kept apart from the site, as scripts/export-status-site.mjs writes it (Services/StatusSite.cs puts it up) -->
+    <EmbeddedResource Include="Status/*" LogicalName="status/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

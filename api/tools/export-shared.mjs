@@ -71,6 +71,7 @@ import {
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
+import { STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeLine } from '../../src/lib/disputes.ts';
 import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
 import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS, WATCH_NOTE_MAX, remindLabel, remindOption } from '../../src/lib/reminders.ts';
@@ -900,6 +901,9 @@ const out = {
   spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
   // dispute reports (src/lib/disputes.ts; Words/Disputes.cs, migration 96): how much a report takes, and what the API says
   disputes: { limits: { ...DISPUTE_LIMITS }, words: DISPUTE_ERRORS },
+  // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
+  // it, and when the page and Site health say it's stopped
+  statusSite: { times: { ...STATUS_SITE_TIMES } },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS },
   // dealer packages (src/lib/dealers.ts; Dealers.cs): the levels, their names, and Stripe's lines for a plan by the month

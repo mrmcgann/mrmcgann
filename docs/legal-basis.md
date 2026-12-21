@@ -1173,11 +1173,46 @@ Migration 101.
 | More time to bid: when the site wasn't working properly around the time auctions closed, or before planned maintenance, staff move the close of the auctions due in a window (up to 24 hours long, from 2 days ago to 30 days ahead) later by 1 to 24 hours, the same for each and to at least an hour from then, saying why; checked first, never twice for the same window, never an auction that has closed, an asking price or a Buy Now only listing; every bidder, watcher and seller is told, and the post chosen says so. The terms say we may (buyer terms s 5, seller terms s 5) and why: a fair chance to bid, the same for everyone, and told. A term letting one party vary the contract can be unfair (ACL s 25(1)(d)), but this one is narrow, applies alike to bidders and sellers, protects the auction's fairness (a legitimate interest, s 24(1)(b)) and is transparent (s 24(3)); the late-bid extension already moves closes. Not a "sale by auction" under the Motor Dealers and Chattel Auctioneers Act 2014 (Qld): owners' own online auctions (section 25). | `closing_extensions`, `closing_extension_lots`, `extend_targets()`, `admin_extend_closing()` (action `extend-closing`); `MARKET_TERMS` s 5, `MARKET_SELLER_TERMS` s 5, Help "What if Tyrebiter isn't working when an auction closes?" (version 22 December 2026, the same day) | Trade Me, Site status announcements (2006, 2013, 2016, 2019) and Help, "Website troubleshooting" (scheduled maintenance); Australian Consumer Law ss 23 to 25 |
 
 Not done yet: a status page hosted apart from the site (it's served from our own servers, kept at the edge), saying
-you're on it by replying to the text, and moving the close automatically when the clock was down.
+you're on it by replying to the text, and moving the close automatically when the clock was down. (The status page is
+kept apart from the site in section 56.)
+
+## 56. The status page kept apart from the site (22 December 2026)
+
+Rory (22 December 2026, "Okay next" after on call): members should still be able to see what's happening when Tyrebiter
+itself is down. Trade Me posts its Site status announcements on its own site; status page practice goes further: a
+homegrown status page goes down with the site it reports on (Atlassian), so the page should be hosted on separate
+infrastructure, at a distinct address such as status.yourcompany.com (PagerDuty; Better Stack: "at least a subdomain
+hosted somewhere else", as Stripe and Slack do), and best of all on a domain of its own with its own DNS (StatusGator).
+No migration: what the page says is migration 101's.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| The page is kept apart from everything else: a bucket of its own, with copies in Sydney and Melbourne, behind Google's own load balancer and CDN, at status.&lt;domain&gt;, never through Fastly, Cloud Run or the database, so it stays up when any of them, or the whole site, is down. It shares the domain's DNS and registrar with the site: a domain of its own (and DNS elsewhere) would take even those away, and isn't done. A copy the CDN has is served for up to a day if the bucket can't be reached. | `infra/status.tf` (the bucket, `google_compute_backend_bucket` with Cloud CDN, a Google-managed certificate, HTTPS only, modern TLS), `terraform output status_dns`; `infra/README.md` step 13 | PagerDuty, "Status page guide: best practices"; Better Stack, "Why are status pages important"; Atlassian, "Why you need a status page"; StatusGator, "Your status page deserves its own domain" |
+| It says what /status says, in the same words: the API writes status.json there (status_page() and how to reach us: the business's public email, phone and site) within a minute of each change and at least every 5 minutes, and the page's own files each time it starts (only when they've changed). After a quarter of an hour without an update the page says Tyrebiter may not be working properly and since when, and no longer how each part is going, so an old copy never tells members everything's working when it may not be (a status gone stale could mislead: ACL s 18); it goes by the time the server answering gave, so a phone's clock being out never sets it off. Posts and closes moved go there straight away. | `Services/StatusSite.cs` (`PublishAsync`, `Kick`; the clock's "status page" step), `src/lib/statusSite.ts` (`statusSiteHtml()`, `isStale()`, `serverNow()`), `STATUS_SITE_TIMES` in `src/lib/statusWords.ts`; `scripts/export-status-site.mjs` (the page from `web/status-site/`, held by CI with `--check`) | Australian Consumer Law s 18; PagerDuty, "Status page guide: best practices" |
+| It keeps nothing about anyone: no cookies, no counting, nothing from another site (its own Content-Security-Policy allows only its own files, with no inline scripts or styles), and the business's contact details are the ones already on the site. The Privacy policy doesn't change. | `custom_response_headers` in `infra/status.tf`; `tests/unit/statussite.test.mjs` | Privacy Act 1988 (Cth), APP 3 (nothing collected) |
+| When the site can't be used at all (so Admin → Site status can't either), staff put a notice on the page from GitHub (Actions → "Post to the status page"), which shows at the top within a minute. The workflow signs in to Google Cloud with Workload Identity Federation (a short-lived token, never a key), and only that workflow, from the main branch, can act as the page's own service account, which can write its bucket and nothing else. Staff take the notice down in Admin → Site status once the site's back; Site health reminds them while it's up. | `.github/workflows/status-notice.yml`, `scripts/status-notice.mjs`; `google_iam_workload_identity_pool_provider` in `infra/status.tf`; action `status-notice` (in the admin log); `pages/admin/site-status.ts` | Google Cloud, "Configure Workload Identity Federation with deployment pipelines"; google-github-actions/auth |
+| Site health watches it: a try that failed is a warning, and a quarter of an hour without an update is a failure, which pages the person on call (members are being told Tyrebiter may not be working); not set up, or a notice still up once all's well, a warning. | `oncall.status_site` in `src/lib/healthChecks.ts` = `HealthChecks.cs` (exported cases from `rng(102)`); marks `status_site`, `status_site_error` | Section 55 (on call) |
+| Members are told where it is: /status says it's also at status.&lt;domain&gt;, and Help ("What if Tyrebiter isn't working when an auction closes?") says so. The terms don't change. | `GET /api/status`'s `elsewhere`; `pages/status.ts`; `MARKET_HELP` | Trade Me, Site status announcements |
+
+It costs Google's minimum for a load balancer's forwarding rules (US$0.025 an hour, about US$18 a month; its two rules are
+within the first five) and a few cents for its bucket and CDN.
+
+Not done yet: a domain of its own for the page (with its DNS elsewhere), something outside Google Cloud that pages the
+person on call when the whole site is down (Site health runs inside the API), and the apps pointing members to the page
+when they can't reach Tyrebiter.
 
 ## Sources
 
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
+- PagerDuty, "Status page guide: best practices for communicating system status during incidents": https://www.pagerduty.com/resources/outages/learn/status-page-best-practices/
+- Better Stack, "Why are status pages important": https://betterstack.com/community/guides/incident-management/why-are-status-pages-important
+- Atlassian, "Why you need a status page": https://www.atlassian.com/blog/statuspage/why-you-need-a-status-page
+- StatusGator, "Your status page deserves its own domain": https://statusgator.com/blog/your-status-page-deserves-its-own-domain/
+- Trade Me, Announcements (Site status): https://www.trademe.co.nz/c/community/announcements
+- Google Cloud, Cloud Storage bucket locations (configurable dual-regions): https://docs.cloud.google.com/storage/docs/locations
+- Google Cloud, Cloud Load Balancing pricing: https://cloud.google.com/load-balancing/pricing
+- Google Cloud, "Configure Workload Identity Federation with deployment pipelines": https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
+- google-github-actions/auth: https://github.com/google-github-actions/auth
 
 - Australian Consumer Law, Schedule 2 to the Competition and Consumer Act 2010 (Cth): https://classic.austlii.edu.au/au/legis/cth/consol_act/caca2010265/sch2.html
 - ACCC, consumer guarantees and auctions: https://www.accc.gov.au/node/231

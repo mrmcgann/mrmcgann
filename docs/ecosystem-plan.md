@@ -439,4 +439,17 @@ were due to close while it wasn't working later (checked first, the same hours f
 watcher and seller is told; the terms now say so. On the new website; both Site health runners page.
 Not yet: a status page hosted apart from the site, and saying you're on it by replying to the text.
 
+## Stage 4, part 6: the status page kept apart from the site (built)
+
+No migration (register section 56). The way status pages are kept (PagerDuty, Better Stack: on separate infrastructure,
+at status.yourcompany.com): the status page is also at status.<domain>, a bucket of its own with copies in Sydney and
+Melbourne behind Google's own load balancer and CDN, never Fastly, Cloud Run or the database, so members can see what's
+happening even when Tyrebiter is down. The API keeps it up to date (what's posted, within a minute of each change and
+every five minutes besides); if it stops for a quarter of an hour, the page says Tyrebiter may not be working rather than
+showing an old "everything's working". When the site can't be used at all, staff post a notice on it from GitHub (signed in
+without a key, able to write that page and nothing else) and take it down from Admin → Site status once the site's back.
+Site health pages the person on call if it stops being updated. /status and Help tell members where it is. About US$18 a
+month (Google's minimum for a load balancer). Not yet: a domain of its own, and something outside Google Cloud that pages
+the person on call when the whole site is down.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

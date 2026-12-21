@@ -1,4 +1,5 @@
 import { scrub } from "./errorTrack.ts";
+import { STATUS_SITE_TIMES, statusHost } from "./statusWords.ts";
 
 // The site health rules: given the database's measurements, the setup and the latest self-test, decide what's
 // fine, what to watch and what's broken, in plain English with what to do about it. Pure (no Node or Next
@@ -667,6 +668,44 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
       ? { key: "oncall.cover", area: AREA_ONCALL, status: "ok", title: "Someone's on call, with a backup" }
       : { key: "oncall.cover", area: AREA_ONCALL, status: "ok", title: "Someone's on call",
           detail: "There's no backup, so if they don't say they're on it, it goes to everyone on the team." });
+  }
+
+  // ---- The status page kept apart from the site (status.<domain>; docs/legal-basis.md section 56): the API's clock says
+  // every minute how keeping it up to date went ('status_site', or 'status_site_error' when it couldn't); nothing shows
+  // until it has said once. A quarter of an hour without it and the page tells members Tyrebiter may not be working, so
+  // that's a failure (someone on call is texted); a notice put up from GitHub that's still up once all's well, a warning.
+  const apart = s.marks?.status_site, apartFailed = s.marks?.status_site_error;
+  const keptAt = apart?.at ? new Date(apart.at).getTime() : NaN;
+  const failedAt = apartFailed?.at ? new Date(apartFailed.at).getTime() : NaN;
+  if (!Number.isNaN(keptAt) || !Number.isNaN(failedAt)) {
+    const AREA_APART = "On call";
+    const v = apart?.value || {};
+    const url = typeof v.url === "string" && v.url ? v.url : typeof apartFailed?.value?.url === "string" ? apartFailed.value.url : "";
+    const name = url ? statusHost(url) : "The status page kept apart from the site";
+    const failing = !Number.isNaN(failedAt) && !(failedAt <= keptAt);
+    const age = now - keptAt;
+    const stale = STATUS_SITE_TIMES.staleMinutes * MIN;
+    const said = typeof apartFailed?.value?.error === "string" && apartFailed.value.error ? `The last try said: “${scrub(apartFailed.value.error, 240)}”.` : "";
+    add(!failing && v.ready === false
+      ? { key: "oncall.status_site", area: AREA_APART, status: "warn", title: "The status page isn't kept apart from the site yet",
+          detail: "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+          fix: "Set it up (infra/README.md, step 13), then point its address at it." }
+      : failing && !(age <= stale)
+      ? { key: "oncall.status_site", area: AREA_APART, status: "fail", title: Number.isNaN(keptAt) ? `${name} can't be updated` : `${name} hasn't been updated for ${ago(age)}`,
+          detail: said ? `So it tells members Tyrebiter may not be working properly. ${said}` : "So it tells members Tyrebiter may not be working properly.",
+          fix: "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page." }
+      : failing
+      ? { key: "oncall.status_site", area: AREA_APART, status: "warn", title: `${name} couldn't be updated just now`,
+          detail: said ? `${said} The clock tries again every minute.` : "The clock tries again every minute." }
+      : !(age <= stale)
+      ? { key: "oncall.status_site", area: AREA_APART, status: "warn", title: `${name} hasn't been updated for ${ago(age)}`,
+          detail: "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+          fix: "If the clock is running, look for its errors below." }
+      : typeof v.notice === "string" && v.notice
+      ? { key: "oncall.status_site", area: AREA_APART, status: "warn", title: `A notice is still up on ${name}`,
+          detail: `“${v.notice}”, put up from GitHub while the site couldn't be used.`, fix: "Once everything's working again, take it down in Admin → Site status." }
+      : { key: "oncall.status_site", area: AREA_APART, status: "ok", title: `${name} is up to date`,
+          detail: "Members can see what's happening there even when the site is down." });
   }
 
   return out;

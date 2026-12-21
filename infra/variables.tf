@@ -219,7 +219,7 @@ variable "supabase_url" {
 }
 
 variable "github_repo" {
-  description = "The repository Claude Code fixes from Site health go to (owner/name). Empty leaves it off."
+  description = "The repository (owner/name): Claude Code's fixes from Site health go to it, and its workflow that puts a notice on the status page signs in to Google Cloud (status.tf). Empty leaves both off."
   type        = string
   default     = ""
 }

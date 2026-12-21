@@ -86,6 +86,16 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Media__Bucket"
         value = google_storage_bucket.media.name
       }
+      # the status page kept apart from the site (status.<domain>, status.tf): its bucket, which the API keeps up to date,
+      # and its address, which /status and Site status give
+      env {
+        name  = "Status__Bucket"
+        value = google_storage_bucket.status.name
+      }
+      env {
+        name  = "Status__Url"
+        value = "https://${local.status_host}"
+      }
       env {
         name = "ConnectionStrings__Database"
         value_source {

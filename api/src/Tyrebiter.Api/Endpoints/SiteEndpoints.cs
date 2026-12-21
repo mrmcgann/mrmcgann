@@ -30,13 +30,19 @@ public static class SiteEndpoints
 
     /// <summary>
     /// GET /api/status: the status page (status_page(), migration 101: how each part of Tyrebiter is now, what's happening,
-    /// the maintenance planned for the next 14 days and the last 30 days; never who on our team wrote it). The same for
-    /// everyone: 30 seconds at the edge, which keeps a day-old copy to answer with if we can't (stale-if-error).
+    /// the maintenance planned for the next 14 days and the last 30 days; never who on our team wrote it), with where it's
+    /// also kept apart from the site once that's set up (elsewhere: https://status.&lt;domain&gt;). The same for everyone:
+    /// 30 seconds at the edge, which keeps a day-old copy to answer with if we can't (stale-if-error).
     /// </summary>
-    internal static async Task<IResult> Status(HttpContext ctx, Db db)
+    internal static async Task<IResult> Status(HttpContext ctx, Db db, StatusSite statusSite)
     {
         var json = await db.ScalarAsync(Caller.Anon, "select status_page()::text", ct: ctx.RequestAborted);
         Edge.Public(ctx, 30, 60);
+        if (statusSite.Ready && statusSite.Url is { } url && JsonNode.Parse(json ?? "null") is JsonObject page)
+        {
+            page["elsewhere"] = url;
+            return Edge.Json(page.ToJsonString());
+        }
         return Edge.Json(json ?? "null");
     }
 

@@ -59,6 +59,19 @@ describe('the status page (migration 101)', () => {
     expect(r.q('status-closes')!.textContent).toBe(STATUS_PAGE.closes);
   });
 
+  it('says where it is also kept, apart from the site, once that is set up', async () => {
+    let r = await open({ ...page, elsewhere: 'https://status.tyrebiter.example' });
+    const line = r.q('status-elsewhere')!;
+    expect(line.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${STATUS_PAGE.elsewhere.before} status.tyrebiter.example, ${STATUS_PAGE.elsewhere.after}`);
+    expect(line.querySelector('a')!.getAttribute('href')).toBe('https://status.tyrebiter.example');
+    TestBed.resetTestingModule();
+    r = await open({ ...page, elsewhere: 'javascript:alert(1)' });
+    expect(r.q('status-elsewhere')).toBeNull();
+    TestBed.resetTestingModule();
+    r = await open(page);
+    expect(r.q('status-elsewhere')).toBeNull();
+  });
+
   it("says we're on it when it can't be loaded", async () => {
     const r = await open(new Error('down'));
     expect(r.q('status-failed')!.textContent).toBe(STATUS_PAGE.failed);

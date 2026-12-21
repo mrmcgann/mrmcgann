@@ -41,6 +41,11 @@ export const ACTION_WORDS = {
   extendTimes: "Choose when the window starts and ends, and how many hours later.",
   extendedOne: "Done: 1 auction closes later, and its bidders, watchers and seller have been told.",
   extended: "Done: {n} auctions close later, and their bidders, watchers and sellers have been told.",
+  // the status page kept apart from the site: a notice put up from GitHub, taken down
+  noticeDo: "We can only take the notice down here.",
+  noticeOff: "The page kept apart from the site isn't set up yet.",
+  noticeFailed: "We couldn't reach the page kept apart from the site just now: try again in a minute.",
+  noticeRemoved: "Taken down: within a minute, members see what's posted here again.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",

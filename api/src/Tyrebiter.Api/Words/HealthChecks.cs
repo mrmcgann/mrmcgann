@@ -621,8 +621,52 @@ public static partial class HealthChecks
                         : new("oncall.cover", AreaOnCall, "ok", "Someone's on call",
                             "There's no backup, so if they don't say they're on it, it goes to everyone on the team."));
         }
+        // ---- The status page kept apart from the site (status.<domain>): the API's clock says every minute how keeping it
+        // up to date went ('status_site', or 'status_site_error' when it couldn't); nothing shows until it has said once
+        var apart = (s["marks"] as JsonObject)?["status_site"] as JsonObject;
+        var apartFailed = (s["marks"] as JsonObject)?["status_site_error"] as JsonObject;
+        var keptAt = Js.Truthy(apart?["at"]) ? Js.DateMs(Js.String(apart!["at"])) : double.NaN;
+        var failedAt = Js.Truthy(apartFailed?["at"]) ? Js.DateMs(Js.String(apartFailed!["at"])) : double.NaN;
+        if (!double.IsNaN(keptAt) || !double.IsNaN(failedAt))
+        {
+            const string AreaApart = "On call";
+            var v = apart?["value"] as JsonObject;
+            var failedValue = apartFailed?["value"] as JsonObject;
+            var url = TextOf(v?["url"]) is { Length: > 0 } kept ? kept : TextOf(failedValue?["url"]) ?? "";
+            var name = url.Length > 0 ? StatusHost(url) : "The status page kept apart from the site";
+            var failing = !double.IsNaN(failedAt) && !(failedAt <= keptAt);
+            var age = now - keptAt;
+            var stale = StatusSiteTimes.StaleMinutes * Min;
+            var said = TextOf(failedValue?["error"]) is { Length: > 0 } error ? $"The last try said: “{ErrorTrack.Scrub(error, 240)}”." : "";
+            Add(!failing && v?["ready"] is JsonValue ready && ready.GetValueKind() == System.Text.Json.JsonValueKind.False
+                ? new("oncall.status_site", AreaApart, "warn", "The status page isn't kept apart from the site yet",
+                    "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+                    "Set it up (infra/README.md, step 13), then point its address at it.")
+                : failing && !(age <= stale)
+                    ? new("oncall.status_site", AreaApart, "fail", double.IsNaN(keptAt) ? $"{name} can't be updated" : $"{name} hasn't been updated for {Ago(age)}",
+                        said.Length > 0 ? $"So it tells members Tyrebiter may not be working properly. {said}" : "So it tells members Tyrebiter may not be working properly.",
+                        "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page.")
+                    : failing
+                        ? new("oncall.status_site", AreaApart, "warn", $"{name} couldn't be updated just now",
+                            said.Length > 0 ? $"{said} The clock tries again every minute." : "The clock tries again every minute.")
+                        : !(age <= stale)
+                            ? new("oncall.status_site", AreaApart, "warn", $"{name} hasn't been updated for {Ago(age)}",
+                                "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+                                "If the clock is running, look for its errors below.")
+                            : TextOf(v?["notice"]) is { Length: > 0 } notice
+                                ? new("oncall.status_site", AreaApart, "warn", $"A notice is still up on {name}",
+                                    $"“{notice}”, put up from GitHub while the site couldn't be used.", "Once everything's working again, take it down in Admin → Site status.")
+                                : new("oncall.status_site", AreaApart, "ok", $"{name} is up to date",
+                                    "Members can see what's happening there even when the site is down."));
+        }
         return output;
     }
+
+    // a JSON string as it is (typeof v === "string"), else null
+    private static string? TextOf(JsonNode? v) => v is JsonValue j && j.GetValueKind() == System.Text.Json.JsonValueKind.String ? (string?)j : null;
+
+    /// <summary>statusHost() in src/lib/statusWords.ts: an address without its "https://" or the slashes after it.</summary>
+    public static string StatusHost(string url) => Regex.Replace(Regex.Replace(url, "^https?://", "", RegexOptions.IgnoreCase), @"/+\z", "");
 
     // v === true
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == System.Text.Json.JsonValueKind.True;

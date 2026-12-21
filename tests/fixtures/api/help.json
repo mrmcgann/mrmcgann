@@ -53,7 +53,7 @@
     ],
     [
      "What if Tyrebiter isn't working when an auction closes?",
-     "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+     "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
     ],
     [
      "What's a 360° spin?",

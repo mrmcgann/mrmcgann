@@ -1,0 +1,152 @@
+// The status page (migration 101): whether Tyrebiter is working, what's being fixed and what maintenance is planned, the
+// way Trade Me's Site status announcements tell members, in Statuspage's order of where a problem is up to (here in
+// plainer words). And moving auctions' closes later when the site wasn't working around them, Trade Me's "normal
+// practice ... to extend affected auctions". Pure: tests/unit/oncall.test.mjs holds the lists and numbers to the migration
+// (status_parts(), status_limits(), extend_limits(), the posts' statuses) and the times to status_when().
+
+/** status_parts(), in order, with what members call each. */
+export const STATUS_PARTS                                 = [
+  ["website", "Website"], ["apps", "Apps"], ["login", "Logging in"], ["search", "Search and browsing"],
+  ["buying", "Bidding and buying"], ["selling", "Listing and selling"], ["payments", "Payments and your balance"], ["messages", "Emails and alerts"],
+];
+export const partLabel = (k        ) => STATUS_PARTS.find(([x]) => x === k)?.[1] ?? k;
+
+/** status_limits(), word for word. */
+export const STATUS_LIMITS = { title: [5, 120], body: [5, 1000], maintenanceDays: 7, upcomingDays: 14, pastDays: 30, updates: 20, past: 30 }         ;
+
+/** Where a post is up to: a problem's (Statuspage's investigating, identified, monitoring, resolved) and planned
+ *  maintenance's (scheduled, in progress, completed), each in members' words. The last of each closes it. */
+export const POST_STATUSES                                                   = {
+  incident: [["investigating", "Looking into it"], ["identified", "Found the cause"], ["monitoring", "Fixed: keeping an eye on it"], ["resolved", "Fixed"]],
+  maintenance: [["scheduled", "Planned"], ["in_progress", "Under way"], ["completed", "Done"]],
+};
+export const statusLabel = (kind        , status        ) => (POST_STATUSES[kind            ] ?? []).find(([k]) => k === status)?.[1] ?? status;
+export const CLOSING_STATUSES = ["resolved", "completed"];
+
+/** How bad a problem is (status_posts.impact). */
+export const IMPACTS                                 = [["minor", "Some things aren't working properly"], ["major", "Not working"]];
+
+/** How a part of the site is now, and the page as a whole (status_page()'s state). */
+
+export const PART_STATES                            = { ok: "Working", minor: "Some problems", major: "Not working", maintenance: "Maintenance" };
+export const PAGE_STATES                            = {
+  ok: "Everything's working",
+  minor: "Some things aren't working properly",
+  major: "Tyrebiter isn't working properly",
+  maintenance: "Planned maintenance is under way",
+};
+
+/** A post as status_page() gives it (staff also see who wrote it and each update, and the problem it's about). */
+
+/** The page kept apart from the site (status.<domain>, src/lib/statusSite.ts): the browser reads it again every minute;
+ *  the API writes it within a minute of each change and at least every few minutes besides, so after a quarter of an
+ *  hour without one the page says Tyrebiter may not be working (and Site health says why). */
+export const STATUS_SITE_TIMES = { refreshSeconds: 60, heartbeatSeconds: 300, staleMinutes: 15 }         ;
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "Wednesday 23 December, 11:00 am" (Brisbane, which has no daylight saving): status_when() in the migration. */
+export function statusWhen(iso        )         {
+  const at = Date.parse(iso);
+  if (Number.isNaN(at)) return "";
+  const d = new Date(at + 10 * 3600_000);
+  const h = d.getUTCHours(), m = d.getUTCMinutes();
+  return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** The public page (/status). */
+export const STATUS_PAGE = {
+  title: "Site status",
+  description: "Whether Tyrebiter is working, what we're fixing, and the maintenance we've planned.",
+  heading: "Site status.",
+  partsTitle: "How each part is going",
+  nowTitle: "What's happening",
+  plannedTitle: "Planned maintenance",
+  pastTitle: "The last 30 days",
+  noPast: "Nothing to report in the last 30 days.",
+  affects: (parts          ) => `Affects: ${STATUS_PARTS.filter(([k]) => parts.includes(k)).map(([, l]) => l.toLowerCase()).join(", ")}`,
+  when: (startsAt        , endsAt               ) => endsAt ? `${statusWhen(startsAt)} to ${statusWhen(endsAt)} (Brisbane time)` : `${statusWhen(startsAt)} (Brisbane time)`,
+  updated: (when        ) => `${statusWhen(when)} (Brisbane time)`,
+  closes: "When the site isn't working properly around the time auctions close, or we've planned maintenance then, we move those auctions' closes later so everyone gets a fair chance to bid, and we say so here.",
+  help: "Something not working for you that isn't here?",
+  contact: "Tell us",
+  failed: "We couldn't load the status just now. If Tyrebiter isn't working, we're already on it: try again in a few minutes.",
+  /** "You can also check this page at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't." */
+  elsewhere: { before: "You can also check this page at", after: "which stays up even when Tyrebiter doesn't." },
+};
+
+/** The page's address without its "https://", as members would type it ("status.tyrebiter.com.au"). */
+export const statusHost = (url        ) => url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+
+/** Why closes are moved (closing_extensions.reason), as staff choose it. */
+export const EXTEND_REASONS                                                   = [["outage", "The site wasn't working properly"], ["maintenance", "Planned maintenance"]];
+
+/** extend_limits(), word for word. */
+export const EXTEND_LIMITS = { hours: 24, window: 24, backDays: 2, aheadDays: 30, why: [5, 300], first: 10 }         ;
+
+/** A post on the status page, as staff write it (/admin/site-status), and moving closes later. */
+export const SITE_STATUS_PAGE = {
+  title: "Site status",
+  heading: "Site status.",
+  lede: "What members see at /status: post a problem as soon as you know about it, update it as it goes, and say when it's fixed. Post planned maintenance a few days ahead.",
+  viewPublic: "See the page members see",
+  openTitle: "Up now",
+  noneOpen: "Nothing's posted right now: the page says everything's working.",
+  recentTitle: "The last 90 days",
+  noneRecent: "Nothing in the last 90 days.",
+  postTitle: "Post something",
+  kind: "What is it",
+  kinds: [["incident", "A problem"], ["maintenance", "Planned maintenance"]]                        ,
+  titleLabel: "Title",
+  titleHint: "What members will see, in a few words: “Bidding isn't working”",
+  parts: "What it affects",
+  impact: "How bad it is",
+  status: "Where it's up to",
+  starts: "Starts",
+  ends: "Ends",
+  times: "Brisbane time",
+  body: "What to tell members",
+  bodyHint: "What's happening and what members can do, in a sentence or two.",
+  incident: (id        , title        ) => `It's about the problem the on-call person was paged for (#${id}: ${title})`,
+  post: "Post it",
+  posted: "Posted: it's on the status page now.",
+  updateTitle: "Add an update",
+  update: "Add it",
+  updated: "Added to the status page.",
+  closed: (label        ) => `Closed: ${label.toLowerCase()}.`,
+  by: (name                           , when        ) => `${name ?? "Someone"}, ${when}`,
+  // more time to bid
+  extendTitle: "More time to bid",
+  extendLede: "When the site wasn't working properly around the time auctions closed (or before planned maintenance), move the close of the auctions due to close then later, the way Trade Me does. Their bidders, watchers and sellers are told, and the post you choose says so. Auctions that have already closed stay closed.",
+  from: "Due to close from",
+  to: "Until",
+  hours: "Move them later by",
+  hoursUnit: (n        ) => n === 1 ? "1 hour" : `${n} hours`,
+  why: "Why",
+  note: "What happened (kept with the change)",
+  onPost: "Say so on",
+  noPost: "No post",
+  check: "Check it",
+  checked: (n        ) => n === 0 ? "No auctions are due to close then (or they've been moved already)." : n === 1 ? "1 auction is due to close then:" : `${n} auctions are due to close then:`,
+  firstFew: (n        , shown        ) => n > shown ? `The first ${shown}:` : "",
+  moveLine: (title        , was        , now        ) => `${title}: ${was} → ${now}`,
+  move: (n        ) => n === 1 ? "Move it later" : `Move all ${n} later`,
+  confirm: "Their bidders, watchers and sellers are told straight away. Go ahead?",
+  moved: (n        ) => n === 1 ? "Done: 1 auction closes later, and its bidders, watchers and seller have been told." : `Done: ${n} auctions close later, and their bidders, watchers and sellers have been told.`,
+  movesTitle: "Closes moved (the last 90 days)",
+  noMoves: "None.",
+  moveRecord: (n        , hours        , from        , to        ) => `${n === 1 ? "1 auction" : `${n} auctions`} due between ${from} and ${to}, ${hours === 1 ? "1 hour" : `${hours} hours`} later`,
+  // the page kept apart from the site (status.<domain>)
+  apartTitle: "Kept apart from the site",
+  apartLine: "Members can also see this page at the address below, on a server of its own, so it stays up even when Tyrebiter doesn't.",
+  apartUpdated: (when        ) => `Updated ${when} (Brisbane time).`,
+  apartNever: "It hasn't been updated yet: the clock does it every minute.",
+  apartOff: "It isn't set up yet, so members can only see the status here on the site (infra/README.md, step 13).",
+  noticeTitle: "A notice is up",
+  noticeLede: "Posted from GitHub (Actions → Post to the status page), for when the site can't be used at all. It stays at the top of the page until it's taken down.",
+  noticePosted: (when        ) => `Posted ${when} (Brisbane time).`,
+  noticeOff: "Take it down",
+  noticeConfirm: "Members stop seeing it within a minute. Go ahead?",
+  noticeUnread: "We couldn't read the page kept apart just now: try again in a minute.",
+};

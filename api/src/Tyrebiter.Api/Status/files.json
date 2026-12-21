@@ -1,0 +1,29 @@
+{
+  "files": [
+    {
+      "name": "status-words.bc64b9393c.js",
+      "type": "text/javascript; charset=utf-8",
+      "cache": "public, max-age=31536000, immutable"
+    },
+    {
+      "name": "status-site.8c69cd4276.js",
+      "type": "text/javascript; charset=utf-8",
+      "cache": "public, max-age=31536000, immutable"
+    },
+    {
+      "name": "status.31eb72d260.css",
+      "type": "text/css; charset=utf-8",
+      "cache": "public, max-age=31536000, immutable"
+    },
+    {
+      "name": "favicon.ico",
+      "type": "image/x-icon",
+      "cache": "public, max-age=86400"
+    },
+    {
+      "name": "index.html",
+      "type": "text/html; charset=utf-8",
+      "cache": "public, max-age=300"
+    }
+  ]
+}

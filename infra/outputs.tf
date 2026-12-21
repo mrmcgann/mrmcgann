@@ -32,3 +32,17 @@ output "api_service_account" {
   description = "The API's own service account: add it to the Google Search Console property as a user before setting search_console_site."
   value       = google_service_account.api.email
 }
+
+output "status_dns" {
+  description = "Point the status page's address at Google's load balancer, apart from Fastly (README.md, step 13)."
+  value       = "A ${local.status_host} ${google_compute_global_address.status.address}"
+}
+
+output "status_notice" {
+  description = "Set these as the repository's Actions variables, for the workflow that puts a notice on the status page (empty until github_repo is set)."
+  value = var.github_repo == "" ? tomap({}) : tomap({
+    STATUS_IDENTITY_PROVIDER = google_iam_workload_identity_pool_provider.github[0].name
+    STATUS_SERVICE_ACCOUNT   = google_service_account.status_notice[0].email
+    STATUS_BUCKET            = google_storage_bucket.status.name
+  })
+}

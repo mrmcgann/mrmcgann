@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { brisbaneInput, brisbaneLocal } from '@/lib/onCallWords';
 import {
-  EXTEND_LIMITS, EXTEND_REASONS, IMPACTS, POST_STATUSES, SITE_STATUS_PAGE, STATUS_PARTS, partLabel, statusLabel, statusWhen,
+  EXTEND_LIMITS, EXTEND_REASONS, IMPACTS, POST_STATUSES, SITE_STATUS_PAGE, STATUS_PARTS, partLabel, statusHost, statusLabel, statusWhen,
   type PostKind, type StatusPost,
 } from '@/lib/statusWords';
 import { Api } from '../../core/api';
@@ -17,6 +17,8 @@ interface SiteStatusData {
   now: string; open: StatusPost[]; recent: StatusPost[];
   extensions: { id: number; from: string; to: string; hours: number; reason: string; why: string; post: number | null; listings: number; by: string | null; at: string }[];
   incident: { id: number; title: string; status: string } | null;
+  /** the page kept apart from the site (status.<domain>): where, when status.json was last written, a notice from GitHub */
+  apart?: { ready: boolean; url: string | null; updated: string | null; notice: { title: string; body: string; at: string | null } | null; unread?: boolean };
 }
 type Checked = { listings: number; first: { id: number; title: string; was: string; new: string }[] };
 
@@ -24,7 +26,9 @@ type Checked = { listings: number; first: { id: number; title: string; was: stri
  * Site status (/admin/site-status = GET /api/admin/site-status: admin_status(), migration 101; the new website only):
  * what members see at /status. Post a problem or planned maintenance (what it affects, how bad, where it's up to, what to
  * tell members), add updates as it goes, and close it. More time to bid: the auctions due to close in a window, checked
- * first, then moved later (their bidders, watchers and sellers are told; the post chosen says so).
+ * first, then moved later (their bidders, watchers and sellers are told; the post chosen says so). The page kept apart from
+ * the site (status.<domain>): where it is and when it was last updated, and a notice put up from GitHub while the site
+ * couldn't be used, to take down once it can.
  */
 @Component({
   selector: 'tb-admin-site-status',
@@ -49,6 +53,16 @@ type Checked = { listings: number; first: { id: number; title: string; was: stri
     @if (notice(); as n) { <div class="notice ok" role="status" data-testid="site-status-notice">{{ n }}</div> }
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as d) {
+      @if (d.apart?.notice; as n) {
+        <div class="admin-card ss-card ss-post major" role="region" aria-labelledby="ss-notice-h" data-testid="site-apart-notice">
+          <h2 id="ss-notice-h">{{ w.noticeTitle }}</h2>
+          <span class="muted">{{ w.noticeLede }}</span>
+          <b style="font-size:18px;overflow-wrap:anywhere">{{ n.title }}</b>
+          <span style="overflow-wrap:anywhere">{{ n.body }}</span>
+          @if (n.at) { <span class="muted">{{ w.noticePosted(statusWhen(n.at)) }}</span> }
+          <div><tb-staff-action action="status-notice" [payload]="{ 'do': 'remove' }" [label]="w.noticeOff" tone="bad" [confirmText]="w.noticeConfirm" testid="site-apart-remove" (done)="after($event)" /></div>
+        </div>
+      }
       <div class="admin-card ss-card" role="region" aria-labelledby="ss-open-h" data-testid="site-status-open">
         <h2 id="ss-open-h">{{ w.openTitle }}</h2>
         @if (!d.open.length) { <span class="muted" data-testid="site-status-none">{{ w.noneOpen }}</span> }
@@ -181,6 +195,20 @@ type Checked = { listings: number; first: { id: number; title: string; was: stri
         </ul>
       </div>
 
+      @if (d.apart; as a) {
+        <div class="admin-card ss-card" role="region" aria-labelledby="ss-apart-h" data-testid="site-status-apart">
+          <h2 id="ss-apart-h">{{ w.apartTitle }}</h2>
+          @if (!a.ready) {
+            <span class="muted" data-testid="site-apart-off">{{ w.apartOff }}</span>
+          } @else {
+            <span>{{ w.apartLine }}</span>
+            @if (a.url) { <a class="blue" style="font-weight:700;justify-self:start" [href]="a.url" target="_blank" rel="noopener" data-testid="site-apart-url">{{ host(a.url) }}</a> }
+            @if (a.unread) { <span class="notice" data-testid="site-apart-unread">{{ w.noticeUnread }}</span> }
+            @else { <span class="muted" data-testid="site-apart-updated">{{ a.updated ? w.apartUpdated(statusWhen(a.updated)) : w.apartNever }}</span> }
+          }
+        </div>
+      }
+
       <div class="admin-card ss-card" role="region" aria-labelledby="ss-recent-h" data-testid="site-status-recent">
         <h2 id="ss-recent-h">{{ w.recentTitle }}</h2>
         @if (!d.recent.length) { <span class="muted">{{ w.noneRecent }}</span> }
@@ -233,6 +261,7 @@ export class AdminSiteStatusPage {
   }
 
   statusWhen(iso: string) { return iso ? statusWhen(iso) : '–'; }
+  host(url: string) { return statusHost(url); }
   label(kind: string, status: string) { return statusLabel(kind, status); }
   statuses(kind: PostKind) { return POST_STATUSES[kind]; }
   kindLabel(kind: string) { return this.w.kinds.find(([k]) => k === kind)?.[1] ?? kind; }

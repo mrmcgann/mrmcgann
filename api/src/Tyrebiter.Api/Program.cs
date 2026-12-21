@@ -72,6 +72,13 @@ else
 {
     builder.Services.AddSingleton<IMediaStore, NoMedia>();
 }
+// the status page kept apart from the site (status.<domain>): its own bucket, which Google's load balancer serves; the API
+// keeps it up to date (Services/StatusSite.cs)
+builder.Services.Configure<StatusSiteOptions>(config.GetSection("Status"));
+var statusBucket = config["Status:Bucket"];
+if (!string.IsNullOrEmpty(statusBucket)) builder.Services.AddSingleton<IStatusStore>((_) => new CloudStatusStore(StorageClient.Create(), statusBucket));
+else builder.Services.AddSingleton<IStatusStore, NoStatusStore>();
+builder.Services.AddSingleton<StatusSite>();
 // email (Resend) and the mobile check (Twilio Verify); without them, email goes to the log and test mode takes 123456
 var messages = new MessageOptions
 {

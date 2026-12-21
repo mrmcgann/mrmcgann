@@ -42,6 +42,45 @@ const data = (more: Record<string, unknown> = {}) => ({
 });
 
 describe('Site status (migration 101)', () => {
+  it('shows the page kept apart from the site, and a notice from GitHub to take down', async () => {
+    const apart = { ready: true, url: 'https://status.tyrebiter.example', updated: '2026-12-22T04:58:00Z',
+      notice: { title: 'Tyrebiter is down', body: "The site can't be reached. We're on it.", at: '2026-12-22T04:30:00Z' } };
+    const r = await open(data({ apart }), { '/api/admin/status-notice': { note: 'Taken down: within a minute, members see what\'s posted here again.' } });
+    const n = r.q('site-apart-notice')!;
+    expect(n.textContent).toContain(SITE_STATUS_PAGE.noticeTitle);
+    expect(n.textContent).toContain('Tyrebiter is down');
+    expect(n.textContent).toContain("The site can't be reached. We're on it.");
+    expect(n.textContent).toContain(SITE_STATUS_PAGE.noticePosted('Tuesday 22 December, 2:30 pm'));
+    expect(r.el.textContent!.indexOf(SITE_STATUS_PAGE.noticeTitle)).toBeLessThan(r.el.textContent!.indexOf(SITE_STATUS_PAGE.openTitle));
+    const a = r.q('site-status-apart')!;
+    expect(a.textContent).toContain(SITE_STATUS_PAGE.apartLine);
+    expect(r.q('site-apart-url')!.getAttribute('href')).toBe('https://status.tyrebiter.example');
+    expect(r.q('site-apart-url')!.textContent).toBe('status.tyrebiter.example');
+    expect(r.q('site-apart-updated')!.textContent).toBe(SITE_STATUS_PAGE.apartUpdated('Tuesday 22 December, 2:58 pm'));
+    // taking it down is asked on the page first
+    r.q('site-apart-remove')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([]);
+    expect(r.q('site-apart-remove-open')!.textContent).toContain(SITE_STATUS_PAGE.noticeConfirm);
+    r.q('site-apart-remove-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/status-notice', body: { do: 'remove' } }]);
+    expect(r.q('site-status-notice')!.textContent).toContain('Taken down');
+  });
+
+  it("says when it isn't set up, hasn't been updated, or couldn't be read", async () => {
+    let r = await open(data({ apart: { ready: false, url: null, updated: null, notice: null } }));
+    expect(r.q('site-apart-off')!.textContent).toBe(SITE_STATUS_PAGE.apartOff);
+    expect(r.q('site-apart-notice')).toBeNull();
+    TestBed.resetTestingModule();
+    r = await open(data({ apart: { ready: true, url: 'https://status.tyrebiter.example', updated: null, notice: null } }));
+    expect(r.q('site-apart-updated')!.textContent).toBe(SITE_STATUS_PAGE.apartNever);
+    TestBed.resetTestingModule();
+    r = await open(data({ apart: { ready: true, url: 'https://status.tyrebiter.example', updated: null, notice: null, unread: true } }));
+    expect(r.q('site-apart-unread')!.textContent).toBe(SITE_STATUS_PAGE.noticeUnread);
+    expect(r.q('site-apart-updated')).toBeNull();
+  });
+
   it("shows what's posted, with its updates, and adds an update", async () => {
     const r = await open(data());
     const p = r.q('site-post-4')!;

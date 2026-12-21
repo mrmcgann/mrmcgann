@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
-import { PAGE_STATES, PART_STATES, STATUS_PAGE, STATUS_PARTS, statusLabel, type PartState, type StatusPage, type StatusPost } from '@/lib/statusWords';
+import { PAGE_STATES, PART_STATES, STATUS_PAGE, STATUS_PARTS, statusHost, statusLabel, type PartState, type StatusPage, type StatusPost } from '@/lib/statusWords';
 import { Api } from '../core/api';
 import { pageMeta } from '../core/meta';
 
@@ -11,7 +11,8 @@ import { pageMeta } from '../core/meta';
  * The status page (/status = GET /api/status: status_page(), migration 101), as Trade Me's Site status announcements
  * tell members: whether Tyrebiter is working, each part of it, what's being fixed (each update, newest first), the
  * maintenance planned for the next 14 days, and the last 30 days. Staff write it (Admin → Site status). If it can't be
- * loaded, it says we're on it.
+ * loaded, it says we're on it. Once it's also kept apart from the site (status.<domain>, which stays up when the site
+ * doesn't), it says where.
  */
 @Component({
   selector: 'tb-status-page',
@@ -66,6 +67,9 @@ import { pageMeta } from '../core/meta';
           @for (p of d.past; track p.id) { <ng-container *ngTemplateOutlet="post; context: { $implicit: p }" /> }
         </div>
         <p style="margin:0;font-size:16px;line-height:1.6;color:var(--ink2)" data-testid="status-closes">{{ w.closes }}</p>
+        @if (elsewhere(d); as url) {
+          <p style="margin:0;font-size:16px;line-height:1.6" data-testid="status-elsewhere">{{ w.elsewhere.before }} <a class="blue" style="font-weight:700" [href]="url">{{ host(url) }}</a>, {{ w.elsewhere.after }}</p>
+        }
       } @else if (data() === null) {
         <div class="notice" role="status" data-testid="status-failed">{{ w.failed }}</div>
       }
@@ -103,4 +107,7 @@ export class StatusPageView {
   }
 
   label(kind: string, status: string) { return statusLabel(kind, status); }
+  /** the page kept apart from the site, when the API says it's set up (only ever an https address) */
+  elsewhere(d: StatusPage) { return typeof d.elsewhere === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(d.elsewhere) ? d.elsewhere : null; }
+  host(url: string) { return statusHost(url); }
 }

@@ -43,7 +43,16 @@ export interface StatusPost {
   starts_at: string; ends_at: string | null; resolved_at: string | null; created_at: string; updated_at: string;
   updates: { status: string; body: string; at: string; by?: string | null }[]; by?: string | null; incident?: number | null;
 }
-export interface StatusPage { at: string; state: PartState; parts: { key: string; state: PartState }[]; current: StatusPost[]; past: StatusPost[] }
+export interface StatusPage {
+  at: string; state: PartState; parts: { key: string; state: PartState }[]; current: StatusPost[]; past: StatusPost[];
+  /** GET /api/status: the page kept apart from the site (https://status.<domain>), once it's set up */
+  elsewhere?: string | null;
+}
+
+/** The page kept apart from the site (status.<domain>, src/lib/statusSite.ts): the browser reads it again every minute;
+ *  the API writes it within a minute of each change and at least every few minutes besides, so after a quarter of an
+ *  hour without one the page says Tyrebiter may not be working (and Site health says why). */
+export const STATUS_SITE_TIMES = { refreshSeconds: 60, heartbeatSeconds: 300, staleMinutes: 15 } as const;
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -74,7 +83,12 @@ export const STATUS_PAGE = {
   help: "Something not working for you that isn't here?",
   contact: "Tell us",
   failed: "We couldn't load the status just now. If Tyrebiter isn't working, we're already on it: try again in a few minutes.",
+  /** "You can also check this page at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't." */
+  elsewhere: { before: "You can also check this page at", after: "which stays up even when Tyrebiter doesn't." },
 };
+
+/** The page's address without its "https://", as members would type it ("status.tyrebiter.com.au"). */
+export const statusHost = (url: string) => url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 
 /** Why closes are moved (closing_extensions.reason), as staff choose it. */
 export const EXTEND_REASONS: [key: "outage" | "maintenance", label: string][] = [["outage", "The site wasn't working properly"], ["maintenance", "Planned maintenance"]];
@@ -134,4 +148,16 @@ export const SITE_STATUS_PAGE = {
   movesTitle: "Closes moved (the last 90 days)",
   noMoves: "None.",
   moveRecord: (n: number, hours: number, from: string, to: string) => `${n === 1 ? "1 auction" : `${n} auctions`} due between ${from} and ${to}, ${hours === 1 ? "1 hour" : `${hours} hours`} later`,
+  // the page kept apart from the site (status.<domain>)
+  apartTitle: "Kept apart from the site",
+  apartLine: "Members can also see this page at the address below, on a server of its own, so it stays up even when Tyrebiter doesn't.",
+  apartUpdated: (when: string) => `Updated ${when} (Brisbane time).`,
+  apartNever: "It hasn't been updated yet: the clock does it every minute.",
+  apartOff: "It isn't set up yet, so members can only see the status here on the site (infra/README.md, step 13).",
+  noticeTitle: "A notice is up",
+  noticeLede: "Posted from GitHub (Actions → Post to the status page), for when the site can't be used at all. It stays at the top of the page until it's taken down.",
+  noticePosted: (when: string) => `Posted ${when} (Brisbane time).`,
+  noticeOff: "Take it down",
+  noticeConfirm: "Members stop seeing it within a minute. Go ahead?",
+  noticeUnread: "We couldn't read the page kept apart just now: try again in a minute.",
 };

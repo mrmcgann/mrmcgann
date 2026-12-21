@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening)
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -220,6 +220,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var r = await screening.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 45_000)));
             if (Js.Number(r["checked"]) + Js.Number(r["failed"]) > 0) s["checks"] = r;
+        });
+        // the status page kept apart from the site (status.<domain>): what's posted, written there when it changes and every
+        // few minutes besides (so the page can tell if this stops), and the page's own files once each time the API starts
+        await Guard("status page", async () =>
+        {
+            if (await statusSite.PublishAsync()) s["statusPage"] = 1;
         });
 
         // 5. saved-search alerts (every 15 minutes)

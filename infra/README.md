@@ -2,7 +2,8 @@
 
 Everything Tyrebiter runs on, as Terraform: the network, the database (AlloyDB), the API and the website (Cloud Run),
 files (Cloud Storage), images (Artifact Registry), secrets (Secret Manager), queues (Pub/Sub), reporting (BigQuery),
-the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking, so it can be rebuilt from here.
+the clock (Cloud Scheduler), the edge (Fastly) and the status page kept apart from it all (a bucket behind Google's own
+load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 `docs/rebuild-plan.md` says why it's built this way.
 
 ## Setting it up (once)
@@ -80,6 +81,18 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
     the index (`tyrebiter-lots-v1`, read as `tyrebiter-lots`) and fills it with every listing on its first run, then
     sends each change as it happens (migration 69). Until `search-url` is set, search runs on the database as it always
     has; if the engine is slow or down, the database answers and Site health records it.
+13. **The status page, kept apart from the site** (`status.tf`; docs/legal-basis.md section 56): Terraform makes its
+    bucket (with copies in Sydney and Melbourne) and Google's own load balancer and CDN in front of it, apart from Fastly,
+    Cloud Run and the database, so members can see what's happening even when Tyrebiter is down. The API puts the page up
+    and keeps it up to date by itself. When you do step 7, also add the A record from `terraform output status_dns` at
+    the registrar (Google issues its certificate once it points there, which can take up to an hour).
+    To put a notice on it when the site can't be used at all (so Admin → Site status can't either): with `github_repo`
+    set, put the three values from `terraform output status_notice` in the repository's Actions variables (GitHub →
+    Settings → Secrets and variables → Actions → Variables, or `gh variable set NAME --body VALUE`), then GitHub → Actions
+    → **Post to the status page** → Run workflow (from the website or the app). Without GitHub, from Cloud Shell:
+    `printf '%s' '{"title":"Tyrebiter is down","body":"We are working on it."}' | gcloud storage cp - gs://PROJECT-status/notice.json --content-type="application/json; charset=utf-8" --cache-control="public, max-age=30"`.
+    Take it down from Admin → Site status once the site's back (or with the workflow's "take down"); Site health reminds
+    you while it's up.
 
 ## What it costs to run
 
@@ -87,7 +100,8 @@ The database is the biggest cost: it starts at 4 vCPUs with a standby in a secon
 (`database_cpus`, `read_pool_nodes`), and grows with the traffic without downtime. Cloud Run keeps two instances of
 each service warm (`*_min_instances`) and adds more in a rush. The search engine is the host's price for two
 small nodes (Elastic Cloud or OpenSearch), and only once it's set up. Fastly's Next-Gen WAF and DDoS protection are on
-Fastly's quote.
+Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
+month; its two rules are within the first five), and its bucket and CDN a few cents more.
 
 ## Checks
 

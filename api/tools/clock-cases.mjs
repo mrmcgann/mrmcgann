@@ -190,9 +190,15 @@ export function clockCases() {
   const er = rng(83);
   const cr = rng(98);
   const or = rng(101);
+  const ar = rng(102);
   const oncallMarks = [{ used: true, primary: true, backup: true, texts: true, open: null, acked: false }, { used: true, primary: true, backup: false, texts: true },
     { used: true, primary: false, backup: true, texts: false }, { used: true, primary: true, backup: true, texts: false, open: 12, acked: true }, { used: false, primary: false },
     { used: 'true', primary: 'true', texts: 1 }, {}, { used: true }, { used: true, primary: true, texts: true, backup: 'yes' }, 'x', [], null];
+  const statusSiteMarks = [{ ready: true, url: 'https://status.tyrebiter.com.au', written: '2026-12-17T09:58:00.000Z', notice: null },
+    { ready: true, url: 'https://status.tyrebiter.com.au/', notice: 'Tyrebiter is down' }, { ready: false, url: null }, { ready: true }, { ready: 'false' },
+    { ready: true, url: 'HTTPS://Status.Example.com.au//', notice: '' }, { ready: true, url: 7, notice: 3 }, { ready: true, url: 'http://status.tyrebiter.com.au', notice: `Bidding's down ${emoji}` }, {}, 'x', [], null];
+  const statusErrorMarks = [{ error: '403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object.' },
+    { error: '', url: 'https://status.tyrebiter.com.au' }, { error: 'x'.repeat(300) }, { url: 'https://status.example.com.au' }, { error: 7 }, {}, null, 'x'];
   const screenMarks = [{ ready: true, waiting: 0, oldest: 0, checked: 42, flagged: 3, failed: 0 }, { ready: true, waiting: 2, oldest: 150, checked: 1, flagged: 0, failed: 0 },
     { ready: false, waiting: 12, oldest: 9000, checked: 0, flagged: 0, failed: 0 }, { ready: true, waiting: 40, oldest: 3601, checked: 1200, flagged: 1500, failed: 2 },
     { ready: true, waiting: 1, oldest: 3600, checked: 5, flagged: 1, failed: 1 }, { ready: true, failed: 3 }, {}, { ready: 'true', checked: '7' }, { ready: true, oldest: -5, failed: 0.4, checked: 2.5 }];
@@ -285,6 +291,13 @@ export function clockCases() {
     if (or() < 0.4) {
       const opick = (a) => a[Math.floor(or() * a.length)];
       s.marks = { ...(s.marks || {}), oncall: { at: opick([iso(opick(ages)), pgIso(opick(ages)), '', null]), value: opick(oncallMarks) } };
+    }
+    // the status page kept apart from the site (register section 56), from its own generator too
+    if (ar() < 0.55) {
+      const apick = (a) => a[Math.floor(ar() * a.length)];
+      const atOf = () => apick([iso(apick(ages)), pgIso(apick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null]);
+      if (ar() < 0.75) s.marks = { ...(s.marks || {}), status_site: { at: atOf(), value: apick(statusSiteMarks) } };
+      if (ar() < 0.5) s.marks = { ...(s.marks || {}), status_site_error: { at: atOf(), value: apick(statusErrorMarks) } };
     }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);

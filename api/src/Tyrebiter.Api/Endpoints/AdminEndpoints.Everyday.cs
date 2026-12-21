@@ -313,6 +313,8 @@ public static partial class AdminEndpoints
                     return await StatusPostAsync(ctx, db, who, b);
                 case "extend-closing":
                     return await ExtendClosingAsync(ctx, db, who, b);
+                case "status-notice":
+                    return await StatusNoticeAsync(ctx, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

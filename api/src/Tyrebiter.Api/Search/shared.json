@@ -1096,6 +1096,13 @@
       "choose": "Choose what to do."
     }
   },
+  "statusSite": {
+    "times": {
+      "refreshSeconds": 60,
+      "heartbeatSeconds": 300,
+      "staleMinutes": 15
+    }
+  },
   "stores": {
     "states": [
       "QLD",
@@ -12298,6 +12305,10 @@
         "extendTimes": "Choose when the window starts and ends, and how many hours later.",
         "extendedOne": "Done: 1 auction closes later, and its bidders, watchers and seller have been told.",
         "extended": "Done: {n} auctions close later, and their bidders, watchers and sellers have been told.",
+        "noticeDo": "We can only take the notice down here.",
+        "noticeOff": "The page kept apart from the site isn't set up yet.",
+        "noticeFailed": "We couldn't reach the page kept apart from the site just now: try again in a minute.",
+        "noticeRemoved": "Taken down: within a minute, members see what's posted here again.",
         "topupAmount": "Enter the amount that arrived.",
         "topupNotFound": "No PayID or bank top-up has that reference.",
         "topupClosed": "That top-up was cancelled. Ask the member to start a new one, or correct their balance.",
@@ -13076,7 +13087,7 @@
             ],
             [
               "What if Tyrebiter isn't working when an auction closes?",
-              "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+              "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.{{DOMAIN}}, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
             ],
             [
               "What's a 360° spin?",

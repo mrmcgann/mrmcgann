@@ -1180,7 +1180,7 @@
        ],
        [
         "What if Tyrebiter isn't working when an auction closes?",
-        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
        ],
        [
         "What's a 360° spin?",
@@ -2303,7 +2303,7 @@
        ],
        [
         "What if Tyrebiter isn't working when an auction closes?",
-        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
        ],
        [
         "What's a 360° spin?",
@@ -3406,7 +3406,7 @@
        ],
        [
         "What if Tyrebiter isn't working when an auction closes?",
-        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.localhost:4000, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
        ],
        [
         "What's a 360° spin?",
@@ -4404,7 +4404,7 @@
        ],
        [
         "What if Tyrebiter isn't working when an auction closes?",
-        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au:8443, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
        ],
        [
         "What's a 360° spin?",
@@ -5332,7 +5332,7 @@
        ],
        [
         "What if Tyrebiter isn't working when an auction closes?",
-        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
        ],
        [
         "What's a 360° spin?",
@@ -6265,7 +6265,7 @@
        ],
        [
         "What if Tyrebiter isn't working when an auction closes?",
-        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page) says what happened and what we're doing about it. An auction that had already closed stays closed."
+        "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
        ],
        [
         "What's a 360° spin?",
@@ -222565,6 +222565,10 @@
          }
         ]
        }
+      },
+      "status_site": {
+       "at": "",
+       "value": "x"
       }
      },
      "form9": {
@@ -223289,6 +223293,16 @@
           "has": "Standard"
          }
         ]
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": []
+      },
+      "status_site_error": {
+       "at": "",
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -224023,6 +224037,14 @@
         "texts": true,
         "backup": "yes"
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au/",
+        "notice": "Tyrebiter is down"
+       }
       }
      },
      "holidays": {
@@ -224354,6 +224376,14 @@
       "status": "ok",
       "title": "Someone's on call",
       "detail": "There's no backup, so if they don't say they're on it, it goes to everyone on the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "A notice is still up on status.tyrebiter.com.au",
+      "detail": "“Tyrebiter is down”, put up from GitHub while the site couldn't be used.",
+      "fix": "Once everything's working again, take it down in Admin → Site status."
      }
     ],
     "overall": {
@@ -224442,6 +224472,18 @@
         "ready": true,
         "failed": 3
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "url": "HTTPS://Status.Example.com.au//",
+        "notice": ""
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {}
       }
      },
      "jobs": {
@@ -224727,6 +224769,13 @@
       "title": "Claude couldn't do 3 checks",
       "detail": "Each is in the queue for one of us to look at instead.",
       "fix": "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "Status.Example.com.au is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -224865,6 +224914,14 @@
          }
         ]
        }
+      },
+      "status_site": {
+       "at": null,
+       "value": null
+      },
+      "status_site_error": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {}
       }
      },
      "form9": {
@@ -225157,11 +225214,19 @@
       "title": "SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -225278,6 +225343,12 @@
         "texts": true,
         "open": null,
         "acked": false
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true
        }
       }
      },
@@ -225582,6 +225653,14 @@
       "title": "Overnight numbers, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -225693,6 +225772,10 @@
       },
       "screening": {
        "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {}
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
        "value": {}
       }
      },
@@ -226000,6 +226083,14 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -226094,6 +226185,20 @@
         "used": "true",
         "primary": "true",
         "texts": 1
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "url": "http://status.tyrebiter.com.au",
+        "notice": "Bidding's down 🚗"
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "url": "https://status.example.com.au"
        }
       }
      },
@@ -226399,11 +226504,19 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "status.tyrebiter.com.au can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -227944,6 +228057,12 @@
        "value": {
         "used": true
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "ready": "false"
+       }
       }
      },
      "holidays": {
@@ -228263,6 +228382,13 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -228703,6 +228829,13 @@
         "listings": -1,
         "stores": 0.4
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "ready": false,
+        "url": null
+       }
       }
      },
      "holidays": {
@@ -229003,6 +229136,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page isn't kept apart from the site yet",
+      "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+      "fix": "Set it up (infra/README.md, step 13), then point its address at it."
      }
     ],
     "overall": {
@@ -229760,6 +229901,13 @@
        "value": {
         "problems": 0.4,
         "recorded": 2
+       }
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": false,
+        "url": null
        }
       }
      },
@@ -231853,6 +232001,10 @@
         "problems": 3,
         "lines": 40
        }
+      },
+      "status_site": {
+       "at": null,
+       "value": []
       }
      },
      "form9": {
@@ -232263,6 +232415,12 @@
       "oncall": {
        "at": "2026-12-17T09:58:20.000Z",
        "value": {}
+      },
+      "status_site_error": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "error": 7
+       }
       }
      },
      "holidays": {
@@ -232547,11 +232705,19 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -233012,6 +233178,10 @@
         "wrong": 0,
         "products": []
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -233332,6 +233502,13 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -233449,6 +233626,16 @@
           "shows": 3
          }
         ]
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": null
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -233772,6 +233959,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -233864,6 +234059,21 @@
         "texts": true,
         "open": null,
         "acked": false
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au",
+        "written": "2026-12-17T09:58:00.000Z",
+        "notice": null
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -234164,11 +234374,19 @@
       "title": "The automatic checks haven't run for 30 hours",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "status.tyrebiter.com.au can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -234234,6 +234452,20 @@
       "oncall": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": []
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "url": 7,
+        "notice": 3
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "url": "https://status.example.com.au"
+       }
       }
      },
      "form9": {
@@ -234512,6 +234744,13 @@
       "title": "Overnight numbers didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "status.example.com.au is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -235684,6 +235923,19 @@
         "wrong": 0,
         "products": []
        }
+      },
+      "status_site": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "ready": false,
+        "url": null
+       }
+      },
+      "status_site_error": {
+       "at": null,
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
+       }
       }
      },
      "holidays": {
@@ -235947,6 +236199,14 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page isn't kept apart from the site yet",
+      "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+      "fix": "Set it up (infra/README.md, step 13), then point its address at it."
      }
     ],
     "overall": {
@@ -236372,6 +236632,18 @@
       "screening": {
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": {}
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": "false"
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
+       }
       }
      },
      "holidays": {
@@ -236654,11 +236926,19 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “403 Forbidden: [email] does not have storage.objects.create access to the Google Cloud Storage object.”.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -236737,6 +237017,17 @@
         "stores": 0,
         "live": 120,
         "examples": []
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": null
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "error": "",
+        "url": "https://status.tyrebiter.com.au"
        }
       }
      },
@@ -237021,6 +237312,13 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "status.tyrebiter.com.au is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -237476,6 +237774,14 @@
         "backup": true,
         "texts": false
        }
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au/",
+        "notice": "Tyrebiter is down"
+       }
       }
      },
      "jobs": {
@@ -237771,6 +238077,16 @@
        "value": {
         "total": -0.5
        }
+      },
+      "status_site": {
+       "at": "",
+       "value": "x"
+      },
+      "status_site_error": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "error": 7
+       }
       }
      },
      "holidays": {
@@ -238030,11 +238346,19 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -238821,6 +239145,18 @@
       "screening": {
        "at": "2026-12-17T08:00:00.000456+00:00",
        "value": {}
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": "false"
+       }
+      },
+      "status_site_error": {
+       "at": null,
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
       }
      },
      "holidays": {
@@ -239062,6 +239398,14 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set ANTHROPIC_API_KEY in Vercel, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -239146,6 +239490,14 @@
         "texts": false,
         "open": 12,
         "acked": true
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au/",
+        "notice": "Tyrebiter is down"
        }
       }
      },
@@ -239446,6 +239798,14 @@
       "title": "The person on call can't get texts",
       "detail": "Their mobile isn't checked, so a problem only reaches them by email.",
       "fix": "They check their mobile in My Tyrebiter, or someone else goes on call in Admin → On call."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "status.tyrebiter.com.au hasn't been updated for 2 hours",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -240233,6 +240593,10 @@
       "bank": {
        "at": "2026-12-13T10:00:00.000Z",
        "value": {}
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -240510,6 +240874,13 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -240956,6 +241327,13 @@
         "failed": 0.4,
         "checked": 2.5
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "ready": false,
+        "url": null
+       }
       }
      },
      "jobs": {
@@ -241225,6 +241603,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page isn't kept apart from the site yet",
+      "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+      "fix": "Set it up (infra/README.md, step 13), then point its address at it."
      }
     ],
     "overall": {
@@ -241302,6 +241688,16 @@
         "oldest": -5,
         "failed": 0.4,
         "checked": 2.5
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": null
+      },
+      "status_site_error": {
+       "at": null,
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -241625,6 +242021,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 2 hours",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -241713,6 +242117,18 @@
        "value": {
         "listings": -1,
         "stores": 0.4
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": "false"
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
       }
      },
@@ -241982,11 +242398,19 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “403 Forbidden: [email] does not have storage.objects.create access to the Google Cloud Storage object.”.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -242065,6 +242489,14 @@
         "oldest": -5,
         "failed": 0.4,
         "checked": 2.5
+       }
+      },
+      "status_site": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "ready": true,
+        "url": 7,
+        "notice": 3
        }
       }
      },
@@ -242368,6 +242800,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 5 days",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -243145,6 +243585,10 @@
         "flagged": 1,
         "failed": 1
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": []
       }
      },
      "form9": {
@@ -243480,6 +243924,13 @@
       "title": "Claude couldn't do 1 check",
       "detail": "Each is in the queue for one of us to look at instead.",
       "fix": "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -243550,6 +244001,10 @@
         "backup": false,
         "texts": true
        }
+      },
+      "status_site_error": {
+       "at": null,
+       "value": "x"
       }
      },
      "holidays": {
@@ -243946,6 +244401,14 @@
          }
         ]
        }
+      },
+      "status_site": {
+       "at": null,
+       "value": {}
+      },
+      "status_site_error": {
+       "at": "",
+       "value": {}
       }
      },
      "holidays": {
@@ -244281,6 +244744,12 @@
         "live": 120,
         "examples": []
        }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
+       }
       }
      },
      "holidays": {
@@ -244592,11 +245061,19 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “403 Forbidden: [email] does not have storage.objects.create access to the Google Cloud Storage object.”.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -245493,6 +245970,10 @@
         "texts": true,
         "backup": "yes"
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -245826,6 +246307,13 @@
       "status": "ok",
       "title": "Someone's on call",
       "detail": "There's no backup, so if they don't say they're on it, it goes to everyone on the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -246354,6 +246842,14 @@
         "flagged": 0,
         "failed": 0
        }
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "url": "HTTPS://Status.Example.com.au//",
+        "notice": ""
+       }
       }
      },
      "holidays": {
@@ -246691,6 +247187,10 @@
         "used": false,
         "primary": false
        }
+      },
+      "status_site": {
+       "at": null,
+       "value": null
       }
      },
      "holidays": {
@@ -247769,6 +248269,14 @@
         "wrong": 0,
         "products": []
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "ready": true,
+        "url": 7,
+        "notice": 3
+       }
       }
      },
      "holidays": {
@@ -248069,6 +248577,13 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -248149,6 +248664,19 @@
         "oldest": -5,
         "failed": 0.4,
         "checked": 2.5
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": false,
+        "url": null
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "error": 7
        }
       }
      },
@@ -248422,11 +248950,19 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -248485,6 +249021,10 @@
       "oncall": {
        "at": "",
        "value": []
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": null
       }
      },
      "holidays": {
@@ -248741,6 +249281,14 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set ANTHROPIC_API_KEY in Vercel, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -248810,6 +249358,16 @@
        "value": {
         "stores": 1,
         "examples": "x"
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": []
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
       }
      },
@@ -249131,6 +249689,13 @@
       "title": "SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site couldn't be updated just now",
+      "detail": "The last try said: “403 Forbidden: [email] does not have storage.objects.create access to the Google Cloud Storage object.”. The clock tries again every minute."
      }
     ],
     "overall": {
@@ -249242,6 +249807,10 @@
          }
         ]
        }
+      },
+      "status_site_error": {
+       "at": "",
+       "value": null
       }
      },
      "holidays": {
@@ -249655,6 +250224,19 @@
         "backup": false,
         "texts": true
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "ready": "false"
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "error": "",
+        "url": "https://status.tyrebiter.com.au"
+       }
       }
      },
      "holidays": {
@@ -249977,6 +250559,13 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "status.tyrebiter.com.au is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -250423,6 +251012,14 @@
        "value": {
         "ready": true,
         "failed": 3
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "url": "http://status.tyrebiter.com.au",
+        "notice": "Bidding's down 🚗"
        }
       }
      },
@@ -251555,6 +252152,14 @@
         "recorded": 3,
         "matched_now": 4
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au/",
+        "notice": "Tyrebiter is down"
+       }
       }
      },
      "holidays": {
@@ -251836,6 +252441,14 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "A notice is still up on status.tyrebiter.com.au",
+      "detail": "“Tyrebiter is down”, put up from GitHub while the site couldn't be used.",
+      "fix": "Once everything's working again, take it down in Admin → Site status."
      }
     ],
     "overall": {
@@ -251934,6 +252547,14 @@
         "checked": 1,
         "flagged": 0,
         "failed": 0
+       }
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "url": "HTTPS://Status.Example.com.au//",
+        "notice": ""
        }
       }
      },
@@ -252731,6 +253352,21 @@
         "used": false,
         "primary": false
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au/",
+        "notice": "Tyrebiter is down"
+       }
+      },
+      "status_site_error": {
+       "at": null,
+       "value": {
+        "error": "",
+        "url": "https://status.tyrebiter.com.au"
+       }
       }
      },
      "holidays": {
@@ -253020,6 +253656,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "A notice is still up on status.tyrebiter.com.au",
+      "detail": "“Tyrebiter is down”, put up from GitHub while the site couldn't be used.",
+      "fix": "Once everything's working again, take it down in Admin → Site status."
      }
     ],
     "overall": {
@@ -253100,6 +253744,13 @@
        "value": {
         "listings": -1,
         "stores": 0.4
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": false,
+        "url": null
        }
       }
      },
@@ -253413,6 +254064,14 @@
       "title": "Overnight numbers didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page isn't kept apart from the site yet",
+      "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+      "fix": "Set it up (infra/README.md, step 13), then point its address at it."
      }
     ],
     "overall": {
@@ -253507,6 +254166,13 @@
        "value": {
         "used": false,
         "primary": false
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "error": "",
+        "url": "https://status.tyrebiter.com.au"
        }
       }
      },
@@ -253848,11 +254514,19 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "status.tyrebiter.com.au can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -253956,6 +254630,10 @@
         "open": 12,
         "acked": true
        }
+      },
+      "status_site": {
+       "at": null,
+       "value": []
       }
      },
      "holidays": {
@@ -254289,6 +254967,12 @@
       "entitlements": {
        "at": "2026-12-15T08:00:00.000Z",
        "value": {}
+      },
+      "status_site_error": {
+       "at": "",
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
+       }
       }
      },
      "holidays": {
@@ -255043,6 +255727,16 @@
         "wrong": "2",
         "products": "x"
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": "x"
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "error": 7
+       }
       }
      },
      "form9": {
@@ -255328,11 +256022,19 @@
       "title": "SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site hasn't been updated for 2 hours",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -256225,6 +256927,16 @@
       "catalogue": {
        "at": "2026-12-15T07:00:00.000Z",
        "value": {}
+      },
+      "status_site": {
+       "at": null,
+       "value": "x"
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "url": "https://status.example.com.au"
+       }
       }
      },
      "holidays": {
@@ -256560,11 +257272,19 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "status.example.com.au can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -256646,6 +257366,16 @@
        "value": {
         "ready": true,
         "failed": 3
+       }
+      },
+      "status_site": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {}
+      },
+      "status_site_error": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -256908,11 +257638,19 @@
       "title": "Claude couldn't do 3 checks",
       "detail": "Each is in the queue for one of us to look at instead.",
       "fix": "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site hasn't been updated for 5 days",
+      "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -256963,6 +257701,20 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "url": "http://status.tyrebiter.com.au",
+        "notice": "Bidding's down 🚗"
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "error": 7
+       }
       }
      },
      "holidays": {
@@ -257235,11 +257987,19 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "status.tyrebiter.com.au can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -257347,6 +258107,16 @@
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": {
         "used": true
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": "x"
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -257622,11 +258392,19 @@
       "title": "Nobody's on call right now",
       "detail": "If something breaks, everyone on the team is texted instead.",
       "fix": "Add someone to the rota in Admin → On call."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -257717,6 +258495,14 @@
           "covered": null
          }
         ]
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "url": "HTTPS://Status.Example.com.au//",
+        "notice": ""
        }
       }
      },
@@ -258423,6 +259209,10 @@
         "problems": "2",
         "healed": null
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -258673,6 +259463,13 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -258763,6 +259560,14 @@
         "texts": false,
         "open": 12,
         "acked": true
+       }
+      },
+      "status_site": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au/",
+        "notice": "Tyrebiter is down"
        }
       }
      },
@@ -259033,6 +259838,14 @@
       "title": "The person on call can't get texts",
       "detail": "Their mobile isn't checked, so a problem only reaches them by email.",
       "fix": "They check their mobile in My Tyrebiter, or someone else goes on call in Admin → On call."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "status.tyrebiter.com.au hasn't been updated for 5 days",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -259119,6 +259932,14 @@
        "value": {
         "stores": 1,
         "examples": "x"
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "url": "HTTPS://Status.Example.com.au//",
+        "notice": ""
        }
       }
      },
@@ -259364,6 +260185,14 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "Status.Example.com.au hasn't been updated for 15 minutes",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -260979,6 +261808,20 @@
       "oncall": {
        "at": "",
        "value": null
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au/",
+        "notice": "Tyrebiter is down"
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "url": "https://status.example.com.au"
+       }
       }
      },
      "form9": {
@@ -261246,11 +262089,19 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "status.tyrebiter.com.au can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -261672,6 +262523,10 @@
         "live": 120,
         "examples": []
        }
+      },
+      "status_site": {
+       "at": "",
+       "value": {}
       }
      },
      "holidays": {
@@ -262486,6 +263341,19 @@
        "value": {
         "wrong": "2",
         "products": "x"
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": false,
+        "url": null
+       }
+      },
+      "status_site_error": {
+       "at": null,
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
       }
      },
@@ -263323,6 +264191,14 @@
         "failed": 0.4,
         "checked": 2.5
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "url": "http://status.tyrebiter.com.au",
+        "notice": "Bidding's down 🚗"
+       }
       }
      },
      "form9": {
@@ -263644,6 +264520,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "A notice is still up on status.tyrebiter.com.au",
+      "detail": "“Bidding's down 🚗”, put up from GitHub while the site couldn't be used.",
+      "fix": "Once everything's working again, take it down in Admin → Site status."
      }
     ],
     "overall": {
@@ -263746,6 +264630,12 @@
        "value": {
         "stores": 1,
         "examples": "x"
+       }
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": true
        }
       }
      },
@@ -264776,6 +265666,15 @@
         "primary": "true",
         "texts": 1
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au",
+        "written": "2026-12-17T09:58:00.000Z",
+        "notice": null
+       }
       }
      },
      "holidays": {
@@ -265081,6 +265980,13 @@
       "title": "The automatic checks haven't run for 15 minutes",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "status.tyrebiter.com.au is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -265147,6 +266053,16 @@
        "value": {
         "ready": "true",
         "checked": "7"
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": null
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
       }
      },
@@ -265441,6 +266357,14 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set ANTHROPIC_API_KEY in Vercel, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
+      "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -265562,6 +266486,16 @@
         "failed": 0.4,
         "checked": 2.5
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true
+       }
+      },
+      "status_site_error": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
       }
      },
      "form9": {
@@ -265814,6 +266748,13 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -265899,6 +266840,20 @@
       "oncall": {
        "at": "",
        "value": {}
+      },
+      "status_site": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "url": "http://status.tyrebiter.com.au",
+        "notice": "Bidding's down 🚗"
+       }
+      },
+      "status_site_error": {
+       "at": null,
+       "value": {
+        "error": 7
+       }
       }
      },
      "form9": {
@@ -266650,6 +267605,12 @@
         "flagged": 1,
         "failed": 1
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true
+       }
       }
      },
      "holidays": {
@@ -266938,6 +267899,13 @@
       "title": "Claude couldn't do 1 check",
       "detail": "Each is in the queue for one of us to look at instead.",
       "fix": "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -267005,6 +267973,15 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "status_site": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "ready": false,
+        "url": null
+       }
+      }
+     },
      "market": false
     },
     "setup": {
@@ -267242,6 +268219,14 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page isn't kept apart from the site yet",
+      "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+      "fix": "Set it up (infra/README.md, step 13), then point its address at it."
      }
     ],
     "overall": {
@@ -267362,6 +268347,13 @@
         "primary": true,
         "backup": false,
         "texts": true
+       }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": false,
+        "url": null
        }
       }
      },
@@ -267686,6 +268678,14 @@
       "status": "ok",
       "title": "Someone's on call",
       "detail": "There's no backup, so if they don't say they're on it, it goes to everyone on the team."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "warn",
+      "title": "The status page isn't kept apart from the site yet",
+      "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
+      "fix": "Set it up (infra/README.md, step 13), then point its address at it."
      }
     ],
     "overall": {
@@ -267835,6 +268835,16 @@
       "oncall": {
        "at": "",
        "value": {}
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": "false"
+       }
+      },
+      "status_site_error": {
+       "at": null,
+       "value": null
       }
      },
      "jobs": {
@@ -268098,6 +269108,13 @@
       "title": "The automatic checks are behind: 40 listings or questions waiting",
       "detail": "The oldest has waited 60 minutes. New listings, photos and questions go unchecked until they catch up.",
       "fix": "Look for the clock's errors below. If Claude is answering slowly, they catch up by themselves."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -268594,6 +269611,20 @@
         "backup": true,
         "texts": false
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "url": "HTTPS://Status.Example.com.au//",
+        "notice": ""
+       }
+      },
+      "status_site_error": {
+       "at": "",
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
       }
      },
      "holidays": {
@@ -268827,6 +269858,13 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "Status.Example.com.au is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -269654,6 +270692,12 @@
       "entitlements": {
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": {}
+      },
+      "status_site_error": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
       }
      },
      "jobs": {
@@ -269923,11 +270967,19 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "fail",
+      "title": "The status page kept apart from the site can't be updated",
+      "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
+      "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -270014,6 +271066,10 @@
         "wrong": 0,
         "products": []
        }
+      },
+      "status_site": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -270280,6 +271336,13 @@
       "title": "SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.status_site",
+      "area": "On call",
+      "status": "ok",
+      "title": "The status page kept apart from the site is up to date",
+      "detail": "Members can see what's happening there even when the site is down."
      }
     ],
     "overall": {
@@ -270725,6 +271788,15 @@
           "shows": 3
          }
         ]
+       }
+      },
+      "status_site": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "url": "https://status.tyrebiter.com.au",
+        "written": "2026-12-17T09:58:00.000Z",
+        "notice": null
        }
       }
      },

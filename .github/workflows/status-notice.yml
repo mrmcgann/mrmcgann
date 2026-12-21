@@ -1,0 +1,58 @@
+# Puts a notice on the status page kept apart from the site (status.<domain>), or takes it down, for when Tyrebiter can't
+# be used at all, so Admin → Site status can't either. Run it from GitHub (the website or the app): Actions → "Post to the
+# status page" → Run workflow. It signs in to Google Cloud as the page's own service account (Workload Identity
+# Federation: no key is kept anywhere), which can write the page's bucket and nothing else, and only from main
+# (infra/status.tf; the repository's Actions variables from `terraform output status_notice`, infra/README.md, step 13).
+name: Post to the status page
+
+on:
+  workflow_dispatch:
+    inputs:
+      do:
+        description: Post a notice, or take it down
+        type: choice
+        options: [post, take down]
+        default: post
+      title:
+        description: "Its title: what members see first, in a few words (Tyrebiter is down)"
+        type: string
+        required: false
+      message:
+        description: What's happening and what members can do, in a sentence or two
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: status-notice
+  cancel-in-progress: false
+
+jobs:
+  notice:
+    name: Post to the status page
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.STATUS_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.STATUS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+      # what was typed reaches the script as it is (never inside the command), which checks it
+      - name: Write the notice
+        env:
+          DO: ${{ inputs.do }}
+          TITLE: ${{ inputs.title }}
+          MESSAGE: ${{ inputs.message }}
+          BUCKET: ${{ vars.STATUS_BUCKET }}
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node --experimental-strip-types --no-warnings scripts/status-notice.mjs

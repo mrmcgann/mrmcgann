@@ -1,0 +1,28 @@
+<!--
+  The status page kept apart from the site (status.<domain>; docs/legal-basis.md section 56). scripts/export-status-site.mjs
+  fills in the words (src/lib/statusSite.ts and statusWords.ts), the logo (web/src/app/shared/logo.ts) and the names of
+  the files it makes, into api/src/Tyrebiter.Api/Status/; the API puts __SITE__ (the site's address) in and the files on
+  the page's own server. No inline styles or scripts: the server's Content-Security-Policy allows only the page's own
+  files (infra/status.tf).
+-->
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="{{css}}">
+<script type="module" src="{{script}}"></script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<header class="top"><div class="top-in"><a class="logo" href="__SITE__" aria-label="{{home}}">{{ring}}<span>{{brand}}</span></a></div></header>
+<main class="page" id="main" tabindex="-1">
+<h1>{{heading}}</h1>
+<div class="st-body" id="tb-status"><p class="muted">{{loading}}</p><noscript><p class="notice">{{noScript}}</p></noscript></div>
+</main>
+</body>
+</html>

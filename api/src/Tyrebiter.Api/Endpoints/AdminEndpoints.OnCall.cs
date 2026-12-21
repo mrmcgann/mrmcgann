@@ -13,7 +13,10 @@ namespace Tyrebiter.Api.Endpoints;
 /// and 'incident-ack' { incidentId } ("I'm on it": admin_incident_ack()). GET /api/admin/site-status (admin_status(): the
 /// posts, the closes moved, the problem a post can be about), with 'status-post' { do: "post" | "update", postId, kind,
 /// title, parts, impact, status, body, starts, ends, incident } (admin_status_post()) and 'extend-closing' { from, to,
-/// hours, reason, why, postId, dry } (admin_extend_closing()). As the admin, so the database checks too.
+/// hours, reason, why, postId, dry } (admin_extend_closing()). As the admin, so the database checks too. The page kept
+/// apart from the site (status.&lt;domain&gt;, Services/StatusSite.cs): the site-status page's 'apart' (its address, when
+/// it was last written, a notice staff put up from GitHub), 'status-notice' { do: "remove" } to take one down, and each
+/// post, update and closes moved sent there straight away.
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -21,7 +24,49 @@ public static partial class AdminEndpoints
     {
         app.MapGet("/api/admin/on-call", (HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select admin_oncall()::text", []));
         app.MapGet("/api/admin/on-call/{id:long}", IncidentPage);
-        app.MapGet("/api/admin/site-status", (HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select admin_status()::text", []));
+        app.MapGet("/api/admin/site-status", SiteStatusPage);
+    }
+
+    /// <summary>
+    /// GET /api/admin/site-status: admin_status(), and 'apart': the page kept apart from the site (ready, url, when
+    /// status.json was last written there, and a notice staff put up from GitHub, or unread when it couldn't be read).
+    /// </summary>
+    internal static async Task<IResult> SiteStatusPage(HttpContext ctx, Db db, StatusSite statusSite)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var page = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_status()::text", [], ctx.RequestAborted) ?? "null") as JsonObject ?? [];
+        var apart = new JsonObject { ["ready"] = statusSite.Ready, ["url"] = statusSite.Url, ["updated"] = null, ["notice"] = null };
+        if (statusSite.Ready)
+        {
+            try
+            {
+                apart["updated"] = await statusSite.UpdatedAsync(ctx.RequestAborted);
+                apart["notice"] = await statusSite.NoticeAsync(ctx.RequestAborted);
+            }
+            catch (Exception e) when (e is Google.GoogleApiException or HttpRequestException or IOException)
+            {
+                apart["unread"] = true;
+            }
+        }
+        page["apart"] = apart;
+        return Edge.Json(page.ToJsonString());
+    }
+
+    private static async Task<(int Status, JsonObject Answer)> StatusNoticeAsync(HttpContext ctx, Body b)
+    {
+        if (b.Text("do") != "remove") return Refuse(AdminActions.Word("noticeDo"));
+        var statusSite = ctx.RequestServices.GetRequiredService<StatusSite>();
+        if (!statusSite.Ready) return Refuse(AdminActions.Word("noticeOff"));
+        try
+        {
+            await statusSite.RemoveNoticeAsync(ctx.RequestAborted);
+        }
+        catch (Exception e) when (e is Google.GoogleApiException or HttpRequestException or IOException)
+        {
+            return Refuse(AdminActions.Word("noticeFailed"), 502);
+        }
+        return Done(new JsonObject { ["note"] = AdminActions.Word("noticeRemoved") });
     }
 
     /// <summary>GET /api/admin/on-call/{id}: one problem, or 404.</summary>
@@ -91,6 +136,7 @@ public static partial class AdminEndpoints
             if (b[k] is { } v) p[k] = v.DeepClone();
         }
         var r = await db.ScalarAsync(who, "select admin_status_post($1::jsonb)::text", [Db.Json(p.ToJsonString())], ctx.RequestAborted);
+        ctx.RequestServices.GetRequiredService<StatusSite>().Kick();
         return Done(new JsonObject { ["post"] = JsonNode.Parse(r ?? "null"), ["note"] = AdminActions.Word(op == "post" ? "statusPosted" : "statusUpdated") });
     }
 
@@ -103,7 +149,12 @@ public static partial class AdminEndpoints
             [from.Value, to.Value, (int)hours.Value, b.Text("reason") ?? "", b.Text("why") ?? "", WholeNumber(b["postId"]), dry], ctx.RequestAborted);
         var answer = JsonNode.Parse(r ?? "null");
         var done = new JsonObject { ["extend"] = answer };
-        if (!dry) done["note"] = AdminActions.ExtendedNote(answer);
+        if (!dry)
+        {
+            done["note"] = AdminActions.ExtendedNote(answer);
+            // the post it was said on, on the page kept apart too
+            ctx.RequestServices.GetRequiredService<StatusSite>().Kick();
+        }
         return Done(done);
     }
 }
