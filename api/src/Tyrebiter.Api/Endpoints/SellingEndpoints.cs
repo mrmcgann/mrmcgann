@@ -359,7 +359,8 @@ public static class SellingEndpoints
     /// { action: "report", invoiceId, reason, note } (the sale fell through), { action: "relist", lotId } (list it again),
     /// { action: "end", lotId, reason } (take it down, migration 64: an asking price any time, an auction before a bid),
     /// { action: "shipping", invoiceId, amount, note? } (the shipping cost for shipping they arrange after the sale, migration
-    /// 90: Trade Me's "Send shipping costs", answering the sale as it is now).
+    /// 90: Trade Me's "Send shipping costs", answering the sale as it is now), { action: "sent", invoiceId, courier?, number? }
+    /// (it's sent, with its tracking if it has one, migration 93: the buyer is told).
     /// </summary>
     internal static async Task<IResult> Sale(HttpContext ctx, Db db, Limits limits, Outbox outbox)
     {
@@ -391,6 +392,13 @@ public static class SellingEndpoints
                         [b.TextOrEmpty("invoiceId"), double.IsFinite(amount) ? amount : -1, shipNote.Length > 200 ? shipNote[..200] : shipNote]);
                     outbox.Kick(ctx);
                     return Edge.Json($"{{\"ok\":true,\"sale\":{sale ?? "null"}}}");
+                case "sent":
+                    var courier = b.TextOrEmpty("courier");
+                    var number = b.TextOrEmpty("number");
+                    var sent = await db.ScalarAsync(who, "select seller_mark_sent($1::uuid, $2, $3)::text",
+                        [b.TextOrEmpty("invoiceId"), courier.Length > 80 ? courier[..80] : courier, number.Length > 80 ? number[..80] : number]);
+                    outbox.Kick(ctx);
+                    return Edge.Json($"{{\"ok\":true,\"sale\":{sent ?? "null"}}}");
                 default:
                     return Members.Fail("Choose what to do.");
             }

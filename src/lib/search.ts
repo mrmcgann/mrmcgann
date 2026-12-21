@@ -6,7 +6,7 @@ import { CATEGORIES, CAT, MAKES, MAKE_ALIASES, STATE_WORDS, STATE_NAMES, FUELS, 
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 
 export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "lams", "lic", "berths", "lenmin", "lenmax",
-  "fuel", "trans", "drive", "state", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "ending", "grade", "sale", "sort", "view"] as const;
+  "fuel", "trans", "drive", "state", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type SearchFilters = Partial<Record<FilterKey, string>>;
 
@@ -49,6 +49,7 @@ const VALID: Partial<Record<FilterKey, (v: string) => string | null>> = {
   sort: (v) => (SORTS.some((s) => s[0] === v) ? v : null),
   view: (v) => (v === "offers" || v === "closed" ? v : null),
   lams: (v) => (v === "1" ? v : null), nores: (v) => (v === "1" ? v : null), buynow: (v) => (v === "1" ? v : null), inspected: (v) => (v === "1" ? v : null),
+  free: (v) => (v === "1" ? v : null),
   make: (v) => v.trim().slice(0, 40) || null, model: (v) => v.trim().slice(0, 40) || null, q: (v) => v.replace(/\s+/g, " ").trim().slice(0, 80) || null,
 };
 for (const k of ["ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "berths", "sale"] as const) VALID[k] = (v) => (DIGITS.test(v) ? v : null);
@@ -214,6 +215,7 @@ export const FLAG_WORDS: [string, Action][] = [
   ["simulcast", { how: "live" }], ["timed auction", { how: "timed" }], ["online auction", { how: "timed" }],
   ["runs and drives", { runs: "drives" }], ["starts and drives", { runs: "drives" }], ["runner", { runs: "drives" }], ["drivable", { runs: "drives" }], ["driveable", { runs: "drives" }],
   ["no reserve", { nores: "1" }], ["without reserve", { nores: "1" }], ["buy now", { buynow: "1" }], ["buy it now", { buynow: "1" }],
+  ["free shipping", { free: "1" }], ["free postage", { free: "1" }], ["free delivery", { free: "1" }],
   ["ending today", { ending: "today" }], ["closing today", { ending: "today" }], ["ends today", { ending: "today" }], ["ending soon", { ending: "1h" }], ["closing soon", { ending: "1h" }], ["ending this week", { ending: "3d" }],
   ["newest", { sort: "newest" }], ["latest", { sort: "newest" }], ["just listed", { sort: "newest" }], ["new listings", { sort: "newest" }], ["cheapest", { sort: "price" }], ["cheap", { sort: "price" }],
   ["bargain", { sort: "price" }], ["most bids", { sort: "bids" }], ["popular", { sort: "bids" }],
@@ -423,6 +425,7 @@ export function describeParts(f: SearchFilters): string[] {
   if (f.sale) p.push("In one sale");
   if (f.nores) p.push("No reserve");
   if (f.buynow) p.push("Buy Now");
+  if (f.free) p.push("Free shipping");
   if (f.ending) p.push(ENDINGS.find((e) => e[0] === f.ending)?.[1] || "Ending soon");
   if (f.grade) p.push(f.grade === "A" ? "Grade A" : `Grade ${f.grade} or better`);
   if (f.q) p.push(`“${f.q}”`);
@@ -489,6 +492,7 @@ export const FILTER_WORDS = {
   location: "Location", allAustralia: "All locations",
   seller: "Seller type", listingType: "Listing type", rego: "Registration", writeOff: "Write-off history",
   auction: "Buy Now and reserve", nores: "No reserve, or reserve met", buynow: "Buy Now", anyClose: "Closing any time", closing: "Closing",
+  shipping: "Shipping", free: "Free shipping",
   sort: "Sort", clear: "Clear all refinements", remove: "Remove", all: "All", searchAll: "Search expired listings",
   show: (n: number | null) => (n == null ? "View results" : `View ${en(n)} ${n === 1 ? "result" : "results"}`),
   count: (n: number) => `Showing ${en(n)} ${n === 1 ? "result" : "results"}`,
@@ -508,9 +512,12 @@ export const chipTakes = (k: string): string[] => CHIP_TAKES[k as FilterKey] || 
  *  year, price and body style, or another category's type first; the rest, then who sells it and how; then ours that
  *  Trade Me hasn't (registration, write-off history) and the Buy Now and reserve switches. */
 export type FilterGroup = "category" | "state" | "type" | "make" | "cc" | "year" | "length" | "berths" | "price" | "kms" | "hours" | "fuel" | "trans"
-  | "lic" | "drive" | "seller" | "how" | "rego" | "wo" | "auction";
+  | "lic" | "drive" | "seller" | "how" | "rego" | "wo" | "shipping" | "auction";
 /** Categories without a gearbox to choose (boats, aircraft and what's towed). */
 export const NO_TRANS_CATEGORIES = ["boats", "aircraft", "caravans", "trailers", "horse-floats"];
+/** Categories whose listings are sent more than picked up: Refine has their Shipping (Trade Me's Free shipping filter), and so
+ *  does a search across every category. */
+export const SHIP_FILTER_CATEGORIES = ["car-parts", "car-stereos"];
 /** Categories with no write-off history (it's a road vehicle's record). */
 export const NO_WRITE_OFF_CATEGORIES = ["boats", "aircraft"];
 export function filterGroups(cat?: string | null): FilterGroup[] {
@@ -524,7 +531,8 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
     !car && extras.includes("length") && "length", !car && extras.includes("berths") && "berths", "price", car && !!c && "type",
     vehicle && !NO_FUEL_CATEGORIES.includes(cat || "") && "fuel", usage === "km" && "kms", (usage === "hours" || extras.includes("hours")) && "hours",
     vehicle && !NO_TRANS_CATEGORIES.includes(cat || "") && "trans", extras.includes("lic") && "lic", vehicle && (!c || extras.includes("drive")) && "drive",
-    "seller", "how", vehicle && "rego", vehicle && !NO_WRITE_OFF_CATEGORIES.includes(cat || "") && "wo", "auction",
+    "seller", "how", vehicle && "rego", vehicle && !NO_WRITE_OFF_CATEGORIES.includes(cat || "") && "wo",
+    (!c || SHIP_FILTER_CATEGORIES.includes(cat || "")) && "shipping", "auction",
   ];
   return g.filter((x): x is FilterGroup => !!x);
 }
@@ -532,7 +540,7 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
 export const GROUP_KEYS: Record<FilterGroup, FilterKey[]> = {
   category: ["cat"], state: ["state"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
   length: ["lenmin", "lenmax"], berths: ["berths"], price: ["min", "max"], kms: ["km"], hours: ["hrs"], fuel: ["fuel"], trans: ["trans"],
-  lic: ["lic"], drive: ["drive"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], auction: ["nores", "buynow", "ending"],
+  lic: ["lic"], drive: ["drive"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], shipping: ["free"], auction: ["nores", "buynow", "ending"],
 };
 const RANGES: FilterGroup[] = ["year", "price", "kms", "hours", "length", "cc", "berths"];
 /** What a group's line says: what's chosen there, else Trade Me's "All" (or "Any" for a range, "All locations"). */
@@ -547,7 +555,7 @@ export function groupValue(g: FilterGroup, f: SearchFilters): string {
 const GROUP_TITLES: Record<Exclude<FilterGroup, "type">, keyof typeof FILTER_WORDS> = {
   category: "category", state: "location", make: "makeModel", cc: "engineSize", year: "year", length: "length", berths: "sleeps", price: "price",
   kms: "kms", hours: "hours", fuel: "fuel", trans: "trans", lic: "licence", drive: "drive", seller: "seller", how: "listingType", rego: "rego",
-  wo: "writeOff", auction: "auction",
+  wo: "writeOff", shipping: "shipping", auction: "auction",
 };
 /** A group's name in Refine and on its chip. */
 export const groupTitle = (g: FilterGroup, cat?: string | null): string =>

@@ -54,6 +54,8 @@ fun DeliveryPicker(
             val cost = if (c.kind == "pickup") null else ShipLines.shippingCell(c, ShipLines.shipTotal(c, quantity), quantity, null, words)
             RadioRow(c.label, draft.key == c.key, cost, enabled = c.kind != "combine" || combine != null) { change(draft.copy(key = c.key)) }
             if (c.kind == "combine") Text(ShipLines.combineWith(combine, words), style = T.small)
+            // when it's likely to arrive if it's paid now (migration 93)
+            ShipLines.arriveLine(c.arrive)?.let { Text(it, style = T.small, color = C.muted) }
         }
         val chosen = draft.chosen(choices)
         if (chosen != null && chosen.kind != "pickup" && chosen.kind != "combine") {
@@ -138,6 +140,12 @@ fun PurchaseDelivery(d: PurchaseDetail, words: WordSet, choose: suspend (Map<Str
             }
             ShipLines.shippingCell(chosen, c.shipping, q, c.shipNote, words)?.let { DeliveryFact(words["shipping"], it) }
             c.shipTo?.let { DeliveryFact(words["sendTo"], ShipLines.shipToLine(it)) }
+            // the day it's to be sent by, and once it's sent, how (migration 93)
+            if (c.sentAt != null) {
+                Text(words["sentBuyer"] + (ShipLines.trackingLine(c.sentCourier, c.sentNumber)?.let { " $it" } ?: ""), style = T.body)
+            } else {
+                ShipLines.sendByLine(c.sendBy, seller = false)?.let { Text(it, style = T.body) }
+            }
         } else {
             Text(words["chooseLead"], style = T.small)
             DeliveryPicker(d.choices, draft, words, q, combine = c?.combine) { draft = it }

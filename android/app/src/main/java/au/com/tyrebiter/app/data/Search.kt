@@ -71,6 +71,8 @@ data class SearchWords(
     /** Categories with no gearbox to choose, and with no write-off history. */
     val noTrans: List<String> = emptyList(),
     val noWriteOff: List<String> = emptyList(),
+    /** categories whose Refine has Shipping (Trade Me's Free shipping filter), and a search across every category (migration 93) */
+    val shipFilter: List<String> = emptyList(),
     /** Refine's Listing type (auctions or classifieds), and the orders only a vehicle has. */
     val listingTypes: List<FilterOption> = emptyList(),
     val vehicleSorts: List<String> = emptyList(),
@@ -116,6 +118,7 @@ data class SearchWords(
             add("seller"); add("how")
             if (vehicle) add("rego")
             if (vehicle && key !in noWriteOff) add("wo")
+            if (c == null || key in shipFilter) add("shipping")
             add("auction")
         }
     }

@@ -708,6 +708,12 @@
     "punct": true,
     "trim": true
    },
+   "ship_sent": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "ship_template": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

@@ -96,7 +96,9 @@ struct BuyingTests {
             let got = Words.deliveryLines(pickup: l?["pickup"]?.string, shipping: shipping, shipArrange: l?["ship_arrange"] == true,
                                           shipFree: l?["ship_free"] == true, shipPer: l?["ship_per"]?.string, method: l?["method"]?.string,
                                           quantity: l?["quantity"].flatMap { $0.isNull ? nil : $0.jsNumber }, suburb: l?["suburb"]?.string, state: l?["state"]?.string,
-                                          shipCombine: l?["ship_combine"].flatMap { $0.isNull ? nil : $0.jsNumber })
+                                          shipCombine: l?["ship_combine"].flatMap { $0.isNull ? nil : $0.jsNumber },
+                                          shipHandling: l?["ship_handling"].flatMap { $0.isNull ? nil : $0.jsNumber }, shipCutoff: l?["ship_cutoff"]?.string,
+                                          shipTimes: Self.strings(l?["ship_times"]), zone: c["zone"]?.string ?? "Brisbane")
             #expect(got == Self.strings(c["out"]), "\(l ?? .null)")
         }
         for c in Self.list("payment") {

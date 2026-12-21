@@ -210,6 +210,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
                 BuyLines.deliveryLines(
                     listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state,
                     listing.trade.shipFree, listing.trade.shipPer, lot.method, lot.quantity.toDouble(), listing.trade.shipCombine,
+                        listing.trade.shipHandling, listing.trade.shipCutoff, listing.trade.shipTimes.orEmpty(), shared.zone(lot.state).name,
                 ),
             )
             if (shared.category(lot.category)?.parts != true && lot.registration == "unregistered") Text(buy.lot["unregistered"], style = T.small)

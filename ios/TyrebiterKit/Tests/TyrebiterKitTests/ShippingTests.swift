@@ -45,6 +45,31 @@ struct ShippingTests {
         for c in Self.list("deliverySent") { #expect(Words.deliverySent(c["amount"]?.jsNumber ?? 0) == c["out"]?.string) }
     }
 
+    /// Delivery times and sending it (migration 93): app.json's dispatch, arrive, sendBy, tracking and shipTimes cases, the
+    /// courier's and tracking number's checks in the shared words, and a choice's days and estimated delivery as the API sends them.
+    @Test func deliveryTimes() throws {
+        #expect(Self.list("dispatch").count == 7)
+        for c in Self.list("dispatch") {
+            let got = Words.dispatchLine(handling: c["handling"].flatMap { $0.isNull ? nil : $0.jsNumber }, cutoff: c["cutoff"]?.string, zone: c["zone"]?.string ?? "")
+            #expect(got == c["out"]?.string, "\(c)")
+        }
+        #expect(Self.list("arrive").count == 5)
+        for c in Self.list("arrive") {
+            var arrive: [String?]? = nil
+            if case let .array(a)? = c["arrive"] { arrive = a.map { $0.isNull ? nil : $0.string } }
+            #expect(Words.arriveLine(arrive) == c["out"]?.string, "\(c)")
+        }
+        for c in Self.list("sendBy") { #expect(Words.sendByLine(c["day"]?.string, seller: c["seller"] == true) == c["out"]?.string, "\(c)") }
+        for c in Self.list("tracking") { #expect(Words.trackingLine(courier: c["courier"]?.string, number: c["number"]?.string) == c["out"]?.string, "\(c)") }
+        for c in Self.list("shipTimes") { #expect(Words.shipTimeLabel(c["key"]?.string) == c["label"]?.string, "\(c)") }
+        let words = try #require(try Fixture.shared().words.buy).delivery
+        #expect(Words.sentProblem(courier: "Aus Post!!", number: "", words: words) == "Give the courier's name in up to 40 letters and numbers.")
+        #expect(Words.sentProblem(courier: "Australia Post", number: "33 ABC 1234", words: words) == nil)
+        #expect(Words.sentProblem(courier: "", number: String(repeating: "A", count: 41), words: words) == "Give the tracking number in up to 40 letters and numbers.")
+        let choice = try JSONDecoder().decode(DeliveryChoice.self, from: Data(#"{"key":"ship:0","kind":"ship","label":"Courier","cost":15,"days":[2,5],"arrive":["2026-12-29","2027-01-04"]}"#.utf8))
+        #expect(choice.days == [2, 5] && Words.arriveLine(choice.arrive) == "Estimated delivery: Tuesday 29 December to Monday 4 January")
+    }
+
     @Test func theSharedWords() throws {
         let words = try Fixture.shared().words
         let buy = try #require(words.buy)

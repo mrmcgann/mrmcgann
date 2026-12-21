@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PICKUP, type Pickup, type ShipOption } from '@/lib/listItem';
-import { SHIP_MAX, type ShipPer } from '@/lib/shipping';
+import { CUTOFFS, HANDLING_DAYS, SHIP_MAX, SHIP_TIMES, type ShipPer } from '@/lib/shipping';
 import { LIST_WORDS } from '@/lib/sellWords';
-import { BLANK_TEMPLATE, TEMPLATE_MAX, TEMPLATES_PAGE, templateLines, templateName, templateProblem, type ShippingTemplate, type TemplateDraft } from '@/lib/shipTemplates';
+import { BLANK_TEMPLATE, TEMPLATE_MAX, TEMPLATES_PAGE, templateLines, templateName, templateProblem, templateShips, timesNeeded, type ShippingTemplate, type TemplateDraft } from '@/lib/shipTemplates';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -33,6 +33,7 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
     .st-lines{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:15px}
     .st-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
     .st-ship{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;align-items:center}
+    .st-ship select{grid-column:1/3}
     .st-pick{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto;padding:2px}
     .st-pick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;min-width:0}
     .st-pick label.off{opacity:.6}
@@ -68,7 +69,13 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
                   @for (m of modes(); track m[0]) { <button type="button" [attr.aria-pressed]="mode() === m[0]" (click)="setMode(m[0])" [attr.data-testid]="'st-ship-' + m[0]">{{ m[1] }}</button> }
                 </div>
                 @switch (mode()) {
-                  @case ('free') { <span class="hint">{{ lw.shipFreeHint }}</span> }
+                  @case ('free') {
+                    <span class="hint">{{ lw.shipFreeHint }}</span>
+                    <select class="input" (change)="setTime(0, $any($event.target).value)" [attr.aria-label]="w.freeTime" data-testid="st-time-0">
+                      <option value="" [selected]="!d.times?.[0]">{{ w.freeTime }}…</option>
+                      @for (t of shipTimes; track t[0]) { <option [value]="t[0]" [selected]="d.times?.[0] === t[0]">{{ t[1] }}</option> }
+                    </select>
+                  }
                   @case ('later') { <span class="hint">{{ lw.shipLaterHint }}</span> }
                   @case ('costs') {
                     @for (o of d.shipping; track $index; let i = $index) {
@@ -76,6 +83,10 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
                         <input class="input" maxlength="40" [value]="o.label" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="lw.shipWhere" aria-label="Where to" [attr.data-testid]="'st-ship-label-' + i" />
                         <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'st-ship-cost-' + i" /></span>
                         <button type="button" class="linkbtn" (click)="removeShip(i)">{{ lw.remove }}</button>
+                        <select class="input" (change)="setTime(i, $any($event.target).value)" [attr.aria-label]="w.time" [attr.data-testid]="'st-time-' + i">
+                          <option value="" [selected]="!d.times?.[i]">{{ w.time }}…</option>
+                          @for (t of shipTimes; track t[0]) { <option [value]="t[0]" [selected]="d.times?.[i] === t[0]">{{ t[1] }}</option> }
+                        </select>
                       </div>
                     }
                     @if (d.shipping.length < shipMax) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="st-add-ship">{{ lw.addShip }}</button> }
@@ -96,6 +107,22 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
                     </div>
                   }
                 }
+              </div>
+            }
+            @if (ships()) {
+              <div class="field" data-testid="st-times"><span>{{ w.times }}</span>
+                <span class="hint" style="margin:0">{{ w.timesLead }}</span>
+                <label class="field"><span>{{ w.handling }}</span>
+                  <select class="input" (change)="put({ handling: $any($event.target).value === '' ? null : +$any($event.target).value })" data-testid="st-handling">
+                    <option value="" [selected]="d.handling == null">{{ w.choose }}</option>
+                    @for (h of handlings; track h[0]) { <option [value]="h[0]" [selected]="d.handling === h[0]">{{ h[1] }}</option> }
+                  </select><span class="hint">{{ w.handlingHint }}</span>
+                </label>
+                <label class="field"><span>{{ w.cutoff }}</span>
+                  <select class="input" (change)="put({ cutoff: $any($event.target).value })" data-testid="st-cutoff">
+                    @for (c of cutoffs; track c[0]) { <option [value]="c[0]" [selected]="d.cutoff === c[0]">{{ c[1] }}</option> }
+                  </select><span class="hint">{{ w.cutoffHint }}</span>
+                </label>
               </div>
             }
             @if (d.name.trim().length >= 2 && !problem()) {
@@ -195,6 +222,11 @@ export class ShippingTemplatesPage {
   readonly modes = computed(() => LIST_WORDS.shipModes.filter(([k]) => k !== 'none' || this.editing()?.pickup !== 'none'));
   readonly mode = computed<Mode>(() => { const d = this.editing(); return !d ? 'none' : d.ship_free ? 'free' : d.shipping.length ? 'costs' : d.ship_arrange ? 'later' : 'none'; });
   readonly problem = computed(() => { const d = this.editing(); return d ? templateProblem(d) : null; });
+  /** a template that ships has delivery times (migration 93) */
+  readonly ships = computed(() => { const d = this.editing(); return !!d && templateShips(d); });
+  readonly shipTimes = SHIP_TIMES;
+  readonly handlings = HANDLING_DAYS;
+  readonly cutoffs = CUTOFFS;
 
   constructor() {
     privatePage(TEMPLATES_PAGE.title);
@@ -225,7 +257,9 @@ export class ShippingTemplatesPage {
     this.using.set(null);
     this.asking.set(null);
     const d: TemplateDraft = t ? { id: t.id, name: t.name, pickup: t.pickup, ship_free: t.ship_free, shipping: (t.shipping || []).map((o) => ({ ...o, cost: Number(o.cost) })),
-      ship_arrange: t.ship_arrange, ship_per: t.ship_per, combine: t.combine == null ? null : Number(t.combine) } : { ...BLANK_TEMPLATE, shipping: [] };
+      ship_arrange: t.ship_arrange, ship_per: t.ship_per, combine: t.combine == null ? null : Number(t.combine),
+      handling: t.handling ?? null, cutoff: t.cutoff || BLANK_TEMPLATE.cutoff, times: [...(t.times || [])] } : { ...BLANK_TEMPLATE, shipping: [], times: [] };
+    d.times = Array.from({ length: timesNeeded(d) }, (_, i) => d.times?.[i] ?? '');
     this.combineRaw.set(d.combine == null ? '' : String(d.combine));
     this.editing.set(d);
   }
@@ -240,18 +274,20 @@ export class ShippingTemplatesPage {
   setMode(m: string) {
     const d = this.editing();
     if (!d) return;
-    this.put({ ship_free: m === 'free', ship_arrange: m === 'later', shipping: m === 'costs' ? (d.shipping.length ? d.shipping : [{ label: '', cost: 0 }]) : [],
+    const shipping = m === 'costs' ? (d.shipping.length ? d.shipping : [{ label: '', cost: 0 }]) : [];
+    this.put({ ship_free: m === 'free', ship_arrange: m === 'later', shipping, times: Array.from({ length: m === 'free' ? 1 : shipping.length }, (_, i) => d.times?.[i] ?? ''),
       ...(m === 'costs' ? {} : { combine: null }) });
   }
   shipCost(o: ShipOption) { return Number.isFinite(o.cost) ? String(o.cost) : ''; }
   shipNumber(s: string) { return Number(s.replace(/[^0-9.]/g, '') || 0); }
   setShip(i: number, o: Partial<ShipOption>) { const d = this.editing(); if (d) this.put({ shipping: d.shipping.map((x, j) => (j === i ? { ...x, ...o } : x)) }); }
-  addShip() { const d = this.editing(); if (d) this.put({ shipping: [...d.shipping, { label: '', cost: 0 }] }); }
+  addShip() { const d = this.editing(); if (d) this.put({ shipping: [...d.shipping, { label: '', cost: 0 }], times: [...(d.times || []), ''] }); }
+  setTime(i: number, key: string) { const d = this.editing(); if (d) this.put({ times: Array.from({ length: timesNeeded(d) }, (_, j) => (j === i ? key : d.times?.[j] ?? '')) }); }
   removeShip(i: number) {
     const d = this.editing();
     if (!d) return;
     const shipping = d.shipping.filter((_, j) => j !== i);
-    this.put({ shipping, ...(shipping.length ? {} : { combine: null }) });
+    this.put({ shipping, times: (d.times || []).filter((_, j) => j !== i), ...(shipping.length ? {} : { combine: null }) });
   }
   combineText() { return this.combineRaw(); }
   setCombine(s: string) {

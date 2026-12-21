@@ -84,6 +84,11 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
     public var shipPer: String?
     /// Combined shipping, a shipping template's (migration 92): for an item sent with another bought from the seller.
     public var shipCombine: Double?
+    /// Delivery times, a shipping template's (migration 93): the handling time in business days, the order cut-off and
+    /// each shipped way's delivery time.
+    public var shipHandling: Double?
+    public var shipCutoff: String?
+    public var shipTimes: [String] = []
     public var payMethods: [String]
     public var payNote: String?
 
@@ -92,6 +97,7 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
         case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", reserveNear = "reserve_near", soldVia = "sold_via"
         case sellerType = "seller_type", gstStatus = "gst_status", shipArrange = "ship_arrange", payMethods = "pay_methods", payNote = "pay_note"
         case shipFree = "ship_free", shipPer = "ship_per", shipCombine = "ship_combine"
+        case shipHandling = "ship_handling", shipCutoff = "ship_cutoff", shipTimes = "ship_times"
     }
 
     public init() {
@@ -113,6 +119,9 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
         shipFree = c.or(.shipFree, false)
         shipPer = c.maybe(.shipPer)
         shipCombine = c.amount(.shipCombine)
+        shipHandling = c.amount(.shipHandling)
+        shipCutoff = c.maybe(.shipCutoff)
+        shipTimes = (try? c.decodeIfPresent([String].self, forKey: .shipTimes)) ?? []
         payMethods = c.or(.payMethods, [])
         payNote = c.maybe(.payNote)
     }
@@ -520,12 +529,18 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var shipToLast: ShipTo?
     /// While they're choosing: their other purchase from the seller combined shipping would go with (migration 92).
     public var combine: CombineWith?
+    /// The day it's to be sent by, and once it's sent, how (migration 93).
+    public var sendBy: String?
+    public var sentAt: String?
+    public var sentCourier: String?
+    public var sentNumber: String?
 
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
         case seller, pay, pickup, delivery, shipping, total, choices, combine
         case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
+        case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number"
     }
 
     public init(from decoder: Decoder) throws {
@@ -547,6 +562,10 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         choices = k?.maybe(.choices) ?? []
         shipToLast = k?.maybe(.shipToLast)
         combine = k?.maybe(.combine)
+        sendBy = k?.maybe(.sendBy)
+        sentAt = k?.maybe(.sentAt)
+        sentCourier = k?.maybe(.sentCourier)
+        sentNumber = k?.maybe(.sentNumber)
     }
 
     /// What to pay the seller: the price and any shipping that's known.

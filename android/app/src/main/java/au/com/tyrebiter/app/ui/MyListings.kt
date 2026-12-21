@@ -72,6 +72,7 @@ import au.com.tyrebiter.app.data.endListing
 import au.com.tyrebiter.app.data.listingFeeInvoice
 import au.com.tyrebiter.app.data.relistListing
 import au.com.tyrebiter.app.data.reportFailedSale
+import au.com.tyrebiter.app.data.markSent
 import au.com.tyrebiter.app.data.sendShipping
 import au.com.tyrebiter.app.data.sellerListings
 import au.com.tyrebiter.app.data.sellerQuestions
@@ -101,6 +102,8 @@ class MineActions(
     val report: suspend (invoiceId: String, reason: String, note: String) -> Unit = { _, _, _ -> },
     /** The cost of shipping arranged after the sale, sent to the buyer (migration 90). */
     val sendShipping: suspend (invoiceId: String, amount: Double, note: String) -> Unit = { _, _, _ -> },
+    /** Marked as sent, with its courier and tracking number if there are (migration 93). */
+    val markSent: suspend (invoiceId: String, courier: String, number: String) -> Unit = { _, _, _ -> },
     val end: suspend (lotId: Long, reason: String) -> Unit = { _, _ -> },
     val relist: suspend (lotId: Long) -> Long? = { null },
     val delete: suspend (lotId: Long) -> Unit = {},
@@ -119,6 +122,7 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     confirmPaid = { member.api.confirmPaid(it) },
     report = { invoice, reason, note -> member.api.reportFailedSale(invoice, reason, note) },
     sendShipping = { invoice, amount, note -> member.api.sendShipping(invoice, amount, note) },
+    markSent = { invoice, courier, number -> member.api.markSent(invoice, courier, number) },
     end = { lot, reason -> member.api.endListing(lot, reason) },
     relist = { member.api.relistListing(it) },
     delete = { member.api.deleteListing(it) },
@@ -767,6 +771,9 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
     var sending by remember { mutableStateOf(false) }
     var amount by remember { mutableStateOf("") }
     var shipNote by remember { mutableStateOf("") }
+    var marking by remember { mutableStateOf(false) }
+    var courier by remember { mutableStateOf("") }
+    var number by remember { mutableStateOf("") }
 
     fun act(done: () -> Unit = {}, work: suspend () -> Unit) {
         if (busy) return
@@ -841,6 +848,28 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
                     val cost = ShipLines.typedCost(amount)
                     if (cost == null) error = dw["amountProblem"]
                     else act(done = { sending = false }) { actions.sendShipping(sale.invoice, cost, shipNote.trim()) }
+                }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
+            }
+        }
+        // sending it (migration 93): once it's paid, by the day it's due, then marked as sent with its tracking
+        if (sale.paid && sale.sends) {
+            if (sale.sentAt != null && !marking) {
+                Text(dw["sentSeller"] + (ShipLines.trackingLine(sale.sentCourier, sale.sentNumber)?.let { " $it" } ?: ""), style = T.body)
+                TextLink(dw["editTracking"], {
+                    courier = sale.sentCourier.orEmpty()
+                    number = sale.sentNumber.orEmpty()
+                    marking = true
+                })
+            } else {
+                if (sale.sentAt == null) Text(dw["markTitle"], style = T.strong)
+                ShipLines.sendByLine(sale.sendBy, seller = true)?.let { Text(it, style = T.body) }
+                Text(dw["markLead"], style = T.small)
+                Field(dw["courier"], courier, { courier = it.take(40) }, placeholder = dw["courierPlaceholder"])
+                Field(dw["number"], number, { number = it.take(60) })
+                PillButton(if (busy) dw["marking"] else if (sale.sentAt != null) dw["saveTracking"] else dw["mark"], {
+                    val problem = ShipLines.sentProblem(courier, number, dw)
+                    if (problem != null) error = problem
+                    else act(done = { marking = false }) { actions.markSent(sale.invoice, courier.trim(), number.trim()) }
                 }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
             }
         }

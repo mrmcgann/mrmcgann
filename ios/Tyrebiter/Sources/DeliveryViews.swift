@@ -28,6 +28,10 @@ struct DeliveryPicker: View {
                 if c.kind == "combine" {
                     Text(Words.combineWith(combine, words: w)).font(Txt.small).foregroundStyle(Palette.muted)
                 }
+                // when it's likely to arrive if it's paid now (migration 93)
+                if let eta = Words.arriveLine(c.arrive) {
+                    Text(eta).font(Txt.small).foregroundStyle(Palette.muted)
+                }
             }
             if let c = draft.chosen(choices), c.kind != "pickup", c.kind != "combine" {
                 VStack(alignment: .leading, spacing: 12) {
@@ -112,6 +116,13 @@ struct PurchaseDelivery: View {
                 }
                 if let to = detail.shipTo {
                     (Text("\(w["sendTo"]): ").foregroundStyle(Palette.muted) + Text(Words.shipToLine(to)).foregroundStyle(Palette.ink)).font(Txt.small)
+                }
+                // the day it's to be sent by, and once it's sent, how (migration 93)
+                if detail.sentAt != nil {
+                    (Text(w["sentBuyer"]).font(Txt.strong) + Text(Words.trackingLine(courier: detail.sentCourier, number: detail.sentNumber).map { " " + $0 } ?? ""))
+                        .font(Txt.body).foregroundStyle(Palette.ink)
+                } else if let by = Words.sendByLine(detail.sendBy, seller: false) {
+                    Text(by).font(Txt.body).foregroundStyle(Palette.ink)
                 }
             } else {
                 Text(w["chooseLead"]).font(Txt.small).foregroundStyle(Palette.muted)

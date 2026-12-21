@@ -142,6 +142,7 @@ public static partial class Words
         if (G("sale") is not null) p.Add("In one sale");
         if (G("nores") is not null) p.Add("No reserve");
         if (G("buynow") is not null) p.Add("Buy Now");
+        if (G("free") is not null) p.Add("Free shipping");
         if (G("ending") is { } ending) p.Add(Named.Endings.GetValueOrDefault(ending) ?? "Ending soon");
         if (G("grade") is { } grade) p.Add(grade == "A" ? "Grade A" : $"Grade {grade} or better");
         if (G("q") is { } q) p.Add($"“{q}”");

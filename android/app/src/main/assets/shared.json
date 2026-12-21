@@ -873,7 +873,21 @@
         "change": "Change it",
         "amountProblem": "Enter the shipping cost, from $0 to $20,000.",
         "noteProblem": "Keep the note to 120 characters, with no phone numbers, emails or websites.",
-        "combineOnly": "Only once you've bought another item from this seller that's being sent to you and isn't paid for yet."
+        "combineOnly": "Only once you've bought another item from this seller that's being sent to you and isn't paid for yet.",
+        "estimate": "Estimated delivery",
+        "markTitle": "Sent it?",
+        "markLead": "Mark it as sent, with the courier and tracking number if it has one. We'll tell the buyer.",
+        "courier": "Courier (optional)",
+        "courierPlaceholder": "e.g. Australia Post",
+        "number": "Tracking number (optional)",
+        "mark": "Mark as sent",
+        "marking": "Saving…",
+        "sentSeller": "You've marked it as sent.",
+        "sentBuyer": "The seller has marked it as sent.",
+        "editTracking": "Add or change the tracking",
+        "saveTracking": "Save the tracking",
+        "courierProblem": "Give the courier's name in up to 40 letters and numbers.",
+        "numberProblem": "Give the tracking number in up to 40 letters and numbers."
       },
       "ship": {
         "free": "Free shipping Australia-wide",
@@ -3183,6 +3197,7 @@
         "how",
         "nores",
         "buynow",
+        "free",
         "ending",
         "grade",
         "sale",
@@ -3673,6 +3688,10 @@
       "noWriteOff": [
         "boats",
         "aircraft"
+      ],
+      "shipFilter": [
+        "car-parts",
+        "car-stereos"
       ],
       "categoryClears": [
         "type",
@@ -5803,6 +5822,8 @@
         "buynow": "Buy Now",
         "anyClose": "Closing any time",
         "closing": "Closing",
+        "shipping": "Shipping",
+        "free": "Free shipping",
         "sort": "Sort",
         "clear": "Clear all refinements",
         "remove": "Remove",

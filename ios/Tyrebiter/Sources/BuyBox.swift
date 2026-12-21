@@ -198,7 +198,9 @@ struct BuyBox: View {
     private var delivery: String {
         Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
                             shipFree: listing.trade.shipFree, shipPer: listing.trade.shipPer, method: lot.method,
-                            quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state, shipCombine: listing.trade.shipCombine).joined(separator: ". ") + "."
+                            quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state, shipCombine: listing.trade.shipCombine,
+                            shipHandling: listing.trade.shipHandling, shipCutoff: listing.trade.shipCutoff, shipTimes: listing.trade.shipTimes,
+                            zone: app.shared.zone(lot.state).name).joined(separator: ". ") + "."
     }
     /// What's left of joining before they can buy: their details, their mobile, a top-up.
     private var missing: [Int] { (member.me?.missing ?? []).filter { (2...4).contains($0) } }

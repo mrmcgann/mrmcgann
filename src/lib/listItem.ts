@@ -5,7 +5,7 @@ import { CAT, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR, SUBTITLE_MAX } from "./listingPlans.ts";
 import { moneyAuto } from "./format.ts";
-import { SHIP_MAX, SHIP_WORDS, combineLine, pickupFrom, type ShipPer } from "./shipping.ts";
+import { SHIP_MAX, SHIP_WORDS, combineLine, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
 export type Pickup = "allowed" | "must" | "none";
 /** How it's sold, the Trade Me Motors way (migration 64): by auction, or with an asking price (a classified); and parts
@@ -268,22 +268,28 @@ const aud = (n: number) => (n === 0 ? "Free" : `$${n.toLocaleString("en-AU", { m
  *  the order's, on a Buy Now only listing of more than one), its combined shipping (a shipping template's, migration 92),
  *  or shipping arranged after the sale (migration 90). */
 export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; ship_arrange?: boolean | null; ship_free?: boolean | null; ship_per?: string | null;
-  method?: string | null; quantity?: number | string | null; suburb?: string | null; state?: string | null; ship_combine?: number | string | null }): string[] {
+  method?: string | null; quantity?: number | string | null; suburb?: string | null; state?: string | null; ship_combine?: number | string | null;
+  ship_handling?: number | string | null; ship_cutoff?: string | null; ship_times?: unknown }): string[] {
   const where = [l.suburb, l.state].filter(Boolean).join(", ");
   const out: string[] = [];
+  // each shipped way's delivery time, and how quickly it's sent (a shipping template's: migration 93)
+  const times = Array.isArray(l.ship_times) ? l.ship_times : [];
+  const timed = (i: number) => { const t = l.ship_handling != null && l.ship_handling !== "" ? shipTimeLabel(times[i]) : null; return t ? ` (${t})` : ""; };
   if (l.pickup !== "none") out.push(l.pickup === "must" ? `The buyer must pick it up${where ? ` from ${where}` : ""}` : pickupFrom(where));
   if (l.pickup !== "must") {
-    if (l.ship_free) out.push(SHIP_WORDS.free);
+    if (l.ship_free) out.push(SHIP_WORDS.free + timed(0));
     else {
       const several = l.method === "buynow" && Number(l.quantity) > 1;
       const per = several ? (l.ship_per === "order" ? SHIP_WORDS.anOrder : SHIP_WORDS.each) : "";
       const costs = cleanShipping(l.shipping);
-      for (const o of costs) out.push(`${o.label}: ${aud(o.cost)}${per && o.cost > 0 ? ` ${per}` : ""}`);
+      costs.forEach((o, i) => out.push(`${o.label}: ${aud(o.cost)}${per && o.cost > 0 ? ` ${per}` : ""}${timed(i)}`));
       if (costs.length && l.ship_combine != null && l.ship_combine !== "" && Number.isFinite(Number(l.ship_combine))) {
         out.push(combineLine(l.ship_combine, several ? (l.ship_per === "order" ? "order" : "item") : null));
       }
       if (l.ship_arrange) out.push(SHIP_WORDS.laterLine);
     }
+    const sent = l.ship_free || cleanShipping(l.shipping).length ? dispatchLine(l.ship_handling, l.ship_cutoff, l.state) : null;
+    if (sent) out.push(sent);
   }
   if (!out.length) out.push("Arrange with the seller");
   return out;

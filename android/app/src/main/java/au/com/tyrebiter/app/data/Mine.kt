@@ -91,7 +91,14 @@ data class SellerSale(
     val total: Double? = null,
     @SerialName("ship_note") val shipNote: String? = null,
     @SerialName("ship_to") val shipTo: ShipTo? = null,
+    /** The day it's to be sent by, and once it's sent, how (migration 93). */
+    @SerialName("send_by") val sendBy: String? = null,
+    @SerialName("sent_at") val sentAt: String? = null,
+    @SerialName("sent_courier") val sentCourier: String? = null,
+    @SerialName("sent_number") val sentNumber: String? = null,
 ) {
+    /** Sent to the buyer, not picked up (migration 93): it's marked as sent once it's paid. */
+    val sends: Boolean get() = delivery?.kind in setOf("free", "ship", "combine", "later")
     /** A purchase from a Buy Now only listing (migration 89): one of several sales. */
     val buyOnly: Boolean get() = unitPrice != null
     /** Shipping the seller prices after the sale (migration 90): they send the buyer the cost. */
@@ -370,6 +377,11 @@ suspend fun TyrebiterApi.confirmPaid(invoiceId: String) {
  *  is told; it can change until the sale's paid. */
 suspend fun TyrebiterApi.sendShipping(invoiceId: String, amount: Double, note: String) {
     call("POST", "/api/seller/sale", buildJsonObject { put("action", "shipping"); put("invoiceId", invoiceId); put("amount", amount); put("note", note) })
+}
+
+/** The seller says it's sent, with its courier and tracking number if they like (migration 93): the buyer is told. */
+suspend fun TyrebiterApi.markSent(invoiceId: String, courier: String, number: String) {
+    call("POST", "/api/seller/sale", buildJsonObject { put("action", "sent"); put("invoiceId", invoiceId); put("courier", courier); put("number", number) })
 }
 
 /** The sale has fallen through: we ask the buyer for their side. */

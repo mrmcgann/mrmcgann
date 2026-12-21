@@ -27,6 +27,10 @@ data class DeliveryChoice(
     /** combined shipping (migration 92), as a purchase keeps it: the purchase it goes with, its reference and title */
     val with: String? = null,
     @SerialName("with_title") val withTitle: String? = null,
+    /** delivery times (migration 93): how long delivery takes once it's sent, in business days, and the estimated
+     *  delivery if it's paid now (two days, "YYYY-MM-DD") */
+    val days: List<Int>? = null,
+    val arrive: List<String?>? = null,
 )
 
 /** The member's other purchase from the seller combined shipping goes with (migration 92; my_lot_state()'s and
@@ -125,6 +129,69 @@ object ShipLines {
         if (w == null) return words["combineOnly"]
         val place = shipToLine(w.shipTo)
         return "It's sent with your ${w.title} (${w.ref})" + (if (place.isEmpty()) "" else ", to $place") + "."
+    }
+
+    // ---- delivery times and sending it (migration 93; shipping.ts' words, held by app.json's cases)
+
+    /** A delivery time's words: "2–5 business days", "1 business day" (SHIP_TIMES), or null for one that isn't. */
+    fun shipTimeLabel(key: String?): String? = when (key) {
+        "1" -> "1 business day"
+        "1-2", "1-3", "2-5", "3-7", "5-10", "7-15" -> key.replace("-", "–") + " business days"
+        else -> null
+    }
+
+    /** An order cut-off on the seller's clock: "2pm", "2:30pm", "12pm" (cutoffLabel()). */
+    fun cutoffLabel(hhmm: String?): String {
+        if (hhmm == null || !Regex("""([01][0-9]|2[0-3]):[0-5][0-9]""").matches(hhmm)) return ""
+        val h = hhmm.substring(0, 2).toInt()
+        val m = hhmm.substring(3)
+        return "${if (h % 12 == 0) 12 else h % 12}${if (m == "00") "" else ":$m"}${if (h < 12) "am" else "pm"}"
+    }
+
+    /** How quickly the seller sends it (dispatchLine()), on their clock (`zone`: the state's city), or null without a
+     *  handling time. */
+    fun dispatchLine(handling: Double?, cutoff: String?, zone: String): String? {
+        if (handling == null || !handling.isFinite()) return null
+        val n = maxOf(0, Math.round(handling).toInt())
+        val cut = cutoffLabel(cutoff)
+        if (n == 0) return if (cut.isEmpty()) "Sent the same business day as it's paid." else "Sent the same business day when it's paid by $cut $zone time."
+        return "Sent within ${if (n == 1) "1 business day" else "$n business days"} of payment" +
+            (if (cut.isEmpty()) "" else " (paid by $cut $zone time on a business day counts from that day)") + "."
+    }
+
+    /** A choice's estimated delivery if it's paid now: "Estimated delivery: Tuesday 29 December to Monday 4 January". */
+    fun arriveLine(arrive: List<String?>?): String? {
+        if (arrive == null || arrive.size != 2) return null
+        val a = BuyLines.enquiryDay(arrive[0] ?: "")
+        val b = BuyLines.enquiryDay(arrive[1] ?: "")
+        if (a.isEmpty() || b.isEmpty()) return null
+        return "Estimated delivery: " + if (a == b) a else "$a to $b"
+    }
+
+    /** The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer. */
+    fun sendByLine(day: String?, seller: Boolean): String? {
+        val d = BuyLines.enquiryDay(day ?: "")
+        if (d.isEmpty()) return null
+        return if (seller) "Send it by $d." else "The seller sends it by $d."
+    }
+
+    /** How it was sent (trackingLine()): "Tracking number: 33ABC1234 (Australia Post).", "Sent with Couriers Please.". */
+    fun trackingLine(courier: String?, number: String?): String? {
+        val c = courier?.trim().orEmpty()
+        val n = number?.trim().orEmpty()
+        if (n.isNotEmpty()) return "Tracking number: $n" + (if (c.isEmpty()) "" else " ($c)") + "."
+        if (c.isNotEmpty()) return "Sent with $c."
+        return null
+    }
+
+    /** What's wrong with a courier or tracking number (sentProblem(); the database refuses with the same words), from
+     *  the shared words: DELIVERY_WORDS.courierProblem and numberProblem. */
+    fun sentProblem(courier: String, number: String, words: WordSet): String? {
+        val c = courier.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }.joinToString(" ")
+        val n = number.filterNot { it.isWhitespace() }
+        if (c.isNotEmpty() && (c.length > 40 || !Regex("""[A-Za-z0-9 &'.()-]+""").matches(c))) return words["courierProblem"]
+        if (n.isNotEmpty() && (n.length > 40 || !Regex("""[A-Za-z0-9-]+""").matches(n))) return words["numberProblem"]
+        return null
     }
 
     /** The shipping cost a seller typed (the website's sendCost()): from $0 to $20,000, to the cent, or null. */

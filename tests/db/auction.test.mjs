@@ -7425,6 +7425,185 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   void T2;
 }
 
+// ---------- delivery times, sending it and the Free shipping filter (migration 93): Trade Me's handling time, order cut-off and delivery times ----------
+{
+  Object.assign(U, { DS: 'd2d2aaaa-0000-4000-8000-0000000000d2', DB: 'd3d3bbbb-0000-4000-8000-0000000000d3', DX: 'd4d4cccc-0000-4000-8000-0000000000d4' });
+  await c.query(`insert into auth.users (id, email) values ('${U.DS}', 'dee@x.example'), ('${U.DB}', 'dan@x.example'), ('${U.DX}', 'dot@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['DS', 'Dee', '0491570101'], ['DB', 'Dan', '0491570102'], ['DX', 'Dot', '0491570103']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Delivery', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`update profiles set company_name = 'Dee Parts Pty Ltd', abn = '53004085616' where id = $1`, [U.DS]);
+  for (const k of ['DS', 'DX']) { const t0 = await as(k, `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_dt_${k}')`); }
+
+  // business days on the seller's clock: weekends and the national and their state's public holidays don't count
+  const day = async (sql) => (await c.query(`select to_char(${sql}, 'YYYY-MM-DD') d`)).rows[0]?.d;
+  for (const [what, sql, want] of [
+    ['paid on a business day before the cut-off: that day, plus 2', `ship_sent_by('2026-12-21 10:00+10', 2, '14:00', 'QLD')`, '2026-12-23'],
+    ['paid after the cut-off: from the next business day', `ship_sent_by('2026-12-21 15:00+10', 2, '14:00', 'QLD')`, '2026-12-24'],
+    ['Christmas, a weekend and Boxing Day (observed) skipped', `ship_sent_by('2026-12-23 15:00+10', 1, '14:00', 'QLD')`, '2026-12-29'],
+    ['paid on a Saturday, sent the same business day: the next one', `ship_sent_by('2026-12-26 09:00+10', 0, '14:00', 'QLD')`, '2026-12-29'],
+    ['on the seller\'s own clock: 2 pm in Perth is past a 2 pm cut-off', `ship_sent_by('2026-12-21 14:00+08', 0, '14:00', 'WA')`, '2026-12-22'],
+    ['no cut-off: any time on a business day counts', `ship_sent_by('2026-12-21 23:00+10', 0, null, 'QLD')`, '2026-12-21'],
+    ['delivery days from it, New Year\'s Day skipped', `ship_add_days('2026-12-23', 5, 'QLD')`, '2027-01-04'],
+  ]) {
+    const got = await day(sql); ok(`delivery times: ${what}`, got === want, got);
+  }
+  let q = await c.query(`select ship_sent_by(now(), null, '14:00', 'QLD') s, ship_time_days('2-5') a, ship_time_days('1') b, ship_time_days('2-9') x`);
+  ok('delivery times: no handling time, no day; the delivery times a seller chooses', q.rows[0].s === null && q.rows[0].a.join() === '2,5' && q.rows[0].b.join() === '1,1'
+    && q.rows[0].x === null, JSON.stringify(q.rows));
+
+  const COSTS = [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }];
+  const TIMES = { handling: 2, cutoff: '14:00', times: ['2-5', '1-2'] };
+  const save = (who, t) => as(who, `select shipping_template_save($1::jsonb) s`, [JSON.stringify(t)]);
+  let r = await save('DS', { name: 'Courier with times', shipping: COSTS, ...TIMES });
+  const T1 = Number(r.rows?.[0]?.s?.id); const TT = r.rows?.[0]?.s?.templates?.find((t) => Number(t.id) === T1) || {};
+  ok('delivery times: a template keeps its handling time, cut-off and each option\'s delivery time', !!T1 && TT.handling === 2 && TT.cutoff === '14:00'
+    && JSON.stringify(TT.times) === '["2-5","1-2"]', JSON.stringify(r.rows || r.error));
+  for (const [what, t, words] of [
+    ['a handling time from 0 to 10 business days', { shipping: COSTS, ...TIMES, handling: 11 }, 'ship_template:choose how many business days you take to send it, from 0 to 10'],
+    ['a handling time as a number', { shipping: COSTS, ...TIMES, handling: '2' }, 'ship_template:choose how many business days'],
+    ['all together: a cut-off alone isn\'t enough', { shipping: COSTS, cutoff: '14:00' }, 'ship_template:choose how many business days'],
+    ['a cut-off time', { shipping: COSTS, ...TIMES, cutoff: '24:00' }, 'ship_template:choose your order cut-off time'],
+    ['a delivery time for each option', { shipping: COSTS, ...TIMES, times: ['2-5'] }, 'ship_template:choose how long delivery takes for each shipping option'],
+    ['one of the delivery times', { shipping: COSTS, ...TIMES, times: ['2-5', '2-9'] }, 'ship_template:choose how long delivery takes'],
+    ['free shipping\'s one delivery time', { ship_free: true, ...TIMES }, 'ship_template:choose how long delivery takes'],
+  ]) {
+    r = await save('DS', { name: 'Refused', ...t }); ok(`delivery times: ${what}`, !!r.error && r.error.includes(words), r.error);
+  }
+  r = await save('DS', { name: 'Free and fast', ship_free: true, handling: 0, cutoff: '12:30', times: ['1-3'] }); const T2 = Number(r.rows?.[0]?.s?.id);
+  ok('delivery times: free shipping with its delivery time', !!T2, r.error);
+  r = await save('DS', { name: 'Pick up only', pickup: 'must', ...TIMES });
+  q = await c.query(`select handling, cutoff, times from shipping_templates where id = $1`, [r.rows?.[0]?.s?.id ?? 0]);
+  ok('delivery times: none for a template that doesn\'t ship', q.rows[0] && q.rows[0].handling === null && q.rows[0].times === null, JSON.stringify([r.error, q.rows]));
+  r = await save('DS', { name: 'No times', shipping: COSTS }); const T3 = Number(r.rows?.[0]?.s?.id);
+  ok('delivery times: a template can still say none (one made before them)', !!T3, r.error);
+
+  const N = async (n) => (await c.query(`select ${Array.from({ length: n }, (_, i) => `nextval('lot_number_seq')::bigint x${i}`).join(', ')}`)).rows[0];
+  const draft = async (id, seller, o = {}) => {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per)
+      values ($1, 'draft', $2, 'car-parts', null, 'part', 'Toyota', 'HiLux', 'QLD', 'Eagle Farm', '4009', $3, 'buynow', $4, $3, $5, 'used', 7, 19, 'allowed', $6::jsonb, false, false, 'item')`,
+      [id, o.title || 'Ryco oil filter Z411', o.price ?? 40, U[seller], o.qty ?? 5, JSON.stringify(o.shipping ?? [{ label: 'Own courier', cost: 20 }])]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Dee Delivery', '{}', '{}')`, [id, U[seller]]);
+  };
+  const publish = async (id, seller) => {
+    await as(seller, `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    return as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status`);
+  };
+  const ids = await N(6); const [L1, L2, L3, F1, F2, X1] = Object.values(ids).map(Number);
+  for (const [id, who, o] of [[L1, 'DS', {}], [L2, 'DS', {}], [L3, 'DS', {}], [F1, 'DS', { title: 'Freeshiptest wheel nuts' }],
+    [F2, 'DS', { title: 'Freeshiptest wheel studs' }], [X1, 'DX', {}]]) await draft(id, who, o);
+
+  // a listing on the template takes its delivery times; changing its shipping by hand takes them off with the template
+  await as('service', `select shipping_template_link('${U.DS}', ${L1}, ${T1})`);
+  q = await c.query(`select ship_handling h, ship_cutoff c, ship_times t from lots where id = ${L1}`);
+  ok('delivery times: a listing on the template takes them', q.rows[0].h === 2 && q.rows[0].c === '14:00' && JSON.stringify(q.rows[0].t) === '["2-5","1-2"]', JSON.stringify(q.rows));
+  r = await save('DX', { name: 'Short lived', shipping: COSTS, ...TIMES }); const TX = Number(r.rows?.[0]?.s?.id);
+  await as('service', `select shipping_template_link('${U.DX}', ${X1}, ${TX})`);
+  r = await as('DX', `select shipping_template_delete(${TX}) d`);
+  q = await c.query(`select ship_template, ship_handling h, ship_times t from lots where id = ${X1}`);
+  ok('delivery times: a template deleted leaves its listings their times, as it leaves their shipping', !r.error && q.rows[0].ship_template === null && q.rows[0].h === 2
+    && JSON.stringify(q.rows[0].t) === '["2-5","1-2"]', JSON.stringify([r.error, q.rows]));
+  await as('service', `select shipping_template_link('${U.DS}', ${L2}, ${T1})`);
+  await c.query(`update lots set shipping = '[{"label":"Own courier","cost":22}]' where id = ${L2}`);
+  q = await c.query(`select ship_template, ship_handling, ship_cutoff, ship_times from lots where id = ${L2}`);
+  ok('delivery times: its own shipping, changed, takes them off with the template', q.rows[0].ship_template === null && q.rows[0].ship_handling === null
+    && q.rows[0].ship_cutoff === null && q.rows[0].ship_times === null, JSON.stringify(q.rows));
+  await as('service', `select shipping_template_link('${U.DS}', ${L2}, ${T1})`);
+  await as('service', `select shipping_template_link('${U.DS}', ${L2}, null)`);
+  q = await c.query(`select ship_template, ship_handling from lots where id = ${L2}`);
+  ok('delivery times: taken off a template, they go too', q.rows[0].ship_template === null && q.rows[0].ship_handling === null, JSON.stringify(q.rows));
+
+  // each shipped way to get it: its delivery time and the estimated delivery if it's paid now
+  r = await as('service', `select lot_delivery_choices(l) c from lots l where id = ${L1}`);
+  const C = r.rows?.[0]?.c || [];
+  q = await c.query(`select to_char(ship_add_days(ship_sent_by(now(), 2, '14:00', 'QLD'), 2, 'QLD'), 'YYYY-MM-DD') a, to_char(ship_add_days(ship_sent_by(now(), 2, '14:00', 'QLD'), 5, 'QLD'), 'YYYY-MM-DD') b,
+    to_char(ship_add_days(ship_sent_by(now(), 2, '14:00', 'QLD'), 1, 'QLD'), 'YYYY-MM-DD') c`);
+  const E = q.rows[0];
+  ok('delivery times: each option with its days and estimated delivery, worked out now', JSON.stringify(C.map((x) => [x.key, x.days ?? null, x.arrive ?? null])) === JSON.stringify([
+    ['pickup', null, null], ['ship:0', [2, 5], [E.a, E.b]], ['ship:1', [1, 2], [E.c, E.a]]]), JSON.stringify([C, E]));
+  await as('service', `select shipping_template_link('${U.DS}', ${F1}, ${T2})`);
+  r = await as('service', `select lot_delivery_choices(l) c from lots l where id = ${F1}`);
+  q = await c.query(`select to_char(ship_add_days(ship_sent_by(now(), 0, '12:30', 'QLD'), 3, 'QLD'), 'YYYY-MM-DD') b`);
+  const FC = (r.rows?.[0]?.c || []).find((x) => x.key === 'free');
+  ok('delivery times: free shipping\'s too', JSON.stringify(FC?.days) === '[1,3]' && FC?.arrive?.[1] === q.rows[0].b, JSON.stringify([r.rows, q.rows]));
+  await as('service', `select shipping_template_link('${U.DS}', ${L3}, ${T3})`);
+  r = await as('service', `select lot_delivery_choices(l) c from lots l where id = ${L3}`);
+  ok('delivery times: none from a template without them', (r.rows?.[0]?.c || []).every((x) => !x.days && !x.arrive), JSON.stringify(r.rows));
+
+  // a template's new handling time reaches the listings on it that can still change
+  r = await save('DS', { id: T1, name: 'Courier with times', shipping: COSTS, ...TIMES, handling: 3 });
+  q = await c.query(`select ship_handling from lots where id = ${L1}`);
+  ok('delivery times: changing them changes the listings on it', r.rows?.[0]?.s?.changed === 1 && q.rows[0].ship_handling === 3, JSON.stringify([r.rows || r.error, q.rows]));
+  await save('DS', { id: T1, name: 'Courier with times', shipping: COSTS, ...TIMES });
+
+  // buying: the choice recorded keeps its delivery time, never a date that would go stale
+  for (const id of [L1, L3, F1, F2]) await publish(id, 'DS');
+  const ADDR = { name: 'Dan Delivery', line1: '12 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' };
+  r = await as('DB', `select buy_now(${L1}, 1, 'ship:0', $1::jsonb) x`, [JSON.stringify(ADDR)]); const I1 = r.rows?.[0]?.x;
+  q = await c.query(`select delivery, send_by from invoices where id = $1`, [I1 || null]);
+  ok('delivery times: the choice keeps its days, not the estimated dates', JSON.stringify(q.rows[0]?.delivery?.days) === '[2,5]' && !('arrive' in (q.rows[0]?.delivery || {}))
+    && q.rows[0].send_by === null, JSON.stringify([r.error, q.rows]));
+  r = await as('DB', `select buy_now(${L1}, 1, 'pickup', null) x`); const I2 = r.rows?.[0]?.x;
+  r = await as('DB', `select buy_now(${L1}, 1, 'ship:1', $1::jsonb) x`, [JSON.stringify(ADDR)]); const I3 = r.rows?.[0]?.x;
+
+  // sending it: only once it's paid, and only what's sent
+  r = await as('DS', `select seller_mark_sent('${I3}', 'Australia Post', null) s`);
+  ok('sending: only once the payment\'s confirmed', !!r.error && r.error.includes("ship_sent:confirm the payment's in your account first"), r.error);
+  await c.query(`update invoices set status = 'deposit_paid' where id in ($1, $2)`, [I1, I2]);
+  r = await as('DS', `select seller_confirm_paid('${I1}')`);
+  q = await c.query(`select to_char(send_by, 'YYYY-MM-DD') d, to_char(ship_sent_by(now(), 2, '14:00', 'QLD'), 'YYYY-MM-DD') w, to_char(send_by, 'FMDay FMDD FMMonth') words
+    from invoices where id = $1`, [I1]);
+  const SB = q.rows[0];
+  ok('sending: confirming the payment sets the day it\'s to be sent by', !r.error && SB?.d && SB.d === SB.w, JSON.stringify([r.error, q.rows]));
+  q = await c.query(`select body from notifications where user_id = $1 and link = $2 and title like 'Paid:%'`, [U.DB, `/account/invoices/${I1}`]);
+  ok('sending: the buyer\'s told when', q.rows[0]?.body?.endsWith(`They send it to the address you gave, by ${SB?.words}.`), JSON.stringify(q.rows));
+  await as('DS', `select seller_confirm_paid('${I2}')`);
+  q = await c.query(`select send_by, (select body from notifications where user_id = $2 and link = $3 and title like 'Paid:%') b from invoices where id = $1`,
+    [I2, U.DB, `/account/invoices/${I2}`]);
+  ok('sending: nothing to send for a pick-up', q.rows[0].send_by === null && q.rows[0].b?.endsWith('and bring your licence.'), JSON.stringify(q.rows));
+  r = await as('DS', `select seller_mark_sent('${I2}', null, null) s`);
+  ok('sending: not one being picked up', !!r.error && r.error.includes("ship_sent:this one's being picked up, not sent"), r.error);
+  for (const [what, courier, number, words] of [
+    ['a courier\'s name in words', 'Aus Post!!', null, "ship_sent:give the courier's name"],
+    ['never contact details for a courier', 'call 0491570101', null, "ship_sent:give the courier's name"],
+    ['a tracking number of letters and numbers', null, 'ABC 123 !!', 'ship_sent:give the tracking number'],
+    ['a tracking number 40 long at most', null, 'A'.repeat(41), 'ship_sent:give the tracking number'],
+  ]) {
+    r = await as('DS', `select seller_mark_sent($1::uuid, $2, $3) s`, [I1, courier, number]); ok(`sending: ${what}`, !!r.error && r.error.includes(words), r.error);
+  }
+  r = await as('DX', `select seller_mark_sent('${I1}', null, null) s`); ok('sending: only the seller', !!r.error && r.error.includes('not_found'), r.error);
+  r = await as('anon', `select seller_mark_sent('${I1}', null, null) s`); ok('sending: not signed out', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('DS', `select seller_mark_sent('${I1}', 'Australia   Post', null) s`);
+  ok('sending: marked as sent, with its courier', !r.error && !!r.rows?.[0]?.s?.sent_at && r.rows[0].s.sent_courier === 'Australia Post' && r.rows[0].s.sent_number === null, JSON.stringify(r.rows || r.error));
+  r = await as('DS', `select seller_mark_sent('${I1}', 'Australia Post', '33 ABC 1234') s`);
+  ok('sending: the tracking number added after, without its spaces', r.rows?.[0]?.s?.sent_number === '33ABC1234', JSON.stringify(r.rows || r.error));
+  r = await as('DS', `select seller_mark_sent('${I1}', 'Australia Post', '33ABC1234') s`);
+  q = await c.query(`select title, body from notifications where user_id = $1 and link = $2 and (title like 'Sent:%' or title like 'Tracking%') order by created_at, title`,
+    [U.DB, `/account/invoices/${I1}`]);
+  ok('sending: the buyer\'s told it\'s sent, then its tracking number, once each', q.rows.length === 2 && q.rows[0].title === 'Sent: the Ryco oil filter Z411'
+    && q.rows[0].body === 'The seller has sent it to the address you gave. Sent with Australia Post.'
+    && q.rows[1].title === 'Tracking for the Ryco oil filter Z411' && q.rows[1].body === 'The seller has added how to track it. Tracking number: 33ABC1234 (Australia Post).', JSON.stringify(q.rows));
+  r = await as('DB', `select sale_contacts('${I1}') s`); const S = r.rows?.[0]?.s || {};
+  ok('sending: the buyer sees the day, that it\'s sent, and how', S.send_by === SB?.d && !!S.sent_at && S.sent_courier === 'Australia Post' && S.sent_number === '33ABC1234', JSON.stringify(S).slice(0, 400));
+  q = await c.query(`select ship_tracking_line('Couriers Please', null) a, ship_tracking_line(null, 'CP123') b, ship_tracking_line(null, null) c`);
+  ok('sending: the tracking line\'s words', q.rows[0].a === 'Sent with Couriers Please.' && q.rows[0].b === 'Tracking number: CP123.' && q.rows[0].c === null, JSON.stringify(q.rows));
+
+  // searching for free shipping (Trade Me's Free shipping filter), and saved searches alert only to those
+  r = await as('anon', `select id from search_lots($1::jsonb, 10, 0)`, [JSON.stringify({ q: 'freeshiptest', free: '1' })]);
+  ok('free shipping: the filter finds only listings with free shipping', JSON.stringify((r.rows || []).map((x) => Number(x.id))) === JSON.stringify([F1]), JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select id from search_lots($1::jsonb, 10, 0)`, [JSON.stringify({ q: 'freeshiptest' })]);
+  ok('free shipping: without it, both', (r.rows || []).length === 2, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select search_doc(l) d from lots l where id = ${F1}`); ok('free shipping: the engine\'s document says so', r.rows?.[0]?.d?.ship_free === true, JSON.stringify(r.rows));
+  await c.query(`insert into saved_searches (user_id, label, query, last_notified_at) values ('${U.DX}', 'Free wheel bits', '{"q":"freeshiptest","free":"1"}', now() - interval '1 hour')`);
+  await as('service', `select queue_search_alerts() n`);
+  q = await c.query(`select body from notifications where user_id = $1 and kind = 'searches' and title like '%Free wheel bits%'`, [U.DX]);
+  ok('free shipping: a saved search alerts only to those with it', q.rows[0]?.body?.includes('wheel nuts') && !q.rows[0].body.includes('wheel studs'), JSON.stringify(q.rows));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

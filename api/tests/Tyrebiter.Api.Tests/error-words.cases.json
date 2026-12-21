@@ -28801,6 +28801,90 @@
  },
  {
   "fn": "friendly",
+  "input": "ship_sent",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ship_sent",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ship_sent",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ship_sent",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ship_sent:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ship_sent:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ship_sent:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ship_sent:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ship_sent:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ship_sent:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ship_sent:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ship_sent:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ship_sent:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ship_sent:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ship_sent:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ship_sent:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "ship_template",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

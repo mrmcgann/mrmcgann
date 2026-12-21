@@ -192,3 +192,64 @@ describe('Combined shipping (migration 92): only with another purchase from the 
     expect(sent[0]['shipTo']).toBeUndefined();
   });
 });
+
+describe('Delivery times and sending it (migration 93): estimated delivery, the day it\'s due, marked as sent', () => {
+  it('each shipped way says when it\'s likely to arrive if it\'s paid now', async () => {
+    const { fixture, q, settle } = buyBox();
+    fixture.componentRef.setInput('choices', [CHOICES[0], { ...CHOICES[1], days: [2, 5], arrive: ['2026-12-29', '2027-01-04'] }, CHOICES[2]]);
+    fixture.detectChanges();
+    q('buy-now')!.click();
+    await settle();
+    expect(q('delivery-eta-ship:0')!.textContent).toBe('Estimated delivery: Tuesday 29 December to Monday 4 January');
+    expect(q('delivery-eta-pickup')).toBeNull();
+    expect(q('delivery-eta-later')).toBeNull();
+  });
+
+  function saleOf(o: Partial<SaleView>) {
+    const sent: Record<string, unknown>[] = [];
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: { post: (_: string, body: Record<string, unknown>) => { sent.push(body); return of({ ok: true }); } } }] });
+    const fixture = TestBed.createComponent(MarketSale);
+    fixture.componentRef.setInput('sale', {
+      invoice: 'inv-7', ref: 'TB-7', price: 120, due_at: null, status: 'paid', buyer_says_paid_at: null, problem: null, quantity: 1, unit_price: null,
+      buyer: { name: 'Kit Ship', company: null, mobile: '0491570110', email: 'kit@example.com' },
+      delivery: { key: 'ship:0', kind: 'ship', label: 'Courier Australia-wide', cost: 15, days: [2, 5] }, shipping: 15, total: 135,
+      ship_to: { name: 'Kit Ship', line1: '12 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' }, send_by: '2026-12-23', ...o,
+    } as SaleView);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+    const type = (id: string, v: string) => { const i = q(id) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event('input')); };
+    return { fixture, q, sent, type };
+  }
+
+  it('the seller sees the day it\'s due, and marks it as sent with its tracking', async () => {
+    const { fixture, q, sent, type } = saleOf({});
+    expect(q('sale-send-by')!.textContent).toBe('Send it by Wednesday 23 December.');
+    type('sent-courier', 'Aus Post!!');
+    fixture.detectChanges();
+    q('sent-btn')!.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Give the courier\'s name in up to 40 letters and numbers.');
+    expect(sent).toHaveLength(0);
+    type('sent-courier', 'Australia Post');
+    type('sent-number', '33 ABC 1234');
+    fixture.detectChanges();
+    q('sent-btn')!.click();
+    await wait();
+    expect(sent[0]).toEqual({ action: 'sent', invoiceId: 'inv-7', courier: 'Australia Post', number: '33 ABC 1234' });
+  });
+
+  it('once sent: how, and the tracking can be changed; nothing to send for a pick-up or before it\'s paid', () => {
+    let s = saleOf({ sent_at: '2026-12-22T01:00:00Z', sent_courier: 'Australia Post', sent_number: '33ABC1234' });
+    expect(s.q('sale-sent')!.textContent).toContain('You\'ve marked it as sent. Tracking number: 33ABC1234 (Australia Post).');
+    s.q('sent-edit')!.click();
+    s.fixture.detectChanges();
+    expect((s.q('sent-number') as HTMLInputElement).value).toBe('33ABC1234');
+    TestBed.resetTestingModule();
+    s = saleOf({ delivery: { key: 'pickup', kind: 'pickup', label: 'Pick-up from Eagle Farm, QLD', cost: 0 }, send_by: null });
+    expect(s.q('sale-mark')).toBeNull();
+    TestBed.resetTestingModule();
+    s = saleOf({ status: 'deposit_paid' });
+    expect(s.q('sale-mark')).toBeNull();
+  });
+});

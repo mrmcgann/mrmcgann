@@ -33,6 +33,8 @@ import { DISCOVER_ORDER } from '@/lib/marketplace';
           @if (has('cc')) { <label class="rf-switch"><span>{{ w.lams }}</span><input type="checkbox" role="switch" [checked]="f.lams === '1'" (change)="set({ lams: checked($event) })" /></label> }
           <label class="rf-switch"><span>{{ w.buynow }}</span><input type="checkbox" role="switch" [checked]="f.buynow === '1'" (change)="set({ buynow: checked($event) })" /></label>
           <label class="rf-switch"><span>{{ w.nores }}</span><input type="checkbox" role="switch" [checked]="f.nores === '1'" (change)="set({ nores: checked($event) })" /></label>
+          <!-- Trade Me's Free shipping filter (migration 93): parts, and a search across everything -->
+          @if (has('shipping')) { <label class="rf-switch"><span>{{ w.free }}</span><input type="checkbox" role="switch" [checked]="f.free === '1'" (change)="set({ free: checked($event) })" data-testid="filter-free" /></label> }
           <label class="rf-closing"><span>{{ w.closing }}</span>
             <select class="input" [value]="f.ending || ''" (change)="set({ ending: val($event) })"><option value="">{{ w.anyClose }}</option>@for (o of endings; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}</select>
           </label>
@@ -138,7 +140,7 @@ export class SearchFilterPanel {
   /** the groups this category shows, in Trade Me's order (both websites and both apps: filterGroups()) */
   readonly groups = computed(() => filterGroups(this.filters().cat));
   /** the ones folded into Refine's list: all but the switches, which sit at the bottom */
-  readonly folded = computed(() => this.groups().filter((g) => g !== 'auction'));
+  readonly folded = computed(() => this.groups().filter((g) => g !== 'auction' && g !== 'shipping'));
   /** the one group open in the list (one at a time, as Trade Me's) */
   readonly opened = signal<FilterGroup | null>(null);
   readonly kms = computed(() => (BIG_KM_CATEGORIES.includes(this.filters().cat || '') ? FILTER_BIG_KMS : FILTER_KMS));

@@ -490,6 +490,8 @@ private fun FilterGroup(g: String, words: SearchWords, shared: Shared, f: Map<St
         "seller" -> FilterSection(words["seller"]) { FilterChips(f, change, words["any"], words.sellers, "seller", null) }
         "rego" -> FilterSection(words["rego"]) { FilterChips(f, change, words["any"], words.regos, "rego", null) }
         "wo" -> FilterSection(words["writeOff"]) { FilterChips(f, change, words["any"], words.writeOffs, "wo", null) }
+        // Trade Me's Free shipping filter (migration 93)
+        "shipping" -> FilterSection(words["shipping"]) { FilterTick(f, change, words["free"], "free") }
         "auction" -> FilterSection(words["auction"]) {
             FilterTick(f, change, words["nores"], "nores")
             FilterTick(f, change, words["buynow"], "buynow")

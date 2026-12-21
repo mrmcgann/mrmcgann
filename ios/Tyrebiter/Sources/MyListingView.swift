@@ -518,6 +518,9 @@ struct SaleBox: View {
     @State private var sending = false
     @State private var amount = ""
     @State private var shipNote = ""
+    @State private var marking = false
+    @State private var courier = ""
+    @State private var number = ""
 
     private var w: WordSet { app.words.mine?.sale ?? WordSet() }
     private var dw: WordSet { app.words.buy?.delivery ?? WordSet() }
@@ -551,6 +554,24 @@ struct SaleBox: View {
                         FieldBox(label: dw["amount"], text: $amount, kind: .decimal, placeholder: "$")
                         FieldBox(label: dw["note"], text: $shipNote, placeholder: dw["notePlaceholder"])
                         PillButton(title: busy ? dw["sending"] : dw["send"], kind: .dark, wide: true) { Task { await sendCost() } }
+                    }
+                }
+            }
+            // sending it (migration 93): once it's paid, by the day it's due, then marked as sent with its tracking
+            if sale.paid && sale.sends {
+                if sale.sentAt != nil && !marking {
+                    (Text(dw["sentSeller"]).bold() + Text(Words.trackingLine(courier: sale.sentCourier, number: sale.sentNumber).map { " " + $0 } ?? ""))
+                        .font(Txt.body).foregroundStyle(Palette.ink)
+                    Button(dw["editTracking"]) { courier = sale.sentCourier ?? ""; number = sale.sentNumber ?? ""; marking = true }
+                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if sale.sentAt == nil { Text(dw["markTitle"]).font(Txt.strong).foregroundStyle(Palette.ink) }
+                        if let by = Words.sendByLine(sale.sendBy, seller: true) { Text(by).font(Txt.body).foregroundStyle(Palette.ink) }
+                        Text(dw["markLead"]).font(Txt.small).foregroundStyle(Palette.muted)
+                        FieldBox(label: dw["courier"], text: $courier, placeholder: dw["courierPlaceholder"])
+                        FieldBox(label: dw["number"], text: $number)
+                        PillButton(title: busy ? dw["marking"] : sale.sentAt != nil ? dw["saveTracking"] : dw["mark"], kind: .dark, wide: true) { Task { await markSent() } }
                     }
                 }
             }
@@ -612,6 +633,14 @@ struct SaleBox: View {
         let cost = (n * 100).rounded() / 100, line = shipNote.trimmingCharacters(in: .whitespacesAndNewlines)
         await act { try await app.api.sendShipping(sale.invoice, amount: cost, note: line) }
         if error == nil { sending = false }
+    }
+
+    /// Marked as sent, with its courier and tracking number if there are (the website's markSent()).
+    private func markSent() async {
+        if let problem = Words.sentProblem(courier: courier, number: number, words: dw) { error = problem; return }
+        let c = courier.trimmingCharacters(in: .whitespaces), n = number.trimmingCharacters(in: .whitespaces)
+        await act { try await app.api.markSent(sale.invoice, courier: c, number: n) }
+        if error == nil { marking = false }
     }
 
     private func act(_ work: () async throws -> Void) async {

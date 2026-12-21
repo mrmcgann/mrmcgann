@@ -6,6 +6,8 @@
 // (sale_seller_text(), ship_to_clean()).
 
 import { money, moneyAuto, dateLong } from "./format.ts";
+import { enquiryDay } from "./enquiries.ts";
+import { ZONE } from "./listingPlans.ts";
 
 /** Up to ten shipping costs on a listing, as Trade Me's sell process takes them (it was six). */
 export const SHIP_MAX = 10;
@@ -17,7 +19,9 @@ export type ShipPer = "item" | "order";
 export type DeliveryKind = "pickup" | "free" | "ship" | "combine" | "later";
 /** One way a buyer can get it, as the API gives a listing's and as a purchase keeps the one chosen (a combined one with
  *  the purchase it goes with: its reference and title). */
-export interface DeliveryChoice { key: string; kind: DeliveryKind; label: string; cost: number | null; per?: ShipPer | null; with?: string | null; with_title?: string | null }
+export interface DeliveryChoice { key: string; kind: DeliveryKind; label: string; cost: number | null; per?: ShipPer | null; with?: string | null; with_title?: string | null;
+  /** how long delivery takes once it's sent, in business days, and the estimated delivery if it's paid now (migration 93) */
+  days?: [number, number] | null; arrive?: [string, string] | null }
 /** The buyer's other purchase from the seller that combined shipping goes with (my_lot_state()'s and sale_contacts()'s
  *  `combine`): on its way to them and not paid for yet, and where it's going. */
 export interface CombineWith { invoice: string; ref: string; title: string; ship_to: ShipTo | null }
@@ -118,7 +122,85 @@ export const DELIVERY_WORDS = {
   combineOnly: "Only once you've bought another item from this seller that's being sent to you and isn't paid for yet.",
   combineWith: (title: string, ref: string, address: string) => `It's sent with your ${title} (${ref})${address ? `, to ${address}` : ""}.`,
   combined: (ref: string | null | undefined) => `Sent with their other purchase from you${ref ? ` (${ref})` : ""}.`,
+  // delivery times and sending it (migration 93)
+  estimate: "Estimated delivery",
+  markTitle: "Sent it?",
+  markLead: "Mark it as sent, with the courier and tracking number if it has one. We'll tell the buyer.",
+  courier: "Courier (optional)",
+  courierPlaceholder: "e.g. Australia Post",
+  number: "Tracking number (optional)",
+  mark: "Mark as sent",
+  marking: "Saving…",
+  sentSeller: "You've marked it as sent.",
+  sentBuyer: "The seller has marked it as sent.",
+  editTracking: "Add or change the tracking",
+  saveTracking: "Save the tracking",
+  courierProblem: "Give the courier's name in up to 40 letters and numbers.",
+  numberProblem: "Give the tracking number in up to 40 letters and numbers.",
 };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Delivery times (migration 93; register section 47): a shipping template's handling time, order cut-off and each
+// option's delivery time, as Trade Me's Shipping Templates take them, and sending it (Trade Me's sold page: shipped,
+// with its tracking). The database works the days out (ship_sent_by(), lot_delivery_choices()); these say them.
+// ---------------------------------------------------------------------------------------------------------------------
+/** How long delivery takes once it's sent, in business days (ship_time_keys() in the database: the same keys). */
+export const SHIP_TIMES: [string, string][] = [["1", "1 business day"], ["1-2", "1–2 business days"], ["1-3", "1–3 business days"],
+  ["2-5", "2–5 business days"], ["3-7", "3–7 business days"], ["5-10", "5–10 business days"], ["7-15", "7–15 business days"]];
+/** A delivery time's words ("2–5 business days"), or null for one that isn't. */
+export const shipTimeLabel = (key: unknown): string | null => SHIP_TIMES.find(([k]) => k === key)?.[1] ?? null;
+/** A handling time: the business days a seller takes to send it once it's paid, 0 (the same business day) to 10. */
+export const HANDLING_DAYS: [number, string][] = Array.from({ length: 11 }, (_, n): [number, string] =>
+  [n, n === 0 ? "The same business day" : n === 1 ? "1 business day" : `${n} business days`]);
+/** An order cut-off, on the seller's own clock: "2pm", "2:30pm", "12pm". */
+export function cutoffLabel(hhmm: string | null | undefined): string {
+  const m = /^([01][0-9]|2[0-3]):([0-5][0-9])$/.exec(String(hhmm ?? ""));
+  if (!m) return "";
+  const h = Number(m[1]);
+  return `${h % 12 || 12}${m[2] === "00" ? "" : `:${m[2]}`}${h < 12 ? "am" : "pm"}`;
+}
+/** The cut-offs to choose from: every half hour from 6am to 9pm. */
+export const CUTOFFS: [string, string][] = Array.from({ length: 31 }, (_, i) => {
+  const h = 6 + Math.floor(i / 2), v = `${String(h).padStart(2, "0")}:${i % 2 ? "30" : "00"}`;
+  return [v, cutoffLabel(v)];
+});
+/** How quickly the seller sends it, as a listing says it (null without a handling time): "Sent within 2 business days of
+ *  payment (paid by 2pm Brisbane time on a business day counts from that day)." */
+export function dispatchLine(handling: number | string | null | undefined, cutoff: string | null | undefined, state: string | null | undefined): string | null {
+  if (handling == null || handling === "" || !Number.isFinite(Number(handling))) return null;
+  const n = Math.max(0, Math.round(Number(handling)));
+  const cut = cutoffLabel(cutoff);
+  const zone = ZONE[String(state || "").toUpperCase()] || ZONE.QLD;
+  if (n === 0) return cut ? `Sent the same business day when it's paid by ${cut} ${zone} time.` : "Sent the same business day as it's paid.";
+  return `Sent within ${n === 1 ? "1 business day" : `${n} business days`} of payment${cut ? ` (paid by ${cut} ${zone} time on a business day counts from that day)` : ""}.`;
+}
+/** The estimated delivery of a choice paid now: "Estimated delivery: Tuesday 29 December to Monday 4 January". */
+export function arriveLine(arrive: readonly (string | null | undefined)[] | null | undefined): string | null {
+  const a = enquiryDay(String(arrive?.[0] ?? "")), b = enquiryDay(String(arrive?.[1] ?? ""));
+  if (!a || !b) return null;
+  return `${DELIVERY_WORDS.estimate}: ${a === b ? a : `${a} to ${b}`}`;
+}
+/** The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer. */
+export function sendByLine(day: string | null | undefined, seller: boolean): string | null {
+  const d = enquiryDay(String(day ?? ""));
+  if (!d) return null;
+  return seller ? `Send it by ${d}.` : `The seller sends it by ${d}.`;
+}
+/** How it was sent (ship_tracking_line() in the database says the same): "Tracking number: 33ABC1234 (Australia Post)." */
+export function trackingLine(courier: string | null | undefined, number: string | null | undefined): string | null {
+  const c = (courier || "").trim(), n = (number || "").trim();
+  if (n) return `Tracking number: ${n}${c ? ` (${c})` : ""}.`;
+  if (c) return `Sent with ${c}.`;
+  return null;
+}
+/** What's wrong with the courier or tracking number a seller gives (null when they're fine): seller_mark_sent() refuses
+ *  with the same words. Spaces in a tracking number are dropped. */
+export function sentProblem(courier: string | null | undefined, number: string | null | undefined): string | null {
+  const c = (courier || "").replace(/\s+/g, " ").trim(), n = (number || "").replace(/\s+/g, "");
+  if (c && (c.length > 40 || !/^[A-Za-z0-9 &'.()-]+$/.test(c))) return DELIVERY_WORDS.courierProblem;
+  if (n && (n.length > 40 || !/^[A-Za-z0-9-]+$/.test(n))) return DELIVERY_WORDS.numberProblem;
+  return null;
+}
 
 /** What's wrong with a delivery address (null when it's fine): ship_to_clean() refuses with the same words. */
 export function shipToProblem(a: Partial<ShipTo> | null | undefined): string | null {

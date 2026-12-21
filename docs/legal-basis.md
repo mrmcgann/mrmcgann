@@ -967,9 +967,30 @@ option ("Combine with another item you've paid shipping on"). Migration 92.
 | Combined shipping: a template's one price (each item's or the order's, like the listing's other shipping costs; $0 for free), offered as "Combine with another item you've bought from this seller". A buyer can choose it only for an item sent with another they've bought from the same seller that's on its way to them and not paid for yet (a seller sends only once it's paid), and it goes to that purchase's address, so none is asked for. The seller is told which purchase to send it with. | `lot_delivery_choices()` (`combine`), `ship_combine_with()`, `delivery_choose()` (in `buy_now()` and `purchase_delivery()`), `delivery_seller_said()`, `sale_seller_text()`, `seller_confirm_paid()`; `DELIVERY_WORDS.combineOnly`, `combineWith`, `directPayLine()`; both apps' pickers | Trade Me, "How to update your shipping templates in Trade Me API" (a combined shipping price, $0 for free; at least one other shipping option; "Combine with another item you've paid shipping on"); ACL s 48 (the shipping chosen is part of what's paid, shown before the purchase) |
 | Privacy: a template is the seller's own shipping, nothing about a buyer. Combined shipping uses the address the buyer already gave for their other purchase, for the same seller, and the seller sees only that sale's address. | `ship_combine_with()` (the buyer's own purchases only); Privacy unchanged | Privacy Act 1988 (Cth) APP 6 |
 
-Not done yet: a template's handling and delivery times and order cut-off (Trade Me shows delivery estimates), carriers
-and Book a Courier, templates in the apps (their List an item and the templates page are the website's for now), and
-Trade Me's Gold Trade Rebate (10% off the success fee for free and fast shipping).
+Not done yet: carriers and Book a Courier, templates in the apps (their List an item and the templates page are the
+website's for now), and Trade Me's Gold Trade Rebate (10% off the success fee for free and fast shipping). A template's
+handling and delivery times and order cut-off are section 47.
+
+## 47. Delivery times, sending it and the Free shipping filter, the Trade Me way (21 December 2026)
+
+Rory (21 December 2026, "Next" after shipping templates): Trade Me's Shipping Templates carry delivery times: a handling
+time in business days ("the time between when the buyer places the order until you hand the order over to your
+carrier"), an order cut-off ("when an order needs to be placed for processing to begin on the same day") and, for each
+shipping option, the carrier product's transit time; buyers see an estimated delivery, handling time plus transit time,
+"intended as a guide rather than a guarantee". Sellers record a sale as shipped with its tracking, and buyers can filter
+search results by free shipping. Migration 93.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A template that ships has a handling time (0 to 10 business days), an order cut-off on the seller's clock and, for each way it ships, a delivery time from a fixed list (1 to 15 business days, as Trade Me's carrier products: no free text). The website asks for them; a template made before them shows none. A listing on a template carries them as it carries its shipping, and loses them when its own shipping changes. | `shipping_templates.handling`, `cutoff`, `times`; `lots.ship_handling`, `ship_cutoff`, `ship_times`; `lot_ship_template()`; `templateProblem()` | Trade Me's My Products and API shipping template guides; Trade Me Help, "Shipping Templates" |
+| The estimated delivery: the day it would be sent if paid now (paid on a business day before the cut-off counts that day, otherwise the next; then the handling time), plus each way's delivery days, in business days without weekends or the national and the seller's state's public holidays. It's worded "Estimated delivery" and only ever drawn from the seller's own times. Our buyers pay sellers directly, so the handling time counts from the payment reaching the seller. | `ship_sent_by()`, `ship_add_days()`, `ship_eta()`, `lot_delivery_choices()`; `arriveLine()`, `dispatchLine()` | Trade Me Help, "Shipping Templates" (a guide, not a guarantee); eBay's estimated delivery (weekends and holidays not included) |
+| A seller's delivery times are their own representation. A business that accepts payment must supply within the time it gave, or a reasonable time (ACL s 36; the ACCC's guidance), so the seller terms tell a seller to give the times they really keep and change the template when they can't. The seller terms keep Trade Me's rule of sending within a week of payment where a listing gives no handling time. | Seller terms ss 6 and 13, buyer terms s 7, Help | ACL s 36; ACCC, "Non-delivery of products and services"; Trade Me, "Pricing, Ping and shipping" (within a week of payment unless the listing says otherwise) |
+| Confirming the payment sets the day it's to be sent by, and the seller marks it as sent with its courier and tracking number if they like (letters and numbers, never contact details); the buyer is told once it's sent, and again when a tracking number is added. Only the two of them (and our team) see them. | `seller_confirm_paid()`, `seller_mark_sent()`, `sale_contacts()`'s `send_by`, `sent_at`, `sent_courier`, `sent_number` | Trade Me's sold items: shipped, with tracking (the API's "Track a courier parcel") |
+| Search: free shipping, a filter (`free=1`) in Refine's Shipping for car parts and car stereos and a search across every category, in saved search alerts, and in the search engine's document. | `search_pred()`, `queue_search_alerts()`, `search_doc()`; `EngineQuery`; `filterGroups()` | Trade Me, "Shopping on Trade Me" (filters such as "free shipping") |
+| Privacy: the day it's to be sent by and how it was sent are part of the sale's record, seen by its buyer and seller (Privacy, "What we collect"). | `src/content/marketplace.ts` (MARKET_PRIVACY) | APP 5 |
+
+Not done yet: delivery estimates on search result cards and estimates to the buyer's own state (Trade Me's personalised
+delivery location), a reminder to a seller on the day it's due, carriers and Book a Courier, and templates in the apps.
 
 ## Sources
 
@@ -1172,3 +1193,11 @@ Trade Me's Gold Trade Rebate (10% off the success fee for free and fast shipping
 - Trade Me Help, "Marketplace fees" (casual sellers' success fee on the item price; in-trade sellers' on the item and shipping price): https://help.trademe.co.nz/hc/en-us/articles/360032347131
 - Trade Me, "How to update your shipping templates for My Products" (a template's name, its shipping options and combined shipping; changes show on a live listing once it's updated, otherwise when it's relisted; CSV import by the template's name): https://trademe.co.nz/c/marketplace/article/my-products-how-to-guide---shipping-templates
 - Trade Me, "How to update your shipping templates in Trade Me API" (combined shipping: set the price, $0 for free; at least one non-combined option; shown as "Combine with another item you've paid shipping on"): https://www.trademe.co.nz/c/marketplace/article/how-to-update-your-shipping-templates-in-trade-me-api
+- Trade Me Help, "Shipping Templates" (up-front delivery costs and times; handling time covers picking, packing and getting it to the courier; timeframes are a guide rather than a guarantee; free shipping shows with its expected delivery time): https://help.trademe.co.nz/hc/en-us/articles/7994459155225-Shipping-Templates
+- Trade Me, "How to update your shipping templates for My Products" (handling time in business days; the order cut-off; the carrier product, e.g. "Standard (1-3 days)"; total delivery time = handling time + courier transit time): https://www.trademe.co.nz/c/marketplace/article/my-products-how-to-guide---shipping-templates
+- Trade Me API, "Add a shipping template and related options" (HandlingTime; HandlingTimeCutOff, a 24-hour time): https://developer.trademe.co.nz/api-reference/shipping-methods/add-a-shipping-template-and-related-options
+- Trade Me API, "Track a courier parcel" (a sale's courier and tracking reference): https://developer.trademe.co.nz/api-reference/my-trade-me-methods/track-a-courier-parcel
+- Trade Me, "Pricing, Ping and shipping" (ship within a week of receiving payment and the delivery address, unless the listing says otherwise): https://www.trademe.co.nz/c/marketplace/article/pricing-ping-and-shipping
+- Trade Me, "Shopping on Trade Me" (filters such as "used", "Buy Now" or "free shipping"): https://www.trademe.co.nz/c/marketplace/article/shopping-on-trade-me
+- ACCC, "Non-delivery of products and services" (a business that accepts payment must supply within the timeframe it indicated, or a reasonable time): https://www.accc.gov.au/consumers/sales-delivery/non-delivery-of-products-services
+- eBay, "Estimated delivery dates" (handling time plus the delivery service; weekends and holidays aren't included): https://www.ebay.com/help/selling/shipping-items/delivery-date-options-sellers?id=4086

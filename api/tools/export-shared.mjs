@@ -3,7 +3,7 @@
 // the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in Trade Me's order
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
-import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
+import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
   FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, filterGroups, filterMakes,
@@ -84,7 +84,7 @@ import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WAR
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
-import { DELIVERY_WORDS, SHIP_MAX, SHIP_STATES, SHIP_WORDS, cleanShipTo, shipToLine, shipToProblem, shipTotal, shippingCell } from '../../src/lib/shipping.ts';
+import { DELIVERY_WORDS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cleanShipTo, dispatchLine, sendByLine, shipToLine, shipToProblem, shipTotal, shippingCell, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
@@ -261,7 +261,7 @@ const apps = {
       prices: FILTER_PRICES, kms: FILTER_KMS, bigKms: FILTER_BIG_KMS, bigKmCategories: BIG_KM_CATEGORIES, hours: FILTER_HOURS, ccs: FILTER_CCS,
       lengths: FILTER_LENGTHS, berths: FILTER_BERTHS, states: FILTER_STATES, stateNames: STATE_NAMES, sellers: FILTER_SELLERS, regos: FILTER_REGOS,
       trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
-      noFuel: NO_FUEL_CATEGORIES, noTrans: NO_TRANS_CATEGORIES, noWriteOff: NO_WRITE_OFF_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
+      noFuel: NO_FUEL_CATEGORIES, noTrans: NO_TRANS_CATEGORIES, noWriteOff: NO_WRITE_OFF_CATEGORIES, shipFilter: SHIP_FILTER_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
       // Refine's Listing type (auctions or classifieds) and the orders only a vehicle has (sortsFor())
       listingTypes: LISTING_TYPES, vehicleSorts: VEHICLE_SORTS,
       categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, { usage: c.usage, extras: c.extras, one: c.one }])),
@@ -571,7 +571,22 @@ const appCases = {
     { pickup: 'none', method: 'buynow', quantity: 3, ship_per: 'order', shipping: [{ label: 'Courier Australia-wide', cost: 12.5 }], ship_combine: '3.5' },
     { pickup: 'allowed', suburb: 'Ipswich', state: 'QLD', shipping: [{ label: 'Courier Australia-wide', cost: 15 }], ship_combine: 0 },
     { pickup: 'none', ship_free: true, ship_combine: 2 }, { pickup: 'must', shipping: [{ label: 'Courier', cost: 5 }], ship_combine: 2 },
-  ].map((l) => ({ lot: l, out: deliveryLines(l) })),
+    // delivery times, a shipping template's (migration 93): each shipped way's, and how quickly it's sent on the seller's clock
+    { pickup: 'allowed', suburb: 'Eagle Farm', state: 'QLD', shipping: [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }],
+      ship_combine: 2, ship_handling: 2, ship_cutoff: '14:00', ship_times: ['2-5', '1'] },
+    { pickup: 'none', state: 'WA', ship_free: true, ship_handling: 0, ship_cutoff: '12:30', ship_times: ['1-3'] },
+    { pickup: 'none', state: 'NSW', shipping: [{ label: 'Courier', cost: 10 }], ship_arrange: true, ship_handling: 1, ship_cutoff: null, ship_times: ['3-7'] },
+    { pickup: 'allowed', state: 'VIC', shipping: [{ label: 'Courier', cost: 10 }], ship_handling: null, ship_times: ['3-7'] },
+    { pickup: 'must', state: 'SA', ship_handling: 2, ship_cutoff: '14:00', ship_times: ['3-7'] },
+  ].map((l) => ({ lot: l, zone: ZONE[String(l.state || '').toUpperCase()] || ZONE.QLD, out: deliveryLines(l) })),
+  // delivery times and sending it (shipping.ts, migration 93): how quickly it's sent, the estimated delivery, the day it's
+  // to be sent by, and how it was sent
+  dispatch: [[2, '14:00', 'QLD'], [1, '09:30', 'WA'], [0, '12:00', 'NSW'], [0, null, 'TAS'], [10, '21:00', null], [null, '14:00', 'QLD'], ['3', '00:00', 'SA']]
+    .map(([handling, cutoff, state]) => ({ handling, cutoff, state, zone: ZONE[String(state || '').toUpperCase()] || ZONE.QLD, out: dispatchLine(handling, cutoff, state) })),
+  arrive: [['2026-12-29', '2027-01-04'], ['2026-12-24', '2026-12-24'], ['2026-12-24', null], null, ['2026-02-30', '2026-03-02']].map((arrive) => ({ arrive, out: arriveLine(arrive) })),
+  sendBy: [['2026-12-23', true], ['2026-12-23', false], [null, true], ['nope', false]].map(([day, seller]) => ({ day, seller, out: sendByLine(day, seller) })),
+  tracking: [['Australia Post', '33ABC1234'], [null, 'CP123'], ['Couriers Please', null], [null, null], ['  ', '  ']].map(([courier, number]) => ({ courier, number, out: trackingLine(courier, number) })),
+  shipTimes: SHIP_TIMES.map(([key, label]) => ({ key, label })),
   payment: [{ pay_methods: ['bank', 'payid', 'cash'] }, { pay_methods: [] }, {}, { pay_methods: ['other'], pay_note: 'Bank cheque only' }, { pay_methods: ['other'] }, { pay_methods: ['cash', 'nope'] }]
     .map((l) => ({ lot: l, out: paymentLines(l) })),
   comment: ['', 'ok', 'Great buyer', '  Great    buyer  ', 'x'.repeat(281), 'x'.repeat(280), 'Call me on 0412 345 678', 'see www.example.com', 'tia@example.com',

@@ -22,7 +22,15 @@ describe('SearchFilterPanel', () => {
     expect(groups).toEqual(['Category', 'Location', 'Type', 'Price', 'Seller type', 'Listing type']);
     // each folded group says what's chosen there, Trade Me's "All" or "Any" when nothing is
     expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'Any', 'All', 'All']);
-    expect(Array.from(el.querySelectorAll('.rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met']);
+    expect(Array.from(el.querySelectorAll('.rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met', 'Free shipping']);
+  });
+
+  it("has Trade Me's Free shipping switch for parts and every category, not a car's (migration 93)", async () => {
+    const { el, changed } = await panel({ cat: 'car-parts' });
+    (el.querySelector('[data-testid="filter-free"]') as HTMLInputElement).click();
+    expect(changed.at(-1)).toEqual({ free: '1' });
+    expect((await panel({ cat: 'cars' })).el.querySelector('[data-testid="filter-free"]')).toBeNull();
+    expect((await panel({})).el.querySelector('[data-testid="filter-free"]')).not.toBeNull();
   });
 
   it("shows a truck's: the licence and a million kilometres", async () => {

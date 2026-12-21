@@ -125,6 +125,7 @@ public static partial class EngineQuery
         if (Str(g, "lams") == "1") w.Add(Term("lams", true));
         if (Str(g, "nores") == "1") w.Add(Either(Term("has_reserve", false), Term("reserve_met", true)));
         if (Str(g, "buynow") == "1") w.Add(Term("buy_now_open", true));
+        if (Str(g, "free") == "1") w.Add(Term("ship_free", true));
         if (Str(g, "rego") is "registered" or "unregistered") w.Add(Term("registration", Str(g, "rego")));
         if (Str(g, "runs") == "drives") w.Add(Term("runs", "drives"));
         if (Str(g, "inspected") == "1") w.Add(Term("inspected", true));
@@ -291,6 +292,10 @@ public static partial class EngineQuery
     /// as a wildcard field, so a word is found anywhere in it, as Postgres' LIKE finds it). Fields it doesn't know are kept
     /// but not searched.
     /// </summary>
+    /// <summary>The index's fields' version, kept in its mapping's _meta: raised when a field is added (2: ship_free, migration
+    /// 93), so an index made before is given the new fields and every listing sent again (SearchEngine.EnsureIndexAsync).</summary>
+    public const int IndexVersion = 2;
+
     public static JsonObject IndexDefinition(int replicas)
     {
         static JsonObject T(string type) => new() { ["type"] = type };
@@ -303,7 +308,7 @@ public static partial class EngineQuery
             ["year"] = T("integer"), ["engine_cc"] = T("integer"), ["berths"] = T("integer"), ["licence_rank"] = T("integer"),
             ["promo_rank"] = T("integer"), ["bid_count"] = T("integer"),
             ["odometer"] = T("long"), ["hours"] = T("long"), ["usage"] = T("long"), ["sale_id"] = T("long"),
-            ["lams"] = T("boolean"), ["has_reserve"] = T("boolean"), ["reserve_met"] = T("boolean"), ["buy_now_open"] = T("boolean"), ["inspected"] = T("boolean"),
+            ["lams"] = T("boolean"), ["has_reserve"] = T("boolean"), ["reserve_met"] = T("boolean"), ["buy_now_open"] = T("boolean"), ["inspected"] = T("boolean"), ["ship_free"] = T("boolean"),
             // to the microsecond, as Postgres keeps them: two closes a fraction of a millisecond apart still sort apart
             ["ends_at"] = T("date_nanos"), ["published_at"] = T("date_nanos"),
         };
@@ -311,7 +316,7 @@ public static partial class EngineQuery
         return new JsonObject
         {
             ["settings"] = new JsonObject { ["number_of_shards"] = 1, ["number_of_replicas"] = Math.Max(0, replicas), ["refresh_interval"] = "1s" },
-            ["mappings"] = new JsonObject { ["dynamic"] = false, ["properties"] = props },
+            ["mappings"] = new JsonObject { ["dynamic"] = false, ["_meta"] = new JsonObject { ["version"] = IndexVersion }, ["properties"] = props },
         };
     }
 }

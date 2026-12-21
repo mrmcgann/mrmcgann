@@ -133,6 +133,7 @@ class BuyingTest {
             assertEquals("$l", c.strings("out"), BuyLines.deliveryLines(
                 l.str("pickup"), shipping, l.bool("ship_arrange"), l.str("suburb"), l.str("state"),
                 l.bool("ship_free"), l.str("ship_per"), l.str("method"), l.num("quantity"), l.num("ship_combine"),
+                l.num("ship_handling"), l.str("ship_cutoff"), l.strings("ship_times"), c.str("zone") ?: "Brisbane",
             ))
         }
         for (c in list("payment")) {

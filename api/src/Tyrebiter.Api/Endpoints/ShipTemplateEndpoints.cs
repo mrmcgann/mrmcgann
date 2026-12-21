@@ -12,7 +12,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// with combined shipping, used on as many of their listings as they like.
 ///  - GET /api/seller/shipping-templates (?listings=1 adds their open listings a template can go on): my_shipping_templates().
 ///  - POST /api/seller/shipping-templates { op: "save", template } (its pick-up and shipping checked with List an item's
-///    own words, then shipping_template_save(): every listing on it that can still change changes with it), { op: "delete",
+///    own words, then shipping_template_save() with its delivery times (migration 93): every listing on it that can still
+///    change changes with it), { op: "delete",
 ///    id } (its listings keep their shipping), { op: "apply", id, lots } (shipping_template_apply()).
 /// Any member's own, as the member; refusals in the database's words.
 /// </summary>
@@ -74,6 +75,8 @@ public static class ShipTemplateEndpoints
                         // combined shipping: a number, or nothing (none); anything else the database refuses in words
                         ["combine"] = t["combine"] is JsonValue c && c.GetValueKind() != JsonValueKind.Null && !(c.GetValueKind() == JsonValueKind.String && c.GetValue<string>().Trim().Length == 0)
                             ? c.DeepClone() : null,
+                        // its delivery times (migration 93): passed as they came, for the database to check in its words
+                        ["handling"] = t["handling"]?.DeepClone(), ["cutoff"] = t["cutoff"]?.DeepClone(), ["times"] = t["times"]?.DeepClone(),
                     };
                     return Edge.Json(await db.ScalarAsync(who, "select shipping_template_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted) ?? "{}");
                 }

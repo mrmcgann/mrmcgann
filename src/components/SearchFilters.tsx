@@ -1,6 +1,6 @@
 "use client";
 import { CATEGORIES, CAT, FUELS, TRANS, DRIVES, LICENCES, STATE_NAMES, makesFor, modelsFor } from "@/lib/vehicles";
-import { ENDINGS, HOW_SOLD, WRITE_OFFS, type Facets, type SearchFilters } from "@/lib/search";
+import { ENDINGS, HOW_SOLD, SHIP_FILTER_CATEGORIES, WRITE_OFFS, type Facets, type SearchFilters } from "@/lib/search";
 import { GRADES } from "@/lib/grades";
 import { useAuctionFormat, useLiveOnly, useSellCategories, useSellStates, useUnregisteredOnly } from "@/components/SiteSettings";
 
@@ -103,6 +103,7 @@ export function SearchFilterPanel({ f, facets, set }: { f: SearchFilters; facets
       <div className="fgrp"><b>Auction</b>
         <label className="checkrow"><input type="checkbox" checked={f.nores === "1"} onChange={(e) => set({ nores: e.target.checked ? "1" : "" })} />No reserve, or reserve met</label>
         {!liveOnly && <label className="checkrow"><input type="checkbox" checked={f.buynow === "1"} onChange={(e) => set({ buynow: e.target.checked ? "1" : "" })} />Buy Now available</label>}
+        {(!f.cat || SHIP_FILTER_CATEGORIES.includes(f.cat)) && <label className="checkrow"><input type="checkbox" checked={f.free === "1"} onChange={(e) => set({ free: e.target.checked ? "1" : "" })} />Free shipping</label>}
         {liveRoom ? sel("ending", "Up for auction", ENDINGS, "Up for auction any time") : sel("ending", "Closing", ENDINGS, "Closing any time")}
       </div>
     </div>

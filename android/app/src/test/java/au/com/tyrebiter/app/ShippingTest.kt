@@ -81,6 +81,34 @@ class ShippingTest {
         assertNull(ShipLines.typedCost("1.2.3"))
     }
 
+    /** Delivery times and sending it (migration 93): app.json's dispatch, arrive, sendBy, tracking and shipTimes cases,
+     *  the courier's and tracking number's checks in the shared words, and a choice's days and estimate as the API sends them. */
+    @Test fun deliveryTimes() {
+        assertEquals(7, list("dispatch").size)
+        for (c in list("dispatch")) {
+            val handling = (c["handling"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content?.toDoubleOrNull()
+            assertEquals("$c", c.str("out"), ShipLines.dispatchLine(handling, c.str("cutoff"), c.str("zone").orEmpty()))
+        }
+        assertEquals(5, list("arrive").size)
+        for (c in list("arrive")) {
+            val arrive = (c["arrive"] as? JsonArray)?.map { (it as? JsonPrimitive)?.takeUnless { p -> p is JsonNull }?.contentOrNull }
+            assertEquals("$c", c.str("out"), ShipLines.arriveLine(arrive))
+        }
+        for (c in list("sendBy")) {
+            val seller = (c["seller"] as? JsonPrimitive)?.content == "true"
+            assertEquals("$c", c.str("out"), ShipLines.sendByLine(c.str("day"), seller))
+        }
+        for (c in list("tracking")) assertEquals("$c", c.str("out"), ShipLines.trackingLine(c.str("courier"), c.str("number")))
+        for (c in list("shipTimes")) assertEquals("$c", c.str("label"), ShipLines.shipTimeLabel(c.str("key")))
+        val words = shared.words.buy.delivery
+        assertEquals("Give the courier's name in up to 40 letters and numbers.", ShipLines.sentProblem("Aus Post!!", "", words))
+        assertNull(ShipLines.sentProblem("Australia Post", "33 ABC 1234", words))
+        assertEquals("Give the tracking number in up to 40 letters and numbers.", ShipLines.sentProblem("", "A".repeat(41), words))
+        val choice = json.decodeFromString(DeliveryChoice.serializer(), """{"key":"ship:0","kind":"ship","label":"Courier","cost":15,"days":[2,5],"arrive":["2026-12-29","2027-01-04"]}""")
+        assertEquals(listOf(2, 5), choice.days)
+        assertEquals("Estimated delivery: Tuesday 29 December to Monday 4 January", ShipLines.arriveLine(choice.arrive))
+    }
+
     @Test fun theSharedWords() {
         val buy = shared.words.buy
         assertTrue(buy.delivery["title"] == "How do you want to get it?" && buy.delivery["total"] == "Total to pay the seller" && buy.delivery["addressNote"].isNotEmpty())

@@ -55,6 +55,8 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     /// Categories with no gearbox to choose, and with no write-off history.
     public var noTrans: [String]
     public var noWriteOff: [String]
+    /// Categories whose Refine has Shipping (Trade Me's Free shipping filter), and a search across every category (migration 93).
+    public var shipFilter: [String]
     /// Refine's Listing type (auctions or classifieds), and the orders only a vehicle has.
     public var listingTypes: [FilterOption]
     public var vehicleSorts: [String]
@@ -69,7 +71,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
-        case licences, writeOffs, endings, yearSpan, noFuel, noTrans, noWriteOff, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
+        case licences, writeOffs, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
         case words, save
     }
 
@@ -104,6 +106,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         noFuel = c.or(.noFuel, [])
         noTrans = c.or(.noTrans, [])
         noWriteOff = c.or(.noWriteOff, [])
+        shipFilter = c.or(.shipFilter, [])
         listingTypes = pairs(.listingTypes)
         vehicleSorts = c.or(.vehicleSorts, [])
         categoryClears = c.or(.categoryClears, [])
@@ -149,6 +152,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         g += ["seller", "how"]
         if vehicle { g.append("rego") }
         if vehicle && !noWriteOff.contains(key) { g.append("wo") }
+        if c == nil || shipFilter.contains(key) { g.append("shipping") }
         g.append("auction")
         return g
     }

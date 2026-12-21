@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { moneyAuto } from '@/lib/format';
-import { DELIVERY_WORDS, SHIP_STATES, cleanShipTo, shipToLine, shipToProblem, shipTotal, shippingCell, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { DELIVERY_WORDS, SHIP_STATES, arriveLine, cleanShipTo, shipToLine, shipToProblem, shipTotal, shippingCell, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 
 /** An address with nothing in it yet. */
 export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '', state: '', postcode: '' };
@@ -27,6 +27,7 @@ export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '
     .row input{width:18px;height:18px;margin:0;flex-shrink:0}
     .row .l{flex:1;min-width:0}
     .row .c{font-weight:700;white-space:nowrap}
+    .eta{display:block;font-size:13px;color:var(--muted)}
     .addr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
     .addr .wide{grid-column:1/-1}
     .addr label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;min-width:0}
@@ -39,7 +40,7 @@ export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '
         @let off = c.kind === 'combine' && !combine();
         <label class="row" [class.on]="key() === c.key" [class.off]="off">
           <input type="radio" name="delivery" [value]="c.key" [checked]="key() === c.key" [disabled]="off" (change)="key.set(c.key)" [attr.data-testid]="'delivery-' + c.key" />
-          <span class="l">{{ c.label }}</span>
+          <span class="l">{{ c.label }}@if (eta(c); as e) { <small class="eta" [attr.data-testid]="'delivery-eta-' + c.key">{{ e }}</small> }</span>
           <span class="c">{{ cost(c) }}</span>
         </label>
         @if (c.kind === 'combine') { <span class="with" data-testid="delivery-combine-with">{{ withLine() }}</span> }
@@ -75,6 +76,8 @@ export class DeliveryPick {
   readonly w = DELIVERY_WORDS;
   readonly states = SHIP_STATES;
   readonly chosen = computed(() => this.choices().find((c) => c.key === this.key()) ?? null);
+  /** a shipped choice's estimated delivery if it's paid now (migration 93: the seller's handling and delivery times) */
+  eta(c: DeliveryChoice) { return arriveLine(c.arrive); }
   readonly needsAddress = computed(() => !!this.chosen() && this.chosen()!.kind !== 'pickup' && this.chosen()!.kind !== 'combine');
   readonly withLine = computed(() => { const w = this.combine(); return w ? DELIVERY_WORDS.combineWith(w.title, w.ref, shipToLine(w.ship_to)) : DELIVERY_WORDS.combineOnly; });
 

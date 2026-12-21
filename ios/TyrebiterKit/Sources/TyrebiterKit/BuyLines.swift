@@ -257,23 +257,30 @@ extension Words {
     /// the order's, on a Buy Now only listing of several), its combined shipping (migration 92), or shipping arranged after
     /// the sale (migration 90).
     public static func deliveryLines(pickup: String?, shipping: [ShipOption], shipArrange: Bool, shipFree: Bool = false, shipPer: String? = nil,
-                                     method: String? = nil, quantity: Double? = nil, suburb: String?, state: String?, shipCombine: Double? = nil) -> [String] {
+                                     method: String? = nil, quantity: Double? = nil, suburb: String?, state: String?, shipCombine: Double? = nil,
+                                     shipHandling: Double? = nil, shipCutoff: String? = nil, shipTimes: [String] = [], zone: String = "Brisbane") -> [String] {
         let place = [suburb, state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
         var out: [String] = []
+        // each shipped way's delivery time, and how quickly it's sent (a shipping template's: migration 93)
+        func timed(_ i: Int) -> String {
+            guard shipHandling != nil, i < shipTimes.count, let t = shipTimeLabel(shipTimes[i]) else { return "" }
+            return " (\(t))"
+        }
         if pickup != "none" {
             out.append(pickup == "must" ? "The buyer must pick it up\(place.isEmpty ? "" : " from \(place)")" : "Pick-up from \(place.isEmpty ? "the seller" : place)")
         }
         if pickup != "must" {
             if shipFree {
-                out.append("Free shipping Australia-wide")
+                out.append("Free shipping Australia-wide" + timed(0))
             } else {
                 let several = method == "buynow" && (quantity ?? 0) > 1
                 let per = several ? (shipPer == "order" ? "an order" : "each") : ""
                 let costs = cleanShipping(shipping)
-                for o in costs { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))\(!per.isEmpty && o.cost > 0 ? " \(per)" : "")") }
+                for (i, o) in costs.enumerated() { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))\(!per.isEmpty && o.cost > 0 ? " \(per)" : "")\(timed(i))") }
                 if !costs.isEmpty, let combine = shipCombine, combine.isFinite { out.append(combineLine(combine, per: several ? (shipPer == "order" ? "order" : "item") : nil)) }
                 if shipArrange { out.append("Shipping arranged after the sale: the seller sends you the cost") }
             }
+            if shipFree || !cleanShipping(shipping).isEmpty, let sent = dispatchLine(handling: shipHandling, cutoff: shipCutoff, zone: zone) { out.append(sent) }
         }
         if out.isEmpty { out.append("Arrange with the seller") }
         return out

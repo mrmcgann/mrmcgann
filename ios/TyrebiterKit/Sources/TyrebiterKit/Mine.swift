@@ -166,10 +166,16 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var total: Double?
     public var shipNote: String?
     public var shipTo: ShipTo?
+    /// The day it's to be sent by, and once it's sent, how (migration 93).
+    public var sendBy: String?
+    public var sentAt: String?
+    public var sentCourier: String?
+    public var sentNumber: String?
 
     enum CodingKeys: String, CodingKey {
         case invoice, ref, price, status, buyer, problem, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
         case delivery, shipping, total, shipNote = "ship_note", shipTo = "ship_to"
+        case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number"
     }
 
     public init(from decoder: Decoder) throws {
@@ -189,7 +195,14 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         total = c.amount(.total)
         shipNote = c.maybe(.shipNote)
         shipTo = c.maybe(.shipTo)
+        sendBy = c.maybe(.sendBy)
+        sentAt = c.maybe(.sentAt)
+        sentCourier = c.maybe(.sentCourier)
+        sentNumber = c.maybe(.sentNumber)
     }
+
+    /// Sent to the buyer, not picked up (migration 93): it's marked as sent once it's paid.
+    public var sends: Bool { ["free", "ship", "combine", "later"].contains(delivery?.kind ?? "") }
 
     /// Shipping the seller arranges after the sale (Trade Me's "Send shipping costs"): they send its cost until it's paid.
     public var shipsLater: Bool { delivery?.kind == "later" }

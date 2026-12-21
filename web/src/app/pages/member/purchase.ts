@@ -9,7 +9,7 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
-import { DELIVERY_WORDS, shipToLine, shippingCell, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { DELIVERY_WORDS, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
 /** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
@@ -23,6 +23,8 @@ type Contacts = {
   choices?: DeliveryChoice[] | null; ship_to_last?: ShipTo | null;
   /** their other purchase from the seller that combined shipping would go with (migration 92) */
   combine?: CombineWith | null;
+  /** the day it's to be sent by, and when it was sent, with what (migration 93) */
+  send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null;
 } | null;
 type Purchase = {
   purchase: {
@@ -68,6 +70,12 @@ type Purchase = {
                 @if (dl.kind === 'combine' && dl.with) { <span class="muted" data-testid="delivery-combined">{{ dw.combineWith(dl.with_title || '', dl.with, '') }}</span> }
                 @if (cell(); as sc) { <span><span class="muted">{{ dw.shipping }}: </span><b data-testid="delivery-shipping">{{ sc }}</b></span> }
                 @if (c.ship_to) { <span class="hint" style="margin:0"><span class="muted">{{ dw.sendTo }}: </span>{{ line(c.ship_to) }}</span> }
+                <!-- the day it's to be sent by, and once it's sent, how (migration 93) -->
+                @if (c.sent_at) {
+                  <span data-testid="delivery-sent"><b>{{ dw.sentBuyer }}</b>@if (tracking(c); as tl) { {{ tl }}}</span>
+                } @else if (sendBy(c.send_by); as sb) {
+                  <span data-testid="delivery-send-by">{{ sb }}</span>
+                }
               } @else {
                 <span class="hint" style="margin:0">{{ dw.chooseLead }}</span>
                 <tb-delivery-pick [choices]="c.choices!" [quantity]="p.quantity || 1" [combine]="c.combine" [(key)]="ship.key" [(address)]="ship.address" />
@@ -146,6 +154,9 @@ export class PurchasePage {
     const c = this.data()?.contacts;
     return c?.delivery ? shippingCell(c.delivery, c.shipping, this.data()?.purchase.quantity || 1, c.ship_note) : null;
   });
+  /** the day it's to be sent by, and how it was sent (migration 93) */
+  sendBy(day: string | null | undefined) { return sendByLine(day, false); }
+  tracking(c: NonNullable<Contacts>) { return trackingLine(c.sent_courier, c.sent_number); }
 
   readonly data = signal<Purchase | null>(null);
   readonly missing = signal(false);

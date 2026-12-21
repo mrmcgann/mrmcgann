@@ -148,7 +148,10 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, (await Post(client, "/api/dealer/stock-upload",
             new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", acks = AllAcks })).StatusCode);
         var template = (long)(await Json(await Post(client, "/api/seller/shipping-templates",
-            new { op = "save", template = new { name = "Courier parcel", shipping = Courier, ship_per = "item", combine = 3 } })))["id"]!;
+            new { op = "save", template = new { name = "Courier parcel", shipping = Courier, ship_per = "item", combine = 3, handling = 2, cutoff = "14:00", times = new[] { "2-5", "1-2" } } })))["id"]!;
+        // its delivery times are checked in the database's words (migration 93)
+        Assert.Equal("Choose how long delivery takes for each shipping option.", await ErrorOf(await Post(client, "/api/seller/shipping-templates",
+            new { op = "save", template = new { name = "Courier times", shipping = Courier, handling = 2, cutoff = "14:00", times = new[] { "2-5" } } })));
 
         // by its own column, by name in the shipping (Trade Me's My Products), and one the business hasn't got
         var file = PartsHead + Part("P1", "100", "", "Courier parcel") + Part("P2", "60", "courier  PARCEL", "", "Narva spotlights, pair") + Part("P3", "80", "", "Pallet");
@@ -173,6 +176,11 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         var bundle = JsonNode.Parse(await api.CreateClient().GetStringAsync(At($"/api/lots/{p2}")))!;
         Assert.Contains(bundle["delivery"]!.AsArray(), (c) => (string?)c!["key"] == "combine" && Js.Number(c["cost"]) == 3);
         Assert.Equal(3, Js.Number(bundle["lot"]!["ship_combine"]));
+        // each shipped way with its delivery time and the estimated delivery if it's paid now (migration 93)
+        var courier = bundle["delivery"]!.AsArray().First((c) => (string?)c!["key"] == "ship:0")!;
+        Assert.Equal("[2,5]", courier["days"]!.ToJsonString());
+        Assert.Equal((string?)await api.Database.RunAsync("select to_char(ship_add_days(ship_sent_by(now(), 2, '14:00', 'QLD'), 5, 'QLD'), 'YYYY-MM-DD')"), (string?)courier["arrive"]![1]);
+        Assert.Equal(2, Js.Number(bundle["lot"]!["ship_handling"]));
         Assert.Equal("Combined shipping is only for an item sent with another you've bought from this seller and haven't paid for yet.",
             await ErrorOf(await Post(bea, "/api/buy-now", new { lotId = p2, quantity = 1, delivery = "combine" })));
         var address = new { name = "Bea Buyer", line1 = "12 Example St", suburb = "Paddington", state = "QLD", postcode = "4064" };
@@ -187,6 +195,25 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         var told = (string?)await api.Database.RunAsync("select body from notifications where user_id = $1 and kind = 'won' order by created_at desc limit 1", buyer);
         Assert.StartsWith("You've bought 2 × Narva spotlights, pair. Pay the seller $126 ($120 plus $6 combined shipping) directly by bank transfer by ", told, StringComparison.Ordinal);
         Assert.EndsWith("they send it with your other purchase, to the address you gave.", told, StringComparison.Ordinal);
+
+        // sending it (migration 93): only once it's paid; confirming sets the day it's sent by, then it's marked sent with its tracking
+        Assert.Equal("Confirm the payment's in your account first, and send it only once it is.", await ErrorOf(await Post(client, "/api/seller/sale",
+            new { action = "sent", invoiceId = first, courier = "Australia Post" })));
+        await api.Database.RunAsync("update invoices set status = 'deposit_paid' where id = $1::uuid and status <> 'paid'", first);
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, "/api/seller/sale", new { action = "confirm_paid", invoiceId = first })).StatusCode);
+        Assert.Equal("t", (string?)await api.Database.RunAsync("select (send_by = ship_sent_by(now(), 2, '14:00', 'QLD'))::text::char from invoices where id = $1::uuid", first));
+        Assert.Equal("Give the courier's name in up to 40 letters and numbers.", await ErrorOf(await Post(client, "/api/seller/sale",
+            new { action = "sent", invoiceId = first, courier = "Aus Post!!" })));
+        var sent = await Json(await Post(client, "/api/seller/sale", new { action = "sent", invoiceId = first, courier = "Australia Post", number = "33 ABC 1234" }));
+        Assert.Equal(("33ABC1234", "Australia Post"), ((string?)sent["sale"]!["sent_number"], (string?)sent["sale"]!["sent_courier"]));
+        Assert.Equal("Sent: the Bosch alternator 12V 90A", (string?)await api.Database.RunAsync(
+            "select title from notifications where user_id = $1 and title like 'Sent:%' order by created_at desc limit 1", buyer));
+        Assert.Contains("33ABC1234", await bea.GetStringAsync(At($"/api/purchases/{first}")), StringComparison.Ordinal);
+
+        // the Free shipping filter (Trade Me's): none of these ship free, and its chip says so
+        var found = JsonNode.Parse(await api.CreateClient().GetStringAsync(At("/api/lots/search?free=1&q=narva")))!;
+        Assert.Empty(found["lots"]!.AsArray());
+        Assert.Contains(found["chips"]!.AsArray(), (c) => (string?)c![0] == "free" && (string?)c[1] == "Free shipping");
 
         // a business's success fee: on the price and the shipping it chose (9.9% of $200 and $30; of $120 and $6)
         Assert.Equal("-22.77", (string?)await api.Database.RunAsync("select amount::text from balance_entries where invoice_id = $1::uuid and kind = 'success_fee'", first));

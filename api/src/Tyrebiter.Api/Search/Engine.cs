@@ -124,7 +124,7 @@ public sealed class HttpSearchEngine : ISearchEngine
         using (var head = Request(HttpMethod.Head, Uri.EscapeDataString(Alias)))
         using (var res = await http.SendAsync(head, ct))
         {
-            if (res.IsSuccessStatusCode) return false;
+            if (res.IsSuccessStatusCode) return await UpgradeAsync(ct);
             if (res.StatusCode != HttpStatusCode.NotFound) await ReadAsync(res, "the index check", ct);
         }
         var body = EngineQuery.IndexDefinition(options.Replicas);
@@ -134,6 +134,27 @@ public sealed class HttpSearchEngine : ISearchEngine
         if (made.StatusCode == HttpStatusCode.BadRequest && (await made.Content.ReadAsStringAsync(ct)).Contains("resource_already_exists_exception", StringComparison.Ordinal))
             return false; // another instance made it a moment ago
         await ReadAsync(made, "making the index", ct);
+        return true;
+    }
+
+    /// <summary>
+    /// An index made before a field was added (its mapping's _meta version older than EngineQuery.IndexVersion) is given the
+    /// new fields: a mapping takes fields added, and nothing it has changes. True then, so the indexer sends every listing
+    /// again and the new fields are searched; false when it's up to date.
+    /// </summary>
+    private async Task<bool> UpgradeAsync(CancellationToken ct)
+    {
+        using var get = Request(HttpMethod.Get, $"{Uri.EscapeDataString(Alias)}/_mapping");
+        using var res = await http.SendAsync(get, ct);
+        var mapping = await ReadAsync(res, "the index's fields", ct);
+        var version = mapping.Select((kv) => kv.Value?["mappings"]?["_meta"]?["version"]).OfType<JsonValue>()
+            .Select((v) => v.TryGetValue<int>(out var n) ? n : 0).DefaultIfEmpty(0).Max();
+        if (version >= EngineQuery.IndexVersion) return false;
+        var fields = EngineQuery.IndexDefinition(options.Replicas)["mappings"]!.AsObject();
+        var body = new JsonObject { ["_meta"] = fields["_meta"]!.DeepClone(), ["properties"] = fields["properties"]!.DeepClone() };
+        using var put = Request(HttpMethod.Put, $"{Uri.EscapeDataString(Alias)}/_mapping", Json(body));
+        using var done = await http.SendAsync(put, ct);
+        await ReadAsync(done, "the index's new fields", ct);
         return true;
     }
 

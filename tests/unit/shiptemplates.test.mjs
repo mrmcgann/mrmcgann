@@ -32,7 +32,7 @@ for (const words of ['offer up to 10 shipping options', 'each shipping option ne
 
 // a template's checks: its name, then List an item's, then combined shipping
 const COSTS = [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }];
-const t = (o = {}) => ({ ...BLANK_TEMPLATE, name: 'Courier parcel', shipping: COSTS, ...o });
+const t = (o = {}) => ({ ...BLANK_TEMPLATE, name: 'Courier parcel', shipping: COSTS, handling: 2, cutoff: '14:00', times: ['2-5', '1-2'], ...o });
 ok('checks: a good one', templateProblem(t()) === null && templateProblem(t({ combine: 0 })) === null && templateProblem(t({ combine: 1000 })) === null);
 ok('checks: names of letters, numbers and spaces, tidied', templateName('  Courier   parcel ') === 'Courier parcel' && templateProblem(t({ name: '  Courier   parcel 2 ' })) === null
   && templateProblem(t({ name: 'Courier & parcel' })) === TEMPLATE_ERRORS.name && templateProblem(t({ name: 'C' })) === TEMPLATE_ERRORS.name
@@ -48,9 +48,9 @@ ok('checks: its form is List an item\'s, paid by bank', templateForm(t({ ship_pe
   && templateForm({}).pay_methods.join() === 'bank');
 
 // what a template says, as a listing on it would
-ok('lines: each cost, combined shipping, and each item\'s or the order\'s', JSON.stringify(templateLines(t({ combine: 2 }))) === JSON.stringify(['Pick-up from the seller',
+ok('lines: each cost, combined shipping, and each item\'s or the order\'s', JSON.stringify(templateLines(t({ combine: 2, handling: null, times: [] }))) === JSON.stringify(['Pick-up from the seller',
   'Courier Australia-wide: $15', 'Brisbane metro: $8', 'Combined shipping, with another item from this seller: $2', 'On a listing of several, each shipping cost is for each item']));
-ok('lines: free shipping, and a pick-up only', JSON.stringify(templateLines(t({ pickup: 'none', shipping: [], ship_free: true }))) === JSON.stringify(['Free shipping Australia-wide'])
+ok('lines: free shipping, and a pick-up only', JSON.stringify(templateLines(t({ pickup: 'none', shipping: [], ship_free: true, handling: null }))) === JSON.stringify(['Free shipping Australia-wide'])
   && JSON.stringify(templateLines(t({ pickup: 'must', combine: 2 }))) === JSON.stringify(['The buyer must pick it up']));
 ok('lines: the order\'s', templateLines(t({ ship_per: 'order' })).at(-1) === 'On a listing of several, each shipping cost is once for the order');
 
@@ -100,6 +100,50 @@ ok('stock: a name it hasn\'t got, in words', STOCK_WORDS.noTemplate.replace('{na
 ok('fee: a business\'s on the price and the shipping chosen with it', m92.includes("l.seller_type = 'business' and i.delivery->>'kind' in ('ship', 'combine')")
   && m92.includes('success_fee_for(i.price + v_ship)') && m92.includes(" (on the price and the shipping)"));
 ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success fee of 9.9% of the price when it sells (for a business, of the price and the shipping), at most $409, taken from your balance.');
+
+
+// ---------- delivery times, sending it and the Free shipping filter (migration 93) ----------
+{
+  const m93 = fs.readFileSync(new URL('../../supabase/migrations/20261231000093_delivery_times.sql', import.meta.url), 'utf8');
+  const { SHIP_TIMES, HANDLING_DAYS, CUTOFFS, cutoffLabel, dispatchLine, arriveLine, sendByLine, trackingLine, sentProblem } = await import('../../src/lib/shipping.ts');
+  const { FILTER_KEYS, cleanFilters, describeParts, filterGroups, GROUP_KEYS, parseQuery } = await import('../../src/lib/search.ts');
+  ok('times: the delivery times are the database\'s keys', m93.includes(`array[${SHIP_TIMES.map(([k]) => `'${k}'`).join(', ')}]`) && SHIP_TIMES[3][1] === '2–5 business days');
+  ok('times: handling times 0 to 10, the database\'s', HANDLING_DAYS.length === 11 && HANDLING_DAYS[0][1] === 'The same business day' && HANDLING_DAYS[10][1] === '10 business days'
+    && m93.includes('handling between 0 and 10'));
+  ok('times: cut-offs every half hour, 6am to 9pm', CUTOFFS.length === 31 && CUTOFFS[0].join() === '06:00,6am' && CUTOFFS[17].join() === '14:30,2:30pm' && cutoffLabel('12:00') === '12pm'
+    && cutoffLabel('00:30') === '12:30am' && cutoffLabel('24:00') === '');
+  for (const [key, code] of [['handling', 'choose how many business days you take to send it, from 0 to 10'], ['cutoff', 'choose your order cut-off time'],
+    ['times', 'choose how long delivery takes for each shipping option']]) {
+    ok(`times: refusal ${key} is the database's`, m93.includes(`'ship_template:${code}'`) && errorWords(`ship_template:${code}`).text === TEMPLATE_ERRORS[key], TEMPLATE_ERRORS[key]);
+  }
+  ok('times: a template that ships needs them', templateProblem(t({ handling: null })) === TEMPLATE_ERRORS.handling && templateProblem(t({ handling: 11 })) === TEMPLATE_ERRORS.handling
+    && templateProblem(t({ cutoff: '25:00' })) === TEMPLATE_ERRORS.cutoff && templateProblem(t({ times: ['2-5'] })) === TEMPLATE_ERRORS.times
+    && templateProblem(t({ times: ['2-5', '2-9'] })) === TEMPLATE_ERRORS.times && templateProblem(t({ handling: 0 })) === null);
+  ok('times: free shipping\'s one, and none for one that doesn\'t ship', templateProblem(t({ shipping: [], ship_free: true, times: ['1-3'] })) === null
+    && templateProblem(t({ shipping: [], ship_free: true })) === TEMPLATE_ERRORS.times && templateProblem(t({ pickup: 'must', shipping: [], handling: null, times: [] })) === null
+    && templateProblem(t({ shipping: [], ship_arrange: true, handling: null, times: [] })) === null);
+  ok('times: a template\'s lines say them', JSON.stringify(templateLines(t({ state: 'QLD' }))) === JSON.stringify(['Pick-up from the seller', 'Courier Australia-wide: $15 (2–5 business days)',
+    'Brisbane metro: $8 (1–2 business days)', 'Sent within 2 business days of payment (paid by 2pm Brisbane time on a business day counts from that day).', TEMPLATES_PAGE.perLine('item')]), JSON.stringify(templateLines(t())));
+  ok('times: how quickly it\'s sent, on the seller\'s clock', dispatchLine(2, '14:00', 'WA') === 'Sent within 2 business days of payment (paid by 2pm Perth time on a business day counts from that day).'
+    && dispatchLine(1, null, 'QLD') === 'Sent within 1 business day of payment.' && dispatchLine(0, '09:30', 'VIC') === "Sent the same business day when it's paid by 9:30am Melbourne time."
+    && dispatchLine(null, '14:00', 'QLD') === null);
+  ok('times: the estimated delivery, the day it\'s sent by and how', arriveLine(['2026-12-29', '2027-01-04']) === 'Estimated delivery: Tuesday 29 December to Monday 4 January'
+    && arriveLine(['2026-12-24', '2026-12-24']) === 'Estimated delivery: Thursday 24 December' && arriveLine(null) === null
+    && sendByLine('2026-12-23', true) === 'Send it by Wednesday 23 December.' && sendByLine('2026-12-23', false) === 'The seller sends it by Wednesday 23 December.'
+    && trackingLine('Australia Post', '33ABC1234') === 'Tracking number: 33ABC1234 (Australia Post).' && trackingLine('Couriers Please', '') === 'Sent with Couriers Please.'
+    && trackingLine(null, null) === null && m93.includes("'Tracking number: ' || p_number || coalesce(' (' || nullif(p_courier, '') || ')', '') || '.'")
+    && m93.includes("'Sent with ' || p_courier || '.'"));
+  ok('sending: the courier and number checks are the database\'s words', sentProblem('Aus Post!!', null) === DELIVERY_WORDS.courierProblem && sentProblem(null, 'AB 12 34') === null
+    && sentProblem(null, 'A'.repeat(41)) === DELIVERY_WORDS.numberProblem && m93.includes("'ship_sent:give the courier''s name in up to 40 letters and numbers'")
+    && errorWords("ship_sent:give the courier's name in up to 40 letters and numbers").text === DELIVERY_WORDS.courierProblem
+    && errorWords('ship_sent:give the tracking number in up to 40 letters and numbers').text === DELIVERY_WORDS.numberProblem);
+  ok('search: free=1, Trade Me\'s Free shipping filter', FILTER_KEYS.includes('free') && cleanFilters({ free: '1' }).free === '1' && !cleanFilters({ free: 'yes' }).free
+    && describeParts({ free: '1' }).join() === 'Free shipping' && GROUP_KEYS.shipping.join() === 'free' && m93.includes("if f->>'free' = '1' then w := array_append(w, 'l.ship_free'::text); end if;")
+    && m93.includes("and ((s.query->>'free') is distinct from '1' or l.ship_free)") && m93.includes("'ship_free', l.ship_free"));
+  ok('search: Shipping in Refine for parts and everything, not a car', filterGroups('car-parts').includes('shipping') && filterGroups(null).includes('shipping')
+    && filterGroups('car-stereos').includes('shipping') && !filterGroups('cars').includes('shipping') && !filterGroups('boats').includes('shipping'));
+  ok('search: "free shipping" read from words', parseQuery('brake pads free postage').f.free === '1', JSON.stringify(parseQuery('brake pads free postage')));
+}
 
 console.log(`shiptemplates: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

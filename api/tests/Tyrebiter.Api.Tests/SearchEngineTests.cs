@@ -173,7 +173,7 @@ public sealed class SearchEngineTests(ApiFactory api)
             foreach (var (k, v) in new[]
             {
                 ("min", "1000"), ("max", "5000"), ("max", "20000"), ("ymin", "2010"), ("ymax", "2015"), ("km", "150000"), ("hrs", "500"), ("ccmin", "250"), ("ccmax", "1000"),
-                ("berths", "2"), ("lenmin", "4.5"), ("lenmax", "7"), ("lic", "C"), ("lic", "HR"), ("lams", "1"), ("nores", "1"), ("buynow", "1"), ("rego", "registered"),
+                ("berths", "2"), ("lenmin", "4.5"), ("lenmax", "7"), ("lic", "C"), ("lic", "HR"), ("lams", "1"), ("nores", "1"), ("buynow", "1"), ("free", "1"), ("rego", "registered"),
                 ("rego", "unregistered"), ("runs", "drives"), ("inspected", "1"), ("wo", "clear"), ("wo", "writeoff"), ("how", "auction"), ("how", "classified"),
                 ("how", "timed"), ("how", "live"), ("how", "tender"), ("seller", "private"), ("seller", "business"), ("grade", "C"), ("ending", "1h"), ("ending", "today"),
                 ("ending", "3d"), ("sale", "1"),
@@ -209,6 +209,47 @@ public sealed class SearchEngineTests(ApiFactory api)
         finally
         {
             await api.Database.RunAsync("update lots set status = 'cancelled' where title like 'Engine test %'");
+            await DropIndexAsync(url, alias);
+        }
+    }
+
+    [EngineFact]
+    public async Task AnIndexMadeBeforeAFieldIsGivenItAndEveryListingIsSentAgain()
+    {
+        var url = EngineFactAttribute.Url!;
+        await WaitForEngineAsync(url);
+        var alias = $"tyrebiter-test-{Guid.NewGuid():N}";
+        var root = new Uri(url.TrimEnd('/') + "/");
+        // an index as an earlier API made it: no version, and without the fields added since (migration 93's ship_free)
+        using (var http = new HttpClient())
+        using (var made = await http.PutAsync(new Uri(root, alias + "-v1"), new StringContent(new JsonObject
+        {
+            ["aliases"] = new JsonObject { [alias] = new JsonObject() },
+            ["mappings"] = new JsonObject
+            {
+                ["dynamic"] = false,
+                ["properties"] = new JsonObject { ["id"] = new JsonObject { ["type"] = "long" }, ["status"] = new JsonObject { ["type"] = "keyword" } },
+            },
+        }.ToJsonString(), System.Text.Encoding.UTF8, "application/json")))
+        {
+            Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync());
+        }
+        using var factory = WithEngine(url, alias);
+        try
+        {
+            var engine = factory.Services.GetRequiredService<ISearchEngine>();
+            Assert.True(await engine.EnsureIndexAsync());
+            using (var http = new HttpClient())
+            {
+                var mapping = JsonNode.Parse(await http.GetStringAsync(new Uri(root, alias + "/_mapping")))!.AsObject().First().Value!["mappings"]!;
+                Assert.Equal("boolean", mapping["properties"]!["ship_free"]!["type"]!.ToString());
+                Assert.Equal(EngineQuery.IndexVersion, (int)mapping["_meta"]!["version"]!);
+            }
+            // once it's up to date, there's nothing to do
+            Assert.False(await engine.EnsureIndexAsync());
+        }
+        finally
+        {
             await DropIndexAsync(url, alias);
         }
     }

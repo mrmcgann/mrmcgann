@@ -441,6 +441,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                     BuyLines.deliveryLines(
                         listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state,
                         listing.trade.shipFree, listing.trade.shipPer, lot.method, lot.quantity.toDouble(), listing.trade.shipCombine,
+                        listing.trade.shipHandling, listing.trade.shipCutoff, listing.trade.shipTimes.orEmpty(), shared.zone(lot.state).name,
                     ).joinToString(". ") + ".",
                     style = T.small,
                 )

@@ -6,7 +6,7 @@
 // (shipping_template_save(), shipping_template_delete(), shipping_template_apply()).
 
 import { BLANK_LISTING, cleanShipping, deliveryLines, stepProblem, type ListingForm, type Pickup, type ShipOption } from "./listItem.ts";
-import type { ShipPer } from "./shipping.ts";
+import { SHIP_TIMES, type ShipPer } from "./shipping.ts";
 
 /** Templates a seller can have, the longest name, and the most combined shipping can cost. */
 export const TEMPLATE_MAX = 20;
@@ -17,11 +17,15 @@ export const COMBINE_MAX = 1000;
 export interface ShippingTemplate {
   id: number; name: string; pickup: Pickup; ship_free: boolean; shipping: ShipOption[]; ship_arrange: boolean; ship_per: ShipPer;
   combine: number | null; listings?: number; updated_at?: string;
+  /** its delivery times (migration 93): the handling time in business days, the order cut-off ("14:00", on the seller's
+   *  clock) and how long delivery takes for each shipping option (free shipping's alone), as SHIP_TIMES' keys */
+  handling?: number | null; cutoff?: string | null; times?: string[] | null;
 }
 /** One being made or changed (no id yet when it's new). */
 export type TemplateDraft = Omit<ShippingTemplate, "id" | "listings" | "updated_at"> & { id?: number | null };
 
-export const BLANK_TEMPLATE: TemplateDraft = { name: "", pickup: "allowed", ship_free: false, shipping: [], ship_arrange: false, ship_per: "item", combine: null };
+export const BLANK_TEMPLATE: TemplateDraft = { name: "", pickup: "allowed", ship_free: false, shipping: [], ship_arrange: false, ship_per: "item", combine: null,
+  handling: null, cutoff: "12:00", times: [] };
 
 /** The database's own refusals, word for word (the "ship_template:" codes, through errorWords). */
 export const TEMPLATE_ERRORS = {
@@ -32,7 +36,15 @@ export const TEMPLATE_ERRORS = {
   combineCost: "Enter the combined shipping cost, from $0 to $1,000.",
   combineNeedsCosts: "Combined shipping goes with your shipping costs: add one first.",
   chooseListings: "Choose the listings to use it on.",
+  handling: "Choose how many business days you take to send it, from 0 to 10.",
+  cutoff: "Choose your order cut-off time.",
+  times: "Choose how long delivery takes for each shipping option.",
 };
+
+/** Whether a template ships (free shipping or its own costs), so it has delivery times. */
+export const templateShips = (t: Partial<TemplateDraft>): boolean => t.pickup !== "must" && (!!t.ship_free || cleanShipping(t.shipping).length > 0);
+/** How many delivery times a template needs: free shipping's one, else one for each shipping cost. */
+export const timesNeeded = (t: Partial<TemplateDraft>): number => (t.ship_free ? 1 : cleanShipping(t.shipping).length);
 
 /** A template's name tidied the way it's kept: one space between words. */
 export const templateName = (s: string | null | undefined) => String(s ?? "").replace(/\s+/g, " ").trim();
@@ -54,13 +66,22 @@ export function templateProblem(t: Partial<TemplateDraft>): string | null {
     if (!Number.isFinite(n) || n < 0 || n > COMBINE_MAX || Math.round(n * 100) / 100 !== n) return TEMPLATE_ERRORS.combineCost;
     if (t.pickup === "must" || t.ship_free || !cleanShipping(t.shipping).length) return TEMPLATE_ERRORS.combineNeedsCosts;
   }
+  // its delivery times, which a template that ships needs (Trade Me's Shipping Templates ask for them)
+  if (templateShips(t)) {
+    const h = Number(t.handling);
+    if (t.handling == null || !Number.isInteger(h) || h < 0 || h > 10) return TEMPLATE_ERRORS.handling;
+    if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(t.cutoff ?? ""))) return TEMPLATE_ERRORS.cutoff;
+    const times = Array.isArray(t.times) ? t.times : [];
+    if (times.length !== timesNeeded(t) || times.some((k) => !SHIP_TIMES.some(([key]) => key === k))) return TEMPLATE_ERRORS.times;
+  }
   return null;
 }
 
 /** What a template says, as a listing on it would (its pick-up, free shipping, each cost, combined shipping, shipping
  *  arranged after the sale), and on a listing of several, whether each cost is each item's or the order's. */
 export function templateLines(t: Partial<TemplateDraft>): string[] {
-  const out = deliveryLines({ pickup: t.pickup, shipping: t.shipping, ship_free: t.ship_free, ship_arrange: t.ship_arrange, ship_per: t.ship_per, ship_combine: t.combine });
+  const out = deliveryLines({ pickup: t.pickup, shipping: t.shipping, ship_free: t.ship_free, ship_arrange: t.ship_arrange, ship_per: t.ship_per, ship_combine: t.combine,
+    ship_handling: t.handling, ship_cutoff: t.cutoff, ship_times: t.times });
   if (t.pickup !== "must" && !t.ship_free && cleanShipping(t.shipping).length) out.push(TEMPLATES_PAGE.perLine(t.ship_per === "order" ? "order" : "item"));
   return out;
 }
@@ -95,6 +116,16 @@ export const TEMPLATES_PAGE = {
   saving: "Saving…",
   cancel: "Cancel",
   on: (n: number) => (n ? `On ${n1(n, "listing", "listings")}` : "Not on any listings yet"),
+  // delivery times (migration 93): Trade Me's handling time, order cut-off and each option's delivery time
+  times: "Delivery times",
+  timesLead: "Buyers see when it's likely to arrive: your handling time, then the delivery time of the way they choose. Business days only, without public holidays.",
+  handling: "Handling time",
+  handlingHint: "How long you take to send it once the payment's in your account: packing it and getting it to the courier or the post.",
+  choose: "Choose…",
+  cutoff: "Order cut-off",
+  cutoffHint: "A payment in by this time on a business day counts from that day, on your listing's state's time.",
+  time: "Delivery time",
+  freeTime: "Delivery time for free shipping",
   perLine: (per: ShipPer) => (per === "order" ? "On a listing of several, each shipping cost is once for the order" : "On a listing of several, each shipping cost is for each item"),
   saved: (changed: number, kept: number) => `Saved.${changed ? ` ${n1(changed, "listing", "listings")} changed with it.` : ""}${kept
     ? ` ${n1(kept, "listing", "listings")} with a bid or a sale ${kept === 1 ? "keeps its" : "keep their"} shipping until ${kept === 1 ? "it's" : "they're"} relisted.` : ""}`,

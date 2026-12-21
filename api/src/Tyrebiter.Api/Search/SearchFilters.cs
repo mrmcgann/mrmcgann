@@ -56,7 +56,7 @@ public static partial class SearchFilters
         "grade" => Grade().IsMatch(v) ? v.ToUpperInvariant() : null,
         "sort" => Lists.Sorts.Contains(v) ? v : null,
         "view" => v is "offers" or "closed" ? v : null,
-        "lams" or "nores" or "buynow" or "inspected" => v == "1" ? v : null,
+        "lams" or "nores" or "buynow" or "inspected" or "free" => v == "1" ? v : null,
         "make" or "model" => Cut(v.Trim(), 40),
         "q" => Cut(Spaces().Replace(v, " ").Trim(), 80),
         "ymin" or "ymax" or "min" or "max" or "km" or "hrs" or "ccmin" or "ccmax" or "berths" or "sale" => Digits().IsMatch(v) ? v : null,

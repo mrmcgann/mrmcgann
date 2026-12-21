@@ -12,10 +12,14 @@ public struct DeliveryChoice: Decodable, Sendable, Hashable, Identifiable {
     /// Combined shipping (migration 92), as a purchase keeps it: the purchase it goes with, its reference and title.
     public var with: String?
     public var withTitle: String?
+    /// Delivery times (migration 93): how long delivery takes once it's sent, in business days, and the estimated delivery
+    /// if it's paid now (two days, "YYYY-MM-DD").
+    public var days: [Int]?
+    public var arrive: [String]?
 
     public var id: String { key }
 
-    enum CodingKeys: String, CodingKey { case key, kind, label, cost, per, with, withTitle = "with_title" }
+    enum CodingKeys: String, CodingKey { case key, kind, label, cost, per, with, withTitle = "with_title", days, arrive }
 
     public init(key: String, kind: String, label: String, cost: Double?, per: String? = nil, with: String? = nil, withTitle: String? = nil) {
         self.key = key; self.kind = kind; self.label = label; self.cost = cost; self.per = per; self.with = with; self.withTitle = withTitle
@@ -30,6 +34,8 @@ public struct DeliveryChoice: Decodable, Sendable, Hashable, Identifiable {
         per = c.maybe(.per)
         with = c.maybe(.with)
         withTitle = c.maybe(.withTitle)
+        days = try? c.decodeIfPresent([Int].self, forKey: .days)
+        arrive = try? c.decodeIfPresent([String].self, forKey: .arrive)
     }
 }
 
@@ -158,6 +164,66 @@ extension Words {
         return "Combined shipping, with another item from this seller: \(cost > 0 ? "\(moneyAuto(cost))\(tail)" : "free")"
     }
 
+    // ---- delivery times and sending it (migration 93; shipping.ts' words, held by app.json's cases)
+
+    /// A delivery time's words: "2–5 business days", "1 business day" (SHIP_TIMES), or nil for one that isn't.
+    public static func shipTimeLabel(_ key: String?) -> String? {
+        guard let key, ["1", "1-2", "1-3", "2-5", "3-7", "5-10", "7-15"].contains(key) else { return nil }
+        if key == "1" { return "1 business day" }
+        return key.replacingOccurrences(of: "-", with: "–") + " business days"
+    }
+
+    /// An order cut-off on the seller's clock: "2pm", "2:30pm", "12pm" (cutoffLabel()).
+    public static func cutoffLabel(_ hhmm: String?) -> String {
+        guard let hhmm, hhmm.count == 5, hhmm.range(of: #"^([01][0-9]|2[0-3]):[0-5][0-9]$"#, options: .regularExpression) != nil,
+              let h = Int(hhmm.prefix(2)) else { return "" }
+        let m = String(hhmm.suffix(2))
+        return "\(h % 12 == 0 ? 12 : h % 12)\(m == "00" ? "" : ":\(m)")\(h < 12 ? "am" : "pm")"
+    }
+
+    /// How quickly the seller sends it (dispatchLine()), on their clock (`zone`: the state's city), or nil without a
+    /// handling time.
+    public static func dispatchLine(handling: Double?, cutoff: String?, zone: String) -> String? {
+        guard let handling, handling.isFinite else { return nil }
+        let n = max(0, Int(handling.rounded()))
+        let cut = cutoffLabel(cutoff)
+        if n == 0 { return cut.isEmpty ? "Sent the same business day as it's paid." : "Sent the same business day when it's paid by \(cut) \(zone) time." }
+        return "Sent within \(n == 1 ? "1 business day" : "\(n) business days") of payment\(cut.isEmpty ? "" : " (paid by \(cut) \(zone) time on a business day counts from that day)")."
+    }
+
+    /// A choice's estimated delivery if it's paid now: "Estimated delivery: Tuesday 29 December to Monday 4 January".
+    public static func arriveLine(_ arrive: [String?]?) -> String? {
+        guard let arrive, arrive.count == 2, let a0 = arrive[0], let b0 = arrive[1] else { return nil }
+        let a = enquiryDay(a0), b = enquiryDay(b0)
+        if a.isEmpty || b.isEmpty { return nil }
+        return "Estimated delivery: \(a == b ? a : "\(a) to \(b)")"
+    }
+
+    /// The day it's to be sent by, to the seller ("Send it by Wednesday 23 December.") or the buyer.
+    public static func sendByLine(_ day: String?, seller: Bool) -> String? {
+        let d = enquiryDay(day ?? "")
+        if d.isEmpty { return nil }
+        return seller ? "Send it by \(d)." : "The seller sends it by \(d)."
+    }
+
+    /// How it was sent (trackingLine()): "Tracking number: 33ABC1234 (Australia Post).", "Sent with Couriers Please.".
+    public static func trackingLine(courier: String?, number: String?) -> String? {
+        let c = (courier ?? "").trimmingCharacters(in: .whitespaces), n = (number ?? "").trimmingCharacters(in: .whitespaces)
+        if !n.isEmpty { return "Tracking number: \(n)\(c.isEmpty ? "" : " (\(c))")." }
+        if !c.isEmpty { return "Sent with \(c)." }
+        return nil
+    }
+
+    /// What's wrong with a courier or tracking number (sentProblem(); the database refuses with the same words), from the
+    /// shared words: DELIVERY_WORDS.courierProblem and numberProblem.
+    public static func sentProblem(courier: String, number: String, words: WordSet) -> String? {
+        let c = courier.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let n = number.filter { !$0.isWhitespace }
+        if !c.isEmpty && (c.count > 40 || c.range(of: #"^[A-Za-z0-9 &'.()-]+$"#, options: .regularExpression) == nil) { return words["courierProblem"] }
+        if !n.isEmpty && (n.count > 40 || n.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) == nil) { return words["numberProblem"] }
+        return nil
+    }
+
     /// Combined shipping, chosen: what it goes with (DELIVERY_WORDS.combineWith), or why it can't be chosen yet
     /// (DELIVERY_WORDS.combineOnly), from the shared words.
     public static func combineWith(_ w: CombineWith?, words: WordSet) -> String {
@@ -212,5 +278,10 @@ extension TyrebiterAPI {
     /// The seller sends the shipping cost for shipping they arrange after the sale (Trade Me's "Send shipping costs").
     public func sendShipping(_ invoiceId: String, amount: Double, note: String) async throws {
         _ = try await call("POST", "/api/seller/sale", body: ["action": "shipping", "invoiceId": .string(invoiceId), "amount": .number(amount), "note": .string(note)])
+    }
+
+    /// The seller says it's sent, with its courier and tracking number if they like (migration 93): the buyer is told.
+    public func markSent(_ invoiceId: String, courier: String, number: String) async throws {
+        _ = try await call("POST", "/api/seller/sale", body: ["action": "sent", "invoiceId": .string(invoiceId), "courier": .string(courier), "number": .string(number)])
     }
 }

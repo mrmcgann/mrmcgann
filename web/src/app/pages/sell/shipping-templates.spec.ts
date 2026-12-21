@@ -11,7 +11,7 @@ import { ShippingTemplatesPage } from './shipping-templates';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const COURIER: ShippingTemplate = { id: 7, name: 'Courier parcel', pickup: 'allowed', ship_free: false, ship_arrange: false, ship_per: 'item', combine: 2, listings: 3,
-  shipping: [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }] };
+  shipping: [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }], handling: 2, cutoff: '14:00', times: ['2-5', '1-2'] };
 const LISTINGS = [
   { id: 11, title: 'Bosch alternator 12V 90A', status: 'live', method: 'buynow', category: 'car-parts', stock_ref: 'P1', template: 7, can: true },
   { id: 12, title: 'Narva spotlights, pair', status: 'live', method: 'buynow', category: 'car-parts', stock_ref: null, template: null, can: true },
@@ -39,7 +39,7 @@ async function open(o: { templates?: ShippingTemplate[]; post?: (body: Record<st
   await settle();
   const el = f.nativeElement as HTMLElement;
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-  const type = (id: string, v: string) => { const i = q(id) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event('input')); };
+  const type = (id: string, v: string) => { const i = q(id) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event(i.tagName === 'SELECT' ? 'change' : 'input')); };
   return { f, el, q, sent, settle, type };
 }
 
@@ -81,10 +81,24 @@ describe('Shipping templates (migration 92)', () => {
     await settle();
     type('st-combine', '20');
     await settle();
+    // its delivery times (migration 93): a handling time, the cut-off, and each option's delivery time
+    q('st-save')!.click();
+    await settle();
+    expect(q('st-error')!.textContent).toBe('Choose how many business days you take to send it, from 0 to 10.');
+    type('st-handling', '2');
+    type('st-cutoff', '14:30');
+    await settle();
+    q('st-save')!.click();
+    await settle();
+    expect(q('st-error')!.textContent).toBe('Choose how long delivery takes for each shipping option.');
+    type('st-time-0', '5-10');
+    await settle();
+    expect(q('st-preview')!.textContent).toContain('Freight Australia-wide: $149.50 (5–10 business days)');
+    expect(q('st-preview')!.textContent).toContain('Sent within 2 business days of payment (paid by 2:30pm Brisbane time on a business day counts from that day).');
     q('st-save')!.click();
     await settle();
     expect(sent[0]).toEqual({ op: 'save', template: { name: 'Pallet', pickup: 'none', ship_free: false, ship_arrange: false, shipping: [{ label: 'Freight Australia-wide', cost: 149.5 }],
-      ship_per: 'item', combine: 20 } });
+      ship_per: 'item', combine: 20, handling: 2, cutoff: '14:30', times: ['5-10'] } });
     expect(q('st-said')!.textContent).toBe('Saved.');
     expect(q('st-8')).not.toBeNull();
   });

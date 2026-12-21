@@ -479,6 +479,9 @@ struct FilterSheet: View {
             section(words["rego"]) { chips(words.regos, "rego", f, counts: nil) }
         case "wo":
             section(words["writeOff"]) { chips(words.writeOffs, "wo", f, counts: nil) }
+        case "shipping":
+            // Trade Me's Free shipping filter (migration 93)
+            section(words["shipping"]) { tick(words["free"], "free", f) }
         case "auction":
             section(words["auction"]) {
                 tick(words["nores"], "nores", f)

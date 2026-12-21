@@ -322,7 +322,16 @@ in-trade sellers (a personal seller's stays on the price, as Trade Me's casual s
 pick-up and shipping as shipping templates, Trade Me's Shipping Templates: used from List an item, put on many listings
 at once, or named in a stock file. Changing a template changes every listing on it that hasn't had a bid or a sale; the
 rest keep theirs until they're relisted. A template can offer combined shipping, a lower price (or none) for an item a
-buyer has sent with another from the same seller that isn't paid for yet, to the same address. Not yet: handling and
-delivery times, carriers, and templates in the apps.
+buyer has sent with another from the same seller that isn't paid for yet, to the same address. Not yet: carriers and
+templates in the apps (delivery times are part 17).
+
+## Stage 2, part 17: delivery times, sending it and the Free shipping filter (built)
+
+Migration 93. A shipping template has Trade Me's handling time, order cut-off and a delivery time for each way it ships;
+buyers see an estimated delivery for each way (business days on the seller's clock, a guide from the seller's own
+times), and each listing says how quickly it's sent. Confirming a payment sets the day it's to be sent by; the seller
+marks it as sent with its courier and tracking number, and the buyer is told. Search has Trade Me's Free shipping
+filter, for parts and across everything, in saved search alerts and in the search engine. Not yet: estimates on search
+cards and to the buyer's own state, a reminder on the day it's due, carriers and Book a Courier.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.
