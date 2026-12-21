@@ -135,6 +135,10 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
 
     private static readonly string[] AllAcks = ["stock", "price", "duties", "true", "handover"];
 
+    /// <summary>A template's delivery times (migration 93): one for each shipping cost, and one too few.</summary>
+    private static readonly string[] CourierTimes = ["2-5", "1-2"];
+    private static readonly string[] OneTime = ["2-5"];
+
     [Fact]
     public async Task AFileNamesATemplateAndBuyersCombineShipping()
     {
@@ -148,10 +152,10 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, (await Post(client, "/api/dealer/stock-upload",
             new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", acks = AllAcks })).StatusCode);
         var template = (long)(await Json(await Post(client, "/api/seller/shipping-templates",
-            new { op = "save", template = new { name = "Courier parcel", shipping = Courier, ship_per = "item", combine = 3, handling = 2, cutoff = "14:00", times = new[] { "2-5", "1-2" } } })))["id"]!;
+            new { op = "save", template = new { name = "Courier parcel", shipping = Courier, ship_per = "item", combine = 3, handling = 2, cutoff = "14:00", times = CourierTimes } })))["id"]!;
         // its delivery times are checked in the database's words (migration 93)
         Assert.Equal("Choose how long delivery takes for each shipping option.", await ErrorOf(await Post(client, "/api/seller/shipping-templates",
-            new { op = "save", template = new { name = "Courier times", shipping = Courier, handling = 2, cutoff = "14:00", times = new[] { "2-5" } } })));
+            new { op = "save", template = new { name = "Courier times", shipping = Courier, handling = 2, cutoff = "14:00", times = OneTime } })));
 
         // by its own column, by name in the shipping (Trade Me's My Products), and one the business hasn't got
         var file = PartsHead + Part("P1", "100", "", "Courier parcel") + Part("P2", "60", "courier  PARCEL", "", "Narva spotlights, pair") + Part("P3", "80", "", "Pallet");
