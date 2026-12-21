@@ -125,7 +125,7 @@ public sealed class TeamApiTests(ApiFactory api)
         res = await kim.Client.GetAsync(At("/api/dealer/stock-upload"));
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var upload = await Json(res);
-        Assert.Equal(("stock", "no_package"), ((string?)upload["access"]!["role"], (string?)upload["cant"]));
+        Assert.Equal(("stock", "gst"), ((string?)upload["access"]!["role"], (string?)upload["cant"]));
         res = await sue.Client.GetAsync(At("/api/dealer/stock-upload"));
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
         Assert.Equal("Your role on this business's team doesn't include stock uploads. Ask its owner or a manager.", await Error(res));

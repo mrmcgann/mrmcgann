@@ -350,6 +350,8 @@ public static class PartnerEndpoints
         if (result.Result is null) return Refused(ctx, result);
         var listing = await ListingAsync(ctx, db, who, r);
         var answer = new JsonObject { ["result"] = result.Result, ["listing"] = listing };
+        // what it didn't change: a Buy Now only listing that has sold some changes only how many are left
+        if (result.Problem is { } note) answer["note"] = note;
         if (result.Result == "added") ctx.Response.Headers.Location = $"/api/partner/v1/stock/{Uri.EscapeDataString(r)}";
         return Results.Json(answer, statusCode: result.Result switch { "added" => 201, "pending" => 202, _ => 200 });
     }

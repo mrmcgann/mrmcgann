@@ -6,7 +6,6 @@
 // reads them through shared.json "partner" (Words/Partner.cs): never retype them. Pure: no Next, Node or Angular imports.
 import { CATEGORIES, STATE_NAMES } from "./vehicles.ts";
 import { DISCOVER_ORDER } from "./marketplace.ts";
-import { isParts } from "./listingPlans.ts";
 import { STOCK_COLUMNS, STOCK_LIMITS, STOCK_VALUES, STOCK_WORDS } from "./stockFile.ts";
 
 /** How many connections a business has, how long a token lasts, how many calls a minute, how many on a page. */
@@ -63,11 +62,11 @@ export const PARTNER_ERRORS: [code: string, status: number, what: string][] = [
   ["invalid_scope", 400, "A token asked for with more than the connection can do."],
   ["invalid_token", 401, "No token, or one that's run out or isn't ours: ask for a new one."],
   ["insufficient_scope", 403, "The connection can't do that (stock or leads)."],
-  ["not_ready", 403, "The business can't list yet (`reason` says why: no_package, gst, acks, not_authenticated, suspended or in_debt)."],
+  ["not_ready", 403, "The business can't list yet (`reason` says why: not_live, gst, acks, not_authenticated, suspended or in_debt)."],
   ["bad_request", 400, "Something in the request isn't right: `error` says what."],
   ["not_found", 404, "No listing with that stock number, or no such lead or question."],
   ["problem", 422, "The listing (or answer) can't go as it is: `error` says why, in the words List an item uses."],
-  ["full", 409, "No room left in the business's dealer package for another listing."],
+  ["full", 409, "No room left in the business's dealer package for another listing (a car part or car stereo needs none)."],
   ["running", 409, "A stock file is being brought in for the business: try again in a minute."],
   ["rate_limited", 429, "Too many calls this minute (or token requests this hour): wait for `Retry-After`."],
 ];
@@ -82,12 +81,13 @@ export function partnerFields(): { key: string; head: string; what: string; exam
 
 const PARTNER_PHOTOS = `A list of its photos' web addresses (https://), in order, up to ${STOCK_LIMITS.photos}. Leave it out to keep the photos it has.`;
 
-/** What the API reads a listing's fields as: its fields, the categories it lists (never parts) and their kinds, the
- *  fuels, transmissions and states, by the words dealer software uses. GET /api/partner/v1/metadata. */
+/** What the API reads a listing's fields as: its fields, the categories it lists (car parts and car stereos too, Buy Now
+ *  only: migration 91) and their kinds, the fuels, transmissions and states, by the words dealer software uses. GET
+ *  /api/partner/v1/metadata. */
 export function partnerMetadata() {
   return {
     fields: partnerFields(),
-    categories: DISCOVER_ORDER.filter((k) => !isParts(k)).map((k) => CATEGORIES.find((c) => c.key === k)!)
+    categories: DISCOVER_ORDER.map((k) => CATEGORIES.find((c) => c.key === k)!)
       .map((c) => ({ key: c.key, name: c.label, kinds: c.kinds.map(([key, name]) => ({ key, name })) })),
     fuels: Object.entries(STOCK_VALUES.fuels).map(([key, names]) => ({ key, names })),
     transmissions: Object.entries(STOCK_VALUES.transmissions).map(([key, names]) => ({ key, names })),
@@ -119,7 +119,7 @@ export const PARTNER_STATUS: [status: string, what: string][] = [
   ["waiting", "Waiting for its photos to come in: it goes live once they have."],
   ["draft", "Left as a draft: `problem` says why (a check it didn't pass)."],
   ["sold", "Marked sold."],
-  ["ended", "Taken down: `ended_by` says by whom (business, software, file, package or staff)."],
+  ["ended", "Taken down: `ended_by` says by whom or why (business, software, file, stock: a quantity of 0, package or staff)."],
   ["deleted", "Taken down before it was ever listed."],
 ];
 
@@ -154,7 +154,7 @@ export const SOFTWARE_PAGE = {
   keep: "Keep it",
   switched: (name: string) => `${name} is switched off.`,
   max: `You can connect up to ${PARTNER_LIMITS.connections} pieces of software. Switch one off to connect another.`,
-  stockNote: "Listing your stock through the API comes with a dealer package, and needs your stock settings finished, as stock uploads do.",
+  stockNote: "Listing your stock through the API needs your store on show and your stock settings finished, as stock uploads do. Car parts and car stereos list free; anything else comes with a dealer package.",
   stockLink: "Your stock settings",
   oneWay: "Use one way to keep your stock up to date: a feed that takes down what's missing from it takes down what your software listed through the API too.",
   docs: "For your software provider: our Dealer software API page",
@@ -198,7 +198,7 @@ export const DEVELOPER_PAGE = {
   connect: [
     "The business opens Software on its dealer dashboard, names your software, chooses what it can do (its stock, its leads or both) and gives you the client ID and secret we show it. We show the secret once.",
     "Each business connects your software itself, and can switch it off at any time. Keep its secret on your servers, never in an app or a web page.",
-    "Listing stock comes with a dealer package, and the business finishes its stock settings first (where its stock is, GST, and its declarations for every listing its software or files make). GET /api/partner/v1/account says whether it can list now, and if not, why.",
+    "Listing stock needs the business's store on show (approved by our team and paid for), and its stock settings finished first (where its stock is, GST, and its declarations for every listing its software or files make). Car parts and car stereos list free; anything else comes with a dealer package. GET /api/partner/v1/account says whether it can list now, and if not, why.",
   ],
   tokenTitle: "Getting a token",
   token: [
@@ -222,7 +222,8 @@ export const DEVELOPER_PAGE = {
   stock: [
     "PUT /api/partner/v1/stock/{stock_number} lists it, or changes its listing: the body is a JSON object of its fields, by these keys. Values are text, numbers, or true or false; the words dealer software uses are read as a stock file's are (GET /api/partner/v1/metadata lists them).",
     "A new listing is an asking price, checked by List an item's own rules: what's wrong comes back as 422 with why. One with photos waits for them (we fetch each from its address), then goes live. Fields you leave out stay as they are; leave photos out to keep the photos it has.",
-    "The answer says what happened (result: added, changed or unchanged; pending, with 202, when we're still finishing it: ask for the listing again in a moment) and the listing as it is now.",
+    "A car part or car stereo is Buy Now only: its price is for one, with how many you've got (quantity 0 takes it down), its condition, pick-up and shipping. Once some have sold, only its quantity changes: how many are left.",
+    "The answer says what happened (result: added, changed or unchanged; pending, with 202, when we're still finishing it: ask for the listing again in a moment) and the listing as it is now, with a note when only part of it changed.",
   ],
   field: "Field",
   fieldWhat: "What it is",

@@ -1203,7 +1203,10 @@
           "body",
           "body shape",
           "style",
-          "type"
+          "type",
+          "part type",
+          "item type",
+          "product type"
         ]
       },
       {
@@ -1271,6 +1274,16 @@
           "year of manufacture",
           "model year",
           "build date"
+        ]
+      },
+      {
+        "key": "condition",
+        "head": "Condition",
+        "names": [
+          "item condition",
+          "new or used",
+          "new used",
+          "is new"
         ]
       },
       {
@@ -1441,11 +1454,30 @@
           "driveaway price",
           "drive away",
           "asking price",
+          "buy now price",
+          "buy now",
           "price",
           "sale price",
           "retail price",
           "advertised price",
           "list price"
+        ]
+      },
+      {
+        "key": "quantity",
+        "head": "Quantity",
+        "names": [
+          "qty",
+          "quantity available",
+          "available quantity",
+          "qty available",
+          "stock level",
+          "stock on hand",
+          "soh",
+          "stock amount",
+          "stock qty",
+          "units",
+          "units available"
         ]
       },
       {
@@ -1456,6 +1488,45 @@
           "ono",
           "or nearest offer",
           "negotiable"
+        ]
+      },
+      {
+        "key": "pickup",
+        "head": "Pick-up",
+        "names": [
+          "pickup",
+          "pick up",
+          "pickup allowed",
+          "delivery pickup allowed",
+          "collection",
+          "click and collect",
+          "local pickup"
+        ]
+      },
+      {
+        "key": "shipping",
+        "head": "Shipping",
+        "names": [
+          "shipping options",
+          "shipping costs",
+          "shipping cost",
+          "shipping price",
+          "delivery price",
+          "delivery options",
+          "delivery",
+          "postage",
+          "freight"
+        ]
+      },
+      {
+        "key": "ship_per",
+        "head": "Shipping per item",
+        "names": [
+          "ship per item",
+          "postage per item",
+          "shipping per quantity",
+          "is shipping price per quantity sold",
+          "shipping price per item"
         ]
       },
       {
@@ -1578,7 +1649,22 @@
         "classic": "specialist-cars:classic",
         "classic car": "specialist-cars:classic",
         "wrecked": "wrecked-cars",
-        "repairable write off": "wrecked-cars:repairable"
+        "repairable write off": "wrecked-cars:repairable",
+        "parts": "car-parts",
+        "car part": "car-parts",
+        "auto parts": "car-parts",
+        "spare parts": "car-parts",
+        "car accessories": "car-parts",
+        "accessories": "car-parts",
+        "parts and accessories": "car-parts",
+        "wheels": "car-parts:wheels-tyres",
+        "tyres": "car-parts:wheels-tyres",
+        "wheels and tyres": "car-parts:wheels-tyres",
+        "car audio": "car-stereos",
+        "car stereo": "car-stereos",
+        "stereo": "car-stereos",
+        "head unit": "car-stereos:head-unit",
+        "speakers": "car-stereos:speakers"
       },
       "kinds": {
         "cars": {
@@ -1688,6 +1774,38 @@
           "semi trailer": "semi",
           "horse": "horse",
           "boat": "boat"
+        },
+        "car-parts": {
+          "wheels": "wheels-tyres",
+          "tyres": "wheels-tyres",
+          "rims": "wheels-tyres",
+          "engine": "engine",
+          "drivetrain": "engine",
+          "transmission": "engine",
+          "body": "exterior",
+          "body panels": "exterior",
+          "panels": "exterior",
+          "lights": "lighting",
+          "headlights": "lighting",
+          "seats": "interior",
+          "floor mats": "interior",
+          "towbar": "towing",
+          "tow bar": "towing",
+          "roof racks": "towing",
+          "tools": "tools",
+          "car care": "tools"
+        },
+        "car-stereos": {
+          "head unit": "head-unit",
+          "stereo": "head-unit",
+          "car stereo": "head-unit",
+          "speaker": "speakers",
+          "amp": "amplifiers",
+          "amplifier": "amplifiers",
+          "sub": "subwoofers",
+          "subwoofer": "subwoofers",
+          "gps": "navigation",
+          "sat nav": "navigation"
         }
       },
       "fuels": {
@@ -1753,6 +1871,76 @@
           "stick"
         ]
       },
+      "conditions": {
+        "new": [
+          "new",
+          "brand new",
+          "new in box",
+          "new old stock",
+          "nos",
+          "unused",
+          "sealed"
+        ],
+        "used": [
+          "used",
+          "second hand",
+          "secondhand",
+          "pre owned",
+          "preowned",
+          "refurbished",
+          "reconditioned",
+          "recon",
+          "ex demo",
+          "demo",
+          "good used"
+        ]
+      },
+      "pickupOnly": [
+        "only",
+        "must",
+        "pick up only",
+        "pickup only",
+        "collect only",
+        "collection only",
+        "must pick up",
+        "must collect",
+        "local pickup only"
+      ],
+      "shipFree": [
+        "free",
+        "free shipping",
+        "free delivery",
+        "free postage",
+        "free freight",
+        "free shipping australia wide",
+        "free australia wide",
+        "free nationwide"
+      ],
+      "shipNone": [
+        "none",
+        "no",
+        "no shipping",
+        "pick up only",
+        "pickup only",
+        "collect only",
+        "n a",
+        "na"
+      ],
+      "shipLater": [
+        "later",
+        "arrange later",
+        "arrange shipping later",
+        "i ll arrange shipping later",
+        "tbc",
+        "to be confirmed",
+        "poa",
+        "on request",
+        "ask",
+        "contact us",
+        "unknown",
+        "quote",
+        "calculated later"
+      ],
       "states": {
         "qld": "QLD",
         "queensland": "QLD",
@@ -2312,7 +2500,7 @@
       "notCsv": "Save it as a CSV file (in Excel: File, Save as, CSV) and choose that.",
       "noHead": "The first row needs each column's name: Stock number, Make, Price and so on. Start from our template.",
       "noRefColumn": "Add a Stock number column: it's how we match each row to its listing.",
-      "noPriceColumn": "Add a Price column: each listing has an asking price.",
+      "noPriceColumn": "Add a Price column: each listing has an asking price (for a car part or car stereo, its Buy Now price).",
       "noRef": "Add its stock number.",
       "longRef": "Its stock number is up to 40 characters.",
       "sameRef": "It has the same stock number as row {row}.",
@@ -2325,9 +2513,16 @@
       },
       "full": "Waiting for room in your dealer package.",
       "gone": "Its listing has closed, so it wasn't changed.",
+      "needPackage": "Listing anything but car parts and car stereos from a file comes with a dealer package. Choose one on Your store.",
+      "badShipping": "Check its shipping: each cost and what it is, with a semicolon between them (15=Courier Australia-wide; 8=Brisbane metro), up to 10. Or Free, or None, or leave it empty for shipping you arrange after the sale.",
+      "badPickup": "Check its pick-up: Yes, No, or Only (if buyers must pick it up).",
+      "wholeDollars": "Give its Buy Now price in whole dollars.",
+      "soldStays": "It's sold some, so the rest of it stays as buyers saw it: only how many are left changed.",
+      "soldMax": "It's sold {sold}, so it can have up to {left} left (1,000 in all).",
+      "soldLocked": "It's sold some, so it stays as buyers saw it: only how many are left can change.",
       "cant": {
         "no_store": "Stock uploads are for businesses with a store on Tyrebiter. Set yours up first.",
-        "no_package": "Stock uploads come with a dealer package. Choose one on Your store.",
+        "not_live": "Stock uploads start once your store is on show: approved by our team and paid for.",
         "not_authenticated": "Top up your Tyrebiter balance first: listings go live once your account is authenticated.",
         "suspended": "Your account is suspended, so nothing can be listed.",
         "in_debt": "Your Tyrebiter balance is in debt. Top up to clear it first.",
@@ -2419,7 +2614,7 @@
         {
           "key": "kind",
           "head": "Body style",
-          "what": "For a car, its body style (Sedan, Hatchback, Wagon, SUV, Ute, Van and so on); for a motorbike, its style; for anything else, its type.",
+          "what": "For a car, its body style (Sedan, Hatchback, Wagon, SUV, Ute, Van and so on); for a motorbike, its style; for a car part or car stereo, its type (Wheels & tyres, Engine & drivetrain, Head units and so on); for anything else, its type.",
           "example": "Ute",
           "need": true
         },
@@ -2447,14 +2642,14 @@
         {
           "key": "make",
           "head": "Make",
-          "what": "Toyota, Yamaha, Jayco and so on.",
+          "what": "Toyota, Yamaha, Jayco and so on. For a car part or car stereo, the make it fits, if it's for one.",
           "example": "Toyota",
           "need": true
         },
         {
           "key": "model",
           "head": "Model",
-          "what": "HiLux, MT-07, Journey and so on.",
+          "what": "HiLux, MT-07, Journey and so on. For a car part or car stereo, the model it fits, if it's for one.",
           "example": "HiLux",
           "need": false
         },
@@ -2468,9 +2663,16 @@
         {
           "key": "year",
           "head": "Year",
-          "what": "The year it was built.",
+          "what": "The year it was built (not for a car part or car stereo).",
           "example": "2019",
           "need": true
+        },
+        {
+          "key": "condition",
+          "head": "Condition",
+          "what": "For a car part or car stereo: New or Used.",
+          "example": "",
+          "need": false
         },
         {
           "key": "odometer",
@@ -2587,15 +2789,43 @@
         {
           "key": "asking_price",
           "head": "Price",
-          "what": "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it.",
+          "what": "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it. For a car part or car stereo, its Buy Now price for one (its shipping is shown beside it).",
           "example": "52990",
           "need": true
+        },
+        {
+          "key": "quantity",
+          "head": "Quantity",
+          "what": "For a car part or car stereo: how many identical ones you have for sale now, up to 1,000 (one, if it's empty). 0 takes its listing down.",
+          "example": "",
+          "need": false
         },
         {
           "key": "near_offer",
           "head": "Or near offer",
           "what": "Yes to say you'll take a fair offer near the price.",
           "example": "No",
+          "need": false
+        },
+        {
+          "key": "pickup",
+          "head": "Pick-up",
+          "what": "For a car part or car stereo: Yes if buyers can pick it up, No if they can't, or Only if they must.",
+          "example": "",
+          "need": false
+        },
+        {
+          "key": "shipping",
+          "head": "Shipping",
+          "what": "For a car part or car stereo: each shipping cost and what it is, with a semicolon between them, up to 10 (15=Courier Australia-wide; 8=Brisbane metro). Free for free shipping Australia-wide, None for pick-up only, or leave it empty for shipping you arrange after the sale.",
+          "example": "",
+          "need": false
+        },
+        {
+          "key": "ship_per",
+          "head": "Shipping per item",
+          "what": "For a car part or car stereo with several the same: Yes to charge each shipping cost for each item bought, No to charge it once for the order.",
+          "example": "",
           "need": false
         },
         {
@@ -2722,6 +2952,52 @@
           ]
         },
         {
+          "key": "car-parts",
+          "name": "Car parts & accessories",
+          "kinds": [
+            {
+              "key": "wheels-tyres",
+              "name": "Wheels & tyres"
+            },
+            {
+              "key": "engine",
+              "name": "Engine & drivetrain"
+            },
+            {
+              "key": "exterior",
+              "name": "Body & exterior"
+            },
+            {
+              "key": "lighting",
+              "name": "Lights"
+            },
+            {
+              "key": "interior",
+              "name": "Interior"
+            },
+            {
+              "key": "performance",
+              "name": "Performance"
+            },
+            {
+              "key": "towing",
+              "name": "Towing & racks"
+            },
+            {
+              "key": "accessories",
+              "name": "Accessories"
+            },
+            {
+              "key": "tools",
+              "name": "Tools & car care"
+            },
+            {
+              "key": "other",
+              "name": "Other parts"
+            }
+          ]
+        },
+        {
           "key": "aircraft",
           "name": "Aircraft",
           "kinds": [
@@ -2758,6 +3034,36 @@
             {
               "key": "coach",
               "name": "Coach"
+            }
+          ]
+        },
+        {
+          "key": "car-stereos",
+          "name": "Car stereos",
+          "kinds": [
+            {
+              "key": "head-unit",
+              "name": "Head units"
+            },
+            {
+              "key": "speakers",
+              "name": "Speakers"
+            },
+            {
+              "key": "amplifiers",
+              "name": "Amplifiers"
+            },
+            {
+              "key": "subwoofers",
+              "name": "Subwoofers"
+            },
+            {
+              "key": "navigation",
+              "name": "GPS & navigation"
+            },
+            {
+              "key": "other",
+              "name": "Other"
             }
           ]
         },
@@ -12273,9 +12579,9 @@
             "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
             "<b>Watchlist offers.</b> With a Premium or Ultimate dealer package, while your store is on show, you (or anyone on your team who answers your emails) can send the members watching one of your asking-price listings an offer by email, the way Trade Me’s Watchlist Activator works: a lower price, in whole dollars below its asking price, or something extra at its asking price, in up to 50 characters. It runs for the rest of the day you send it and the 1 to 7 more days you choose, on the listing’s own clock, ends early if the listing comes down, and shows on the listing to each member who got it while it runs. One offer a listing every 7 days. Once it’s sent it can’t be changed or taken back, so check it first: while it runs and the listing is up, honour it for a member who got it and takes it up, keep it true (it mustn’t mislead about the price or what’s included), and leave phone numbers, emails and web addresses out of it, since buyers contact you from the listing. It goes only to the members watching the listing when you send it (never to your own team), and you see how many it went to, never who. If offers are misused, we can stop your business sending them, telling you why.",
             "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store.",
-            "<b>Stock files.</b> With a dealer package, you can list asking prices from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number, and each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself, and a listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days.",
+            "<b>Stock files.</b> With your store on show, you can list from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number: an asking price, with a dealer package; or a car part or car stereo listed Buy Now only, with no package needed, with how many identical ones you have, its condition, pick-up and shipping (free to list, with the success fee on each purchase). Each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself: once a Buy Now only listing has sold some, only how many are left changes, and a quantity of 0 takes it down as out of stock. A listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days.",
             "<b>Your team.</b> You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads and 360° spins). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting.",
-            "<b>Your software.</b> You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules, declarations and package as a stock file; with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended."
+            "<b>Your software.</b> You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules and declarations as a stock file (a dealer package for anything but car parts and car stereos); with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended."
           ]
         ],
         [
@@ -12540,7 +12846,7 @@
             ],
             [
               "Can I sell several of the same thing?",
-              "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing."
+              "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing. A business with a store can list its parts from a stock file or its dealer software too, and keep how many are left up to date."
             ],
             [
               "How do I offer shipping?",
@@ -12698,11 +13004,11 @@
             ],
             [
               "Can I load my stock from a spreadsheet or my dealer software?",
-              "Yes, with a dealer package: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing with an asking price, matched by your stock number, so send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
+              "Yes, once your store is on show: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing, matched by your stock number: an asking price (with a dealer package), or a car part or car stereo listed Buy Now only, free and with no package needed, with how many you've got, its condition, pick-up and shipping. Send the file again whenever your stock changes: we add what's new, change what's changed (once a part has sold some, only how many are left), take down a part whose quantity is 0 and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
             ],
             [
               "Can my dealer software connect to Tyrebiter?",
-              "Yes, at no extra cost. On the dealer dashboard's Software page, you (or a manager) name your dealer software and choose what it can use: your stock, your leads or both. We show you a client ID and a secret (the secret only once) to give your software provider. With them, your software can list, change and take down your listings by their stock numbers (with a dealer package and your stock settings finished, as for stock files) and collect the emails and questions buyers send you; your provider finds how on our Dealer software API page, linked at the foot of every page. You can connect up to five, and switch one off any time: do it straight away if you stop using it or its secret may be known to someone else."
+              "Yes, at no extra cost. On the dealer dashboard's Software page, you (or a manager) name your dealer software and choose what it can use: your stock, your leads or both. We show you a client ID and a secret (the secret only once) to give your software provider. With them, your software can list, change and take down your listings by their stock numbers (with your stock settings finished, as for stock files: car parts and car stereos free, anything else with a dealer package) and collect the emails and questions buyers send you; your provider finds how on our Dealer software API page, linked at the foot of every page. You can connect up to five, and switch one off any time: do it straight away if you stop using it or its secret may be known to someone else."
             ],
             [
               "What's the leads inbox?",

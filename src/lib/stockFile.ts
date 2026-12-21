@@ -1,6 +1,7 @@
 // Stock uploads and dealer feeds (migration 77; register section 31), the way Trade Me's DealerBase takes a dealer's
 // stock: from a spreadsheet, or straight from the dealer's own software. Each row is a listing with an asking price,
-// matched by the dealer's stock number. This is the file's layout (its columns and the names each goes by in dealer
+// matched by the dealer's stock number; a car part or car stereo is a Buy Now only listing with how many there are and
+// its shipping (migration 91; register section 45), the way Trade Me's My Products takes a seller's products. This is the file's layout (its columns and the names each goes by in dealer
 // software's exports), the words each cell is read from, the declarations a business accepts once for every listing
 // its file makes, and what the upload page and the API say. The API reads files with these (shared.json "stock",
 // Words/Stock.cs): never retype them. Pure: no Next, Node or Angular imports.
@@ -23,8 +24,8 @@ export const STOCK_COLUMNS: StockColumn[] = [
     names: ["listing category", "item category", "vehicle category"],
     what: "Cars, Motorbikes, Boats & marine, Caravans & motorhomes, Trucks and so on. Without it, each row is a car." },
   { key: "kind", head: "Body style", need: true, example: "Ute",
-    names: ["kind", "body type", "body", "body shape", "style", "type"],
-    what: "For a car, its body style (Sedan, Hatchback, Wagon, SUV, Ute, Van and so on); for a motorbike, its style; for anything else, its type." },
+    names: ["kind", "body type", "body", "body shape", "style", "type", "part type", "item type", "product type"],
+    what: "For a car, its body style (Sedan, Hatchback, Wagon, SUV, Ute, Van and so on); for a motorbike, its style; for a car part or car stereo, its type (Wheels & tyres, Engine & drivetrain, Head units and so on); for anything else, its type." },
   { key: "title", head: "Title", example: "",
     names: ["listing title", "heading", "headline"],
     what: "Up to 80 characters. Leave it empty and the title is the year, make, model and variant." },
@@ -34,10 +35,12 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "description", head: "Description", need: true, example: "One owner, full service history, new tyres. Tow bar and canopy.",
     names: ["comments", "dealer comments", "seller comments", "listing description", "details", "features and comments"],
     what: "What it is, its condition and anything a buyer should know, up to 6,000 characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter." },
-  { key: "make", head: "Make", need: true, example: "Toyota", names: ["manufacturer", "brand"], what: "Toyota, Yamaha, Jayco and so on." },
-  { key: "model", head: "Model", example: "HiLux", names: ["model name"], what: "HiLux, MT-07, Journey and so on." },
+  { key: "make", head: "Make", need: true, example: "Toyota", names: ["manufacturer", "brand"], what: "Toyota, Yamaha, Jayco and so on. For a car part or car stereo, the make it fits, if it's for one." },
+  { key: "model", head: "Model", example: "HiLux", names: ["model name"], what: "HiLux, MT-07, Journey and so on. For a car part or car stereo, the model it fits, if it's for one." },
   { key: "variant", head: "Variant", example: "SR5", names: ["badge", "trim", "grade", "model variant", "series"], what: "The badge or trim." },
-  { key: "year", head: "Year", need: true, example: "2019", names: ["build year", "year built", "year of manufacture", "model year", "build date"], what: "The year it was built." },
+  { key: "year", head: "Year", need: true, example: "2019", names: ["build year", "year built", "year of manufacture", "model year", "build date"], what: "The year it was built (not for a car part or car stereo)." },
+  { key: "condition", head: "Condition", example: "", names: ["item condition", "new or used", "new used", "is new"],
+    what: "For a car part or car stereo: New or Used." },
   { key: "odometer", head: "Kilometres", example: "84500", names: ["odometer", "kms", "km", "kilometers", "odometer km", "mileage", "odo"], what: "Its odometer reading, in kilometres." },
   { key: "hours", head: "Hours", example: "", names: ["engine hours", "hours used", "hour meter"], what: "For a boat, aircraft or machine: its hours." },
   { key: "transmission", head: "Transmission", example: "Automatic", names: ["gearbox", "trans", "transmission type"], what: "Automatic or Manual." },
@@ -55,9 +58,20 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "state", head: "State", example: "QLD", names: ["yard state"], what: "QLD, NSW, VIC, WA, SA, TAS, ACT or NT." },
   { key: "postcode", head: "Postcode", example: "4009", names: ["post code", "postal code", "zip"], what: "Where it is, 4 digits." },
   { key: "asking_price", head: "Price", need: true, example: "52990",
-    names: ["drive away price", "driveaway price", "drive away", "asking price", "price", "sale price", "retail price", "advertised price", "list price"],
-    what: "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it." },
+    names: ["drive away price", "driveaway price", "drive away", "asking price", "buy now price", "buy now", "price", "sale price", "retail price", "advertised price", "list price"],
+    what: "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it. For a car part or car stereo, its Buy Now price for one (its shipping is shown beside it)." },
+  { key: "quantity", head: "Quantity", example: "",
+    names: ["qty", "quantity available", "available quantity", "qty available", "stock level", "stock on hand", "soh", "stock amount", "stock qty", "units", "units available"],
+    what: "For a car part or car stereo: how many identical ones you have for sale now, up to 1,000 (one, if it's empty). 0 takes its listing down." },
   { key: "near_offer", head: "Or near offer", example: "No", names: ["near offer", "ono", "or nearest offer", "negotiable"], what: "Yes to say you'll take a fair offer near the price." },
+  { key: "pickup", head: "Pick-up", example: "", names: ["pickup", "pick up", "pickup allowed", "delivery pickup allowed", "collection", "click and collect", "local pickup"],
+    what: "For a car part or car stereo: Yes if buyers can pick it up, No if they can't, or Only if they must." },
+  { key: "shipping", head: "Shipping", example: "",
+    names: ["shipping options", "shipping costs", "shipping cost", "shipping price", "delivery price", "delivery options", "delivery", "postage", "freight"],
+    what: "For a car part or car stereo: each shipping cost and what it is, with a semicolon between them, up to 10 (15=Courier Australia-wide; 8=Brisbane metro). Free for free shipping Australia-wide, None for pick-up only, or leave it empty for shipping you arrange after the sale." },
+  { key: "ship_per", head: "Shipping per item", example: "",
+    names: ["ship per item", "postage per item", "shipping per quantity", "is shipping price per quantity sold", "shipping price per item"],
+    what: "For a car part or car stereo with several the same: Yes to charge each shipping cost for each item bought, No to charge it once for the order." },
   { key: "status", head: "Status", example: "For sale", names: ["listing status", "stock status", "availability"], what: "Leave it empty, or Sold (we mark its listing sold), or Withdrawn (we take it down)." },
   { key: "photos", head: "Photos", example: "https://example.com/u4521-1.jpg; https://example.com/u4521-2.jpg",
     names: ["photo", "images", "image", "pictures", "picture", "photo urls", "photo url", "image urls", "image url", "photo links", "image links"],
@@ -87,6 +101,9 @@ export const STOCK_VALUES = {
     rv: "caravans", truck: "trucks", trailer: "trailers", bus: "buses", plane: "aircraft", aeroplane: "aircraft", helicopter: "aircraft:helicopter",
     "horse float": "horse-floats", float: "horse-floats", classic: "specialist-cars:classic", "classic car": "specialist-cars:classic",
     wrecked: "wrecked-cars", "repairable write off": "wrecked-cars:repairable",
+    parts: "car-parts", "car part": "car-parts", "auto parts": "car-parts", "spare parts": "car-parts", "car accessories": "car-parts", accessories: "car-parts",
+    "parts and accessories": "car-parts", wheels: "car-parts:wheels-tyres", tyres: "car-parts:wheels-tyres", "wheels and tyres": "car-parts:wheels-tyres",
+    "car audio": "car-stereos", "car stereo": "car-stereos", stereo: "car-stereos", "head unit": "car-stereos:head-unit", speakers: "car-stereos:speakers",
   } as Record<string, string>,
   /** each category's kinds by their other names */
   kinds: {
@@ -108,6 +125,10 @@ export const STOCK_VALUES = {
     boats: { "jetski": "jet-ski", pwc: "jet-ski", "personal watercraft": "jet-ski", "tinnie": "tinny", "half cabin": "cabin", "cabin cruiser": "cabin", "bowrider": "runabout", "centre console": "fishing", sailboat: "yacht", "pontoon boat": "pontoon" },
     trucks: { "prime mover": "prime-mover", "tip truck": "tipper", "curtain sider": "curtainsider", "table top": "tray", tabletop: "tray", "pan tech": "pantech", "fridge": "refrigerated", "tilt slide": "tilt-tray", "crane": "crane", "skip": "hook-lift", "light truck": "light", "rigid": "rigid" },
     trailers: { "box": "box", "car carrier": "car", "car trailer": "car", "plant": "plant", "tipper": "tipping", "flat top": "flat-top", "semi trailer": "semi", "horse": "horse", "boat": "boat" },
+    "car-parts": { wheels: "wheels-tyres", tyres: "wheels-tyres", rims: "wheels-tyres", engine: "engine", drivetrain: "engine", transmission: "engine", body: "exterior", "body panels": "exterior",
+      panels: "exterior", lights: "lighting", headlights: "lighting", seats: "interior", "floor mats": "interior", towbar: "towing", "tow bar": "towing", "roof racks": "towing", tools: "tools", "car care": "tools" },
+    "car-stereos": { "head unit": "head-unit", stereo: "head-unit", "car stereo": "head-unit", speaker: "speakers", amp: "amplifiers", amplifier: "amplifiers", sub: "subwoofers", subwoofer: "subwoofers",
+      gps: "navigation", "sat nav": "navigation" },
   } as Record<string, Record<string, string>>,
   fuels: {
     petrol: ["petrol", "unleaded", "ulp", "premium unleaded", "pulp", "unleaded petrol", "e10", "petrol unleaded"],
@@ -120,6 +141,17 @@ export const STOCK_VALUES = {
     auto: ["automatic", "auto", "cvt", "dct", "dual clutch", "sports automatic", "sports auto", "tiptronic", "semi automatic", "automated manual", "constantly variable", "continuous variable", "auto transmission"],
     manual: ["manual", "man", "manual transmission", "stick"],
   } as Record<string, string[]>,
+  /** a car part's or car stereo's condition: new or used (Trade Me's is_new: Yes or No) */
+  conditions: {
+    new: ["new", "brand new", "new in box", "new old stock", "nos", "unused", "sealed"],
+    used: ["used", "second hand", "secondhand", "pre owned", "preowned", "refurbished", "reconditioned", "recon", "ex demo", "demo", "good used"],
+  } as Record<string, string[]>,
+  /** pick-up only (and its other names): a buyer must pick it up */
+  pickupOnly: ["only", "must", "pick up only", "pickup only", "collect only", "collection only", "must pick up", "must collect", "local pickup only"],
+  /** a shipping cell that says free shipping, no shipping, or shipping arranged after the sale */
+  shipFree: ["free", "free shipping", "free delivery", "free postage", "free freight", "free shipping australia wide", "free australia wide", "free nationwide"],
+  shipNone: ["none", "no", "no shipping", "pick up only", "pickup only", "collect only", "n a", "na"],
+  shipLater: ["later", "arrange later", "arrange shipping later", "i ll arrange shipping later", "tbc", "to be confirmed", "poa", "on request", "ask", "contact us", "unknown", "quote", "calculated later"],
   /** the states by name as well as by code */
   states: Object.fromEntries(Object.entries(STATE_NAMES).flatMap(([code, name]) => [[lower(code), code], [lower(name), code]])) as Record<string, string>,
 };
@@ -134,8 +166,8 @@ export const STOCK_CATEGORY_WORDS = CATEGORIES.filter((c) => MARKET_CATEGORIES.i
  *  single prices (register section 31). The seller terms apply to each listing as to one listed by hand. */
 export const DEALER_STOCK_ACKS: [key: string, text: string][] = [
   ["stock", "Everything my business lists from a file is its own stock (or its own equipment), sold by my business for itself, not for anyone else, and my business holds any licence its state requires to sell it."],
-  ["price", "Each price is the single price a buyer pays for it, including every charge they must pay to buy it."],
-  ["duties", "My business meets every duty its licence brings on each sale: a statutory warranty, a cooling-off period and the notices that go with them where its state's law requires them, and its licence number in each listing where its state requires it in an advertisement."],
+  ["price", "Each price is the single price a buyer pays for it, including every charge they must pay to buy it (shipping aside: each listing shows its shipping costs beside it). Each quantity is how many we really have."],
+  ["duties", "Where my business holds a licence to sell what it lists, it meets every duty that licence brings on each sale: a statutory warranty, a cooling-off period and the notices that go with them where its state's law requires them, and its licence number in each listing where its state requires it in an advertisement."],
   ["true", "What our file says about each one is true, including the faults we know about. When one sells or changes, we update our file straight away, or take its listing down or correct it on Tyrebiter."],
   ["handover", "We'll answer buyers through Tyrebiter, honestly, and hand each one over only once it's paid for."],
 ];
@@ -150,7 +182,7 @@ export const STOCK_WORDS = {
   notCsv: "Save it as a CSV file (in Excel: File, Save as, CSV) and choose that.",
   noHead: "The first row needs each column's name: Stock number, Make, Price and so on. Start from our template.",
   noRefColumn: "Add a Stock number column: it's how we match each row to its listing.",
-  noPriceColumn: "Add a Price column: each listing has an asking price.",
+  noPriceColumn: "Add a Price column: each listing has an asking price (for a car part or car stereo, its Buy Now price).",
   // a row
   noRef: "Add its stock number.",
   longRef: "Its stock number is up to 40 characters.",
@@ -164,10 +196,18 @@ export const STOCK_WORDS = {
   },
   full: "Waiting for room in your dealer package.",
   gone: "Its listing has closed, so it wasn't changed.",
+  // car parts and car stereos (migration 91)
+  needPackage: "Listing anything but car parts and car stereos from a file comes with a dealer package. Choose one on Your store.",
+  badShipping: "Check its shipping: each cost and what it is, with a semicolon between them (15=Courier Australia-wide; 8=Brisbane metro), up to 10. Or Free, or None, or leave it empty for shipping you arrange after the sale.",
+  badPickup: "Check its pick-up: Yes, No, or Only (if buyers must pick it up).",
+  wholeDollars: "Give its Buy Now price in whole dollars.",
+  soldStays: "It's sold some, so the rest of it stays as buyers saw it: only how many are left changed.",
+  soldMax: "It's sold {sold}, so it can have up to {left} left (1,000 in all).",
+  soldLocked: "It's sold some, so it stays as buyers saw it: only how many are left can change.",
   // what can stop a business loading stock
   cant: {
     no_store: "Stock uploads are for businesses with a store on Tyrebiter. Set yours up first.",
-    no_package: "Stock uploads come with a dealer package. Choose one on Your store.",
+    not_live: "Stock uploads start once your store is on show: approved by our team and paid for.",
     not_authenticated: "Top up your Tyrebiter balance first: listings go live once your account is authenticated.",
     suspended: "Your account is suspended, so nothing can be listed.",
     in_debt: "Your Tyrebiter balance is in debt. Top up to clear it first.",
@@ -215,9 +255,11 @@ export const STOCK_SOURCES: Record<string, string> = { upload: "Uploaded", push:
 /** The dealer dashboard's Stock upload page (the new website's /dealer/upload). */
 export const STOCK_UPLOAD_PAGE = {
   title: "Stock upload",
-  lede: "Load your stock from a spreadsheet, or straight from your dealer software. Each row is a listing with an asking price, matched by its stock number. Send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone.",
-  noPackage: "Stock uploads come with a dealer package.",
+  lede: "Load your stock from a spreadsheet, or straight from your dealer software. Each row is a listing, matched by its stock number: with an asking price, or for car parts and car stereos, Buy Now only with how many you've got and their shipping. Send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone.",
+  noPackage: "Your store lists car parts and car stereos from a file, free (a success fee when each sells). Anything else from a file comes with a dealer package.",
   noPackageLink: "Choose a package on Your store",
+  notLive: "Stock uploads start once your store is on show: approved by our team and paid for.",
+  storeLink: "Go to Your store",
   package: (tier: string, used: number, limit: number) => `Your ${tier} dealer package covers ${plural(limit, "listing")} at once. ${count(used)} ${used === 1 ? "is" : "are"} up now.`,
   // the settings
   settingsTitle: "Your stock settings",
@@ -264,6 +306,8 @@ export const STOCK_UPLOAD_PAGE = {
   fullTitle: "Waiting for room in your package",
   fullLede: "Your package covers no more at once, so these are left for a later file. Take some down, or cover more listings on Your store.",
   sold: "marked sold",
+  outOfStock: "out of stock",
+  notesTitle: "Only partly changed",
   noPhotos: "Your file has no photo column, so new listings won't have photos. Add their web addresses to your file, or add photos on My listings.",
   nothing: "This file changes nothing.",
   bringIn: "Bring it in",

@@ -318,7 +318,7 @@ public sealed class StockUploadApiTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task OnlyABusinessWithADealerPackageLoadsStock()
+    public async Task OnlyAStoreOnShowLoadsStock()
     {
         using var host = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
         var owner = await DealerAsync("stock-noplan@example.com");
@@ -326,10 +326,144 @@ public sealed class StockUploadApiTests(ApiFactory api)
         var slug = "noplan-" + Guid.NewGuid().ToString("N")[..10];
         await Post(client, "/api/stores", new { slug, name = "No Plan Motors", dealer_licence = "3403333", dealer_licence_state = "QLD" });
         var home = await Json(await client.GetAsync(At("/api/dealer/stock-upload")));
-        Assert.Equal(("no_package", false), ((string?)home["cant"], (bool)home["package"]!));
+        Assert.Equal(("not_live", false, false), ((string?)home["cant"], (bool)home["live"]!, (bool)home["package"]!));
         var res = await Act(client, new { op = "check", text = Head + Row("U1", "52990") });
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
-        Assert.Equal(Stock.Words("cant.no_package"), (string?)(await Json(res))["error"]);
+        Assert.Equal(Stock.Words("cant.not_live"), (string?)(await Json(res))["error"]);
         Assert.Equal(HttpStatusCode.Forbidden, (await Act(client, new { op = "key" })).StatusCode);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Car parts and car stereos (migration 91): Buy Now only, the way Trade Me's My Products takes a seller's products
+    // -----------------------------------------------------------------------------------------------------------------
+
+    private const string PartsHead = "Stock number,Category,Part type,Title,Description,Brand,Model,Condition,Buy now price,Qty,Pick up,Shipping,Shipping per item,Year,Kilometres\n";
+
+    private static string Part(string stock, string price, string qty, string title = "Bosch alternator 12V 90A", string category = "Car parts", string type = "Engine",
+        string condition = "Used", string pickup = "Yes", string shipping = "15=Courier Australia-wide; 8=Brisbane metro", string perItem = "No") =>
+        $"{stock},{category},{type},{title},\"Tested and working, with a three month warranty from us. Fits a HiLux from 2005 to 2015.\",Toyota,HiLux,{condition},\"{price}\",{qty},{pickup},\"{shipping}\",{perItem},,\n";
+
+    [Fact]
+    public void APartsRowIsReadTheWayTradeMesMyProductsWritesIt()
+    {
+        // shipping: each cost and what it is, either way round, up to 10; Free, None, or empty (or Later) for after the sale
+        var s = Stock.Shipping("15=Courier Australia-wide; Brisbane metro=8.50|Pick-up point: $0")!;
+        Assert.Equal([("Courier Australia-wide", 15d), ("Brisbane metro", 8.5d), ("Pick-up point", 0d)], s.Costs);
+        Assert.Equal((false, false), (s.Free, s.Later));
+        Assert.Equal((true, false, 0), (Stock.Shipping("Free shipping")!.Free, Stock.Shipping("Free shipping")!.Later, Stock.Shipping("Free shipping")!.Costs.Count));
+        Assert.Equal((false, true), (Stock.Shipping("")!.Free, Stock.Shipping("")!.Later));
+        Assert.True(Stock.Shipping("TBC")!.Later);
+        Assert.Equal((false, false, 0), (Stock.Shipping("None")!.Free, Stock.Shipping("None")!.Later, Stock.Shipping("None")!.Costs.Count));
+        Assert.Equal(("Shipping Australia-wide", 12d), Assert.Single(Stock.Shipping("$12")!.Costs));
+        Assert.Null(Stock.Shipping("Courier"));
+        Assert.Null(Stock.Shipping("15=20"));
+        Assert.Null(Stock.Shipping(string.Join(";", Enumerable.Range(1, 11).Select((n) => $"{n}=Zone {n}"))));
+        // condition, pick-up and how many, as dealer software writes them
+        Assert.Equal(("new", "new", "used", null), (Stock.Condition("Brand new"), Stock.Condition("Yes"), Stock.Condition("Second hand"), Stock.Condition("mint")));
+        Assert.Equal(("allowed", "none", "must", "must", null), (Stock.Pickup("Yes"), Stock.Pickup("No"), Stock.Pickup("Pick up only"), Stock.Pickup("Only"), Stock.Pickup("maybe")));
+        Assert.Equal((12d, 0d, null), (Stock.Quantity("12 units"), Stock.Quantity("0"), Stock.Quantity("-2")));
+
+        // a part's row: Buy Now only, its price for one, how many, its condition, pick-up and shipping, run as long as a listing can
+        var (file, problem) = Stock.Read(PartsHead + Part("P1", "$35", "5") + Part("P2", "289", "2", "Pioneer head unit with Apple CarPlay", "Car audio", "Head unit", "New", "Only", "")
+            + Part("P3", "$89.50", "3") + Part("P4", "12", "-2") + Part("P5", "640", "1", shipping: "Courier") + Part("P6", "640", "1", pickup: "Sometimes"));
+        Assert.Null(problem);
+        var place = new JsonObject { ["suburb"] = "Eagle Farm", ["state"] = "QLD", ["postcode"] = "4009" };
+        var f = Stock.Form(file!.Rows[0], null, place);
+        Assert.Equal(("car-parts", "engine", "buynow", "35", "5", "used"), (f.S("category"), f.S("kind"), f.S("sale"), f.S("buy_now"), f.S("quantity"), f.S("condition")));
+        Assert.Equal(("allowed", "order", Plans.RunDaysMax.ToString(System.Globalization.CultureInfo.InvariantCulture)), (f.S("pickup"), f.S("ship_per"), f.S("run_days")));
+        Assert.Null(Stock.Problem(file.Rows[0], f));
+        var row = ListItem.ListingRow(f);
+        Assert.Equal(("buynow", 35d, 5d), ((string?)row["method"], Js.Number(row["buy_now_price"]), Js.Number(row["quantity"])));
+        Assert.Equal(2, row["shipping"]!.AsArray().Count);
+        // a car stereo picked up only: no shipping to choose
+        var stereo = Stock.Form(file.Rows[1], null, place);
+        Assert.Equal(("car-stereos", "head-unit", "new", "must"), (stereo.S("category"), stereo.S("kind"), stereo.S("condition"), stereo.S("pickup")));
+        Assert.Null(Stock.Problem(file.Rows[1], stereo));
+        Assert.False((bool)ListItem.ListingRow(stereo)["ship_arrange"]!);
+        // what's wrong with the rest, in words
+        Assert.Equal(Stock.Words("wholeDollars"), Stock.Problem(file.Rows[2], Stock.Form(file.Rows[2], null, place)));
+        Assert.StartsWith("Say how many you've got", Stock.Problem(file.Rows[3], Stock.Form(file.Rows[3], null, place)), StringComparison.Ordinal);
+        Assert.Equal(Stock.Words("badShipping"), Stock.Problem(file.Rows[4], Stock.Form(file.Rows[4], null, place)));
+        Assert.Equal(Stock.Words("badPickup"), Stock.Problem(file.Rows[5], Stock.Form(file.Rows[5], null, place)));
+    }
+
+    /// <summary>A business's store on show with no dealer package (the store on its own): approved and paid for (test mode).</summary>
+    private async Task<long> StoreOnShowAsync(HttpClient client)
+    {
+        var slug = "parts-" + Guid.NewGuid().ToString("N")[..10];
+        var id = (long)(await Json(await Post(client, "/api/stores", new { slug, name = "Pia Parts" })))["id"]!;
+        await api.Database.RunAsync("update stores set approval = 'approved', decided_at = now() where id = $1", id);
+        Assert.True((bool)(await Json(await Post(client, "/api/stores/subscribe", new { })))["live"]!);
+        return id;
+    }
+
+    [Fact]
+    public async Task APartsBusinessListsItsPartsFromAFileWithoutAPackage()
+    {
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
+        var owner = await DealerAsync("stock-parts@example.com");
+        var client = Signed(host.CreateClient(), owner, "stock-parts@example.com");
+        await StoreOnShowAsync(client);
+        var home = await Json(await client.GetAsync(At("/api/dealer/stock-upload")));
+        Assert.Equal(("gst", true, false), ((string?)home["cant"], (bool)home["live"]!, (bool)home["package"]!));
+        Assert.Equal(HttpStatusCode.OK, (await Act(client, new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", acks = AllAcks })).StatusCode);
+
+        // the check: parts listed free with no package; anything else needs one; a row's own problems
+        var car = "C1,Cars,Ute,,\"One owner, full service history, new tyres and a tow bar.\",Toyota,HiLux,,52990,,,,,2019,84500\n";
+        var first = PartsHead + Part("P1", "$35", "5") + Part("P2", "289", "2", "Pioneer head unit with Apple CarPlay", "Car audio", "Head unit", "New", "Only", "")
+            + Part("P3", "640", "1", "Set of four 17 inch alloy wheels", "Wheels and tyres", "", "Used", "No", "Free") + Part("P4", "$89.50", "3") + car;
+        var check = await Json(await Act(client, new { op = "check", text = first }));
+        var c = check["checked"]!;
+        Assert.Equal((5, 3, 2, 0), ((int)c["rows"]!, (int)c["add"]!, (int)c["problems"]!, (int)c["full"]!));
+        var why = check["problems"]!.AsArray().ToDictionary((p) => (string)p!["ref"]!, (p) => (string?)p!["why"]);
+        Assert.Equal((Stock.Words("wholeDollars"), Stock.Words("needPackage")), (why["P4"], why["C1"]));
+
+        // brought in: live straight away, Buy Now only, free
+        var view = await Json(await Act(client, new { op = "import", text = first, name = "parts.csv" }));
+        Assert.Equal(("done", 3), ((string?)view["status"], (int)view["result"]!["added"]!));
+        long Lot(string r) => (long)api.Database.RunAsync("select id from lots where seller_id = $1 and stock_ref = $2 and status = 'live'", owner, r).Result!;
+        var p1 = Lot("P1");
+        Assert.Equal("buynow|35|5|used|allowed|order|[{\"cost\": 15, \"label\": \"Courier Australia-wide\"}, {\"cost\": 8, \"label\": \"Brisbane metro\"}]|credit:0", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', method, trim_scale(buy_now_price), quantity, condition, pickup, ship_per, shipping::text, (select string_agg(kind || ':' || amount::int, ',') from listing_fees where lot_id = lots.id)) from lots where id = $1", p1));
+        Assert.Equal("car-stereos|head-unit|must|f", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', category, kind, pickup, case when ship_arrange then 't' else 'f' end) from lots where id = $1", Lot("P2")));
+        Assert.Equal("wheels-tyres|none|t", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', kind, pickup, case when ship_free then 't' else 'f' end) from lots where id = $1", Lot("P3")));
+
+        // two sold: the next file's quantity is how many are left; 0 takes one down; one with no sales changes as it says
+        await api.Database.RunAsync("update lots set quantity_sold = 2 where id = $1", p1);
+        var p2 = Lot("P2");
+        var p3 = Lot("P3");
+        var second = PartsHead + Part("P1", "$35", "4") + Part("P2", "289", "0", "Pioneer head unit with Apple CarPlay", "Car audio", "Head unit", "New", "Only", "")
+            + Part("P3", "600", "1", "Set of four 17 inch alloy wheels", "Wheels and tyres", "", "Used", "No", "Free");
+        check = await Json(await Act(client, new { op = "check", text = second }));
+        Assert.Equal((2, 1, 0), ((int)check["checked"]!["change"]!, (int)check["checked"]!["down"]!, (int)check["checked"]!["problems"]!));
+        Assert.Equal(["Quantity"], check["lists"]!["change"]!.AsArray().Single((l) => (string?)l!["ref"] == "P1")!["what"]!.AsArray().Select((w) => (string)w!));
+        Assert.Equal("stock", (string?)check["lists"]!["down"]![0]!["why"]);
+        view = await Json(await Act(client, new { op = "import", text = second }));
+        Assert.Equal((2, 1), ((int)view["result"]!["changed"]!, (int)view["result"]!["down"]!));
+        Assert.Equal("6|2", (string?)await api.Database.RunAsync("select quantity || '|' || quantity_sold from lots where id = $1", p1));
+        Assert.Equal("cancelled|Out of stock", (string?)await api.Database.RunAsync(
+            "select l.status || '|' || p.withdrawn_reason from lots l join lot_private p on p.lot_id = l.id where l.id = $1", p2));
+        Assert.Equal("600", (string?)await api.Database.RunAsync("select trim_scale(buy_now_price)::text from lots where id = $1", p3));
+
+        // once some have sold, the rest stays as buyers saw it: a new price alone is refused; with a new quantity, a note
+        check = await Json(await Act(client, new { op = "check", text = PartsHead + Part("P1", "30", "4") }));
+        Assert.Equal((0, 1), ((int)check["checked"]!["change"]!, (int)check["checked"]!["problems"]!));
+        Assert.Equal(Stock.Words("soldLocked"), (string?)check["problems"]![0]!["why"]);
+        check = await Json(await Act(client, new { op = "check", text = PartsHead + Part("P1", "30", "5") }));
+        Assert.Equal((1, 0, 1), ((int)check["checked"]!["change"]!, (int)check["checked"]!["problems"]!, (int)check["checked"]!["notes"]!));
+        Assert.Equal((Stock.Words("soldStays"), true), ((string?)check["problems"]![0]!["why"], (bool)check["problems"]![0]!["note"]!));
+        view = await Json(await Act(client, new { op = "import", text = PartsHead + Part("P1", "30", "5") }));
+        Assert.Equal("7|35", (string?)await api.Database.RunAsync("select quantity || '|' || trim_scale(buy_now_price) from lots where id = $1", p1));
+        Assert.Contains(view["problems"]!.AsArray(), (p) => (bool?)p!["note"] == true);
+        Assert.Equal(0, (int)(await Json(await client.GetAsync(At("/api/dealer/stock-upload"))))["imports"]![0]!["problems"]!);
+        check = await Json(await Act(client, new { op = "check", text = PartsHead + Part("P1", "30", "999") }));
+        Assert.Equal(Stock.Words("soldMax", ("sold", "2"), ("left", "998")), (string?)check["problems"]![0]!["why"]);
+
+        // back in stock: listed again
+        view = await Json(await Act(client, new { op = "import", text = PartsHead + Part("P2", "289", "3", "Pioneer head unit with Apple CarPlay", "Car audio", "Head unit", "New", "Only", "") }));
+        Assert.Equal(1, (int)view["result"]!["added"]!);
+        Assert.NotEqual(p2, Lot("P2"));
     }
 }

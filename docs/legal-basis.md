@@ -930,6 +930,26 @@ Trade Me does for trades paid off site. Migration 90.
 
 Not done yet: Trade Me's Shipping Templates (one shipping set for many listings, and combined shipping for a buyer's second item), a "Free shipping" search filter, shipping on the staff listing page, and choosing how to get it on the first website and in the Expo app.
 
+## 45. Bulk listings for parts, the My Products way (21 December 2026)
+
+Rory (21 December 2026, "Shipping like Trademes - and bulk listings next"): a business lists its car parts and car stereos
+in bulk, from a stock file or its dealer software, the way Trade Me's My Products takes a seller's products from a file:
+each product by the seller's own reference, with its price, its stock level, whether it sells in multiples, pick-up, and
+its shipping prices. Ours: each row a Buy Now only listing (section 43) with its shipping (section 44), matched by its
+stock number as a stock file's listings are (section 31). Migration 91.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A business lists parts from a file or its software once its store is on show (approved by our team and paid for). Parts list free, with the success fee on each purchase, exactly as when listed by hand, so no dealer package is needed (a package covers asking-price listings, as Trade Me Motors' packages cover vehicles); anything else from a file still comes with a package. | `stock_store()` (`not_live`), `stock_add()` (Buy Now only for parts, recorded as a free listing), `StockImport.Decide` (`needPackage`), the partner API's `PutAsync`; seller terms s 11 ("Stock files", "Your software"), Help | Trade Me, "My Products Import Guide"; Trade Me Help, "Marketplace fees" |
+| A part's row is read the way Trade Me's import file writes it: its price for one, how many, new or used, pick-up allowed, none or required, its shipping costs as cost and description pairs (up to 10; free, none, or empty for shipping arranged after the sale), and shipping charged each item or once for the order. Each row is then checked by List an item's own rules, as a listing made by hand is; a price with cents is refused, never rounded. | `Words/Stock.cs` (`Form`, `Shipping`, `Pickup`, `Condition`, `Quantity`, `Problem`), `STOCK_COLUMNS` and `STOCK_VALUES` (`src/lib/stockFile.ts`) | Trade Me, "My Products Import Guide" (the stock level, multiple quantities, pick-up allowed or required, delivery prices, shipping per quantity sold); ACL ss 18 and 29 |
+| A quantity must be real (section 43): the business declares that each quantity is how many it really has, and keeps its file up to date. A quantity of 0 takes the listing down as out of stock, and a file lists it again when it's back, so a listing never offers what the business hasn't got. Once a listing has sold some, only how many are left changes; anything else the file says differently stays as buyers saw it, and the business is told so. | `DEALER_STOCK_ACKS` ("price"), `stock_down(…, 'stock')` ("Out of stock"), `stock_quantity()`, `stock_ended()` (a stock number a file took down is never held back), the notes `soldStays` and `soldLocked` | ACL s 35 (bait advertising); Trade Me Help, "Listing types" (not editable after a sale) |
+| The single price: a part's Buy Now price is for one, each shipping cost is shown beside it as the listing offers it, and the business declares each price the single price, shipping aside. | `DEALER_STOCK_ACKS` ("price"), `lot_delivery_choices()` (section 44) | ACL s 48 (a single price; a known minimum delivery charge stated) |
+| The declarations: a business that sells parts without a licence makes them all, and a licence's duties (a statutory warranty, a cooling-off period, a licence number in an advertisement) bind it only where it holds a licence to sell what it lists. They're accepted at the seller terms' version (21 December 2026). | `DEALER_STOCK_ACKS` ("stock", "duties"), `stock_settings_save()` | as section 31 |
+| Privacy: nothing new is collected (a part's condition, quantity and shipping are the listing's own). The business's software sees how many are left and how many sold, never who bought them. | `partner_stock_doc()` (`quantity`, `sold_count`, `ended_by` 'stock'); Privacy unchanged | Privacy Act 1988 (Cth) APP 6 |
+
+Not done yet: auctions from a file (our files list parts Buy Now only and everything else as asking prices), Shipping
+Templates, and a part's run from the file (a part from a file runs the longest a listing can, then a file lists it again).
+
 ## Sources
 
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
@@ -1125,3 +1145,4 @@ Not done yet: Trade Me's Shipping Templates (one shipping set for many listings,
 - Fitzroy Legal Service, The Law Handbook, "Pricing" (ACL s 48: the minimum known charge for sending goods is stated, and may be a separate figure): https://fls.org.au/law-handbook/consumers-contracts-the-internet-and-copyright/consumer-protection-laws/pricing/
 - Consumer Protection WA, "Component pricing" (a single price needn't include postage unless the business knows of a minimum charge): https://consumerprotection.wa.gov.au/price-display
 - Queensland Government, "Price advertised is not the full price" (known delivery charges in the single price): https://www.qld.gov.au/community/fair-trading/consumer-rights-complaints-and-scams/buying-products-and-services/understanding-sales-practices/price-advertised-is-not-the-full-price
+- Trade Me, "My Products Import Guide" (a seller's products from a file: each by its own reference, with its price, stock level and multiple quantities, pick-up allowed or required, delivery prices as price and description pairs, and shipping per quantity sold): https://sell.trademe.co.nz/Content/media/help/My%20Products%20Import%20Guide.pdf

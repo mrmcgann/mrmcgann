@@ -33,6 +33,9 @@ public static class Plans
 
     public static int PartsBand => Shared.PartsBand;
 
+    /// <summary>RUN_DAYS_MAX: the longest a listing runs (a part from a stock file runs this long, then a file lists it again).</summary>
+    public static int RunDaysMax => Shared.RunDaysMax;
+
     // each state's clock and the name its time goes by (TZ and ZONE in src/lib/listingPlans.ts; shared.json "zones")
     private static readonly Dictionary<string, (TimeZoneInfo Clock, string Name)> Zones = LoadZones();
 

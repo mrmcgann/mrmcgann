@@ -198,7 +198,9 @@ public sealed class PartnerApiTests(ApiFactory api)
         Assert.Contains(meta["fields"]!.AsArray(), (f) => (string?)f!["key"] == "asking_price" && (bool)f["need"]!);
         Assert.DoesNotContain(meta["fields"]!.AsArray(), (f) => (string?)f!["key"] is "stock_ref" or "status");
         Assert.Contains(meta["categories"]!.AsArray(), (c) => (string?)c!["key"] == "cars");
-        Assert.DoesNotContain(meta["categories"]!.AsArray(), (c) => (string?)c!["key"] == "car-parts");
+        // car parts and car stereos too, Buy Now only (migration 91)
+        Assert.Contains(meta["categories"]!.AsArray(), (c) => (string?)c!["key"] == "car-parts");
+        Assert.Contains(meta["fields"]!.AsArray(), (f) => (string?)f!["key"] == "quantity");
 
         // switched off: its tokens stop at once, and its secret gets no more
         var id = (long)connection["id"]!;
@@ -358,6 +360,55 @@ public sealed class PartnerApiTests(ApiFactory api)
         res = await desk.GetAsync(At("/api/partner/v1/stock"));
         Assert.Equal((HttpStatusCode.Forbidden, "insufficient_scope", Partner.Words("scope.stock")), (res.StatusCode, (string?)(await Json(res))["code"], await Error(res)));
         Assert.Contains("scope=\"stock\"", res.Headers.WwwAuthenticate.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SoftwareListsAPartsBusinesssPartsBuyNowOnlyWithoutAPackage()
+    {
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
+        var owner = await MemberAsync("partner-parts@example.com", "Pia");
+        var client = Signed(host.CreateClient(), owner, "partner-parts@example.com");
+        // a store on show on its own, with no dealer package
+        var slug = "parts-" + Guid.NewGuid().ToString("N")[..10];
+        var store = (long)(await Json(await client.PostAsJsonAsync(At("/api/stores"), new { slug, name = "Pia Parts" })))["id"]!;
+        await api.Database.RunAsync("update stores set approval = 'approved', decided_at = now() where id = $1", store);
+        Assert.True((bool)(await Json(await client.PostAsJsonAsync(At("/api/stores/subscribe"), new { })))["live"]!);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(At("/api/dealer/stock-upload"),
+            new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", acks = AllAcks })).StatusCode);
+        var made = (await Json(await Software(client, new { op = "connect", name = "PartsBase", scopes = Both })))["made"]!;
+        var software = Bearer(host.CreateClient(), (string)(await Json(await TokenAsync(host.CreateClient(), (string)made["client_id"]!, (string)made["secret"]!)))["access_token"]!);
+        Assert.Contains((await Json(await software.GetAsync(At("/api/partner/v1/metadata"))))["categories"]!.AsArray(), (c) => (string?)c!["key"] == "car-parts");
+
+        // a part: Buy Now only, its price for one, how many, its condition, pick-up and shipping
+        var alternator = new
+        {
+            category = "Car parts", kind = "Engine", title = "Bosch alternator 12V 90A", description = "Tested and working, with a three month warranty from us.",
+            make = "Toyota", model = "HiLux", condition = "Used", asking_price = 35, quantity = 5, pickup = "Yes", shipping = "15=Courier Australia-wide; 8=Brisbane metro",
+            ship_per = false,
+        };
+        var res = await Put(software, "P1", alternator);
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var listing = (await Json(res))["listing"]!;
+        Assert.Equal(("live", "buy_now", 35d, 5, 0, "used"), ((string?)listing["status"], (string?)listing["how"], (double)listing["price"]!, (int)listing["quantity"]!,
+            (int)listing["sold_count"]!, (string?)listing["condition"]));
+        Assert.Equal("order|2", (string?)await api.Database.RunAsync(
+            "select ship_per || '|' || jsonb_array_length(shipping) from lots where seller_id = $1 and stock_ref = 'P1'", owner));
+        // anything else needs a dealer package
+        res = await Put(software, "C1", new { make = "Toyota", model = "HiLux", year = 2019, kind = "Ute", asking_price = 52990, registered = false,
+            description = "One owner, full service history, new tyres and a tow bar." });
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, Stock.Words("needPackage")), (res.StatusCode, await Error(res)));
+
+        // two sold: its quantity is how many are left, and only that changes (said in a note)
+        await api.Database.RunAsync("update lots set quantity_sold = 2 where seller_id = $1 and stock_ref = 'P1'", owner);
+        res = await Put(software, "P1", new { quantity = 4, asking_price = 30 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var put = await Json(res);
+        Assert.Equal(("changed", Stock.Words("soldStays"), 4, 35d), ((string?)put["result"], (string?)put["note"], (int)put["listing"]!["quantity"]!, (double)put["listing"]!["price"]!));
+        res = await Put(software, "P1", new { asking_price = 30 });
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, Stock.Words("soldLocked")), (res.StatusCode, await Error(res)));
+        // none left: down, as out of stock
+        put = await Json(await Put(software, "P1", new { quantity = 0 }));
+        Assert.Equal(("down", "ended", "stock"), ((string?)put["result"], (string?)put["listing"]!["status"], (string?)put["listing"]!["ended_by"]));
     }
 
     // -----------------------------------------------------------------------------------------------------------------

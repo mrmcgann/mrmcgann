@@ -7445,7 +7445,7 @@
       },
       {
         "q": "Can I sell several of the same thing?",
-        "a": "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing."
+        "a": "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing. A business with a store can list its parts from a stock file or its dealer software too, and keep how many are left up to date."
       },
       {
         "q": "How do I offer shipping?",
@@ -7585,11 +7585,11 @@
       },
       {
         "q": "Can I load my stock from a spreadsheet or my dealer software?",
-        "a": "Yes, with a dealer package: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing with an asking price, matched by your stock number, so send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
+        "a": "Yes, once your store is on show: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing, matched by your stock number: an asking price (with a dealer package), or a car part or car stereo listed Buy Now only, free and with no package needed, with how many you've got, its condition, pick-up and shipping. Send the file again whenever your stock changes: we add what's new, change what's changed (once a part has sold some, only how many are left), take down a part whose quantity is 0 and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
       },
       {
         "q": "Can my dealer software connect to Tyrebiter?",
-        "a": "Yes, at no extra cost. On the dealer dashboard's Software page, you (or a manager) name your dealer software and choose what it can use: your stock, your leads or both. We show you a client ID and a secret (the secret only once) to give your software provider. With them, your software can list, change and take down your listings by their stock numbers (with a dealer package and your stock settings finished, as for stock files) and collect the emails and questions buyers send you; your provider finds how on our Dealer software API page, linked at the foot of every page. You can connect up to five, and switch one off any time: do it straight away if you stop using it or its secret may be known to someone else."
+        "a": "Yes, at no extra cost. On the dealer dashboard's Software page, you (or a manager) name your dealer software and choose what it can use: your stock, your leads or both. We show you a client ID and a secret (the secret only once) to give your software provider. With them, your software can list, change and take down your listings by their stock numbers (with your stock settings finished, as for stock files: car parts and car stereos free, anything else with a dealer package) and collect the emails and questions buyers send you; your provider finds how on our Dealer software API page, linked at the foot of every page. You can connect up to five, and switch one off any time: do it straight away if you stop using it or its secret may be known to someone else."
       },
       {
         "q": "What's the leads inbox?",
@@ -7701,7 +7701,8 @@
           7,
           20,
           33,
-          44
+          44,
+          54
         ]
       },
       {
@@ -7745,6 +7746,7 @@
         ],
         "hits": [
           16,
+          19,
           34,
           44,
           45,
@@ -7754,8 +7756,7 @@
           49,
           50,
           52,
-          53,
-          56
+          53
         ]
       },
       {
@@ -8373,14 +8374,14 @@
       ]
     },
     {
-      "html": "<b>Stock files.</b> With a dealer package, you can list asking prices from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number, and each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself, and a listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days.",
+      "html": "<b>Stock files.</b> With your store on show, you can list from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number: an asking price, with a dealer package; or a car part or car stereo listed Buy Now only, with no package needed, with how many identical ones you have, its condition, pick-up and shipping (free to list, with the success fee on each purchase). Each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself: once a Buy Now only listing has sold some, only how many are left changes, and a quantity of 0 takes it down as out of stock. A listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days.",
       "runs": [
         {
           "text": "Stock files.",
           "bold": true
         },
         {
-          "text": " With a dealer package, you can list asking prices from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number, and each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself, and a listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days."
+          "text": " With your store on show, you can list from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number: an asking price, with a dealer package; or a car part or car stereo listed Buy Now only, with no package needed, with how many identical ones you have, its condition, pick-up and shipping (free to list, with the success fee on each purchase). Each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself: once a Buy Now only listing has sold some, only how many are left changes, and a quantity of 0 takes it down as out of stock. A listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days."
         }
       ]
     },
@@ -8397,14 +8398,14 @@
       ]
     },
     {
-      "html": "<b>Your software.</b> You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules, declarations and package as a stock file; with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended.",
+      "html": "<b>Your software.</b> You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules and declarations as a stock file (a dealer package for anything but car parts and car stereos); with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended.",
       "runs": [
         {
           "text": "Your software.",
           "bold": true
         },
         {
-          "text": " You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules, declarations and package as a stock file; with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended."
+          "text": " You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules and declarations as a stock file (a dealer package for anything but car parts and car stereos); with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended."
         }
       ]
     },

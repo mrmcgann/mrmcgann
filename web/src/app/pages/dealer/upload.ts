@@ -15,7 +15,8 @@ interface StockSettings {
   key_hint: string | null; key_made_at: string | null; acks: string[] | null; acks_version: string | null; acks_at: string | null;
   pulled_at: string | null; pull_problem: string | null; last_import: number | null;
 }
-export interface StockProblem { n?: number | null; ref?: string | null; title?: string | null; why: string; lot?: number | null }
+/** A row with a problem (left out), or with a note (only part of it changed: a Buy Now only listing that has sold some). */
+export interface StockProblem { n?: number | null; ref?: string | null; title?: string | null; why: string; lot?: number | null; note?: boolean }
 interface ImportBrief {
   id: number; source: string; file: string | null; status: string; created_at: string; finished_at: string | null;
   checked: Record<string, number>; result: Record<string, number>; problems: number;
@@ -26,7 +27,7 @@ export interface StockHome {
   /** the member's role on the business and what it allows (migration 80): the settings, the feed and its key need "settings" */
   access?: { role: string; rights: string[] };
 }
-interface Line { n?: number; ref?: string; title?: string; lot?: number; what?: string[]; sold?: boolean }
+interface Line { n?: number; ref?: string; title?: string; lot?: number; what?: string[]; sold?: boolean; why?: string }
 export interface StockCheck {
   checked: Record<string, number | boolean>; problems: StockProblem[]; remove: boolean;
   lists: { add: Line[]; full: Line[]; change: Line[]; down: Line[] };
@@ -111,11 +112,15 @@ const SHOWN = 30;
       <div class="empty" data-testid="su-failed"><span class="muted">{{ w.failedWords }}</span><button type="button" class="btn btn-dark" (click)="load()">{{ w.again }}</button></div>
     } @else if (!home()) {
       <p class="muted">{{ w.loading }}</p>
-    } @else if (!home()!.package) {
-      <div class="empty" data-testid="su-no-package"><span>{{ w.noPackage }}</span>@if (owner()) {<a class="btn btn-dark" routerLink="/account/store">{{ w.noPackageLink }}</a>}</div>
+    } @else if (!home()!.live) {
+      <div class="empty" data-testid="su-not-live"><span>{{ w.notLive }}</span>@if (owner()) {<a class="btn btn-dark" routerLink="/account/store">{{ w.storeLink }}</a>}</div>
     } @else {
       @let h = home()!;
-      <p class="su-package" data-testid="su-package">{{ w.package(tierName(), h.used, h.limit ?? 0) }}</p>
+      @if (h.package) {
+        <p class="su-package" data-testid="su-package">{{ w.package(tierName(), h.used, h.limit ?? 0) }}</p>
+      } @else {
+        <p class="su-package" data-testid="su-no-package">{{ w.noPackage }}@if (owner()) {&nbsp;<a routerLink="/account/store">{{ w.noPackageLink }}</a>}</p>
+      }
 
       <!-- the stock settings -->
       <section class="admin-card su-card" data-testid="su-settings">
@@ -215,16 +220,28 @@ const SHOWN = 30;
           </div>
           @if (!c.checked['photos'] && num(c.checked['add']) > 0) { <p class="notice" style="margin:0">{{ w.noPhotos }}</p> }
           @if (nothing()) { <p class="notice" style="margin:0" data-testid="su-nothing">{{ w.nothing }}</p> }
-          @if (c.problems.length) {
+          @let bad = rowsLeftOut(c.problems);
+          @if (bad.length) {
             <div class="su-block" data-testid="su-problems">
               <h4>{{ w.problemsTitle }}</h4>
               <p class="hint" style="margin:0">{{ w.problemsLede }}</p>
               <ul class="su-list">
-                @for (p of c.problems.slice(0, shownProblems()); track $index) {
+                @for (p of bad.slice(0, shownProblems()); track $index) {
                   <li><span class="su-where">{{ where(p) }}</span>@if (p.title) {<b>{{ p.title }}</b>}<span class="su-why">{{ p.why }}</span></li>
                 }
               </ul>
-              @if (c.problems.length > shownProblems()) { <button type="button" class="btn btn-soft su-small" (click)="shownProblems.set(c.problems.length)">{{ w.more(c.problems.length - shownProblems()) }}</button> }
+              @if (bad.length > shownProblems()) { <button type="button" class="btn btn-soft su-small" (click)="shownProblems.set(bad.length)">{{ w.more(bad.length - shownProblems()) }}</button> }
+            </div>
+          }
+          @let notes = rowNotes(c.problems);
+          @if (notes.length) {
+            <div class="su-block" data-testid="su-notes">
+              <h4>{{ w.notesTitle }}</h4>
+              <ul class="su-list">
+                @for (p of notes.slice(0, 200); track $index) {
+                  <li><span class="su-where">{{ where(p) }}</span>@if (p.title) {<b>{{ p.title }}</b>}<span class="su-why">{{ p.why }}</span></li>
+                }
+              </ul>
             </div>
           }
           @for (b of blocks(); track b.key) {
@@ -233,7 +250,7 @@ const SHOWN = 30;
               @if (b.key === 'full') { <p class="hint" style="margin:0">{{ w.fullLede }}</p> }
               <ul class="su-list">
                 @for (l of b.lines.slice(0, 200); track $index) {
-                  <li><span class="su-where">{{ where(l) }}</span><b>{{ l.title }}</b>@if (l.what?.length) {<span class="su-why">{{ l.what!.join(', ') }}</span>}@if (l.sold) {<span class="su-why">{{ w.sold }}</span>}</li>
+                  <li><span class="su-where">{{ where(l) }}</span><b>{{ l.title }}</b>@if (l.what?.length) {<span class="su-why">{{ l.what!.join(', ') }}</span>}@if (l.sold) {<span class="su-why">{{ w.sold }}</span>}@if (l.why === 'stock') {<span class="su-why">{{ w.outOfStock }}</span>}</li>
                 }
               </ul>
             </details>
@@ -264,11 +281,23 @@ const SHOWN = 30;
             }
           </div>
           @if (v.photos.waiting > 0) { <p class="notice" role="status" style="margin:0" data-testid="su-photos-waiting">{{ w.photosWaiting(v.photos.waiting) }}</p> }
-          @if (v.problems.length) {
+          @let vBad = rowsLeftOut(v.problems);
+          @if (vBad.length) {
             <div class="su-block">
-              <h4>{{ w.problemsTitle }} ({{ v.problems.length }})</h4>
+              <h4>{{ w.problemsTitle }} ({{ vBad.length }})</h4>
               <ul class="su-list">
-                @for (p of v.problems.slice(0, 200); track $index) {
+                @for (p of vBad.slice(0, 200); track $index) {
+                  <li><span class="su-where">{{ where(p) }}</span>@if (p.title) {<b>{{ p.title }}</b>}<span class="su-why">{{ p.why }}</span></li>
+                }
+              </ul>
+            </div>
+          }
+          @let vNotes = rowNotes(v.problems);
+          @if (vNotes.length) {
+            <div class="su-block" data-testid="su-view-notes">
+              <h4>{{ w.notesTitle }} ({{ vNotes.length }})</h4>
+              <ul class="su-list">
+                @for (p of vNotes.slice(0, 200); track $index) {
                   <li><span class="su-where">{{ where(p) }}</span>@if (p.title) {<b>{{ p.title }}</b>}<span class="su-why">{{ p.why }}</span></li>
                 }
               </ul>
@@ -406,6 +435,9 @@ export class DealerUploadPage {
   private pollUntil = 0;
 
   readonly tierName = computed(() => dealerName(this.home()?.tier ?? ''));
+  /** The rows left out, and those only partly changed (a Buy Now only listing that has sold some: migration 91). */
+  rowsLeftOut(list: StockProblem[]): StockProblem[] { return list.filter((p) => !p.note); }
+  rowNotes(list: StockProblem[]): StockProblem[] { return list.filter((p) => p.note); }
   readonly summary = computed(() => {
     const s = this.home()?.settings;
     if (!s) return '';

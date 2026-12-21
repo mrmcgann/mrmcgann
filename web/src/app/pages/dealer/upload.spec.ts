@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of, throwError, type Observable } from 'rxjs';
-import { DEALER_STOCK_ACKS, STOCK_COLUMNS, STOCK_UPLOAD_PAGE, stockTemplate } from '@/lib/stockFile';
+import { DEALER_STOCK_ACKS, STOCK_COLUMNS, STOCK_UPLOAD_PAGE, STOCK_WORDS, stockTemplate } from '@/lib/stockFile';
 import { Api } from '../../core/api';
 import { DealerUploadPage, type StockCheck, type StockHome, type StockImportView } from './upload';
 
@@ -114,10 +114,11 @@ describe('stock upload', () => {
     expect(q('su-bring')!.hasAttribute('disabled')).toBe(true);
   });
 
-  it("without a dealer package, says where to get one; a file the API refuses says why", async () => {
-    const none = open({ '/api/dealer/stock-upload': () => of(home({ package: false, cant: 'no_package' })) });
+  it("until the store is on show, says so; a file the API refuses says why", async () => {
+    const none = open({ '/api/dealer/stock-upload': () => of(home({ live: false, package: false, cant: 'not_live' })) });
     await none.settle();
-    expect(none.q('su-no-package')!.textContent).toContain('Stock uploads come with a dealer package.');
+    expect(none.q('su-not-live')!.textContent).toContain(STOCK_UPLOAD_PAGE.notLive);
+    expect(none.q('su-not-live')!.querySelector('a')!.getAttribute('href')).toBe('/account/store');
     expect(none.q('su-file')).toBeNull();
     TestBed.resetTestingModule();
     const refused = open({ '/api/dealer/stock-upload': () => of(home({ cant: null })) },
@@ -159,11 +160,39 @@ describe('stock upload', () => {
     expect(q('su-file')).not.toBeNull();
   });
 
-  it("without a dealer package, sends only the owner to get one", async () => {
+  it("without a dealer package, parts still load (free); only the owner is sent to get one", async () => {
     const { q, settle } = open({ '/api/dealer/stock-upload': () => of(home({ package: false, access: { role: 'manager', rights: ['reports', 'leads', 'stock', 'settings', 'team'] } })) });
     await settle();
     expect(q('su-no-package')!.textContent).toContain(STOCK_UPLOAD_PAGE.noPackage);
     expect(q('su-no-package')!.querySelector('a')).toBeNull();
+    expect(q('su-package')).toBeNull();
+    expect(q('su-file')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const own = open({ '/api/dealer/stock-upload': () => of(home({ package: false })) });
+    await own.settle();
+    expect(own.q('su-no-package')!.querySelector('a')!.textContent).toBe(STOCK_UPLOAD_PAGE.noPackageLink);
+  });
+
+  it("a part that's sold some: its notes apart from the rows left out, and one out of stock said so", async () => {
+    const { q, settle } = open({ '/api/dealer/stock-upload': () => of(home({ cant: null })) }, {
+      check: () => of({
+        checked: { rows: 3, add: 0, change: 1, down: 1, sold: 0, same: 0, full: 0, problems: 1, notes: 1, skipped: 0, kept: 0, photos: false }, remove: false,
+        problems: [{ n: 2, ref: 'P1', title: 'Bosch alternator', why: STOCK_WORDS.soldStays, note: true }, { n: 4, ref: 'P4', title: 'LED light bar', why: STOCK_WORDS.wholeDollars }],
+        lists: { add: [], full: [], change: [{ n: 2, ref: 'P1', title: 'Bosch alternator', what: ['Quantity'] }], down: [{ n: 3, ref: 'P2', title: 'Pioneer head unit', sold: false, why: 'stock' }] },
+      }),
+    });
+    await settle();
+    const input = q('su-input') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [new File(['Stock number,Price\nP1,35\n'], 'parts.csv')] });
+    input.dispatchEvent(new Event('change'));
+    await settle();
+    (q('su-check') as HTMLButtonElement).click();
+    await settle();
+    expect(q('su-problems')!.querySelectorAll('li')).toHaveLength(1);
+    expect(q('su-problems')!.textContent).toContain(STOCK_WORDS.wholeDollars);
+    expect(q('su-notes')!.textContent).toContain(STOCK_UPLOAD_PAGE.notesTitle);
+    expect(q('su-notes')!.textContent).toContain(STOCK_WORDS.soldStays);
+    expect(q('su-list-down')!.textContent).toContain(STOCK_UPLOAD_PAGE.outOfStock);
   });
 
   it("the template has every column, with an example row", () => {

@@ -305,4 +305,14 @@ shipping". On the new website and in both apps. Not yet: Shipping Templates and 
 search filter, shipping on the staff listing page, and choosing on the first website and in the Expo app. The success fee
 stays on the price alone (Trade Me's includes shipping: Rory's call).
 
+## Stage 2, part 15: bulk listings for parts, the My Products way (built)
+
+Migration 91. A business with its store on show lists its car parts and car stereos in bulk, from a stock file or its
+dealer software, the way Trade Me's My Products takes a seller's products: each row a Buy Now only listing with its price
+for one, how many, new or used, pick-up and shipping (Trade Me's "15=Courier Australia-wide; 8=Brisbane metro"), matched
+by its stock number. Parts list free (the success fee on each purchase), so no dealer package is needed; anything else from
+a file still needs one. The file keeps stock levels: a quantity of 0 takes a listing down as out of stock (listed again
+when it's back), and once a listing has sold some only how many are left changes. The partner API takes the same fields.
+Not yet: auctions from a file, Shipping Templates, and a part's run length from the file.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

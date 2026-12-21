@@ -5,7 +5,6 @@ import fs from 'fs';
 import * as P from '../../src/lib/partnerApi.ts';
 import { STOCK_COLUMNS, STOCK_LIMITS } from '../../src/lib/stockFile.ts';
 import { DISCOVER_ORDER } from '../../src/lib/marketplace.ts';
-import { isParts } from '../../src/lib/listingPlans.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
 
 let pass = 0, fail = 0;
@@ -32,7 +31,7 @@ ok('fields: each said of one listing, never a file\'s row, column or cell', fiel
   && fields.find((f) => f.key === 'category').what.endsWith('Without it, a listing is a car.'), fields.filter((f) => /\b(rows?|columns?|cells?|file)\b/i.test(f.what)).map((f) => f.what));
 ok('fields: those a listing needs are marked', fields.filter((f) => f.need).map((f) => f.key).join() === 'kind,description,make,year,asking_price', fields.filter((f) => f.need).map((f) => f.key));
 const meta = P.partnerMetadata();
-ok('metadata: every category the marketplace sells but parts, in its order', meta.categories.map((c) => c.key).join() === DISCOVER_ORDER.filter((k) => !isParts(k)).join()
+ok('metadata: every category the marketplace sells, parts too (migration 91), in its order', meta.categories.map((c) => c.key).join() === DISCOVER_ORDER.join()
   && meta.categories.every((c) => c.kinds.length > 0 && c.name.length > 0));
 ok('metadata: the limits', meta.limits.photos === STOCK_LIMITS.photos && meta.limits.stockNumber === STOCK_LIMITS.refChars && meta.limits.pageSize === 200 && meta.limits.perMinute === 300);
 
@@ -57,10 +56,13 @@ ok('errors: a connection refused in the database\'s own words', errorWords('part
   === 'A business can connect up to 5 pieces of software. Switch one off first.');
 
 // where a listing is up to, as partner_stock_doc() says it
-const doc = m81.slice(m81.indexOf('function public.partner_stock_doc('), m81.indexOf('$$;', m81.indexOf('function public.partner_stock_doc(')));
+// (migration 91's, which adds a part's quantity and out of stock)
+const m91 = read('supabase/migrations/20261231000091_bulk_parts.sql');
+const doc = m91.slice(m91.indexOf('function public.partner_stock_doc('), m91.indexOf('$$;', m91.indexOf('function public.partner_stock_doc(')));
 ok('statuses: each partner_stock_doc() gives', P.PARTNER_STATUS.every(([s]) => doc.includes(`'${s}'`)) && P.PARTNER_STATUS.length === 6);
-ok('statuses: who took one down', ['package', 'sold', 'software', 'file', 'business', 'staff'].every((b) => doc.includes(`'${b}'`))
-  && ['business', 'software', 'file', 'package', 'staff'].every((b) => P.PARTNER_STATUS.find(([s]) => s === 'ended')[1].includes(b)));
+ok('statuses: who took one down, or why', ['package', 'sold', 'software', 'file', 'stock', 'business', 'staff'].every((b) => doc.includes(`'${b}'`))
+  && ['business', 'software', 'file', 'stock', 'package', 'staff'].every((b) => P.PARTNER_STATUS.find(([s]) => s === 'ended')[1].includes(b)));
+ok('statuses: a part\'s Buy Now price, how many are left and sold', ["'buy_now'", "'quantity'", "'sold_count'", "'Out of stock'"].every((k) => doc.includes(k)));
 
 // the Software page and the reference
 ok('software: a connection\'s scopes in their own order', P.scopesLine(['leads', 'stock']) === 'Can use your stock and your leads.' && P.scopesLine(['leads']) === 'Can use your leads.');

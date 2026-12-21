@@ -11,7 +11,8 @@ namespace Tyrebiter.Api.Wording;
 /// <summary>
 /// Stock uploads and dealer feeds (migration 77; src/lib/stockFile.ts): reading a dealer's stock file. Its first row
 /// names its columns (ours, or the names dealer software gives them); each row after is a listing with an asking price,
-/// matched by its stock number. A row becomes List an item's own form (<see cref="ListItem.Form"/>), so it's checked by
+/// matched by its stock number, or (migration 91, Trade Me's My Products) a car part or car stereo Buy Now only, with how
+/// many there are, its condition, pick-up and shipping. A row becomes List an item's own form (<see cref="ListItem.Form"/>), so it's checked by
 /// List an item's own rules, with the words they say. The columns, the names, what a cell can say and the words come
 /// from shared.json "stock" (api/tools/export-shared.mjs).
 /// </summary>
@@ -25,7 +26,7 @@ public static partial class Stock
 
     private sealed record Value(string[] Yes, string[] No, string[] Sold, string[] Off, Dictionary<string, string> Categories,
         Dictionary<string, Dictionary<string, string>> Kinds, Dictionary<string, string[]> Fuels, Dictionary<string, string[]> Transmissions,
-        Dictionary<string, string> States);
+        Dictionary<string, string> States, Dictionary<string, string[]> Conditions, string[] PickupOnly, string[] ShipFree, string[] ShipNone, string[] ShipLater);
 
     private sealed record Lists(Limit Limits, Column[] Columns, JsonObject PhotoColumn, Value Values, CategoryWords[] Categories, string[] Acks, JsonObject Words);
 
@@ -139,6 +140,8 @@ public static partial class Stock
             var cells = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (key, (index, _)) in at)
                 if (Cell(index) is { Length: > 0 } v) cells[key] = v;
+                // a part's shipping left empty is shipping its seller arranges after the sale (Trade Me's: costs unknown)
+                else if (key == "shipping") cells[key] = "";
             var photos = new List<string>();
             if (at.TryGetValue("photos", out var p)) photos.AddRange(Addresses(Cell(p.Index)));
             foreach (var (index, _) in photoAt) photos.AddRange(Addresses(Cell(index)));
@@ -213,6 +216,65 @@ public static partial class Stock
         return null;
     }
 
+    /// <summary>How many a cell says (a number, "12 units"; 0 is out of stock), or null: never one with a minus.</summary>
+    public static double? Quantity(string cell) =>
+        cell.Contains('-') || cell.Contains('\u2212') ? null : ListItem.Num(cell);
+
+    /// <summary>A part's condition: "new" or "used" (Trade Me's is_new: Yes is new, No is used), or null.</summary>
+    public static string? Condition(string cell)
+    {
+        if (OneOf(Shared.Values.Conditions, cell) is { } c) return c;
+        return YesNo(cell) switch { true => "new", false => "used", _ => null };
+    }
+
+    /// <summary>Who can pick it up: Yes ("allowed"), No ("none"), or Only ("must"); null for anything else.</summary>
+    public static string? Pickup(string cell)
+    {
+        var n = Norm(cell);
+        if (n is "allowed" or "must" or "none") return n;
+        if (Shared.Values.PickupOnly.Contains(n)) return "must";
+        return YesNo(cell) switch { true => "allowed", false => "none", _ => null };
+    }
+
+    /// <summary>A part's shipping as a file writes it.</summary>
+    public sealed record ShipCell(bool Free, bool Later, List<(string Label, double Cost)> Costs);
+
+    /// <summary>
+    /// A shipping cell as Trade Me's My Products writes it: each cost and what it is ("15=Courier Australia-wide;
+    /// 8=Brisbane metro", either way round, or "Courier: 15"), up to 10; Free (free shipping Australia-wide), None
+    /// (pick-up only), or empty or Later (shipping its seller arranges after the sale). Null when it can't be read.
+    /// </summary>
+    public static ShipCell? Shipping(string cell)
+    {
+        var n = Norm(cell);
+        if (n.Length == 0 || Shared.Values.ShipLater.Contains(n)) return new(false, true, []);
+        if (Shared.Values.ShipFree.Contains(n)) return new(true, false, []);
+        if (Shared.Values.ShipNone.Contains(n)) return new(false, false, []);
+        var costs = new List<(string, double)>();
+        foreach (var raw in ShipSplit().Split(cell))
+        {
+            var part = raw.Trim();
+            if (part.Length == 0) continue;
+            var at = part.IndexOfAny(['=', ':']);
+            if (at < 0)
+            {
+                // a cost alone is shipping Australia-wide
+                if (BankStatement.Money(part) is { } only && only >= 0) costs.Add(("Shipping Australia-wide", (double)only));
+                else return null;
+                continue;
+            }
+            var a = part[..at].Trim();
+            var b = part[(at + 1)..].Trim();
+            // the side that's an amount is the cost (Trade Me writes it first); "Free" is nothing
+            static decimal? Cost(string s) => Norm(s) == "free" ? 0 : BankStatement.Money(s);
+            var (label, cost) = Cost(a) is { } x && Cost(b) is null ? (b, x) : Cost(b) is { } y && Cost(a) is null ? (a, y) : ("", (decimal?)null);
+            if (cost is null || cost < 0 || cost > 20_000 || label.Length < 2) return null;
+            costs.Add((label.Length > 40 ? label[..40].Trim() : label, (double)decimal.Round(cost.Value, 2, MidpointRounding.AwayFromZero)));
+        }
+        if (costs.Count == 0 || costs.Count > ListItem.ShipMax) return null;
+        return new(false, false, costs);
+    }
+
     /// <summary>The year in a cell ("2019", "06/2019", "2019 model"), or the cell as it is.</summary>
     private static string Year(string cell) => YearIn().Match(cell) is { Success: true } m ? m.Value : cell;
 
@@ -242,7 +304,6 @@ public static partial class Stock
     public static ListItem.Form Form(Row r, JsonObject? current, JsonObject? place)
     {
         var f = current is not null ? (JsonObject)current.DeepClone() : ListItem.Form.From(null).Values;
-        f["sale"] = "classified";
         if (current is null && place is not null)
             foreach (var k in new[] { "suburb", "state", "postcode" })
                 if (place[k] is JsonValue v && v.GetValueKind() == JsonValueKind.String) f[k] = v.GetValue<string>();
@@ -259,6 +320,10 @@ public static partial class Stock
             f["category"] = "cars";
         }
         if (C("kind") is { } kind) f["kind"] = Kind(Js.String(f["category"]), kind) ?? "";
+        // a car part or car stereo is Buy Now only (Trade Me's My Products); anything else, an asking price
+        var parts = ListItem.IsParts(Js.String(f["category"]));
+        f["sale"] = parts ? "buynow" : "classified";
+        if (parts && current is null) f["run_days"] = Plans.RunDaysMax.ToString(CultureInfo.InvariantCulture);
         foreach (var k in new[] { "title", "subtitle", "make", "model", "variant", "colour" })
             if (C(k) is { } v) f[k] = v;
         if (C("description") is { } d) f["description"] = d;
@@ -289,8 +354,26 @@ public static partial class Stock
         if (C("suburb") is { } sub) f["suburb"] = sub;
         if (C("state") is { } st) f["state"] = Shared.Values.States.TryGetValue(Norm(st), out var code) ? code : st;
         if (C("postcode") is { } pc) f["postcode"] = pc;
-        if (C("asking_price") is { } price) f["asking_price"] = Dollars(price);
+        if (C("asking_price") is { } price)
+        {
+            if (parts) f["buy_now"] = Dollars(price);
+            else f["asking_price"] = Dollars(price);
+        }
         if (C("near_offer") is { } ono && YesNo(ono) is { } near) f["near_offer"] = near;
+        if (parts)
+        {
+            // how many: one the file can't say (a minus, a word) is left empty, which List an item's own check refuses
+            if (C("quantity") is { } q) f["quantity"] = Quantity(q) is { } n ? n.ToString(CultureInfo.InvariantCulture) : "";
+            if (C("condition") is { } cond) f["condition"] = Condition(cond) ?? "";
+            if (C("ship_per") is { } per && YesNo(per) is { } each) f["ship_per"] = each ? "item" : "order";
+            if (C("shipping") is { } ship && Shipping(ship) is { } s)
+            {
+                f["ship_free"] = s.Free;
+                f["ship_arrange"] = s.Later;
+                f["shipping"] = new JsonArray(s.Costs.Select((c) => (JsonNode?)new JsonObject { ["label"] = c.Label, ["cost"] = c.Cost }).ToArray());
+            }
+            if (C("pickup") is { } pu && Pickup(pu) is { } pickup) f["pickup"] = pickup;
+        }
         var form = new ListItem.Form(f);
         // a title from the details when the row has none (a new listing, or one whose details it gives)
         if (C("title") is null && (current is null || TitleParts.Any((k) => C(k) is not null)))
@@ -305,6 +388,12 @@ public static partial class Stock
         if (r.Ref.Length > Shared.Limits.RefChars || r.Ref.Any(char.IsControl)) return Words("longRef");
         if (f.S("category").Length == 0) return Words("noCategory");
         if (f.S("kind").Length == 0) return Words("noKind");
+        if (ListItem.IsParts(f.S("category")))
+        {
+            if (r.Cells.TryGetValue("pickup", out var pu) && Pickup(pu) is null) return Words("badPickup");
+            if (r.Cells.TryGetValue("asking_price", out var price) && BankStatement.Money(price) is { } d && d != decimal.Truncate(d)) return Words("wholeDollars");
+            if (r.Cells.TryGetValue("shipping", out var ship) && Shipping(ship) is null) return Words("badShipping");
+        }
         foreach (var step in new[] { "category", "details", "price", "delivery" })
             if (ListItem.StepProblem(step, f) is { } p) return p;
         return null;
@@ -315,8 +404,8 @@ public static partial class Stock
     {
         static string Key(string column) => column switch
         {
-            "take" => "description", "registration" => "registered", "rego_state" => "state", "start_price" => "asking_price",
-            "vehicle_type" or "backdrop" => "category", _ => column,
+            "take" => "description", "registration" => "registered", "rego_state" => "state", "start_price" or "buy_now_price" => "asking_price",
+            "vehicle_type" or "backdrop" => "category", "ship_free" or "ship_arrange" => "shipping", _ => column,
         };
         return before.Select((kv) => kv.Key).Union(after.Select((kv) => kv.Key))
             .Where((k) => (before[k]?.ToJsonString() ?? "null") != (after[k]?.ToJsonString() ?? "null"))
@@ -327,4 +416,5 @@ public static partial class Stock
     [GeneratedRegex("\\s+")] private static partial Regex Spaces();
     [GeneratedRegex("[;|\\s]+|,(?=\\s*https?://)", RegexOptions.IgnoreCase)] private static partial Regex AddressSplit();
     [GeneratedRegex("(?<![0-9])(19|20)[0-9]{2}(?![0-9])")] private static partial Regex YearIn();
+    [GeneratedRegex("[;|\\n]+")] private static partial Regex ShipSplit();
 }

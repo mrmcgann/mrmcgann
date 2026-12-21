@@ -64,7 +64,7 @@ const words = text([S.STOCK_WORDS, S.STOCK_UPLOAD_PAGE, S.DEALER_STOCK_ACKS, S.S
 ok('words: never a number of views, enquiries or sales promised', !/(more|extra) (views|enquiries|leads|buyers)|sell faster|guarantee/i.test(words));
 ok('words: never "vehicle" where it can be anything', !/\bvehicles?\b/i.test(words.replace(/vehicle category|passenger vehicle|sports utility vehicle|gross vehicle mass/gi, '')));
 ok('words: the stock refusals are worded', ['stock_full', 'stock_listed', 'stock_gone', 'stock_running', 'stock_settings', 'stock_row'].every((c) => !errorWords(c).text.startsWith('Something')));
-ok('words: every reason a business can\'t load stock, and why a photo didn\'t come in', ['no_store', 'no_package', 'not_authenticated', 'suspended', 'in_debt', 'acks', 'gst', 'running'].every((k) => S.STOCK_WORDS.cant[k])
+ok('words: every reason a business can\'t load stock, and why a photo didn\'t come in', ['no_store', 'not_live', 'not_authenticated', 'suspended', 'in_debt', 'acks', 'gst', 'running'].every((k) => S.STOCK_WORDS.cant[k])
   && ['not_image', 'too_big', 'address', 'unreachable', 'status', 'limit'].every((k) => S.STOCK_WORDS.photo[k]));
 ok('page: the package, a row and the counts in words', S.STOCK_UPLOAD_PAGE.package('Premium', 1, 20) === 'Your Premium dealer package covers 20 listings at once. 1 is up now.'
   && S.STOCK_UPLOAD_PAGE.row(4, 'U3') === 'Row 4, stock number U3' && S.STOCK_UPLOAD_PAGE.row(null, 'U3') === 'stock number U3'
@@ -75,6 +75,31 @@ ok('page: on the dealer dashboard\'s menu', DEALER_NAV.some(([p, n]) => p === '/
 const t = S.stockTemplate();
 ok('template: a BOM, the heads and one example row, CRLF', t.startsWith('\uFEFF') && t.split('\r\n')[0].replace('\uFEFF', '') === S.STOCK_COLUMNS.map((c) => c.head).join(',')
   && t.trim().split('\r\n').length === 2);
+
+// car parts and car stereos (migration 91): Buy Now only from a file, the way Trade Me's My Products takes them
+const col = (k) => S.STOCK_COLUMNS.find((c) => c.key === k);
+ok('parts: a quantity, condition, pick-up, shipping and shipping per item, each said to be for a car part or car stereo',
+  ['quantity', 'condition', 'pickup', 'shipping', 'ship_per'].every((k) => col(k)?.what.startsWith('For a car part or car stereo')));
+ok('parts: a Buy Now price is read as the price, a drive-away price still first', price.indexOf('buy now price') > price.indexOf('drive away price') && price.indexOf('buy now price') < price.indexOf('price'));
+ok('parts: shipping as Trade Me writes it (cost=label; up to 10), with 0 taking a listing down',
+  col('shipping').what.includes('15=Courier Australia-wide; 8=Brisbane metro') && col('shipping').what.includes('up to 10') && col('quantity').what.includes('0 takes its listing down'));
+const disjoint = (...lists) => lists.every((a, i) => lists.every((b, j) => i === j || !a.some((w) => b.includes(w))));
+ok('parts: a shipping word is free, none or later, never two of them', disjoint(S.STOCK_VALUES.shipFree, S.STOCK_VALUES.shipNone, S.STOCK_VALUES.shipLater));
+ok('parts: a condition is new or used, never both', disjoint(S.STOCK_VALUES.conditions.new, S.STOCK_VALUES.conditions.used)
+  && Object.keys(S.STOCK_VALUES.conditions).join() === 'new,used');
+ok('parts: every word as the reader reads it (lower case, no marks)', [...S.STOCK_VALUES.pickupOnly, ...S.STOCK_VALUES.shipFree, ...S.STOCK_VALUES.shipNone, ...S.STOCK_VALUES.shipLater,
+  ...S.STOCK_VALUES.conditions.new, ...S.STOCK_VALUES.conditions.used].every((w) => w === norm(w)));
+ok('parts: parts and stereos by their other names', S.STOCK_VALUES.categories['auto parts'] === 'car-parts' && S.STOCK_VALUES.categories['car audio'] === 'car-stereos'
+  && S.STOCK_VALUES.categories['wheels and tyres'] === 'car-parts:wheels-tyres');
+ok('parts: free without a package, said on the page and when a file\'s row needs one', /free/.test(S.STOCK_UPLOAD_PAGE.noPackage) && /dealer package/.test(S.STOCK_WORDS.needPackage)
+  && S.STOCK_WORDS.cant.not_live === S.STOCK_UPLOAD_PAGE.notLive && !('no_package' in S.STOCK_WORDS.cant));
+const m91 = read('supabase/migrations/20261231000091_bulk_parts.sql');
+ok('parts: the database lists a part Buy Now only, free, and keeps its stock level', m91.includes("v_method = 'buynow' and not coalesce(p_row->>'category' = any (parts_categories()), false)")
+  && m91.includes("'Out of stock'") && m91.includes('function public.stock_quantity(') && m91.includes("when not store_live(s) then 'not_live'"));
+const cs = read('api/src/Tyrebiter.Api/Services/StockImport.cs') + read('api/src/Tyrebiter.Api/Words/Stock.cs');
+const usedWords = [...cs.matchAll(/(?<![A-Za-z.])(?:Stock\.)?Words\("([a-zA-Z_.]+)"/g)].map((m) => m[1]).filter((w) => !w.endsWith('.'));
+const hasWord = (path) => path.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), S.STOCK_WORDS) !== undefined;
+ok('words: each the API reads is there', usedWords.length > 20 && usedWords.every(hasWord), usedWords.filter((w) => !hasWord(w)));
 
 // the legal copy says so
 ok('legal: the seller terms, Help and Privacy describe stock files', text(MARKET_SELLER_TERMS).includes('Stock files.') && text(MARKET_HELP).includes('Can I load my stock from a spreadsheet or my dealer software?')

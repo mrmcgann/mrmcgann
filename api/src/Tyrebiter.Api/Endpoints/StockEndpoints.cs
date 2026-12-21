@@ -93,7 +93,7 @@ public static class StockEndpoints
                 {
                     if (!await limits.AllowAsync($"stock-check:{seller}", 60, 3600)) return Members.Fail("Too many checks in an hour. Try again soon.", 429);
                     var (plan, problem, code) = await stock.CheckAsync(seller, b.Text("text"), Remove(b), feed: false, ctx.RequestAborted);
-                    if (plan is null) return Members.Fail(problem!, code is "no_store" or "no_package" ? 403 : 400);
+                    if (plan is null) return Members.Fail(problem!, code is "no_store" or "not_live" ? 403 : 400);
                     plan.Remove("actions");
                     plan.Remove("store");
                     return Results.Json(plan);
@@ -104,7 +104,7 @@ public static class StockEndpoints
                     var name = b.Text("name") is { } n ? Path.GetFileName(n.Trim()) : "";
                     var (view, problem, code) = await stock.StartAsync(seller, who.UserId!.Value, "upload", name.Length > 0 ? name[..Math.Min(name.Length, 200)] : "stock.csv",
                         b.Text("text"), Remove(b), Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString(), TimeSpan.FromSeconds(20), ctx.RequestAborted);
-                    if (view is null) return Members.Fail(problem!, code switch { "running" => 409, "no_store" or "no_package" or "suspended" => 403, _ => 400 });
+                    if (view is null) return Members.Fail(problem!, code switch { "running" => 409, "no_store" or "not_live" or "suspended" => 403, _ => 400 });
                     return Results.Json(view);
                 }
                 case "settings":
@@ -116,7 +116,7 @@ public static class StockEndpoints
                 case "key":
                 {
                     var store = await stock.StoreAsync(seller, ctx.RequestAborted);
-                    if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "no_package") return Members.Fail(Stock.Words($"cant.{Js.String(c)}"), 403);
+                    if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "not_live") return Members.Fail(Stock.Words($"cant.{Js.String(c)}"), 403);
                     var key = await stock.NewKeyAsync(seller, ctx.RequestAborted);
                     await ActivityAsync(db, storeId, who, "feed_key", ctx);
                     return Results.Json(new { ok = true, key, hint = key[^4..] });
@@ -195,7 +195,7 @@ public static class StockEndpoints
         }
         var (view, problem, code) = await stock.StartAsync(seller, null, "push", "feed", text, null, Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString(),
             TimeSpan.FromSeconds(20), ctx.RequestAborted);
-        if (view is null) return Members.Fail(problem!, code switch { "running" => 409, "no_store" or "no_package" or "suspended" or "acks" or "gst" or "not_authenticated" or "in_debt" => 403, _ => 400 });
+        if (view is null) return Members.Fail(problem!, code switch { "running" => 409, "no_store" or "not_live" or "suspended" or "acks" or "gst" or "not_authenticated" or "in_debt" => 403, _ => 400 });
         return Results.Json(view);
     }
 }

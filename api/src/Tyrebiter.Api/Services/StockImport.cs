@@ -76,7 +76,51 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 else skipped++;
                 continue;
             }
+            // a car part or car stereo with none left comes down, as Trade Me's stock level of 0 (a file can list it again)
+            var parts = ListItem.IsParts(form.S("category"));
+            if (parts && key.Length > 0 && r.Cells.TryGetValue("quantity", out var qty) && Stock.Quantity(qty) == 0)
+            {
+                if (lot is not null) downs.Add(Action("down", r.Line, r.Ref, Title(lot, r.Ref), lot, why: "stock"));
+                else skipped++;
+                continue;
+            }
             var problem = Stock.Problem(r, form);
+            // a Buy Now only listing that has sold some: only how many are left changes (Trade Me's rule; migration 89)
+            if (lot is not null && Js.String(lot["method"]) == "buynow" && Js.Number(lot["quantity_sold"]) > 0)
+            {
+                if (problem is not null)
+                {
+                    Problem(problem);
+                    continue;
+                }
+                var sold = (int)Js.Number(lot["quantity_sold"]);
+                var left = (int)Js.Number(lot["quantity"]) - sold;
+                var want = r.Cells.ContainsKey("quantity") && ListItem.Whole(form.S("quantity")) is { } w ? (int)w : left;
+                if (sold + want > ListItem.QuantityMax)
+                {
+                    Problem(Stock.Words("soldMax", ("sold", Num(sold)), ("left", Num(ListItem.QuantityMax - sold))));
+                    continue;
+                }
+                var quantityHead = Stock.Head("quantity");
+                // what else the file says is different, which stays as it is
+                var other = Stock.Changed(ListItem.ListingRow(new ListItem.Form(was!)), ListItem.ListingRow(form)).Where((h) => h != quantityHead).ToList();
+                var had = (lot["stock_photo_urls"] as JsonArray)?.Select((x) => Js.String(x)).ToList() ?? [];
+                if (r.Photos.Count > 0 && !r.Photos.SequenceEqual(had, StringComparer.Ordinal)) other.Add(Stock.Head("photos"));
+                if (want != left)
+                {
+                    changes.Add(Action("stock", r.Line, r.Ref, title, lot, what: [quantityHead], left: want));
+                    if (other.Count > 0) problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = Stock.Words("soldStays"), ["note"] = true });
+                }
+                else if (other.Count > 0)
+                {
+                    Problem(Stock.Words("soldLocked"));
+                }
+                else
+                {
+                    same++;
+                }
+                continue;
+            }
             if (lot is not null)
             {
                 problem ??= LockProblem(lot, was!, form, now);
@@ -104,12 +148,14 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 Problem(Stock.Words($"ended.{Js.String(e["by"])}", ("day", Day(e["at"]))));
                 continue;
             }
+            // anything but a car part or car stereo is listed from a file with a dealer package (migration 77): said first
+            if (!parts && form.S("category").Length > 0 && !Js.Truthy(store["package"])) problem = Stock.Words("needPackage");
             if (problem is not null)
             {
                 Problem(problem);
                 continue;
             }
-            adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos));
+            adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos, parts: parts));
         }
         // what's no longer in the file
         var inFile = file.Rows.Select((r) => r.Ref.ToLowerInvariant()).Where((k) => k.Length > 0).ToHashSet(StringComparer.Ordinal);
@@ -137,8 +183,21 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         var used = Whole(store["used"]);
         var freed = downs.Count((d) => open.Values.Any((l) => Js.Number(l["id"]) == Js.Number(d["lot"]) && Js.Truthy(l["dealer_tier"])));
         var room = Math.Max(0, limit - used + freed);
-        var fits = adds.Take(room).ToList();
-        var waits = adds.Skip(room).ToList();
+        // car parts and car stereos list free, so they never wait for room (migration 91)
+        var fits = new List<JsonObject>();
+        var waits = new List<JsonObject>();
+        foreach (var a in adds)
+        {
+            if (Js.Truthy(a["parts"]) || room > 0)
+            {
+                if (!Js.Truthy(a["parts"])) room--;
+                fits.Add(a);
+            }
+            else
+            {
+                waits.Add(a);
+            }
+        }
         static JsonArray Brief(IEnumerable<JsonObject> list, params string[] keys) =>
             new(list.Take(200).Select((a) => (JsonNode?)new JsonObject(keys.Where((k) => a[k] is not null).Select((k) => KeyValuePair.Create(k, (JsonNode?)a[k]!.DeepClone())))).ToArray());
         var actions = new JsonArray(downs.Concat(changes).Concat(adds).Select((a) => (JsonNode?)a).ToArray());
@@ -147,15 +206,16 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
             ["checked"] = new JsonObject
             {
                 ["rows"] = file.Rows.Count, ["add"] = fits.Count, ["change"] = changes.Count, ["same"] = same,
+                ["notes"] = problems.Count((p) => Js.Truthy(p?["note"])),
                 ["down"] = downs.Count((d) => !Js.Truthy(d["sold"])), ["sold"] = downs.Count((d) => Js.Truthy(d["sold"])),
-                ["full"] = waits.Count, ["problems"] = problems.Count, ["skipped"] = skipped, ["kept"] = kept, ["photos"] = file.HasPhotos,
+                ["full"] = waits.Count, ["problems"] = problems.Count((p) => !Js.Truthy(p?["note"])), ["skipped"] = skipped, ["kept"] = kept, ["photos"] = file.HasPhotos,
             },
             ["actions"] = actions,
             ["problems"] = problems,
             ["lists"] = new JsonObject
             {
                 ["add"] = Brief(fits, "n", "ref", "title"), ["full"] = Brief(waits, "n", "ref", "title"), ["change"] = Brief(changes, "n", "ref", "title", "lot", "what"),
-                ["down"] = Brief(downs, "n", "ref", "title", "lot", "sold"),
+                ["down"] = Brief(downs, "n", "ref", "title", "lot", "sold", "why"),
             },
         };
     }
@@ -171,7 +231,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
             : "";
 
     private static JsonObject Action(string act, int? line, string reference, string title, JsonObject? lot, JsonObject? row = null, List<string>? photos = null,
-        bool sold = false, List<string>? what = null)
+        bool sold = false, List<string>? what = null, string? why = null, int? left = null, bool parts = false)
     {
         var a = new JsonObject { ["act"] = act, ["ref"] = reference, ["title"] = title };
         if (line is { } n) a["n"] = n;
@@ -179,7 +239,13 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         if (row is not null) a["row"] = row;
         if (photos is not null) a["photos"] = new JsonArray(photos.Select((p) => (JsonNode?)p).ToArray());
         if (act == "down") a["sold"] = sold;
+        // out of stock (a quantity of 0), as its listing says why it came down
+        if (why is not null) a["why"] = why;
         if (what is not null) a["what"] = new JsonArray(what.Select((w) => (JsonNode?)w).ToArray());
+        // how many are left on a Buy Now only listing that has sold some
+        if (left is { } l) a["left"] = l;
+        // a car part or car stereo: free to list, so it never waits for room in a package
+        if (parts) a["parts"] = true;
         return a;
     }
 
@@ -199,8 +265,8 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
     public async Task<(JsonObject? Plan, string? Problem, string? Code)> CheckAsync(Guid seller, string? text, bool? removeMissing, bool feed, CancellationToken ct = default)
     {
         var store = await StoreAsync(seller, ct);
-        // a file can be checked before the settings are finished; without a store and its package, there's nothing to check
-        if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "no_package") return (null, Stock.Words($"cant.{Js.String(c)}"), Js.String(c));
+        // a file can be checked before the settings are finished; without a store on show, there's nothing to check
+        if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "not_live") return (null, Stock.Words($"cant.{Js.String(c)}"), Js.String(c));
         var (file, problem) = Stock.Read(text);
         if (file is null) return (null, Stock.Words(problem!), problem);
         var current = await CallAsync("select stock_current($1)::text", [seller], ct) as JsonArray ?? [];
@@ -282,7 +348,8 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 switch (act)
                 {
                     case "down":
-                        var down = await CallAsync("select stock_down($1, $2, $3, $4)::text", [id, seller, (long)Js.Number(a["lot"]), Js.Truthy(a["sold"])], ct);
+                        var down = await CallAsync("select stock_down($1, $2, $3, $4, $5)::text",
+                            [id, seller, (long)Js.Number(a["lot"]), Js.Truthy(a["sold"]), a["why"] is JsonValue why ? Js.String(why) : null], ct);
                         if (Js.Truthy(down?["ok"])) Count(Js.Truthy(a["sold"]) ? "sold" : "down");
                         await RemoveAsync(down?["gone"]);
                         break;
@@ -293,7 +360,11 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                         if (a["photos"] is not null) photos = true;
                         await RemoveAsync(change?["gone"]);
                         break;
-                    case "add" when full:
+                    case "stock":
+                        await CallAsync("select stock_quantity($1, $2, $3, $4)::text", [id, seller, (long)Js.Number(a["lot"]), (int)Js.Number(a["left"])], ct);
+                        Count("changed");
+                        break;
+                    case "add" when full && !Js.Truthy(a["parts"]):
                         Count("full");
                         Problem(a, Stock.Words("full"));
                         break;
@@ -478,10 +549,13 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         var current = await CallAsync("select stock_current($1)::text", [seller], ct) as JsonArray ?? [];
         var ended = await CallAsync("select stock_ended($1, $2)::text", [seller, Stock.Limits.EndedDays], ct) as JsonObject ?? [];
         var plan = Decide(file, store, current, ended, removeMissing: false, feed: false, NowMs());
-        if ((plan["problems"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault() is { } p) return new(null, "problem", Js.String(p["why"]));
+        var problems = (plan["problems"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        if (problems.FirstOrDefault((x) => !Js.Truthy(x["note"])) is { } p) return new(null, "problem", Js.String(p["why"]));
         if ((plan["actions"] as JsonArray ?? []).Count == 0) return new("unchanged");
         if (Js.Number(plan["checked"]?["full"]) > 0) return new(null, "full", Stock.Words("full"));
-        return await OneAsync(seller, store, software, plan, ip, agent, ct);
+        var done = await OneAsync(seller, store, software, plan, ip, agent, ct);
+        // what it didn't change (a Buy Now only listing that has sold some changes only how many are left)
+        return done.Result is not null && problems.FirstOrDefault() is { } note ? done with { Problem = Js.String(note["why"]) } : done;
     }
 
     /// <summary>A listing taken down by its stock number: marked sold, or no longer for sale.</summary>

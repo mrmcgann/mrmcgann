@@ -5187,7 +5187,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select stock_store('${U.DS}', '${V}') s`); ok('stock uploads: no store', r.rows?.[0]?.s?.cant === 'no_store', JSON.stringify(r.rows || r.error));
   r = await as('DS', `select store_save('{"slug":"stella-motors","name":"Stella Motors","dealer_licence":"3402222","dealer_licence_state":"QLD"}'::jsonb) id`); const ST = Number(r.rows?.[0]?.id);
   await as('ADM', `select admin_store(${ST}, 'approve')`); await as('ADM', `select admin_store(${ST}, 'licence_ok')`);
-  r = await as('service', `select stock_store('${U.DS}', '${V}') s`); ok('stock uploads: a store on its own has no package', r.rows?.[0]?.s?.cant === 'no_package', JSON.stringify(r.rows));
+  r = await as('service', `select stock_store('${U.DS}', '${V}') s`); ok('stock uploads: a store not yet paid for isn\'t on show', r.rows?.[0]?.s?.cant === 'not_live' && r.rows[0].s.live === false, JSON.stringify(r.rows));
   await as('DS', `select store_plan_set('lite', 10) p`);
   await as('service', `select record_store_payment(${ST}, 473, 'in_stella_1', now(), now() + interval '30 days', 'cus_stella', 'sub_stella') id`);
   r = await as('service', `select stock_store('${U.DS}', '${V}') s`); let S = r.rows?.[0]?.s || {};
@@ -5217,7 +5217,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && q.rows[0].credit === 1, JSON.stringify([A1, q.rows]));
   r = await as('service', `select stock_add(${IM}, '${U.DS}', 'u1', $1::jsonb, '{}') a`, [row()]); ok('stock uploads: one open listing a stock number (any case)', r.error?.includes('stock_listed'), r.error);
   r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U9', $1::jsonb, '{}') a`, [JSON.stringify({ ...JSON.parse(row()), method: 'auction' })]);
-  ok('stock uploads: a file lists asking prices only', r.error?.includes('stock_row'), r.error);
+  ok('stock uploads: a file never lists an auction', r.error?.includes('stock_row'), r.error);
 
   // a row with photos waits for them; the clock brings each in, and the listing goes live once none are left
   r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U2', $1::jsonb, array['https://img.example/u2-1.jpg', 'https://img.example/u2-2.jpg']) a`, [row({ model: 'Corolla', kind: 'hatch' })]);
@@ -7141,6 +7141,82 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   for (const fn of ['lot_delivery_pick(public.lots, text, int)', 'ship_to_clean(jsonb)', 'invoice_delivery_set(uuid, jsonb, jsonb)', 'sale_seller_text(numeric, jsonb, numeric)']) {
     r = await as('service', `select has_function_privilege('authenticated', 'public.${fn}', 'execute') a`); ok(`shipping: ${fn.split('(')[0]} is the database's own`, r.rows?.[0]?.a === false, JSON.stringify(r.rows));
   }
+}
+
+// ---------- bulk listings for parts (migration 91): Trade Me's My Products, a business's parts from its file or its software ----------
+{
+  Object.assign(U, { PK: 'cccc3333-0000-4000-8000-0000000000cc', PY: 'cdcd4444-0000-4000-8000-0000000000cd' });
+  await c.query(`insert into auth.users (id, email) values ('${U.PK}', 'pia@x.example'), ('${U.PY}', 'ray@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  const V = (await c.query(`select value->>'seller_version' v from settings where key = 'terms'`)).rows[0]?.v || 'v';
+  await c.query(`update profiles set details_done = true, first_name = 'Pia', last_name = 'Parts', mobile = '0491570094', mobile_verified = true, id_status = 'verified',
+    company_name = 'Pia Parts Pty Ltd', abn = '53004085616', terms_version = $2 where id = $1`, [U.PK, TERMS]);
+  await c.query(`update profiles set details_done = true, first_name = 'Ray', last_name = 'Buyer', mobile = '0491570095', mobile_verified = true, authenticated_at = now(),
+    terms_version = $2 where id = $1`, [U.PY, TERMS]);
+  { const t0 = await as('PK', `select topup_start(50, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_PK')`); }
+  const part = (o = {}) => JSON.stringify({ method: o.method || 'buynow', asking_price: null, near_offer: false, show_phone: true, category: o.cat || 'car-parts',
+    kind: o.kind || 'engine', vehicle_type: 'part', backdrop: 'lilac', title: o.title || 'Bosch alternator 12V 90A', subtitle: null,
+    take: 'Bosch alternator, tested and working. Fits a HiLux from 2005 to 2015.', condition: 'used', make: 'Toyota', model: 'HiLux', variant: null, year: null,
+    odometer: null, hours: null, transmission: null, fuel: null, colour: null, engine_cc: null, gvm_kg: null, berths: null, length_m: null, lams: null, registration: null,
+    rego_plate: null, rego_state: null, rego_expiry: null, suburb: 'Eagle Farm', state: 'QLD', postcode: '4009', start_price: o.price ?? 35, buy_now_price: o.price ?? 35,
+    quantity: o.qty ?? 5, run_days: 30, end_hour: 19, pickup: 'allowed', shipping: [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }],
+    ship_arrange: false, ship_free: false, ship_per: 'order', pay_methods: ['bank'], pay_note: null });
+  const car = JSON.stringify({ ...JSON.parse(part()), method: 'classified', category: 'cars', kind: 'ute', vehicle_type: 'ute', backdrop: 'sky', title: '2019 Toyota HiLux SR5',
+    condition: null, year: 2019, odometer: 84500, asking_price: 25000, start_price: 25000, buy_now_price: null, quantity: 1, run_days: null, end_hour: null, ship_per: 'item', shipping: [] });
+
+  // a store on show is enough: car parts and car stereos list free, with no dealer package
+  let r = await as('PK', `select store_save('{"slug":"pia-parts","name":"Pia Parts"}'::jsonb) id`); const ST = Number(r.rows?.[0]?.id);
+  r = await as('service', `select stock_store('${U.PK}', '${V}') s`); ok('bulk parts: a store waiting for our team isn\'t on show yet', r.rows?.[0]?.s?.cant === 'not_live', JSON.stringify(r.rows || r.error));
+  await as('ADM', `select admin_store(${ST}, 'approve')`);
+  await as('service', `select record_store_payment(${ST}, 431.2, 'in_pia_1', now(), now() + interval '30 days', 'cus_pia', 'sub_pia') id`);
+  await as('service', `select stock_settings_save('${U.PK}', 'Eagle Farm', 'QLD', '4009', true, true, null, array['stock','price','duties','true','handover'], '${V}') s`);
+  r = await as('service', `select stock_store('${U.PK}', '${V}') s`); const S = r.rows?.[0]?.s || {};
+  ok('bulk parts: a store on show with no package can load stock', S.cant === null && S.live === true && S.package === false && S.tier === null && S.limit === null, JSON.stringify(S));
+
+  // a part from the file: Buy Now only, its quantity, condition and shipping, free to list and live straight away
+  r = await as('service', `select stock_import_start(${ST}, '${U.PK}', '${U.PK}', 'upload', 'parts.csv', false, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, null, null) id`); const IM = Number(r.rows?.[0]?.id);
+  r = await as('service', `select stock_add(${IM}, '${U.PK}', 'P1', $1::jsonb, '{}') a`, [part()]); const P1 = r.rows?.[0]?.a || {};
+  let q = await c.query(`select l.status, l.method, l.quantity, l.quantity_sold, l.buy_now_price::numeric p, l.start_price::numeric s, l.condition, l.ship_per, jsonb_array_length(l.shipping) n,
+      l.dealer_tier, l.seller_type, l.stock_ref, (select string_agg(f.kind || ':' || f.amount::int || ':' || f.reason, ',') from listing_fees f where f.lot_id = l.id) fees
+    from lots l where l.id = $1`, [P1.id ?? 0]);
+  ok('bulk parts: a part from a file is Buy Now only, free to list, and live straight away', P1.state === 'live' && q.rows[0]?.status === 'live' && q.rows[0].method === 'buynow'
+    && q.rows[0].quantity === 5 && Number(q.rows[0].p) === 35 && Number(q.rows[0].s) === 35 && q.rows[0].condition === 'used' && q.rows[0].ship_per === 'order' && q.rows[0].n === 2
+    && q.rows[0].dealer_tier === null && q.rows[0].seller_type === 'business' && q.rows[0].fees === 'credit:0:Free listing', JSON.stringify([P1, r.error, q.rows]));
+  r = await as('service', `select stock_add(${IM}, '${U.PK}', 'P2', $1::jsonb, '{}') a`, [part({ cat: 'car-stereos', kind: 'head-unit', title: 'Pioneer head unit with Apple CarPlay', qty: 1, price: 289 })]);
+  ok('bulk parts: a car stereo too', r.rows?.[0]?.a?.state === 'live', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select stock_add(${IM}, '${U.PK}', 'C1', $1::jsonb, '{}') a`, [car]);
+  ok('bulk parts: anything else still comes with a dealer package (nothing kept)', r.error?.includes('stock_full')
+    && Number((await c.query(`select count(*) n from lots where seller_id = '${U.PK}' and stock_ref = 'C1'`)).rows[0].n) === 0, r.error);
+  r = await as('service', `select stock_add(${IM}, '${U.PK}', 'C2', $1::jsonb, '{}') a`, [JSON.stringify({ ...JSON.parse(car), method: 'buynow', buy_now_price: 25000 })]);
+  ok('bulk parts: Buy Now only is for parts alone', r.error?.includes('stock_row'), r.error);
+
+  // a stock level: once some have sold, only how many are left changes
+  r = await as('PY', `select buy_now(${P1.id}, 2, 'pickup', null) x`); ok('bulk parts: a buyer buys two', !r.error, r.error);
+  r = await as('service', `select stock_quantity(${IM}, '${U.PK}', ${P1.id}, 7) x`); q = await c.query(`select quantity, quantity_sold from lots where id = ${P1.id}`);
+  ok('bulk parts: the file\'s quantity is how many are left (2 sold, 7 left)', r.rows?.[0]?.x?.changed === true && q.rows[0].quantity === 9 && q.rows[0].quantity_sold === 2, JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('service', `select stock_quantity(${IM}, '${U.PK}', ${P1.id}, 7) x`); ok('bulk parts: the same number changes nothing', r.rows?.[0]?.x?.changed === false, JSON.stringify(r.rows));
+  r = await as('service', `select stock_quantity(${IM}, '${U.PK}', ${P1.id}, 0) x`); ok('bulk parts: at least one is left (0 takes it down instead)', r.error?.includes('buy_now_quantity'), r.error);
+  r = await as('service', `select stock_quantity(${IM}, '${U.PK}', ${P1.id}, 999) x`); ok('bulk parts: 1,000 at most, with those sold', r.error?.includes('buy_now_quantity'), r.error);
+  r = await as('service', `select stock_quantity(${IM}, '${U.DS}', ${P1.id}, 3) x`); ok('bulk parts: only the business\'s own listing', r.error?.includes('stock_gone'), r.error);
+  r = await as('PK', `select stock_quantity(${IM}, '${U.PK}', ${P1.id}, 3) x`); ok('bulk parts: the server\'s alone', !!r.error, r.error);
+
+  // out of stock: taken down, said so, and listed again when it's back
+  r = await as('service', `select stock_down(${IM}, '${U.PK}', ${P1.id}, false, 'stock') d`);
+  q = await c.query(`select l.status, l.stock_ended is not null e, p.withdrawn_reason w from lots l join lot_private p on p.lot_id = l.id where l.id = ${P1.id}`);
+  ok('bulk parts: a quantity of 0 takes its listing down as out of stock', r.rows?.[0]?.d?.ok === true && q.rows[0].status === 'cancelled' && q.rows[0].e === true
+    && q.rows[0].w === 'Out of stock', JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('service', `select partner_stock_doc(l, '${U.PK}') d from lots l where l.id = ${P1.id}`); const D = r.rows?.[0]?.d || {};
+  ok('bulk parts: the software sees why, and the part as Buy Now only with what\'s left and sold', D.status === 'ended' && D.ended_by === 'stock' && D.how === 'buy_now'
+    && Number(D.price) === 35 && D.quantity === 7 && D.sold_count === 2 && D.condition === 'used', JSON.stringify(D));
+  r = await as('service', `select stock_ended('${U.PK}', 30) e`); ok('bulk parts: one out of stock isn\'t held back', !(r.rows?.[0]?.e || {}).p1, JSON.stringify(r.rows));
+  r = await as('service', `select stock_add(${IM}, '${U.PK}', 'P1', $1::jsonb, '{}') a`, [part({ qty: 3 })]);
+  ok('bulk parts: back in stock, listed again', r.rows?.[0]?.a?.state === 'live' && r.rows[0].a.id !== P1.id, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select stock_down(${IM}, '${U.PK}', ${P1.id}, false) d`); ok('bulk parts: one already down is left as it is', r.rows?.[0]?.d?.ok === false, JSON.stringify(r.rows));
+
+  // a note (only how many are left changed) isn't a row left out
+  await as('service', `select stock_import_step(${IM}, 4, '{"added": 3}'::jsonb, '[{"n": 2, "ref": "P1", "why": "Only how many are left changed.", "note": true}, {"n": 3, "ref": "C1", "why": "Waiting"}]'::jsonb, true)`);
+  r = await as('service', `select stock_imports_recent('${U.PK}') x`);
+  ok('bulk parts: the latest files count the rows left out, never a note', r.rows?.[0]?.x?.[0]?.problems === 1, JSON.stringify(r.rows));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
