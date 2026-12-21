@@ -314,7 +314,7 @@ public sealed class WordsTests
                 var su = input!["setup"]!.AsObject();
                 var setup = new HealthSetup((string?)su["host"], (bool)su["production"]!, (bool)su["testMode"]!, (string)su["siteUrl"]!, (string)su["stripe"]!, (bool)su["stripeWebhook"]!,
                     (bool)su["email"]!, (bool)su["sms"]!, (bool)su["smsVerify"]!, (bool)su["cronSecret"]!, (bool)su["linkSecret"]!,
-                    su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"], (string?)su["signIn"]);
+                    su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"], (string?)su["signIn"], su["watch"] is JsonValue wv && wv.GetValueKind() == System.Text.Json.JsonValueKind.True);
                 var clock = input["clock"]!;
                 var opts = input["opts"]!.AsObject();
                 var checks = HealthChecks.Evaluate(input["s"]!.AsObject(), setup, input["probe"] as JsonObject, new HealthClock((string)clock["day"]!, (int)clock["hour"]!, (int)clock["minute"]!),

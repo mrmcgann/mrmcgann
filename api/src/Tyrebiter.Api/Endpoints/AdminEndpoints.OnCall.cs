@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
@@ -16,15 +17,32 @@ namespace Tyrebiter.Api.Endpoints;
 /// hours, reason, why, postId, dry } (admin_extend_closing()). As the admin, so the database checks too. The page kept
 /// apart from the site (status.&lt;domain&gt;, Services/StatusSite.cs): the site-status page's 'apart' (its address, when
 /// it was last written, a notice staff put up from GitHub), 'status-notice' { do: "remove" } to take one down, and each
-/// post, update and closes moved sent there straight away.
+/// post, update and closes moved sent there straight away. The outside watcher (WatchEndpoints.cs): the on-call page's
+/// 'watcher'.
 /// </summary>
 public static partial class AdminEndpoints
 {
     private static void MapOnCall(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/admin/on-call", (HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select admin_oncall()::text", []));
+        app.MapGet("/api/admin/on-call", OnCallPage);
         app.MapGet("/api/admin/on-call/{id:long}", IncidentPage);
         app.MapGet("/api/admin/site-status", SiteStatusPage);
+    }
+
+    /// <summary>
+    /// GET /api/admin/on-call: admin_oncall(), and 'watcher': the outside watcher (GitHub, register section 57) as the site
+    /// last heard from it: whether its secret is here (set), and when it last checked in and what it said (the mark
+    /// 'watcher', watch_check_in(): what it saw, whether it can text, the round it's on or the last one), or null before.
+    /// </summary>
+    internal static async Task<IResult> OnCallPage(HttpContext ctx, Db db, IOptions<WatchOptions> watch)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var page = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_oncall()::text", [], ctx.RequestAborted) ?? "null") as JsonObject ?? [];
+        var mark = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
+            "select coalesce((select jsonb_build_object('at', at, 'value', value) from health_marks where key = 'watcher'), 'null'::jsonb)::text", [], ctx.RequestAborted) ?? "null") as JsonObject;
+        page["watcher"] = new JsonObject { ["set"] = watch.Value.Ready, ["at"] = mark?["at"]?.DeepClone(), ["value"] = mark?["value"]?.DeepClone() };
+        return Edge.Json(page.ToJsonString());
     }
 
     /// <summary>

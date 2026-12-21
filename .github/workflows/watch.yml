@@ -1,0 +1,67 @@
+# Watches Tyrebiter from outside Google Cloud (scripts/watch.mjs; docs/legal-basis.md, section 57). Every 5 minutes it
+# loads the site the way members do (through Fastly) and checks in with it, getting a copy of the on-call rota back. When
+# nothing inside the site can text anyone (it can't be reached, its database isn't answering, or its checks have
+# stopped), it texts whoever's on call itself through Twilio, then the backup, then everyone, as Admin → On call does,
+# and keeps the record on an issue here: assign yourself to it and the texts stop. GitHub runs schedules when it can (a
+# few minutes late at busy times, and the top of the hour is busiest), and switches them off in a public repository after
+# 60 days without changes: Site health warns when it hasn't checked in for 2 hours. Set up at launch (infra/README.md,
+# step 14): the Actions variable WATCH_SITE, the secrets WATCH_SECRET, TWILIO_KEY_SID and TWILIO_KEY_SECRET, then switch
+# it on (Actions → Watch from outside → Enable workflow). Run it by hand to check, or to send a test text.
+name: Watch from outside
+
+on:
+  schedule:
+    - cron: "3-59/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test text to whoever's on call
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Watch from outside
+    if: vars.WATCH_SITE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            src/lib
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # what it kept last time, sealed with the watch secret (the rota's mobiles are in it)
+      - uses: actions/cache/restore@v4
+        with:
+          path: .watch
+          key: watch-v1-${{ github.run_id }}
+          restore-keys: watch-v1-
+      - id: watch
+        name: Look, and tell whoever's on call
+        env:
+          SITE: ${{ vars.WATCH_SITE }}
+          WATCH_SECRET: ${{ secrets.WATCH_SECRET }}
+          TWILIO_KEY_SID: ${{ secrets.TWILIO_KEY_SID }}
+          TWILIO_KEY_SECRET: ${{ secrets.TWILIO_KEY_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEST: ${{ inputs.test }}
+          STATE: .watch/state
+        run: node --experimental-strip-types --no-warnings scripts/watch.mjs
+      # kept even when a text didn't go (the run fails so GitHub says so), so it isn't sent twice
+      - if: always() && steps.watch.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .watch
+          key: watch-v1-${{ github.run_id }}-${{ github.run_attempt }}

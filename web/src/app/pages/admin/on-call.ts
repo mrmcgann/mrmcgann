@@ -6,6 +6,7 @@ import {
   ONCALL_LIMITS, ONCALL_PAGE, ONCALL_ROLES, brisbaneInput, brisbaneLocal, incidentEventLine, nextPageLine, onCallDuration, onCallWhen, roleLabel,
   type Incident, type OnCallShift,
 } from '@/lib/onCallWords';
+import { WATCH_CARD, WATCH_WHAT, namesLine, type WatcherMark, type WhatKey } from '@/lib/watchWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
@@ -21,6 +22,8 @@ interface OnCallData {
   staff: { id: string; name: string; me: boolean; texts: boolean; email: boolean }[];
   open: Incident | null;
   recent: { id: number; title: string; status: string; checks: number; opened_at: string; ack_at: string | null; ack: string | null; resolved_at: string | null }[];
+  /** the outside watcher (GitHub): whether its secret is set, and its last check-in (the mark 'watcher') */
+  watcher?: { set: boolean; at: string | null; value: WatcherMark | null };
 }
 
 /**
@@ -181,6 +184,27 @@ interface OnCallData {
         }
       </div>
 
+      <div class="admin-card oc-card" role="region" aria-labelledby="oc-watch-h" data-testid="oncall-watcher">
+        <h2 id="oc-watch-h">{{ ww.title }}</h2>
+        <span class="muted">{{ ww.lead }}</span>
+        @if (!d.watcher?.at) {
+          <div class="notice" data-testid="oncall-watcher-off">{{ d.watcher?.set ? ww.waiting : ww.notSet }}</div>
+        } @else {
+          <span data-testid="oncall-watcher-checked">{{ ww.checked(took(d.watcher.at, d.now)) }} {{ webDown(d.watcher.value) ? ww.sawWeb : ww.sawOk }}</span>
+          <span [class.muted]="!cantText(d.watcher.value)" data-testid="oncall-watcher-texts">{{ textsLine(d.watcher.value) }}</span>
+          @if (d.watcher.value?.round; as r) {
+            <div class="notice bad" data-testid="oncall-watcher-paging">{{ ww.paging(whatTitle(r.what), when(r.since)) }}</div>
+          }
+          @if (d.watcher.value?.last; as l) {
+            <div data-testid="oncall-watcher-last">
+              <b>{{ ww.lastTitle }}:</b> {{ ww.last(when(l.since), when(l.to), took(l.since, l.to)) }} {{ textedLine(l.texted) }}@if (l.ack) { {{ ww.ackBy(l.ack) }}}
+              @if (l.issue_url) {&nbsp;<a class="blue" style="font-weight:700" [href]="l.issue_url" target="_blank" rel="noopener noreferrer">{{ ww.record }}</a>}
+            </div>
+          }
+          @if (d.watcher.value?.run_url; as run) { <a class="blue" style="font-weight:700" [href]="run" target="_blank" rel="noopener noreferrer" data-testid="oncall-watcher-run">{{ ww.run }}</a> }
+        }
+      </div>
+
       <div class="admin-card oc-card" role="region" aria-labelledby="oc-how-h" data-testid="oncall-how">
         <h2 id="oc-how-h">{{ w.howTitle }}</h2>
         <ul style="margin:0;padding-left:18px;display:grid;gap:6px">@for (h of how; track $index) { <li>{{ h }}</li> }</ul>
@@ -192,6 +216,7 @@ export class AdminOnCallPage {
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
   readonly w = ONCALL_PAGE;
+  readonly ww = WATCH_CARD;
   readonly how = ONCALL_PAGE.how(ONCALL_LIMITS);
   readonly roles = ONCALL_ROLES;
   private readonly query = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('i'))), { initialValue: null });
@@ -224,6 +249,11 @@ export class AdminOnCallPage {
   next(i: Incident) { return nextPageLine(i); }
   roleOf(r: string) { return roleLabel(r); }
   at(local: string) { return brisbaneInput(local); }
+  webDown(v: WatcherMark | null) { return Array.isArray(v?.failing) && v.failing.includes('web'); }
+  cantText(v: WatcherMark | null) { return v?.key !== true || !((v?.people ?? 0) > 0); }
+  textsLine(v: WatcherMark | null) { return v?.key !== true ? WATCH_CARD.cantKey : !((v?.people ?? 0) > 0) ? WATCH_CARD.nobody : WATCH_CARD.people(v?.people ?? 0); }
+  whatTitle(what: string) { return (WATCH_WHAT[what as WhatKey] ?? WATCH_WHAT.unreachable).title; }
+  textedLine(names: string[]) { const n = namesLine(Array.isArray(names) ? names : []); return n ? WATCH_CARD.texted(n) : WATCH_CARD.nobodyTexted; }
 
   after(answer: unknown): void {
     this.notice.set(saidNote(answer));

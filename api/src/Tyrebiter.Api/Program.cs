@@ -132,6 +132,8 @@ builder.Services.Configure<SeoOptions>((o) =>
     o.GoogleServiceAccount = Set(config["Seo:GoogleServiceAccount"]);
 });
 builder.Services.Configure<HealthOptions>((o) => o.AlertEmail = config["Health:AlertEmail"] ?? "");
+// the outside watcher (GitHub, every 5 minutes) checks in with this (POST /api/watch; register section 57)
+builder.Services.Configure<WatchOptions>((o) => o.Secret = Set(config["Watch:Secret"]));
 builder.Services.Configure<GitHubOptions>((o) =>
 {
     o.Token = Set(config["GitHub:Token"]);
@@ -395,6 +397,7 @@ app.MapSiteEndpoints();
 app.MapGoEndpoints();
 app.MapLeadsEndpoints();
 app.MapClockEndpoints();
+app.MapWatchEndpoints();
 app.MapPaperEndpoints();
 app.MapStripeWebhook();
 app.MapAuthEndpoints();

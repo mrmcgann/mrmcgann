@@ -93,6 +93,21 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     `printf '%s' '{"title":"Tyrebiter is down","body":"We are working on it."}' | gcloud storage cp - gs://PROJECT-status/notice.json --content-type="application/json; charset=utf-8" --cache-control="public, max-age=30"`.
     Take it down from Admin → Site status once the site's back (or with the workflow's "take down"); Site health reminds
     you while it's up.
+14. **The outside watcher** (`.github/workflows/watch.yml`; docs/legal-basis.md section 57): at launch, once step 7's
+    address works, GitHub checks the site every 5 minutes from outside Google Cloud and, if nothing inside the site
+    can text anyone (it can't be reached, its database isn't answering, or its checks have stopped), texts whoever's on
+    call itself, then the backup, then everyone, as Admin → On call does. In GitHub → Settings → Secrets and variables
+    → Actions:
+    - **Variables**: `WATCH_SITE`, the site's address (`terraform output watch`).
+    - **Secrets**: `WATCH_SECRET`, the site's own (in Cloud Shell, `gcloud secrets versions access latest
+      --secret=watch-secret`, then paste it in); and `TWILIO_KEY_SID` and `TWILIO_KEY_SECRET`, a Twilio API key of its
+      own (Twilio console → Account → API keys & tokens → Create API key, named "Tyrebiter watcher", type Restricted,
+      with Messaging → Messages → Create allowed; the secret is shown once). It never uses the site's own Twilio token.
+    Then switch it on (GitHub → Actions → **Watch from outside** → Enable workflow) and run it once by hand with
+    "Send a test text to whoever's on call" ticked: whoever's on call gets a text, and Admin → On call shows it checked
+    in. When it texts, it opens an issue in the repository: whoever's on it assigns themselves (the texts stop) and it
+    closes itself when the site's back. GitHub switches scheduled jobs off in a public repository after 60 days without
+    changes; Site health warns when it hasn't checked in for 2 hours, and switching it on again is the same button.
 
 ## What it costs to run
 
@@ -101,7 +116,8 @@ The database is the biggest cost: it starts at 4 vCPUs with a standby in a secon
 each service warm (`*_min_instances`) and adds more in a rush. The search engine is the host's price for two
 small nodes (Elastic Cloud or OpenSearch), and only once it's set up. Fastly's Next-Gen WAF and DDoS protection are on
 Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
-month; its two rules are within the first five), and its bucket and CDN a few cents more.
+month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on
+GitHub Actions, which is free for a public repository; its texts are Twilio's usual price, only when the site's down.
 
 ## Checks
 

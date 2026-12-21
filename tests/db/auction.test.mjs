@@ -9370,6 +9370,74 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from oncall_shifts; delete from incidents; delete from health_marks where key = 'oncall'`);
 }
 
+// ---------- the outside watcher (migration 102): the rota copy GitHub texts from when the site can't be reached, and its check-in ----------
+{
+  let r; let q;
+  await c.query(`delete from oncall_shifts; delete from health_marks where key = 'watcher'`);
+  await c.query(`insert into oncall_shifts (staff_id, role, starts_at, ends_at) values ($1, 'primary', now() - interval '1 hour', now() + interval '5 days'),
+    ($2, 'backup', now() - interval '1 hour', now() + interval '5 days'), ($2, 'primary', now() + interval '15 days', now() + interval '16 days'),
+    ($1, 'primary', now() - interval '3 days', now() - interval '2 days'), ($3, 'backup', now() + interval '6 days', now() + interval '7 days')`, [U.OP, U.OB, U.OC]);
+  q = await c.query(`select watch_limits() l`);
+  ok('watcher: the numbers', q.rows[0].l.confirm === 4 && q.rows[0].l.aheadDays === 14 && q.rows[0].l.silent === 120 && q.rows[0].l.fresh === 15, JSON.stringify(q.rows[0].l));
+  r = await as('service', `select oncall_watch_copy() c`);
+  const copy = r.rows?.[0]?.c;
+  ok("watcher: the rota for the next 14 days (not one that's ended, nor one further ahead)", copy?.shifts?.length === 3
+    && copy.shifts.some((x) => x.role === 'primary' && x.staff === U.OP) && copy.shifts.some((x) => x.role === 'backup' && x.staff === U.OB)
+    && !copy.shifts.some((x) => Date.parse(x.from) > Date.now() + 14 * 86400_000) && !copy.shifts.some((x) => Date.parse(x.to) < Date.now()), JSON.stringify(copy?.shifts));
+  const pia = copy?.staff?.find((p) => p.id === U.OP);
+  ok('watcher: the team who can get texts, their mobiles as Twilio takes them', pia?.name === 'Pia Oncall' && pia.mobile === '+61491570151'
+    && copy.staff.find((p) => p.id === U.OB)?.mobile === '+61491570152', JSON.stringify(copy?.staff));
+  ok('watcher: never someone without a checked mobile (though on the rota), or a member', !copy.staff.some((p) => [U.OC, U.OS, U.A, U.B].includes(p.id)));
+  q = await c.query(`select count(*)::int n from (select id from profiles where role = 'admin' and deleted_at is null and suspended_at is null order by id limit 20) f
+    join profiles p using (id) where p.mobile is not null and p.mobile_verified`);
+  ok("watcher: everyone is On call's everyone (the first 20 on the team)", copy.staff.filter((p) => p.everyone).length === q.rows[0].n, `${copy.staff.filter((p) => p.everyone).length} ${q.rows[0].n}`);
+  ok("watcher: Site health's switches", copy.alerts === true && copy.texts === true, JSON.stringify(copy));
+  const health = (await c.query(`select value from settings where key = 'health'`)).rows[0]?.value;
+  await c.query(`insert into settings (key, value) values ('health', '{"alerts": false, "sms": false}') on conflict (key) do update set value = settings.value || excluded.value`);
+  r = await as('service', `select oncall_watch_copy() c`);
+  ok('watcher: alerts and texts to everyone switched off travel with it', r.rows?.[0]?.c?.alerts === false && r.rows[0].c.texts === false, JSON.stringify(r));
+  if (health) await c.query(`update settings set value = $1 where key = 'health'`, [health]); else await c.query(`delete from settings where key = 'health'`);
+  q = await as('service', `select mobile_e164('0491 570 151') a, mobile_e164('+61 491 570 151') b, mobile_e164('61491570151') d, mobile_e164('') e, mobile_e164(null) f`);
+  ok('watcher: a mobile as Twilio takes it (as the API sends texts)', q.rows?.[0]?.a === '+61491570151' && q.rows[0].b === '+61491570151' && q.rows[0].d === '+61491570151'
+    && q.rows[0].e === null && q.rows[0].f === null, JSON.stringify(q));
+
+  // checking in: Site health's mark, in the site's own words
+  const report = { v: 1, saw: { api: 'ok', web: 'down' }, key: true, repo: 'mrmcgann/mrmcgann', run: '77',
+    round: { since: '2026-12-22T17:00:00Z', what: 'clock', level: 1, texted: [U.OP], ack: null, issue: 9 },
+    last: { since: '2026-12-21T17:00:00Z', to: '2026-12-21T17:40:00.123Z', what: 'unreachable', level: 3, texted: [U.OP, U.OB, U.A, 'x'], ack: 'rory-m', issue: 8 } };
+  r = await as('service', `select watch_check_in($1::jsonb) c`, [JSON.stringify(report)]);
+  ok('watcher: checking in gives the copy back', r.rows?.[0]?.c?.staff?.length === copy.staff.length && r.rows[0].c.shifts.length === 3, JSON.stringify(r).slice(0, 300));
+  q = await c.query(`select at, value v from health_marks where key = 'watcher'`);
+  const m = q.rows[0]?.v;
+  ok('watcher: the mark: what it saw, and the website failing from outside while the API answers', m?.saw?.api === 'ok' && m.saw.web === 'down' && JSON.stringify(m.failing) === '["web"]'
+    && m.key === true && m.people === copy.staff.length && Date.now() - q.rows[0].at < 60_000, JSON.stringify(m));
+  ok('watcher: who it texted by name, staff only', JSON.stringify(m?.round?.texted) === '["Pia Oncall"]' && JSON.stringify(m?.last?.texted) === '["Pia Oncall","Ben Backup"]', JSON.stringify(m));
+  ok("watcher: GitHub's addresses made here", m?.round?.issue_url === 'https://github.com/mrmcgann/mrmcgann/issues/9' && m.last.issue_url === 'https://github.com/mrmcgann/mrmcgann/issues/8'
+    && m.run_url === 'https://github.com/mrmcgann/mrmcgann/actions/runs/77' && m.last.ack === 'rory-m' && m.round.ack === null && m.round.what === 'clock' && m.last.level === 3, JSON.stringify(m));
+  ok('watcher: its times read back', Date.parse(m?.last?.to) === Date.parse('2026-12-21T17:40:00.123Z') && m.round.to === null, JSON.stringify(m?.last));
+  r = await as('service', `select watch_check_in($1::jsonb) c`, [JSON.stringify({ saw: { api: 'clock', web: 'ok' }, key: 'true', repo: 'a b/c', run: '7x',
+    round: { since: 'yesterday', issue: 3 }, last: { since: '2026-12-21T17:00:00Z', ack: '-x', texted: 'nope', issue: '9;', what: 'other', level: 7 } })]);
+  q = await c.query(`select value v from health_marks where key = 'watcher'`);
+  const m2 = q.rows[0]?.v;
+  ok("watcher: anything that isn't its own words is left out", m2?.saw?.api === 'clock' && JSON.stringify(m2.failing) === '[]' && m2.key === false && m2.run_url === null && m2.round === null
+    && m2.last?.ack === null && JSON.stringify(m2.last.texted) === '[]' && m2.last.issue_url === null && m2.last.what === null && m2.last.level === null, JSON.stringify(m2));
+  r = await as('service', `select watch_check_in('[1,2]'::jsonb) c`);
+  ok('watcher: a check-in that says nothing is still one', !r.error && (await c.query(`select value v from health_marks where key = 'watcher'`)).rows[0].v.saw.api === null, JSON.stringify(r));
+
+  // the API's alone (it checks the watch secret first)
+  for (const who of ['anon', 'A', 'ADM']) {
+    for (const sql of [`select oncall_watch_copy()`, `select watch_check_in('{}')`, `select watch_round('{}', null)`, `select mobile_e164('0491')`, `select watch_time('x')`]) {
+      r = await as(who, sql);
+      ok(`watcher: never for anyone but the API (${who}: ${sql})`, !!r.error && r.error.includes('permission denied'), JSON.stringify(r));
+    }
+  }
+  r = await as('A', `select watch_limits() l`);
+  ok('watcher: the numbers anyone signed in may read', r.rows?.[0]?.l?.every === 5, JSON.stringify(r));
+  r = await as('anon', `select watch_limits()`);
+  ok('watcher: but not a visitor', !!r.error, JSON.stringify(r));
+  await c.query(`delete from oncall_shifts; delete from health_marks where key = 'watcher'`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

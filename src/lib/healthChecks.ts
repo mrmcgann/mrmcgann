@@ -1,5 +1,6 @@
 import { scrub } from "./errorTrack.ts";
 import { STATUS_SITE_TIMES, statusHost } from "./statusWords.ts";
+import { WATCH_LIMITS } from "./watchLimits.ts";
 
 // The site health rules: given the database's measurements, the setup and the latest self-test, decide what's
 // fine, what to watch and what's broken, in plain English with what to do about it. Pure (no Node or Next
@@ -89,6 +90,8 @@ export type Setup = {
   // the API's sign-in (/api/auth, Google Cloud only): Supabase Auth with a secret key that forwards each member's own
   // address ("forwarding"), a key that can't ("shared"), or none ("missing")
   signIn?: "forwarding" | "shared" | "missing" | "own";
+  // the outside watcher (GitHub, register section 57) has its secret here, so it can check in (the API's Watch__Secret)
+  watch?: boolean;
 };
 
 export type Probe = { at: string; results: { path: string; status: number; ms: number; error?: string }[] } | null;
@@ -706,6 +709,40 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `“${v.notice}”, put up from GitHub while the site couldn't be used.`, fix: "Once everything's working again, take it down in Admin → Site status." }
       : { key: "oncall.status_site", area: AREA_APART, status: "ok", title: `${name} is up to date`,
           detail: "Members can see what's happening there even when the site is down." });
+  }
+
+  // ---- The outside watcher (docs/legal-basis.md section 57): GitHub checks the site every 5 minutes from outside Google
+  // Cloud and checks in each time (the mark 'watcher', watch_check_in()); when nothing inside can text anyone, it texts
+  // whoever's on call itself. Nothing shows until it has checked in once, unless the live API is waiting for it. The
+  // website failing from outside while the API answers is a failure here, so On call pages about it (the watcher
+  // leaves that to us); not checking in for 2 hours, or having nothing to text with or nobody to text, a warning.
+  const watcher = s.marks?.watcher;
+  const watchedAt = watcher?.at ? new Date(watcher.at).getTime() : NaN;
+  if (!Number.isNaN(watchedAt)) {
+    const AREA_WATCH = "On call";
+    const v = watcher?.value || {};
+    const age = now - watchedAt;
+    const failing = Array.isArray(v.failing) ? v.failing : [];
+    const people = typeof v.people === "number" && Number.isFinite(v.people) ? v.people : 0;
+    add(!(age <= WATCH_LIMITS.silent * MIN)
+      ? { key: "oncall.watcher", area: AREA_WATCH, status: "warn", title: `Nothing has watched the site from outside for ${ago(age)}`,
+          detail: "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+          fix: "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why." }
+      : failing.includes("web") && age <= WATCH_LIMITS.fresh * MIN
+      ? { key: "oncall.watcher", area: AREA_WATCH, status: "fail", title: "The website can't be reached from outside",
+          detail: "GitHub couldn't load it through Fastly, though the API answered.",
+          fix: "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it." }
+      : v.key !== true
+      ? { key: "oncall.watcher", area: AREA_WATCH, status: "warn", title: "The outside watcher can't text anyone",
+          detail: "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.", fix: "Add it (infra/README.md, step 14)." }
+      : !(people > 0)
+      ? { key: "oncall.watcher", area: AREA_WATCH, status: "warn", title: "The outside watcher has nobody to text",
+          detail: "Nobody on the team has a checked mobile.", fix: "Check your mobile in My Tyrebiter, then go on call in Admin → On call." }
+      : { key: "oncall.watcher", area: AREA_WATCH, status: "ok", title: "GitHub watches the site from outside",
+          detail: `It last checked ${ago(age)} ago. If nothing inside the site can text anyone, it texts whoever's on call.` });
+  } else if (setup.watch === true && setup.production) {
+    add({ key: "oncall.watcher", area: "On call", status: "warn", title: "Nothing's watching the site from outside yet",
+      detail: "If the whole site goes down, nothing inside it can text anyone.", fix: "Switch on GitHub's watcher (infra/README.md, step 14)." });
   }
 
   return out;

@@ -449,7 +449,19 @@ every five minutes besides); if it stops for a quarter of an hour, the page says
 showing an old "everything's working". When the site can't be used at all, staff post a notice on it from GitHub (signed in
 without a key, able to write that page and nothing else) and take it down from Admin → Site status once the site's back.
 Site health pages the person on call if it stops being updated. /status and Help tell members where it is. About US$18 a
-month (Google's minimum for a load balancer). Not yet: a domain of its own, and something outside Google Cloud that pages
-the person on call when the whole site is down.
+month (Google's minimum for a load balancer). Not yet: a domain of its own (something outside Google Cloud that pages the
+person on call when the whole site is down is part 7).
+
+## Stage 4, part 7: the outside watcher (built)
+
+Migration 102 (register section 57). Site health runs inside the site, so when the whole site goes down nothing inside
+can text anyone. GitHub now checks Tyrebiter every 5 minutes from outside Google Cloud, the way members reach it (the way
+Upptime runs on GitHub Actions and Issues; Google's SRE book calls it black-box monitoring). When the site answers, the
+watcher checks in and gets a copy of the on-call rota (sealed between checks); when nothing inside can text anyone (it
+can't be reached, its database isn't answering, or its checks have stopped), it texts the person on call itself through
+Twilio, then the backup, then everyone, as On call does, and opens an issue: assigning yourself stops the texts, and it
+closes when the site's back. The website failing from outside while the API answers goes through On call instead.
+/api/health is no longer kept at Fastly's edge (Fastly would serve a stale "all's well" while the API is down). Site
+health warns when it hasn't checked in for 2 hours. Free on GitHub. Set up at launch (infra/README.md, step 14).
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

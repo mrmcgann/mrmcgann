@@ -220,6 +220,16 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Email__From"
         value = var.email_from
       }
+      # the outside watcher (GitHub, README.md step 14): it checks in at /api/watcher with this, and gets the rota
+      env {
+        name = "Watch__Secret"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["watch-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # the links in emails that work without signing in (manage alerts)
       env {
         name = "Links__Secret"

@@ -1103,6 +1103,18 @@
       "staleMinutes": 15
     }
   },
+  "watch": {
+    "limits": {
+      "every": 5,
+      "confirm": 4,
+      "tries": 3,
+      "gap": 20,
+      "timeout": 15,
+      "aheadDays": 14,
+      "silent": 120,
+      "fresh": 15
+    }
+  },
   "stores": {
     "states": [
       "QLD",

@@ -206,7 +206,9 @@ public static class TelemetryEndpoints
     /// </summary>
     internal static async Task<IResult> Health(HttpContext ctx, Db db)
     {
-        ctx.Response.Headers.CacheControl = "public, s-maxage=30, max-age=0";
+        // never kept by Fastly: it serves what it kept when the API can't be reached (stale-if-error), which would tell an
+        // outside monitor all's well while it's down; each server keeps the answer 10 seconds instead
+        Edge.Private(ctx);
         ctx.Response.Headers["X-Robots-Tag"] = "noindex";
         var now = Environment.TickCount64;
         if (Volatile.Read(ref lastHealth) is { } l && now - l.At < 10_000) return Edge.Json(l.Body, l.Status);

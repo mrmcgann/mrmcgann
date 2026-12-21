@@ -1197,9 +1197,33 @@ No migration: what the page says is migration 101's.
 It costs Google's minimum for a load balancer's forwarding rules (US$0.025 an hour, about US$18 a month; its two rules are
 within the first five) and a few cents for its bucket and CDN.
 
-Not done yet: a domain of its own for the page (with its DNS elsewhere), something outside Google Cloud that pages the
-person on call when the whole site is down (Site health runs inside the API), and the apps pointing members to the page
-when they can't reach Tyrebiter.
+Not done yet: a domain of its own for the page (with its DNS elsewhere), and the apps pointing members to the page
+when they can't reach Tyrebiter. (Something outside Google Cloud that pages the person on call when the whole site is
+down is section 57.)
+
+## 57. The outside watcher (22 December 2026)
+
+Rory (22 December 2026, "Okay next" after the status page kept apart): something outside Google Cloud texts whoever's on
+call when the whole site goes down. Site health runs inside the site (section 55), so when the site can't be reached, its
+database isn't answering, or its checks have stopped, nothing inside can text anyone. Google's SRE book calls the remedy
+black-box monitoring: "testing externally visible behavior as a user would see it", symptom-oriented, catching problems
+that are happening "right now"; the open-source Upptime runs exactly this on GitHub Actions (a check every 5 minutes, an
+issue opened when a site is down and closed when it's back). Migration 102.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| GitHub checks the site every 5 minutes (its fastest schedule, away from the top of the hour, as GitHub advises), from outside Google Cloud, the way members reach it: the API's health and the website, through Fastly, each at a fresh address so Fastly can't answer from what it kept, 3 tries 20 seconds apart. /api/health is never kept at the edge any more: Fastly serves what it kept when the API can't be reached (stale-if-error, 12 hours), which would tell any outside monitor all's well while the API is down. When GitHub's own network is the trouble (nothing answers, GitHub's API included), the check doesn't count. | `.github/workflows/watch.yml`, `scripts/watch.mjs`, `readHealth()`/`readWeb()` in `src/lib/watchWords.ts`; `TelemetryEndpoints.Health` (`Edge.Private`) | Google SRE book, ch. 6 (black-box monitoring); GitHub Docs, "Events that trigger workflows" (schedule); Fastly, "Serving stale content" and "Health check" |
+| It texts only when nothing inside the site can: the API can't be reached, its database isn't answering, or its checks have stopped running. When the API answers and the watcher has checked in, Site health pages through On call instead (the website failing from outside is its check `oncall.watcher`, a failure), so nobody's texted twice. It must be down at two checks in a row (4 minutes or more apart) before anyone's texted. | `needsWatcher()`, `watchStep()`; `oncall.watcher` in `src/lib/healthChecks.ts` = `HealthChecks.cs` (exported cases from `rng(103)`) | Section 55 |
+| Whom, and in what order: On call's own (section 55): the person on call, the backup 10 minutes later, then everyone on the team, and everyone again every 30 minutes, 3 more times; nobody on call, the backup or everyone straight away; texts to the whole team only when Site health's setting allows, and nobody when alerts are off. It texts from a copy of the rota (the next 14 days, and the team's names and checked mobiles) it gets each time it checks in. "I'm on it" is assigning yourself to the issue it opens, or saying so in a comment there (the issue is locked, so only people on the repository can): the texts stop, and everyone texted hears. Back up: everyone texted hears, and the issue closes; down again within half an hour: the same issue, opened again. | `oncall_watch_copy()`, `watch_check_in()` (migration 102, the API's only: `POST /api/watcher` with the watch secret, `WatchEndpoints.cs`); `onCallAt()`, `ackFrom()`, `WATCH_TEXTS`, `WATCH_ISSUE`; Twilio's Messages API with a key of its own | PagerDuty, "Escalation Policy Basics" (section 55); Upptime |
+| What leaves the site: only the team's names and checked mobiles (never a member's information), sealed with a key made from the watch secret (AES-256-GCM) in GitHub's private cache for the repository between checks, opened only while GitHub runs it; texts go through Twilio as On call's do. The repository is public, so its issue and its log never carry a name, a mobile or anything from the rota (each is masked in the log too); the issue says what's down, since when, and how many were texted. Staff contact details are used only to reach staff about the site, as in section 55, so the Privacy policy (members') doesn't change. | `seal()`/`unseal()`, `io.mask` in `scripts/watch.mjs`; `watchReport()` (ids, never names); `tests/unit/watch.test.mjs` | Privacy Act 1988 (Cth), APP 6 and APP 11 (security); section 55 |
+| Its own Twilio key, never the site's token: a Restricted API key that can only create messages, in GitHub's secrets; the site's watch secret is made by Terraform and copied there once. The check-in is compared in constant time, 120 an hour, never kept by Fastly, and its words are checked by the database (only its own words; staff by name for the ids it sends; GitHub's addresses made there). | `infra/secrets.tf` (`watch-secret`), `infra/run.tf` (`Watch__Secret`), `terraform output watch`; `infra/README.md` step 14 | Twilio, "Restricted API keys" (generally available 10 December 2025) |
+| Site health watches the watcher: nothing checked in for 2 hours is a warning (GitHub runs schedules when it can, a few minutes late at busy times, and switches them off in a public repository after 60 days without changes), and so is having no Twilio key or nobody with a checked mobile; the live API with the secret but no check-in yet, a warning. Admin → On call shows when it last checked, whether it can text, and the last time it saw the site down (who it texted, who said they were on it, its issue). | `oncall.watcher`; `GET /api/admin/on-call`'s `watcher`; `WATCH_CARD`, `pages/admin/on-call.ts` | GitHub Docs, "About billing for GitHub Actions" (free for public repositories; scheduled workflows disabled after 60 days) |
+
+It's free (GitHub Actions costs nothing for a public repository); the texts are Twilio's usual price, and only when the
+site's down.
+
+Not done yet: saying you're on it by replying to the text (the issue does it now), a second watcher somewhere other than
+GitHub (GitHub can run a schedule late or skip one when it's busy), and the apps pointing members to the status page.
 
 ## Sources
 
@@ -1213,6 +1237,13 @@ when they can't reach Tyrebiter.
 - Google Cloud, Cloud Load Balancing pricing: https://cloud.google.com/load-balancing/pricing
 - Google Cloud, "Configure Workload Identity Federation with deployment pipelines": https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
 - google-github-actions/auth: https://github.com/google-github-actions/auth
+- Google, Site Reliability Engineering, ch. 6 "Monitoring Distributed Systems" (black-box monitoring): https://sre.google/sre-book/monitoring-distributed-systems/
+- GitHub Docs, "Events that trigger workflows" (schedule): https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+- GitHub Docs, "About billing for GitHub Actions": https://docs.github.com/en/actions/reference/usage-limits-billing-and-administration
+- Upptime, the open-source uptime monitor on GitHub Actions and Issues: https://github.com/upptime/upptime
+- Fastly, "Serving stale content": https://www.fastly.com/documentation/guides/full-site-delivery/performance/serving-stale-content/
+- Fastly, Health check (all backends unhealthy: serve stale): https://docs.fastly.com/documentation/reference/api/services/healthcheck
+- Twilio, "Restricted API keys": https://www.twilio.com/docs/iam/api-keys/restricted-api-keys; generally available: https://www.twilio.com/en-us/changelog/restricted-api-keys-ga
 
 - Australian Consumer Law, Schedule 2 to the Competition and Consumer Act 2010 (Cth): https://classic.austlii.edu.au/au/legis/cth/consol_act/caca2010265/sch2.html
 - ACCC, consumer guarantees and auctions: https://www.accc.gov.au/node/231

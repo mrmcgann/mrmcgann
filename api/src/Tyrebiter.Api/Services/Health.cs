@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
@@ -25,7 +26,7 @@ public sealed class HealthOptions
 /// or recovers (one alert per check per half hour). If the database itself can't be reached, one email goes straight out.
 /// </summary>
 public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<HealthOptions> options, IOptions<CronOptions> cron, IOptions<SignedLinkOptions> links,
-    MessageOptions messages, IConfiguration config, IHostEnvironment env, ISiteFetch fetch, IEmail email, ISignIn signIn, ILogger<Health> log)
+    MessageOptions messages, IConfiguration config, IHostEnvironment env, ISiteFetch fetch, IEmail email, ISignIn signIn, IOptions<WatchOptions> watch, ILogger<Health> log)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
     private static readonly string[] ProbePaths = ["/", "/api/home"];
@@ -49,7 +50,7 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
             messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0,
             // Cloud Scheduler's Google-signed token, or a cron secret long enough to be accepted (CronAuth)
             c.Secret.Length >= 16 || (c.Audience.Length > 0 && c.Invoker.Length > 0),
-            links.Value.Secret.Length > 0, business, messages.TwilioFrom, signIn.Addresses);
+            links.Value.Secret.Length > 0, business, messages.TwilioFrom, signIn.Addresses, watch.Value.Ready);
     }
 
     /// <summary>brisbaneClock(): Brisbane's day, hour and minute.</summary>

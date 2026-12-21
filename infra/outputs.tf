@@ -46,3 +46,11 @@ output "status_notice" {
     STATUS_BUCKET            = google_storage_bucket.status.name
   })
 }
+
+output "watch" {
+  description = "The outside watcher (README.md, step 14): set WATCH_SITE as the repository's Actions variable, and copy watch-secret from Secret Manager into its Actions secret WATCH_SECRET."
+  value = {
+    WATCH_SITE = "https://${var.domain}"
+    secret     = "gcloud secrets versions access latest --secret=watch-secret"
+  }
+}

@@ -191,12 +191,16 @@ export function clockCases() {
   const cr = rng(98);
   const or = rng(101);
   const ar = rng(102);
+  const wr = rng(103);
   const oncallMarks = [{ used: true, primary: true, backup: true, texts: true, open: null, acked: false }, { used: true, primary: true, backup: false, texts: true },
     { used: true, primary: false, backup: true, texts: false }, { used: true, primary: true, backup: true, texts: false, open: 12, acked: true }, { used: false, primary: false },
     { used: 'true', primary: 'true', texts: 1 }, {}, { used: true }, { used: true, primary: true, texts: true, backup: 'yes' }, 'x', [], null];
   const statusSiteMarks = [{ ready: true, url: 'https://status.tyrebiter.com.au', written: '2026-12-17T09:58:00.000Z', notice: null },
     { ready: true, url: 'https://status.tyrebiter.com.au/', notice: 'Tyrebiter is down' }, { ready: false, url: null }, { ready: true }, { ready: 'false' },
     { ready: true, url: 'HTTPS://Status.Example.com.au//', notice: '' }, { ready: true, url: 7, notice: 3 }, { ready: true, url: 'http://status.tyrebiter.com.au', notice: `Bidding's down ${emoji}` }, {}, 'x', [], null];
+  const watcherMarks = [{ saw: { api: 'ok', web: 'ok' }, failing: [], key: true, people: 2, round: null, last: null, run_url: 'https://github.com/mrmcgann/mrmcgann/actions/runs/9' },
+    { saw: { api: 'ok', web: 'down' }, failing: ['web'], key: true, people: 3 }, { failing: ['web', 'api'], key: false, people: 1 }, { key: true, people: 0 },
+    { key: 'true', people: '2', failing: 'web' }, { key: true, people: 1.5 }, { key: true, people: -1 }, { key: true, people: 1e400 }, { failing: [7, null, 'WEB'], key: true, people: 4 }, {}, 'x', [], null];
   const statusErrorMarks = [{ error: '403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object.' },
     { error: '', url: 'https://status.tyrebiter.com.au' }, { error: 'x'.repeat(300) }, { url: 'https://status.example.com.au' }, { error: 7 }, {}, null, 'x'];
   const screenMarks = [{ ready: true, waiting: 0, oldest: 0, checked: 42, flagged: 3, failed: 0 }, { ready: true, waiting: 2, oldest: 150, checked: 1, flagged: 0, failed: 0 },
@@ -299,6 +303,11 @@ export function clockCases() {
       if (ar() < 0.75) s.marks = { ...(s.marks || {}), status_site: { at: atOf(), value: apick(statusSiteMarks) } };
       if (ar() < 0.5) s.marks = { ...(s.marks || {}), status_site_error: { at: atOf(), value: apick(statusErrorMarks) } };
     }
+    // the outside watcher (register section 57), from its own generator too
+    if (wr() < 0.6) {
+      const wpick = (a) => a[Math.floor(wr() * a.length)];
+      s.marks = { ...(s.marks || {}), watcher: { at: wpick([iso(wpick(ages)), pgIso(wpick(ages)), iso(120 * 60_000), iso(120 * 60_000 + 1), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null, 'x']), value: wpick(watcherMarks) } };
+    }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);
     if (chance(0.8)) s.jobs = Object.fromEntries(['metrics_backfill', 'seo_audit', 'insights'].filter(() => chance(0.7)).map((k) => [k, pick(['2026-12-17', '2026-12-16'])]));
@@ -321,6 +330,7 @@ export function clockCases() {
   const clocks = [{ day: '2026-12-17', hour: 2, minute: 0 }, { day: '2026-12-17', hour: 5, minute: 10 }, { day: '2026-12-17', hour: 8, minute: 30 }, { day: '2026-12-17', hour: 20, minute: 0 }];
   for (let i = 0; i < 140; i++) {
     const s = snapshot(), setup = setupOf(), probe = pick(probes), clock = pick(clocks);
+    if (wr() < 0.5) setup.watch = wr() < 0.7;
     const opts = { ...(chance(0.8) ? { dbMs: pick([3, 40, 999.6, 1500, 4000]) } : {}), ...(s.now && chance(0.3) ? {} : { now: NOW }) };
     const checks = evaluate(s, setup, probe, clock, opts);
     cases.push({ fn: 'evaluate', input: { s, setup, probe, clock, opts }, expect: { checks, overall: overall(checks) } });

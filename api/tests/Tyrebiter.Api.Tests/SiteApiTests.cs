@@ -242,7 +242,7 @@ public sealed class SiteApiTests(ApiFactory api)
         async Task<(int Status, string Body)> Health()
         {
             using var res = await client.GetAsync(new Uri("/api/health", UriKind.Relative));
-            Assert.Equal("public, s-maxage=30, max-age=0", Header(res, "Cache-Control"));
+            Assert.Equal("private, no-store", Header(res, "Cache-Control"));
             Assert.Equal("noindex", Header(res, "X-Robots-Tag"));
             return ((int)res.StatusCode, await res.Content.ReadAsStringAsync());
         }

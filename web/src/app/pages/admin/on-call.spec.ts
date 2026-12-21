@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ONCALL_PAGE, type Incident } from '@/lib/onCallWords';
+import { WATCH_CARD } from '@/lib/watchWords';
 import { Api } from '../../core/api';
 import { AdminOnCallPage } from './on-call';
 
@@ -115,5 +116,34 @@ describe('On call (migration 101)', () => {
     expect(r.q('oncall-title')!.textContent).toBe("The site isn't loading");
     expect(r.q('oncall-ack-line')!.textContent).toBe("Ben Backup said they're on it at Sun 20 Dec, 11:04 am.");
     expect(r.q('oncall-ack-open')).toBeNull();
+  });
+
+  it("says whether GitHub watches the site from outside, whom it can text, and the last time it saw the site down", async () => {
+    let r = await open(page());
+    expect(r.q('oncall-watcher')!.textContent).toContain(WATCH_CARD.lead);
+    expect(r.q('oncall-watcher-off')!.textContent).toBe(WATCH_CARD.notSet);
+    TestBed.resetTestingModule();
+    r = await open(page({ watcher: { set: true, at: null, value: null } }));
+    expect(r.q('oncall-watcher-off')!.textContent).toBe(WATCH_CARD.waiting);
+    TestBed.resetTestingModule();
+    r = await open(page({ watcher: { set: true, at: '2026-12-22T15:01:00Z', value: { saw: { api: 'ok', web: 'down' }, failing: ['web'], key: true, people: 3,
+      round: null, run_url: 'https://github.com/mrmcgann/mrmcgann/actions/runs/9',
+      last: { since: '2026-12-20T17:00:00Z', to: '2026-12-20T17:35:00Z', what: 'unreachable', texted: ['Pia Oncall', 'Ben Backup'], ack: 'rory-m', issue_url: 'https://github.com/mrmcgann/mrmcgann/issues/12' } } } }));
+    expect(r.q('oncall-watcher-off')).toBeNull();
+    expect(r.q('oncall-watcher-checked')!.textContent!.trim()).toBe(`${WATCH_CARD.checked('4 minutes')} ${WATCH_CARD.sawWeb}`);
+    expect(r.q('oncall-watcher-texts')!.textContent).toBe(WATCH_CARD.people(3));
+    const last = r.q('oncall-watcher-last')!;
+    expect(last.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${WATCH_CARD.lastTitle}: Mon 21 Dec, 3:00 am to Mon 21 Dec, 3:35 am (35 minutes). It texted Pia Oncall and Ben Backup. rory-m said they were on it. ${WATCH_CARD.record}`);
+    expect(last.querySelector('a')!.getAttribute('href')).toBe('https://github.com/mrmcgann/mrmcgann/issues/12');
+    expect(last.querySelector('a')!.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(r.q('oncall-watcher-run')!.getAttribute('href')).toBe('https://github.com/mrmcgann/mrmcgann/actions/runs/9');
+    TestBed.resetTestingModule();
+    r = await open(page({ watcher: { set: true, at: '2026-12-22T15:04:00Z', value: { saw: { api: 'clock', web: 'ok' }, failing: [], key: false, people: 2,
+      round: { since: '2026-12-22T14:50:00Z', what: 'clock', level: 1, texted: ['Pia Oncall'], ack: null, issue_url: null }, last: null, run_url: null } } }));
+    expect(r.q('oncall-watcher-checked')!.textContent!.trim()).toBe(`${WATCH_CARD.checked('a minute')} ${WATCH_CARD.sawOk}`);
+    expect(r.q('oncall-watcher-texts')!.textContent).toBe(WATCH_CARD.cantKey);
+    expect(r.q('oncall-watcher-paging')!.textContent).toBe("It's texting the team now: Tyrebiter's checks have stopped running, since Wed 23 Dec, 12:50 am.");
+    expect(r.q('oncall-watcher-last')).toBeNull();
+    expect(r.q('oncall-watcher-run')).toBeNull();
   });
 });

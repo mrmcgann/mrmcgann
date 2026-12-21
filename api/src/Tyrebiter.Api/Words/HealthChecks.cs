@@ -20,7 +20,7 @@ public sealed record HealthCheck(string Key, string Area, string Status, string 
 
 /// <summary>What the checks know about how this copy of the site is set up (never a secret, only whether it's there).</summary>
 public sealed record HealthSetup(string? Host, bool Production, bool TestMode, string SiteUrl, string Stripe, bool StripeWebhook, bool Email, bool Sms, bool SmsVerify,
-    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null, string? SignIn = null);
+    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null, string? SignIn = null, bool Watch = false);
 
 /// <summary>Brisbane's time now (for the nightly jobs).</summary>
 public sealed record HealthClock(string Day, int Hour, int Minute);
@@ -658,6 +658,40 @@ public static partial class HealthChecks
                                     $"“{notice}”, put up from GitHub while the site couldn't be used.", "Once everything's working again, take it down in Admin → Site status.")
                                 : new("oncall.status_site", AreaApart, "ok", $"{name} is up to date",
                                     "Members can see what's happening there even when the site is down."));
+        }
+        // ---- The outside watcher (register section 57): GitHub's check-ins (the mark 'watcher'); nothing shows until it
+        // has checked in once, unless the live API is waiting for it. The website failing from outside while the API
+        // answers is a failure here, so On call pages about it
+        var watcher = (s["marks"] as JsonObject)?["watcher"] as JsonObject;
+        var watchedAt = Js.Truthy(watcher?["at"]) ? Js.DateMs(Js.String(watcher!["at"])) : double.NaN;
+        if (!double.IsNaN(watchedAt))
+        {
+            const string AreaWatch = "On call";
+            var v = watcher!["value"] as JsonObject;
+            var age = now - watchedAt;
+            var web = v?["failing"] is JsonArray failing && failing.Any((x) => TextOf(x) == "web");
+            var people = v?["people"] is JsonValue pv && pv.GetValueKind() == System.Text.Json.JsonValueKind.Number && double.IsFinite(Js.Number(pv)) ? Js.Number(pv) : 0;
+            Add(!(age <= WatchLimits.SilentMinutes * Min)
+                ? new("oncall.watcher", AreaWatch, "warn", $"Nothing has watched the site from outside for {Ago(age)}",
+                    "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+                    "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why.")
+                : web && age <= WatchLimits.FreshMinutes * Min
+                    ? new("oncall.watcher", AreaWatch, "fail", "The website can't be reached from outside",
+                        "GitHub couldn't load it through Fastly, though the API answered.",
+                        "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it.")
+                    : !IsTrue(v?["key"])
+                        ? new("oncall.watcher", AreaWatch, "warn", "The outside watcher can't text anyone",
+                            "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.", "Add it (infra/README.md, step 14).")
+                        : !(people > 0)
+                            ? new("oncall.watcher", AreaWatch, "warn", "The outside watcher has nobody to text",
+                                "Nobody on the team has a checked mobile.", "Check your mobile in My Tyrebiter, then go on call in Admin → On call.")
+                            : new("oncall.watcher", AreaWatch, "ok", "GitHub watches the site from outside",
+                                $"It last checked {Ago(age)} ago. If nothing inside the site can text anyone, it texts whoever's on call."));
+        }
+        else if (setup.Watch && setup.Production)
+        {
+            Add(new("oncall.watcher", "On call", "warn", "Nothing's watching the site from outside yet",
+                "If the whole site goes down, nothing inside it can text anyone.", "Switch on GitHub's watcher (infra/README.md, step 14)."));
         }
         return output;
     }

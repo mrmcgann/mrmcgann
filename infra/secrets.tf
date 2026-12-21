@@ -36,6 +36,9 @@ locals {
     # key in PEM made by hand ("none" until then), and the key its codes are kept with, which Terraform makes
     "auth-signing-key" = "api"
     "auth-factor-key"  = "api"
+    # the outside watcher (GitHub, README.md step 14) checks in with this; Terraform makes it, and it's copied once into
+    # the repository's Actions secrets as WATCH_SECRET
+    "watch-secret" = "api"
   }
 }
 
@@ -80,6 +83,17 @@ resource "random_bytes" "auth_factor" {
 resource "google_secret_manager_secret_version" "auth_factor_key" {
   secret      = google_secret_manager_secret.all["auth-factor-key"].id
   secret_data = random_bytes.auth_factor.base64
+}
+
+# the outside watcher's secret: GitHub checks in with it every 5 minutes and gets the on-call rota back
+resource "random_password" "watch" {
+  length  = 48
+  special = false
+}
+
+resource "google_secret_manager_secret_version" "watch_secret" {
+  secret      = google_secret_manager_secret.all["watch-secret"].id
+  secret_data = random_password.watch.result
 }
 
 resource "google_secret_manager_secret_version" "database_url" {

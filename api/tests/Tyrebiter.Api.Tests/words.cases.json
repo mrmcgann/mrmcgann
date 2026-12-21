@@ -220320,6 +220320,14 @@
         "used": false,
         "primary": false
        }
+      },
+      "watcher": {
+       "at": null,
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
+       }
       }
      },
      "holidays": {
@@ -220348,7 +220356,8 @@
       "The ABN",
       "The phone number"
      ],
-     "smsSender": "+61400000000"
+     "smsSender": "+61400000000",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -220610,6 +220619,14 @@
       "title": "Overnight numbers, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -220742,6 +220759,20 @@
         "flagged": 1,
         "failed": 1
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "holidays": {
@@ -220771,7 +220802,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "smsSender": ""
+     "smsSender": "",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -221022,6 +221054,13 @@
       "title": "Claude couldn't do 1 check",
       "detail": "Each is in the queue for one of us to look at instead.",
       "fix": "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 2 hours ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -221098,6 +221137,10 @@
       "entitlements": {
        "at": "2026-12-15T07:00:00.000Z",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -221392,6 +221435,14 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -221823,6 +221874,20 @@
         "used": false,
         "primary": false
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "holidays": {
@@ -222121,11 +222186,19 @@
       "title": "Overnight numbers didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -222210,6 +222283,20 @@
        "value": {
         "ready": "true",
         "checked": "7"
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
        }
       }
      },
@@ -222464,11 +222551,19 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set ANTHROPIC_API_KEY in Vercel, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -222568,6 +222663,10 @@
       },
       "status_site": {
        "at": "",
+       "value": "x"
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:40.000Z",
        "value": "x"
       }
      },
@@ -222841,6 +222940,14 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -223304,6 +223411,17 @@
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "failing": [
+         "web",
+         "api"
+        ],
+        "key": false,
+        "people": 1
+       }
       }
      },
      "jobs": {
@@ -223326,7 +223444,8 @@
       "The ABN"
      ],
      "smsSender": "",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -223593,6 +223712,14 @@
       "title": "SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -224045,6 +224172,13 @@
         "url": "https://status.tyrebiter.com.au/",
         "notice": "Tyrebiter is down"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": true,
+        "people": 1.5
+       }
       }
      },
      "holidays": {
@@ -224079,7 +224213,8 @@
       "The ABN",
       "The phone number"
      ],
-     "signIn": "shared"
+     "signIn": "shared",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -224384,6 +224519,13 @@
       "title": "A notice is still up on status.tyrebiter.com.au",
       "detail": "“Tyrebiter is down”, put up from GitHub while the site couldn't be used.",
       "fix": "Once everything's working again, take it down in Admin → Site status."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 15 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -224484,6 +224626,10 @@
       "status_site_error": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": "x"
       }
      },
      "jobs": {
@@ -224776,6 +224922,14 @@
       "status": "ok",
       "title": "Status.Example.com.au is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -224922,6 +225076,14 @@
       "status_site_error": {
        "at": "2026-12-12T10:00:00.000456+00:00",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
+       }
       }
      },
      "form9": {
@@ -224946,7 +225108,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -225222,6 +225385,14 @@
       "title": "The status page kept apart from the site can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -225349,6 +225520,13 @@
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
         "ready": true
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T07:59:59.999Z",
+       "value": {
+        "key": true,
+        "people": -1
        }
       }
      },
@@ -225661,6 +225839,14 @@
       "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing has watched the site from outside for 2 hours",
+      "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+      "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
      }
     ],
     "overall": {
@@ -226200,6 +226386,13 @@
        "value": {
         "url": "https://status.example.com.au"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "key": true,
+        "people": 1.5
+       }
       }
      },
      "holidays": {
@@ -226226,7 +226419,8 @@
      "sms": true,
      "smsVerify": true,
      "cronSecret": false,
-     "linkSecret": true
+     "linkSecret": true,
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -226512,6 +226706,13 @@
       "title": "status.tyrebiter.com.au can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 8 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -226594,6 +226795,10 @@
         "backup": true,
         "texts": false
        }
+      },
+      "watcher": {
+       "at": null,
+       "value": "x"
       }
      }
     },
@@ -226931,7 +227136,8 @@
      "business": [
       "The ABN"
      ],
-     "smsSender": "Tyrebiter 🚗"
+     "smsSender": "Tyrebiter 🚗",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -227688,6 +227894,13 @@
         "primary": "true",
         "texts": 1
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": true,
+        "people": -1
+       }
       }
      },
      "holidays": {
@@ -227945,6 +228158,14 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set ANTHROPIC_API_KEY in Vercel, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -228095,7 +228316,8 @@
       "The ABN",
       "The phone number"
      ],
-     "signIn": "own"
+     "signIn": "own",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -228488,7 +228710,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyrebiter",
-     "signIn": "own"
+     "signIn": "own",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -228750,6 +228973,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -229256,7 +229487,8 @@
      "business": [
       "The ABN"
      ],
-     "smsSender": "Tyrebiter"
+     "smsSender": "Tyrebiter",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -229935,7 +230167,8 @@
      "cronSecret": false,
      "linkSecret": true,
      "business": [],
-     "smsSender": "+61400000000"
+     "smsSender": "+61400000000",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -230313,6 +230546,14 @@
         "texts": true,
         "backup": "yes"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
+       }
       }
      },
      "holidays": {
@@ -230348,7 +230589,8 @@
       "The phone number"
      ],
      "smsSender": "Tyre-biter",
-     "signIn": "shared"
+     "signIn": "shared",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -230598,6 +230840,14 @@
       "status": "ok",
       "title": "Someone's on call",
       "detail": "There's no backup, so if they don't say they're on it, it goes to everyone on the team."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -230667,6 +230917,13 @@
        "value": {
         "ready": true,
         "failed": 3
+       }
+      },
+      "watcher": {
+       "at": "",
+       "value": {
+        "key": true,
+        "people": 1.5
        }
       }
      },
@@ -231010,6 +231267,13 @@
         "listings": -1,
         "stores": 0.4
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": true,
+        "people": null
+       }
       }
      },
      "holidays": {
@@ -231039,7 +231303,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -231300,6 +231565,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -232005,6 +232278,17 @@
       "status_site": {
        "at": null,
        "value": []
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "failing": [
+         "web",
+         "api"
+        ],
+        "key": false,
+        "people": 1
+       }
       }
      },
      "form9": {
@@ -232311,11 +232595,19 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -232450,7 +232742,8 @@
       "The ABN",
       "The phone number"
      ],
-     "smsSender": ""
+     "smsSender": "",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -232713,6 +233006,14 @@
       "title": "The status page kept apart from the site can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -232792,6 +233093,21 @@
         "flagged": 0,
         "failed": 0
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
+       }
       }
      },
      "form9": {
@@ -232820,7 +233136,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "own"
+     "signIn": "own",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -233081,6 +233398,13 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "1 check in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 20 seconds ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -233182,6 +233506,20 @@
       "status_site": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": "x"
+      },
+      "watcher": {
+       "at": "x",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "holidays": {
@@ -233207,7 +233545,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "smsSender": "+61400000000",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -233637,6 +233976,21 @@
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
+       }
       }
      },
      "holidays": {
@@ -233967,6 +234321,13 @@
       "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 2 hours ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -234074,6 +234435,13 @@
        "at": "2026-12-17T08:00:00.000Z",
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "key": true,
+        "people": 1.5
        }
       }
      },
@@ -234382,6 +234750,13 @@
       "title": "status.tyrebiter.com.au can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 3 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -234466,6 +234841,10 @@
        "value": {
         "url": "https://status.example.com.au"
        }
+      },
+      "watcher": {
+       "at": null,
+       "value": []
       }
      },
      "form9": {
@@ -234873,7 +235252,8 @@
      "cronSecret": false,
      "linkSecret": true,
      "smsSender": "Tyre-biter",
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -235620,7 +236000,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -235936,6 +236317,17 @@
        "value": {
         "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T07:59:59.999Z",
+       "value": {
+        "failing": [
+         "web",
+         "api"
+        ],
+        "key": false,
+        "people": 1
+       }
       }
      },
      "holidays": {
@@ -235962,7 +236354,8 @@
      "cronSecret": false,
      "linkSecret": true,
      "business": [],
-     "smsSender": ""
+     "smsSender": "",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -236207,6 +236600,14 @@
       "title": "The status page isn't kept apart from the site yet",
       "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
       "fix": "Set it up (infra/README.md, step 13), then point its address at it."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing has watched the site from outside for 2 hours",
+      "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+      "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
      }
     ],
     "overall": {
@@ -236279,6 +236680,10 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "watcher": {
+       "at": null,
+       "value": null
       }
      },
      "holidays": {
@@ -236304,7 +236709,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "smsSender": "Tyrebiter",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -236555,6 +236961,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -236644,6 +237058,13 @@
        "value": {
         "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T07:59:59.999Z",
+       "value": {
+        "key": true,
+        "people": -1
+       }
       }
      },
      "holidays": {
@@ -236669,7 +237090,8 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "+61400000000",
-     "signIn": "own"
+     "signIn": "own",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -236934,6 +237356,14 @@
       "title": "The status page kept apart from the site can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “403 Forbidden: [email] does not have storage.objects.create access to the Google Cloud Storage object.”.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing has watched the site from outside for 2 hours",
+      "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+      "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
      }
     ],
     "overall": {
@@ -237028,6 +237458,17 @@
        "value": {
         "error": "",
         "url": "https://status.tyrebiter.com.au"
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "failing": [
+         "web",
+         "api"
+        ],
+        "key": false,
+        "people": 1
        }
       }
      },
@@ -237319,6 +237760,14 @@
       "status": "ok",
       "title": "status.tyrebiter.com.au is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -237422,7 +237871,8 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter 🚗",
-     "signIn": "own"
+     "signIn": "own",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -238480,6 +238930,13 @@
         "ready": "true",
         "checked": "7"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": true,
+        "people": null
+       }
       }
      },
      "form9": {
@@ -238753,6 +239210,14 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -238828,6 +239293,17 @@
         "unposted": 1,
         "members_off": 2,
         "members_gap": 25.5
+       }
+      },
+      "watcher": {
+       "at": "",
+       "value": {
+        "failing": [
+         "web",
+         "api"
+        ],
+        "key": false,
+        "people": 1
        }
       }
      },
@@ -239157,6 +239633,10 @@
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T07:59:59.999Z",
+       "value": null
       }
      },
      "holidays": {
@@ -239406,6 +239886,14 @@
       "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing has watched the site from outside for 2 hours",
+      "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+      "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
      }
     ],
     "overall": {
@@ -239498,6 +239986,14 @@
         "ready": true,
         "url": "https://status.tyrebiter.com.au/",
         "notice": "Tyrebiter is down"
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
        }
       }
      },
@@ -239806,6 +240302,14 @@
       "title": "status.tyrebiter.com.au hasn't been updated for 2 hours",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -239945,7 +240449,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -240262,6 +240767,13 @@
         "problems": 4,
         "healed": 2
        }
+      },
+      "watcher": {
+       "at": "x",
+       "value": {
+        "key": true,
+        "people": null
+       }
       }
      },
      "market": true
@@ -240279,7 +240791,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "own"
+     "signIn": "own",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -240507,6 +241020,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -240597,6 +241118,21 @@
       "status_site": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": "x"
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
+       }
       }
      },
      "holidays": {
@@ -240631,7 +241167,8 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "own"
+     "signIn": "own",
+     "watch": false
     },
     "probe": null,
     "clock": {
@@ -240881,6 +241418,13 @@
       "status": "ok",
       "title": "The status page kept apart from the site is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 2 hours ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -240979,7 +241523,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "smsSender": "Tyre-biter"
+     "smsSender": "Tyre-biter",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -241354,7 +241899,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "+61400000000",
-     "signIn": "shared"
+     "signIn": "shared",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -241611,6 +242157,14 @@
       "title": "The status page isn't kept apart from the site yet",
       "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
       "fix": "Set it up (infra/README.md, step 13), then point its address at it."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -241698,6 +242252,20 @@
        "at": null,
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      },
+      "watcher": {
+       "at": null,
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
        }
       }
      },
@@ -242130,6 +242698,10 @@
        "value": {
         "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
+      },
+      "watcher": {
+       "at": "x",
+       "value": "x"
       }
      },
      "holidays": {
@@ -242163,7 +242735,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -242498,6 +243071,13 @@
         "url": 7,
         "notice": 3
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "key": true,
+        "people": 1.5
+       }
       }
      },
      "holidays": {
@@ -242808,6 +243388,13 @@
       "title": "The status page kept apart from the site hasn't been updated for 5 days",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 20 seconds ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -242878,6 +243465,10 @@
         "flagged": 3,
         "failed": 0
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {}
       }
      },
      "holidays": {
@@ -242909,7 +243500,8 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter",
-     "signIn": "shared"
+     "signIn": "shared",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -243160,6 +243752,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "42 checks in the last day, 3 flagged for the team."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -243216,6 +243816,14 @@
         "wrong": "2",
         "products": "x"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
+       }
       }
      },
      "holidays": {
@@ -243248,7 +243856,8 @@
       "The phone number"
      ],
      "smsSender": "+61400000000",
-     "signIn": "own"
+     "signIn": "own",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -243462,6 +244071,14 @@
       "title": "Overnight numbers didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -244409,6 +245026,10 @@
       "status_site_error": {
        "at": "",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -244436,7 +245057,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyrebiter 🚗",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -244686,6 +245308,14 @@
       "title": "Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -244749,6 +245379,13 @@
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
         "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
+       }
+      },
+      "watcher": {
+       "at": null,
+       "value": {
+        "key": true,
+        "people": 1.5
        }
       }
      },
@@ -245196,6 +245833,10 @@
         "used": false,
         "primary": false
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": null
       }
      },
      "form9": {
@@ -245214,7 +245855,8 @@
      "sms": true,
      "smsVerify": true,
      "cronSecret": true,
-     "linkSecret": true
+     "linkSecret": true,
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -245473,6 +246115,14 @@
       "title": "The automatic checks are behind: 40 listings or questions waiting",
       "detail": "The oldest has waited 60 minutes. New listings, photos and questions go unchecked until they catch up.",
       "fix": "Look for the clock's errors below. If Claude is answering slowly, they catch up by themselves."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -245974,6 +246624,20 @@
       "status_site": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "holidays": {
@@ -246314,6 +246978,13 @@
       "status": "ok",
       "title": "The status page kept apart from the site is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 2 hours ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -246426,6 +247097,13 @@
         "flagged": 0,
         "failed": 0
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "key": true,
+        "people": 1.5
+       }
       }
      },
      "jobs": {
@@ -246450,7 +247128,8 @@
      "business": [
       "The ABN"
      ],
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -246717,6 +247396,13 @@
       "title": "The automatic checks are off",
       "detail": "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
       "fix": "Set ANTHROPIC_API_KEY in Vercel, or switch the checks back on (the screening setting)."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 15 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -246884,7 +247570,8 @@
       "The phone number"
      ],
      "smsSender": "Tyre-biter",
-     "signIn": "shared"
+     "signIn": "shared",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -247213,7 +247900,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "own"
+     "signIn": "own",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -247440,6 +248128,14 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -247518,6 +248214,20 @@
       "stripe_webhook_bad": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "holidays": {
@@ -247781,11 +248491,19 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -248303,7 +249021,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "smsSender": "",
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -248678,6 +249397,17 @@
        "value": {
         "error": 7
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "failing": [
+         "web",
+         "api"
+        ],
+        "key": false,
+        "people": 1
+       }
       }
      },
      "holidays": {
@@ -248703,7 +249433,8 @@
      "smsVerify": false,
      "cronSecret": true,
      "linkSecret": true,
-     "smsSender": "Tyrebiter 🚗"
+     "smsSender": "Tyrebiter 🚗",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -248958,6 +249689,14 @@
       "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -249055,7 +249794,8 @@
      "linkSecret": true,
      "business": [
       "The ABN"
-     ]
+     ],
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -249400,7 +250140,8 @@
       "The phone number"
      ],
      "smsSender": "Tyre-biter",
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -249696,6 +250437,14 @@
       "status": "warn",
       "title": "The status page kept apart from the site couldn't be updated just now",
       "detail": "The last try said: “403 Forbidden: [email] does not have storage.objects.create access to the Google Cloud Storage object.”. The clock tries again every minute."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -249844,7 +250593,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -250651,6 +251401,13 @@
          }
         ]
        }
+      },
+      "watcher": {
+       "at": "",
+       "value": {
+        "key": true,
+        "people": 1.5
+       }
       }
      },
      "form9": {
@@ -251021,6 +251778,13 @@
         "url": "http://status.tyrebiter.com.au",
         "notice": "Bidding's down 🚗"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "key": true,
+        "people": -1
+       }
       }
      },
      "jobs": {
@@ -251044,7 +251808,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyre-biter",
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -251315,6 +252080,14 @@
       "title": "The automatic checks haven't run for 2 hours",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -251812,7 +252585,8 @@
      "business": [
       "The ABN"
      ],
-     "smsSender": "Tyrebiter 🚗"
+     "smsSender": "Tyrebiter 🚗",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -252071,6 +252845,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -252160,6 +252942,13 @@
         "url": "https://status.tyrebiter.com.au/",
         "notice": "Tyrebiter is down"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": true,
+        "people": 0
+       }
       }
      },
      "holidays": {
@@ -252190,7 +252979,8 @@
       "The ABN",
       "The phone number"
      ],
-     "smsSender": "Tyre-biter"
+     "smsSender": "Tyre-biter",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -252449,6 +253239,14 @@
       "title": "A notice is still up on status.tyrebiter.com.au",
       "detail": "“Tyrebiter is down”, put up from GitHub while the site couldn't be used.",
       "fix": "Once everything's working again, take it down in Admin → Site status."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -252555,6 +253353,13 @@
         "ready": true,
         "url": "HTTPS://Status.Example.com.au//",
         "notice": ""
+       }
+      },
+      "watcher": {
+       "at": null,
+       "value": {
+        "key": true,
+        "people": -1
        }
       }
      },
@@ -253367,6 +254172,10 @@
         "error": "",
         "url": "https://status.tyrebiter.com.au"
        }
+      },
+      "watcher": {
+       "at": "x",
+       "value": null
       }
      },
      "holidays": {
@@ -254174,6 +254983,13 @@
         "error": "",
         "url": "https://status.tyrebiter.com.au"
        }
+      },
+      "watcher": {
+       "at": "x",
+       "value": {
+        "key": true,
+        "people": 1.5
+       }
       }
      },
      "holidays": {
@@ -254634,6 +255450,13 @@
       "status_site": {
        "at": null,
        "value": []
+      },
+      "watcher": {
+       "at": "",
+       "value": {
+        "key": true,
+        "people": 1.5
+       }
       }
      },
      "holidays": {
@@ -254657,7 +255480,8 @@
      "sms": true,
      "smsVerify": true,
      "cronSecret": true,
-     "linkSecret": false
+     "linkSecret": false,
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -254875,6 +255699,14 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -255002,7 +255834,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "watch": false
     },
     "probe": null,
     "clock": {
@@ -255362,6 +256195,10 @@
         "open": 12,
         "acked": true
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -255397,7 +256234,8 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter",
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -255664,6 +256502,14 @@
       "title": "The person on call can't get texts",
       "detail": "Their mobile isn't checked, so a problem only reaches them by email.",
       "fix": "They check their mobile in My Tyrebiter, or someone else goes on call in Admin → On call."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -255736,6 +256582,13 @@
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
         "error": 7
+       }
+      },
+      "watcher": {
+       "at": null,
+       "value": {
+        "key": true,
+        "people": 1.5
        }
       }
      },
@@ -256109,6 +256962,21 @@
         "texts": true,
         "backup": "yes"
        }
+      },
+      "watcher": {
+       "at": "",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
+       }
       }
      },
      "holidays": {
@@ -256142,7 +257010,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -256432,6 +257301,14 @@
       "status": "ok",
       "title": "Someone's on call",
       "detail": "There's no backup, so if they don't say they're on it, it goes to everyone on the team."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -256558,6 +257435,13 @@
         "primary": true,
         "texts": true,
         "backup": "yes"
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "key": true,
+        "people": -1
        }
       }
      },
@@ -256833,6 +257717,14 @@
       "status": "ok",
       "title": "Someone's on call",
       "detail": "There's no backup, so if they don't say they're on it, it goes to everyone on the team."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -256936,6 +257828,20 @@
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
         "url": "https://status.example.com.au"
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
        }
       }
      },
@@ -257280,11 +258186,19 @@
       "title": "status.example.com.au can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -257377,6 +258291,10 @@
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": null
       }
      },
      "holidays": {
@@ -257646,6 +258564,14 @@
       "title": "The status page kept apart from the site hasn't been updated for 5 days",
       "detail": "So it tells members Tyrebiter may not be working properly. The last try said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -257714,6 +258640,14 @@
        "at": "2026-12-12T10:00:00.000Z",
        "value": {
         "error": 7
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
        }
       }
      },
@@ -257995,6 +258929,14 @@
       "title": "status.tyrebiter.com.au can't be updated",
       "detail": "So it tells members Tyrebiter may not be working properly.",
       "fix": "The API's service account needs to be able to write to the status page's bucket (Terraform gives it that): look at the API's logs for the status page."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -258143,7 +259085,8 @@
      "cronSecret": true,
      "linkSecret": false,
      "business": [],
-     "smsSender": ""
+     "smsSender": "",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -258504,6 +259447,13 @@
         "url": "HTTPS://Status.Example.com.au//",
         "notice": ""
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "key": true,
+        "people": null
+       }
       }
      },
      "holidays": {
@@ -258528,7 +259478,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -258778,6 +259729,14 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -258874,6 +259833,21 @@
         "open": 12,
         "acked": true
        }
+      },
+      "watcher": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
+       }
       }
      },
      "form9": {
@@ -258899,7 +259873,8 @@
      "linkSecret": true,
      "business": [
       "The ABN"
-     ]
+     ],
+     "watch": false
     },
     "probe": null,
     "clock": {
@@ -259135,6 +260110,14 @@
       "title": "The person on call can't get texts",
       "detail": "Their mobile isn't checked, so a problem only reaches them by email.",
       "fix": "They check their mobile in My Tyrebiter, or someone else goes on call in Admin → On call."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing has watched the site from outside for 5 days",
+      "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+      "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
      }
     ],
     "overall": {
@@ -259213,6 +260196,13 @@
       "status_site": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": "x"
+      },
+      "watcher": {
+       "at": "",
+       "value": {
+        "key": true,
+        "people": null
+       }
       }
      },
      "holidays": {
@@ -259568,6 +260558,21 @@
         "ready": true,
         "url": "https://status.tyrebiter.com.au/",
         "notice": "Tyrebiter is down"
+       }
+      },
+      "watcher": {
+       "at": null,
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
        }
       }
      },
@@ -259941,6 +260946,20 @@
         "url": "HTTPS://Status.Example.com.au//",
         "notice": ""
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "jobs": {},
@@ -260193,11 +261212,19 @@
       "title": "Status.Example.com.au hasn't been updated for 15 minutes",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -260671,6 +261698,13 @@
          }
         ]
        }
+      },
+      "watcher": {
+       "at": null,
+       "value": {
+        "key": true,
+        "people": null
+       }
       }
      },
      "holidays": {
@@ -260697,7 +261731,8 @@
      "linkSecret": true,
      "business": [
       "The ABN"
-     ]
+     ],
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -261048,6 +262083,14 @@
         "failed": 0.4,
         "checked": 2.5
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
+       }
       }
      },
      "holidays": {
@@ -261076,7 +262119,8 @@
       "The ABN"
      ],
      "smsSender": "Tyre-biter",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -261328,6 +262372,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -261454,6 +262506,10 @@
       "oncall": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": []
+      },
+      "watcher": {
+       "at": "2026-12-17T07:59:59.999Z",
+       "value": {}
       }
      },
      "jobs": {
@@ -261476,7 +262532,8 @@
      "cronSecret": true,
      "linkSecret": false,
      "business": [],
-     "smsSender": "+61400000000"
+     "smsSender": "+61400000000",
+     "watch": true
     },
     "probe": null,
     "clock": {
@@ -261728,6 +262785,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing has watched the site from outside for 2 hours",
+      "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+      "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
      }
     ],
     "overall": {
@@ -262161,6 +263226,10 @@
       "bank": {
        "at": "2026-12-12T22:00:00.000Z",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": []
       }
      },
      "form9": {
@@ -262446,6 +263515,14 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -262527,6 +263604,21 @@
       "status_site": {
        "at": "",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
+       }
       }
      },
      "holidays": {
@@ -262555,7 +263647,8 @@
       "The legal name",
       "The ABN",
       "The phone number"
-     ]
+     ],
+     "watch": false
     },
     "probe": null,
     "clock": {
@@ -262790,6 +263883,13 @@
       "title": "SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 2 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -262906,6 +264006,20 @@
         "open": null,
         "acked": false
        }
+      },
+      "watcher": {
+       "at": "x",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "holidays": {
@@ -262940,7 +264054,8 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -263381,7 +264496,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "smsSender": ""
+     "smsSender": "",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -263748,6 +264864,10 @@
       "oncall": {
        "at": null,
        "value": null
+      },
+      "watcher": {
+       "at": "x",
+       "value": "x"
       }
      },
      "holidays": {
@@ -264637,6 +265757,20 @@
        "value": {
         "ready": true
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "form9": {
@@ -264925,11 +266059,19 @@
       "title": "SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -265331,6 +266473,10 @@
         "backup": true,
         "texts": false
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": null
       }
      },
      "form9": {
@@ -265573,6 +266719,14 @@
       "title": "Nobody's on call right now",
       "detail": "If something breaks, everyone on the team is texted instead.",
       "fix": "Add someone to the rota in Admin → On call."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -266064,6 +267218,10 @@
        "value": {
         "error": "403 Forbidden: tyrebiter-api@tyrebiter-prod.iam.gserviceaccount.com does not have storage.objects.create access to the Google Cloud Storage object."
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": "x"
       }
      },
      "holidays": {
@@ -266095,7 +267253,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "signIn": "own"
+     "signIn": "own",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -266365,6 +267524,14 @@
       "title": "The status page kept apart from the site hasn't been updated for 15 minutes",
       "detail": "The clock updates it every minute, so members are being told Tyrebiter may not be working properly.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -266496,6 +267663,14 @@
       "status_site_error": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "watcher": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
+       }
       }
      },
      "form9": {
@@ -266522,7 +267697,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyrebiter",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -266755,6 +267931,14 @@
       "status": "ok",
       "title": "The status page kept apart from the site is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -267218,7 +268402,8 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "shared"
+     "signIn": "shared",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -267507,6 +268692,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -267611,6 +268804,14 @@
        "value": {
         "ready": true
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": "true",
+        "people": "2",
+        "failing": "web"
+       }
       }
      },
      "holidays": {
@@ -267640,7 +268841,8 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "business": []
+     "business": [],
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -267906,6 +269108,14 @@
       "status": "ok",
       "title": "The status page kept apart from the site is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher can't text anyone",
+      "detail": "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.",
+      "fix": "Add it (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -267997,7 +269207,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "smsSender": "Tyrebiter Australia"
+     "smsSender": "Tyrebiter Australia",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -268227,6 +269438,14 @@
       "title": "The status page isn't kept apart from the site yet",
       "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
       "fix": "Set it up (infra/README.md, step 13), then point its address at it."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing's watching the site from outside yet",
+      "detail": "If the whole site goes down, nothing inside it can text anyone.",
+      "fix": "Switch on GitHub's watcher (infra/README.md, step 14)."
      }
     ],
     "overall": {
@@ -268354,6 +269573,20 @@
        "value": {
         "ready": false,
         "url": null
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
        }
       }
      },
@@ -268686,11 +269919,19 @@
       "title": "The status page isn't kept apart from the site yet",
       "detail": "Members can only see it on the site itself, so they can't when Tyrebiter is down.",
       "fix": "Set it up (infra/README.md, step 13), then point its address at it."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -269228,6 +270469,18 @@
         "open": null,
         "acked": false
        }
+      },
+      "watcher": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "failing": [
+         7,
+         null,
+         "WEB"
+        ],
+        "key": true,
+        "people": 4
+       }
       }
      },
      "holidays": {
@@ -269254,7 +270507,8 @@
      "cronSecret": false,
      "linkSecret": false,
      "business": [],
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -269527,6 +270781,14 @@
       "area": "On call",
       "status": "ok",
       "title": "Someone's on call, with a backup"
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "Nothing has watched the site from outside for 30 hours",
+      "detail": "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+      "fix": "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why."
      }
     ],
     "overall": {
@@ -269624,6 +270886,21 @@
        "at": "",
        "value": {
         "error": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
        }
       }
      },
@@ -269865,6 +271142,13 @@
       "status": "ok",
       "title": "Status.Example.com.au is up to date",
       "detail": "Members can see what's happening there even when the site is down."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 15 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -271100,7 +272384,8 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "+61400000000",
-     "signIn": "missing"
+     "signIn": "missing",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -271404,7 +272689,23 @@
      "errors_by_source": {
       "web": 200
      },
-     "marks": {},
+     "marks": {
+      "watcher": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "ok"
+        },
+        "failing": [],
+        "key": true,
+        "people": 2,
+        "round": null,
+        "last": null,
+        "run_url": "https://github.com/mrmcgann/mrmcgann/actions/runs/9"
+       }
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -271674,6 +272975,13 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "ok",
+      "title": "GitHub watches the site from outside",
+      "detail": "It last checked 15 minutes ago. If nothing inside the site can text anyone, it texts whoever's on call."
      }
     ],
     "overall": {
@@ -271822,7 +273130,8 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "own"
+     "signIn": "own",
+     "watch": false
     },
     "probe": null,
     "clock": {
@@ -272920,6 +274229,13 @@
         "flagged": 1500,
         "failed": 2
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "key": true,
+        "people": null
+       }
       }
      },
      "jobs": {
@@ -272941,7 +274257,8 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyrebiter",
-     "signIn": "forwarding"
+     "signIn": "forwarding",
+     "watch": true
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -273215,6 +274532,14 @@
       "title": "The automatic checks are behind: 40 listings or questions waiting",
       "detail": "The oldest has waited 60 minutes. New listings, photos and questions go unchecked until they catch up.",
       "fix": "Look for the clock's errors below. If Claude is answering slowly, they catch up by themselves."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "warn",
+      "title": "The outside watcher has nobody to text",
+      "detail": "Nobody on the team has a checked mobile.",
+      "fix": "Check your mobile in My Tyrebiter, then go on call in Admin → On call."
      }
     ],
     "overall": {
@@ -273311,6 +274636,20 @@
         "backup": true,
         "texts": false
        }
+      },
+      "watcher": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "saw": {
+         "api": "ok",
+         "web": "down"
+        },
+        "failing": [
+         "web"
+        ],
+        "key": true,
+        "people": 3
+       }
       }
      },
      "holidays": {
@@ -273338,7 +274677,8 @@
      "business": [
       "The ABN"
      ],
-     "smsSender": "Tyrebiter 🚗"
+     "smsSender": "Tyrebiter 🚗",
+     "watch": false
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -273572,11 +274912,19 @@
       "title": "Nobody's on call right now",
       "detail": "If something breaks, everyone on the team is texted instead.",
       "fix": "Add someone to the rota in Admin → On call."
+     },
+     {
+      "key": "oncall.watcher",
+      "area": "On call",
+      "status": "fail",
+      "title": "The website can't be reached from outside",
+      "detail": "GitHub couldn't load it through Fastly, though the API answered.",
+      "fix": "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
