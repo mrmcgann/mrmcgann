@@ -160,8 +160,8 @@ public static partial class BalanceEndpoints
 
     /// <summary>
     /// The card a top-up was paid with, as Stripe describes it (its code for the card, never the number: migration 99), so
-    /// our team can see two accounts topping up with one card. Kept once (topup_card()); a top-up is recorded whether or
-    /// not this works.
+    /// our team can see two accounts topping up with one card, and how risky Stripe Radar rated the payment (migration
+    /// 100: part of the member's risk score). Kept once (topup_card()); a top-up is recorded whether or not this works.
     /// </summary>
     internal static async Task CardAsync(Db db, IPayments payments, long topupId, string intentId)
     {
@@ -169,7 +169,8 @@ public static partial class BalanceEndpoints
         try
         {
             if (await payments.CardAsync(intentId) is { } card)
-                await db.ScalarAsync(Caller.Service, "select topup_card($1, $2, $3, $4, $5)::text", [topupId, card.Fingerprint, card.Brand, card.Last4, card.Country]);
+                await db.ScalarAsync(Caller.Service, "select topup_card($1, $2, $3, $4, $5, $6, $7)::text",
+                    [topupId, card.Fingerprint, card.Brand, card.Last4, card.Country, card.Risk, card.RiskScore]);
         }
         catch (PostgresException)
         {

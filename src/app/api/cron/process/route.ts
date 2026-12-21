@@ -11,7 +11,7 @@ export const maxDuration = 300;
 
 const STEP_LABELS: Record<string, string> = { metrics: "today's numbers", metricsYesterday: "overnight numbers", indexNow: "search engine ping",
   seoAudit: "SEO audit", searchConsole: "Google Search Console", insights: "insights", health: "health checks", claudeCode: "Claude Code updates",
-  healthPrune: "health tidy-up", storeStats: "stores' monthly numbers" };
+  healthPrune: "health tidy-up", storeStats: "stores' monthly numbers", riskSweep: "risk scores" };
 
 // The auction clock. Runs every minute. Every step works in batches and is safe
 // to run twice at once (rows are locked and skipped), so a slow minute never
@@ -249,6 +249,11 @@ export async function GET(req: Request) {
   }
   if (due("health_prune", 1, 5) && left() > 60_000) {
     if (await step("healthPrune", async () => call("prune_health"))) await done("health_prune");
+  }
+  // Risk scores (migration 100): each one kept, worked out again daily, so what's run its time comes off (the API's
+  // clock runs it too, once it's switched over: they share the day it ran)
+  if (due("risk_sweep", 4, 50) && left() > 60_000) {
+    if (await step("riskSweep", async () => call("risk_sweep"))) await done("risk_sweep");
   }
 
   // 12. Use the rest of the minute to send messages (the sender job also runs every minute)

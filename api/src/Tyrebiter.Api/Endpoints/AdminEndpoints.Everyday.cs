@@ -299,6 +299,10 @@ public static partial class AdminEndpoints
                 case "pattern":
                     return await PatternActionAsync(ctx, db, who, b);
 
+                // ---- Risk scores: "Looks fine" on a member at elevated or high risk (migration 100; AdminEndpoints.Patterns.cs) ----
+                case "risk":
+                    return await RiskActionAsync(ctx, db, who, b);
+
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":
                 {
@@ -446,26 +450,39 @@ public static partial class AdminEndpoints
     /// <summary>
     /// GET /api/admin/members?q=: the latest 200 members, or those whose email, surname or mobile has the search in it (or
     /// whose payment reference is it), each with their member name, membership (and its business's name), balance, bidding
-    /// deposit and whether they're banned.
+    /// deposit, whether they're banned, and their risk while it's elevated or high (migration 100). ?risk=1: the riskiest
+    /// 200 now, the highest first (not those we've closed or that are deleted).
     /// </summary>
     internal static Task<IResult> MembersPage(HttpContext ctx, Db db)
     {
         var safe = Js.Trim(Unsafe().Replace(ctx.Request.Query["q"].ToString(), ""));
-        return PageAsync(ctx, db, """
+        if (ctx.Request.Query["risk"].ToString() == "1")
+            return PageAsync(ctx, db, $$"""
+                with m as (select p.*, r.score as risk_score from member_risks r join profiles p on p.id = r.user_id
+                            where p.deleted_at is null and not coalesce(p.suspended, false)
+                            order by r.score desc, r.worked_at desc, p.id limit 200)
+                select jsonb_build_object('q', '', 'risky', true, 'rows', coalesce((select jsonb_agg(jsonb_build_object({{MemberRow}}) order by m.risk_score desc, m.id) from m), '[]'))::text
+                """, []);
+        return PageAsync(ctx, db, $$"""
             with m as (select * from profiles p
                         where $1 = '' or p.email ilike '%' || $1 || '%' or p.last_name ilike '%' || $1 || '%' or p.mobile ilike '%' || $1 || '%' or p.deposit_ref = $2
                         order by p.created_at desc, p.id limit 200)
-            select jsonb_build_object('q', $1, 'rows', coalesce((select jsonb_agg(jsonb_build_object(
-                'id', m.id, 'first_name', m.first_name, 'last_name', m.last_name, 'email', m.email, 'mobile', m.mobile, 'mobile_verified', m.mobile_verified,
-                'details_done', m.details_done, 'role', m.role, 'suspended', m.suspended, 'suspended_reason', m.suspended_reason, 'id_status', m.id_status,
-                'authenticated_at', m.authenticated_at, 'card_brand', m.card_brand, 'card_last4', m.card_last4, 'deposit_ref', m.deposit_ref, 'created_at', m.created_at,
-                'membership', m.membership, 'company_name', m.company_name, 'abn', m.abn, 'business_since', m.business_since,
-                'member_name', (select name from member_names where user_id = m.id),
-                'balance', (select coalesce(sum(amount), 0) from balance_entries where user_id = m.id),
-                'deposit', (select coalesce(sum(amount), 0) from bidder_deposits where user_id = m.id and status <> 'cancelled'),
-                'banned', exists (select 1 from banned_identities where user_id = m.id)) order by m.created_at desc, m.id) from m), '[]'))::text
+            select jsonb_build_object('q', $1, 'risky', false, 'rows', coalesce((select jsonb_agg(jsonb_build_object({{MemberRow}}) order by m.created_at desc, m.id) from m), '[]'))::text
             """, [safe, NotRef().Replace(safe.ToUpperInvariant(), "")]);
     }
+
+    /// <summary>A member as the members list shows them.</summary>
+    private const string MemberRow = """
+        'id', m.id, 'first_name', m.first_name, 'last_name', m.last_name, 'email', m.email, 'mobile', m.mobile, 'mobile_verified', m.mobile_verified,
+        'details_done', m.details_done, 'role', m.role, 'suspended', m.suspended, 'suspended_reason', m.suspended_reason, 'id_status', m.id_status,
+        'authenticated_at', m.authenticated_at, 'card_brand', m.card_brand, 'card_last4', m.card_last4, 'deposit_ref', m.deposit_ref, 'created_at', m.created_at,
+        'membership', m.membership, 'company_name', m.company_name, 'abn', m.abn, 'business_since', m.business_since,
+        'member_name', (select name from member_names where user_id = m.id),
+        'balance', (select coalesce(sum(amount), 0) from balance_entries where user_id = m.id),
+        'deposit', (select coalesce(sum(amount), 0) from bidder_deposits where user_id = m.id and status <> 'cancelled'),
+        'banned', exists (select 1 from banned_identities where user_id = m.id),
+        'risk', (select jsonb_build_object('score', r.score, 'level', r.level, 'top', r.reasons->0->>'key') from member_risks r where r.user_id = m.id)
+        """;
 
     /// <summary>GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details, and each one's views and clicks over 30 days (Brisbane).</summary>
     internal static Task<IResult> AdsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """

@@ -6,9 +6,11 @@ import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
 import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, patternLine, riskLine, type CashoutRisk, type LinkKind, type PatternKind } from '@/lib/patternWords';
+import { RISK_PAGE, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
+import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -34,6 +36,8 @@ export interface StaffMemberHistory {
   disputes: { id: number; lot: number; reason: string; status: string; outcome: string | null; as: 'buyer' | 'seller'; at: string }[];
   feedback: { positive: number; neutral: number; negative: number };
   audit: { action: string; outcome: string; at: string; by: string | null }[];
+  /** their risk, worked out as the page opens (migration 100: admin_member_risk()) */
+  risk?: MemberRisk | null;
 }
 
 const fullName = (p: { first_name: string | null; last_name: string | null }) => `${p.first_name || ''} ${p.last_name || ''}`.trim() || MEMBER_PAGE.title;
@@ -46,11 +50,12 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
  * with them, and the latest of their listings, bids, purchases, sales, top-ups (a card by its brand and last four),
  * cash-outs, reports and dispute reports, with what our team has done. A pattern of theirs is dealt with here: "Looks
  * fine", saying what was checked, or a bidder's bids taken off the seller's live auctions; one about someone else opens
- * that member. Opened from the queue as ?pattern=<id>, that one is picked out.
+ * that member. Opened from the queue as ?pattern=<id>, that one is picked out. Their risk comes first (migration 100):
+ * the score, each reason with its points, how it's worked out, and "Looks fine" while it's elevated or high.
  */
 @Component({
   selector: 'tb-admin-member',
-  imports: [RouterLink, StaffAction, StaffState],
+  imports: [RouterLink, RiskChip, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .mh-head { display: flex; flex-direction: column; gap: 10px; }
@@ -82,6 +87,27 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         }
       </div>
       @if (notice(); as n) { <div class="notice ok" role="status" data-testid="admin-member-notice">{{ n }}</div> }
+
+      @if (d.risk; as rk) {
+        <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-member-risk">
+          <h2 style="font-size:22px;font-weight:800">{{ rw.title }}</h2>
+          <span class="pill-row"><tb-risk-chip [risk]="rk" [always]="true" testid="member-risk-chip" />&nbsp;<span class="muted">{{ rw.score(rk.score) }}</span></span>
+          <p class="hint" style="margin:0">{{ rw.lead }}</p>
+          @for (x of rk.reasons; track x.key) {
+            <span [attr.data-testid]="'risk-reason-' + x.key"><b>{{ rw.points(x.points) }}</b>&nbsp;{{ reason(x) }}@if (x.facts?.at; as at) {<span class="muted"> · {{ when(at) }}</span>}</span>
+          } @empty { <span class="muted">{{ rw.none }}</span> }
+          @if (rk.high_since) { <span class="muted" data-testid="risk-high-since">{{ rw.highSince(when(rk.high_since)) }}</span> }
+          @if (rk.seen; as s) { <span class="muted" data-testid="risk-seen-line">{{ rw.seen(s.by, when(s.at), s.score, s.note) }}</span> }
+          @if (rk.level !== 'normal') {
+            <span class="pill-row"><tb-staff-action action="risk" [payload]="{ 'do': 'seen', userId: d.profile.id }" [label]="rw.seenAction" [field]="{ name: 'note', placeholder: rw.seenWhy }"
+              tone="soft" testid="risk-seen" (done)="after($event)" /></span>
+          }
+          <details>
+            <summary style="font-weight:700;cursor:pointer">{{ rw.how }}</summary>
+            <ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px">@for (l of rw.howLines; track $index) { <li>{{ l }}</li> }</ul>
+          </details>
+        </div>
+      }
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="admin-member-patterns">
         <h2 style="font-size:22px;font-weight:800">{{ w.patterns }}</h2>
@@ -177,6 +203,7 @@ export class AdminMemberPage {
   private readonly query = toSignal(this.route.queryParamMap);
   readonly w = MEMBER_PAGE;
   readonly m = MEMBERS_PAGE;
+  readonly rw = RISK_PAGE;
   readonly cash = CASHOUT_WORDS;
   readonly id = computed(() => this.params()?.get('id') ?? '');
   /** opened from the queue: that pattern, picked out */
@@ -199,6 +226,7 @@ export class AdminMemberPage {
   readonly label = patternLabel;
   readonly line = patternLine;
   readonly risk = riskLine;
+  readonly reason = (r: RiskReason) => riskReasonLine(r);
 
   constructor() {
     privatePage(`${MEMBER_PAGE.title} · Admin`);

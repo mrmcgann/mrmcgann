@@ -21,6 +21,10 @@ export const ACTION_WORDS = {
   patternCleared: "Done: it's left the queue. It comes back only if they do something new.",
   bidsRemovedOne: "Their bids are off 1 live auction. They're told why.",
   bidsRemoved: "Their bids are off {n} live auctions. They're told why.",
+  // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
+  riskMember: "That member isn't there any more.",
+  riskDo: "Say what you checked.",
+  riskSeen: "Done: they've left the queue. They come back only if their risk goes up.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",

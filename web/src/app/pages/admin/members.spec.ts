@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { RISK_PAGE } from '@/lib/riskWords';
+import { Api } from '../../core/api';
+import { AdminMembersPage, type StaffMember } from './members';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+
+const member = (id: string, first: string, more: Partial<StaffMember> = {}): StaffMember => ({
+  id, first_name: first, last_name: 'Risk', email: `${first.toLowerCase()}@risk.example`, mobile: '0491570301', mobile_verified: true, role: 'buyer', suspended: false,
+  suspended_reason: null, authenticated_at: '2026-12-01T00:00:00Z', created_at: '2026-11-01T00:00:00Z', member_name: null, balance: 0, banned: false, ...more,
+});
+
+async function open(rows: StaffMember[], query: Record<string, string> = {}) {
+  const asked: { path: string; params: unknown }[] = [];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(query)) } },
+      { provide: Api, useValue: { get: (path: string, params: unknown) => { asked.push({ path, params }); return of({ rows }); }, post: () => of({}) } },
+    ],
+  });
+  const f = TestBed.createComponent(AdminMembersPage);
+  f.detectChanges();
+  for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); }
+  const el = f.nativeElement as HTMLElement;
+  const q = (id: string, from: ParentNode = el) => from.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  return { el, q, asked };
+}
+
+describe('the members list (migration 100: risk)', () => {
+  it('shows a member\'s risk while it\'s elevated or high, with its biggest reason, and nothing otherwise', async () => {
+    const r = await open([
+      member('a', 'Kit', { risk: { score: 72, level: 'high', top: 'chargeback' } }),
+      member('b', 'Ari', { risk: null }),
+    ]);
+    expect(r.asked[0]).toEqual({ path: '/api/admin/members', params: { q: '' } });
+    const kit = r.q('member-a')!;
+    expect(r.q('member-risk', kit)!.textContent).toBe('High risk · 72');
+    expect(kit.textContent).toContain('A card payment disputed with their bank');
+    expect(r.q('member-risk', r.q('member-b')!)).toBeNull();
+    expect(r.q('members-find')).not.toBeNull();
+  });
+
+  it('lists the riskiest, the highest first, without the search', async () => {
+    const r = await open([member('a', 'Lee', { risk: { score: 99, level: 'high', top: 'card_highest' } })], { risk: '1' });
+    expect(r.asked[0]).toEqual({ path: '/api/admin/members', params: { risk: '1' } });
+    expect(r.el.querySelector('h1')!.textContent).toBe(RISK_PAGE.riskiest);
+    expect(r.el.textContent).toContain(RISK_PAGE.riskiestLead);
+    expect(r.q('members-find')).toBeNull();
+    expect(r.q('members-risky')!.getAttribute('aria-selected')).toBe('true');
+    TestBed.resetTestingModule();
+    const none = await open([], { risk: '1' });
+    expect(none.el.textContent).toContain(RISK_PAGE.noneRisky);
+  });
+});

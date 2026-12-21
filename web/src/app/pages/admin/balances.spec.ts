@@ -61,4 +61,12 @@ describe('Balances: a cash-out to look at first, and held (migration 99)', () =>
     expect(r.q('withdrawal-hold')).toBeNull();
     expect(r.q('withdrawal-paid')).not.toBeNull();
   });
+
+  it('shows the member\'s risk beside their cash-out while it\'s elevated or high (migration 100)', async () => {
+    const r = await open([balances({ risk: { score: 65, level: 'high' } })]);
+    expect(r.q('withdrawal-member-risk')!.textContent).toBe('High risk · 65');
+    TestBed.resetTestingModule();
+    const calm = await open([balances({ risk: null })]);
+    expect(calm.q('withdrawal-member-risk')).toBeNull();
+  });
 });

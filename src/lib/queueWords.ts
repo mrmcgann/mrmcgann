@@ -7,19 +7,21 @@ import { reasonLabel } from "./disputes.ts";
 import { money } from "./format.ts";
 import { FAILED_SALE_REASONS } from "./marketplace.ts";
 import { CASHOUT_WORDS, PATTERN_KINDS, patternLabel, patternLine, riskSummary, type PatternKind } from "./patternWords.ts";
+import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "pattern" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
+export type QueueKind = "report" | "check" | "pattern" | "risk" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
 
-/** How long each kind may wait (queue_days(), latest in migration 99, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 100, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
   { key: "report", label: "Listing report", tab: "Listing reports", colour: "coral", basis: "Our own target: the next business day, or before the listing closes if that's sooner." },
   { key: "check", label: "Automatic check", tab: "Automatic checks", colour: "tangerine", basis: "What Claude flagged, or couldn't check: as a listing report, the next business day, or before the listing closes if that's sooner." },
   { key: "pattern", label: "Pattern to look at", tab: "Patterns", colour: "sky", basis: "Shill bidding or payment fraud the database spotted: as a listing report, the next business day, or before the auction it's about closes if that's sooner." },
+  { key: "risk", label: "Member at high risk", tab: "High risk", colour: "coral", basis: "A member whose risk score is high, with no pattern of theirs here already: as a pattern, the next business day." },
   { key: "dispute", label: "Dispute report", tab: "Dispute reports", colour: "berry", basis: "We tell members our team looks at both sides within 5 business days." },
   { key: "feedback", label: "Feedback report", tab: "Feedback reports", colour: "coral", basis: "The terms say we decide within 7 days." },
   { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "The buyer has 2 business days to give their side, then we decide the next business day." },
@@ -57,6 +59,9 @@ export const QUEUE_PAGE = {
   reportedBy: (who: string) => `Reported by ${who}`,
   listedBy: (who: string) => `Listed by ${who}`,
   about: (who: string) => `About ${who}`,
+  riskiest: RISK_PAGE.riskiestFirst,
+  riskiestLead: RISK_PAGE.riskiestFirstLead,
+  riskAgain: "Back: it's gone up since someone said it looked fine",
   waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
   why: "Why each is due when it is",
   refresh: "Refresh",
@@ -73,7 +78,9 @@ export interface QueueItem {
   came: string;
   ready: string | null;
   due: string;
-  who: { name: string | null; member: string | null } | null;
+  who: { id?: string | null; name: string | null; member: string | null } | null;
+  /** the member's risk, while it's elevated or high (migration 100) */
+  risk?: RiskBrief | null;
   facts: Record<string, unknown>;
   claim: { name: string; me: boolean; at: string } | null;
 }
@@ -84,6 +91,8 @@ export interface QueuePageData {
   ready: number;
   overdue: number;
   mine: number;
+  /** how many are about a member whose risk is elevated or high */
+  risky?: number;
   counts: Record<QueueKind, { open: number; overdue: number }>;
   items: QueueItem[];
 }
@@ -131,6 +140,7 @@ export function queueTitle(item: QueueItem): string {
     case "report": return text(f.title) ?? (f.lot != null ? `Listing #${f.lot}` : "A listing");
     case "check": return f.what === "question" ? SCREEN_PAGE.questionOn(text(f.title) ?? `listing #${f.lot}`) : text(f.title) ?? `Listing #${f.lot}`;
     case "pattern": return patternLabel(f.pattern);
+    case "risk": return RISK_PAGE.queueTitle(Number(f.score ?? 0));
     case "dispute": case "sale": return text(f.title) ?? (text(f.ref) ?? "A sale");
     case "feedback": {
       const rating = text(f.rating);
@@ -150,6 +160,7 @@ export function queueDetail(item: QueueItem): string | null {
     case "report": return text(f.details) ? `${text(f.type) ?? "Report"}: ${cut(text(f.details)!)}` : text(f.type);
     case "check": return queueCheckLine(f);
     case "pattern": return queuePatternLine(f);
+    case "risk": return [f.again === true ? QUEUE_PAGE.riskAgain : null, riskReasonsLine(f.reasons) || null].filter(Boolean).join(" · ") || null;
     case "dispute":
       return `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reasonLabel(text(f.reason))} · ${f.answered ? "The seller has answered" : "The seller hasn't answered yet"}`;
     case "feedback": return `"${cut(text(f.comment) ?? "")}"${text(f.note) ? ` · Their report: ${cut(text(f.note)!)}` : ""}`;
@@ -191,11 +202,11 @@ export function queueWho(item: QueueItem): string | null {
 }
 
 /** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic check, "Listed by …" (the seller); for
- *  a pattern, "About …" (whose it is). */
+ *  a pattern or a member at high risk, "About …" (whose it is). */
 export function queueFromLine(item: QueueItem): string | null {
   const who = queueWho(item);
   return who
-    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who) : item.kind === "pattern" ? QUEUE_PAGE.about(who) : QUEUE_PAGE.from(who))
+    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who) : item.kind === "pattern" || item.kind === "risk" ? QUEUE_PAGE.about(who) : QUEUE_PAGE.from(who))
     : null;
 }
 
@@ -207,6 +218,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
       ? { path: "/admin/questions", query: { id: text(item.facts.qid)! } }
       : { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
     case "pattern": return { path: `/admin/users/${text(item.facts.member) ?? ""}`, query: { pattern: item.id } };
+    case "risk": return { path: `/admin/users/${item.id}`, query: {} };
     case "dispute": return { path: "/admin/disputes", query: { d: item.id } };
     case "feedback": return { path: "/admin/feedback", query: { id: item.id } };
     case "sale": return { path: "/admin/sales-problems", query: { id: item.id } };

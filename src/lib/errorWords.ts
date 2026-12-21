@@ -212,7 +212,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // the automatic checks (migration 98): "Looks fine" and "Check again"
     "screen",
     // patterns (migration 99): "Looks fine", and taking a bidder's bids off the seller's live auctions
-    "pattern"]) {
+    "pattern",
+    // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
+    "risk"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

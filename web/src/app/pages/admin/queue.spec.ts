@@ -12,7 +12,7 @@ const none = { open: 0, overdue: 0 };
 // Monday 11 January 2027, 3:00 pm in Brisbane
 const data: QueuePageData = {
   now: '2027-01-11T05:00:00Z', total: 4, ready: 3, overdue: 1, mine: 1,
-  counts: { report: { open: 1, overdue: 0 }, check: none, pattern: none, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, invoicing: none, cashout: { open: 1, overdue: 0 } },
+  counts: { report: { open: 1, overdue: 0 }, check: none, pattern: none, risk: none, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, invoicing: none, cashout: { open: 1, overdue: 0 } },
   items: [
     { kind: 'message', id: MESSAGE, came: '2027-01-08T05:00:00Z', ready: null, due: '2027-01-11T04:00:00Z', who: null,
       facts: { name: 'Pat Example', email: 'pat@x.example', topic: 'Selling', message: 'How do I list a box trailer?' }, claim: null },
@@ -150,5 +150,38 @@ describe('AdminQueuePage (migration 97)', () => {
     expect(it.textContent).toContain('About Bea Bidwell');
     expect(q('queue-open', it)!.getAttribute('href')).toBe(`/admin/users/${BEA}?pattern=41`);
     expect(q('queue-tab-pattern')!.textContent).toContain('Patterns');
+  });
+
+  it('shows each member\'s risk, a member at high risk opened on their history, and the riskiest first (migration 100)', async () => {
+    const KIT = '9b9b0003-0000-4000-8000-000000000903';
+    const LEE = '9b9b0004-0000-4000-8000-000000000904';
+    const { q, settle } = await open({
+      ...data, total: 3, ready: 3, overdue: 0, mine: 0, risky: 2, counts: { ...data.counts, risk: { open: 1, overdue: 0 } },
+      items: [
+        { kind: 'message', id: MESSAGE, came: '2027-01-11T01:00:00Z', ready: null, due: '2027-01-11T06:00:00Z', who: { id: LEE, name: 'Lee Linked', member: null },
+          risk: { score: 45, level: 'elevated' }, facts: { name: 'Lee Linked', message: 'Why was my bid taken off?' }, claim: null },
+        { kind: 'report', id: '7', came: '2027-01-11T01:00:00Z', ready: null, due: '2027-01-11T06:30:00Z', who: { id: 'x', name: 'Bea Buyer', member: 'bea' }, risk: null,
+          facts: { type: 'Wrong category', lot: 10700, title: 'Swift 6x4 box trailer' }, claim: null },
+        { kind: 'risk', id: KIT, came: '2027-01-11T02:00:00Z', ready: null, due: '2027-01-12T05:00:00Z', who: { id: KIT, name: 'Kit Charged', member: null },
+          risk: { score: 72, level: 'high' }, facts: { score: 72, level: 'high', again: false, reasons: [{ key: 'chargeback', count: 1, points: 50 }, { key: 'card_elevated', count: 1, points: 20 }] },
+          claim: null },
+      ],
+    });
+    const high = q(`queue-risk-${KIT}`)!;
+    expect(high.textContent).toContain('Member at high risk');
+    expect(high.textContent).toContain('High risk · 72');
+    expect(high.textContent).toContain('A card payment disputed with their bank · A card top-up Stripe rated elevated risk');
+    expect(high.textContent).toContain('About Kit Charged');
+    expect(q('queue-open', high)!.getAttribute('href')).toBe(`/admin/users/${KIT}`);
+    expect(q('queue-risk', high)).toBeNull();
+    expect(q('queue-risk', q(`queue-message-${MESSAGE}`)!)!.textContent).toBe('Elevated risk · 45');
+    expect(q('queue-risk', q('queue-report-7')!)).toBeNull();
+    expect(q('queue-tab-risk')!.textContent).toContain(`${QUEUE_PAGE.riskiest} (2)`);
+    // only what's about a member at risk, the riskiest first
+    await TestBed.inject(Router).navigateByUrl('/?show=risk');
+    await settle();
+    expect(Array.from(q('queue-ready')!.querySelectorAll('li')).map((li) => li.getAttribute('data-testid'))).toEqual([`queue-risk-${KIT}`, `queue-message-${MESSAGE}`]);
+    expect(q('queue-risk-lead')!.textContent).toBe(QUEUE_PAGE.riskiestLead);
+    expect(q('queue-tab-risk')!.getAttribute('aria-selected')).toBe('true');
   });
 });

@@ -7,9 +7,11 @@ import {
   QUEUE_KINDS, QUEUE_PAGE, queueClaimLine, queueDetail, queueDue, queueFromLine, queueKind, queueLink, queueTitle, queueWaiting, queueWhen,
   type QueueItem, type QueuePageData,
 } from '@/lib/queueWords';
+import { atRisk } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { staffData } from '../../core/staff';
+import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -17,11 +19,12 @@ import { StaffState } from '../../shared/staff-state';
  * The queue (/admin/queue = GET /api/admin/queue?kind=: admin_queue(), migration 97): everything members are waiting on
  * our team for, what's ready first and most urgent first, then what's waiting on a member; each opened on its own page
  * (just that one), and "I'm on it" so two people don't work the same thing. ?kind= asks for one kind; ?show=overdue and
- * ?show=mine narrow what's here.
+ * ?show=mine narrow what's here. Each item carries its member's risk while it's elevated or high (migration 100), and
+ * ?show=risk is only those, the riskiest first.
  */
 @Component({
   selector: 'tb-admin-queue',
-  imports: [RouterLink, NgTemplateOutlet, StaffAction, StaffState],
+  imports: [RouterLink, NgTemplateOutlet, RiskChip, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .q-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -55,6 +58,8 @@ import { StaffState } from '../../shared/staff-state';
            [attr.aria-selected]="show() === 'overdue'" data-testid="queue-tab-overdue">{{ w.overdue }} ({{ d.overdue }})</a>
         <a class="btn" [class.btn-dark]="show() === 'mine'" [class.btn-soft]="show() !== 'mine'" [routerLink]="[]" [queryParams]="{ show: 'mine' }" role="tab"
            [attr.aria-selected]="show() === 'mine'" data-testid="queue-tab-mine">{{ w.mine }} ({{ d.mine }})</a>
+        <a class="btn" [class.btn-dark]="show() === 'risk'" [class.btn-soft]="show() !== 'risk'" [routerLink]="[]" [queryParams]="{ show: 'risk' }" role="tab"
+           [attr.aria-selected]="show() === 'risk'" data-testid="queue-tab-risk">{{ w.riskiest }} ({{ d.risky ?? 0 }})</a>
         @for (k of kinds; track k.key) {
           @if (d.counts[k.key]?.open || kind() === k.key) {
             <a class="btn" [class.btn-dark]="kind() === k.key" [class.btn-soft]="kind() !== k.key" [routerLink]="[]" [queryParams]="{ kind: k.key }" role="tab"
@@ -63,6 +68,7 @@ import { StaffState } from '../../shared/staff-state';
         }
       </div>
 
+      @if (show() === 'risk') { <p class="muted" style="margin:0" data-testid="queue-risk-lead">{{ w.riskiestLead }}</p> }
       @if (!ready().length && !waiting().length) {
         <div class="admin-card"><span class="muted" data-testid="queue-none">{{ d.total ? w.noneHere : w.none }}</span></div>
       }
@@ -90,6 +96,7 @@ import { StaffState } from '../../shared/staff-state';
       <li class="admin-card q-item" [class.late]="dueOf(it).state === 'late' && !isWaiting(it)" [attr.data-testid]="'queue-' + it.kind + '-' + it.id">
         <div class="q-head">
           <span class="tag" [style.background]="'var(--' + (kindOf(it)?.colour ?? 'panel') + ')'">{{ kindOf(it)?.label }}</span>
+          @if (it.kind !== 'risk') { <tb-risk-chip [risk]="it.risk" testid="queue-risk" /> }
           @if (isWaiting(it)) {
             <span class="q-due" data-testid="queue-due">{{ w.waitingLine(when(it.ready)) }}</span>
           } @else {
@@ -122,14 +129,16 @@ export class AdminQueuePage {
   readonly kinds = QUEUE_KINDS;
   private readonly query = toSignal(this.route.queryParamMap.pipe(map((q) => ({ kind: q.get('kind'), show: q.get('show') }))), { initialValue: { kind: null, show: null } });
   readonly kind = computed(() => { const k = this.query().kind; return k && queueKind(k) ? k : null; });
-  readonly show = computed(() => { const s = this.query().show; return s === 'overdue' || s === 'mine' ? s : null; });
+  readonly show = computed(() => { const s = this.query().show; return s === 'overdue' || s === 'mine' || s === 'risk' ? s : null; });
   readonly page = staffData(() => firstValueFrom(this.api.get<QueuePageData>('/api/admin/queue', this.kind() ? { kind: this.kind()! } : {})));
-  /** the items here, ready first, then waiting on a member (the database's order within each) */
+  /** the items here, ready first, then waiting on a member (the database's order within each, or the riskiest first) */
   private readonly shown = computed(() => {
     const d = this.page.data();
     if (!d) return [];
     const show = this.show();
-    return d.items.filter((it) => show === 'overdue' ? !queueWaiting(it, d.now) && Date.parse(it.due) <= Date.parse(d.now) : show === 'mine' ? !!it.claim?.me : true);
+    const items = d.items.filter((it) => show === 'overdue' ? !queueWaiting(it, d.now) && Date.parse(it.due) <= Date.parse(d.now)
+      : show === 'mine' ? !!it.claim?.me : show === 'risk' ? atRisk(it.risk) : true);
+    return show === 'risk' ? [...items].sort((a, b) => (b.risk?.score ?? 0) - (a.risk?.score ?? 0)) : items;
   });
   readonly ready = computed(() => { const d = this.page.data(); return d ? this.shown().filter((it) => !queueWaiting(it, d.now)) : []; });
   readonly waiting = computed(() => { const d = this.page.data(); return d ? this.shown().filter((it) => queueWaiting(it, d.now)) : []; });

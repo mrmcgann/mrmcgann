@@ -18,17 +18,20 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m97 = fs.readFileSync(new URL('../../supabase/migrations/20261231000097_staff_queue.sql', import.meta.url), 'utf8');
-// the automatic checks (migration 98) added a kind, and patterns (migration 99) another: queue_days() and the claims'
-// kinds are migration 99's now
+// the automatic checks (migration 98) added a kind, patterns (migration 99) another and risk scores (migration 100) a
+// third: queue_days() and the claims' kinds are migration 100's now
 const m98 = fs.readFileSync(new URL('../../supabase/migrations/20261231000098_automatic_checks.sql', import.meta.url), 'utf8');
 const m99 = fs.readFileSync(new URL('../../supabase/migrations/20261231000099_patterns.sql', import.meta.url), 'utf8');
+const m100 = fs.readFileSync(new URL('../../supabase/migrations/20261231000100_risk_scores.sql', import.meta.url), 'utf8');
 const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
 
 // ----- the times are the database's, and what members were told -----
-const days = JSON.parse(m99.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
+const days = JSON.parse(m100.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
-ok('kinds: the same eleven, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 11
-  && m99.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('kinds: the same twelve, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 12
+  && m100.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('days: a member at high risk, as a pattern: the next business day', QUEUE_DAYS.risk === QUEUE_DAYS.pattern
+  && /business_days_from\(case when r\.seen_at is null then r\.high_since else r\.rose_at end, \(d\.j->>'risk'\)::int\)/.test(m100));
 ok('days: a pattern, as a listing report: the next business day, or before the auction it\'s about closes', QUEUE_DAYS.pattern === QUEUE_DAYS.report
   && /least\(business_days_from\(p\.opened_at, \(d\.j->>'pattern'\)::int\), \(p\.facts->>'ends_at'\)::timestamptz\)/.test(m99));
 ok('days: what the automatic checks flagged, as a listing report', QUEUE_DAYS.check === QUEUE_DAYS.report
@@ -134,6 +137,16 @@ ok('pattern: opened on their history, the pattern picked out', JSON.stringify(qu
 const bank = item('pattern', { pattern: 'bank_changed', member: 'x', other: null, facts: { open: 1, live: 4 } });
 ok('pattern: a seller\'s bank account changed', queueTitle(bank) === "A seller's bank account changed" && queueDetail(bank) === 'Changed with 1 sale waiting for payment and 4 listings live',
   queueDetail(bank));
+// a member at high risk (migration 100): the score, the reasons, and their page
+const high = item('risk', { score: 72, level: 'high', again: false, reasons: [{ key: 'chargeback', count: 1, points: 50 }, { key: 'card_elevated', count: 2, points: 20 },
+  { key: 'new', count: 1, points: 10 }, { key: 'negative', count: 1, points: 5 }] }, { id: '9b9b0003-0000-4000-8000-000000000903', who: { id: '9b9b0003-0000-4000-8000-000000000903', name: 'Kit Charged', member: null } });
+ok('risk: what it is', queueTitle(high) === 'High risk · 72' && queueKind('risk')?.label === 'Member at high risk' && queueKind('risk')?.tab === 'High risk', queueTitle(high));
+ok('risk: its biggest reasons, and how many more', queueDetail(high) === 'A card payment disputed with their bank · 2 card top-ups Stripe rated elevated risk · An account under 30 days old · 1 more',
+  queueDetail(high));
+ok('risk: back after someone said it looked fine', queueDetail(item('risk', { score: 61, again: true, reasons: [{ key: 'unpaid', count: 2, points: 45 }] }))
+  === "Back: it's gone up since someone said it looked fine · 2 sales that fell through: they didn't pay, pulled out or couldn't be reached");
+ok('risk: opened on their history', JSON.stringify(queueLink(high)) === '{"path":"/admin/users/9b9b0003-0000-4000-8000-000000000903","query":{}}'
+  && queueFromLine(high) === 'About Kit Charged', JSON.stringify(queueLink(high)));
 const held = item('cashout', { payout: 25.9, amount: 30, held: true, held_reason: "The account isn't in your name.", risks: [{ key: 'card', amount: 50, count: 1 }, { key: 'name' }] });
 ok('cashout: held, and what to look at first', queueDetail(held) === "$30.00 off their balance, less the fee · Held: The account isn't in your name. · 2 things to look at first",
   queueDetail(held));

@@ -4,11 +4,13 @@ import { dateTime, money } from '@/lib/format';
 import { ENTRY_LABEL, METHOD_LABEL } from '@/lib/balance';
 import { BALANCES_PAGE, bsbText } from '@/lib/staffWords';
 import { CASHOUT_WORDS, riskLine, type CashoutRisk } from '@/lib/patternWords';
+import type { RiskBrief } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
 import { OnlyOne, onlyOneId } from '../../shared/only-one';
+import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -19,7 +21,7 @@ export interface StaffBalances {
     held: number; members: number; in_debt: number; topup_fees_30d: number; withdrawal_fees_30d: number;
     withdrawals_open: { id: number; user_id: string; amount: number; payout: number; name: string; bsb: string; account: string; at: string;
       /** held while we look into it, and what to look at first (migration 99) */
-      held_at?: string | null; held_reason?: string | null; risks?: CashoutRisk[] }[];
+      held_at?: string | null; held_reason?: string | null; risks?: CashoutRisk[]; risk?: RiskBrief | null }[];
     topups_waiting: { id: number; user_id: string; reference: string; total: number; method: string; at: string }[];
   };
   recent: (Who & { id: number; user_id: string; kind: string; amount: number; note: string | null; lot_id: number | null; created_at: string })[];
@@ -36,7 +38,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
  */
 @Component({
   selector: 'tb-admin-balances',
-  imports: [OnlyOne, StaffAction, StaffState],
+  imports: [OnlyOne, RiskChip, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -78,7 +80,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
           <table class="table"><thead><tr>@for (c of w.withdrawalColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
             <tbody>@for (x of open; track x.id) {
               <tr [attr.data-testid]="'withdrawal-' + x.id">
-                <td><b>{{ who(d, x.user_id) }}</b></td>
+                <td><b>{{ who(d, x.user_id) }}</b>@if (x.risk) { <br /><tb-risk-chip [risk]="x.risk" testid="withdrawal-member-risk" /> }</td>
                 <td><b>{{ money(x.payout, true) }}</b><br /><span class="muted">{{ w.lessFee(money(x.amount, true)) }}</span></td>
                 <td>{{ x.name }}<br />{{ w.account(bsb(x.bsb), x.account) }}
                   @if (x.held_at) { <br /><b data-testid="withdrawal-held">{{ cash.held(when(x.held_at), x.held_reason || '') }}</b> }

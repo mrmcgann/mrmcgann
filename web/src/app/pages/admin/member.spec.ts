@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { type Observable, of, throwError } from 'rxjs';
 import { MEMBER_PAGE, PATTERN_KINDS } from '@/lib/patternWords';
+import { RISK_PAGE } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { AdminMemberPage, type StaffMemberHistory } from './member';
 
@@ -115,6 +116,37 @@ describe('a member\'s history for staff (migration 99)', () => {
     expect(r.sent[1]).toEqual({ path: '/api/admin/pattern', body: { do: 'clear', patternId: 41, note: 'Called them.' } });
     expect(r.q('pattern-41')!.textContent).toContain('"Called them."');
     expect(r.q('pattern-clear')).toBeNull();
+  });
+
+  it('shows their risk with each reason\'s points, and says it looks fine with what was checked (migration 100)', async () => {
+    const risky = history({ risk: { score: 72, level: 'high', high_since: '2026-12-22T01:00:00Z', worked_at: '2026-12-22T05:00:00Z', seen: null,
+      reasons: [{ key: 'chargeback', count: 1, points: 50, facts: { at: '2026-12-21T23:00:00Z' } }, { key: 'card_elevated', count: 1, points: 20, facts: { at: null, score: 68 } },
+        { key: 'negative', count: 1, points: 5, facts: {} }] } });
+    const seen = history({ risk: { ...risky.risk!, seen: { at: '2026-12-22T06:00:00Z', by: 'Ada Admin', note: 'Called their bank.', score: 72 } } });
+    const r = await open([risky, seen], { risk: () => of({ risk: { seen: true, score: 72 }, note: 'Done: they\'ve left the queue.' }) });
+    const card = r.q('admin-member-risk')!;
+    expect(r.q('member-risk-chip', card)!.textContent).toBe('High risk · 72');
+    expect(card.textContent).toContain('72 out of 99');
+    expect(r.q('risk-reason-chargeback', card)!.textContent).toContain('+50');
+    expect(r.q('risk-reason-chargeback', card)!.textContent).toContain('A card payment disputed with their bank');
+    expect(r.q('risk-reason-card_elevated', card)!.textContent).toContain('A card top-up Stripe rated elevated risk');
+    expect(r.q('risk-high-since', card)).not.toBeNull();
+    expect(card.textContent).toContain(RISK_PAGE.how);
+    await r.click('risk-seen');
+    await r.fill('risk-seen', 'Called their bank.');
+    expect(r.sent[0]).toEqual({ path: '/api/admin/risk', body: { do: 'seen', userId: BEA, note: 'Called their bank.' } });
+    expect(r.q('admin-member-notice')!.textContent).toBe('Done: they\'ve left the queue.');
+    expect(r.q('risk-seen-line')!.textContent).toContain('Ada Admin said it looks fine at 72');
+  });
+
+  it('at normal risk: the chip says so, nothing to say about it', async () => {
+    const r = await open([history({ risk: { score: 10, level: 'normal', reasons: [{ key: 'new', count: 1, points: 10 }], seen: null, high_since: null } })]);
+    expect(r.q('member-risk-chip')!.textContent).toBe('Normal risk · 10');
+    expect(r.q('risk-reason-new')!.textContent).toContain('An account under 30 days old');
+    expect(r.q('risk-seen')).toBeNull();
+    TestBed.resetTestingModule();
+    const none = await open([history({ risk: { score: 0, level: 'normal', reasons: [], seen: null } })]);
+    expect(none.q('admin-member-risk')!.textContent).toContain(RISK_PAGE.none);
   });
 
   it('opens a pattern about someone else on their page, and says when there\'s no such member', async () => {

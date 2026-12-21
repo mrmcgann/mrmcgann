@@ -8106,8 +8106,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // the times each kind may wait, as the copy tells members
   q = await c.query(`select queue_days() d`);
-  // (with migration 98's automatic checks and migration 99's patterns, which wait as a listing report does)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, feedback: 7, invoicing: 1 }),
+  // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
+  // listing report does)
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, feedback: 7, invoicing: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -8221,7 +8222,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 11 && ['report', 'check', 'pattern', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 12 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -8827,6 +8828,223 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('patterns: a deleted account\'s details go; one we closed keeps them, even deleted', del.rows?.[0]?.r?.ok === true && gone === 0 && kept >= 3
     && (await keys('ZX')).length === kept, JSON.stringify([del, gone, kept]));
   ok('patterns: dealt with 2 years ago, it goes', r.rows?.[0]?.n >= 1 && !(await pattern('linked_bidder', 'ZB', 'ZS')), JSON.stringify(r));
+}
+
+// ---------- risk scores (migration 100): each member's risk with the reasons behind it, so the riskiest are looked at first ----------
+{
+  let r; let q; let R; let S; let it;
+  const NAMES = { RA: ['Ari', 'Card'], RB: ['Bo', 'Unpaid'], RK: ['Kit', 'Charged'], RL: ['Lee', 'Linked'], RX: ['Rex', 'Closed'],
+    RS: ['Sam', 'Seller'], RV: ['Vi', 'Bidder'], RN: ['Nia', 'Newman'] };
+  let n0 = 0;
+  for (const [k, [first, last]] of Object.entries(NAMES)) {
+    n0++;
+    const nn = String(n0).padStart(2, '0');
+    U[k] = `9b9b00${nn}-0000-4000-8000-0000000009${nn}`;
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], `${first.toLowerCase()}@risk.example`]);
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = $3, terms_version = $4,
+                   created_at = case when $5 then now() else now() - interval '200 days' end where id = $1`, [U[k], first, last, TERMS_REAL.buyer_version, ['RA', 'RK', 'RN'].includes(k)]);
+  }
+  const risk = async (who) => (await c.query(`select * from member_risks where user_id = $1`, [U[who]])).rows[0];
+  const mr = async (who) => (await as('service', `select member_risk($1) r`, [U[who]])).rows?.[0]?.r;
+  const keysOf = (x) => (x?.reasons || []).map((y) => `${y.key}:${y.count}:${y.points}`).join(',');
+  const queue = async () => (await as('ADM', `select admin_queue() q`)).rows?.[0]?.q || {};
+  const riskItem = (Q, who) => (Q.items || []).find((x) => x.kind === 'risk' && x.id === U[who]);
+  const near = (a, b) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < 2;
+  const topup = async (who, amount, pi) => {
+    const t = await as(who, `select topup_start($1, 'card') t`, [amount]);
+    await as('service', `select record_topup($1, $2)`, [t.rows?.[0]?.t?.id, pi]);
+    return t.rows?.[0]?.t?.id;
+  };
+  // listings and sales straight into the tables (the blocks above sell the real way), so only what's tested here runs
+  const replica = async (fn) => {
+    await c.query(`set session_replication_role = replica`);
+    try { return await fn(); } finally { await c.query(`set session_replication_role = origin`); }
+  };
+  const lot = (seller, title) => replica(async () => (await c.query(`insert into lots (id, title, status, method, seller_id, starts_at, ends_at, start_price, current_bid,
+      bid_count, collect_from, category, state) values ((select max(id) + 1 from lots), $1, 'sold', 'auction', $2, now() - interval '20 days', now() - interval '10 days',
+      100, 300, 1, 'seller', 'car-parts', 'QLD') returning id`, [title, U[seller]])).rows[0].id);
+  const sale = (lotId, buyer, status = 'deposit_paid') => replica(async () => (await c.query(`insert into invoices (lot_id, buyer_id, price, premium, gst, admin_fee, subtotal,
+      card_amount, surcharge, balance_due, total, sold_via, mode, pay_method, status) values ($1, $2, 300, 0, 0, 0, 300, 0, 0, 300, 300, 'auction', 'card', 'direct', $3)
+      returning id`, [lotId, U[buyer], status])).rows[0].id);
+
+  // the numbers
+  q = await c.query(`select risk_limits() l`);
+  const LIM = q.rows[0].l;
+  ok('risk: the numbers', LIM.levels.elevated === 30 && LIM.levels.high === 60 && LIM.max === 99 && LIM.days === 365 && LIM.cardDays === 90 && LIM.cashoutDays === 30
+    && LIM.newDays === 30 && JSON.stringify(LIM.points.unpaid) === '[20,45]' && JSON.stringify(LIM.points.negative) === '[5,10,20]' && Object.keys(LIM.points).length === 17,
+    JSON.stringify(LIM));
+  q = await c.query(`select risk_reason('unpaid', 1) a, risk_reason('unpaid', 2) b, risk_reason('unpaid', 7) c, risk_reason('negative', 2) d, risk_reason('new', 0) e,
+    risk_reason('nothing', 3) f`);
+  ok('risk: a reason\'s points by how many times it\'s there, the last number for that many or more', q.rows[0].a.points === 20 && q.rows[0].b.points === 45
+    && q.rows[0].c.points === 45 && q.rows[0].c.count === 7 && q.rows[0].d.points === 10 && q.rows[0].e === null && q.rows[0].f === null, JSON.stringify(q.rows[0]));
+
+  // a new account alone
+  R = await mr('RN');
+  ok('risk: a new account alone is normal risk, and isn\'t kept', R?.score === 10 && R.level === 'normal' && keysOf(R) === 'new:1:10' && !(await risk('RN')), JSON.stringify(R));
+  ok('risk: someone who isn\'t a member has none', (await as('service', `select member_risk('00000000-0000-4000-8000-000000000999') r`)).rows?.[0]?.r === null);
+
+  // Stripe's rating of a card top-up
+  const TA = await topup('RA', 50, 'pi_risk_ra');
+  r = await as('service', `select topup_card($1, 'fpRA11112222', 'Visa', '4242', 'AU', 'elevated', 68) x`, [TA]);
+  q = await c.query(`select card_fingerprint, card_brand, card_last4, card_country, card_risk, card_risk_score from balance_topups where id = $1`, [TA]);
+  ok('risk: Stripe\'s rating of a card top-up is kept with the card', r.rows?.[0]?.x === true && q.rows[0].card_risk === 'elevated' && q.rows[0].card_risk_score === 68
+    && q.rows[0].card_fingerprint === 'fpRA11112222' && q.rows[0].card_brand === 'visa' && q.rows[0].card_last4 === '4242', JSON.stringify(q.rows));
+  r = await as('service', `select topup_card($1, 'fpRA99999999', 'Mastercard', '1111', 'NZ', 'highest', 90) x`, [TA]);
+  q = await c.query(`select card_fingerprint, card_risk, card_risk_score from balance_topups where id = $1`, [TA]);
+  ok('risk: once', r.rows?.[0]?.x === false && q.rows[0].card_risk === 'elevated' && q.rows[0].card_risk_score === 68 && q.rows[0].card_fingerprint === 'fpRA11112222',
+    JSON.stringify([r.rows, q.rows]));
+  const TA2 = await topup('RA', 20, 'pi_risk_ra2');
+  r = await as('service', `select topup_card($1, '', null, null, null, 'Normal', 150) x`, [TA2]);
+  q = await c.query(`select card_fingerprint, card_risk, card_risk_score from balance_topups where id = $1`, [TA2]);
+  ok('risk: a rating without the card\'s code is kept on its own, and a score that isn\'t one isn\'t kept', r.rows?.[0]?.x === true && q.rows[0].card_risk === 'normal'
+    && q.rows[0].card_risk_score === null && q.rows[0].card_fingerprint === null, JSON.stringify(q.rows));
+  r = await as('service', `select topup_card($1, 'fpRA33334444', 'visa', '4444', 'AU', 'dodgy', 50) x`, [TA2]);
+  q = await c.query(`select card_fingerprint, card_risk from balance_topups where id = $1`, [TA2]);
+  ok('risk: the card\'s code comes later, and a word Stripe doesn\'t use isn\'t a rating', r.rows?.[0]?.x === true && q.rows[0].card_fingerprint === 'fpRA33334444'
+    && q.rows[0].card_risk === 'normal', JSON.stringify(q.rows));
+  R = await mr('RA'); S = await risk('RA');
+  ok('risk: a new account that topped up with a card Stripe rated elevated risk is elevated, kept as it\'s rated', R?.score === 30 && R.level === 'elevated'
+    && keysOf(R) === 'card_elevated:1:20,new:1:10' && R.reasons[0].facts?.score === 68 && S?.score === 30 && S.level === 'elevated' && S.high_since === null,
+    JSON.stringify([R, S]));
+
+  // sales that fell through because the buyer didn't pay (eBay's unpaid items)
+  const problem = async (inv, lotId, reason) => (await c.query(`insert into sale_problems (invoice_id, lot_id, reported_by, reason) values ($1, $2, $3, $4) returning id`,
+    [inv, lotId, U.RS, reason])).rows[0].id;
+  const LB1 = await lot('RS', 'Mazda 3 headlight'); const SP1 = await problem(await sale(LB1, 'RB'), LB1, 'no_pay');
+  ok('risk: a sale that fell through, still to be decided, is nothing yet', !(await risk('RB')) && keysOf(await mr('RB')) === '');
+  await c.query(`update sale_problems set status = 'approved', decided_at = now() where id = $1`, [SP1]);
+  R = await mr('RB');
+  ok('risk: one that fell through because they didn\'t pay is normal, as one unpaid item on eBay is', R.score === 20 && R.level === 'normal' && keysOf(R) === 'unpaid:1:20'
+    && !(await risk('RB')), JSON.stringify(R));
+  const LB2 = await lot('RS', 'Mazda 3 tail light'); const SP2 = await problem(await sale(LB2, 'RB'), LB2, 'pulled_out');
+  await c.query(`update sale_problems set status = 'approved', decided_at = now() where id = $1`, [SP2]);
+  S = await risk('RB');
+  ok('risk: two in a year is elevated (eBay lets sellers block buyers with two), kept as it\'s decided', S?.score === 45 && S.level === 'elevated' && keysOf(S) === 'unpaid:2:45',
+    JSON.stringify(S));
+  const LB3 = await lot('RS', 'Mazda 3 bonnet'); const SP3 = await problem(await sale(LB3, 'RB'), LB3, 'other');
+  await c.query(`update sale_problems set status = 'approved', decided_at = now() where id = $1`, [SP3]);
+  ok('risk: one that fell through for something else isn\'t counted', (await mr('RB')).score === 45);
+  await c.query(`update sale_problems set decided_at = now() - interval '366 days' where id = $1`, [SP1]);
+  ok('risk: a year on, it doesn\'t count', (await mr('RB')).score === 20);
+  await c.query(`update member_risks set worked_at = now() - interval '21 hours' where user_id = $1`, [U.RB]);
+  r = await as('service', `select risk_sweep() x`);
+  ok('risk: worked out again daily, so what\'s run its time comes off (normal again: not kept)', r.rows?.[0]?.x?.worked >= 1 && !(await risk('RB')), JSON.stringify(r.rows));
+
+  // a card payment disputed with the bank (a chargeback): high on a new account, and in the queue
+  await topup('RK', 100, 'pi_risk_rk');
+  const line = (id, category, amount) => as('service', `select stripe_line($1::jsonb) x`, [JSON.stringify({ id, created: Math.floor(Date.now() / 1000), type: 'adjustment',
+    category, amount, fee: 0, net: amount, currency: 'aud', source: 'du_risk_rk', intent: 'pi_risk_rk', description: 'Chargeback' })]);
+  r = await line('txn_risk_rk_1', 'dispute', -10000);
+  S = await risk('RK');
+  let Q = await queue(); it = riskItem(Q, 'RK');
+  q = await as('service', `select business_days_from($1, 1) d`, [S?.high_since]);
+  ok('risk: a card payment disputed with their bank, on a new account: high, found as Stripe tells us', !r.error && S?.score === 60 && S.level === 'high' && !!S.high_since
+    && keysOf(S) === 'chargeback:1:50,new:1:10', JSON.stringify([r, S]));
+  ok('risk: high puts them in the queue, due the next business day, with their risk on it', !!it && near(it.due, q.rows?.[0]?.d) && it.who?.id === U.RK
+    && it.who.name === 'Kit Charged' && it.facts.score === 60 && it.facts.again === false && it.facts.reasons?.length === 2 && it.risk?.score === 60 && it.risk.level === 'high'
+    && Q.counts?.risk?.open >= 1 && Q.risky >= 1, JSON.stringify([it, Q.counts?.risk, Q.risky]));
+  r = await as('ADM', `select admin_queue('risk') q`);
+  ok('risk: and on its own tab', (r.rows?.[0]?.q?.items || []).every((x) => x.kind === 'risk') && !!riskItem(r.rows?.[0]?.q, 'RK'), JSON.stringify(r.rows?.[0]?.q?.counts));
+  r = await as('ADM', `select admin_queue_take('risk', $1) x`, [U.RK]);
+  ok('risk: someone takes it on, as any item', r.rows?.[0]?.x?.taken === true && riskItem(await queue(), 'RK')?.claim?.me === true, JSON.stringify(r));
+
+  // a person says it looks fine; it comes back only if it goes up
+  r = await as('RK', `select admin_risk_seen($1, 'Looks fine to me.') x`, [U.RK]);
+  ok('risk: only our team says it looks fine', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM_PW', `select admin_risk_seen($1, 'Looks fine to me.') x`, [U.RK]);
+  ok('risk: and only with two-step', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_risk_seen($1, 'ok') x`, [U.RK]);
+  ok('risk: "Looks fine" says what was checked', !!r.error && r.error.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_risk_seen($1, 'Called their bank: the card was stolen and is replaced.') x`, [U.RK]);
+  S = await risk('RK');
+  ok('risk: "Looks fine", with who and why, at the score it had: it leaves the queue', r.rows?.[0]?.x?.seen === true && r.rows[0].x.score === 60 && S.seen_by === U.ADM
+    && S.seen_score === 60 && S.seen_note.startsWith('Called their bank') && !riskItem(await queue(), 'RK'), JSON.stringify([r.rows, S]));
+  r = await as('ADM', `select admin_risk_seen($1, 'Nothing to see here.') x`, [U.RN]);
+  ok('risk: only someone at elevated or high risk is looked at', !!r.error && r.error.includes("risk:their risk isn't elevated or high now"), r.error);
+  const wk = await as('RK', `select request_withdrawal(30, 'J Somebody', '062000', '44445555') w`);
+  S = await risk('RK'); it = riskItem(await queue(), 'RK');
+  ok('risk: it goes up (a cash-out of money topped up by card, to an account in another name), so they\'re back, as new', !wk.error && S.score === 95 && it?.facts?.again === true
+    && near(it.came, S.rose_at) && keysOf(S) === 'chargeback:1:50,cashout_card:1:20,cashout_name:1:15,new:1:10', JSON.stringify([wk.error, S, it]));
+  r = await line('txn_risk_rk_2', 'dispute_reversal', 10000);
+  S = await risk('RK');
+  ok('risk: the dispute won back, it comes off: elevated, out of the queue', !r.error && S.score === 45 && S.level === 'elevated' && S.high_since === null
+    && !riskItem(await queue(), 'RK') && S.seen_score === 60, JSON.stringify(S));
+  await as('ADM', `select admin_withdrawal($1, 'cancel', 'Not in your name: we can only pay an account in your name.')`, [wk.rows?.[0]?.w?.id]);
+
+  // patterns, Stripe's highest rating and negative feedback, never over 99; a member with a pattern in the queue isn't there twice
+  await as('ADM', `select ban_member($1, 'Stolen cards')`, [U.RX]);
+  await as('service', `select pattern_put('linked_closed', $1, $2, '{"kinds": ["card"]}', now())`, [U.RL, U.RX]);
+  const TL = await topup('RL', 30, 'pi_risk_rl');
+  await as('service', `select topup_card($1, 'fpRL55556666', 'visa', '6666', 'AU', 'highest', 81)`, [TL]);
+  for (const [who, title] of [['RA', 'Corolla mirror'], ['RB', 'Corolla grille'], ['RN', 'Corolla door']]) {
+    const l = await lot('RL', title); const inv = await sale(l, who, 'paid');
+    await c.query(`insert into member_feedback (invoice_id, lot_id, from_id, to_id, from_role, rating, comment) values ($1, $2, $3, $4, 'buyer', 'negative', 'Never sent it.')`,
+      [inv, l, U[who], U.RL]);
+  }
+  S = await risk('RL');
+  ok('risk: a pattern, Stripe\'s highest rating and negative feedback from three members add up, never over 99', S?.score === 99 && S.level === 'high'
+    && keysOf(S) === 'card_highest:1:40,linked_closed:1:40,negative:3:20' && S.reasons[0].facts?.score === 81, JSON.stringify(S));
+  Q = await queue();
+  ok('risk: a member with a pattern in the queue isn\'t in it twice; the pattern carries their risk', !riskItem(Q, 'RL')
+    && (Q.items || []).some((x) => x.kind === 'pattern' && x.facts.member === U.RL && x.risk?.score === 99 && x.risk.level === 'high'), JSON.stringify(Q.counts));
+  const PL = (await c.query(`select id from member_patterns where kind = 'linked_closed' and user_id = $1`, [U.RL])).rows[0].id;
+  await as('ADM', `select admin_pattern($1, 'Checked: they bought it second hand.')`, [PL]);
+  S = await risk('RL'); it = riskItem(await queue(), 'RL');
+  ok('risk: the pattern dealt with and still high on the rest, they\'re in the queue for that', S.score === 60 && S.level === 'high' && it?.facts?.score === 60
+    && keysOf(S) === 'card_highest:1:40,negative:3:20', JSON.stringify([S, it]));
+  await c.query(`update member_feedback set removed_at = now(), removed_reason = 'Retaliatory' where to_id = $1 and from_id = $2`, [U.RL, U.RA]);
+  S = await risk('RL');
+  ok('risk: feedback taken down doesn\'t count', S.score === 50 && S.level === 'elevated' && keysOf(S) === 'card_highest:1:40,negative:2:10' && !riskItem(await queue(), 'RL'),
+    JSON.stringify(S));
+
+  // a seller: someone linked to them bidding, a sale not sent in time, dispute reports
+  await as('service', `select pattern_put('linked_bidder', $1, $2, '{"kinds": ["address"], "count": 1, "live": 0}', now())`, [U.RV, U.RS]);
+  S = await risk('RS'); const SV = await risk('RV');
+  ok('risk: a bid from someone linked to a seller adds to both: the bidder\'s, and the seller\'s whose auction it is', SV?.score === 35 && keysOf(SV) === 'linked_bidder:1:35'
+    && S?.score === 30 && keysOf(S) === 'shill_seller:1:30', JSON.stringify([S, SV]));
+  const LS1 = await lot('RS', 'Mazda 3 wheel'); const IS1 = await sale(LS1, 'RN', 'paid');
+  await c.query(`update invoices set status = 'cancelled', cancel_reason = 'not_sent', cancelled_by = 'buyer', cancelled_at = now() where id = $1`, [IS1]);
+  S = await risk('RS');
+  ok('risk: a sale its buyer cancelled because it wasn\'t sent in time', S.score === 45 && keysOf(S) === 'shill_seller:1:30,not_sent:1:15', JSON.stringify(S));
+  const LS2 = await lot('RS', 'Mazda 3 seat'); const IS2 = await sale(LS2, 'RN', 'paid');
+  const D1 = (await c.query(`insert into trade_disputes (invoice_id, lot_id, buyer_id, seller_id, reason) values ($1, $2, $3, $4, 'not_arrived') returning id`,
+    [IS2, LS2, U.RN, U.RS])).rows[0].id;
+  S = await risk('RS');
+  ok('risk: a dispute report about their sale, open', S.score === 55 && keysOf(S) === 'shill_seller:1:30,not_sent:1:15,dispute_open:1:10', JSON.stringify(S));
+  await c.query(`update trade_disputes set status = 'closed', outcome = 'refunded', outcome_note = 'Refunded in full.', closed_at = now() where id = $1`, [D1]);
+  S = await risk('RS'); it = riskItem(await queue(), 'RS');
+  ok('risk: closed with a refund, it ended against them: high, and in the queue (the pattern is the bidder\'s, not theirs)', S.score === 60 && S.level === 'high'
+    && keysOf(S) === 'shill_seller:1:30,disputes:1:15,not_sent:1:15' && it?.facts?.score === 60, JSON.stringify([S, it]));
+
+  // on a member's page, and on Balances
+  r = await as('ADM', `select admin_member_risk($1) x`, [U.RK]);
+  const MR = r.rows?.[0]?.x;
+  ok('risk: on a member\'s page: worked out now, with what our team said', MR?.score === 45 && MR.level === 'elevated' && MR.seen?.score === 60 && MR.seen.by === 'Ada Admin'
+    && MR.seen.note.startsWith('Called their bank') && MR.high_since === null && !!MR.worked_at && MR.reasons.length === 3, JSON.stringify(MR));
+  r = await as('ADM', `select admin_member_risk($1) x`, [U.RN]);
+  ok('risk: someone at normal risk: their reasons, nothing kept', r.rows?.[0]?.x?.score === 10 && r.rows[0].x.level === 'normal' && r.rows[0].x.seen === null
+    && !(await risk('RN')), JSON.stringify(r.rows));
+  r = await as('RN', `select admin_member_risk($1) x`, [U.RN]);
+  ok('risk: a member\'s risk is our team\'s', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_member_risk('00000000-0000-4000-8000-000000000999') x`);
+  ok('risk: someone who isn\'t a member', !!r.error && r.error.includes('member_not_found'), r.error);
+  const wa = await as('RA', `select request_withdrawal(20, 'Ari Card', '062000', '77778888') w`);
+  r = await as('ADM', `select balance_totals() t`);
+  const openA = (r.rows?.[0]?.t?.withdrawals_open || []).find((x) => x.id === wa.rows?.[0]?.w?.id);
+  ok('risk: Balances shows each cash-out\'s member\'s risk', openA?.risk?.level === 'elevated' && openA.risk.score === 50, JSON.stringify(openA));
+  await as('ADM', `select admin_withdrawal($1, 'cancel', 'Asked to cancel it.')`, [wa.rows?.[0]?.w?.id]);
+
+  // a deleted account's goes with it
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [U.RV]);
+  ok('risk: a deleted account\'s risk goes with it', !(await risk('RV')) && (await as('service', `select risk_mark($1) r`, [U.RV])).rows?.[0]?.r?.score === 35 && !(await risk('RV')));
+
+  // who can see what
+  for (const [who, sql] of [['RA', 'select * from member_risks'], ['RA', `select member_risk('${U.RA}')`], ['RA', `select risk_mark('${U.RA}')`], ['RA', 'select risk_sweep()'],
+    ['RA', `select risk_touch(array['${U.RA}']::uuid[])`], ['anon', `select admin_member_risk('${U.RA}')`], ['anon', `select admin_risk_seen('${U.RA}', 'Looks fine.')`],
+    ['RA', `select topup_card(1, 'fpAAAA1111', 'visa', '1111', 'AU', 'normal', 5)`], ['RA', `select risk_reason('new', 1)`]]) {
+    r = await as(who, sql);
+    ok(`risk: never for members or visitors (${sql.slice(0, 40)})`, !!r.error && r.error.includes('permission denied'), JSON.stringify(r));
+  }
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

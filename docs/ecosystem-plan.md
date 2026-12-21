@@ -407,6 +407,21 @@ look at first (card top-ups just before it, an account in someone else's name, a
 the member told why. The terms now say people who live or work with a seller can't bid on the seller's auctions (Buy Now
 and asking prices are fine), and a buyer whose sale shill bidding pushed up can cancel it; Privacy says what's linked
 and how long it's kept. On the new website; both clocks look hourly.
-Not yet: risk scores weighing the patterns together, and someone on call when the site breaks.
+
+## Stage 4, part 4: risk scores (built)
+
+Migration 100. The way Stripe Radar rates each card payment (normal, elevated or highest, with the reasons) and Trade
+Me's Trust & Safety team watches card payments and members who don't pay. Each member's risk is worked out from what's
+on their account, each reason with its points: their open patterns, someone linked to them bidding on their auctions, a
+card payment disputed with their bank, Stripe's rating of their card top-ups (now kept with the card), sales that fell
+through because they didn't pay (two in a year is elevated, as eBay's two unpaid items are), sales cancelled because they
+didn't send them in time, dispute reports that went against them, negative feedback, cash-outs straight after topping up
+by card or to someone else's account, and a new account. Up to 99: elevated from 30, high from 60; worked out again
+whenever something behind it changes, and daily. Nothing is decided by it: a member at high risk (with no pattern of
+theirs there already) goes to the queue, every item shows its member's risk with a "Riskiest first" view, the members
+list shows the riskiest, Balances shows it beside a cash-out, and a person says it looks fine (they come back only if it
+goes up) or acts on the member's page. Privacy now says which decisions a program makes alone and which it helps our team
+make (APP 1.7 and 1.8, in force from 10 December 2026). On the new website; both clocks work it out again daily.
+Not yet: someone on call when the site breaks, and the risk score on the first website.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

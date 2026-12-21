@@ -1,6 +1,8 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Stripe;
 using Stripe.Checkout;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
 
@@ -64,9 +66,11 @@ public sealed record IntentState(string Status, string? Failure, long AmountCent
 
 /// <summary>
 /// The card a payment was made with, as Stripe describes it: its code for the card (the same for one card on every
-/// account, never the number: migration 99), the brand, the last four digits and the country it was issued in.
+/// account, never the number: migration 99; empty when Stripe gives none), the brand, the last four digits and the
+/// country it was issued in; and how risky Stripe Radar rated the payment (migration 100: normal, elevated, highest,
+/// not_assessed or unknown, and its score from 0 to 99 where the account has Radar for Fraud Teams).
 /// </summary>
-public sealed record CardFacts(string Fingerprint, string? Brand, string? Last4, string? Country);
+public sealed record CardFacts(string Fingerprint, string? Brand, string? Last4, string? Country, string? Risk = null, int? RiskScore = null);
 
 /// <summary>
 /// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
@@ -152,7 +156,7 @@ public interface IPayments
     /// <summary>A payment intent's state, or null if Stripe doesn't know it.</summary>
     Task<IntentState?> IntentStateAsync(string intentId);
 
-    /// <summary>The card a payment intent was paid with, or null (not a card, or Stripe doesn't know it).</summary>
+    /// <summary>The card a payment intent was paid with and Stripe's rating of it, or null (not a card, or Stripe doesn't know it).</summary>
     Task<CardFacts?> CardAsync(string intentId);
 }
 
@@ -546,9 +550,14 @@ public sealed class StripePayments(StripeClient client) : IPayments
     {
         try
         {
-            var pi = await new PaymentIntentService(client).GetAsync(intentId, new PaymentIntentGetOptions { Expand = ["payment_method"] });
+            var pi = await new PaymentIntentService(client).GetAsync(intentId, new PaymentIntentGetOptions { Expand = ["payment_method", "latest_charge"] });
             var card = pi.PaymentMethod?.Card;
-            return card?.Fingerprint is { Length: > 0 } fp ? new(fp, card.Brand, card.Last4, card.Country) : null;
+            // Radar's rating, read as Stripe sent it: its score is there only with Radar for Fraud Teams
+            var outcome = Raw(pi)?["latest_charge"]?["outcome"] as JsonObject;
+            var risk = outcome?["risk_level"] is JsonValue level && level.GetValueKind() == JsonValueKind.String ? level.GetValue<string>() : null;
+            var score = outcome?["risk_score"] is JsonValue sv && sv.GetValueKind() == JsonValueKind.Number && Js.Number(sv) is var n && n is >= 0 and <= 100 ? (int?)(int)n : null;
+            if (card is null && risk is null) return null;
+            return new(card?.Fingerprint ?? "", card?.Brand, card?.Last4, card?.Country, risk, score);
         }
         catch (StripeException)
         {

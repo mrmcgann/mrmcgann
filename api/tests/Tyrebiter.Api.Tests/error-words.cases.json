@@ -27205,6 +27205,90 @@
  },
  {
   "fn": "friendly",
+  "input": "risk",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "risk",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "risk",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "risk",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "risk:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "risk:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "risk:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "risk:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "risk:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "risk:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "risk:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "risk:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "risk:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "risk:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "risk:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "risk:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "run_days",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
