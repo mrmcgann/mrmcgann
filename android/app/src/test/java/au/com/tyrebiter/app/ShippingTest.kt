@@ -180,4 +180,39 @@ class ShippingTest {
         api.sendShipping("inv-4", 35.5, "Courier, tracked")
         assertTrue(fake.requests.last().str("action") == "shipping" && fake.requests.last().str("amount") == "35.5")
     }
+
+    /** Combined shipping, a shipping template's (migration 92): its line on the listing, offered only with another purchase
+     *  from the seller on its way, sent without an address, and a purchase sent with it (lot-combine.json,
+     *  lot-me-combine.json, purchase-combine.json). */
+    @Test fun combinedShipping() {
+        val words = shared.words.buy.delivery
+        val l = TyrebiterApi.parseListing(fixture("lot-combine.json"))
+        val d = l.bundle.delivery
+        assertEquals(listOf("pickup", "ship:0", "ship:1", "combine", "later"), d.map { it.key })
+        assertEquals(2.0, l.trade.shipCombine)
+        val combine = d.first { it.kind == "combine" }
+        assertTrue(combine.label == "Combine with another item you've bought from this seller" && combine.per == "item")
+        val lot = l.bundle.lot
+        assertEquals(
+            "Combined shipping, with another item from this seller: \$2 each",
+            BuyLines.deliveryLines(l.trade.pickup, l.trade.shipping, l.trade.shipArrange, lot.suburb, lot.state, l.trade.shipFree, l.trade.shipPer, lot.method,
+                lot.quantity.toDouble(), l.trade.shipCombine)[3],
+        )
+        assertEquals("\$6 (\$2 each)", ShipLines.shippingCell(combine, ShipLines.shipTotal(combine, 3), 3, null, words))
+
+        // only with another purchase on its way: why not, or what it goes with; never an address
+        assertEquals("Only once you've bought another item from this seller that's being sent to you and isn't paid for yet.", ShipLines.combineWith(null, words))
+        val with = json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-combine.json")).state!!.combine!!
+        assertEquals("It's sent with your Narva spotlights, pair (TB-10432), to Mel Hollis, 12 Example St, Paddington QLD 4064.", ShipLines.combineWith(with, words))
+        val draft = DeliveryDraft().start(d, null).copy(key = "combine")
+        assertEquals(words["combineOnly"], draft.problem(d, words, null))
+        assertNull(draft.problem(d, words, with))
+        assertEquals(mapOf("delivery" to JsonPrimitive("combine")), draft.body(d))
+
+        // a purchase sent with it
+        val p = json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-combine.json"))
+        val c = p.contacts!!
+        assertTrue(c.delivery?.kind == "combine" && c.delivery?.with == "TB-10432" && c.delivery?.withTitle == "Narva spotlights, pair" && c.shipping == 6.0 && c.total == 873.0)
+        assertEquals("\$6 (\$2 each)", ShipLines.shippingCell(c.delivery, c.shipping, p.purchase.quantity, c.shipNote, words))
+    }
 }

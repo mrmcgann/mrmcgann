@@ -173,6 +173,8 @@ export class SellerReserve {
         <b>{{ dw.sellerHeading }}</b>
         @if (s.delivery; as dl) {
           <span data-testid="sale-delivery-label">{{ dl.label }}</span>
+          <!-- combined shipping (migration 92): sent with the buyer's other purchase -->
+          @if (dl.kind === 'combine') { <span class="muted" data-testid="sale-combined">{{ dw.combined(dl.with) }}</span> }
           @if (cell(); as sc) { <span><span class="muted">{{ dw.shipping }}: </span><b>{{ sc }}</b></span> }
           @if (s.ship_to) { <span data-testid="sale-ship-to"><span class="muted">{{ dw.sendTo }}: </span>{{ line(s.ship_to) }}</span> }
           @if (s.total != null && s.total !== s.price) { <span><span class="muted">{{ dw.sellerTotal }}: </span><b data-testid="sale-total">{{ money(s.total) }}</b></span> }

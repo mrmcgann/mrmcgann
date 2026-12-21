@@ -1,0 +1,80 @@
+{
+  "lot": {
+    "state": "QLD",
+    "title": "Bosch alternator 12V 90A, reconditioned",
+    "category": "car-parts",
+    "gst_status": "private",
+    "registration": null
+  },
+  "contacts": {
+    "lot": 10770,
+    "pay": {
+      "bsb": "064000",
+      "payid": null,
+      "account_name": "H Pickering",
+      "account_number": "12345678"
+    },
+    "ref": "TB-100001",
+    "role": "buyer",
+    "buyer": null,
+    "price": 867.0,
+    "title": "Bosch alternator 12V 90A, reconditioned",
+    "total": 873.0,
+    "due_at": "2026-12-21T10:00:00+10:00",
+    "pickup": null,
+    "seller": {
+      "name": "Hal Pickering",
+      "email": "hal.parts@example.com",
+      "mobile": "0491570121",
+      "company": null
+    },
+    "status": "deposit_paid",
+    "choices": null,
+    "invoice": "00000000-0000-4000-8000-0000000000d3",
+    "ship_to": {
+      "name": "Mel Hollis",
+      "line1": "12 Example St",
+      "state": "QLD",
+      "suburb": "Paddington",
+      "postcode": "4064"
+    },
+    "delivery": {
+      "key": "combine",
+      "per": "item",
+      "cost": 2.0,
+      "kind": "combine",
+      "with": "TB-10432",
+      "label": "Combine with another item you've bought from this seller",
+      "with_title": "Narva spotlights, pair"
+    },
+    "quantity": 3,
+    "shipping": 6.0,
+    "ship_note": null,
+    "unit_price": 289.0,
+    "delivery_at": "2026-12-18T10:00:00+10:00",
+    "ship_sent_at": null,
+    "ship_to_last": null
+  },
+  "feedback": {
+    "mine": null,
+    "role": "buyer",
+    "theirs": null,
+    "has_name": true,
+    "open_until": "2027-02-16T10:00:00+10:00"
+  },
+  "purchase": {
+    "id": "00000000-0000-4000-8000-0000000000d3",
+    "ref": "TB-100001",
+    "price": 867.0,
+    "total": 873.0,
+    "due_at": "2026-12-21T10:00:00+10:00",
+    "lot_id": 10770,
+    "status": "deposit_paid",
+    "quantity": 3,
+    "created_at": "2026-12-18T10:00:00+10:00",
+    "pay_method": "direct",
+    "unit_price": 289.0,
+    "cancel_reason": null,
+    "buyer_says_paid_at": null
+  }
+}

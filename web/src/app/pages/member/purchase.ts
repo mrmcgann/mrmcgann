@@ -9,7 +9,7 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
-import { DELIVERY_WORDS, shipToLine, shippingCell, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { DELIVERY_WORDS, shipToLine, shippingCell, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
 /** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
@@ -21,6 +21,8 @@ type Contacts = {
    *  to choose from while they haven't, with the address they last used */
   delivery?: DeliveryChoice | null; shipping?: number | null; ship_note?: string | null; total?: number; ship_to?: ShipTo | null;
   choices?: DeliveryChoice[] | null; ship_to_last?: ShipTo | null;
+  /** their other purchase from the seller that combined shipping would go with (migration 92) */
+  combine?: CombineWith | null;
 } | null;
 type Purchase = {
   purchase: {
@@ -63,11 +65,12 @@ type Purchase = {
               <b>{{ dw.heading }}</b>
               @if (c.delivery; as dl) {
                 <span data-testid="delivery-chosen">{{ dl.label }}</span>
+                @if (dl.kind === 'combine' && dl.with) { <span class="muted" data-testid="delivery-combined">{{ dw.combineWith(dl.with_title || '', dl.with, '') }}</span> }
                 @if (cell(); as sc) { <span><span class="muted">{{ dw.shipping }}: </span><b data-testid="delivery-shipping">{{ sc }}</b></span> }
                 @if (c.ship_to) { <span class="hint" style="margin:0"><span class="muted">{{ dw.sendTo }}: </span>{{ line(c.ship_to) }}</span> }
               } @else {
                 <span class="hint" style="margin:0">{{ dw.chooseLead }}</span>
-                <tb-delivery-pick [choices]="c.choices!" [quantity]="p.quantity || 1" [(key)]="ship.key" [(address)]="ship.address" />
+                <tb-delivery-pick [choices]="c.choices!" [quantity]="p.quantity || 1" [combine]="c.combine" [(key)]="ship.key" [(address)]="ship.address" />
                 <div class="allin" style="border:0;padding:0"><tb-delivery-total [price]="p.price" [choice]="ship.chosen()" [quantity]="p.quantity || 1" /></div>
                 <button type="button" class="btn btn-blue" style="align-self:flex-start" (click)="saveDelivery()" [disabled]="busy()" data-testid="delivery-save">{{ busy() ? dw.saving : dw.save }}</button>
                 @if (derr()) { <div class="notice bad" role="alert">{{ derr() }}</div> }
@@ -137,7 +140,7 @@ export class PurchasePage {
   readonly dw = DELIVERY_WORDS;
   readonly line = shipToLine;
   /** how they'll get it, chosen here when they didn't as they bought (an auction's winner) */
-  readonly ship = new DeliveryDraft(() => this.data()?.contacts?.choices ?? []);
+  readonly ship = new DeliveryDraft(() => this.data()?.contacts?.choices ?? [], () => this.data()?.contacts?.combine);
   readonly derr = signal('');
   readonly cell = computed(() => {
     const c = this.data()?.contacts;

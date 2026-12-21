@@ -1,0 +1,105 @@
+// Shipping templates, combined shipping and the success fee on shipping (migration 92): a template's checks and lines, the
+// database's refusals word for word, combined shipping's words (the database test checks the same sentences from
+// delivery_seller_said() and sale_seller_text()), and a stock file's template column.
+import fs from 'fs';
+import { BLANK_TEMPLATE, COMBINE_MAX, TEMPLATE_ERRORS, TEMPLATE_MAX, TEMPLATES_PAGE, templateForm, templateLines, templateName, templateProblem } from '../../src/lib/shipTemplates.ts';
+import { DELIVERY_WORDS, SHIP_WORDS, combineLine, directPayLine, sellerDeliverySaid, sellerPayLine, shipTotal, shippingCell } from '../../src/lib/shipping.ts';
+import { deliveryLines } from '../../src/lib/listItem.ts';
+import { STOCK_COLUMNS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
+import { errorWords } from '../../src/lib/errorWords.ts';
+import { SELL_PAGE } from '../../src/lib/sellWords.ts';
+
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
+const m92 = fs.readFileSync(new URL('../../supabase/migrations/20261231000092_shipping_templates.sql', import.meta.url), 'utf8');
+const sqlWords = (s) => s.replace(/''/g, "'");
+
+// the limits are the database's
+ok('limits: 20 templates, names of 2 to 40, combined shipping to $1,000', TEMPLATE_MAX === 20 && COMBINE_MAX === 1000
+  && m92.includes('>= 20 then') && m92.includes("'max', 20") && m92.includes('char_length(name) between 2 and 40') && m92.includes('combine between 0 and 1000'));
+
+// every refusal is the database's, word for word (passed through errorWords)
+for (const [key, code] of [['name', 'give it a name of 2 to 40 letters, numbers and spaces'], ['taken', 'you already have a template called that'],
+  ['tooMany', 'you can have up to 20 shipping templates'], ['missing', "we couldn''t find that template"], ['combineCost', 'enter the combined shipping cost, from $0 to $1,000'],
+  ['combineNeedsCosts', 'combined shipping goes with your shipping costs: add one first'], ['chooseListings', 'choose the listings to use it on']]) {
+  ok(`refusals: ${key} is the database's`, m92.includes(`'ship_template:${code}'`) && errorWords(`ship_template:${sqlWords(code)}`).text === TEMPLATE_ERRORS[key], errorWords(`ship_template:${sqlWords(code)}`).text);
+}
+// List an item's shipping words, which the database's backstop says too
+for (const words of ['offer up to 10 shipping options', 'each shipping option needs a description (like "Sydney metro") and a price ($0 for free)',
+  "choose one: free shipping, your shipping costs, or shipping you''ll arrange later", "with no pick-ups, offer shipping: free, your shipping costs, or shipping you''ll arrange later"]) {
+  ok(`refusals: "${words.slice(0, 24)}…" as List an item says it`, m92.includes(`'ship_template:${words}'`));
+}
+
+// a template's checks: its name, then List an item's, then combined shipping
+const COSTS = [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }];
+const t = (o = {}) => ({ ...BLANK_TEMPLATE, name: 'Courier parcel', shipping: COSTS, ...o });
+ok('checks: a good one', templateProblem(t()) === null && templateProblem(t({ combine: 0 })) === null && templateProblem(t({ combine: 1000 })) === null);
+ok('checks: names of letters, numbers and spaces, tidied', templateName('  Courier   parcel ') === 'Courier parcel' && templateProblem(t({ name: '  Courier   parcel 2 ' })) === null
+  && templateProblem(t({ name: 'Courier & parcel' })) === TEMPLATE_ERRORS.name && templateProblem(t({ name: 'C' })) === TEMPLATE_ERRORS.name
+  && templateProblem(t({ name: 'x'.repeat(41) })) === TEMPLATE_ERRORS.name && templateProblem(t({ name: 'Café parcel' })) === TEMPLATE_ERRORS.name);
+ok('checks: List an item\'s own shipping words', templateProblem(t({ ship_free: true })) === "Choose one: free shipping, your shipping costs, or shipping you'll arrange later."
+  && templateProblem(t({ pickup: 'none', shipping: [] })) === "With no pick-ups, offer shipping: free, your shipping costs, or shipping you'll arrange later."
+  && templateProblem(t({ shipping: [{ label: 'x', cost: 5 }] })) === 'Each shipping option needs a description (like "Sydney metro") and a price ($0 for free).');
+ok('checks: combined shipping, from $0 to $1,000 in cents', templateProblem(t({ combine: -1 })) === TEMPLATE_ERRORS.combineCost && templateProblem(t({ combine: 1000.5 })) === TEMPLATE_ERRORS.combineCost
+  && templateProblem(t({ combine: 2.005 })) === TEMPLATE_ERRORS.combineCost && templateProblem(t({ combine: Number.NaN })) === TEMPLATE_ERRORS.combineCost);
+ok('checks: combined shipping beside shipping costs only', templateProblem(t({ shipping: [], ship_free: true, combine: 0 })) === TEMPLATE_ERRORS.combineNeedsCosts
+  && templateProblem(t({ pickup: 'must', combine: 2 })) === TEMPLATE_ERRORS.combineNeedsCosts && templateProblem(t({ shipping: [], ship_arrange: true, combine: 2 })) === TEMPLATE_ERRORS.combineNeedsCosts);
+ok('checks: its form is List an item\'s, paid by bank', templateForm(t({ ship_per: 'order' })).ship_per === 'order' && templateForm({}).pickup === 'allowed'
+  && templateForm({}).pay_methods.join() === 'bank');
+
+// what a template says, as a listing on it would
+ok('lines: each cost, combined shipping, and each item\'s or the order\'s', JSON.stringify(templateLines(t({ combine: 2 }))) === JSON.stringify(['Pick-up from the seller',
+  'Courier Australia-wide: $15', 'Brisbane metro: $8', 'Combined shipping, with another item from this seller: $2', 'On a listing of several, each shipping cost is for each item']));
+ok('lines: free shipping, and a pick-up only', JSON.stringify(templateLines(t({ pickup: 'none', shipping: [], ship_free: true }))) === JSON.stringify(['Free shipping Australia-wide'])
+  && JSON.stringify(templateLines(t({ pickup: 'must', combine: 2 }))) === JSON.stringify(['The buyer must pick it up']));
+ok('lines: the order\'s', templateLines(t({ ship_per: 'order' })).at(-1) === 'On a listing of several, each shipping cost is once for the order');
+
+// the page's words
+ok('page: what was saved, changed and kept', TEMPLATES_PAGE.saved(0, 0) === 'Saved.' && TEMPLATES_PAGE.saved(5, 1) === "Saved. 5 listings changed with it. 1 listing with a bid or a sale keeps its shipping until it's relisted."
+  && TEMPLATES_PAGE.saved(1, 2) === "Saved. 1 listing changed with it. 2 listings with a bid or a sale keep their shipping until they're relisted.");
+ok('page: put on listings, and deleted', TEMPLATES_PAGE.used(3, 0) === '3 listings put on it.' && TEMPLATES_PAGE.used(0, 1) === 'No listings changed. 1 listing with a bid or a sale keeps its own shipping.'
+  && TEMPLATES_PAGE.deleted(0) === 'Deleted.' && TEMPLATES_PAGE.deleted(2) === 'Deleted. Its 2 listings keep their shipping as it was.' && TEMPLATES_PAGE.on(0) === 'Not on any listings yet'
+  && TEMPLATES_PAGE.on(1) === 'On 1 listing' && TEMPLATES_PAGE.removeAsk(1) === 'Delete it? Its listing keeps its shipping as it is now.');
+ok('page: never "vehicle", always Trade Me\'s name for it', !/vehicle/i.test(JSON.stringify(TEMPLATES_PAGE, (k, v) => (typeof v === 'function' ? v(2, 1) : v)))
+  && TEMPLATES_PAGE.lede.includes("Trade Me's Shipping Templates"));
+
+// combined shipping: the choice's label is the database's, its line on a listing, what it comes to
+ok('combined: the choice\'s words are the database\'s', m92.includes(`'Combine with another item you''ve bought from this seller'`) && SHIP_WORDS.combine === "Combine with another item you've bought from this seller");
+ok('combined: a listing\'s line', combineLine(2) === 'Combined shipping, with another item from this seller: $2' && combineLine('3.5', 'item') === 'Combined shipping, with another item from this seller: $3.50 each'
+  && combineLine(0, 'order') === 'Combined shipping, with another item from this seller: free' && combineLine(5, 'order') === 'Combined shipping, with another item from this seller: $5 an order');
+ok('combined: on a listing, after its costs (none without them)', JSON.stringify(deliveryLines({ pickup: 'none', shipping: COSTS, ship_combine: 2, ship_arrange: true })) === JSON.stringify([
+  'Courier Australia-wide: $15', 'Brisbane metro: $8', 'Combined shipping, with another item from this seller: $2', 'Shipping arranged after the sale: the seller sends you the cost'])
+  && deliveryLines({ pickup: 'none', ship_free: true, ship_combine: 2 }).length === 1 && deliveryLines({ pickup: 'allowed', shipping: COSTS, ship_combine: null }).length === 3);
+const combine = { key: 'combine', kind: 'combine', label: SHIP_WORDS.combine, cost: 2, per: 'item' };
+ok('combined: what it comes to, as a shipping cost does', shipTotal(combine, 3) === 6 && shipTotal({ ...combine, per: 'order' }, 3) === 2 && shippingCell(combine, 6, 3) === '$6 ($2 each)'
+  && shippingCell({ ...combine, cost: 0 }, 0, 1) === 'Free');
+ok('combined: what the buyer\'s told before they choose it', DELIVERY_WORDS.combineOnly === "Only once you've bought another item from this seller that's being sent to you and isn't paid for yet."
+  && DELIVERY_WORDS.combineWith('Bosch alternator 12V 90A', 'TB-10432', '12 Example St, Paddington QLD 4064') === "It's sent with your Bosch alternator 12V 90A (TB-10432), to 12 Example St, Paddington QLD 4064."
+  && DELIVERY_WORDS.combined('TB-10432') === 'Sent with their other purchase from you (TB-10432).');
+// the seller's words are the database's (delivery_seller_said(), sale_seller_text())
+const said = sellerDeliverySaid({ kind: 'combine', label: SHIP_WORDS.combine, with: 'TB-10432' });
+ok('combined: the seller\'s words', said === 'They chose combined shipping: send it with their other purchase from you (TB-10432). Their address is in your seller dashboard.'
+  && m92.includes(`when 'combine' then 'They chose combined shipping: send it with their other purchase from you'`)
+  && sellerDeliverySaid({ kind: 'combine' }) === 'They chose combined shipping: send it with their other purchase from you. Their address is in your seller dashboard.');
+ok('combined: what the seller\'s paid', sellerPayLine(120, { kind: 'combine', with: 'TB-1' }, 6).startsWith('The buyer pays you the $126 directly ($120 plus $6 shipping),')
+  && m92.includes("p_delivery->>'kind' in ('ship', 'combine')"));
+ok('combined: what the buyer\'s told to pay', directPayLine(120, null, { kind: 'combine' }, 6).startsWith('Pay the seller $126 ($120 plus $6 combined shipping) directly by bank transfer within 3 business days.')
+  && directPayLine(120, null, { kind: 'combine' }, 6).endsWith('they send it with your other purchase, to the address you gave.')
+  && directPayLine(120, null, { kind: 'combine' }, 0).startsWith("Pay the seller $120 directly by bank transfer within 3 business days: it's sent with your other purchase, at no extra shipping."));
+ok('combined: the database refuses it with nothing to send it with', m92.includes("'delivery_pick:combined shipping is only for an item sent with another you''ve bought from this seller and haven''t paid for yet'")
+  && errorWords("delivery_pick:combined shipping is only for an item sent with another you've bought from this seller and haven't paid for yet").text
+    === "Combined shipping is only for an item sent with another you've bought from this seller and haven't paid for yet.");
+
+// a stock file names one: its own column, or by name in its shipping (Trade Me's My Products)
+const col = STOCK_COLUMNS.find((c) => c.key === 'ship_template');
+ok('stock: a Shipping template column, for car parts and car stereos', col?.head === 'Shipping template' && col.what.startsWith('For a car part or car stereo')
+  && STOCK_COLUMNS.find((c) => c.key === 'shipping')?.what.includes('the name of one of your shipping templates') && STOCK_WORDS.badShipping.includes('the name of one of your shipping templates'));
+ok('stock: a name it hasn\'t got, in words', STOCK_WORDS.noTemplate.replace('{name}', 'Pallet') === "There's no shipping template called Pallet. Check its name on your Shipping templates page.");
+
+// the success fee: a business's on the price and the shipping, the way Trade Me charges its in-trade sellers
+ok('fee: a business\'s on the price and the shipping chosen with it', m92.includes("l.seller_type = 'business' and i.delivery->>'kind' in ('ship', 'combine')")
+  && m92.includes('success_fee_for(i.price + v_ship)') && m92.includes(" (on the price and the shipping)"));
+ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success fee of 9.9% of the price when it sells (for a business, of the price and the shipping), at most $409, taken from your balance.');
+
+console.log(`shiptemplates: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

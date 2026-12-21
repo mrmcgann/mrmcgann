@@ -313,6 +313,16 @@ for one, how many, new or used, pick-up and shipping (Trade Me's "15=Courier Aus
 by its stock number. Parts list free (the success fee on each purchase), so no dealer package is needed; anything else from
 a file still needs one. The file keeps stock levels: a quantity of 0 takes a listing down as out of stock (listed again
 when it's back), and once a listing has sold some only how many are left changes. The partner API takes the same fields.
-Not yet: auctions from a file, Shipping Templates, and a part's run length from the file.
+Not yet: auctions from a file, Shipping Templates (part 16), and a part's run length from the file.
+
+## Stage 2, part 16: shipping templates, combined shipping and the success fee on shipping (built)
+
+Migration 92. A business's success fee on a part is on the price and the shipping its buyer chose, as Trade Me charges its
+in-trade sellers (a personal seller's stays on the price, as Trade Me's casual sellers' did). Any seller can save their
+pick-up and shipping as shipping templates, Trade Me's Shipping Templates: used from List an item, put on many listings
+at once, or named in a stock file. Changing a template changes every listing on it that hasn't had a bid or a sale; the
+rest keep theirs until they're relisted. A template can offer combined shipping, a lower price (or none) for an item a
+buyer has sent with another from the same seller that isn't paid for yet, to the same address. Not yet: handling and
+delivery times, carriers, and templates in the apps.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

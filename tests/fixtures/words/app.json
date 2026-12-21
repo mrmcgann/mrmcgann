@@ -7397,7 +7397,7 @@
       },
       {
         "q": "How do I get it?",
-        "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within a week of being paid. If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. Only the seller gets your address."
+        "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within a week of being paid. If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
       },
       {
         "q": "How long does an auction run?",
@@ -7449,11 +7449,15 @@
       },
       {
         "q": "How do I offer shipping?",
-        "a": "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), and send it within a week of being paid."
+        "a": "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), and send it within a week of being paid. To set it once for many listings, use a shipping template."
+      },
+      {
+        "q": "What's a shipping template?",
+        "a": "A way to set your pick-up and shipping once and use it on as many listings as you like, the way Trade Me's Shipping Templates work. On the website, open Shipping templates from My listings: give each one a name, its pick-up and shipping, and if you like combined shipping (a lower price, or none, for an item sent with another your buyer has bought from you and hasn't paid for yet). Choose one in List an item's Shipping & payment step, put it on many listings at once from the templates page, or name it in your stock file. Change a template and every listing on it that hasn't had a bid or a sale changes too; the rest keep theirs until they're relisted."
       },
       {
         "q": "What does it cost to sell?",
-        "a": "Vehicles, boats and aircraft from $9 including GST, paid when you list, depending on the package and its price. By auction: Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149 (for a vehicle under $5,000, from $5,000 to $19,999, and from $20,000, going by the reserve, or the Buy Now price if there's no reserve). With an asking price: Basic $9, $29 or $39; Standard $29, $59 or $79; Premium $59, $99 or $139 (for an asking price under $5,000, from $5,000 to $19,999, and from $20,000). Extras: a subtitle on the search card $5, a highlighted card $9 and a spot on the home page $29. Nothing comes off the price when it sells. Car parts and stereos are free to list, with a success fee of 9.9% (at most $409) when they sell."
+        "a": "Vehicles, boats and aircraft from $9 including GST, paid when you list, depending on the package and its price. By auction: Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149 (for a vehicle under $5,000, from $5,000 to $19,999, and from $20,000, going by the reserve, or the Buy Now price if there's no reserve). With an asking price: Basic $9, $29 or $39; Standard $29, $59 or $79; Premium $59, $99 or $139 (for an asking price under $5,000, from $5,000 to $19,999, and from $20,000). Extras: a subtitle on the search card $5, a highlighted card $9 and a spot on the home page $29. Nothing comes off the price when it sells. Car parts and stereos are free to list, with a success fee of 9.9% (at most $409) when they sell: of the price, or for a business, of the price and the shipping, as Trade Me charges its in-trade sellers."
       },
       {
         "q": "What do the packages do?",
@@ -7649,7 +7653,7 @@
           1,
           14,
           16,
-          61
+          62
         ]
       },
       {
@@ -7661,7 +7665,7 @@
           1,
           14,
           16,
-          61
+          62
         ]
       },
       {
@@ -7674,11 +7678,11 @@
           1,
           15,
           16,
-          39,
-          47,
-          55,
-          59,
-          63
+          40,
+          48,
+          56,
+          60,
+          64
         ]
       },
       {
@@ -7700,9 +7704,10 @@
           6,
           7,
           20,
-          33,
-          44,
-          54
+          21,
+          34,
+          45,
+          55
         ]
       },
       {
@@ -7713,8 +7718,8 @@
         ],
         "hits": [
           16,
-          21,
-          49
+          22,
+          50
         ]
       },
       {
@@ -7747,16 +7752,16 @@
         "hits": [
           16,
           19,
-          34,
-          44,
+          35,
           45,
           46,
           47,
           48,
           49,
           50,
-          52,
-          53
+          51,
+          53,
+          54
         ]
       },
       {
@@ -7766,7 +7771,7 @@
           "reply"
         ],
         "hits": [
-          41
+          42
         ]
       },
       {
@@ -8167,14 +8172,14 @@
       ]
     },
     {
-      "html": "<b>How you get it.</b> The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid.",
+      "html": "<b>How you get it.</b> The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid. Where the seller offers combined shipping, you can choose it for an item sent with another you’ve bought from them that isn’t paid for yet: it costs what the listing says (sometimes nothing), and it goes with the other item, to the address you gave for it.",
       "runs": [
         {
           "text": "How you get it.",
           "bold": true
         },
         {
-          "text": " The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid."
+          "text": " The listing says how: pick-up, free shipping, the seller’s shipping costs (each item’s or once for the order, on a Buy Now only listing of several), or shipping the seller arranges after the sale. When you use Buy Now, you choose one of them, and for shipping the address to send it to, before you confirm; your purchase page shows the price, the shipping and the total. After you win an auction or have an offer accepted, you choose on your purchase page. Once you’ve chosen, it stays as you chose it unless you and the seller agree otherwise. Only the seller gets your address, for that sale. For shipping the seller arranges after the sale, the seller sends the cost to your purchase page, and can change it until you’ve paid. Where the seller offers combined shipping, you can choose it for an item sent with another you’ve bought from them that isn’t paid for yet: it costs what the listing says (sometimes nothing), and it goes with the other item, to the address you gave for it."
         }
       ]
     },
@@ -8266,14 +8271,14 @@
       ]
     },
     {
-      "html": "<b>Shipping.</b> Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within a week of being paid, packed properly, to the address your buyer gave. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought.",
+      "html": "<b>Shipping.</b> Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within a week of being paid, packed properly, to the address your buyer gave. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first.",
       "runs": [
         {
           "text": "Shipping.",
           "bold": true
         },
         {
-          "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within a week of being paid, packed properly, to the address your buyer gave. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought."
+          "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy (or, after an auction or an offer, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within a week of being paid, packed properly, to the address your buyer gave. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first."
         }
       ]
     },
@@ -8374,14 +8379,14 @@
       ]
     },
     {
-      "html": "<b>Stock files.</b> With your store on show, you can list from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number: an asking price, with a dealer package; or a car part or car stereo listed Buy Now only, with no package needed, with how many identical ones you have, its condition, pick-up and shipping (free to list, with the success fee on each purchase). Each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself: once a Buy Now only listing has sold some, only how many are left changes, and a quantity of 0 takes it down as out of stock. A listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days.",
+      "html": "<b>Stock files.</b> With your store on show, you can list from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number: an asking price, with a dealer package; or a car part or car stereo listed Buy Now only, with no package needed, with how many identical ones you have, its condition, pick-up and shipping or one of your shipping templates by name (free to list, with the success fee on each purchase). Each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself: once a Buy Now only listing has sold some, only how many are left changes, and a quantity of 0 takes it down as out of stock. A listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days.",
       "runs": [
         {
           "text": "Stock files.",
           "bold": true
         },
         {
-          "text": " With your store on show, you can list from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number: an asking price, with a dealer package; or a car part or car stereo listed Buy Now only, with no package needed, with how many identical ones you have, its condition, pick-up and shipping (free to list, with the success fee on each purchase). Each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself: once a Buy Now only listing has sold some, only how many are left changes, and a quantity of 0 takes it down as out of stock. A listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days."
+          "text": " With your store on show, you can list from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number: an asking price, with a dealer package; or a car part or car stereo listed Buy Now only, with no package needed, with how many identical ones you have, its condition, pick-up and shipping or one of your shipping templates by name (free to list, with the success fee on each purchase). Each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself: once a Buy Now only listing has sold some, only how many are left changes, and a quantity of 0 takes it down as out of stock. A listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days."
         }
       ]
     },
@@ -15100,6 +15105,92 @@
       "lot": {},
       "out": [
         "Pick-up from the seller"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "allowed",
+        "suburb": "Eagle Farm",
+        "state": "QLD",
+        "method": "buynow",
+        "quantity": 12,
+        "shipping": [
+          {
+            "label": "Courier Australia-wide",
+            "cost": 15
+          }
+        ],
+        "ship_combine": 2,
+        "ship_arrange": true
+      },
+      "out": [
+        "Pick-up from Eagle Farm, QLD",
+        "Courier Australia-wide: $15 each",
+        "Combined shipping, with another item from this seller: $2 each",
+        "Shipping arranged after the sale: the seller sends you the cost"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "none",
+        "method": "buynow",
+        "quantity": 3,
+        "ship_per": "order",
+        "shipping": [
+          {
+            "label": "Courier Australia-wide",
+            "cost": 12.5
+          }
+        ],
+        "ship_combine": "3.5"
+      },
+      "out": [
+        "Courier Australia-wide: $12.50 an order",
+        "Combined shipping, with another item from this seller: $3.50 an order"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "allowed",
+        "suburb": "Ipswich",
+        "state": "QLD",
+        "shipping": [
+          {
+            "label": "Courier Australia-wide",
+            "cost": 15
+          }
+        ],
+        "ship_combine": 0
+      },
+      "out": [
+        "Pick-up from Ipswich, QLD",
+        "Courier Australia-wide: $15",
+        "Combined shipping, with another item from this seller: free"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "none",
+        "ship_free": true,
+        "ship_combine": 2
+      },
+      "out": [
+        "Free shipping Australia-wide"
+      ]
+    },
+    {
+      "lot": {
+        "pickup": "must",
+        "shipping": [
+          {
+            "label": "Courier",
+            "cost": 5
+          }
+        ],
+        "ship_combine": 2
+      },
+      "out": [
+        "The buyer must pick it up"
       ]
     }
   ],

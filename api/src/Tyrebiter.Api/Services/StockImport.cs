@@ -43,9 +43,12 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
     /// (take down, change, add, in that order), the problems by row, the counts, and lists to show. With
     /// <paramref name="feed"/>, listings left out of it come down only while that's half of them or fewer (or 5).
     /// </summary>
-    public static JsonObject Decide(Stock.StockFile file, JsonObject store, JsonArray current, JsonObject ended, bool removeMissing, bool feed, double now)
+    public static JsonObject Decide(Stock.StockFile file, JsonObject store, JsonArray current, JsonObject ended, bool removeMissing, bool feed, double now,
+        JsonArray? templates = null)
     {
         var place = store["settings"] as JsonObject;
+        // the business's shipping templates, by name, for the rows that name one (migration 92)
+        var byName = Stock.Templates(templates);
         var open = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         foreach (var l in current.OfType<JsonObject>())
             if (l["stock_ref"] is JsonValue v) open.TryAdd(v.GetValue<string>().ToLowerInvariant(), l);
@@ -60,7 +63,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
             var key = r.Ref.ToLowerInvariant();
             open.TryGetValue(key, out var lot);
             var was = lot is null ? null : ListItem.FormFromRow(lot);
-            var form = Stock.Form(r, was, place);
+            var form = Stock.Form(r, was, place, byName);
             var title = form.S("title") is { Length: > 0 } t ? t : r.Ref;
             void Problem(string why) => problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = why });
             if (key.Length > 0 && seen.TryGetValue(key, out var first))
@@ -84,7 +87,9 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 else skipped++;
                 continue;
             }
-            var problem = Stock.Problem(r, form);
+            var problem = Stock.Problem(r, form, byName);
+            // the template a part's row puts its listing on (its id), to link once it's added or changed
+            var template = parts && Stock.TemplateOf(r, byName) is { } tpl ? (long?)(long)Js.Number(tpl["id"]) : null;
             // a Buy Now only listing that has sold some: only how many are left changes (Trade Me's rule; migration 89)
             if (lot is not null && Js.String(lot["method"]) == "buynow" && Js.Number(lot["quantity_sold"]) > 0)
             {
@@ -132,6 +137,8 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 var before = ListItem.ListingRow(new ListItem.Form(was!));
                 var after = ListItem.ListingRow(form);
                 var what = Stock.Changed(before, after);
+                // put on a template it isn't on yet
+                if (template is { } on && (lot["ship_template"] is not JsonValue cur || (long)Js.Number(cur) != on)) what.Add(Stock.Head("ship_template"));
                 var had = (lot["stock_photo_urls"] as JsonArray)?.Select((x) => Js.String(x)).ToList() ?? [];
                 var photos = r.Photos.Count > 0 && !r.Photos.SequenceEqual(had, StringComparer.Ordinal);
                 if (what.Count == 0 && !photos)
@@ -140,7 +147,8 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                     continue;
                 }
                 if (photos) what.Add(Stock.Head("photos"));
-                changes.Add(Action("change", r.Line, r.Ref, title, lot, row: what.Count > (photos ? 1 : 0) ? after : null, photos: photos ? r.Photos : null, what: what));
+                changes.Add(Action("change", r.Line, r.Ref, title, lot, row: what.Count > (photos ? 1 : 0) ? after : null, photos: photos ? r.Photos : null, what: what,
+                    template: template));
                 continue;
             }
             if (ended[key] is JsonObject e)
@@ -155,7 +163,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 Problem(problem);
                 continue;
             }
-            adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos, parts: parts));
+            adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos, parts: parts, template: template));
         }
         // what's no longer in the file
         var inFile = file.Rows.Select((r) => r.Ref.ToLowerInvariant()).Where((k) => k.Length > 0).ToHashSet(StringComparer.Ordinal);
@@ -231,7 +239,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
             : "";
 
     private static JsonObject Action(string act, int? line, string reference, string title, JsonObject? lot, JsonObject? row = null, List<string>? photos = null,
-        bool sold = false, List<string>? what = null, string? why = null, int? left = null, bool parts = false)
+        bool sold = false, List<string>? what = null, string? why = null, int? left = null, bool parts = false, long? template = null)
     {
         var a = new JsonObject { ["act"] = act, ["ref"] = reference, ["title"] = title };
         if (line is { } n) a["n"] = n;
@@ -246,6 +254,8 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         if (left is { } l) a["left"] = l;
         // a car part or car stereo: free to list, so it never waits for room in a package
         if (parts) a["parts"] = true;
+        // the shipping template it goes on (migration 92)
+        if (template is { } t) a["template"] = t;
         return a;
     }
 
@@ -271,9 +281,10 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         if (file is null) return (null, Stock.Words(problem!), problem);
         var current = await CallAsync("select stock_current($1)::text", [seller], ct) as JsonArray ?? [];
         var ended = await CallAsync("select stock_ended($1, $2)::text", [seller, Stock.Limits.EndedDays], ct) as JsonObject ?? [];
+        var templates = await CallAsync("select shipping_templates_of($1)::text", [seller], ct) as JsonArray ?? [];
         // a feed's listings that aren't in it come down if the business chose that; an upload's only when it's asked
         var remove = removeMissing ?? (feed && store["settings"]?["remove_missing"] is JsonValue r && r.GetValue<bool>());
-        var plan = Decide(file, store, current, ended, remove, feed, NowMs());
+        var plan = Decide(file, store, current, ended, remove, feed, NowMs(), templates);
         plan["remove"] = remove;
         plan["store"] = store.DeepClone();
         return (plan, null, null);
@@ -356,6 +367,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                     case "change":
                         var change = await CallAsync("select stock_change($1, $2, $3, $4, $5)::text",
                             [id, seller, (long)Js.Number(a["lot"]), a["row"] is JsonObject row ? Db.Json(row.ToJsonString()) : null, Photos()], ct);
+                        await LinkAsync(seller, a["lot"], a["template"], ct);
                         Count("changed");
                         if (a["photos"] is not null) photos = true;
                         await RemoveAsync(change?["gone"]);
@@ -371,6 +383,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                     case "add":
                         var add = await CallAsync("select stock_add($1, $2, $3, $4, $5)::text",
                             [id, seller, Js.String(a["ref"]), Db.Json(a["row"]!.ToJsonString()), Photos() ?? []], ct);
+                        await LinkAsync(seller, add?["id"], a["template"], ct);
                         Count("added");
                         if (Js.String(add?["state"]) == "photos") photos = true;
                         break;
@@ -395,6 +408,13 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         if (!finished) await db.ScalarAsync(Caller.Service, "select stock_import_release($1)", [id], ct);
         if (photos) KickPhotos();
         return finished;
+    }
+
+    /// <summary>A listing from the file put on the shipping template its row named (migration 92).</summary>
+    private async Task LinkAsync(Guid seller, JsonNode? lot, JsonNode? template, CancellationToken ct)
+    {
+        if (lot is JsonValue l && template is JsonValue t)
+            await db.ScalarAsync(Caller.Service, "select shipping_template_link($1, $2, $3)::text", [seller, (long)Js.Number(l), (long)Js.Number(t)], ct);
     }
 
     private async Task RemoveAsync(JsonNode? gone)
@@ -548,7 +568,8 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         var file = new Stock.StockFile([.. row.Cells.Keys], row.Photos.Count > 0, [row]);
         var current = await CallAsync("select stock_current($1)::text", [seller], ct) as JsonArray ?? [];
         var ended = await CallAsync("select stock_ended($1, $2)::text", [seller, Stock.Limits.EndedDays], ct) as JsonObject ?? [];
-        var plan = Decide(file, store, current, ended, removeMissing: false, feed: false, NowMs());
+        var templates = await CallAsync("select shipping_templates_of($1)::text", [seller], ct) as JsonArray ?? [];
+        var plan = Decide(file, store, current, ended, removeMissing: false, feed: false, NowMs(), templates);
         var problems = (plan["problems"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         if (problems.FirstOrDefault((x) => !Js.Truthy(x["note"])) is { } p) return new(null, "problem", Js.String(p["why"]));
         if ((plan["actions"] as JsonArray ?? []).Count == 0) return new("unchanged");

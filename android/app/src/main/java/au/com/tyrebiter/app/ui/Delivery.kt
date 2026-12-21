@@ -24,6 +24,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import au.com.tyrebiter.app.data.CombineWith
 import au.com.tyrebiter.app.data.DeliveryChoice
 import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.MemberWords
@@ -40,15 +41,22 @@ import kotlinx.coroutines.launch
  * DeliveryPick; the database checks both (lot_delivery_pick(), ship_to_clean()).
  */
 @Composable
-fun DeliveryPicker(choices: List<DeliveryChoice>, draft: DeliveryDraft, words: WordSet, quantity: Int = 1, change: (DeliveryDraft) -> Unit) {
+fun DeliveryPicker(
+    choices: List<DeliveryChoice>, draft: DeliveryDraft, words: WordSet, quantity: Int = 1,
+    /** the member's other purchase from the seller combined shipping would go with (migration 92): it can be chosen only
+     *  with one, and goes to its address */
+    combine: CombineWith? = null,
+    change: (DeliveryDraft) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(words["title"], style = T.strong, modifier = Modifier.semantics { heading() })
         choices.forEach { c ->
             val cost = if (c.kind == "pickup") null else ShipLines.shippingCell(c, ShipLines.shipTotal(c, quantity), quantity, null, words)
-            RadioRow(c.label, draft.key == c.key, cost) { change(draft.copy(key = c.key)) }
+            RadioRow(c.label, draft.key == c.key, cost, enabled = c.kind != "combine" || combine != null) { change(draft.copy(key = c.key)) }
+            if (c.kind == "combine") Text(ShipLines.combineWith(combine, words), style = T.small)
         }
         val chosen = draft.chosen(choices)
-        if (chosen != null && chosen.kind != "pickup") {
+        if (chosen != null && chosen.kind != "pickup" && chosen.kind != "combine") {
             val a = draft.address
             Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(words["addressTitle"], style = T.strong, modifier = Modifier.semantics { heading() })
@@ -124,14 +132,18 @@ fun PurchaseDelivery(d: PurchaseDetail, words: WordSet, choose: suspend (Map<Str
         val chosen = c?.delivery
         if (chosen != null) {
             Text(chosen.label, style = T.body)
+            // combined shipping (migration 92): what it goes with
+            if (chosen.kind == "combine" && chosen.with != null) {
+                Text(ShipLines.combineWith(CombineWith(ref = chosen.with, title = chosen.withTitle.orEmpty()), words), style = T.small)
+            }
             ShipLines.shippingCell(chosen, c.shipping, q, c.shipNote, words)?.let { DeliveryFact(words["shipping"], it) }
             c.shipTo?.let { DeliveryFact(words["sendTo"], ShipLines.shipToLine(it)) }
         } else {
             Text(words["chooseLead"], style = T.small)
-            DeliveryPicker(d.choices, draft, words, q) { draft = it }
+            DeliveryPicker(d.choices, draft, words, q, combine = c?.combine) { draft = it }
             DeliveryTotals(d.purchase.price, draft.chosen(d.choices), words, q)
             PillButton(if (busy) words["saving"] else words["save"], {
-                val p = draft.problem(d.choices, words)
+                val p = draft.problem(d.choices, words, c?.combine)
                 if (p != null) {
                     problem = p
                 } else {

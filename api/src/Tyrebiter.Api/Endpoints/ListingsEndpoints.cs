@@ -101,6 +101,8 @@ public static partial class ListingsEndpoints
         return Edge.Json(new JsonObject
         {
             ["id"] = id, ["status"] = lot["status"]?.DeepClone(), ["form"] = ListItem.FormFromRow(lot, reserve), ["photos"] = extra["photos"]!.DeepClone(),
+            // the shipping template it's on (migration 92), for List an item's Shipping step to show
+            ["shipTemplate"] = lot["ship_template"]?.DeepClone(),
             ["confirmed"] = Js.Truthy(extra["agreed"]),
             ["address"] = Js.Truthy(priv?["seller_address"]) ? priv!["seller_address"]!.DeepClone() : "",
             ["addressNotes"] = Js.Truthy(priv?["pickup_notes"]) ? priv!["pickup_notes"]!.DeepClone() : "",
@@ -172,6 +174,7 @@ public static partial class ListingsEndpoints
             if ((string?)lot["status"] != "draft") return Members.Fail("It's listed now, so it can't be changed here. Ask us if something needs correcting.");
             await db.ScalarAsync(Caller.Service, $"update lots set ({cols}) = (select {cols} from jsonb_populate_record(null::lots, $1)) where id = $2 and status = 'draft'",
                 [Db.Json(row.ToJsonString()), id]);
+            await TemplateAsync(db, b, userId, id!.Value);
             if (Array.IndexOf(Order, step) >= Array.IndexOf(Order, "price")) await SaveReserveAsync(ctx, db, id!.Value, reserve);
             return Results.Json(new { ok = true, id });
         }
@@ -181,8 +184,21 @@ public static partial class ListingsEndpoints
         var made = long.Parse((await db.ScalarAsync(Caller.Service,
             $"insert into lots ({cols}, status, seller_id) select {cols}, 'draft', $2 from jsonb_populate_record(null::lots, $1) returning id",
             [Db.Json(row.ToJsonString()), userId]))!, CultureInfo.InvariantCulture);
+        await TemplateAsync(db, b, userId, made);
         await SaveReserveAsync(ctx, db, made, reserve);
         return Results.Json(new { ok = true, id = made });
+    }
+
+    /// <summary>
+    /// The shipping template the form says the listing is on (migration 92): put on it, or with null taken off it (its
+    /// shipping stays, without combined shipping). Only when the form says (the website's does; the apps' don't yet), and
+    /// only while the listing can still change.
+    /// </summary>
+    private static async Task TemplateAsync(Db db, Body b, Guid userId, long id)
+    {
+        if (!b.Has("shipTemplate")) return;
+        var t = Js.Id(b.Number("shipTemplate"));
+        await db.ScalarAsync(Caller.Service, "select shipping_template_link($1, $2, $3::bigint)::text", [userId, id, t is > 0 ? t : null]);
     }
 
     /// <summary>The reserve as the website reads it: its digits and dots, rounded (anything that isn't a number is none).</summary>
@@ -216,8 +232,10 @@ public static partial class ListingsEndpoints
         var pay = b.Number("pay");
         try
         {
-            return Edge.Json(await db.ScalarAsync(Caller.Service, "select seller_edit_listing($1, $2, $3, $4::float8::numeric, $5::float8::numeric)::text",
-                [id, userId, Db.Json(ListItem.ListingRow(form).ToJsonString()), ReserveOf(form), double.IsFinite(pay) && pay > 0 ? pay : null]) ?? "{}");
+            var edited = await db.ScalarAsync(Caller.Service, "select seller_edit_listing($1, $2, $3, $4::float8::numeric, $5::float8::numeric)::text",
+                [id, userId, Db.Json(ListItem.ListingRow(form).ToJsonString()), ReserveOf(form), double.IsFinite(pay) && pay > 0 ? pay : null]);
+            await TemplateAsync(db, b, userId, id!.Value);
+            return Edge.Json(edited ?? "{}");
         }
         catch (PostgresException e) when (ErrorWords.EditFee().Match(e.MessageText) is { Success: true } fee)
         {

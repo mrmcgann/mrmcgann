@@ -1,7 +1,9 @@
 // Shipping, the Trade Me way (migration 90; register section 44). What a listing says about getting it to the buyer, the
 // ways a buyer chooses from when they buy (the API gives each listing's: lot_delivery_choices()), the delivery address
-// they give for shipping, and the lines a purchase and a sale show. Pure: both websites, the API (Words/Shipping.cs) and
-// both apps use these words, and the database's notices say the same (sale_seller_text(), ship_to_clean()).
+// they give for shipping, and the lines a purchase and a sale show. Combined shipping (migration 92; register section
+// 46) is a shipping template's: for an item sent with another the buyer's bought from the same seller. Pure: both
+// websites, the API (Words/Shipping.cs) and both apps use these words, and the database's notices say the same
+// (sale_seller_text(), ship_to_clean()).
 
 import { money, moneyAuto, dateLong } from "./format.ts";
 
@@ -9,11 +11,16 @@ import { money, moneyAuto, dateLong } from "./format.ts";
 export const SHIP_MAX = 10;
 /** On a Buy Now only listing of more than one: a shipping cost charged for each item, or once for the order. */
 export type ShipPer = "item" | "order";
-/** How a buyer gets it: picking it up, free shipping, one of the seller's shipping costs, or shipping the seller prices
- *  after the sale (Trade Me's "I'll arrange shipping later"). */
-export type DeliveryKind = "pickup" | "free" | "ship" | "later";
-/** One way a buyer can get it, as the API gives a listing's and as a purchase keeps the one chosen. */
-export interface DeliveryChoice { key: string; kind: DeliveryKind; label: string; cost: number | null; per?: ShipPer | null }
+/** How a buyer gets it: picking it up, free shipping, one of the seller's shipping costs, combined shipping with another
+ *  item they've bought from the seller (migration 92), or shipping the seller prices after the sale (Trade Me's "I'll
+ *  arrange shipping later"). */
+export type DeliveryKind = "pickup" | "free" | "ship" | "combine" | "later";
+/** One way a buyer can get it, as the API gives a listing's and as a purchase keeps the one chosen (a combined one with
+ *  the purchase it goes with: its reference and title). */
+export interface DeliveryChoice { key: string; kind: DeliveryKind; label: string; cost: number | null; per?: ShipPer | null; with?: string | null; with_title?: string | null }
+/** The buyer's other purchase from the seller that combined shipping goes with (my_lot_state()'s and sale_contacts()'s
+ *  `combine`): on its way to them and not paid for yet, and where it's going. */
+export interface CombineWith { invoice: string; ref: string; title: string; ship_to: ShipTo | null }
 /** Where the buyer wants it sent. Only the seller sees it (and our team, if something goes wrong). */
 export interface ShipTo { name: string; line1: string; line2?: string | null; suburb: string; state: string; postcode: string }
 
@@ -28,6 +35,14 @@ export const SHIP_WORDS = {
   each: "each",
   anOrder: "an order",
   freeTag: "Free shipping",
+  /** combined shipping's choice (lot_delivery_choices() writes the same label) */
+  combine: "Combine with another item you've bought from this seller",
+};
+
+/** A listing's combined shipping, as its page says it: "Combined shipping, with another item from this seller: $2 each". */
+export const combineLine = (cost: number | string | null | undefined, per?: string | null) => {
+  const n = Number(cost) || 0;
+  return `Combined shipping, with another item from this seller: ${n > 0 ? `${moneyAuto(n)}${per === "item" ? ` ${SHIP_WORDS.each}` : per === "order" ? ` ${SHIP_WORDS.anOrder}` : ""}` : "free"}`;
 };
 
 /** "Pick-up from Dandenong, VIC": a pick-up choice's label. */
@@ -99,6 +114,10 @@ export const DELIVERY_WORDS = {
   change: "Change it",
   amountProblem: "Enter the shipping cost, from $0 to $20,000.",
   noteProblem: "Keep the note to 120 characters, with no phone numbers, emails or websites.",
+  // combined shipping (migration 92): only with another purchase on its way, and to its address
+  combineOnly: "Only once you've bought another item from this seller that's being sent to you and isn't paid for yet.",
+  combineWith: (title: string, ref: string, address: string) => `It's sent with your ${title} (${ref})${address ? `, to ${address}` : ""}.`,
+  combined: (ref: string | null | undefined) => `Sent with their other purchase from you${ref ? ` (${ref})` : ""}.`,
 };
 
 /** What's wrong with a delivery address (null when it's fine): ship_to_clean() refuses with the same words. */
@@ -128,7 +147,7 @@ export const shipToLine = (a: Partial<ShipTo> | null | undefined) =>
 // and gets it (the API's Words.DirectPayLine).
 // ---------------------------------------------------------------------------------------------------------------------
 
-type Chosen = { kind?: string | null; label?: string | null } | null | undefined;
+type Chosen = { kind?: string | null; label?: string | null; with?: string | null } | null | undefined;
 
 /** How the buyer's getting it, in the seller's sale notice. */
 export function sellerDeliverySaid(d: Chosen): string {
@@ -136,6 +155,7 @@ export function sellerDeliverySaid(d: Chosen): string {
     case "pickup": return "They'll pick it up from you.";
     case "free": return "They chose free shipping. Their address is in your seller dashboard.";
     case "ship": return `They chose shipping: ${d.label}. Their address is in your seller dashboard.`;
+    case "combine": return `They chose combined shipping: send it with their other purchase from you${d.with ? ` (${d.with})` : ""}. Their address is in your seller dashboard.`;
     case "later": return "They want it shipped: send them the cost from your seller dashboard, where you'll find their address.";
     default: return "They'll choose on their purchase page how they get it, pick-up or your shipping, and we'll tell you.";
   }
@@ -144,7 +164,7 @@ export function sellerDeliverySaid(d: Chosen): string {
 /** The seller's sale notice after "Congratulations. ": what the buyer pays them (the price and any shipping), how
  *  they're getting it, and to hand it over or send it only once the money's there. */
 export function sellerPayLine(price: number, d: Chosen, shipping?: number | null): string {
-  const ship = d?.kind === "ship" && shipping ? Number(shipping) : 0;
+  const ship = (d?.kind === "ship" || d?.kind === "combine") && shipping ? Number(shipping) : 0;
   return `The buyer pays you the ${moneyAuto(price + ship)} directly${ship ? ` (${moneyAuto(price)} plus ${moneyAuto(ship)} shipping)` : ""}, into the account in your seller dashboard, `
     + `where you'll also find their name and number. ${sellerDeliverySaid(d)} `
     + "Confirm there when the money is in your account, and hand it over or send it only once it is: never on a screenshot, an email or a call saying it's been paid.";
@@ -167,6 +187,13 @@ export function directPayLine(price: number, dueAt: string | null | undefined, d
       return ship
         ? `Pay the seller ${moneyAuto(price + ship)} (${money(price)} plus ${moneyAuto(ship)} shipping) directly by bank transfer${by}. ${safe} ${sends}`
         : `Pay the seller ${money(price)} directly by bank transfer${by}: shipping is free. ${safe} ${sends}`;
+    }
+    case "combine": {
+      const ship = Number(shipping) || 0;
+      const with_ = "Once the seller confirms the money has arrived, they send it with your other purchase, to the address you gave.";
+      return ship
+        ? `Pay the seller ${moneyAuto(price + ship)} (${money(price)} plus ${moneyAuto(ship)} combined shipping) directly by bank transfer${by}. ${safe} ${with_}`
+        : `Pay the seller ${money(price)} directly by bank transfer${by}: it's sent with your other purchase, at no extra shipping. ${safe} ${with_}`;
     }
     case "later":
       return `Pay the seller ${money(price)} directly by bank transfer${by}, and the shipping once they send you the cost. ${safe} ${sends}`;

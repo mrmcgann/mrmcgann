@@ -10,6 +10,9 @@ struct DeliveryPicker: View {
     let choices: [DeliveryChoice]
     var quantity = 1
     @Binding var draft: DeliveryDraft
+    /// The member's other purchase from the seller combined shipping would go with (migration 92): it can be chosen only
+    /// with one, and goes to its address.
+    var combine: CombineWith? = nil
 
     var body: some View {
         let w = app.words.buy?.delivery ?? WordSet()
@@ -20,8 +23,13 @@ struct DeliveryPicker: View {
                          detail: c.kind == "pickup" ? nil : Words.shippingCell(c, shipping: Words.shipTotal(c, quantity: quantity), quantity: quantity, words: w)) {
                     draft.key = c.key
                 }
+                .disabled(c.kind == "combine" && combine == nil)
+                .opacity(c.kind == "combine" && combine == nil ? 0.6 : 1)
+                if c.kind == "combine" {
+                    Text(Words.combineWith(combine, words: w)).font(Txt.small).foregroundStyle(Palette.muted)
+                }
             }
-            if let c = draft.chosen(choices), c.kind != "pickup" {
+            if let c = draft.chosen(choices), c.kind != "pickup", c.kind != "combine" {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(w["addressTitle"]).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     FieldBox(label: w["name"], text: $draft.address.name, kind: .name)
@@ -96,6 +104,9 @@ struct PurchaseDelivery: View {
             Text(w["heading"]).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let d = detail.delivery {
                 Text(d.label).font(Txt.body).foregroundStyle(Palette.ink)
+                if d.kind == "combine", let ref = d.with {
+                    Text(Words.combineWith(CombineWith(invoice: "", ref: ref, title: d.withTitle ?? "", shipTo: nil), words: w)).font(Txt.small).foregroundStyle(Palette.muted)
+                }
                 if let cell = Words.shippingCell(d, shipping: detail.shipping, quantity: q, note: detail.shipNote, words: w) {
                     (Text("\(w["shipping"]): ").foregroundStyle(Palette.muted) + Text(cell).font(Txt.strong).foregroundStyle(Palette.ink)).font(Txt.body)
                 }
@@ -104,7 +115,7 @@ struct PurchaseDelivery: View {
                 }
             } else {
                 Text(w["chooseLead"]).font(Txt.small).foregroundStyle(Palette.muted)
-                DeliveryPicker(choices: detail.choices, quantity: q, draft: $draft)
+                DeliveryPicker(choices: detail.choices, quantity: q, draft: $draft, combine: detail.combine)
                 DeliveryTotals(price: detail.purchase.price, choice: draft.chosen(detail.choices), quantity: q)
                 PillButton(title: busy ? w["saving"] : w["save"]) { Task { await save() } }
                     .disabled(busy)
@@ -119,7 +130,7 @@ struct PurchaseDelivery: View {
 
     private func save() async {
         let w = app.words.buy?.delivery ?? WordSet()
-        if let p = draft.problem(detail.choices, words: w) { error = p; return }
+        if let p = draft.problem(detail.choices, words: w, combine: detail.combine) { error = p; return }
         error = nil
         busy = true
         defer { busy = false }

@@ -27,7 +27,7 @@ export const SELL_PAGE = {
   extrasLine: (list: string) => `Extras one by one: ${list}.`,
   parts: "Car parts and stereos",
   partsFree: "Free to list.",
-  partsFee: (rate: number, cap: number) => `A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells, at most ${moneyAuto(cap)}, taken from your balance.`,
+  partsFee: (rate: number, cap: number) => `A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells (for a business, of the price and the shipping), at most ${moneyAuto(cap)}, taken from your balance.`,
   partsPromote: (standard: string, premium: string, extrasFrom: string) => `Promote it if you like: ${standard}, ${premium}; extras from ${extrasFrom}.`,
   balance: "Your balance",
   balanceLine: (min: number, rate: number, feeMin: number) =>

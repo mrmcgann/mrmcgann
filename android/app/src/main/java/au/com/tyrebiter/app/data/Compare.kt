@@ -137,6 +137,7 @@ object Compare {
             return BuyLines.deliveryLines(
                 str(l, "pickup"), shipping, truthy(l["ship_arrange"]), str(l, "suburb"), str(l, "state"),
                 shipFree = truthy(l["ship_free"]), shipPer = str(l, "ship_per"), method = str(l, "method"), quantity = n(l["quantity"]),
+                shipCombine = l["ship_combine"].let { if (it == null || it is JsonNull) null else n(it) },
             ).joinToString(". ")
         }
         fun payment(l: JsonObject): String {

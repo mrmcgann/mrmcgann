@@ -82,6 +82,8 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
     /// (migration 90: Trade Me's shipping).
     public var shipFree: Bool
     public var shipPer: String?
+    /// Combined shipping, a shipping template's (migration 92): for an item sent with another bought from the seller.
+    public var shipCombine: Double?
     public var payMethods: [String]
     public var payNote: String?
 
@@ -89,7 +91,7 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
         case pickup, shipping
         case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", reserveNear = "reserve_near", soldVia = "sold_via"
         case sellerType = "seller_type", gstStatus = "gst_status", shipArrange = "ship_arrange", payMethods = "pay_methods", payNote = "pay_note"
-        case shipFree = "ship_free", shipPer = "ship_per"
+        case shipFree = "ship_free", shipPer = "ship_per", shipCombine = "ship_combine"
     }
 
     public init() {
@@ -110,6 +112,7 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
         shipArrange = c.or(.shipArrange, false)
         shipFree = c.or(.shipFree, false)
         shipPer = c.maybe(.shipPer)
+        shipCombine = c.amount(.shipCombine)
         payMethods = c.or(.payMethods, [])
         payNote = c.maybe(.payNote)
     }
@@ -254,9 +257,11 @@ public struct LotMe: Decodable, Sendable, Hashable {
     public var bought: Int { purchases.reduce(0) { $0 + $1.quantity } }
     /// The address they last had something sent to, to fill in Buy Now (migration 90).
     public var shipTo: ShipTo?
+    /// Their other purchase from the seller combined shipping would go with (migration 92).
+    public var combine: CombineWith?
 
     enum CodingKeys: String, CodingKey {
-        case watched, questions, purchases
+        case watched, questions, purchases, combine
         case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
         case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to"
     }
@@ -274,6 +279,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
         questions = c.or(.questions, [])
         purchases = c.or(.purchases, [])
         shipTo = c.maybe(.shipTo)
+        combine = c.maybe(.combine)
     }
 }
 
@@ -512,11 +518,13 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var shipTo: ShipTo?
     public var choices: [DeliveryChoice]
     public var shipToLast: ShipTo?
+    /// While they're choosing: their other purchase from the seller combined shipping would go with (migration 92).
+    public var combine: CombineWith?
 
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
-        case seller, pay, pickup, delivery, shipping, total, choices
+        case seller, pay, pickup, delivery, shipping, total, choices, combine
         case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
     }
 
@@ -538,6 +546,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         shipTo = k?.maybe(.shipTo)
         choices = k?.maybe(.choices) ?? []
         shipToLast = k?.maybe(.shipToLast)
+        combine = k?.maybe(.combine)
     }
 
     /// What to pay the seller: the price and any shipping that's known.

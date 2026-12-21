@@ -254,9 +254,10 @@ extension Words {
     }
 
     /// How it gets to the buyer, as the listing says it: the pick-up, then free shipping, each shipping cost (each item's or
-    /// the order's, on a Buy Now only listing of several), or shipping arranged after the sale (migration 90).
+    /// the order's, on a Buy Now only listing of several), its combined shipping (migration 92), or shipping arranged after
+    /// the sale (migration 90).
     public static func deliveryLines(pickup: String?, shipping: [ShipOption], shipArrange: Bool, shipFree: Bool = false, shipPer: String? = nil,
-                                     method: String? = nil, quantity: Double? = nil, suburb: String?, state: String?) -> [String] {
+                                     method: String? = nil, quantity: Double? = nil, suburb: String?, state: String?, shipCombine: Double? = nil) -> [String] {
         let place = [suburb, state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
         var out: [String] = []
         if pickup != "none" {
@@ -266,8 +267,11 @@ extension Words {
             if shipFree {
                 out.append("Free shipping Australia-wide")
             } else {
-                let per = method == "buynow" && (quantity ?? 0) > 1 ? (shipPer == "order" ? "an order" : "each") : ""
-                for o in cleanShipping(shipping) { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))\(!per.isEmpty && o.cost > 0 ? " \(per)" : "")") }
+                let several = method == "buynow" && (quantity ?? 0) > 1
+                let per = several ? (shipPer == "order" ? "an order" : "each") : ""
+                let costs = cleanShipping(shipping)
+                for o in costs { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))\(!per.isEmpty && o.cost > 0 ? " \(per)" : "")") }
+                if !costs.isEmpty, let combine = shipCombine, combine.isFinite { out.append(combineLine(combine, per: several ? (shipPer == "order" ? "order" : "item") : nil)) }
                 if shipArrange { out.append("Shipping arranged after the sale: the seller sends you the cost") }
             }
         }

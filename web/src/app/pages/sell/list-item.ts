@@ -16,6 +16,7 @@ import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, 
 import { phoneShown } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { LIST_PAGE, LIST_WORDS } from '@/lib/sellWords';
+import { TEMPLATES_PAGE, type ShippingTemplate } from '@/lib/shipTemplates';
 import { MEMBERSHIP_WORDS, sellingAsLine } from '@/lib/memberWords';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
@@ -32,6 +33,8 @@ interface Draft {
   id: number; status: string; form: ListingForm; photos: ListPhoto[]; confirmed: boolean; address: string; addressNotes: string;
   bank: { name: string; bsb: string; account: string; payid: string } | null; mediaMax: number;
   edit: { state: 'open' | 'bids' | 'sold' | 'closed'; locks: Key[]; closes: string | null } | null;
+  /** the shipping template it's on (migration 92) */
+  shipTemplate?: number | null;
 }
 
 /** The last step's own answers: their member name, where it is, the account their buyer pays into. */
@@ -322,6 +325,17 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
         @case ('delivery') {
           <div class="li-sec">
             <h2 class="d3">{{ w.delivery }}</h2>
+            <!-- a shipping template (migration 92): its pick-up and shipping filled in; changing either takes it off -->
+            <div class="field"><span>{{ tw.pick }}</span>
+              @if (templates().length) {
+                <select class="input" (change)="useTemplate($any($event.target).value)" data-testid="li-template">
+                  <option value="" [selected]="!tpl()">{{ tw.pickNone }}</option>
+                  @for (t of templates(); track t.id) { <option [value]="t.id" [selected]="tpl() === t.id">{{ t.name }}</option> }
+                </select>
+                @if (tplName(); as n) { <span class="hint" data-testid="li-template-on">{{ tw.pickOn(n) }}</span> }
+              }
+              <a class="hint" routerLink="/sell/shipping-templates" style="font-weight:700" data-testid="li-templates">{{ tw.manage }}</a>
+            </div>
             <div class="field"><span>{{ w.pickup }}</span>
               <div class="chips" role="group" aria-label="Pick-up">
                 @for (p of pickups; track p[0]) { <button type="button" [attr.aria-pressed]="f().pickup === p[0]" (click)="set('pickup', p[0])" [attr.data-testid]="'li-pickup-' + p[0]">{{ p[1] }}</button> }
@@ -451,6 +465,11 @@ export class ListItemPage {
 
   readonly w = LIST_WORDS;
   readonly page = LIST_PAGE;
+  readonly tw = TEMPLATES_PAGE;
+  /** the seller's shipping templates, and the one the listing is on (migration 92) */
+  readonly templates = signal<ShippingTemplate[]>([]);
+  readonly tpl = signal<number | null>(null);
+  readonly tplName = computed(() => this.templates().find((t) => t.id === this.tpl())?.name ?? null);
   readonly editNote = computed(() => (this.before()?.sale === 'classified' ? EDIT_NOTE_ASKING : this.before()?.sale === 'buynow' ? EDIT_NOTE_BUY : EDIT_NOTE));
   /** the ways its category sells (saleKindsFor()): parts by auction or Buy Now only, the rest by auction or an asking price */
   readonly saleKinds = computed(() => SALE_KINDS.filter(([k]) => saleKindsFor(this.f().category).includes(k)));
@@ -540,6 +559,7 @@ export class ListItemPage {
     // details and a checked mobile first, as joining asks
     if (me.missing.includes(2) || me.missing.includes(3)) { await this.router.navigate(['/join'], { queryParams: { next: back }, replaceUrl: true }); return; }
     this.me.set(me);
+    void this.loadTemplates();
     const want = this.query.get('step');
     const step = LIST_STEPS.some(([k]) => k === want) ? (want as Step) : 'category';
     if (asked) {
@@ -565,6 +585,7 @@ export class ListItemPage {
       this.mediaMax.set(Number(d.mediaMax) || 10);
       this.confirmed.set(!!d.confirmed);
       this.edit.set(d.edit);
+      this.tpl.set(d.shipTemplate ?? null);
       this.c.update((v) => ({
         ...v, address: d.address || v.address, addressNotes: d.addressNotes || v.addressNotes,
         bankName: d.bank?.name || v.bankName, bsb: d.bank?.bsb || v.bsb, account: d.bank?.account || v.account, payid: d.bank?.payid || v.payid,
@@ -575,8 +596,30 @@ export class ListItemPage {
     }
   }
 
+  /** The seller's shipping templates (none, if they can't be read: the step works without them). */
+  private async loadTemplates() {
+    try {
+      this.templates.set((await firstValueFrom(this.api.get<{ templates: ShippingTemplate[] }>('/api/seller/shipping-templates'))).templates || []);
+    } catch {
+      this.templates.set([]);
+    }
+  }
+
+  /** A template chosen: its pick-up and shipping fill the step; none keeps what's there. */
+  useTemplate(value: string) {
+    const t = this.templates().find((x) => String(x.id) === value);
+    if (!t) { this.tpl.set(null); return; }
+    this.f.update((x) => ({ ...x, pickup: t.pickup, ship_free: t.ship_free, ship_arrange: t.ship_arrange, ship_per: t.ship_per,
+      shipping: (t.shipping || []).map((o) => ({ label: o.label, cost: Number(o.cost) })) }));
+    this.tpl.set(t.id);
+  }
+
   // ---- the form
-  set<K extends Key>(k: K, v: ListingForm[K]) { this.f.update((x) => ({ ...x, [k]: v })); }
+  set<K extends Key>(k: K, v: ListingForm[K]) {
+    // its own pick-up or shipping, changed: off its template
+    if (k === 'pickup' || k === 'shipping' || k === 'ship_free' || k === 'ship_arrange' || k === 'ship_per') this.tpl.set(null);
+    this.f.update((x) => ({ ...x, [k]: v }));
+  }
   val(k: Key): string { const v = this.f()[k]; return v == null ? '' : String(v); }
   has(k: Key) { return this.fields().includes(k); }
   isLocked(k: Key) { return (this.edit()?.locks || []).includes(k); }
@@ -592,6 +635,7 @@ export class ListItemPage {
   setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }
   addShip() { this.set('shipping', [...this.f().shipping, { label: '', cost: 0 }]); }
   setShipMode(mode: string) {
+    this.tpl.set(null);
     this.f.update((x) => ({ ...x, ship_free: mode === 'free', ship_arrange: mode === 'later',
       shipping: mode === 'costs' ? (x.shipping.length ? x.shipping : [{ label: '', cost: 0 }]) : [] }));
   }
@@ -618,7 +662,7 @@ export class ListItemPage {
     this.busy.set(true);
     this.err.set('');
     try {
-      const d = await firstValueFrom(this.api.post<{ id: number }>('/api/listings', { op: 'save', id: this.id(), step, form: this.f() }));
+      const d = await firstValueFrom(this.api.post<{ id: number }>('/api/listings', { op: 'save', id: this.id(), step, form: this.f(), shipTemplate: this.tpl() }));
       this.id.set(d.id);
       // the last step: their address and account as kept, and whether it's confirmed already
       if (next === 'confirm') await this.load(d.id);
@@ -671,7 +715,7 @@ export class ListItemPage {
     this.err.set('');
     this.saved.set(null);
     try {
-      const d = await firstValueFrom(this.api.post<{ ends_at?: string | null; extended?: boolean; paid?: number }>('/api/listings', { op: 'edit', id: this.id(), form: this.f(), ...(pay ? { pay } : {}) }));
+      const d = await firstValueFrom(this.api.post<{ ends_at?: string | null; extended?: boolean; paid?: number }>('/api/listings', { op: 'edit', id: this.id(), form: this.f(), shipTemplate: this.tpl(), ...(pay ? { pay } : {}) }));
       this.fee.set(null);
       this.before.set({ ...this.f() });
       if (d.ends_at) this.edit.update((x) => (x ? { ...x, closes: d.ends_at ?? x.closes } : x));

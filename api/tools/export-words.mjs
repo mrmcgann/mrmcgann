@@ -62,8 +62,9 @@ const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: '
   { ending: 'never' }, { grade: 'A' }, { grade: 'C' }, { q: 'bull bar' },
   { cat: 'motorbikes', make: 'Honda', ymin: '2018', max: '12000', lams: '1', state: 'NSW', nores: '1', ending: '1h', q: 'CBR' }];
 const dates = ['2026-12-18T09:00:00Z', '2026-12-31T14:30:00Z', '2027-01-01T13:59:59Z', '2027-06-15T00:00:00+10:00', null];
-// and how they're getting it (migration 90): not chosen yet, a pick-up, free shipping, a shipping cost, or shipping to come
-const deliveries = [[null, null], ['pickup', 0], ['free', 0], ['ship', 75], ['ship', 8.5], ['ship', 0], ['later', null], ['later', 35]];
+// and how they're getting it (migration 90): not chosen yet, a pick-up, free shipping, a shipping cost, or shipping to come;
+// and combined shipping with another purchase from the seller (migration 92)
+const deliveries = [[null, null], ['pickup', 0], ['free', 0], ['ship', 75], ['ship', 8.5], ['ship', 0], ['later', null], ['later', 35], ['combine', 2], ['combine', 0], ['combine', 12.5]];
 const won = [['2018 Toyota HiLux', 20000, '2026-12-18T09:00:00Z'], ['Alloy bull bar, new', 450.5, null], ['Quintrex 420 Hornet tinny', 3000, '2027-01-04T06:00:00Z']]
   .flatMap((w) => deliveries.map(([delivery, shipping]) => [...w, delivery, shipping]));
 // a purchase from a Buy Now only listing (migration 89): one, or several

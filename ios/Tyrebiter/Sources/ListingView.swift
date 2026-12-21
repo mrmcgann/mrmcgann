@@ -233,7 +233,7 @@ struct ListingBody: View {
         return section(buy?.lot["shipping"] ?? "") {
             Bullets(lines: Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
                                                shipFree: listing.trade.shipFree, shipPer: listing.trade.shipPer, method: lot.method,
-                                               quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state))
+                                               quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state, shipCombine: listing.trade.shipCombine))
             if !parts && lot.registration == "unregistered" {
                 Text(buy?.lot["unregistered"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }

@@ -38,6 +38,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
+        ["successDue"] = "success fees still to take",
     };
 
     /// <summary>
@@ -418,6 +419,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("spins_prune", 4, 5) && Left() > 60_000)
         {
             if (await Step("spinsPrune", async () => JsonValue.Create(await spins.PruneAsync()))) await Done("spins_prune");
+        }
+        // a business's success fee on a part still waiting a week on for how its buyer's getting it (migration 92): taken
+        // on the price
+        if (Due("success_due", 4, 15) && Left() > 60_000)
+        {
+            if (await Step("successDue", async () => JsonNode.Parse(await CallAsync("parts_success_due") ?? "null"))) await Done("success_due");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

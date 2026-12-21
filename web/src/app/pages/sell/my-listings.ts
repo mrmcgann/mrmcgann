@@ -9,6 +9,7 @@ import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
 import { leftOf } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
+import { TEMPLATES_PAGE } from '@/lib/shipTemplates';
 import { Api, type CardLot } from '../../core/api';
 import { Session } from '../../core/session';
 import { Site } from '../../core/site';
@@ -54,6 +55,8 @@ type Prices = Parameters<typeof classifiedDays>[0];
     <div class="wrap" style="max-width:980px;padding:clamp(40px,6vw,72px) 16px;display:flex;flex-direction:column;gap:24px">
       <span class="eyebrow" style="color:var(--grape)">{{ w.eyebrow }}</span>
       <h1 class="d2">{{ w.title }}</h1>
+      <!-- shipping templates (migration 92): the seller's pick-up and shipping, set once for many listings -->
+      <a routerLink="/sell/shipping-templates" style="font-weight:700;align-self:flex-start" data-testid="my-templates">{{ tw.manage }}</a>
       @if (listings(); as all) {
         @if (questions().length || hasLive()) {
           <tb-seller-questions [questions]="questions()" (answered)="loadQuestions()" />
@@ -302,6 +305,7 @@ export class MyListingsPage {
   readonly phone = inject(Site).config.phone;
 
   readonly w = MY_WORDS;
+  readonly tw = TEMPLATES_PAGE;
   /** a fee on the business's monthly invoice (migration 82) */
   readonly a = ACCOUNT_PAY;
   readonly decideWords = DECIDE;

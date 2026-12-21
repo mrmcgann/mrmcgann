@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -968,9 +969,10 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
 
 /** One choice of several (pick-up), as a row with its circle. */
 @Composable
-fun RadioRow(label: String, on: Boolean, detail: String? = null, pick: () -> Unit) {
+fun RadioRow(label: String, on: Boolean, detail: String? = null, enabled: Boolean = true, pick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).selectable(selected = on, role = Role.RadioButton, onClick = pick).padding(14.dp),
+        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.6f).background(C.panel, RoundedCornerShape(Shape.field))
+            .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = pick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.blue else C.line, CircleShape))

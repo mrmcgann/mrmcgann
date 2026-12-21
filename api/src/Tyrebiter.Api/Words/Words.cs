@@ -197,7 +197,7 @@ public static partial class Words
 
     /// <summary>
     /// directPayLine() in src/lib/shipping.ts (migration 90): how the buyer pays the seller and gets it, by the kind of
-    /// delivery they chose (pickup, free, ship, later), or choosing first when they haven't.
+    /// delivery they chose (pickup, free, ship, combine, later), or choosing first when they haven't.
     /// </summary>
     public static string DirectPayLine(double price, DateTimeOffset? dueAt, string? delivery, double? shipping)
     {
@@ -217,6 +217,13 @@ public static partial class Words
                 return ship != 0
                     ? $"Pay the seller {MoneyAuto(price + ship)} ({p} plus {MoneyAuto(ship)} shipping) directly by bank transfer{by}. {safe} {sends}"
                     : $"Pay the seller {p} directly by bank transfer{by}: shipping is free. {safe} {sends}";
+            case "combine":
+                // combined shipping (migration 92): sent with their other purchase from the seller
+                var combined = shipping is { } cs && !double.IsNaN(cs) ? cs : 0;
+                const string sendsWith = "Once the seller confirms the money has arrived, they send it with your other purchase, to the address you gave.";
+                return combined != 0
+                    ? $"Pay the seller {MoneyAuto(price + combined)} ({p} plus {MoneyAuto(combined)} combined shipping) directly by bank transfer{by}. {safe} {sendsWith}"
+                    : $"Pay the seller {p} directly by bank transfer{by}: it's sent with your other purchase, at no extra shipping. {safe} {sendsWith}";
             case "later":
                 return $"Pay the seller {p} directly by bank transfer{by}, and the shipping once they send you the cost. {safe} {sends}";
             default:

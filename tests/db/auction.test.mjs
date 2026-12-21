@@ -7219,6 +7219,212 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('bulk parts: the latest files count the rows left out, never a note', r.rows?.[0]?.x?.[0]?.problems === 1, JSON.stringify(r.rows));
 }
 
+// ---------- shipping templates, combined shipping and the success fee on shipping (migration 92): Trade Me's Shipping Templates ----------
+{
+  Object.assign(U, { TS: 'cece5555-0000-4000-8000-0000000000ce', TP: 'cfcf6666-0000-4000-8000-0000000000cf', TB: 'd0d07777-0000-4000-8000-0000000000d0',
+    TX: 'd1d18888-0000-4000-8000-0000000000d1' });
+  await c.query(`insert into auth.users (id, email) values ('${U.TS}', 'tia@x.example'), ('${U.TP}', 'pat@x.example'), ('${U.TB}', 'bea@x.example'), ('${U.TX}', 'xan@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['TS', 'Tia', '0491570096'], ['TP', 'Pat', '0491570097'], ['TB', 'Bea', '0491570098'], ['TX', 'Xan', '0491570099']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Template', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  // Tia sells as a business (a business membership: migration 87), Pat as a person
+  await c.query(`update profiles set company_name = 'Tia Parts Pty Ltd', abn = '53004085616' where id = $1`, [U.TS]);
+  let q = await c.query(`select membership from profiles where id = $1`, [U.TS]); ok('templates: Tia is a business member', q.rows[0]?.membership === 'business', JSON.stringify(q.rows));
+  for (const k of ['TS', 'TP', 'TX']) { const t0 = await as(k, `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_tpl_${k}')`); }
+  const COSTS = [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }];
+  // shipping as the database keeps it (its keys in its own order)
+  const SH = (a) => JSON.stringify((a || []).map((x) => [x.label, Number(x.cost)]));
+  const N = async (n) => (await c.query(`select ${Array.from({ length: n }, (_, i) => `nextval('lot_number_seq')::bigint x${i}`).join(', ')}`)).rows[0];
+  const draft = async (id, seller, o = {}) => {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per)
+      values ($1, 'draft', $2, 'car-parts', null, 'part', 'Toyota', 'HiLux', 'QLD', 'Eagle Farm', '4009', $3, $4, $5, $6, $7, 'used', 7, 19, 'allowed', $8::jsonb, false, false, 'item')`,
+      [id, o.title || 'Bosch alternator 12V 90A', o.start ?? o.price ?? 100, o.method || 'buynow', U[seller], o.method === 'auction' ? null : o.price ?? 100, o.qty ?? 5,
+        JSON.stringify(o.shipping ?? [{ label: 'Own courier', cost: 20 }])]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Tia Template', '{}', '{}')`, [id, U[seller]]);
+  };
+  const publish = async (id, seller) => {
+    await as(seller, `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    return as('service', `update lots set status = 'live' where id = ${id} returning status`);
+  };
+  const save = (who, t) => as(who, `select shipping_template_save($1::jsonb) s`, [JSON.stringify(t)]);
+  const ADDR = { name: 'Bea Template', line1: '12 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' };
+
+  // a template: its name, its pick-up and shipping as List an item takes them, and combined shipping beside the costs
+  let r = await save('TS', { name: '  Courier   parcel ', pickup: 'allowed', shipping: COSTS, ship_per: 'item', combine: 2 });
+  const T1 = Number(r.rows?.[0]?.s?.id);
+  ok('templates: saved, its name tidied, with how many listings are on it', !!T1 && r.rows[0].s.templates?.length === 1 && r.rows[0].s.templates[0].name === 'Courier parcel'
+    && r.rows[0].s.templates[0].listings === 0 && Number(r.rows[0].s.templates[0].combine) === 2 && SH(r.rows[0].s.templates[0].shipping) === SH(COSTS), JSON.stringify(r.rows || r.error));
+  for (const [what, t, words] of [
+    ['a name of letters, numbers and spaces (Trade Me: no special characters)', { name: 'Courier & parcel', shipping: COSTS }, 'ship_template:give it a name of 2 to 40 letters, numbers and spaces'],
+    ['a name at least 2 long', { name: 'C', shipping: COSTS }, 'ship_template:give it a name of 2 to 40'],
+    ['each name once', { name: 'COURIER PARCEL', shipping: COSTS }, 'ship_template:you already have a template called that'],
+    ['ten shipping costs at most', { name: 'Zones', shipping: Array.from({ length: 11 }, (_, i) => ({ label: 'Zone ' + i, cost: 10 })) }, 'ship_template:offer up to 10 shipping options'],
+    ['each cost with words and a price', { name: 'Zones', shipping: [{ label: 'x', cost: 10 }] }, 'ship_template:each shipping option needs a description'],
+    ['a price in cents', { name: 'Zones', shipping: [{ label: 'Zone 1', cost: 10.005 }] }, 'ship_template:each shipping option needs a description'],
+    ['free shipping is one way on its own', { name: 'Free', ship_free: true, shipping: COSTS }, "ship_template:choose one: free shipping, your shipping costs, or shipping you'll arrange later"],
+    ['no pick-ups needs shipping', { name: 'Nothing', pickup: 'none' }, 'ship_template:with no pick-ups, offer shipping'],
+    ['combined shipping beside shipping costs', { name: 'Free', ship_free: true, combine: 0 }, 'ship_template:combined shipping goes with your shipping costs: add one first'],
+    ['combined shipping from $0 to $1,000', { name: 'Zones', shipping: COSTS, combine: 1000.5 }, 'ship_template:enter the combined shipping cost, from $0 to $1,000'],
+    ['combined shipping as a number', { name: 'Zones', shipping: COSTS, combine: '2' }, 'ship_template:enter the combined shipping cost'],
+  ]) {
+    r = await save('TS', t); ok(`templates: ${what}`, !!r.error && r.error.includes(words), r.error);
+  }
+  r = await save('TS', { name: 'Pick up only', pickup: 'must', shipping: COSTS, ship_free: true, ship_arrange: true });
+  q = await c.query(`select pickup, ship_free, ship_arrange, shipping, combine from shipping_templates where id = $1`, [r.rows?.[0]?.s?.id ?? 0]);
+  ok('templates: a buyer who must pick it up has no shipping', q.rows[0]?.pickup === 'must' && !q.rows[0].ship_free && !q.rows[0].ship_arrange && q.rows[0].shipping.length === 0
+    && q.rows[0].combine === null, JSON.stringify([r.error, q.rows]));
+  const T2 = Number(r.rows?.[0]?.s?.id);
+  r = await save('TS', { name: 'Free shipping', ship_free: true }); const T3 = Number(r.rows?.[0]?.s?.id);
+  ok('templates: free shipping, on its own', !!T3, r.error);
+  await c.query(`insert into shipping_templates (seller_id, name) select $1, 'Spare ' || g from generate_series(1, 17) g`, [U.TS]);
+  r = await save('TS', { name: 'One too many', shipping: COSTS }); ok('templates: 20 at most', !!r.error && r.error.includes('ship_template:you can have up to 20 shipping templates'), r.error);
+  r = await save('TS', { id: T1, name: 'Courier parcel', shipping: COSTS, combine: 2 }); ok('templates: changing one isn\'t adding one', !r.error, r.error);
+  await c.query(`delete from shipping_templates where seller_id = $1 and name like 'Spare %'`, [U.TS]);
+  r = await save('TX', { id: T1, name: 'Mine now', shipping: COSTS }); ok('templates: never another seller\'s', !!r.error && r.error.includes("ship_template:we couldn't find that template"), r.error);
+  r = await as('TX', `select my_shipping_templates(true) m`); ok('templates: each seller sees their own', r.rows?.[0]?.m?.templates?.length === 0 && r.rows[0].m.max === 20, JSON.stringify(r.rows));
+  r = await as('anon', `select my_shipping_templates()`); ok('templates: not signed out', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('TS', `select * from shipping_templates`); ok('templates: read only through the functions', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+
+  // a listing on it takes its pick-up and shipping, and its combined shipping; one changed by hand comes off it
+  const ids = await N(9); const [D1, D2, L1, L2, L3, L4, L5, P1, X1] = Object.values(ids).map(Number);
+  for (const [id, who, o] of [[D1, 'TS', {}], [D2, 'TS', {}], [L1, 'TS', {}], [L2, 'TS', {}], [L3, 'TS', {}], [L4, 'TS', { price: 100, qty: 5 }],
+    [L5, 'TS', { title: 'Narva spotlights, pair', price: 80, qty: 1 }], [P1, 'TP', { title: 'Pat\'s alternator', price: 100, qty: 3 }], [X1, 'TX', {}]]) await draft(id, who, o);
+  r = await as('service', `select shipping_template_link('${U.TS}', ${D1}, ${T1}) a`);
+  q = await c.query(`select ship_template, ship_combine::numeric c, pickup, shipping, ship_free, ship_arrange, ship_per from lots where id = ${D1}`);
+  ok('templates: a listing put on it takes its shipping and its combined shipping', r.rows?.[0]?.a === true && Number(q.rows[0].ship_template) === T1 && Number(q.rows[0].c) === 2
+    && SH(q.rows[0].shipping) === SH(COSTS) && q.rows[0].pickup === 'allowed', JSON.stringify([r.error, q.rows]));
+  r = await as('service', `select shipping_template_link('${U.TX}', ${X1}, ${T1}) a`); ok('templates: never on another seller\'s listing', r.rows?.[0]?.a === false, JSON.stringify(r.rows));
+  r = await as('service', `select shipping_template_link('${U.TS}', ${X1}, ${T1}) a`); ok('templates: nor another seller\'s listing on yours', r.rows?.[0]?.a === false, JSON.stringify(r.rows));
+  r = await as('service', `select lot_delivery_choices(l) c from lots l where id = ${D1}`);
+  ok('templates: combined shipping after the shipping costs, each item\'s like them', JSON.stringify((r.rows?.[0]?.c || []).map((x) => [x.key, x.cost, x.per ?? null])) === JSON.stringify([
+    ['pickup', 0, null], ['ship:0', 15, 'item'], ['ship:1', 8, 'item'], ['combine', 2, 'item']]) && r.rows[0].c[3].label === "Combine with another item you've bought from this seller", JSON.stringify(r.rows));
+  await c.query(`update lots set shipping = '[{"label":"Own courier","cost":20}]' where id = ${D1}`);
+  q = await c.query(`select ship_template, ship_combine from lots where id = ${D1}`);
+  ok('templates: its own shipping, changed, takes it off (and its combined shipping)', q.rows[0].ship_template === null && q.rows[0].ship_combine === null, JSON.stringify(q.rows));
+  await c.query(`update lots set ship_combine = 5 where id = ${D1}`);
+  q = await c.query(`select ship_combine from lots where id = ${D1}`); ok('templates: combined shipping comes with a template', q.rows[0].ship_combine !== null, JSON.stringify(q.rows));
+  await c.query(`update lots set title = 'Bosch alternator, 12V' where id = ${D1}`); q = await c.query(`select ship_combine::numeric c from lots where id = ${D1}`);
+  ok('templates: anything else changed keeps it', Number(q.rows[0].c) === 5, JSON.stringify(q.rows));
+  await c.query(`update lots set shipping = '[{"label":"Own courier","cost":22}]', ship_combine = 5 where id = ${D1}`); q = await c.query(`select ship_combine from lots where id = ${D1}`);
+  ok('templates: off a template, shipping changed drops combined shipping', q.rows[0].ship_combine === null, JSON.stringify(q.rows));
+
+  // bulk: put on many at once; those with a bid or a sale keep their own
+  for (const id of [L1, L2, L3, L4, L5]) await publish(id, 'TS');
+  await as('service', `select shipping_template_link('${U.TS}', ${L2}, ${T1})`);
+  r = await as('TB', `select buy_now(${L2}, 1, 'pickup', null) x`); ok('templates: a buyer buys one (it has a sale now)', !r.error, r.error);
+  r = await as('TS', `select shipping_template_apply(${T1}, array[${D2}, ${L1}, ${L3}, ${L4}, ${L5}, ${X1}, ${D2}]::bigint[]) a`); const A = r.rows?.[0]?.a || {};
+  ok('templates: put on the seller\'s listings that can still change, never another\'s', A.applied === 5 && A.kept === 1 && A.templates?.find((t) => t.id === T1)?.listings === 6, JSON.stringify(r.rows || r.error));
+  r = await as('TS', `select shipping_template_apply(${T1}, array[]::bigint[]) a`); ok('templates: choose the listings', !!r.error && r.error.includes('ship_template:choose the listings to use it on'), r.error);
+  r = await as('TX', `select shipping_template_apply(${T1}, array[${X1}]::bigint[]) a`); ok('templates: only the seller\'s own template', !!r.error && r.error.includes("we couldn't find that template"), r.error);
+  r = await as('TS', `select my_shipping_templates(true) m`); const M = r.rows?.[0]?.m || {};
+  ok('templates: the page: templates and the listings each could go on', M.templates?.length === 3 && M.listings?.some((l) => l.id === L2 && l.can === false && Number(l.template) === T1)
+    && M.listings.some((l) => l.id === D2 && l.can === true && Number(l.template) === T1) && !M.listings.some((l) => l.id === X1), JSON.stringify(M).slice(0, 600));
+
+  // changing the template changes every listing on it that can still change; the rest keep theirs until they're relisted
+  const NEW = [{ label: 'Courier Australia-wide', cost: 18 }];
+  r = await save('TS', { id: T1, name: 'Courier parcel', shipping: NEW, ship_per: 'order', combine: 0 });
+  ok('templates: changed: 5 listings change, 1 with a sale keeps its own', r.rows?.[0]?.s?.changed === 5 && r.rows[0].s.kept === 1, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select id, shipping, ship_per, ship_combine::numeric c, ship_template from lots where id in (${D2}, ${L1}, ${L2}) order by id`);
+  const byId = Object.fromEntries(q.rows.map((x) => [Number(x.id), x]));
+  ok('templates: a draft and a live listing with no sale take it', SH(byId[D2].shipping) === SH(NEW) && byId[L1].ship_per === 'order' && Number(byId[L1].c) === 0
+    && Number(byId[L1].ship_template) === T1, JSON.stringify(q.rows));
+  ok('templates: one with a sale keeps what its buyers saw, still on it', SH(byId[L2].shipping) === SH(COSTS) && Number(byId[L2].c) === 2
+    && Number(byId[L2].ship_template) === T1, JSON.stringify(byId[L2]));
+  await c.query(`update lots set status = 'cancelled' where id = ${L2}`);
+  r = await as('service', `select relist_core(${L2}) n`); q = await c.query(`select shipping, ship_per, ship_combine::numeric c, ship_template from lots where id = $1`, [r.rows?.[0]?.n ?? 0]);
+  ok('templates: relisted, it takes the template as it is now', SH(q.rows[0]?.shipping) === SH(NEW) && q.rows[0].ship_per === 'order' && Number(q.rows[0].c) === 0
+    && Number(q.rows[0].ship_template) === T1, JSON.stringify([r.error, q.rows]));
+  r = await save('TS', { id: T1, name: 'Courier parcel', shipping: NEW, ship_per: 'order', combine: 0 }); ok('templates: saved the same, nothing changes', r.rows?.[0]?.s?.changed === 0, JSON.stringify(r.rows));
+
+  // combined shipping: only with another purchase from the seller that's on its way and not paid for yet, to its address
+  r = await as('TB', `select my_lot_state(${L5}) s`); ok('combined: nothing to combine with yet', r.rows?.[0]?.s?.combine === null, JSON.stringify(r.rows));
+  r = await as('TB', `select buy_now(${L5}, 1, 'combine', null)`);
+  ok('combined: refused with nothing to send it with', !!r.error && r.error.includes("delivery_pick:combined shipping is only for an item sent with another you've bought from this seller and haven't paid for yet"), r.error);
+  r = await as('TB', `select buy_now(${L4}, 2, 'ship:0', $1::jsonb) x`, [JSON.stringify(ADDR)]); const IA = r.rows?.[0]?.x;
+  q = await c.query(`select ref, shipping::numeric s from invoices where id = $1`, [IA ?? '00000000-0000-0000-0000-000000000000']); const REF = q.rows[0]?.ref;
+  ok('combined: two bought with courier, $18 for the order', Number(q.rows[0]?.s) === 18, JSON.stringify([r.error, q.rows]));
+  r = await as('TB', `select my_lot_state(${L5}) s`); const CW = r.rows?.[0]?.s?.combine || {};
+  ok('combined: the purchase it would go with, and where', CW.invoice === IA && CW.ref === REF && CW.title === 'Bosch alternator 12V 90A' && CW.ship_to?.postcode === '4064', JSON.stringify(r.rows));
+  r = await as('TX', `select my_lot_state(${L5}) s`); ok('combined: never another member\'s', r.rows?.[0]?.s?.combine === null, JSON.stringify(r.rows));
+  r = await as('TB', `select buy_now(${L5}, 1, 'combine', null) x`); const IB = r.rows?.[0]?.x;
+  q = await c.query(`select delivery, shipping::numeric s, ship_to, price::numeric p from invoices where id = $1`, [IB ?? '00000000-0000-0000-0000-000000000000']);
+  ok('combined: chosen: $0, with that purchase, to its address', q.rows[0]?.delivery?.kind === 'combine' && q.rows[0].delivery.with === REF && Number(q.rows[0].s) === 0
+    && q.rows[0].ship_to?.line1 === '12 Example St' && Number(q.rows[0].p) === 80, JSON.stringify([r.error, q.rows]));
+  q = await c.query(`select body from notifications where user_id = $1 and title = 'Sold: your Narva spotlights, pair for $80'`, [U.TS]);
+  ok('combined: the seller hears to send it with the other', q.rows[0]?.body?.includes(`They chose combined shipping: send it with their other purchase from you (${REF}). Their address is in your seller dashboard.`), JSON.stringify(q.rows));
+  r = await as('TS', `select sale_contacts('${IB}') c`); ok('combined: the seller sees where to send it', r.rows?.[0]?.c?.ship_to?.postcode === '4064' && Number(r.rows[0].c.total) === 80, JSON.stringify(r.rows?.[0]?.c).slice(0, 300));
+  await c.query(`update invoices set status = 'deposit_paid' where id in ($1, $2)`, [IA, IB]);
+  r = await as('TS', `select seller_confirm_paid('${IB}')`);
+  q = await c.query(`select body from notifications where user_id = $1 and link = $2 and title like 'Paid:%'`, [U.TB, `/account/invoices/${IB}`]);
+  ok('combined: paid: it comes with the other', q.rows[0]?.body === 'The seller has confirmed your payment of $80. They send it with your other purchase, to the address you gave.', JSON.stringify(q.rows));
+  r = await as('TS', `select seller_confirm_paid('${IA}')`);
+  r = await as('TB', `select my_lot_state(${L4}) s`); ok('combined: once the other\'s paid (and so sent), there\'s nothing to combine with', r.rows?.[0]?.s?.combine === null, JSON.stringify(r.rows));
+
+  // an auction's winner chooses combined shipping on their purchase page, never with the same purchase
+  const [AU] = Object.values(await N(1)).map(Number);
+  await draft(AU, 'TS', { title: 'Roof racks, pair', method: 'auction', start: 50, qty: 1 }); await publish(AU, 'TS');
+  await as('service', `select shipping_template_link('${U.TS}', ${AU}, ${T1})`);
+  await as('TB', `select place_bid(${AU}, 90)`);
+  await c.query(`update lots set ends_at = now() - interval '1 minute' where id = ${AU}`); await as('service', `select close_due_lots()`);
+  q = await c.query(`select id from invoices where lot_id = ${AU}`); const IC = q.rows[0]?.id || '00000000-0000-0000-0000-000000000000';
+  r = await as('TB', `select sale_contacts('${IC}') c`); ok('combined: the winner is offered it only with something to send it with', r.rows?.[0]?.c?.combine === null && r.rows[0].c.choices?.some((x) => x.key === 'combine'), JSON.stringify(r.rows?.[0]?.c).slice(0, 400));
+  r = await as('TB', `select purchase_delivery('${IC}', 'combine', null)`); ok('combined: refused with nothing to send it with', !!r.error && r.error.includes('delivery_pick:combined shipping is only for'), r.error);
+  r = await as('TB', `select buy_now(${L4}, 1, 'ship:0', $1::jsonb) x`, [JSON.stringify(ADDR)]); const ID = r.rows?.[0]?.x;
+  r = await as('TB', `select purchase_delivery('${IC}', 'combine', null) c`);
+  ok('combined: chosen once there is', r.rows?.[0]?.c?.delivery?.kind === 'combine' && r.rows[0].c.delivery.with && Number(r.rows[0].c.total) === 50, JSON.stringify([r.error, r.rows?.[0]?.c]).slice(0, 400));
+  q = await c.query(`select body from notifications where user_id = $1 and title = 'How your buyer''s getting the Roof racks, pair'`, [U.TS]);
+  ok('combined: the seller hears how', q.rows[0]?.body?.startsWith('They chose combined shipping: send it with their other purchase from you (TB-'), JSON.stringify(q.rows));
+
+  // the success fee: a business's on the price and the shipping it chose (Trade Me's in-trade sellers); a person's on the price
+  const fee = async (inv) => (await c.query(`select amount::numeric a from balance_entries where invoice_id = $1 and kind = 'success_fee'`, [inv])).rows.map((x) => Number(x.a));
+  ok('fee: on the price and the shipping for a business: 9.9% of $218 (two at $100, $18 courier)', JSON.stringify(await fee(IA)) === JSON.stringify([-21.58]), JSON.stringify(await fee(IA)));
+  q = await c.query(`select body from notifications where user_id = $1 and title = 'Success fee: Bosch alternator 12V 90A' and body like 'Your 2 × %'`, [U.TS]);
+  ok('fee: the seller is told what it\'s on', q.rows[0]?.body === 'Your 2 × Bosch alternator 12V 90A sold for $200.00, plus $18.00 shipping. The success fee of $21.58 (on the price and the shipping) '
+    + 'has come off your Tyrebiter balance. If the sale falls through, tell us and it comes back.', JSON.stringify(q.rows));
+  ok('fee: combined shipping of $0 adds nothing', JSON.stringify(await fee(IB)) === JSON.stringify([-7.92]), JSON.stringify(await fee(IB)));
+  ok('fee: a pick-up, on the price', JSON.stringify(await fee((await c.query(`select id from invoices where lot_id = ${L2} limit 1`)).rows[0]?.id)) === JSON.stringify([-9.9]), 'L2');
+  // a business's fee waits for how the buyer's getting it, then is on what they chose
+  r = await as('TB', `select buy_now(${L4}, 1) x`); const IE = r.rows?.[0]?.x;
+  ok('fee: a business\'s waits while the buyer\'s still to choose', (await fee(IE)).length === 0, JSON.stringify(await fee(IE)));
+  r = await as('TB', `select purchase_delivery('${IE}', 'ship:0', $1::jsonb)`, [JSON.stringify(ADDR)]);
+  ok('fee: chosen: on the price and the shipping (9.9% of $118)', JSON.stringify(await fee(IE)) === JSON.stringify([-11.68]), JSON.stringify([r.error, await fee(IE)]));
+  r = await as('TB', `select buy_now(${L4}, 1) x`); const IF = r.rows?.[0]?.x;
+  await c.query(`update invoices set status = 'deposit_paid' where id = $1`, [IF]); await as('TS', `select seller_confirm_paid('${IF}')`);
+  ok('fee: paid before they chose: on the price', JSON.stringify(await fee(IF)) === JSON.stringify([-9.9]), JSON.stringify(await fee(IF)));
+  r = await as('TB', `select buy_now(${L1}, 1) x`); const IG = r.rows?.[0]?.x;
+  await c.query(`update invoices set created_at = now() - interval '8 days' where id = $1`, [IG]);
+  r = await as('service', `select parts_success_due() n`);
+  ok('fee: a week on with no choice, the clock takes it on the price', r.rows?.[0]?.n >= 1 && JSON.stringify(await fee(IG)) === JSON.stringify([-9.9]), JSON.stringify([r.rows || r.error, await fee(IG)]));
+  r = await as('service', `select parts_success_due() n`); ok('fee: once', JSON.stringify(await fee(IG)) === JSON.stringify([-9.9]), JSON.stringify(r.rows));
+  r = await as('TB', `select buy_now(${L1}, 1) x`); const IH = r.rows?.[0]?.x;
+  await c.query(`update invoices set status = 'cancelled' where id = $1`, [IH]);
+  r = await as('TB', `select buy_now(${L1}, 1) x`); const II = r.rows?.[0]?.x;
+  await as('TB', `select purchase_delivery('${II}', 'ship:0', $1::jsonb)`, [JSON.stringify(ADDR)]);
+  await c.query(`update invoices set status = 'cancelled' where id = $1`, [II]);
+  q = await c.query(`select kind, amount::numeric a from balance_entries where invoice_id = $1 order by id`, [II]);
+  ok('fee: cancelled before it was taken: none; after: given back whole, once', (await fee(IH)).length === 0
+    && JSON.stringify(q.rows.map((x) => [x.kind, Number(x.a)])) === JSON.stringify([['success_fee', -11.68], ['refund', 11.68]]), JSON.stringify(q.rows));
+  // a person's fee is on the price, whatever the shipping, straight away
+  await publish(P1, 'TP');
+  r = await as('TB', `select buy_now(${P1}, 1, 'ship:0', $1::jsonb) x`, [JSON.stringify(ADDR)]);
+  ok('fee: a personal seller\'s is on the price alone (9.9% of $100), as Trade Me\'s casual sellers\' was', JSON.stringify(await fee(r.rows?.[0]?.x)) === JSON.stringify([-9.9]), JSON.stringify([r.error, await fee(r.rows?.[0]?.x)]));
+
+  // deleting a template leaves its listings' shipping as it is, off it
+  r = await as('TX', `select shipping_template_delete(${T1})`); ok('templates: only the seller deletes theirs', !!r.error && r.error.includes("we couldn't find that template"), r.error);
+  r = await as('TS', `select shipping_template_delete(${T1}) d`);
+  q = await c.query(`select ship_template, shipping, ship_combine::numeric c from lots where id = ${L1}`);
+  ok('templates: deleted: its listings keep their shipping and combined shipping, off it', r.rows?.[0]?.d?.listings === 4 && q.rows[0].ship_template === null
+    && SH(q.rows[0].shipping) === SH(NEW) && Number(q.rows[0].c) === 0, JSON.stringify([r.rows || r.error, q.rows]));
+  for (const fn of ['shipping_templates_of(uuid)', 'shipping_template_link(uuid, bigint, bigint)', 'ship_combine_with(uuid, uuid, uuid)', 'parts_success_charge(uuid)', 'parts_success_due(int)']) {
+    r = await as('service', `select has_function_privilege('authenticated', 'public.${fn}', 'execute') a`); ok(`templates: ${fn.split('(')[0]} is the server's own`, r.rows?.[0]?.a === false, JSON.stringify(r.rows));
+  }
+  void T2;
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

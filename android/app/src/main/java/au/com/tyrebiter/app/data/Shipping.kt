@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -17,7 +18,21 @@ import kotlinx.serialization.json.put
  * Now only listing of several), or shipping the seller prices after the sale.
  */
 @Serializable
-data class DeliveryChoice(val key: String = "", val kind: String = "", val label: String = "", val cost: Double? = null, val per: String? = null)
+data class DeliveryChoice(
+    val key: String = "",
+    val kind: String = "",
+    val label: String = "",
+    val cost: Double? = null,
+    val per: String? = null,
+    /** combined shipping (migration 92), as a purchase keeps it: the purchase it goes with, its reference and title */
+    val with: String? = null,
+    @SerialName("with_title") val withTitle: String? = null,
+)
+
+/** The member's other purchase from the seller combined shipping goes with (migration 92; my_lot_state()'s and
+ *  sale_contacts()'s `combine`): on its way to them and not paid for yet, and where it's going. */
+@Serializable
+data class CombineWith(val invoice: String = "", val ref: String = "", val title: String = "", @SerialName("ship_to") val shipTo: ShipTo? = null)
 
 /** Where the buyer wants it sent. Only the seller sees it (and our team, if something goes wrong). */
 @Serializable
@@ -97,6 +112,21 @@ object ShipLines {
     /** "You sent the shipping cost: $35.50. Change it until the sale's paid." (DELIVERY_WORDS.sent) */
     fun deliverySent(amount: Double) = "You sent the shipping cost: ${MemberWords.moneyAuto(amount)}. Change it until the sale's paid."
 
+    /** A listing's combined shipping, as its page says it (combineLine(): migration 92): "Combined shipping, with another
+     *  item from this seller: $2 each". */
+    fun combineLine(cost: Double, per: String?): String {
+        val tail = when (per) { "item" -> " each"; "order" -> " an order"; else -> "" }
+        return "Combined shipping, with another item from this seller: " + if (cost > 0) MemberWords.moneyAuto(cost) + tail else "free"
+    }
+
+    /** Combined shipping, chosen: what it goes with (DELIVERY_WORDS.combineWith), or why it can't be chosen yet
+     *  (DELIVERY_WORDS.combineOnly), from the shared words. */
+    fun combineWith(w: CombineWith?, words: WordSet): String {
+        if (w == null) return words["combineOnly"]
+        val place = shipToLine(w.shipTo)
+        return "It's sent with your ${w.title} (${w.ref})" + (if (place.isEmpty()) "" else ", to $place") + "."
+    }
+
     /** The shipping cost a seller typed (the website's sendCost()): from $0 to $20,000, to the cent, or null. */
     fun typedCost(typed: String): Double? {
         val text = typed.trim()
@@ -117,9 +147,11 @@ data class DeliveryDraft(val key: String? = null, val address: ShipTo = ShipTo()
     fun start(choices: List<DeliveryChoice>, last: ShipTo?): DeliveryDraft =
         DeliveryDraft(if (choices.size == 1) choices[0].key else null, if (last != null && address.line1.isEmpty()) last else address)
 
-    fun problem(choices: List<DeliveryChoice>, words: WordSet): String? {
+    fun problem(choices: List<DeliveryChoice>, words: WordSet, combine: CombineWith? = null): String? {
         if (choices.isEmpty()) return null
         val c = chosen(choices) ?: return words["chooseFirst"]
+        // combined shipping goes with the other purchase, to its address (migration 92)
+        if (c.kind == "combine") return if (combine == null) words["combineOnly"] else null
         return if (c.kind == "pickup") null else ShipLines.shipToProblem(address)
     }
 
@@ -127,7 +159,7 @@ data class DeliveryDraft(val key: String? = null, val address: ShipTo = ShipTo()
     fun body(choices: List<DeliveryChoice>): Map<String, JsonElement> {
         val c = chosen(choices) ?: return emptyMap()
         val o = mutableMapOf<String, JsonElement>("delivery" to JsonPrimitive(c.key))
-        if (c.kind != "pickup") o["shipTo"] = ShipLines.cleanShipTo(address).json
+        if (c.kind != "pickup" && c.kind != "combine") o["shipTo"] = ShipLines.cleanShipTo(address).json
         return o
     }
 }

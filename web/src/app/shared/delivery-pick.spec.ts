@@ -146,4 +146,49 @@ describe('The seller\'s sale with shipping (migration 90)', () => {
     expect(q('sale-delivery-waiting')!.textContent).toBe('Waiting for the buyer to choose how they\'ll get it.');
     expect(q('ship-send')).toBeNull();
   });
+
+  it('combined shipping: send it with their other purchase', () => {
+    const { q } = open(sale({ delivery: { key: 'combine', kind: 'combine', label: "Combine with another item you've bought from this seller", cost: 0, with: 'TB-10432' }, shipping: 0 }));
+    expect(q('sale-combined')!.textContent).toBe('Sent with their other purchase from you (TB-10432).');
+    expect(q('ship-send')).toBeNull();
+  });
+});
+
+describe('Combined shipping (migration 92): only with another purchase from the seller on its way', () => {
+  const WITH: DeliveryChoice[] = [...CHOICES.slice(0, 2), { key: 'combine', kind: 'combine', label: "Combine with another item you've bought from this seller", cost: 2, per: 'item' }];
+  const other = { invoice: 'inv-1', ref: 'TB-10432', title: 'Narva spotlights, pair', ship_to: { name: 'Mel Ship', line1: '12 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' } };
+
+  function withCombine(m: LotMe) {
+    const b = buyBox({ me: m });
+    b.fixture.componentRef.setInput('choices', WITH);
+    b.fixture.detectChanges();
+    return b;
+  }
+
+  it('is there but can\'t be chosen without another purchase, and says why', async () => {
+    const { q, settle } = withCombine(me());
+    q('buy-now')!.click();
+    await settle();
+    expect((q('delivery-combine') as HTMLInputElement).disabled).toBe(true);
+    expect(q('delivery-combine-with')!.textContent).toBe("Only once you've bought another item from this seller that's being sent to you and isn't paid for yet.");
+  });
+
+  it('with one: goes with it, to its address, without asking for one, and sends only the choice', async () => {
+    const { q, sent, settle } = withCombine(me({ combine: other }));
+    q('buy-more')!.click();
+    await settle();
+    q('buy-now')!.click();
+    await settle();
+    expect(q('delivery-combine-with')!.textContent).toBe("It's sent with your Narva spotlights, pair (TB-10432), to Mel Ship, 12 Example St, Paddington QLD 4064.");
+    (q('delivery-combine') as HTMLInputElement).click();
+    await settle();
+    expect(q('delivery-address')).toBeNull();
+    expect(q('buy-shipping')!.textContent).toContain('$4 ($2 each)');
+    (q('buy-ack') as HTMLInputElement).click();
+    await settle();
+    (q('buy-confirm') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toMatchObject({ lotId: 901, quantity: 2, delivery: 'combine' });
+    expect(sent[0]['shipTo']).toBeUndefined();
+  });
 });

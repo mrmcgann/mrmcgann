@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.BuyWords
+import au.com.tyrebiter.app.data.CombineWith
 import au.com.tyrebiter.app.data.DeliveryChoice
 import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.Listing
@@ -183,7 +184,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
                 Text(
                     BuyLines.deliveryLines(
                         listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state,
-                        listing.trade.shipFree, listing.trade.shipPer, lot.method, lot.quantity.toDouble(),
+                        listing.trade.shipFree, listing.trade.shipPer, lot.method, lot.quantity.toDouble(), listing.trade.shipCombine,
                     ).joinToString(". ") + ".",
                     style = T.small,
                 )
@@ -214,7 +215,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
     when (val s = sheet) {
         is BuySheet.Buying -> BuyOnlyDialog(
             lot.title, listing.trade.sellerType, s.quantity, price, payList, buy, nav, close = { sheet = null },
-            choices = listing.bundle.delivery, last = model.me?.shipTo,
+            choices = listing.bundle.delivery, last = model.me?.shipTo, combine = model.me?.combine,
         ) { delivery ->
             try {
                 val id = model.api.buyNow(lot.id, s.quantity, delivery)
@@ -276,6 +277,8 @@ fun BuyOnlyDialog(
     /** How they can get it (migration 90), and the address they last sent one to. */
     choices: List<DeliveryChoice> = emptyList(),
     last: ShipTo? = null,
+    /** Their other purchase from the seller combined shipping would go with (migration 92). */
+    combine: CombineWith? = null,
     /** An error message to show here, or nothing (bought), given the way chosen and where it goes. */
     confirm: suspend (Map<String, JsonElement>) -> String?,
 ) {
@@ -289,7 +292,7 @@ fun BuyOnlyDialog(
     SheetDialog(BuyLines.buyOnlyTitle(quantity, total), close) {
         Text(BuyLines.buyOnlyLead(title, quantity), style = T.body.copy(color = C.ink2))
         Text(linked(listOf(buy.rightsFor(sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
-        if (choices.isNotEmpty()) DeliveryPicker(choices, draft, buy.delivery, quantity) { draft = it }
+        if (choices.isNotEmpty()) DeliveryPicker(choices, draft, buy.delivery, quantity, combine = combine) { draft = it }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DeliveryTotals(total, draft.chosen(choices), buy.delivery, quantity, w["pay"])
             Text(BuyLines.buyNowNote(payList), style = T.small)
@@ -297,7 +300,7 @@ fun BuyOnlyDialog(
         TickRow(ack, { ack = it }, linked(buy.buyNow.list("ack")) { nav.web("/terms") })
         error?.let { Notice(it) }
         PillButton(if (busy) w["buying"] else w["confirm"], {
-            val problem = draft.problem(choices, buy.delivery)
+            val problem = draft.problem(choices, buy.delivery, combine)
             if (problem != null) {
                 error = problem
             } else {

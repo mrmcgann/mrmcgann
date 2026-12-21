@@ -301,7 +301,7 @@ public static partial class Stock
     /// the row says changes it) or a new listing's (the blank form, with an asking price and the stock settings' place for
     /// a row that doesn't say where).
     /// </summary>
-    public static ListItem.Form Form(Row r, JsonObject? current, JsonObject? place)
+    public static ListItem.Form Form(Row r, JsonObject? current, JsonObject? place, IReadOnlyDictionary<string, JsonObject>? templates = null)
     {
         var f = current is not null ? (JsonObject)current.DeepClone() : ListItem.Form.From(null).Values;
         if (current is null && place is not null)
@@ -373,6 +373,15 @@ public static partial class Stock
                 f["shipping"] = new JsonArray(s.Costs.Select((c) => (JsonNode?)new JsonObject { ["label"] = c.Label, ["cost"] = c.Cost }).ToArray());
             }
             if (C("pickup") is { } pu && Pickup(pu) is { } pickup) f["pickup"] = pickup;
+            // one of the business's shipping templates (migration 92): its pick-up and shipping, whatever the row's own say
+            if (TemplateOf(r, templates) is { } tpl)
+            {
+                f["pickup"] = Js.String(tpl["pickup"]) is { Length: > 0 } tp ? tp : "allowed";
+                f["ship_free"] = Js.Truthy(tpl["ship_free"]);
+                f["ship_arrange"] = Js.Truthy(tpl["ship_arrange"]);
+                f["ship_per"] = Js.String(tpl["ship_per"]) == "order" ? "order" : "item";
+                f["shipping"] = tpl["shipping"] is JsonArray costs ? costs.DeepClone() : new JsonArray();
+            }
         }
         var form = new ListItem.Form(f);
         // a title from the details when the row has none (a new listing, or one whose details it gives)
@@ -382,7 +391,7 @@ public static partial class Stock
     }
 
     /// <summary>Why the row can't be listed (or change its listing), if it can't: its stock number, then List an item's checks.</summary>
-    public static string? Problem(Row r, ListItem.Form f)
+    public static string? Problem(Row r, ListItem.Form f, IReadOnlyDictionary<string, JsonObject>? templates = null)
     {
         if (r.Ref.Length == 0) return Words("noRef");
         if (r.Ref.Length > Shared.Limits.RefChars || r.Ref.Any(char.IsControl)) return Words("longRef");
@@ -390,13 +399,39 @@ public static partial class Stock
         if (f.S("kind").Length == 0) return Words("noKind");
         if (ListItem.IsParts(f.S("category")))
         {
-            if (r.Cells.TryGetValue("pickup", out var pu) && Pickup(pu) is null) return Words("badPickup");
+            // a shipping template it names, that the business has (migration 92)
+            var template = TemplateOf(r, templates);
+            if (r.Cells.TryGetValue("ship_template", out var named) && named.Trim().Length > 0 && template is null) return Words("noTemplate", ("name", named.Trim()));
+            if (template is null && r.Cells.TryGetValue("pickup", out var pu) && Pickup(pu) is null) return Words("badPickup");
             if (r.Cells.TryGetValue("asking_price", out var price) && BankStatement.Money(price) is { } d && d != decimal.Truncate(d)) return Words("wholeDollars");
-            if (r.Cells.TryGetValue("shipping", out var ship) && Shipping(ship) is null) return Words("badShipping");
+            if (template is null && r.Cells.TryGetValue("shipping", out var ship) && Shipping(ship) is null) return Words("badShipping");
         }
         foreach (var step in new[] { "category", "details", "price", "delivery" })
             if (ListItem.StepProblem(step, f) is { } p) return p;
         return null;
+    }
+
+    /// <summary>A business's shipping templates by name (migration 92), as shipping_templates_of() gives them.</summary>
+    public static Dictionary<string, JsonObject> Templates(JsonArray? list)
+    {
+        var byName = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var t in (list ?? []).OfType<JsonObject>())
+            byName.TryAdd(TemplateKey(Js.String(t["name"])), t);
+        return byName;
+    }
+
+    private static string TemplateKey(string name) => Spaces().Replace(name, " ").Trim().ToLowerInvariant();
+
+    /// <summary>
+    /// The shipping template a car part's or car stereo's row names (migration 92): its "Shipping template" column, or its
+    /// Shipping cell when that's exactly one of the business's templates' names (Trade Me's My Products takes a template's
+    /// name in its delivery price). Null when it names none, or one the business hasn't got.
+    /// </summary>
+    public static JsonObject? TemplateOf(Row r, IReadOnlyDictionary<string, JsonObject>? templates)
+    {
+        if (templates is null || templates.Count == 0) return null;
+        if (r.Cells.TryGetValue("ship_template", out var named) && named.Trim().Length > 0) return templates.GetValueOrDefault(TemplateKey(named));
+        return r.Cells.TryGetValue("shipping", out var ship) ? templates.GetValueOrDefault(TemplateKey(ship)) : null;
     }
 
     /// <summary>What changed between two of a listing's rows, in the template's words ("Price", "Description").</summary>

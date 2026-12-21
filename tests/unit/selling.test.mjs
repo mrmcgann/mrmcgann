@@ -52,7 +52,7 @@ ok('words: run days', LIST_WORDS.days(14, 14) === '14 days (most choose this)' &
 ok('words: hours', LIST_WORDS.hours('aircraft', 'hours') === 'Airframe hours' && LIST_WORDS.hours('boats', 'hours') === 'Engine hours' && LIST_WORDS.hours('cars', 'km') === 'Hours');
 ok('words: an edit saved', LIST_WORDS.saved('$20', 'Sunday 7pm') === 'Saved: your listing shows the changes now. $20 came off your balance; the tax invoice is in My listings. It now closes Sunday 7pm.'
   && LIST_WORDS.saved(null, null) === 'Saved: your listing shows the changes now.');
-ok('words: the sell page', SELL_PAGE.partsFee(0.099, 409) === 'A success fee of 9.9% of the price when it sells, at most $409, taken from your balance.');
+ok('words: the sell page', SELL_PAGE.partsFee(0.099, 409) === 'A success fee of 9.9% of the price when it sells (for a business, of the price and the shipping), at most $409, taken from your balance.');
 
 // the pages: both websites use the shared words, not their own
 const uses = [

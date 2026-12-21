@@ -136,4 +136,38 @@ struct ShippingTests {
         try await api.sendShipping("inv-4", amount: 35.5, note: "Courier, tracked")
         #expect(fake.requests.last?.json?["action"] == "shipping" && fake.requests.last?.json?["amount"] == 35.5)
     }
+
+    /// Combined shipping, a shipping template's (migration 92): its line on the listing, offered only with another
+    /// purchase from the seller on its way, sent without an address, and a purchase sent with it (lot-combine.json,
+    /// lot-me-combine.json, purchase-combine.json).
+    @Test func combinedShipping() throws {
+        let words = try #require(try Fixture.shared().words.buy).delivery
+        let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-combine.json"))
+        #expect(l.delivery.map(\.key) == ["pickup", "ship:0", "ship:1", "combine", "later"] && l.trade.shipCombine == 2)
+        let combine = try #require(l.delivery.first { $0.kind == "combine" })
+        #expect(combine.label == "Combine with another item you've bought from this seller" && combine.per == "item")
+        let lines = Words.deliveryLines(pickup: l.trade.pickup, shipping: l.trade.shipping, shipArrange: l.trade.shipArrange, shipFree: l.trade.shipFree,
+                                        shipPer: l.trade.shipPer, method: "buynow", quantity: Double(l.lot.quantity), suburb: l.lot.suburb, state: l.lot.state,
+                                        shipCombine: l.trade.shipCombine)
+        #expect(lines[3] == "Combined shipping, with another item from this seller: $2 each")
+        #expect(Words.shippingCell(combine, shipping: Words.shipTotal(combine, quantity: 3), quantity: 3, words: words) == "$6 ($2 each)")
+
+        // only with another purchase on its way: why not, or what it goes with; never an address
+        #expect(Words.combineWith(nil, words: words) == "Only once you've bought another item from this seller that's being sent to you and isn't paid for yet.")
+        struct Me: Decodable { var state: LotMe? }
+        let me = try #require(try JSONDecoder().decode(Me.self, from: Fixture.api("lot-me-combine.json")).state)
+        let with = try #require(me.combine)
+        #expect(with.ref == "TB-10432" && Words.combineWith(with, words: words) == "It's sent with your Narva spotlights, pair (TB-10432), to Mel Hollis, 12 Example St, Paddington QLD 4064.")
+        var d = DeliveryDraft()
+        d.start(l.delivery, last: nil)
+        d.key = "combine"
+        #expect(d.problem(l.delivery, words: words, combine: nil) == words["combineOnly"])
+        #expect(d.problem(l.delivery, words: words, combine: with) == nil)
+        #expect(d.body(l.delivery) == ["delivery": "combine"])
+
+        // a purchase sent with it
+        let p = try JSONDecoder().decode(PurchaseDetail.self, from: Fixture.api("purchase-combine.json"))
+        #expect(p.delivery?.kind == "combine" && p.delivery?.with == "TB-10432" && p.delivery?.withTitle == "Narva spotlights, pair" && p.shipping == 6 && p.total == 873)
+        #expect(Words.shippingCell(p.delivery, shipping: p.shipping, quantity: p.purchase.quantity, note: p.shipNote, words: words) == "$6 ($2 each)")
+    }
 }

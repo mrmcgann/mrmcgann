@@ -566,6 +566,11 @@ const appCases = {
     { pickup: 'allowed', suburb: 'Fortitude Valley', state: 'QLD' }, { pickup: 'must', suburb: 'Ipswich', state: 'QLD' }, { pickup: 'must' }, { pickup: 'none' },
     { pickup: 'none', shipping: [{ label: 'Brisbane metro', cost: 0 }, { label: 'Anywhere in QLD', cost: 149.5 }, { label: 'x', cost: 10 }, { label: 'Interstate', cost: 1200 }], ship_arrange: true },
     { pickup: 'allowed', state: 'WA', shipping: [{ label: 'Perth', cost: '45' }, { label: 'Too far', cost: 25000 }] }, { pickup: null, suburb: 'Hobart' }, {},
+    // combined shipping, a shipping template's (migration 92): each item's or the order's like the costs, free, and none without costs
+    { pickup: 'allowed', suburb: 'Eagle Farm', state: 'QLD', method: 'buynow', quantity: 12, shipping: [{ label: 'Courier Australia-wide', cost: 15 }], ship_combine: 2, ship_arrange: true },
+    { pickup: 'none', method: 'buynow', quantity: 3, ship_per: 'order', shipping: [{ label: 'Courier Australia-wide', cost: 12.5 }], ship_combine: '3.5' },
+    { pickup: 'allowed', suburb: 'Ipswich', state: 'QLD', shipping: [{ label: 'Courier Australia-wide', cost: 15 }], ship_combine: 0 },
+    { pickup: 'none', ship_free: true, ship_combine: 2 }, { pickup: 'must', shipping: [{ label: 'Courier', cost: 5 }], ship_combine: 2 },
   ].map((l) => ({ lot: l, out: deliveryLines(l) })),
   payment: [{ pay_methods: ['bank', 'payid', 'cash'] }, { pay_methods: [] }, {}, { pay_methods: ['other'], pay_note: 'Bank cheque only' }, { pay_methods: ['other'] }, { pay_methods: ['cash', 'nope'] }]
     .map((l) => ({ lot: l, out: paymentLines(l) })),

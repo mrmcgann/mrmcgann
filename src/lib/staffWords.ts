@@ -725,7 +725,7 @@ export const SETTINGS_PAGE = {
   worth: "Worth",
   extras: (list: string) => `Extras one by one: ${list}.`,
   parts: "Car parts and stereos",
-  partsLine: (rate: number, cap: number) => `Free to list. A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells, at most $${cap.toLocaleString("en-AU")}, taken from the seller's balance.`,
+  partsLine: (rate: number, cap: number) => `Free to list. A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells (for a business, of the price and the shipping), at most $${cap.toLocaleString("en-AU")}, taken from the seller's balance.`,
   partsPromote: (mid: string, top: string, from: string) => `Promotions: ${mid}, ${top}; extras from ${from}.`,
   balance: "The balance",
   balanceLine: (min: number, rate: number, feeMin: number) =>

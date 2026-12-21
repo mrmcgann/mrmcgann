@@ -7,7 +7,7 @@ import { STATE_NAMES } from "./vehicles.ts";
 import { makeSitemapPaths } from "./makes.ts";
 
 /** Where crawlers aren't sent: members' own pages, staff pages, the API, links that only redirect. */
-export const ROBOTS_DISALLOW = ["/admin", "/account", "/api/", "/u/", "/handover/", "/sell/agreement/", "/sell/dashboard", "/sell/new", "/watchlist", "/dealer", "/go/", "/c/"];
+export const ROBOTS_DISALLOW = ["/admin", "/account", "/api/", "/u/", "/handover/", "/sell/agreement/", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/watchlist", "/dealer", "/go/", "/c/"];
 
 /** robots.txt, pointing at the sitemap. */
 export function robotsTxt(siteUrl: string): string {

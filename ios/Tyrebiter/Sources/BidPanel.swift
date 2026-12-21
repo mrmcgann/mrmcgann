@@ -181,7 +181,7 @@ struct BidPanel: View {
                 } close: { model.sheet = nil }
             case let .buyNow(price):
                 BuyNowSheet(title: lot.title, sellerType: listing.trade.sellerType, price: price, payList: payList,
-                            choices: listing.delivery, last: model.me?.shipTo) { delivery in
+                            choices: listing.delivery, last: model.me?.shipTo, combine: model.me?.combine) { delivery in
                     await buyNow(delivery)
                 } close: { model.sheet = nil }
             case .gate:
@@ -422,7 +422,7 @@ struct BidPanel: View {
     private var delivery: String {
         Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
                             shipFree: listing.trade.shipFree, shipPer: listing.trade.shipPer, method: lot.method,
-                            quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state).joined(separator: ". ") + "."
+                            quantity: Double(lot.quantity), suburb: lot.suburb, state: lot.state, shipCombine: listing.trade.shipCombine).joined(separator: ". ") + "."
     }
     /// What's left of joining before they can bid: their details, their mobile, a top-up.
     private var missing: [Int] { (member.me?.missing ?? []).filter { (2...4).contains($0) } }
@@ -750,6 +750,8 @@ struct BuyNowSheet: View {
     /// How they can get it (migration 90), and the address they last sent one to.
     var choices: [DeliveryChoice] = []
     var last: ShipTo? = nil
+    /// Their other purchase from the seller combined shipping would go with (migration 92).
+    var combine: CombineWith? = nil
     /// An error message to show here, or nothing (bought), given the way chosen and where it goes.
     let buy: ([String: JSON]) async -> String?
     let close: () -> Void
@@ -764,7 +766,7 @@ struct BuyNowSheet: View {
             Text(Words.buyNowLead(title)).font(Txt.body).foregroundStyle(Palette.ink2)
             Text(app.linked([(app.words.buy?.rights(sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
                 .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
-            if !choices.isEmpty { DeliveryPicker(choices: choices, draft: $draft) }
+            if !choices.isEmpty { DeliveryPicker(choices: choices, draft: $draft, combine: combine) }
             VStack(alignment: .leading, spacing: 6) {
                 DeliveryTotals(price: price, choice: draft.chosen(choices), pay: w["pay"])
                 Text(Words.buyNowNote(payList)).font(Txt.small).foregroundStyle(Palette.muted)
@@ -773,7 +775,7 @@ struct BuyNowSheet: View {
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? "Buying…" : "Confirm purchase", wide: true) {
                 Task {
-                    if let p = draft.problem(choices, words: app.words.buy?.delivery ?? WordSet()) { error = p; return }
+                    if let p = draft.problem(choices, words: app.words.buy?.delivery ?? WordSet(), combine: combine) { error = p; return }
                     busy = true
                     error = await buy(draft.body(choices))
                     busy = false

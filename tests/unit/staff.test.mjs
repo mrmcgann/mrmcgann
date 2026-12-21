@@ -208,7 +208,7 @@ const fees = marketFees({ packages: { basic: [19, 39, 49], standard: [39, 69, 89
   parts: { packages: { basic: 0, standard: 0.81, premium: 3.24 }, extras: { subtitle: 0.45, highlight: 0.81, feature: 2.83 }, success_rate: 0.099, success_cap: 409 }, store_price: 71.5, store_setup: 359.7, free_relist_days: 90, private_limit: 3 },
   { minTopup: 10, feeRate: 0.025, feeMin: 1, withdrawalFee: 4.1 });
 ok('settings: the listing fees by band, as the sell page has them', fees.bands.map((b) => b.prices.join('/')).join(' | ') === '$19/$39/$69 | $39/$69/$109 | $49/$89/$149', fees.bands);
-ok('settings: parts, stores and the balance in words', SETTINGS_PAGE.partsLine(fees.rate, fees.cap) === 'Free to list. A success fee of 9.9% of the price when it sells, at most $409, taken from the seller\'s balance.'
+ok('settings: parts, stores and the balance in words', SETTINGS_PAGE.partsLine(fees.rate, fees.cap) === 'Free to list. A success fee of 9.9% of the price when it sells (for a business, of the price and the shipping), at most $409, taken from the seller\'s balance.'
   && SETTINGS_PAGE.storeLine(fees.storeEx, fees.store, fees.setupEx, fees.setup) === '$65 + GST a month ($71.50), and $327 + GST ($359.70) once to set one up.'
   && /^Top-ups of \$10 or more, with a fee of 2\.5% \(at least \$1\)/.test(SETTINGS_PAGE.balanceLine(10, 0.025, 1)) && fees.privateLimit === 3 && fees.relistDays === 90);
 ok('settings: the Terms\' notice before a price changes, so never changed from the page', /14 days/.test(SETTINGS_PAGE.changes) && /30 days/.test(SETTINGS_PAGE.changes) && /never from this page/.test(SETTINGS_PAGE.changes));

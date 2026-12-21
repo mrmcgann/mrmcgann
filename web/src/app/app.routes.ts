@@ -28,6 +28,7 @@ export const routes: Routes = [
   { path: 'sell', loadComponent: () => import('./pages/sell/sell').then((m) => m.SellPage) },
   { path: 'sell/new', loadComponent: () => import('./pages/sell/list-item').then((m) => m.ListItemPage) },
   { path: 'sell/dashboard', loadComponent: () => import('./pages/sell/my-listings').then((m) => m.MyListingsPage) },
+  { path: 'sell/shipping-templates', loadComponent: () => import('./pages/sell/shipping-templates').then((m) => m.ShippingTemplatesPage) },
   // stores, the category pages, help and the legal documents (phase 2, part 4)
   { path: 'stores', loadComponent: () => import('./pages/stores').then((m) => m.StoresPage) },
   { path: 'stores/:slug', loadComponent: () => import('./pages/store').then((m) => m.StorePage) },

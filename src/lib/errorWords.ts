@@ -202,7 +202,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // Buy Now only, with a quantity (migration 89): no bidding, how many, what's left, and once it's closed
     "buy_now_only", "buy_now_quantity", "buy_now_left", "buy_now_closed",
     // shipping (migration 90): how the buyer gets it, the address to send it to, and the seller's shipping cost
-    "delivery_pick", "ship_to", "ship_cost"]) {
+    "delivery_pick", "ship_to", "ship_cost",
+    // shipping templates (migration 92)
+    "ship_template"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

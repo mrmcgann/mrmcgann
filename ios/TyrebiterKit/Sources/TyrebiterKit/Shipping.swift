@@ -9,13 +9,16 @@ public struct DeliveryChoice: Decodable, Sendable, Hashable, Identifiable {
     public var label: String
     public var cost: Double?
     public var per: String?
+    /// Combined shipping (migration 92), as a purchase keeps it: the purchase it goes with, its reference and title.
+    public var with: String?
+    public var withTitle: String?
 
     public var id: String { key }
 
-    enum CodingKeys: String, CodingKey { case key, kind, label, cost, per }
+    enum CodingKeys: String, CodingKey { case key, kind, label, cost, per, with, withTitle = "with_title" }
 
-    public init(key: String, kind: String, label: String, cost: Double?, per: String? = nil) {
-        self.key = key; self.kind = kind; self.label = label; self.cost = cost; self.per = per
+    public init(key: String, kind: String, label: String, cost: Double?, per: String? = nil, with: String? = nil, withTitle: String? = nil) {
+        self.key = key; self.kind = kind; self.label = label; self.cost = cost; self.per = per; self.with = with; self.withTitle = withTitle
     }
 
     public init(from decoder: Decoder) throws {
@@ -25,6 +28,31 @@ public struct DeliveryChoice: Decodable, Sendable, Hashable, Identifiable {
         label = c.or(.label, "")
         cost = c.amount(.cost)
         per = c.maybe(.per)
+        with = c.maybe(.with)
+        withTitle = c.maybe(.withTitle)
+    }
+}
+
+/// The member's other purchase from the seller combined shipping goes with (migration 92; my_lot_state()'s and
+/// sale_contacts()'s `combine`): on its way to them and not paid for yet, and where it's going.
+public struct CombineWith: Decodable, Sendable, Hashable {
+    public var invoice: String
+    public var ref: String
+    public var title: String
+    public var shipTo: ShipTo?
+
+    enum CodingKeys: String, CodingKey { case invoice, ref, title, shipTo = "ship_to" }
+
+    public init(invoice: String, ref: String, title: String, shipTo: ShipTo?) {
+        self.invoice = invoice; self.ref = ref; self.title = title; self.shipTo = shipTo
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        invoice = c.or(.invoice, "")
+        ref = c.or(.ref, "")
+        title = c.or(.title, "")
+        shipTo = c.maybe(.shipTo)
     }
 }
 
@@ -122,6 +150,21 @@ extension Words {
 
     /// "You sent the shipping cost: $35.50. Change it until the sale's paid." (DELIVERY_WORDS.sent)
     public static func deliverySent(_ amount: Double) -> String { "You sent the shipping cost: \(moneyAuto(amount)). Change it until the sale's paid." }
+
+    /// A listing's combined shipping, as its page says it (combineLine(): migration 92): "Combined shipping, with another
+    /// item from this seller: $2 each".
+    public static func combineLine(_ cost: Double, per: String?) -> String {
+        let tail = per == "item" ? " each" : per == "order" ? " an order" : ""
+        return "Combined shipping, with another item from this seller: \(cost > 0 ? "\(moneyAuto(cost))\(tail)" : "free")"
+    }
+
+    /// Combined shipping, chosen: what it goes with (DELIVERY_WORDS.combineWith), or why it can't be chosen yet
+    /// (DELIVERY_WORDS.combineOnly), from the shared words.
+    public static func combineWith(_ w: CombineWith?, words: WordSet) -> String {
+        guard let w else { return words["combineOnly"] }
+        let place = shipToLine(w.shipTo)
+        return "It's sent with your \(w.title) (\(w.ref))\(place.isEmpty ? "" : ", to \(place)")."
+    }
 }
 
 /// A buyer's choice as they buy: which way, the address, what's wrong (nil when it can go) and what's sent with Buy Now
@@ -139,9 +182,11 @@ public struct DeliveryDraft: Sendable, Hashable {
         if let last, address.line1.isEmpty { address = last }
     }
 
-    public func problem(_ choices: [DeliveryChoice], words: WordSet) -> String? {
+    public func problem(_ choices: [DeliveryChoice], words: WordSet, combine: CombineWith? = nil) -> String? {
         if choices.isEmpty { return nil }
         guard let c = chosen(choices) else { return words["chooseFirst"] }
+        // combined shipping goes with the other purchase, to its address (migration 92)
+        if c.kind == "combine" { return combine == nil ? words["combineOnly"] : nil }
         return c.kind == "pickup" ? nil : Words.shipToProblem(address)
     }
 
@@ -149,7 +194,7 @@ public struct DeliveryDraft: Sendable, Hashable {
     public func body(_ choices: [DeliveryChoice]) -> [String: JSON] {
         guard let c = chosen(choices) else { return [:] }
         var o: [String: JSON] = ["delivery": .string(c.key)]
-        if c.kind != "pickup" { o["shipTo"] = Words.cleanShipTo(address).json }
+        if c.kind != "pickup" && c.kind != "combine" { o["shipTo"] = Words.cleanShipTo(address).json }
         return o
     }
 }

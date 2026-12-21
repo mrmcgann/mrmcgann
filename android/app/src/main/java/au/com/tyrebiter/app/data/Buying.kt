@@ -55,6 +55,8 @@ data class ListingTrade(
     /** Free shipping Australia-wide, and on a Buy Now only listing of several each item's shipping or the order's (migration 90). */
     @SerialName("ship_free") val shipFree: Boolean = false,
     @SerialName("ship_per") val shipPer: String? = null,
+    /** Combined shipping, a shipping template's (migration 92): for an item sent with another bought from the seller. */
+    @SerialName("ship_combine") val shipCombine: Double? = null,
     @SerialName("pay_methods") val payMethods: List<String> = emptyList(),
     @SerialName("pay_note") val payNote: String? = null,
 )
@@ -118,6 +120,8 @@ data class LotMe(
     val purchases: List<LotPurchase> = emptyList(),
     /** The address they last had something sent to (migration 90), to fill in the next. */
     @SerialName("ship_to") val shipTo: ShipTo? = null,
+    /** Their other purchase from the seller combined shipping would go with (migration 92). */
+    val combine: CombineWith? = null,
 ) {
     /** How many they've bought from it, all told. */
     val bought: Int get() = purchases.sumOf { it.quantity }
@@ -264,6 +268,8 @@ data class SaleContacts(
     @SerialName("ship_to") val shipTo: ShipTo? = null,
     val choices: List<DeliveryChoice>? = null,
     @SerialName("ship_to_last") val shipToLast: ShipTo? = null,
+    /** While they're choosing: their other purchase from the seller combined shipping would go with (migration 92). */
+    val combine: CombineWith? = null,
 )
 
 @Serializable
@@ -551,7 +557,7 @@ object BuyLines {
      *  or the order's, on a Buy Now only listing of more than one), or shipping arranged after the sale (migration 90). */
     fun deliveryLines(
         pickup: String?, shipping: List<ShipOption>, shipArrange: Boolean, suburb: String?, state: String?,
-        shipFree: Boolean = false, shipPer: String? = null, method: String? = null, quantity: Double? = null,
+        shipFree: Boolean = false, shipPer: String? = null, method: String? = null, quantity: Double? = null, shipCombine: Double? = null,
     ): List<String> {
         val place = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")
         val out = mutableListOf<String>()
@@ -562,9 +568,15 @@ object BuyLines {
             if (shipFree) {
                 out += "Free shipping Australia-wide"
             } else {
-                val per = if (method == "buynow" && (quantity ?: 0.0) > 1) (if (shipPer == "order") "an order" else "each") else ""
-                for ((label, cost) in cleanShipping(shipping)) {
+                val several = method == "buynow" && (quantity ?: 0.0) > 1
+                val per = if (several) (if (shipPer == "order") "an order" else "each") else ""
+                val costs = cleanShipping(shipping)
+                for ((label, cost) in costs) {
                     out += "$label: ${if (cost == 0.0) "Free" else MemberWords.moneyAuto(cost)}${if (per.isNotEmpty() && cost > 0) " $per" else ""}"
+                }
+                // combined shipping, a shipping template's (migration 92)
+                if (costs.isNotEmpty() && shipCombine != null && shipCombine.isFinite()) {
+                    out += ShipLines.combineLine(shipCombine, if (several) (if (shipPer == "order") "order" else "item") else null)
                 }
                 if (shipArrange) out += "Shipping arranged after the sale: the seller sends you the cost"
             }

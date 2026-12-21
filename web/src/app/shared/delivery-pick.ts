@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { moneyAuto } from '@/lib/format';
-import { DELIVERY_WORDS, SHIP_STATES, cleanShipTo, shipToProblem, shipTotal, shippingCell, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { DELIVERY_WORDS, SHIP_STATES, cleanShipTo, shipToLine, shipToProblem, shipTotal, shippingCell, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 
 /** An address with nothing in it yet. */
 export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '', state: '', postcode: '' };
@@ -8,8 +8,10 @@ export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '
 /**
  * How the buyer will get it (migration 90; Trade Me asks as you buy): the listing's ways, from the API (pick-up, free
  * shipping, each of the seller's shipping costs with what it comes to for how many, or shipping the seller prices after
- * the sale), and the address to send it to unless it's picked up. Only the seller sees the address. The choice is the
- * parent's (a model), and so is the address; the database checks both (lot_delivery_pick(), ship_to_clean()).
+ * the sale), and the address to send it to unless it's picked up. Combined shipping (migration 92) can be chosen only with
+ * another purchase from the seller on its way (`combine`, the member's own: my_lot_state() or sale_contacts()), and goes to
+ * that purchase's address, so none is asked for. Only the seller sees the address. The choice is the parent's (a model),
+ * and so is the address; the database checks both (delivery_choose(), ship_to_clean()).
  */
 @Component({
   selector: 'tb-delivery-pick',
@@ -20,6 +22,8 @@ export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '
     legend{font-weight:800;margin-bottom:6px;padding:0}
     .row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;cursor:pointer;background:var(--card, #FFFFFF)}
     .row.on{border-color:var(--ink)}
+    .row.off{opacity:.6;cursor:default}
+    .with{font-size:13px;color:var(--muted);margin:-2px 0 2px 12px}
     .row input{width:18px;height:18px;margin:0;flex-shrink:0}
     .row .l{flex:1;min-width:0}
     .row .c{font-weight:700;white-space:nowrap}
@@ -32,11 +36,13 @@ export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '
     <fieldset data-testid="delivery-pick">
       <legend>{{ w.title }}</legend>
       @for (c of choices(); track c.key) {
-        <label class="row" [class.on]="key() === c.key">
-          <input type="radio" name="delivery" [value]="c.key" [checked]="key() === c.key" (change)="key.set(c.key)" [attr.data-testid]="'delivery-' + c.key" />
+        @let off = c.kind === 'combine' && !combine();
+        <label class="row" [class.on]="key() === c.key" [class.off]="off">
+          <input type="radio" name="delivery" [value]="c.key" [checked]="key() === c.key" [disabled]="off" (change)="key.set(c.key)" [attr.data-testid]="'delivery-' + c.key" />
           <span class="l">{{ c.label }}</span>
           <span class="c">{{ cost(c) }}</span>
         </label>
+        @if (c.kind === 'combine') { <span class="with" data-testid="delivery-combine-with">{{ withLine() }}</span> }
       }
       @if (needsAddress()) {
         <div class="addr" data-testid="delivery-address">
@@ -63,11 +69,14 @@ export class DeliveryPick {
   readonly quantity = input(1);
   readonly key = model<string | null>(null);
   readonly address = model<ShipTo>(BLANK_SHIP_TO);
+  /** the member's other purchase from the seller combined shipping would go with (null: there's none) */
+  readonly combine = input<CombineWith | null | undefined>(null);
 
   readonly w = DELIVERY_WORDS;
   readonly states = SHIP_STATES;
   readonly chosen = computed(() => this.choices().find((c) => c.key === this.key()) ?? null);
-  readonly needsAddress = computed(() => !!this.chosen() && this.chosen()!.kind !== 'pickup');
+  readonly needsAddress = computed(() => !!this.chosen() && this.chosen()!.kind !== 'pickup' && this.chosen()!.kind !== 'combine');
+  readonly withLine = computed(() => { const w = this.combine(); return w ? DELIVERY_WORDS.combineWith(w.title, w.ref, shipToLine(w.ship_to)) : DELIVERY_WORDS.combineOnly; });
 
   cost(c: DeliveryChoice) { return c.kind === 'pickup' ? '' : shippingCell(c, shipTotal(c, this.quantity()), this.quantity()); }
   put(k: keyof ShipTo, v: string) { this.address.update((a) => ({ ...a, [k]: v })); }
@@ -80,7 +89,7 @@ export class DeliveryPick {
 export class DeliveryDraft {
   readonly key = signal<string | null>(null);
   readonly address = signal<ShipTo>(BLANK_SHIP_TO);
-  constructor(private readonly choices: () => DeliveryChoice[]) {}
+  constructor(private readonly choices: () => DeliveryChoice[], private readonly combine: () => CombineWith | null | undefined = () => null) {}
 
   chosen(): DeliveryChoice | null { return this.choices().find((c) => c.key === this.key()) ?? null; }
   /** a fresh start each time Buy Now opens */
@@ -93,11 +102,13 @@ export class DeliveryDraft {
     if (!this.choices().length) return null;
     const c = this.chosen();
     if (!c) return DELIVERY_WORDS.chooseFirst;
+    // combined shipping goes with the other purchase, to its address
+    if (c.kind === 'combine') return this.combine() ? null : DELIVERY_WORDS.combineOnly;
     return c.kind === 'pickup' ? null : shipToProblem(this.address());
   }
   body(): { delivery?: string; shipTo?: ShipTo } {
     const c = this.chosen();
-    return c ? { delivery: c.key, ...(c.kind === 'pickup' ? {} : { shipTo: cleanShipTo(this.address()) }) } : {};
+    return c ? { delivery: c.key, ...(c.kind === 'pickup' || c.kind === 'combine' ? {} : { shipTo: cleanShipTo(this.address()) }) } : {};
   }
 }
 

@@ -19,7 +19,7 @@ import { Countdown } from './countdown';
 import { Modal } from './modal';
 import { WatchButton } from './watch-button';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
-import type { DeliveryChoice, ShipTo } from '@/lib/shipping';
+import type { CombineWith, DeliveryChoice, ShipTo } from '@/lib/shipping';
 import { BidConfirm } from './bid-confirm';
 
 /** A member's own side of a listing (my_lot_state()). */
@@ -33,6 +33,8 @@ export interface LotMe {
   purchases?: { id: string; quantity: number; price: number; created_at: string }[];
   /** the address they last had something sent to, to fill in Buy Now (migration 90) */
   ship_to?: ShipTo | null;
+  /** their other purchase from the seller that combined shipping would go with (migration 92) */
+  combine?: CombineWith | null;
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 
@@ -193,7 +195,7 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
       <tb-modal [title]="buyWords.title(bn)" (closed)="buying.set(null)">
         <p class="muted">{{ buyWords.lead(l.title) }}</p>
         <p class="hint" style="margin:0" data-testid="rights-outright">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
-        @if (choices().length) { <tb-delivery-pick [choices]="choices()" [(key)]="ship.key" [(address)]="ship.address" /> }
+        @if (choices().length) { <tb-delivery-pick [choices]="choices()" [combine]="me()?.combine" [(key)]="ship.key" [(address)]="ship.address" /> }
         <div class="allin" style="border:0;padding:0" data-testid="buynow-market">
           <tb-delivery-total [price]="bn" [choice]="ship.chosen()" [pay]="buyWords.pay" />
           <div class="hint" style="margin:0">{{ buyWords.note(payList()) }}</div>
@@ -272,7 +274,7 @@ export class BidPanel {
   readonly confirming = signal(false);
   readonly buying = signal<number | null>(null);
   /** how they'll get it, chosen as they buy (migration 90) */
-  readonly ship = new DeliveryDraft(() => this.choices());
+  readonly ship = new DeliveryDraft(() => this.choices(), () => this.me()?.combine);
   readonly withdrawing = signal(false);
   readonly offerAsk = signal(false);
   readonly ack = signal(false);

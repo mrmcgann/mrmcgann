@@ -142,7 +142,8 @@ public enum Compare {
             return Words.deliveryLines(pickup: l["pickup"]?.string, shipping: shipping, shipArrange: truthy(l["ship_arrange"]),
                                        shipFree: truthy(l["ship_free"]), shipPer: l["ship_per"]?.string, method: l["method"]?.string,
                                        quantity: l["quantity"].flatMap { $0.isNull ? nil : $0.jsNumber },
-                                       suburb: l["suburb"]?.string, state: l["state"]?.string).joined(separator: ". ")
+                                       suburb: l["suburb"]?.string, state: l["state"]?.string,
+                                       shipCombine: l["ship_combine"].flatMap { $0.isNull ? nil : $0.jsNumber }).joined(separator: ". ")
         }
         func payment(_ l: JSON) -> String {
             var methods: [String] = []

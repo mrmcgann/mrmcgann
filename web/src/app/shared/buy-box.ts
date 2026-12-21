@@ -93,7 +93,7 @@ type Live = { status: string; ends_at: string | null; quantity: number; quantity
       <tb-modal [title]="w.title(q, q * price())" (closed)="buying.set(null)">
         <p class="muted">{{ w.lead(l.title, q) }}</p>
         <p class="hint" style="margin:0" data-testid="rights-outright">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
-        @if (choices().length) { <tb-delivery-pick [choices]="choices()" [quantity]="q" [(key)]="ship.key" [(address)]="ship.address" /> }
+        @if (choices().length) { <tb-delivery-pick [choices]="choices()" [quantity]="q" [combine]="me()?.combine" [(key)]="ship.key" [(address)]="ship.address" /> }
         <div class="allin" style="border:0;padding:0" data-testid="buy-confirm-pay">
           <tb-delivery-total [price]="q * price()" [choice]="ship.chosen()" [quantity]="q" [pay]="w.pay" />
           <div class="hint" style="margin:0">{{ buyNow.note(payList()) }}</div>
@@ -161,7 +161,7 @@ export class BuyBox {
   readonly buying = signal<number | null>(null);
   readonly ack = signal(false);
   /** how they'll get it, chosen as they buy (migration 90) */
-  readonly ship = new DeliveryDraft(() => this.choices());
+  readonly ship = new DeliveryDraft(() => this.choices(), () => this.me()?.combine);
 
   readonly price = computed(() => Number(this.lot().buy_now_price ?? this.lot().start_price) || 0);
   readonly left = computed(() => Math.max(this.live().quantity - this.live().quantity_sold, 0));

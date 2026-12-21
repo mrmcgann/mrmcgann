@@ -364,6 +364,7 @@ app.MapTradeEndpoints();
 app.MapBalanceEndpoints();
 app.MapSellingEndpoints();
 app.MapListingsEndpoints();
+app.MapShipTemplateEndpoints();
 app.MapStoreEndpoints();
 app.MapDealerEndpoints();
 app.MapStockEndpoints();
