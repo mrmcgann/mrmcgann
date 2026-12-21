@@ -84,7 +84,7 @@ import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WAR
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
-import { DELIVERY_WORDS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cleanShipTo, dispatchLine, sendByLine, shipToLine, shipToProblem, shipTotal, shippingCell, trackingLine } from '../../src/lib/shipping.ts';
+import { CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
@@ -209,6 +209,9 @@ const apps = {
       buyOnly: statics(BUY_ONLY),
       // shipping (migration 90): choosing how to get it, the address, the totals, and the seller sending a cost
       delivery: statics(DELIVERY_WORDS), ship: SHIP_WORDS, shipStates: SHIP_STATES,
+      // shipping by destination, and delivery estimates in search (migration 94): where an option can deliver to, choosing
+      // where you're delivering to, and a card's fixed lines
+      shipDests: SHIP_DESTS, deliverTo: DELIVER_TO, cardShip: statics(CARD_SHIP),
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
@@ -578,7 +581,28 @@ const appCases = {
     { pickup: 'none', state: 'NSW', shipping: [{ label: 'Courier', cost: 10 }], ship_arrange: true, ship_handling: 1, ship_cutoff: null, ship_times: ['3-7'] },
     { pickup: 'allowed', state: 'VIC', shipping: [{ label: 'Courier', cost: 10 }], ship_handling: null, ship_times: ['3-7'] },
     { pickup: 'must', state: 'SA', ship_handling: 2, ship_cutoff: '14:00', ship_times: ['3-7'] },
+    // shipping by destination (migration 94): a cost for one state says so; Australia-wide, a bad one or none says nothing
+    { pickup: 'none', state: 'QLD', shipping: [{ label: 'Courier', cost: 18, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }, { label: 'Darwin', cost: 30, to: 'nt' },
+      { label: 'Post', cost: 9, to: 'Perth' }], ship_handling: 1, ship_cutoff: '15:00', ship_times: ['3-7', '1', '5-10', '2-5'] },
   ].map((l) => ({ lot: l, zone: ZONE[String(l.state || '').toUpperCase()] || ZONE.QLD, out: deliveryLines(l) })),
+  // a search result's shipping lines for where the buyer's delivering to (shipping.ts, migration 94), as Trade Me's cards
+  cardShipping: (() => {
+    const COSTS = [{ label: 'Courier', cost: 15, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }];
+    const L = (o = {}) => ({ status: 'live', pickup: 'allowed', ship_free: false, shipping: COSTS, ship_arrange: false, ship_handling: 2, ship_times: ['2-5', '1-2'], ...o });
+    return [
+      [L(), null], [L(), 'QLD'], [L(), 'nsw'], [L(), 'AU'], [L({ shipping: [COSTS[0]], ship_times: ['2-5'] }), null], [L({ ship_free: true, shipping: [], ship_times: ['1-3'] }), 'VIC'],
+      [L({ ship_free: true, shipping: [], ship_handling: null, ship_times: null }), null], [L({ shipping: [{ label: 'Own courier', cost: 20 }], ship_handling: null, ship_times: null }), 'VIC'],
+      [L({ shipping: [COSTS[1]], ship_times: ['1-2'] }), 'VIC'], [L({ shipping: [{ label: 'Darwin courier', cost: 9.5, to: 'NT' }], ship_times: ['1'] }), 'NT'],
+      [L({ shipping: [{ label: 'Courier', cost: 0, to: 'AU' }], ship_handling: 0, ship_times: ['1'] }), 'WA'], [L({ shipping: [], ship_arrange: true }), 'QLD'],
+      [L({ pickup: 'must', shipping: [] }), 'QLD'], [L({ status: 'sold' }), 'QLD'], [L({ shipping: [{ label: 'A', cost: 12, to: 'QLD' }, { label: 'B', cost: 12, to: 'AU' }], ship_times: ['1', '7-15'] }), 'QLD'],
+      [L({ ship_handling: '3', ship_times: ['2-5', 'soon'] }), 'QLD'], [L({ shipping: [{ label: 'Bad', cost: 'x', to: 'QLD' }, { label: 'Good', cost: 14, to: 'qld' }], ship_times: null }), 'QLD'],
+      [null, 'QLD'],
+    ].map(([lot, state]) => { const x = cardShipping(lot, state); return { lot, state, out: x ? { line: x.line, eta: x.eta, free: x.free } : null }; });
+  })(),
+  // where a shipping option delivers to, in words, and whether an address fits it (migration 94)
+  shipPlace: [...SHIP_DESTS, 'nsw', ' qld ', 'XX', null].map((code) => ({ code, place: shipPlace(code), name: shipDestName(code), only: destOnly(code) })),
+  reach: [[{ kind: 'ship', to: 'QLD' }, 'NSW'], [{ kind: 'ship', to: 'QLD' }, 'qld'], [{ kind: 'ship', to: 'AU' }, 'WA'], [{ kind: 'ship' }, 'WA'], [{ kind: 'free', to: 'QLD' }, 'WA'],
+    [{ kind: 'ship', to: 'ACT' }, null], [null, 'QLD']].map(([choice, state]) => ({ choice, state, out: reachProblem(choice, state) })),
   // delivery times and sending it (shipping.ts, migration 93): how quickly it's sent, the estimated delivery, the day it's
   // to be sent by, and how it was sent
   dispatch: [[2, '14:00', 'QLD'], [1, '09:30', 'WA'], [0, '12:00', 'NSW'], [0, null, 'TAS'], [10, '21:00', null], [null, '14:00', 'QLD'], ['3', '00:00', 'SA']]

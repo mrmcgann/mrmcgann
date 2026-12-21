@@ -71,7 +71,17 @@ data class CardLot(
     @SerialName("quantity_sold") val quantitySold: Int = 0,
     /** Free shipping Australia-wide (migration 90): the tag on its card, as Trade Me's search shows it. */
     @SerialName("ship_free") val shipFree: Boolean = false,
+    /** Its pick-up and shipping, for a part's card (migration 94: ShipLines.cardShipping(), Trade Me's "$9.99 shipping
+     *  nationwide" and "Expected delivery in 3-5 business days"): each cost with where it delivers to, shipping priced after
+     *  the sale, and a template's handling time and delivery times (migration 93). */
+    val pickup: String? = null,
+    val shipping: List<ShipOption> = emptyList(),
+    @SerialName("ship_arrange") val shipArrange: Boolean = false,
+    @SerialName("ship_handling") val shipHandling: Double? = null,
+    @SerialName("ship_times") val shipTimesSent: List<String?>? = null,
 ) {
+    /** A template's delivery times, one for each way it ships (none without them). */
+    val shipTimes: List<String?> get() = shipTimesSent ?: emptyList()
     /** Sold with an asking price (migration 64): contacted, not bid on. */
     val isAsking: Boolean get() = method == "classified"
     /** Buy Now only (migration 89): bought at its price, as many as are left; never bid on. */
@@ -287,6 +297,11 @@ data class BuyWords(
     val delivery: WordSet = WordSet(),
     /** The listing's shipping words (SHIP_WORDS): free shipping, arranged after the sale, the card's tag. */
     val ship: WordSet = WordSet(),
+    /** Shipping by destination (migration 94): where an option can deliver to, choosing where you're delivering to (under
+     *  Refine), and a card's fixed shipping lines. */
+    val shipDests: List<String> = emptyList(),
+    val deliverTo: WordSet = WordSet(),
+    val cardShip: WordSet = WordSet(),
     /** The card's mark for a store's listing on sale (migration 67): "On sale" (when it's under 5% off). */
     val onSale: String = "",
     val seePurchase: String = "",

@@ -490,8 +490,18 @@ private fun FilterGroup(g: String, words: SearchWords, shared: Shared, f: Map<St
         "seller" -> FilterSection(words["seller"]) { FilterChips(f, change, words["any"], words.sellers, "seller", null) }
         "rego" -> FilterSection(words["rego"]) { FilterChips(f, change, words["any"], words.regos, "rego", null) }
         "wo" -> FilterSection(words["writeOff"]) { FilterChips(f, change, words["any"], words.writeOffs, "wo", null) }
-        // Trade Me's Free shipping filter (migration 93)
-        "shipping" -> FilterSection(words["shipping"]) { FilterTick(f, change, words["free"], "free") }
+        // Trade Me's Free shipping filter (migration 93), and where you're delivering to (migration 94: Trade Me's shipping
+        // location), kept on this phone: not a filter, so the results are the same
+        "shipping" -> FilterSection(words["shipping"]) {
+            FilterTick(f, change, words["free"], "free")
+            val deliverTo = LocalDeliverTo.current
+            if (deliverTo != null) {
+                val to = shared.words.buy.deliverTo
+                SelectBox(to["label"], listOf(FilterOption("", to["choose"])) + words.states.map { FilterOption(it, words.stateName(it)) },
+                    deliverTo.state(LocalMember.current) ?: "") { deliverTo.set(it.ifEmpty { null }) }
+                Text(to["lead"], style = T.small)
+            }
+        }
         "auction" -> FilterSection(words["auction"]) {
             FilterTick(f, change, words["nores"], "nores")
             FilterTick(f, change, words["buynow"], "buynow")

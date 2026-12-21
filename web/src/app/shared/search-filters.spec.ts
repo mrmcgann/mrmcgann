@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SearchFilterPanel } from './search-filters';
+import { DeliverTo } from '../core/deliver-to';
 import type { Facets, SearchFilters } from '@/lib/search';
 
 async function panel(filters: SearchFilters, facets: Facets | null = null) {
@@ -31,6 +32,23 @@ describe('SearchFilterPanel', () => {
     expect(changed.at(-1)).toEqual({ free: '1' });
     expect((await panel({ cat: 'cars' })).el.querySelector('[data-testid="filter-free"]')).toBeNull();
     expect((await panel({})).el.querySelector('[data-testid="filter-free"]')).not.toBeNull();
+  });
+
+  it("asks where you're delivering to, for the shipping shown, without changing the results (migration 94)", async () => {
+    const to = TestBed.inject(DeliverTo);
+    to.start();
+    const { f, el, changed } = await panel({ cat: 'car-parts' });
+    const select = el.querySelector('[data-testid="filter-deliver-to"]') as HTMLSelectElement;
+    expect(select.closest('label')?.textContent).toContain('Delivering to');
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Choose your state', 'Queensland', 'New South Wales', 'Victoria', 'Western Australia',
+      'South Australia', 'Tasmania', 'Australian Capital Territory', 'Northern Territory']);
+    select.value = 'WA';
+    select.dispatchEvent(new Event('change'));
+    await f.whenStable();
+    expect(to.state()).toBe('WA');
+    expect(changed).toHaveLength(0);
+    expect((await panel({ cat: 'cars' })).el.querySelector('[data-testid="filter-deliver-to"]')).toBeNull();
+    to.set(null);
   });
 
   it("shows a truck's: the licence and a million kilometres", async () => {

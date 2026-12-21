@@ -6,7 +6,7 @@
 // (shipping_template_save(), shipping_template_delete(), shipping_template_apply()).
 
 import { BLANK_LISTING, cleanShipping, deliveryLines, stepProblem, type ListingForm, type Pickup, type ShipOption } from "./listItem.ts";
-import { SHIP_TIMES, type ShipPer } from "./shipping.ts";
+import { SHIP_DESTS, SHIP_TIMES, type ShipPer } from "./shipping.ts";
 
 /** Templates a seller can have, the longest name, and the most combined shipping can cost. */
 export const TEMPLATE_MAX = 20;
@@ -39,6 +39,7 @@ export const TEMPLATE_ERRORS = {
   handling: "Choose how many business days you take to send it, from 0 to 10.",
   cutoff: "Choose your order cut-off time.",
   times: "Choose how long delivery takes for each shipping option.",
+  to: "Choose where each shipping option delivers to.",
 };
 
 /** Whether a template ships (free shipping or its own costs), so it has delivery times. */
@@ -73,6 +74,8 @@ export function templateProblem(t: Partial<TemplateDraft>): string | null {
     if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(t.cutoff ?? ""))) return TEMPLATE_ERRORS.cutoff;
     const times = Array.isArray(t.times) ? t.times : [];
     if (times.length !== timesNeeded(t) || times.some((k) => !SHIP_TIMES.some(([key]) => key === k))) return TEMPLATE_ERRORS.times;
+    // and where each shipping cost delivers to (migration 94: Trade Me's "Select the shipping destination")
+    if (!t.ship_free && (Array.isArray(t.shipping) ? t.shipping : []).some((o) => !SHIP_DESTS.includes(String(o?.to ?? "")))) return TEMPLATE_ERRORS.to;
   }
   return null;
 }
@@ -126,6 +129,9 @@ export const TEMPLATES_PAGE = {
   cutoffHint: "A payment in by this time on a business day counts from that day, on your listing's state's time.",
   time: "Delivery time",
   freeTime: "Delivery time for free shipping",
+  // destinations (migration 94): Trade Me's "Shipping costs by destination"
+  dest: "Delivers to",
+  destLead: "Where each cost goes: Australia-wide, or one state or territory. Buyers in search see the cheapest that reaches them, with its delivery time.",
   perLine: (per: ShipPer) => (per === "order" ? "On a listing of several, each shipping cost is once for the order" : "On a listing of several, each shipping cost is for each item"),
   saved: (changed: number, kept: number) => `Saved.${changed ? ` ${n1(changed, "listing", "listings")} changed with it.` : ""}${kept
     ? ` ${n1(kept, "listing", "listings")} with a bid or a sale ${kept === 1 ? "keeps its" : "keep their"} shipping until ${kept === 1 ? "it's" : "they're"} relisted.` : ""}`,

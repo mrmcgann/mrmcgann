@@ -84,6 +84,8 @@ fun TyrebiterApp(
     val context = LocalContext.current
     /** The listings picked to compare, on this phone only. */
     val comparing = remember { Comparing(context.getSharedPreferences("compare", Context.MODE_PRIVATE), shared.words.compare.max) }
+    // where the buyer's delivering to, for search results' shipping (migration 94), on this phone only
+    val deliverTo = remember { DeliverTo(context.getSharedPreferences("deliver-to", Context.MODE_PRIVATE)) }
 
     fun home(t: Tab) {
         tab = t
@@ -155,7 +157,7 @@ fun TyrebiterApp(
 
     BackHandler(enabled = auth == null && stack.size > 1) { stack.removeAt(stack.lastIndex) }
 
-    CompositionLocalProvider(LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing) {
+    CompositionLocalProvider(LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = C.bg,

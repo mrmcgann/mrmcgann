@@ -11,11 +11,16 @@ export interface Lot {
   subtitle: string | null;
   // pick-up, shipping and payment, the Trade Me way (migration 52); new or used for parts and stereos
   pickup?: "allowed" | "must" | "none";
-  shipping?: { label: string; cost: number }[];
+  /** each shipping cost, and where it delivers to when its template says (migration 94: "AU" or one state) */
+  shipping?: { label: string; cost: number; to?: string }[];
   ship_arrange?: boolean;
   /** free shipping Australia-wide, and each item's or the order's cost (migration 90) */
   ship_free?: boolean;
   ship_per?: "item" | "order";
+  /** a shipping template's delivery times (migration 93): its handling time, cut-off and each way's delivery time */
+  ship_handling?: number | null;
+  ship_cutoff?: string | null;
+  ship_times?: string[] | null;
   pay_methods?: string[];
   pay_note?: string | null;
   condition?: "new" | "used" | null;

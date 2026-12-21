@@ -109,6 +109,46 @@ class ShippingTest {
         assertEquals("Estimated delivery: Tuesday 29 December to Monday 4 January", ShipLines.arriveLine(choice.arrive))
     }
 
+    /** Shipping by destination (migration 94): app.json's shipPlace, reach and cardShipping cases, a card and a choice as
+     *  the API sends them, and an address that must fit an option for one state. */
+    @Test fun byDestination() {
+        assertEquals(13, list("shipPlace").size)
+        for (c in list("shipPlace")) {
+            val code = c.str("code")
+            assertEquals("$c", c.str("place"), ShipLines.shipPlace(code))
+            assertEquals("$c", c.str("name"), ShipLines.shipDestName(code))
+            assertEquals("$c", c.str("only"), ShipLines.destOnly(code))
+        }
+        for (c in list("reach")) {
+            val ch = c["choice"] as? JsonObject
+            assertEquals("$c", c.str("out"), ShipLines.reachProblem(ch?.str("kind"), ch?.str("to"), c.str("state")))
+        }
+        assertEquals(18, list("cardShipping").size)
+        for (c in list("cardShipping")) {
+            val l = c["lot"] as? JsonObject
+            val got = if (l == null) null else ShipLines.cardShipping(
+                l.str("status"), l.str("pickup"), (l["ship_free"] as? JsonPrimitive)?.content == "true",
+                (l["shipping"] as? JsonArray)?.map { o -> o.jsonObject.let { au.com.tyrebiter.app.data.ShipOption(it["label"], it["cost"], it["to"]) } } ?: emptyList(),
+                (l["ship_arrange"] as? JsonPrimitive)?.content == "true",
+                (l["ship_handling"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content?.toDoubleOrNull(),
+                (l["ship_times"] as? JsonArray)?.map { (it as? JsonPrimitive)?.takeUnless { p -> p is JsonNull }?.contentOrNull } ?: emptyList(),
+                c.str("state"),
+            )
+            val want = (c["out"] as? JsonObject)?.let { o -> au.com.tyrebiter.app.data.CardShipping(o.str("line") ?: "", o.str("eta"), (o["free"] as? JsonPrimitive)?.content == "true") }
+            assertEquals("$c", want, got)
+        }
+        val card = json.decodeFromString(au.com.tyrebiter.app.data.CardLot.serializer(), """{"id":7,"title":"Wiper blade","status":"live","category":"car-parts","pickup":"allowed","shipping":[{"label":"Courier","cost":15,"to":"AU"},{"label":"Brisbane metro","cost":8,"to":"QLD"}],"ship_handling":2,"ship_times":["2-5","1-2"]}""")
+        assertEquals(au.com.tyrebiter.app.data.CardShipping("$8 shipping to Queensland", "Expected delivery in 3–4 business days", false), ShipLines.cardShipping(card, "QLD"))
+        assertEquals("Shipping from $8", ShipLines.cardShipping(card, null)?.line)
+        val choice = json.decodeFromString(DeliveryChoice.serializer(), """{"key":"ship:1","kind":"ship","label":"Brisbane metro","cost":8,"to":"QLD"}""")
+        assertEquals("QLD", choice.to)
+        val words = shared.words.buy
+        val draft = DeliveryDraft("ship:1", ShipTo("Mel Ship", "3 Example Rd", null, "Newtown", "NSW", "2042"))
+        assertEquals("That shipping option only delivers to Queensland.", draft.problem(listOf(choice), words.delivery))
+        assertNull(draft.copy(address = draft.address.copy(state = "QLD")).problem(listOf(choice), words.delivery))
+        assertTrue(words.deliverTo["label"] == "Delivering to" && words.cardShip["available"] == "Shipping available" && words.shipDests.firstOrNull() == "AU" && words.shipDests.size == 9)
+    }
+
     @Test fun theSharedWords() {
         val buy = shared.words.buy
         assertTrue(buy.delivery["title"] == "How do you want to get it?" && buy.delivery["total"] == "Total to pay the seller" && buy.delivery["addressNote"].isNotEmpty())

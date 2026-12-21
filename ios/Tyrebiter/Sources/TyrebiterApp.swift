@@ -11,6 +11,8 @@ struct TyrebiterApp: App {
     @State private var member: MemberSession
     /// The listings picked to compare, on this phone only.
     @State private var comparing: Comparing
+    /// Where the buyer's delivering to, for search results' shipping (migration 94), on this phone only.
+    @State private var deliverTo = DeliverTo()
 
     init() {
         let app = AppModel.live()
@@ -26,6 +28,7 @@ struct TyrebiterApp: App {
                 .environment(nav)
                 .environment(member)
                 .environment(comparing)
+                .environment(deliverTo)
                 .tint(Palette.blue)
                 .task {
                     nav.site = app.site

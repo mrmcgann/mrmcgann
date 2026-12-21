@@ -28,6 +28,10 @@ struct DeliveryPicker: View {
                 if c.kind == "combine" {
                     Text(Words.combineWith(combine, words: w)).font(Txt.small).foregroundStyle(Palette.muted)
                 }
+                // a shipping option for one state says so (migration 94): the address must be there
+                if c.kind == "ship", let only = Words.destOnly(c.to) {
+                    Text(only).font(Txt.small).foregroundStyle(Palette.muted)
+                }
                 // when it's likely to arrive if it's paid now (migration 93)
                 if let eta = Words.arriveLine(c.arrive) {
                     Text(eta).font(Txt.small).foregroundStyle(Palette.muted)

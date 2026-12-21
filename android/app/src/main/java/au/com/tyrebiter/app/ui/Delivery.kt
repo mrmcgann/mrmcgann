@@ -55,6 +55,8 @@ fun DeliveryPicker(
             RadioRow(c.label, draft.key == c.key, cost, enabled = c.kind != "combine" || combine != null) { change(draft.copy(key = c.key)) }
             if (c.kind == "combine") Text(ShipLines.combineWith(combine, words), style = T.small)
             // when it's likely to arrive if it's paid now (migration 93)
+            // a shipping option for one state says so (migration 94): the address must be there
+            if (c.kind == "ship") ShipLines.destOnly(c.to)?.let { Text(it, style = T.small, color = C.muted) }
             ShipLines.arriveLine(c.arrive)?.let { Text(it, style = T.small, color = C.muted) }
         }
         val chosen = draft.chosen(choices)

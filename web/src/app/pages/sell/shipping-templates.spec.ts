@@ -11,7 +11,7 @@ import { ShippingTemplatesPage } from './shipping-templates';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const COURIER: ShippingTemplate = { id: 7, name: 'Courier parcel', pickup: 'allowed', ship_free: false, ship_arrange: false, ship_per: 'item', combine: 2, listings: 3,
-  shipping: [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }], handling: 2, cutoff: '14:00', times: ['2-5', '1-2'] };
+  shipping: [{ label: 'Courier Australia-wide', cost: 15, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }], handling: 2, cutoff: '14:00', times: ['2-5', '1-2'] };
 const LISTINGS = [
   { id: 11, title: 'Bosch alternator 12V 90A', status: 'live', method: 'buynow', category: 'car-parts', stock_ref: 'P1', template: 7, can: true },
   { id: 12, title: 'Narva spotlights, pair', status: 'live', method: 'buynow', category: 'car-parts', stock_ref: null, template: null, can: true },
@@ -93,11 +93,20 @@ describe('Shipping templates (migration 92)', () => {
     expect(q('st-error')!.textContent).toBe('Choose how long delivery takes for each shipping option.');
     type('st-time-0', '5-10');
     await settle();
+    // and where each delivers to (migration 94)
+    q('st-save')!.click();
+    await settle();
+    expect(q('st-error')!.textContent).toBe('Choose where each shipping option delivers to.');
+    type('st-to-0', 'QLD');
+    await settle();
+    expect(q('st-preview')!.textContent).toContain('Freight Australia-wide (Queensland only): $149.50 (5–10 business days)');
+    type('st-to-0', 'AU');
+    await settle();
     expect(q('st-preview')!.textContent).toContain('Freight Australia-wide: $149.50 (5–10 business days)');
     expect(q('st-preview')!.textContent).toContain('Sent within 2 business days of payment (paid by 2:30pm Brisbane time on a business day counts from that day).');
     q('st-save')!.click();
     await settle();
-    expect(sent[0]).toEqual({ op: 'save', template: { name: 'Pallet', pickup: 'none', ship_free: false, ship_arrange: false, shipping: [{ label: 'Freight Australia-wide', cost: 149.5 }],
+    expect(sent[0]).toEqual({ op: 'save', template: { name: 'Pallet', pickup: 'none', ship_free: false, ship_arrange: false, shipping: [{ label: 'Freight Australia-wide', cost: 149.5, to: 'AU' }],
       ship_per: 'item', combine: 20, handling: 2, cutoff: '14:30', times: ['5-10'] } });
     expect(q('st-said')!.textContent).toBe('Saved.');
     expect(q('st-8')).not.toBeNull();

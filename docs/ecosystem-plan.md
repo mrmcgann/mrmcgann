@@ -331,7 +331,18 @@ Migration 93. A shipping template has Trade Me's handling time, order cut-off an
 buyers see an estimated delivery for each way (business days on the seller's clock, a guide from the seller's own
 times), and each listing says how quickly it's sent. Confirming a payment sets the day it's to be sent by; the seller
 marks it as sent with its courier and tracking number, and the buyer is told. Search has Trade Me's Free shipping
-filter, for parts and across everything, in saved search alerts and in the search engine. Not yet: estimates on search
-cards and to the buyer's own state, a reminder on the day it's due, carriers and Book a Courier.
+filter, for parts and across everything, in saved search alerts and in the search engine. Not yet: a reminder on the
+day it's due, carriers and Book a Courier.
+
+## Stage 2, part 18: shipping by destination, and delivery estimates in search (built)
+
+Migration 94. Each shipping cost on a template delivers Australia-wide or to one state or territory (Trade Me's
+"Shipping costs by destination"), and a cost for one state goes only to an address there. A car part's or car stereo's
+search card shows its shipping and expected delivery to the state the buyer's delivering to, as Trade Me's cards do
+("$8 shipping to Queensland", "Expected delivery in 3–4 business days"), or "Shipping from" the cheapest while we don't
+know: the state of the member's address, or the one chosen under Refine (Delivering to), kept in the browser or on the
+phone. Worked out where the card's shown, so nothing about where a buyer is reaches our servers. On the new website and
+both apps. Not yet: a listing page's dates for the buyer's own state, an urban and rural split, and a search boost for
+templates.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

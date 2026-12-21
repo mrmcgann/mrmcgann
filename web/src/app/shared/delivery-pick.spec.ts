@@ -253,3 +253,30 @@ describe('Delivery times and sending it (migration 93): estimated delivery, the 
     expect(s.q('sale-mark')).toBeNull();
   });
 });
+
+describe('Shipping by destination (migration 94): an option for one state goes only to an address in it', () => {
+  it('says which state it delivers to, and won\'t go elsewhere', async () => {
+    const { fixture, q, sent, settle, type } = buyBox({ me: me({ ship_to: { name: 'Mel Ship', line1: '3 Example Rd', suburb: 'Newtown', state: 'NSW', postcode: '2042' } }) });
+    fixture.componentRef.setInput('choices', [CHOICES[0], { ...CHOICES[1], to: 'AU' }, { key: 'ship:1', kind: 'ship', label: 'Brisbane metro', cost: 8, to: 'QLD' }]);
+    fixture.detectChanges();
+    q('buy-now')!.click();
+    await settle();
+    expect(q('delivery-to-ship:1')!.textContent).toBe('Queensland only');
+    expect(q('delivery-to-ship:0')).toBeNull();
+    (q('delivery-ship:1') as HTMLInputElement).click();
+    await settle();
+    (q('buy-ack') as HTMLInputElement).click();
+    await settle();
+    (q('buy-confirm') as HTMLButtonElement).click();
+    await settle();
+    expect(document.body.textContent).toContain('That shipping option only delivers to Queensland.');
+    expect(sent).toHaveLength(0);
+    type('ship-state', 'QLD');
+    type('ship-suburb', 'Paddington');
+    type('ship-postcode', '4064');
+    await settle();
+    (q('buy-confirm') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toEqual({ lotId: 901, quantity: 1, delivery: 'ship:1', shipTo: { name: 'Mel Ship', line1: '3 Example Rd', suburb: 'Paddington', state: 'QLD', postcode: '4064' } });
+  });
+});

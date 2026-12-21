@@ -5,14 +5,16 @@ import { CAT, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR, SUBTITLE_MAX } from "./listingPlans.ts";
 import { moneyAuto } from "./format.ts";
-import { SHIP_MAX, SHIP_WORDS, combineLine, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
+import { SHIP_DESTS, SHIP_MAX, SHIP_WORDS, combineLine, destOnly, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
 export type Pickup = "allowed" | "must" | "none";
 /** How it's sold, the Trade Me Motors way (migration 64): by auction, or with an asking price (a classified); and parts
  *  and accessories Buy Now only, one or several the same (migration 89: Trade Me's multiple-quantity listings). */
 export type SaleKind = "auction" | "classified" | "buynow";
 export type PayMethod = "bank" | "payid" | "cash" | "other";
-export interface ShipOption { label: string; cost: number }
+/** A shipping cost: its words, its price, and where it delivers to when its template says (migration 94: "AU" for
+ *  Australia-wide, or one state; List an item's own costs don't, and keep one they were given). */
+export interface ShipOption { label: string; cost: number; to?: string }
 
 /** Everything the seller fills in. Numbers arrive as text from the form and are checked here. */
 export interface ListingForm {
@@ -114,8 +116,11 @@ export function suggestTitle(f: Pick<ListingForm, "category" | "year" | "make" |
 /** Shipping options, tidied: up to ten (Trade Me's; migration 90), each with a label and a price (0 is free). */
 export function cleanShipping(list: unknown): ShipOption[] {
   if (!Array.isArray(list)) return [];
-  return list.slice(0, SHIP_MAX).map((o) => ({ label: String((o as ShipOption)?.label ?? "").trim().slice(0, 40), cost: Math.round((num(String((o as ShipOption)?.cost ?? "")) ?? -1) * 100) / 100 }))
-    .filter((o) => o.label.length >= 2 && o.cost >= 0 && o.cost <= 20000);
+  return list.slice(0, SHIP_MAX).map((o): ShipOption => {
+    const to = String((o as ShipOption)?.to ?? "").trim().toUpperCase();
+    return { label: String((o as ShipOption)?.label ?? "").trim().slice(0, 40), cost: Math.round((num(String((o as ShipOption)?.cost ?? "")) ?? -1) * 100) / 100,
+      ...(SHIP_DESTS.includes(to) ? { to } : {}) };
+  }).filter((o) => o.label.length >= 2 && o.cost >= 0 && o.cost <= 20000);
 }
 
 const CONTACT = /(@|https?:\/\/|www\.|\.com\b|\.au\b)/i;
@@ -282,7 +287,8 @@ export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; s
       const several = l.method === "buynow" && Number(l.quantity) > 1;
       const per = several ? (l.ship_per === "order" ? SHIP_WORDS.anOrder : SHIP_WORDS.each) : "";
       const costs = cleanShipping(l.shipping);
-      costs.forEach((o, i) => out.push(`${o.label}: ${aud(o.cost)}${per && o.cost > 0 ? ` ${per}` : ""}${timed(i)}`));
+      // a cost for one state says so (a template's destination, migration 94: "Brisbane metro (Queensland only): $8")
+      costs.forEach((o, i) => { const only = destOnly(o.to); out.push(`${o.label}${only ? ` (${only})` : ""}: ${aud(o.cost)}${per && o.cost > 0 ? ` ${per}` : ""}${timed(i)}`); });
       if (costs.length && l.ship_combine != null && l.ship_combine !== "" && Number.isFinite(Number(l.ship_combine))) {
         out.push(combineLine(l.ship_combine, several ? (l.ship_per === "order" ? "order" : "item") : null));
       }

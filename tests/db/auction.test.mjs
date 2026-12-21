@@ -7454,7 +7454,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('delivery times: no handling time, no day; the delivery times a seller chooses', q.rows[0].s === null && q.rows[0].a.join() === '2,5' && q.rows[0].b.join() === '1,1'
     && q.rows[0].x === null, JSON.stringify(q.rows));
 
-  const COSTS = [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }];
+  // (each with where it delivers to: a template with delivery times names one for every option, migration 94)
+  const COSTS = [{ label: 'Courier Australia-wide', cost: 15, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }];
   const TIMES = { handling: 2, cutoff: '14:00', times: ['2-5', '1-2'] };
   const save = (who, t) => as(who, `select shipping_template_save($1::jsonb) s`, [JSON.stringify(t)]);
   let r = await save('DS', { name: 'Courier with times', shipping: COSTS, ...TIMES });
@@ -7604,6 +7605,99 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await as('service', `select queue_search_alerts() n`);
   q = await c.query(`select body from notifications where user_id = $1 and kind = 'searches' and title like '%Free wheel bits%'`, [U.DX]);
   ok('free shipping: a saved search alerts only to those with it', q.rows[0]?.body?.includes('wheel nuts') && !q.rows[0].body.includes('wheel studs'), JSON.stringify(q.rows));
+}
+
+// ---------- shipping by destination (migration 94): Trade Me's "Shipping costs by destination", and a delivery address that fits ----------
+{
+  Object.assign(U, { ES: 'e5e5aaaa-0000-4000-8000-0000000000e5', EB: 'e6e6bbbb-0000-4000-8000-0000000000e6' });
+  await c.query(`insert into auth.users (id, email) values ('${U.ES}', 'erin@x.example'), ('${U.EB}', 'eli@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['ES', 'Erin', '0491570104'], ['EB', 'Eli', '0491570105']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Destination', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`update profiles set company_name = 'Erin Spares Pty Ltd', abn = '53004085616' where id = $1`, [U.ES]);
+  const t0 = await as('ES', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_dest_es')`);
+
+  // where an option delivers to: anywhere in Australia, or one state or territory
+  let q = await c.query(`select shipping_ok('[{"label":"Courier","cost":12,"to":"QLD"},{"label":"Courier","cost":18,"to":"AU"}]') a,
+    shipping_ok('[{"label":"Courier","cost":12,"to":"XX"}]') b, shipping_ok('[{"label":"Courier","cost":12,"to":4}]') c,
+    shipping_ok('[{"label":"Courier","cost":12}]') d, ship_place('AU') p1, ship_place('NT') p2, ship_place('act') p3, ship_place('QLD') p4, ship_place('XX') p5`);
+  const P = q.rows[0];
+  ok('destinations: Australia-wide or one state or territory, and an option may say none', P.a === true && P.b === false && P.c === false && P.d === true, JSON.stringify(P));
+  ok('destinations: their words', P.p1 === 'Australia-wide' && P.p2 === 'the Northern Territory' && P.p3 === 'the Australian Capital Territory' && P.p4 === 'Queensland'
+    && P.p5 === null, JSON.stringify(P));
+
+  // a template with delivery times names a destination for every option (Trade Me's "Select the shipping destination")
+  const COSTS = [{ label: 'Courier', cost: 18, to: 'AU' }, { label: 'Courier', cost: 12, to: 'QLD' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }];
+  const TIMES = { handling: 1, cutoff: '15:00', times: ['3-7', '1-3', '1'] };
+  const save = (t) => as('ES', `select shipping_template_save($1::jsonb) s`, [JSON.stringify(t)]);
+  for (const [what, t] of [
+    ['one for every option, with delivery times', { shipping: [{ label: 'Courier', cost: 18 }, ...COSTS.slice(1)], ...TIMES }],
+    ['a destination that\'s a state or Australia-wide', { shipping: [{ label: 'Courier', cost: 18, to: 'Sydney' }, ...COSTS.slice(1)], ...TIMES }],
+  ]) {
+    const r = await save({ name: 'Refused', ...t });
+    ok(`destinations: ${what}`, !!r.error && r.error.includes('ship_template:choose where each shipping option delivers to'), r.error);
+  }
+  let r = await save({ name: 'Courier by state', shipping: COSTS, ...TIMES }); const T1 = Number(r.rows?.[0]?.s?.id);
+  const TT = (r.rows?.[0]?.s?.templates || []).find((t) => Number(t.id) === T1) || {};
+  ok('destinations: a template keeps each option\'s', !!T1 && JSON.stringify(TT.shipping?.map((o) => o.to)) === '["AU","QLD","QLD"]', JSON.stringify(r.rows || r.error));
+  r = await save({ name: 'No times no places', shipping: [{ label: 'Courier', cost: 18 }] });
+  ok('destinations: one without delivery times may still say none', !r.error, r.error);
+
+  const ids = (await c.query(`select nextval('lot_number_seq')::bigint a, nextval('lot_number_seq')::bigint b`)).rows[0];
+  const [L1, L2] = [Number(ids.a), Number(ids.b)];
+  for (const id of [L1, L2]) {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per)
+      values ($1, 'draft', 'Bosch wiper blade 22in', 'car-parts', null, 'part', 'Toyota', 'Corolla', 'QLD', 'Eagle Farm', '4009', 30, 'buynow', $2, 30, 9, 'new', 7, 19,
+        'allowed', '[{"label":"Own courier","cost":20}]', false, false, 'item')`, [id, U.ES]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Erin Destination', '{}', '{}')`, [id, U.ES]);
+    await as('service', `select shipping_template_link('${U.ES}', ${id}, ${T1})`);
+  }
+  q = await c.query(`select shipping, ship_template from lots where id = ${L1}`);
+  ok('destinations: a listing on the template carries them in its shipping', JSON.stringify(q.rows[0].shipping.map((o) => o.to)) === '["AU","QLD","QLD"]'
+    && Number(q.rows[0].ship_template) === T1, JSON.stringify(q.rows));
+
+  // a form that sends the options back unchanged without them (the apps' List an item has none) keeps them, and the template
+  await c.query(`update lots set shipping = '[{"label":"Courier","cost":18},{"label":"Courier","cost":12},{"label":"Brisbane metro","cost":8}]' where id = ${L1}`);
+  q = await c.query(`select shipping, ship_template, ship_handling, ship_times from lots where id = ${L1}`);
+  ok('destinations: sent back unchanged without them, they\'re kept, and so is its template', JSON.stringify(q.rows[0].shipping.map((o) => o.to)) === '["AU","QLD","QLD"]'
+    && Number(q.rows[0].ship_template) === T1 && q.rows[0].ship_handling === 1 && JSON.stringify(q.rows[0].ship_times) === '["3-7","1-3","1"]', JSON.stringify(q.rows));
+  await c.query(`update lots set shipping = '[{"label":"Courier","cost":18},{"label":"Courier","cost":14},{"label":"Brisbane metro","cost":8}]' where id = ${L2}`);
+  q = await c.query(`select shipping, ship_template, ship_times from lots where id = ${L2}`);
+  ok('destinations: an option that changed has none, the others keep theirs, and it\'s off its template', JSON.stringify(q.rows[0].shipping.map((o) => o.to ?? null)) === '["AU",null,"QLD"]'
+    && q.rows[0].ship_template === null && q.rows[0].ship_times === null, JSON.stringify(q.rows));
+  r = await as('service', `update lots set shipping = '[{"label":"Courier","cost":12,"to":"Brisbane"}]' where id = ${L2}`);
+  ok('destinations: never one that isn\'t', !!r.error && r.error.includes('check constraint'), r.error);
+
+  // the ways to get it say where they deliver to
+  await as('service', `select shipping_template_link('${U.ES}', ${L2}, ${T1})`);
+  for (const id of [L1, L2]) {
+    await as('ES', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    await as('service', `update lots set status = 'live', published_at = now() where id = ${id}`);
+  }
+  r = await as('anon', `select lot_delivery_choices(l) c from lots l where id = ${L1}`);
+  ok('destinations: each shipping option says where it delivers to', JSON.stringify((r.rows?.[0]?.c || []).map((x) => [x.key, x.to ?? null])) === JSON.stringify([
+    ['pickup', null], ['ship:0', 'AU'], ['ship:1', 'QLD'], ['ship:2', 'QLD']]), JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select shipping from search_lots($1::jsonb, 10, 0) where id = ${L1}`, [JSON.stringify({ q: 'wiper blade' })]);
+  ok('destinations: a search result carries them, for its card\'s shipping line', JSON.stringify((r.rows?.[0]?.shipping || []).map((o) => o.to)) === '["AU","QLD","QLD"]',
+    JSON.stringify(r.rows || r.error));
+
+  // buying: an option for one state goes only to an address in it; Australia-wide anywhere
+  const NSW = { name: 'Eli Destination', line1: '3 Example Rd', suburb: 'Newtown', state: 'NSW', postcode: '2042' };
+  const QLD = { ...NSW, line1: '7 Sample St', suburb: 'Paddington', state: 'QLD', postcode: '4064' };
+  r = await as('EB', `select buy_now(${L1}, 1, 'ship:1', $1::jsonb) x`, [JSON.stringify(NSW)]);
+  ok('destinations: never one for Queensland to New South Wales', !!r.error && r.error.includes('delivery_pick:that shipping option only delivers to Queensland'), r.error);
+  q = await c.query(`select quantity_sold from lots where id = ${L1}`);
+  ok('destinations: and nothing\'s bought', Number(q.rows[0].quantity_sold) === 0, JSON.stringify(q.rows));
+  r = await as('EB', `select buy_now(${L1}, 1, 'ship:1', $1::jsonb) x`, [JSON.stringify(QLD)]); const I1 = r.rows?.[0]?.x;
+  q = await c.query(`select delivery, shipping from invoices where id = $1`, [I1 || null]);
+  ok('destinations: to an address in Queensland, and the choice keeps where it delivers to', !r.error && q.rows[0]?.delivery?.to === 'QLD' && Number(q.rows[0].shipping) === 12,
+    JSON.stringify([r.error, q.rows]));
+  r = await as('EB', `select buy_now(${L1}, 1, 'ship:0', $1::jsonb) x`, [JSON.stringify(NSW)]);
+  ok('destinations: Australia-wide goes anywhere', !r.error && !!r.rows?.[0]?.x, r.error);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

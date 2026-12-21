@@ -35,9 +35,13 @@ data class BidRow(
 @Serializable
 data class AnsweredQuestion(val question: String = "", val answer: String? = null)
 
-/** A shipping choice the seller offers, as sent (the website's own cleaning reads it: BuyLines.cleanShipping). */
+/** A shipping choice the seller offers, as sent (the website's own cleaning reads it: BuyLines.cleanShipping), and where
+ *  it delivers to when its template says (migration 94: "AU" for Australia-wide, or one state; ShipLines.destOf()). */
 @Serializable
-data class ShipOption(val label: JsonElement? = null, val cost: JsonElement? = null)
+data class ShipOption(val label: JsonElement? = null, val cost: JsonElement? = null, val to: JsonElement? = null) {
+    /** where it delivers to, as the website reads it (nil when it doesn't say, or says something else) */
+    val dest: String? get() = to?.let { if (it is kotlinx.serialization.json.JsonNull) null else ShipLines.destOf((it as? kotlinx.serialization.json.JsonPrimitive)?.content) }
+}
 
 /** The parts of a listing bidding and the buying words need, beyond its card. */
 @Serializable
@@ -557,10 +561,13 @@ object BuyLines {
     }
 
     /** The shipping the seller offers, cleaned the website's way: up to ten (Trade Me's), each named and between free and $20,000. */
-    fun cleanShipping(list: List<ShipOption>): List<Pair<String, Double>> = list.take(10).mapNotNull { o ->
+    fun cleanShipping(list: List<ShipOption>): List<Pair<String, Double>> = cleanShippingTo(list).map { it.first to it.second }
+
+    /** The same, each with where it delivers to (migration 94: a template's destination, or null). */
+    fun cleanShippingTo(list: List<ShipOption>): List<Triple<String, Double, String?>> = list.take(10).mapNotNull { o ->
         val label = jsText(o.label).trim().let { if (it.length > 40) it.substring(0, 40) else it }
         val cost = MemberWords.jsRound((shippingCost(o.cost) ?: -1.0) * 100) / 100
-        if (label.length >= 2 && cost >= 0 && cost <= 20_000) label to cost else null
+        if (label.length >= 2 && cost >= 0 && cost <= 20_000) Triple(label, cost, o.dest) else null
     }
 
     /** How it gets to the buyer, as the listing says it: the pick-up, then free shipping, each shipping cost (each item's
@@ -583,9 +590,11 @@ object BuyLines {
             } else {
                 val several = method == "buynow" && (quantity ?: 0.0) > 1
                 val per = if (several) (if (shipPer == "order") "an order" else "each") else ""
-                val costs = cleanShipping(shipping)
-                costs.forEachIndexed { i, (label, cost) ->
-                    out += "$label: ${if (cost == 0.0) "Free" else MemberWords.moneyAuto(cost)}${if (per.isNotEmpty() && cost > 0) " $per" else ""}${timed(i)}"
+                val costs = cleanShippingTo(shipping)
+                // a cost for one state says so (a template's destination, migration 94: "Brisbane metro (Queensland only): $8")
+                costs.forEachIndexed { i, (label, cost, to) ->
+                    val only = ShipLines.destOnly(to)?.let { " ($it)" } ?: ""
+                    out += "$label$only: ${if (cost == 0.0) "Free" else MemberWords.moneyAuto(cost)}${if (per.isNotEmpty() && cost > 0) " $per" else ""}${timed(i)}"
                 }
                 // combined shipping, a shipping template's (migration 92)
                 if (costs.isNotEmpty() && shipCombine != null && shipCombine.isFinite()) {

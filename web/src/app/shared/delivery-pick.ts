@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { moneyAuto } from '@/lib/format';
-import { DELIVERY_WORDS, SHIP_STATES, arriveLine, cleanShipTo, shipToLine, shipToProblem, shipTotal, shippingCell, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { DELIVERY_WORDS, SHIP_STATES, arriveLine, cleanShipTo, destOnly, reachProblem, shipToLine, shipToProblem, shipTotal, shippingCell, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 
 /** An address with nothing in it yet. */
 export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '', state: '', postcode: '' };
@@ -40,7 +40,7 @@ export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '
         @let off = c.kind === 'combine' && !combine();
         <label class="row" [class.on]="key() === c.key" [class.off]="off">
           <input type="radio" name="delivery" [value]="c.key" [checked]="key() === c.key" [disabled]="off" (change)="key.set(c.key)" [attr.data-testid]="'delivery-' + c.key" />
-          <span class="l">{{ c.label }}@if (eta(c); as e) { <small class="eta" [attr.data-testid]="'delivery-eta-' + c.key">{{ e }}</small> }</span>
+          <span class="l">{{ c.label }}@if (only(c); as o) { <small class="eta" [attr.data-testid]="'delivery-to-' + c.key">{{ o }}</small> }@if (eta(c); as e) { <small class="eta" [attr.data-testid]="'delivery-eta-' + c.key">{{ e }}</small> }</span>
           <span class="c">{{ cost(c) }}</span>
         </label>
         @if (c.kind === 'combine') { <span class="with" data-testid="delivery-combine-with">{{ withLine() }}</span> }
@@ -78,6 +78,8 @@ export class DeliveryPick {
   readonly chosen = computed(() => this.choices().find((c) => c.key === this.key()) ?? null);
   /** a shipped choice's estimated delivery if it's paid now (migration 93: the seller's handling and delivery times) */
   eta(c: DeliveryChoice) { return arriveLine(c.arrive); }
+  /** a shipping option for one state says so (migration 94: "Queensland only"); the address must be there */
+  only(c: DeliveryChoice) { return c.kind === 'ship' ? destOnly(c.to) : null; }
   readonly needsAddress = computed(() => !!this.chosen() && this.chosen()!.kind !== 'pickup' && this.chosen()!.kind !== 'combine');
   readonly withLine = computed(() => { const w = this.combine(); return w ? DELIVERY_WORDS.combineWith(w.title, w.ref, shipToLine(w.ship_to)) : DELIVERY_WORDS.combineOnly; });
 
@@ -107,7 +109,8 @@ export class DeliveryDraft {
     if (!c) return DELIVERY_WORDS.chooseFirst;
     // combined shipping goes with the other purchase, to its address
     if (c.kind === 'combine') return this.combine() ? null : DELIVERY_WORDS.combineOnly;
-    return c.kind === 'pickup' ? null : shipToProblem(this.address());
+    // and a shipping option for one state goes only to an address in it (migration 94)
+    return c.kind === 'pickup' ? null : shipToProblem(this.address()) ?? reachProblem(c, this.address().state);
   }
   body(): { delivery?: string; shipTo?: ShipTo } {
     const c = this.chosen();

@@ -91,7 +91,8 @@ struct BuyingTests {
             let l = c["lot"]
             var shipping: [ShipOption] = []
             if case let .array(a)? = l?["shipping"] {
-                shipping = a.map { ShipOption(label: $0["label"].map { $0.isNull ? "" : $0.jsString } ?? "", cost: $0["cost"] ?? .null) }
+                shipping = a.map { ShipOption(label: $0["label"].map { $0.isNull ? "" : $0.jsString } ?? "", cost: $0["cost"] ?? .null,
+                                              to: $0["to"].flatMap { $0.isNull ? nil : $0.jsString }) }
             }
             let got = Words.deliveryLines(pickup: l?["pickup"]?.string, shipping: shipping, shipArrange: l?["ship_arrange"] == true,
                                           shipFree: l?["ship_free"] == true, shipPer: l?["ship_per"]?.string, method: l?["method"]?.string,

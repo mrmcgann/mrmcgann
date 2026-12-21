@@ -109,7 +109,11 @@ public static partial class ListItem
     /// <summary>SHIP_MAX: up to ten shipping costs on a listing, as Trade Me takes them (migration 90; it was six).</summary>
     public const int ShipMax = 10;
 
-    /// <summary>cleanShipping(): up to ten options, each with a label and a price (0 is free).</summary>
+    /// <summary>
+    /// cleanShipping(): up to ten options, each with a label and a price (0 is free), and where it delivers to when it says
+    /// (a template's destination, migration 94: "AU" for Australia-wide or one of the states, in capitals; anything else is
+    /// dropped).
+    /// </summary>
     public static JsonArray CleanShipping(JsonNode? list)
     {
         var out_ = new JsonArray();
@@ -121,7 +125,12 @@ public static partial class ListItem
             if (label.Length > 40) label = label[..40];
             var costNode = (o as JsonObject)?["cost"];
             var cost = Js.Round((Num(costNode is null ? "" : Js.String(costNode)) ?? -1) * 100) / 100;
-            if (label.Length >= 2 && cost >= 0 && cost <= 20000) out_.Add(new JsonObject { ["label"] = label, ["cost"] = Number(cost) });
+            var toNode = (o as JsonObject)?["to"];
+            var to = toNode is null ? "" : Js.Trim(Js.String(toNode)).ToUpperInvariant();
+            if (label.Length < 2 || cost < 0 || cost > 20000) continue;
+            var item = new JsonObject { ["label"] = label, ["cost"] = Number(cost) };
+            if (to == "AU" || States.Contains(to)) item["to"] = to;
+            out_.Add(item);
         }
         return out_;
     }

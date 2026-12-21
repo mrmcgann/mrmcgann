@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PICKUP, type Pickup, type ShipOption } from '@/lib/listItem';
-import { CUTOFFS, HANDLING_DAYS, SHIP_MAX, SHIP_TIMES, type ShipPer } from '@/lib/shipping';
+import { CUTOFFS, HANDLING_DAYS, SHIP_DESTS, SHIP_MAX, SHIP_TIMES, shipDestName, type ShipPer } from '@/lib/shipping';
 import { LIST_WORDS } from '@/lib/sellWords';
 import { BLANK_TEMPLATE, TEMPLATE_MAX, TEMPLATES_PAGE, templateLines, templateName, templateProblem, templateShips, timesNeeded, type ShippingTemplate, type TemplateDraft } from '@/lib/shipTemplates';
 import { Api } from '../../core/api';
@@ -83,12 +83,18 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
                         <input class="input" maxlength="40" [value]="o.label" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="lw.shipWhere" aria-label="Where to" [attr.data-testid]="'st-ship-label-' + i" />
                         <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'st-ship-cost-' + i" /></span>
                         <button type="button" class="linkbtn" (click)="removeShip(i)">{{ lw.remove }}</button>
+                        <!-- where it delivers to (migration 94): Australia-wide, or one state or territory -->
+                        <select class="input" (change)="setShip(i, { to: $any($event.target).value || undefined })" [attr.aria-label]="w.dest" [attr.data-testid]="'st-to-' + i">
+                          <option value="" [selected]="!o.to">{{ w.dest }}…</option>
+                          @for (c of dests; track c) { <option [value]="c" [selected]="o.to === c">{{ destName(c) }}</option> }
+                        </select>
                         <select class="input" (change)="setTime(i, $any($event.target).value)" [attr.aria-label]="w.time" [attr.data-testid]="'st-time-' + i">
                           <option value="" [selected]="!d.times?.[i]">{{ w.time }}…</option>
                           @for (t of shipTimes; track t[0]) { <option [value]="t[0]" [selected]="d.times?.[i] === t[0]">{{ t[1] }}</option> }
                         </select>
                       </div>
                     }
+                    <span class="hint">{{ w.destLead }}</span>
                     @if (d.shipping.length < shipMax) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="st-add-ship">{{ lw.addShip }}</button> }
                     <span class="hint">{{ lw.shipHint }}</span>
                     <div class="field" style="margin-top:10px"><span>{{ lw.shipPer }}</span>
@@ -225,6 +231,8 @@ export class ShippingTemplatesPage {
   /** a template that ships has delivery times (migration 93) */
   readonly ships = computed(() => { const d = this.editing(); return !!d && templateShips(d); });
   readonly shipTimes = SHIP_TIMES;
+  readonly dests = SHIP_DESTS;
+  readonly destName = shipDestName;
   readonly handlings = HANDLING_DAYS;
   readonly cutoffs = CUTOFFS;
 

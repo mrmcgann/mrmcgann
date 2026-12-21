@@ -31,6 +31,8 @@ data class DeliveryChoice(
      *  delivery if it's paid now (two days, "YYYY-MM-DD") */
     val days: List<Int>? = null,
     val arrive: List<String?>? = null,
+    /** where a shipping option delivers to, when its template says (migration 94): "AU" (Australia-wide) or one state */
+    val to: String? = null,
 )
 
 /** The member's other purchase from the seller combined shipping goes with (migration 92; my_lot_state()'s and
@@ -131,6 +133,117 @@ object ShipLines {
         return "It's sent with your ${w.title} (${w.ref})" + (if (place.isEmpty()) "" else ", to $place") + "."
     }
 
+    // ---- shipping by destination, and delivery estimates in search (migration 94; shipping.ts' words, held by app.json's
+    // cases): each shipping option on a template delivers Australia-wide or to one state or territory, and a search
+    // result's card shows the shipping and expected delivery to where the buyer is (Trade Me's "delivery location")
+
+    /** The states' names (shipPlace(), held for every one by app.json's shipPlace cases). */
+    private val stateNames = mapOf("ACT" to "Australian Capital Territory", "NSW" to "New South Wales", "NT" to "Northern Territory", "QLD" to "Queensland",
+        "SA" to "South Australia", "TAS" to "Tasmania", "VIC" to "Victoria", "WA" to "Western Australia")
+
+    /** Where a shipping option can deliver to, as the website reads it: "AU" or a state, in capitals; null otherwise. */
+    fun destOf(code: String?): String? {
+        val c = (code ?: "").trim().uppercase()
+        return if (c == "AU" || stateNames.containsKey(c)) c else null
+    }
+
+    /** A destination as a sentence says it: "Australia-wide", "Queensland", "the Northern Territory" (shipPlace()). */
+    fun shipPlace(code: String?): String {
+        val c = destOf(code) ?: return ""
+        if (c == "AU") return "Australia-wide"
+        val name = stateNames[c] ?: c
+        return if (c == "NT" || c == "ACT") "the $name" else name
+    }
+
+    /** A destination as a list says it: "Australia-wide", "Queensland", "Northern Territory" (shipDestName()). */
+    fun shipDestName(code: String?): String {
+        val c = destOf(code) ?: return ""
+        return if (c == "AU") "Australia-wide" else stateNames[c] ?: c
+    }
+
+    /** A shipping option's limit: "Queensland only" (null when it goes Australia-wide or doesn't say; destOnly()). */
+    fun destOnly(code: String?): String? {
+        val c = destOf(code) ?: return null
+        if (c == "AU") return null
+        return stateNames[c]?.let { "$it only" }
+    }
+
+    /** A delivery time's business days ("2-5": 2 to 5; shipTimeDays()), or null for one that isn't. */
+    fun shipTimeDays(key: String?): Pair<Int, Int>? {
+        if (shipTimeLabel(key) == null || key == null) return null
+        val parts = key.split("-").mapNotNull { it.toIntOrNull() }
+        val a = parts.firstOrNull() ?: return null
+        return a to (parts.getOrNull(1) ?: a)
+    }
+
+    /** What's wrong with sending a shipping option to a state (null when it goes there; reachProblem()). */
+    fun reachProblem(kind: String?, to: String?, state: String?): String? {
+        val t = destOf(to)
+        if (kind != "ship" || t == null || t == "AU") return null
+        return if (destOf(state) == t) null else "That shipping option only delivers to ${shipPlace(t)}."
+    }
+
+    /** A search result's shipping lines for the state the buyer's delivering to (cardShipping(); null while we don't
+     *  know): free shipping and how long it takes; else the cheapest option that reaches them with its expected delivery;
+     *  "Shipping from $8" while we don't know where they are, or for options that don't say; "No shipping to Victoria"
+     *  when none does; "Shipping available" when it's priced after the sale; nothing for a pick-up, or a listing that
+     *  isn't live. The expected delivery is the handling time and the option's delivery time, in business days. */
+    fun cardShipping(
+        status: String?, pickup: String?, shipFree: Boolean, shipping: List<ShipOption>, shipArrange: Boolean,
+        shipHandling: Double?, shipTimes: List<String?>, state: String?,
+    ): CardShipping? {
+        if (status != "live" || pickup == "must") return null
+        val dest = destOf(state)
+        val place = if (dest == "AU") null else dest
+        fun eta(i: Int): String? {
+            val h = shipHandling ?: return null
+            if (!h.isFinite()) return null
+            val d = shipTimeDays(shipTimes.getOrNull(i)) ?: return null
+            val n = maxOf(0, MemberWords.jsRound(h).toInt())
+            val lo = n + d.first
+            val hi = n + d.second
+            return if (lo == hi) "Expected delivery in $lo business day${if (lo == 1) "" else "s"}" else "Expected delivery in $lo–$hi business days"
+        }
+        fun money(cost: Double) = MemberWords.moneyAuto(cost)
+        if (shipFree) return CardShipping("Free shipping", eta(0), true)
+        data class Opt(val i: Int, val cost: Double, val to: String?)
+        val opts = shipping.mapIndexedNotNull { i, o ->
+            val cost = jsNumber(o.cost)
+            if (cost.isFinite() && cost >= 0) Opt(i, cost, o.dest) else null
+        }
+        if (opts.isNotEmpty()) {
+            fun cheapest(list: List<Opt>) = list.drop(1).fold(list[0]) { a, b -> if (b.cost < a.cost) b else a }
+            if (place != null) {
+                val reach = opts.filter { it.to == "AU" || it.to == place }
+                if (reach.isNotEmpty()) {
+                    val o = cheapest(reach)
+                    val line = if (o.to == "AU") (if (o.cost > 0) "${money(o.cost)} shipping Australia-wide" else "Free shipping Australia-wide")
+                    else (if (o.cost > 0) "${money(o.cost)} shipping to ${shipPlace(place)}" else "Free shipping to ${shipPlace(place)}")
+                    return CardShipping(line, eta(o.i), false)
+                }
+                val open = opts.filter { it.to == null }
+                return CardShipping(if (open.isEmpty()) "No shipping to ${shipPlace(place)}" else "Shipping from ${money(cheapest(open).cost)}", null, false)
+            }
+            val o = cheapest(opts)
+            if (o.to == "AU") return CardShipping(if (o.cost > 0) "${money(o.cost)} shipping Australia-wide" else "Free shipping Australia-wide", eta(o.i), false)
+            return CardShipping("Shipping from ${money(o.cost)}", null, false)
+        }
+        return if (shipArrange) CardShipping("Shipping available", null, false) else null
+    }
+
+    /** A card's shipping, as its listing has it. */
+    fun cardShipping(l: CardLot, state: String?): CardShipping? =
+        cardShipping(l.status, l.pickup, l.shipFree, l.shipping, l.shipArrange, l.shipHandling, l.shipTimes, state)
+
+    /** Number(v) as JavaScript reads it (a number, a string of one, null as 0), NaN otherwise. */
+    private fun jsNumber(v: JsonElement?): Double = when {
+        v == null -> Double.NaN
+        v is kotlinx.serialization.json.JsonNull -> 0.0
+        v is JsonPrimitive && v.isString -> v.content.trim().let { if (it.isEmpty()) 0.0 else it.toDoubleOrNull() ?: Double.NaN }
+        v is JsonPrimitive -> v.content.toDoubleOrNull() ?: if (v.content == "true") 1.0 else if (v.content == "false") 0.0 else Double.NaN
+        else -> Double.NaN
+    }
+
     // ---- delivery times and sending it (migration 93; shipping.ts' words, held by app.json's cases)
 
     /** A delivery time's words: "2–5 business days", "1 business day" (SHIP_TIMES), or null for one that isn't. */
@@ -219,7 +332,8 @@ data class DeliveryDraft(val key: String? = null, val address: ShipTo = ShipTo()
         val c = chosen(choices) ?: return words["chooseFirst"]
         // combined shipping goes with the other purchase, to its address (migration 92)
         if (c.kind == "combine") return if (combine == null) words["combineOnly"] else null
-        return if (c.kind == "pickup") null else ShipLines.shipToProblem(address)
+        // and a shipping option for one state goes only to an address in it (migration 94)
+        return if (c.kind == "pickup") null else ShipLines.shipToProblem(address) ?: ShipLines.reachProblem(c.kind, c.to, address.state)
     }
 
     /** What Buy Now (or choosing on the purchase page) sends: the way's key, and the tidied address unless it's picked up. */
@@ -230,3 +344,7 @@ data class DeliveryDraft(val key: String? = null, val address: ShipTo = ShipTo()
         return o
     }
 }
+
+/** A search result's shipping (migration 94; Trade Me's cards): the cost line, and the expected delivery when it's known
+ *  for where the buyer is. */
+data class CardShipping(val line: String, val eta: String?, val free: Boolean)

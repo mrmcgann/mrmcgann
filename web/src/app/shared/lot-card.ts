@@ -7,9 +7,10 @@ import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicle
 import { SELLER_TYPE } from '@/lib/listing';
 import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { SPIN_TAG } from '@/lib/spins';
-import { SHIP_WORDS } from '@/lib/shipping';
+import { SHIP_WORDS, cardShipping } from '@/lib/shipping';
 import { ASKING_WORDS, BUY_ONLY, ON_SALE, availableLine, leftOf, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
+import { DeliverTo } from '../core/deliver-to';
 import { CarArt } from './car-art';
 import { Countdown } from './countdown';
 import { CompareTick } from './compare';
@@ -118,8 +119,12 @@ export class FactIcon {
         @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
         @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
       </span>
-      <!-- Trade Me's "Free shipping" in search (migration 90) -->
-      @if (lot().ship_free && lot().pickup !== 'must') { <span class="hint" style="margin:0;font-weight:700;color:var(--ink)" data-testid="card-free-ship">{{ freeShip }}</span> }
+      <!-- a part's shipping to where the buyer is, and when it's expected (migration 94: Trade Me's "$9.99 shipping nationwide",
+           "Expected delivery in 3-5 business days"); other kinds keep "Free shipping" (migration 90) -->
+      @if (ship(); as s) {
+        <span class="hint" style="margin:0;display:block;color:var(--ink)" [style.font-weight]="s.free ? 700 : 600" [attr.data-testid]="s.free ? 'card-free-ship' : 'card-ship'">{{ s.line }}</span>
+        @if (s.eta) { <span class="hint" style="margin:0;display:block" data-testid="card-eta">{{ s.eta }}</span> }
+      } @else if (!parts() && lot().ship_free && lot().pickup !== 'must') { <span class="hint" style="margin:0;font-weight:700;color:var(--ink)" data-testid="card-free-ship">{{ freeShip }}</span> }
     </ng-template>
   `,
 })
@@ -135,6 +140,9 @@ export class LotCard {
   readonly freeShip = SHIP_WORDS.freeTag;
 
   readonly parts = computed(() => isParts(this.lot().category));
+  private readonly deliverTo = inject(DeliverTo);
+  /** a car part's or stereo's shipping, for where the buyer's delivering to (Trade Me shows it on its Marketplace's cards) */
+  readonly ship = computed(() => (this.parts() ? cardShipping(this.lot(), this.deliverTo.state()) : null));
   /** the next two photos, for a live Premium listing's larger card (the API sends them only for those) */
   readonly more = computed(() => (this.lot().more || []).filter((x): x is string => !!x).slice(0, 2));
   readonly big = computed(() => this.wide() && this.look().featured && this.more().length === 2);

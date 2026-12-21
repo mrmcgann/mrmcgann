@@ -46,6 +46,9 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
 
     private static readonly object[] Courier = [new { label = "Courier Australia-wide", cost = 15 }, new { label = "Brisbane metro", cost = 8 }];
 
+    /// <summary>The same, each with where it delivers to (migration 94): a template with delivery times names one for each.</summary>
+    private static readonly object[] CourierTo = [new { label = "Courier Australia-wide", cost = 15, to = "AU" }, new { label = "Brisbane metro", cost = 8, to = "QLD" }];
+
     /// <summary>A car part as List an item's form, whole (every step passes), with its own shipping.</summary>
     private static Dictionary<string, object?> PartForm(object[]? shipping = null) => new()
     {
@@ -152,10 +155,12 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, (await Post(client, "/api/dealer/stock-upload",
             new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", acks = AllAcks })).StatusCode);
         var template = (long)(await Json(await Post(client, "/api/seller/shipping-templates",
-            new { op = "save", template = new { name = "Courier parcel", shipping = Courier, ship_per = "item", combine = 3, handling = 2, cutoff = "14:00", times = CourierTimes } })))["id"]!;
-        // its delivery times are checked in the database's words (migration 93)
+            new { op = "save", template = new { name = "Courier parcel", shipping = CourierTo, ship_per = "item", combine = 3, handling = 2, cutoff = "14:00", times = CourierTimes } })))["id"]!;
+        // its delivery times are checked in the database's words (migration 93), and with them where each delivers to (migration 94)
         Assert.Equal("Choose how long delivery takes for each shipping option.", await ErrorOf(await Post(client, "/api/seller/shipping-templates",
-            new { op = "save", template = new { name = "Courier times", shipping = Courier, handling = 2, cutoff = "14:00", times = OneTime } })));
+            new { op = "save", template = new { name = "Courier times", shipping = CourierTo, handling = 2, cutoff = "14:00", times = OneTime } })));
+        Assert.Equal("Choose where each shipping option delivers to.", await ErrorOf(await Post(client, "/api/seller/shipping-templates",
+            new { op = "save", template = new { name = "Courier times", shipping = Courier, handling = 2, cutoff = "14:00", times = CourierTimes } })));
 
         // by its own column, by name in the shipping (Trade Me's My Products), and one the business hasn't got
         var file = PartsHead + Part("P1", "100", "", "Courier parcel") + Part("P2", "60", "courier  PARCEL", "", "Narva spotlights, pair") + Part("P3", "80", "", "Pallet");
@@ -185,6 +190,15 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         Assert.Equal("[2,5]", courier["days"]!.ToJsonString());
         Assert.Equal((string?)await api.Database.RunAsync("select to_char(ship_add_days(ship_sent_by(now(), 2, '14:00', 'QLD'), 5, 'QLD'), 'YYYY-MM-DD')"), (string?)courier["arrive"]![1]);
         Assert.Equal(2, Js.Number(bundle["lot"]!["ship_handling"]));
+        // and where each delivers to (migration 94): the listing's shipping, its choices and its search card carry it
+        Assert.Equal("AU,QLD", string.Join(",", bundle["lot"]!["shipping"]!.AsArray().Select((o) => (string?)o!["to"])));
+        Assert.Equal("QLD", (string?)bundle["delivery"]!.AsArray().First((c) => (string?)c!["key"] == "ship:1")!["to"]);
+        var card = JsonNode.Parse(await api.CreateClient().GetStringAsync(At("/api/lots/search?q=narva")))!["lots"]!.AsArray().First((l) => Js.Number(l!["id"]) == p2)!;
+        Assert.Equal("AU,QLD", string.Join(",", card["shipping"]!.AsArray().Select((o) => (string?)o!["to"])));
+        Assert.Equal("[\"2-5\",\"1-2\"]", card["ship_times"]!.ToJsonString());
+        // Brisbane metro goes only to an address in Queensland
+        var sydney = new { name = "Bea Buyer", line1 = "3 Example Rd", suburb = "Newtown", state = "NSW", postcode = "2042" };
+        Assert.Equal("That shipping option only delivers to Queensland.", await ErrorOf(await Post(bea, "/api/buy-now", new { lotId = p1, quantity = 1, delivery = "ship:1", shipTo = sydney })));
         Assert.Equal("Combined shipping is only for an item sent with another you've bought from this seller and haven't paid for yet.",
             await ErrorOf(await Post(bea, "/api/buy-now", new { lotId = p2, quantity = 1, delivery = "combine" })));
         var address = new { name = "Bea Buyer", line1 = "12 Example St", suburb = "Paddington", state = "QLD", postcode = "4064" };

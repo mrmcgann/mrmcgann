@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.CardLot
+import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Words
 import coil3.compose.AsyncImage
@@ -56,6 +57,9 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
     val label = if (lot.isAsking) (if (lot.nearOffer) "${asking["label"]}, ${asking["nearOffer"]}" else asking["label"]) else lot.priceLabel
     // a store's sale (migration 67): how much off on the photo, the price it was under the price
     val sale = lot.sale(LocalNow.current())
+    // a car part or stereo (the Refine's Shipping categories): its shipping for where the buyer's delivering to
+    val part = lot.category in shared.words.search.shipFilter
+    val ship = if (part) ShipLines.cardShipping(lot, LocalDeliverTo.current?.state(LocalMember.current)) else null
     Column(
         modifier
             .then(if (highlighted) Modifier.background(C.sun.copy(alpha = 0.16f), RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
@@ -63,7 +67,8 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             .semantics(mergeDescendants = true) {
                 contentDescription = "${lot.title}, ${label.lowercase()} ${Words.money(price)}" + (sale?.let { ", ${it.was.lowercase()}" } ?: "") +
                     (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "") +
-                    (if (lot.shipFree) ", ${shared.words.buy.ship["freeTag"].lowercase()}" else "")
+                    (ship?.let { ", ${it.line.lowercase()}" + (it.eta?.let { e -> ", ${e.lowercase()}" } ?: "") }
+                        ?: if (lot.shipFree && !part) ", ${shared.words.buy.ship["freeTag"].lowercase()}" else "")
             },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -90,8 +95,16 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             PriceRow(label, Words.money(price))
             sale?.let { Text(it.was, style = T.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) }
             lot.buyNow?.let { PriceRow("Buy Now", Words.money(it)) }
-            // Trade Me's "Free shipping" in search (migration 90)
-            if (lot.shipFree) shared.words.buy.ship["freeTag"].takeIf { it.isNotEmpty() }?.let { Text(it, style = T.label) }
+            // a part's shipping to where the buyer is, and when it's expected (migration 94: Trade Me's "$9.99 shipping
+            // nationwide", "Expected delivery in 3-5 business days"); other kinds keep "Free shipping" (migration 90)
+            if (part) {
+                ship?.let {
+                    Text(it.line, style = T.label)
+                    it.eta?.let { eta -> Text(eta, style = T.small) }
+                }
+            } else if (lot.shipFree) {
+                shared.words.buy.ship["freeTag"].takeIf { it.isNotEmpty() }?.let { Text(it, style = T.label) }
+            }
         }
     }
 }

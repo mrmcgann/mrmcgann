@@ -244,12 +244,12 @@ extension Words {
 
     /// The shipping the seller offers, cleaned the website's way: up to ten (migration 90), each named and between free
     /// and $20,000.
-    public static func cleanShipping(_ list: [ShipOption]) -> [(label: String, cost: Double)] {
+    public static func cleanShipping(_ list: [ShipOption]) -> [(label: String, cost: Double, to: String?)] {
         list.prefix(10).compactMap { o in
             let trimmed = o.label.trimmingCharacters(in: .whitespacesAndNewlines)
             let label = String(trimmed.utf16.prefix(40)) ?? trimmed
             let cost = jsRound((shippingCost(o.raw) ?? -1) * 100) / 100
-            return label.utf16.count >= 2 && cost >= 0 && cost <= 20_000 ? (label: label, cost: cost) : nil
+            return label.utf16.count >= 2 && cost >= 0 && cost <= 20_000 ? (label: label, cost: cost, to: o.to) : nil
         }
     }
 
@@ -276,7 +276,11 @@ extension Words {
                 let several = method == "buynow" && (quantity ?? 0) > 1
                 let per = several ? (shipPer == "order" ? "an order" : "each") : ""
                 let costs = cleanShipping(shipping)
-                for (i, o) in costs.enumerated() { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))\(!per.isEmpty && o.cost > 0 ? " \(per)" : "")\(timed(i))") }
+                // a cost for one state says so (a template's destination, migration 94: "Brisbane metro (Queensland only): $8")
+                for (i, o) in costs.enumerated() {
+                    let only = destOnly(o.to).map { " (\($0))" } ?? ""
+                    out.append("\(o.label)\(only): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))\(!per.isEmpty && o.cost > 0 ? " \(per)" : "")\(timed(i))")
+                }
                 if !costs.isEmpty, let combine = shipCombine, combine.isFinite { out.append(combineLine(combine, per: several ? (shipPer == "order" ? "order" : "item") : nil)) }
                 if shipArrange { out.append("Shipping arranged after the sale: the seller sends you the cost") }
             }

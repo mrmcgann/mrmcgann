@@ -55,6 +55,14 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var quantitySold: Int
     /// Free shipping Australia-wide (migration 90): the tag on its card, as Trade Me's search shows it.
     public var shipFree: Bool
+    /// Its pick-up and shipping, for a part's card (migration 94: Words.cardShipping(), Trade Me's "$9.99 shipping
+    /// nationwide" and "Expected delivery in 3-5 business days"): each cost with where it delivers to, shipping priced
+    /// after the sale, and a template's handling time and delivery times (migration 93).
+    public var pickup: String?
+    public var shipping: [ShipOption]
+    public var shipArrange: Bool
+    public var shipHandling: Double?
+    public var shipTimes: [String?]
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
@@ -65,12 +73,14 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met"
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
         case cardSubtitle = "card_subtitle", spin, quantity, quantitySold = "quantity_sold", shipFree = "ship_free"
+        case pickup, shipping, shipArrange = "ship_arrange", shipHandling = "ship_handling", shipTimes = "ship_times"
     }
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
         self.id = id; self.title = title; self.status = status; self.category = category
         bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
         nearOffer = false; showPhone = true; spin = false; quantity = 1; quantitySold = 0; shipFree = false
+        shipping = []; shipArrange = false; shipTimes = []
     }
 
     // Every field but the id, title and status may be missing or null: a missing one takes its default.
@@ -123,6 +133,11 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         quantity = (try? c.decodeIfPresent(Int.self, forKey: .quantity)) ?? 1
         quantitySold = (try? c.decodeIfPresent(Int.self, forKey: .quantitySold)) ?? 0
         shipFree = (try? c.decodeIfPresent(Bool.self, forKey: .shipFree)) ?? false
+        pickup = c.maybe(.pickup)
+        shipping = c.or(.shipping, [])
+        shipArrange = c.or(.shipArrange, false)
+        shipHandling = c.amount(.shipHandling)
+        shipTimes = c.or(.shipTimes, [])
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.

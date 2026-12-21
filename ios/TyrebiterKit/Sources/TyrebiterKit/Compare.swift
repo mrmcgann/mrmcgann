@@ -137,7 +137,8 @@ public enum Compare {
         func delivery(_ l: JSON) -> String {
             var shipping: [ShipOption] = []
             if case let .array(a)? = l["shipping"] {
-                shipping = a.map { ShipOption(label: $0["label"].map { $0.isNull ? "" : $0.jsString } ?? "", cost: $0["cost"] ?? .null) }
+                shipping = a.map { ShipOption(label: $0["label"].map { $0.isNull ? "" : $0.jsString } ?? "", cost: $0["cost"] ?? .null,
+                                              to: $0["to"].flatMap { $0.isNull ? nil : $0.jsString }) }
             }
             return Words.deliveryLines(pickup: l["pickup"]?.string, shipping: shipping, shipArrange: truthy(l["ship_arrange"]),
                                        shipFree: truthy(l["ship_free"]), shipPer: l["ship_per"]?.string, method: l["method"]?.string,

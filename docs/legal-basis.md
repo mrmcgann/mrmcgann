@@ -989,8 +989,29 @@ search results by free shipping. Migration 93.
 | Search: free shipping, a filter (`free=1`) in Refine's Shipping for car parts and car stereos and a search across every category, in saved search alerts, and in the search engine's document. | `search_pred()`, `queue_search_alerts()`, `search_doc()`; `EngineQuery`; `filterGroups()` | Trade Me, "Shopping on Trade Me" (filters such as "free shipping") |
 | Privacy: the day it's to be sent by and how it was sent are part of the sale's record, seen by its buyer and seller (Privacy, "What we collect"). | `src/content/marketplace.ts` (MARKET_PRIVACY) | APP 5 |
 
-Not done yet: delivery estimates on search result cards and estimates to the buyer's own state (Trade Me's personalised
-delivery location), a reminder to a seller on the day it's due, carriers and Book a Courier, and templates in the apps.
+Not done yet: a reminder to a seller on the day it's due, carriers and Book a Courier, and templates in the apps
+(delivery estimates in search, to the buyer's own state, are section 48).
+
+## 48. Shipping by destination, and delivery estimates in search, the Trade Me way (21 December 2026)
+
+Rory (21 December 2026, "Next" after delivery times): Trade Me's search results show "shipping costs and expected
+delivery times to your preferred delivery location". A Shipping Template's options have destinations ("Destinations are
+based on a location tree/hierarchy. Buyers will see the shipping rates relevant to their location when they search"), the
+buyer's delivery location comes from their account address or the location they choose under Refine, and its cards say
+"$9.99 shipping nationwide" with "Expected delivery in 3-5 business days", "Free shipping", or "Shipping from $7.99"
+where the location isn't known. Migration 94.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Each shipping cost on a template delivers Australia-wide or to one state or territory: the level of Trade Me's location tree that fits Australia (no urban and rural split: Australia Post's postcode zones aren't something a seller can be held to here). A template with delivery times names one for every cost; a listing carries them inside its shipping, and a form that sends its costs back unchanged without them keeps them. List an item's own costs say none. | `shipping_ok()`, `ship_dest_ok()`, `ship_keep_to()`, `lot_ship_template()`, `shipping_template_save()`; `templateProblem()`, `cleanShipping()` | Trade Me, "How to update your shipping templates in Trade Me API" (each option's destination; one nationwide option recommended) |
+| A shipping cost for one state goes only to an address in it: the listing and the buyer's choice say so ("Queensland only"), and buying with another state's address is refused in words. | `lot_delivery_choices()`'s `to`, `delivery_choose()`; `reachProblem()`, `destOnly()` | Trade Me, "Personalised delivery location" (shipping options by the buyer's location) |
+| Search: a car part's or car stereo's card shows the cheapest shipping that reaches the state the buyer's delivering to, with its expected delivery (the handling time and the option's delivery time, in business days: Trade Me's "Expected delivery in 3-5 business days"), or "Shipping from" the cheapest while we don't know where they are. It's always worded as expected, from the seller's own times, as section 47's estimate is. Other kinds keep "Free shipping" only, as Trade Me Motors' cards show no shipping. | `cardShipping()` (both websites' cards; the apps' `Words.cardShipping`, `ShipLines.cardShipping`, held by app.json's cases) | Trade Me, "New up front shipping info" (an estimate, not a promise); Trade Me's store pages ("$9.99 shipping nationwide", "Expected delivery in 4-6 business days", "Shipping from $7.99") |
+| Where the buyer's delivering to: the state of a member's address (Trade Me's "most recent account address"), or the state they choose under Refine (Shipping, Delivering to), kept only in their browser or on their phone. It's worked out where the card's shown, from what every card already carries, so it never reaches our servers or the edge's cache, and the results themselves don't change. | `web/src/app/core/deliver-to.ts`, the apps' `DeliverTo`; Refine's "Delivering to" | Trade Me, "Personalised delivery location"; APP 3 (we collect nothing new) |
+| Legal copy: buyer terms s 7 (an option for one state goes only there; search's estimate is a guide, from payment), seller terms s 6 (send at that price to any address a cost covers, and no other), Help ("How do I get it?", "What's a shipping template?", "How do I offer shipping?"), Privacy ("What we collect": the state chosen stays in the browser or phone). | `src/content/marketplace.ts` | ACL ss 18, 29(1)(i) and 36 |
+
+Not done yet: estimated delivery dates on a listing's page for the buyer's own state (its estimates are on the seller's
+calendar), an urban and rural split, delivery estimates on the first website's cards and in the Expo app, and a search
+boost for templates (Trade Me's "boost in search", which would need to be disclosed).
 
 ## Sources
 
@@ -1201,3 +1222,7 @@ delivery location), a reminder to a seller on the day it's due, carriers and Boo
 - Trade Me, "Shopping on Trade Me" (filters such as "used", "Buy Now" or "free shipping"): https://www.trademe.co.nz/c/marketplace/article/shopping-on-trade-me
 - ACCC, "Non-delivery of products and services" (a business that accepts payment must supply within the timeframe it indicated, or a reasonable time): https://www.accc.gov.au/consumers/sales-delivery/non-delivery-of-products-services
 - eBay, "Estimated delivery dates" (handling time plus the delivery service; weekends and holidays aren't included): https://www.ebay.com/help/selling/shipping-items/delivery-date-options-sellers?id=4086
+- Trade Me, "New up front shipping info" (search results show shipping costs and expected delivery times to your preferred delivery location; set it under Refine, then Shipping; an estimate and not a promise): https://www.trademe.co.nz/c/promo/shipping-transparency
+- Trade Me, "Personalised delivery location now available" (a delivery location from the member's most recent account address): https://www.trademe.co.nz/c/marketplace/article/personalised-delivery-location-now-available
+- Trade Me API, "General search" (each listing's SuggestedShipping: its price, destination and delivery time, "based on member preferences"): https://developer.trademe.co.nz/api-reference/search-methods/general-search
+- Trade Me store pages, search results' shipping lines ("$9.99 shipping nationwide", "Expected delivery in 4-6 business days", "Shipping from $7.99"): https://www.trademe.co.nz/a/marketplace/stores/complete-angler

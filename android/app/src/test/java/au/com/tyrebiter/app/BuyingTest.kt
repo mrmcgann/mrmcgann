@@ -129,7 +129,7 @@ class BuyingTest {
         assertTrue(list("delivery").size >= 8)
         for (c in list("delivery")) {
             val l = c.getValue("lot").jsonObject
-            val shipping = (l["shipping"] as? kotlinx.serialization.json.JsonArray)?.map { o -> o.jsonObject.let { ShipOption(it["label"], it["cost"]) } } ?: emptyList()
+            val shipping = (l["shipping"] as? kotlinx.serialization.json.JsonArray)?.map { o -> o.jsonObject.let { ShipOption(it["label"], it["cost"], it["to"]) } } ?: emptyList()
             assertEquals("$l", c.strings("out"), BuyLines.deliveryLines(
                 l.str("pickup"), shipping, l.bool("ship_arrange"), l.str("suburb"), l.str("state"),
                 l.bool("ship_free"), l.str("ship_per"), l.str("method"), l.num("quantity"), l.num("ship_combine"),

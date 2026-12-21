@@ -68,6 +68,8 @@ struct TimeChip: View {
 /// A listing in a list: photo with the time left, then where, what, and the price (the website's market card).
 struct LotCardView: View {
     @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(DeliverTo.self) private var deliverTo
     let lot: CardLot
     var compact = false
 
@@ -102,8 +104,16 @@ struct LotCardView: View {
                     Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 if let buyNow = lot.buyNow { PriceRow(label: "Buy Now", value: Words.money(buyNow)) }
-                // Trade Me's "Free shipping" in search (migration 90)
-                if lot.shipFree, let tag = app.words.buy?.ship["freeTag"], !tag.isEmpty { Text(tag).font(Txt.label).foregroundStyle(Palette.ink) }
+                // a part's shipping to where the buyer is, and when it's expected (migration 94: Trade Me's "$9.99 shipping
+                // nationwide", "Expected delivery in 3-5 business days"); other kinds keep "Free shipping" (migration 90)
+                if isPart {
+                    if let ship = Words.cardShipping(lot, state: deliverTo.state(member)) {
+                        Text(ship.line).font(Txt.label).foregroundStyle(Palette.ink)
+                        if let eta = ship.eta { Text(eta).font(Txt.small).foregroundStyle(Palette.muted) }
+                    }
+                } else if lot.shipFree, let tag = app.words.buy?.ship["freeTag"], !tag.isEmpty {
+                    Text(tag).font(Txt.label).foregroundStyle(Palette.ink)
+                }
             }
             .padding(.horizontal, 4)
         }
@@ -112,6 +122,9 @@ struct LotCardView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
+
+    /// A car part or stereo: Trade Me's Marketplace shows its shipping on the card (the Refine's Shipping categories).
+    private var isPart: Bool { app.words.search?.shipFilter.contains(lot.category ?? "") ?? false }
 
     /// "Asking price, or near offer" (migration 64), else the bidding's own label.
     private var priceLabel: String {

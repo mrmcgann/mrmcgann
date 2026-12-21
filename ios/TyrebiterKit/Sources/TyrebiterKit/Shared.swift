@@ -257,6 +257,11 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     /// listing's own shipping words.
     public var delivery: WordSet
     public var ship: WordSet
+    /// Shipping by destination (migration 94): where an option can deliver to, choosing where you're delivering to (under
+    /// Refine), and a card's fixed shipping lines.
+    public var shipDests: [String]
+    public var deliverTo: WordSet
+    public var cardShip: WordSet
     /// A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order.
     public var enquiry: WordSet
     public var enquiryKinds: [Choice<String>]
@@ -273,6 +278,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, delivery, ship, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
+        case shipDests, deliverTo, cardShip
     }
 
     public init(from decoder: Decoder) throws {
@@ -291,6 +297,9 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         buyOnly = c.or(.buyOnly, WordSet())
         delivery = c.or(.delivery, WordSet())
         ship = c.or(.ship, WordSet())
+        shipDests = c.or(.shipDests, [])
+        deliverTo = c.or(.deliverTo, WordSet())
+        cardShip = c.or(.cardShip, WordSet())
         enquiry = c.or(.enquiry, WordSet())
         enquiryKinds = c.or(.enquiryKinds, [])
         onSale = c.or(.onSale, "")

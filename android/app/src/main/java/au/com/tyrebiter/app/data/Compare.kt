@@ -133,7 +133,7 @@ object Compare {
     fun rows(lots: List<JsonObject>, whenText: (String) -> String, words: CompareWords, shared: Shared): List<Row> {
         fun buyNowOpen(l: JsonObject) = str(l, "status") == "live" && n(l["buy_now_price"]) > 0 && n(l["current_bid"]) < n(l["buy_now_price"])
         fun delivery(l: JsonObject): String {
-            val shipping = (l["shipping"] as? JsonArray)?.map { o -> (o as? JsonObject).let { ShipOption(it?.get("label"), it?.get("cost")) } } ?: emptyList()
+            val shipping = (l["shipping"] as? JsonArray)?.map { o -> (o as? JsonObject).let { ShipOption(it?.get("label"), it?.get("cost"), it?.get("to")) } } ?: emptyList()
             return BuyLines.deliveryLines(
                 str(l, "pickup"), shipping, truthy(l["ship_arrange"]), str(l, "suburb"), str(l, "state"),
                 shipFree = truthy(l["ship_free"]), shipPer = str(l, "ship_per"), method = str(l, "method"), quantity = n(l["quantity"]),

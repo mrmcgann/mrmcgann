@@ -31,7 +31,8 @@ for (const words of ['offer up to 10 shipping options', 'each shipping option ne
 }
 
 // a template's checks: its name, then List an item's, then combined shipping
-const COSTS = [{ label: 'Courier Australia-wide', cost: 15 }, { label: 'Brisbane metro', cost: 8 }];
+// (each with where it delivers to: a template that ships names one for every cost, migration 94)
+const COSTS = [{ label: 'Courier Australia-wide', cost: 15, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }];
 const t = (o = {}) => ({ ...BLANK_TEMPLATE, name: 'Courier parcel', shipping: COSTS, handling: 2, cutoff: '14:00', times: ['2-5', '1-2'], ...o });
 ok('checks: a good one', templateProblem(t()) === null && templateProblem(t({ combine: 0 })) === null && templateProblem(t({ combine: 1000 })) === null);
 ok('checks: names of letters, numbers and spaces, tidied', templateName('  Courier   parcel ') === 'Courier parcel' && templateProblem(t({ name: '  Courier   parcel 2 ' })) === null
@@ -49,7 +50,7 @@ ok('checks: its form is List an item\'s, paid by bank', templateForm(t({ ship_pe
 
 // what a template says, as a listing on it would
 ok('lines: each cost, combined shipping, and each item\'s or the order\'s', JSON.stringify(templateLines(t({ combine: 2, handling: null, times: [] }))) === JSON.stringify(['Pick-up from the seller',
-  'Courier Australia-wide: $15', 'Brisbane metro: $8', 'Combined shipping, with another item from this seller: $2', 'On a listing of several, each shipping cost is for each item']));
+  'Courier Australia-wide: $15', 'Brisbane metro (Queensland only): $8', 'Combined shipping, with another item from this seller: $2', 'On a listing of several, each shipping cost is for each item']));
 ok('lines: free shipping, and a pick-up only', JSON.stringify(templateLines(t({ pickup: 'none', shipping: [], ship_free: true, handling: null }))) === JSON.stringify(['Free shipping Australia-wide'])
   && JSON.stringify(templateLines(t({ pickup: 'must', combine: 2 }))) === JSON.stringify(['The buyer must pick it up']));
 ok('lines: the order\'s', templateLines(t({ ship_per: 'order' })).at(-1) === 'On a listing of several, each shipping cost is once for the order');
@@ -68,7 +69,7 @@ ok('combined: the choice\'s words are the database\'s', m92.includes(`'Combine w
 ok('combined: a listing\'s line', combineLine(2) === 'Combined shipping, with another item from this seller: $2' && combineLine('3.5', 'item') === 'Combined shipping, with another item from this seller: $3.50 each'
   && combineLine(0, 'order') === 'Combined shipping, with another item from this seller: free' && combineLine(5, 'order') === 'Combined shipping, with another item from this seller: $5 an order');
 ok('combined: on a listing, after its costs (none without them)', JSON.stringify(deliveryLines({ pickup: 'none', shipping: COSTS, ship_combine: 2, ship_arrange: true })) === JSON.stringify([
-  'Courier Australia-wide: $15', 'Brisbane metro: $8', 'Combined shipping, with another item from this seller: $2', 'Shipping arranged after the sale: the seller sends you the cost'])
+  'Courier Australia-wide: $15', 'Brisbane metro (Queensland only): $8', 'Combined shipping, with another item from this seller: $2', 'Shipping arranged after the sale: the seller sends you the cost'])
   && deliveryLines({ pickup: 'none', ship_free: true, ship_combine: 2 }).length === 1 && deliveryLines({ pickup: 'allowed', shipping: COSTS, ship_combine: null }).length === 3);
 const combine = { key: 'combine', kind: 'combine', label: SHIP_WORDS.combine, cost: 2, per: 'item' };
 ok('combined: what it comes to, as a shipping cost does', shipTotal(combine, 3) === 6 && shipTotal({ ...combine, per: 'order' }, 3) === 2 && shippingCell(combine, 6, 3) === '$6 ($2 each)'
@@ -123,7 +124,7 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
     && templateProblem(t({ shipping: [], ship_free: true })) === TEMPLATE_ERRORS.times && templateProblem(t({ pickup: 'must', shipping: [], handling: null, times: [] })) === null
     && templateProblem(t({ shipping: [], ship_arrange: true, handling: null, times: [] })) === null);
   ok('times: a template\'s lines say them', JSON.stringify(templateLines(t({ state: 'QLD' }))) === JSON.stringify(['Pick-up from the seller', 'Courier Australia-wide: $15 (2–5 business days)',
-    'Brisbane metro: $8 (1–2 business days)', 'Sent within 2 business days of payment (paid by 2pm Brisbane time on a business day counts from that day).', TEMPLATES_PAGE.perLine('item')]), JSON.stringify(templateLines(t())));
+    'Brisbane metro (Queensland only): $8 (1–2 business days)', 'Sent within 2 business days of payment (paid by 2pm Brisbane time on a business day counts from that day).', TEMPLATES_PAGE.perLine('item')]), JSON.stringify(templateLines(t())));
   ok('times: how quickly it\'s sent, on the seller\'s clock', dispatchLine(2, '14:00', 'WA') === 'Sent within 2 business days of payment (paid by 2pm Perth time on a business day counts from that day).'
     && dispatchLine(1, null, 'QLD') === 'Sent within 1 business day of payment.' && dispatchLine(0, '09:30', 'VIC') === "Sent the same business day when it's paid by 9:30am Melbourne time."
     && dispatchLine(null, '14:00', 'QLD') === null);
@@ -143,6 +144,53 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
   ok('search: Shipping in Refine for parts and everything, not a car', filterGroups('car-parts').includes('shipping') && filterGroups(null).includes('shipping')
     && filterGroups('car-stereos').includes('shipping') && !filterGroups('cars').includes('shipping') && !filterGroups('boats').includes('shipping'));
   ok('search: "free shipping" read from words', parseQuery('brake pads free postage').f.free === '1', JSON.stringify(parseQuery('brake pads free postage')));
+}
+
+// ---------- shipping by destination, and delivery estimates in search (migration 94) ----------
+{
+  const m94 = fs.readFileSync(new URL('../../supabase/migrations/20261231000094_delivering_to.sql', import.meta.url), 'utf8');
+  const { SHIP_DESTS, shipPlace, shipDestName, destOnly, shipTimeDays, cardShipping, reachProblem, CARD_SHIP, DELIVER_TO } = await import('../../src/lib/shipping.ts');
+  const { cleanShipping } = await import('../../src/lib/listItem.ts');
+  ok('destinations: Australia-wide or one state or territory, the database\'s', SHIP_DESTS.join() === 'AU,ACT,NSW,NT,QLD,SA,TAS,VIC,WA'
+    && m94.includes(`select p in (${SHIP_DESTS.map((c) => `'${c}'`).join(', ')})`) && m94.includes(`e->>'to' in (${SHIP_DESTS.map((c) => `'${c}'`).join(', ')})`));
+  ok('destinations: their words, the database\'s', SHIP_DESTS.every((c) => m94.includes(`when '${c}' then '${shipPlace(c)}'`)) && shipPlace('nt') === 'the Northern Territory'
+    && shipPlace('XX') === '' && shipDestName('ACT') === 'Australian Capital Territory' && shipDestName('AU') === 'Australia-wide' && destOnly('QLD') === 'Queensland only'
+    && destOnly('AU') === null && destOnly(null) === null);
+  ok('destinations: the refusals are the database\'s', m94.includes("'ship_template:choose where each shipping option delivers to'")
+    && errorWords('ship_template:choose where each shipping option delivers to').text === TEMPLATE_ERRORS.to
+    && m94.includes("'delivery_pick:that shipping option only delivers to %', ship_place(v_choice->>'to')")
+    && errorWords('delivery_pick:that shipping option only delivers to Queensland').text === reachProblem({ kind: 'ship', to: 'QLD' }, 'NSW'));
+  ok('destinations: a template that ships names one for every cost', templateProblem(t({ shipping: [{ label: 'Courier', cost: 15 }, COSTS[1]] })) === TEMPLATE_ERRORS.to
+    && templateProblem(t({ shipping: [{ label: 'Courier', cost: 15, to: 'Perth' }] , times: ['2-5'] })) === TEMPLATE_ERRORS.to
+    && templateProblem(t({ shipping: [], ship_free: true, times: ['1-3'] })) === null && templateProblem(t({ pickup: 'must', shipping: [], handling: null, times: [] })) === null);
+  ok('destinations: kept with a cost, never one that isn\'t', JSON.stringify(cleanShipping([{ label: 'Courier', cost: 15, to: 'qld' }, { label: 'Post', cost: 9, to: 'Perth' }]))
+    === JSON.stringify([{ label: 'Courier', cost: 15, to: 'QLD' }, { label: 'Post', cost: 9 }]));
+  ok('destinations: a buyer\'s address fits the option', reachProblem({ kind: 'ship', to: 'QLD' }, 'qld') === null && reachProblem({ kind: 'ship', to: 'AU' }, 'WA') === null
+    && reachProblem({ kind: 'ship' }, 'WA') === null && reachProblem({ kind: 'free', to: 'QLD' }, 'WA') === null
+    && reachProblem({ kind: 'ship', to: 'NT' }, 'SA') === 'That shipping option only delivers to the Northern Territory.');
+  ok('destinations: the delivery times\' days', JSON.stringify([shipTimeDays('2-5'), shipTimeDays('1'), shipTimeDays('2-9')]) === '[[2,5],[1,1],null]');
+  const L = (o = {}) => ({ status: 'live', pickup: 'allowed', ship_free: false, shipping: COSTS, ship_arrange: false, ship_handling: 2, ship_times: ['2-5', '1-2'], ...o });
+  const say = (l, st) => { const x = cardShipping(l, st); return x ? [x.line, x.eta] : null; };
+  for (const [what, l, st, want] of [
+    ['not knowing where: from the cheapest', L(), null, ['Shipping from $8', null]],
+    ['in Queensland: the cheapest that reaches them, and when', L(), 'QLD', ['$8 shipping to Queensland', 'Expected delivery in 3–4 business days']],
+    ['in New South Wales: Australia-wide, and when', L(), 'NSW', ['$15 shipping Australia-wide', 'Expected delivery in 4–7 business days']],
+    ['not knowing where, an Australia-wide cheapest says so', L({ shipping: [COSTS[0]], ship_times: ['2-5'] }), null, ['$15 shipping Australia-wide', 'Expected delivery in 4–7 business days']],
+    ['free shipping, and when', L({ ship_free: true, shipping: [], ship_times: ['1-3'] }), 'VIC', ['Free shipping', 'Expected delivery in 3–5 business days']],
+    ['free shipping without delivery times', L({ ship_free: true, shipping: [], ship_handling: null, ship_times: null }), null, ['Free shipping', null]],
+    ['options that don\'t say where', L({ shipping: [{ label: 'Own courier', cost: 20 }], ship_handling: null, ship_times: null }), 'VIC', ['Shipping from $20', null]],
+    ['none that reach them', L({ shipping: [COSTS[1]], ship_times: ['1-2'] }), 'VIC', ['No shipping to Victoria', null]],
+    ['the territories with "the"', L({ shipping: [{ label: 'Darwin courier', cost: 9.5, to: 'NT' }], ship_times: ['1'] }), 'NT', ['$9.50 shipping to the Northern Territory', 'Expected delivery in 3 business days']],
+    ['a free cost', L({ shipping: [{ label: 'Courier', cost: 0, to: 'AU' }], ship_handling: 0, ship_times: ['1'] }), 'WA', ['Free shipping Australia-wide', 'Expected delivery in 1 business day']],
+    ['priced after the sale', L({ shipping: [], ship_arrange: true }), 'QLD', ['Shipping available', null]],
+    ['a pick-up', L({ pickup: 'must', shipping: [] }), 'QLD', null],
+    ['nothing once it\'s closed', L({ status: 'sold' }), 'QLD', null],
+  ]) {
+    const got = say(l, st); ok(`cards: ${what}`, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+  }
+  ok('cards: Trade Me\'s words', CARD_SHIP.free === 'Free shipping' && CARD_SHIP.available === 'Shipping available' && CARD_SHIP.eta(3, 5) === 'Expected delivery in 3–5 business days'
+    && DELIVER_TO.label === 'Delivering to');
+  ok('lines: a cost for one state says so', JSON.stringify(deliveryLines({ pickup: 'none', shipping: COSTS })) === JSON.stringify(['Courier Australia-wide: $15', 'Brisbane metro (Queensland only): $8']));
 }
 
 console.log(`shiptemplates: ${pass} passed, ${fail} failed`);

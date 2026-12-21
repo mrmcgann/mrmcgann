@@ -908,6 +908,27 @@
         "VIC",
         "WA"
       ],
+      "shipDests": [
+        "AU",
+        "ACT",
+        "NSW",
+        "NT",
+        "QLD",
+        "SA",
+        "TAS",
+        "VIC",
+        "WA"
+      ],
+      "deliverTo": {
+        "label": "Delivering to",
+        "choose": "Choose your state",
+        "lead": "Shipping costs and delivery times in your results are for here.",
+        "dest": "Delivers to"
+      },
+      "cardShip": {
+        "free": "Free shipping",
+        "available": "Shipping available"
+      },
       "closed": {
         "referredMine": "Your bid is with the seller.",
         "referred": "Referred to the seller.",

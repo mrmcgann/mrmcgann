@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { CAT, DRIVES, FUELS, LICENCES, STATE_NAMES, TRANS, type CategoryKey } from '@/lib/vehicles';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, ENDINGS, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES, FILTER_REGOS,
@@ -7,6 +7,8 @@ import {
   groupTitle, groupValue, type Facets, type FilterGroup, type SearchFilters,
 } from '@/lib/search';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
+import { DELIVER_TO } from '@/lib/shipping';
+import { DeliverTo } from '../core/deliver-to';
 
 /**
  * Refine, the way Trade Me's has it: every filter the category has, in Trade Me's order (filterGroups(): both websites
@@ -35,6 +37,16 @@ import { DISCOVER_ORDER } from '@/lib/marketplace';
           <label class="rf-switch"><span>{{ w.nores }}</span><input type="checkbox" role="switch" [checked]="f.nores === '1'" (change)="set({ nores: checked($event) })" /></label>
           <!-- Trade Me's Free shipping filter (migration 93): parts, and a search across everything -->
           @if (has('shipping')) { <label class="rf-switch"><span>{{ w.free }}</span><input type="checkbox" role="switch" [checked]="f.free === '1'" (change)="set({ free: checked($event) })" data-testid="filter-free" /></label> }
+          <!-- where you're delivering to (migration 94: Trade Me's shipping location): the shipping and delivery times shown,
+               kept in this browser (the member's address until one's chosen); not a filter, so the results are the same -->
+          @if (has('shipping')) {
+            <label class="rf-closing"><span>{{ dw.label }}</span>
+              <select class="input" [value]="deliverTo.state() || ''" (change)="deliverTo.set(val($event) || null)" aria-describedby="rf-deliver-to" data-testid="filter-deliver-to">
+                <option value="">{{ dw.choose }}</option>@for (s of states; track s) {<option [value]="s">{{ stateName(s) }}</option>}
+              </select>
+              <small class="hint" id="rf-deliver-to" style="margin:0;font-weight:500">{{ dw.lead }}</small>
+            </label>
+          }
           <label class="rf-closing"><span>{{ w.closing }}</span>
             <select class="input" [value]="f.ending || ''" (change)="set({ ending: val($event) })"><option value="">{{ w.anyClose }}</option>@for (o of endings; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}</select>
           </label>
@@ -130,6 +142,8 @@ export class SearchFilterPanel {
   readonly changed = output<SearchFilters>();
 
   readonly w = FILTER_WORDS;
+  readonly dw = DELIVER_TO;
+  readonly deliverTo = inject(DeliverTo);
   readonly cats = (DISCOVER_ORDER as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly years = filterYears(); readonly prices = FILTER_PRICES; readonly hours = FILTER_HOURS; readonly ccs = FILTER_CCS; readonly lengths = FILTER_LENGTHS;
   readonly berths = FILTER_BERTHS; readonly licences = LICENCES; readonly trans = TRANS; readonly fuels = FUELS; readonly drives = DRIVES;

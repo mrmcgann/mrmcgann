@@ -8,6 +8,7 @@
 import { money, moneyAuto, dateLong } from "./format.ts";
 import { enquiryDay } from "./enquiries.ts";
 import { ZONE } from "./listingPlans.ts";
+import { STATE_NAMES } from "./vehicles.ts";
 
 /** Up to ten shipping costs on a listing, as Trade Me's sell process takes them (it was six). */
 export const SHIP_MAX = 10;
@@ -21,7 +22,9 @@ export type DeliveryKind = "pickup" | "free" | "ship" | "combine" | "later";
  *  the purchase it goes with: its reference and title). */
 export interface DeliveryChoice { key: string; kind: DeliveryKind; label: string; cost: number | null; per?: ShipPer | null; with?: string | null; with_title?: string | null;
   /** how long delivery takes once it's sent, in business days, and the estimated delivery if it's paid now (migration 93) */
-  days?: [number, number] | null; arrive?: [string, string] | null }
+  days?: [number, number] | null; arrive?: [string, string] | null;
+  /** where a shipping option delivers to, when its template says (migration 94): "AU" (Australia-wide) or one state */
+  to?: string | null }
 /** The buyer's other purchase from the seller that combined shipping goes with (my_lot_state()'s and sale_contacts()'s
  *  `combine`): on its way to them and not paid for yet, and where it's going. */
 export interface CombineWith { invoice: string; ref: string; title: string; ship_to: ShipTo | null }
@@ -201,6 +204,108 @@ export function sentProblem(courier: string | null | undefined, number: string |
   if (n && (n.length > 40 || !/^[A-Za-z0-9-]+$/.test(n))) return DELIVERY_WORDS.numberProblem;
   return null;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Shipping by destination, and delivery estimates in search (migration 94; register section 48): each shipping option on
+// a template delivers Australia-wide or to one state or territory (Trade Me's "Shipping costs by destination"), and a
+// search result's card shows the shipping and expected delivery to where the buyer is: the state of their address, or
+// the one they choose under Refine (Trade Me's "preferred delivery location"). Worked out where the card's shown, from
+// what every card carries, so nothing about where a buyer is reaches the server or the edge's cache.
+// ---------------------------------------------------------------------------------------------------------------------
+/** Where a shipping option can deliver to: Australia-wide ("AU"), or one state or territory (ship_dest_ok() takes the same). */
+export const SHIP_DESTS = ["AU", ...SHIP_STATES];
+const destOf = (code: unknown): string | null => { const c = String(code ?? "").trim().toUpperCase(); return SHIP_DESTS.includes(c) ? c : null; };
+/** A destination as a sentence says it (ship_place() in the database says the same): "Australia-wide", "Queensland",
+ *  "the Northern Territory". */
+export function shipPlace(code: string | null | undefined): string {
+  const c = destOf(code);
+  if (!c) return "";
+  if (c === "AU") return "Australia-wide";
+  return c === "NT" || c === "ACT" ? `the ${STATE_NAMES[c]}` : STATE_NAMES[c];
+}
+/** A destination as a list of them says it: "Australia-wide", "Queensland", "Northern Territory". */
+export const shipDestName = (code: string | null | undefined): string => { const c = destOf(code); return !c ? "" : c === "AU" ? "Australia-wide" : STATE_NAMES[c]; };
+/** A shipping option's limit, beside it on a listing and as the buyer chooses: "Queensland only" (nothing when it goes
+ *  Australia-wide or doesn't say). */
+export const destOnly = (code: string | null | undefined): string | null => { const c = destOf(code); return c && c !== "AU" ? `${STATE_NAMES[c]} only` : null; };
+/** A delivery time's business days ("2-5": [2, 5]; ship_time_days() in the database), or null for one that isn't. */
+export function shipTimeDays(key: unknown): [number, number] | null {
+  if (!SHIP_TIMES.some(([k]) => k === key)) return null;
+  const [a, b] = String(key).split("-").map(Number);
+  return [a, b ?? a];
+}
+
+/** A search result's shipping lines (Trade Me's: "$9.99 shipping nationwide", "Expected delivery in 3-5 business days"). */
+export const CARD_SHIP = {
+  free: SHIP_WORDS.freeTag,
+  available: "Shipping available",
+  from: (cost: number) => `Shipping from ${moneyAuto(cost)}`,
+  wide: (cost: number) => (cost > 0 ? `${moneyAuto(cost)} shipping Australia-wide` : "Free shipping Australia-wide"),
+  to: (cost: number, code: string) => (cost > 0 ? `${moneyAuto(cost)} shipping to ${shipPlace(code)}` : `Free shipping to ${shipPlace(code)}`),
+  none: (code: string) => `No shipping to ${shipPlace(code)}`,
+  eta: (min: number, max: number) => (min === max ? `Expected delivery in ${min} business day${min === 1 ? "" : "s"}` : `Expected delivery in ${min}–${max} business days`),
+};
+
+/** What a card needs of its listing (every card carries its listing's columns). */
+export interface CardShipLot { status?: string | null; pickup?: string | null; ship_free?: boolean | null; shipping?: unknown; ship_arrange?: boolean | null;
+  ship_handling?: number | string | null; ship_times?: unknown }
+/** A card's shipping: the cost line, and the expected delivery when it's known for where the buyer is. */
+export interface CardShipping { line: string; eta: string | null; free: boolean }
+
+/**
+ * A search result's shipping, as Trade Me's cards show it, for the state the buyer's delivering to (null while we don't
+ * know): free shipping, and how long it takes; else the cheapest option that reaches them ("$12 shipping to Queensland"
+ * or "$18 shipping Australia-wide") with its expected delivery; "Shipping from $8" while we don't know where they are, or
+ * for options that don't say where they go; "No shipping to Victoria" when none does; "Shipping available" when the
+ * seller prices it after the sale; nothing for a pick-up, or a listing that isn't live. The expected delivery is the
+ * handling time and the option's delivery time, in business days (Trade Me's "Total Delivery Time = Handling Time +
+ * Courier Transit Time").
+ */
+export function cardShipping(l: CardShipLot | null | undefined, state?: string | null): CardShipping | null {
+  if (!l || l.status !== "live" || l.pickup === "must") return null;
+  const dest = destOf(state);
+  const where = dest && dest !== "AU" ? dest : null;
+  const h = l.ship_handling == null || l.ship_handling === "" ? NaN : Number(l.ship_handling);
+  const times = Array.isArray(l.ship_times) ? l.ship_times : [];
+  const eta = (i: number): string | null => {
+    const d = shipTimeDays(times[i]);
+    return d && Number.isFinite(h) ? CARD_SHIP.eta(Math.max(0, Math.round(h)) + d[0], Math.max(0, Math.round(h)) + d[1]) : null;
+  };
+  if (l.ship_free) return { line: CARD_SHIP.free, eta: eta(0), free: true };
+  const opts = (Array.isArray(l.shipping) ? l.shipping : []).map((o, i) => ({ i, cost: Number((o as { cost?: unknown })?.cost), to: destOf((o as { to?: unknown })?.to) }))
+    .filter((o) => (o.cost || o.cost === 0) && o.cost >= 0);
+  if (opts.length) {
+    const cheapest = (list: typeof opts) => list.reduce((a, b) => (b.cost < a.cost ? b : a));
+    if (where) {
+      const reach = opts.filter((o) => o.to === "AU" || o.to === where);
+      if (reach.length) {
+        const o = cheapest(reach);
+        return { line: o.to === "AU" ? CARD_SHIP.wide(o.cost) : CARD_SHIP.to(o.cost, where), eta: eta(o.i), free: false };
+      }
+      const open = opts.filter((o) => !o.to);
+      return { line: open.length ? CARD_SHIP.from(cheapest(open).cost) : CARD_SHIP.none(where), eta: null, free: false };
+    }
+    const o = cheapest(opts);
+    return o.to === "AU" ? { line: CARD_SHIP.wide(o.cost), eta: eta(o.i), free: false } : { line: CARD_SHIP.from(o.cost), eta: null, free: false };
+  }
+  return l.ship_arrange ? { line: CARD_SHIP.available, eta: null, free: false } : null;
+}
+
+/** What's wrong with sending a shipping option to a state (null when it goes there): one for one state goes only to an
+ *  address in it (delivery_choose() refuses with the same words). */
+export function reachProblem(c: { kind?: string | null; to?: string | null } | null | undefined, state: string | null | undefined): string | null {
+  const to = destOf(c?.to);
+  if (!c || c.kind !== "ship" || !to || to === "AU") return null;
+  return destOf(state) === to ? null : `That shipping option only delivers to ${shipPlace(to)}.`;
+}
+
+/** Choosing where you're delivering to, under Refine (Trade Me's "shipping location"), and a template's destinations. */
+export const DELIVER_TO = {
+  label: "Delivering to",
+  choose: "Choose your state",
+  lead: "Shipping costs and delivery times in your results are for here.",
+  dest: "Delivers to",
+};
 
 /** What's wrong with a delivery address (null when it's fine): ship_to_clean() refuses with the same words. */
 export function shipToProblem(a: Partial<ShipTo> | null | undefined): string | null {

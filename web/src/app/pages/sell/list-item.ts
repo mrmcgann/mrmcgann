@@ -11,7 +11,7 @@ import {
   isPartsCategory, listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption,
 } from '@/lib/listItem';
 import { moneyAuto } from '@/lib/format';
-import { SHIP_MAX } from '@/lib/shipping';
+import { SHIP_MAX, destOnly } from '@/lib/shipping';
 import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
 import { phoneShown } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
@@ -361,6 +361,8 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                         <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'li-ship-cost-' + i" /></span>
                         <button type="button" class="linkbtn" (click)="removeShip(i)">{{ w.remove }}</button>
                       </div>
+                      <!-- a template's destination it still carries (migration 94): "Queensland only" -->
+                      @if (only(o.to); as x) { <span class="hint" style="margin:-4px 0 0" [attr.data-testid]="'li-ship-to-' + i">{{ x }}</span> }
                     }
                     @if (f().shipping.length < shipMax) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="li-add-ship">{{ w.addShip }}</button> }
                     <span class="hint">{{ w.shipHint }}</span>
@@ -632,6 +634,7 @@ export class ListItemPage {
   }
   shipCost(o: ShipOption) { return Number.isFinite(o.cost) ? String(o.cost) : ''; }
   shipNumber(s: string) { return Number(s.replace(/[^0-9.]/g, '') || 0); }
+  readonly only = destOnly;
   setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }
   addShip() { this.set('shipping', [...this.f().shipping, { label: '', cost: 0 }]); }
   setShipMode(mode: string) {

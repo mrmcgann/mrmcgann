@@ -70,6 +70,50 @@ struct ShippingTests {
         #expect(choice.days == [2, 5] && Words.arriveLine(choice.arrive) == "Estimated delivery: Tuesday 29 December to Monday 4 January")
     }
 
+    @Test func byDestination() throws {
+        // where a shipping option delivers to, in words, for every one (migration 94)
+        #expect(Self.list("shipPlace").count == 13)
+        for c in Self.list("shipPlace") {
+            let code = c["code"].flatMap { $0.isNull ? nil : $0.string }
+            #expect(Words.shipPlace(code) == c["place"]?.string && Words.shipDestName(code) == c["name"]?.string && Words.destOnly(code) == c["only"]?.string, "\(c)")
+        }
+        for c in Self.list("reach") {
+            let ch = c["choice"]
+            #expect(Words.reachProblem(kind: ch?["kind"]?.string, to: ch?["to"]?.string, state: c["state"]?.string) == c["out"]?.string, "\(c)")
+        }
+        // a search result's shipping lines for where the buyer's delivering to
+        #expect(Self.list("cardShipping").count == 18)
+        for c in Self.list("cardShipping") {
+            let l = c["lot"]
+            var shipping: [ShipOption] = []
+            if case let .array(a)? = l?["shipping"] {
+                shipping = a.map { ShipOption(label: $0["label"]?.string ?? "", cost: $0["cost"] ?? .null, to: $0["to"].flatMap { $0.isNull ? nil : $0.jsString }) }
+            }
+            var times: [String?] = []
+            if case let .array(a)? = l?["ship_times"] { times = a.map { $0.string } }
+            let got = l == nil || l == .null ? nil : Words.cardShipping(status: l?["status"]?.string, pickup: l?["pickup"]?.string, shipFree: l?["ship_free"] == true,
+                                                          shipping: shipping, shipArrange: l?["ship_arrange"] == true,
+                                                          shipHandling: l?["ship_handling"].flatMap { $0.isNull ? nil : $0.jsNumber }, shipTimes: times,
+                                                          state: c["state"]?.string)
+            let want = c["out"].flatMap { $0.isNull ? nil : CardShipping(line: $0["line"]?.string ?? "", eta: $0["eta"]?.string, free: $0["free"] == true) }
+            #expect(got == want, "\(c)")
+        }
+        // a card carries what it needs, and the choice where it goes; an address must fit an option for one state
+        let card = try JSONDecoder().decode(CardLot.self, from: Data(#"{"id":7,"title":"Wiper blade","status":"live","category":"car-parts","pickup":"allowed","shipping":[{"label":"Courier","cost":15,"to":"AU"},{"label":"Brisbane metro","cost":8,"to":"QLD"}],"ship_handling":2,"ship_times":["2-5","1-2"]}"#.utf8))
+        #expect(Words.cardShipping(card, state: "QLD") == CardShipping(line: "$8 shipping to Queensland", eta: "Expected delivery in 3–4 business days", free: false))
+        #expect(Words.cardShipping(card, state: nil)?.line == "Shipping from $8")
+        let choice = try JSONDecoder().decode(DeliveryChoice.self, from: Data(#"{"key":"ship:1","kind":"ship","label":"Brisbane metro","cost":8,"to":"QLD"}"#.utf8))
+        #expect(choice.to == "QLD")
+        let words = try #require(try Fixture.shared().words.buy)
+        var d = DeliveryDraft()
+        d.key = "ship:1"
+        d.address = ShipTo(name: "Mel Ship", line1: "3 Example Rd", suburb: "Newtown", state: "NSW", postcode: "2042")
+        #expect(d.problem([choice], words: words.delivery) == "That shipping option only delivers to Queensland.")
+        d.address.state = "QLD"
+        #expect(d.problem([choice], words: words.delivery) == nil)
+        #expect(words.deliverTo["label"] == "Delivering to" && words.cardShip["available"] == "Shipping available" && words.shipDests.first == "AU" && words.shipDests.count == 9)
+    }
+
     @Test func theSharedWords() throws {
         let words = try Fixture.shared().words
         let buy = try #require(words.buy)

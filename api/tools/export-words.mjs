@@ -147,6 +147,7 @@ const forms = [car, part, boat, bike, registered,
   { ...car, pickup: 'none', ship_free: true }, { ...car, pickup: 'none', ship_free: false, ship_arrange: false, shipping: [] },
   { ...car, shipping: Array.from({ length: 11 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i })) }, { ...car, shipping: Array.from({ length: 10 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i })) },
   { ...part, sale: 'buynow', buy_now: '35', quantity: '5', ship_per: 'order', shipping: [{ label: 'Courier Australia-wide', cost: '12.50' }] },
+  { ...part, sale: 'buynow', buy_now: '35', quantity: '5', shipping: [{ label: 'Courier', cost: 18, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'qld' }, { label: 'Post', cost: 9, to: 'Perth' }] },
   { ...car, pickup: 'must', ship_free: true, ship_arrange: true, ship_per: 'order' }, { ...car, ship_per: 'nonsense' }, { ...car, ship_per: 'item', ship_free: 0 },
   { ...car, pickup: 'must', shipping: [{ label: '', cost: '' }] },
   // an asking price (migration 64): that alone, never on parts, the number shown or not
@@ -200,7 +201,10 @@ const editPairs = [
   [part, { ...part, sale: 'buynow', buy_now: '450', quantity: '2' }, [...someLocks, 'sale']]];
 const shippings = [[{ label: ' Sydney metro ', cost: '$50' }, { label: 'X', cost: 5 }, { label: 'Free pick-up', cost: 0 }, { label: 'Too dear', cost: 20001 }, null, 'x', { label: 'Neg', cost: '-5' }],
   'x', null, [{ label: 'a'.repeat(50), cost: 12.345 }], [{ label: 'Half', cost: 0.005 }, { label: 'Up', cost: 19999.995 }],
-  Array.from({ length: 12 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 2.5 }))];
+  Array.from({ length: 12 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 2.5 })),
+  // where each delivers to (migration 94): kept when it's Australia-wide or a state, in capitals; never anything else
+  [{ label: 'Courier', cost: 18, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: ' qld ' }, { label: 'Post', cost: 9, to: 'Perth' }, { label: 'Darwin', cost: 30, to: 4 },
+    { label: 'Hobart', cost: 25, to: null }]];
 const rows = [
   { category: 'cars', kind: 'sedan', title: '2018 Toyota Camry', subtitle: null, take: 'One owner.', condition: null, make: 'Toyota', model: 'Camry', variant: null, year: 2018,
     odometer: 120000, hours: null, transmission: 'Automatic', fuel: 'Petrol', colour: 'White', engine_cc: null, gvm_kg: null, berths: null, length_m: null, lams: null,
@@ -211,6 +215,7 @@ const rows = [
   { category: 'motorbikes', lams: true, engine_cc: 471, rego_expiry: '2027-05-01T00:00:00+00:00', pay_methods: null }, {},
   // free shipping, and the order's cost (migration 90)
   { category: 'car-parts', method: 'buynow', quantity: 12, pickup: 'none', shipping: [], ship_free: true, ship_per: 'order' }, { ship_free: 'yes', ship_per: 'ORDER' },
+  { category: 'car-parts', method: 'buynow', quantity: 3, pickup: 'none', shipping: [{ label: 'Courier', cost: 18, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }] },
   // an asking price (migration 64)
   { category: 'cars', kind: 'hatch', title: '2015 Mazda 3 Maxx', method: 'classified', asking_price: 12500, near_offer: true, show_phone: true, start_price: 12500, run_days: null, end_hour: null },
   { category: 'cars', method: 'classified', asking_price: null, near_offer: null, show_phone: false, start_price: 1 }, { category: 'trucks', method: 'auction', asking_price: 9000, show_phone: null },

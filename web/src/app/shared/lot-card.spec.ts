@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LotCard } from './lot-card';
+import { DeliverTo } from '../core/deliver-to';
 
 const lot = {
   id: 10716, title: '2018 Toyota HiLux SR5 dual cab', status: 'live', category: 'cars', kind: 'ute', vehicle_type: 'ute', backdrop: 'sky',
@@ -124,5 +125,35 @@ describe('LotCard', () => {
     await f.whenStable();
     expect(el.querySelector('[data-testid="card-sale"]')).toBeNull();
     expect(el.querySelector('[data-testid="card-was"]')).toBeNull();
+  });
+  it("shows a part's shipping for where the buyer's delivering to, as Trade Me's cards do (migration 94)", async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    const part = { ...(lot as object), category: 'car-parts', kind: 'engine', method: 'buynow', buy_now_price: 35, start_price: 35, quantity: 5, quantity_sold: 0, pickup: 'allowed',
+      shipping: [{ label: 'Courier', cost: 15, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }], ship_handling: 2, ship_times: ['2-5', '1-2'] };
+    f.componentRef.setInput('lot', part);
+    f.componentRef.setInput('wide', true);
+    const to = TestBed.inject(DeliverTo);
+    to.start();
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const say = () => [el.querySelector('[data-testid="card-ship"], [data-testid="card-free-ship"]')?.textContent?.trim() ?? null,
+      el.querySelector('[data-testid="card-eta"]')?.textContent?.trim() ?? null];
+    // not knowing where: from the cheapest
+    expect(say()).toEqual(['Shipping from $8', null]);
+    to.set('NSW');
+    await f.whenStable();
+    expect(say()).toEqual(['$15 shipping Australia-wide', 'Expected delivery in 4–7 business days']);
+    to.set('QLD');
+    await f.whenStable();
+    expect(say()).toEqual(['$8 shipping to Queensland', 'Expected delivery in 3–4 business days']);
+    f.componentRef.setInput('lot', { ...part, shipping: [], ship_free: true, ship_times: ['1-3'] });
+    await f.whenStable();
+    expect(say()).toEqual(['Free shipping', 'Expected delivery in 3–5 business days']);
+    // a car keeps just "Free shipping"
+    f.componentRef.setInput('lot', { ...(lot as object), ship_free: true, pickup: 'allowed', ship_handling: 2, ship_times: ['1-3'] });
+    await f.whenStable();
+    expect(say()).toEqual(['Free shipping', null]);
+    to.set(null);
   });
 });

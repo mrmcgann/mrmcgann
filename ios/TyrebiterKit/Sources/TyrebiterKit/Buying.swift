@@ -40,19 +40,23 @@ public struct AnsweredQuestion: Decodable, Sendable, Hashable {
     }
 }
 
-/// A shipping choice the seller offers ("Brisbane metro": $49).
+/// A shipping choice the seller offers ("Brisbane metro": $49), and where it delivers to when its template says
+/// (migration 94: "AU" for Australia-wide, or one state).
 public struct ShipOption: Decodable, Sendable, Hashable {
     public var label: String
     public var cost: Double?
     /// The cost as it was sent (a number, or text the seller typed): the website's own cleaning reads it.
     public var raw: JSON
+    /// Where it delivers to, as the website reads it (Words.destOf()): nil when it doesn't say, or says something else.
+    public var to: String?
 
-    enum CodingKeys: String, CodingKey { case label, cost }
+    enum CodingKeys: String, CodingKey { case label, cost, to }
 
-    public init(label: String, cost: JSON) {
+    public init(label: String, cost: JSON, to: String? = nil) {
         self.label = label
         raw = cost
         self.cost = cost.number
+        self.to = Words.destOf(to)
     }
 
     public init(from decoder: Decoder) throws {
@@ -62,6 +66,8 @@ public struct ShipOption: Decodable, Sendable, Hashable {
         label = l.isNull ? "" : l.jsString
         raw = c.or(.cost, JSON.null)
         cost = raw.number
+        let t: JSON = c.or(.to, JSON.null)
+        to = t.isNull ? nil : Words.destOf(t.jsString)
     }
 }
 

@@ -351,6 +351,9 @@ struct ResultsView: View {
 /// The filters, the website's panel as a sheet: what the category shows (filterGroups()), each change searched straight
 /// away (the counts follow), then "Show 1,234 listings".
 struct FilterSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(DeliverTo.self) private var deliverTo
     let words: SearchWords
     /// The categories in Discover's order.
     let categories: [TyrebiterKit.Category]
@@ -480,8 +483,15 @@ struct FilterSheet: View {
         case "wo":
             section(words["writeOff"]) { chips(words.writeOffs, "wo", f, counts: nil) }
         case "shipping":
-            // Trade Me's Free shipping filter (migration 93)
-            section(words["shipping"]) { tick(words["free"], "free", f) }
+            // Trade Me's Free shipping filter (migration 93), and where you're delivering to (migration 94: Trade Me's
+            // shipping location), kept on this phone: not a filter, so the results are the same
+            section(words["shipping"]) {
+                tick(words["free"], "free", f)
+                let to = app.words.buy?.deliverTo ?? WordSet()
+                SelectBox(label: to["label"], options: [FilterOption(value: "", label: to["choose"])] + words.states.map { FilterOption(value: $0, label: words.stateName($0)) },
+                          selected: deliverTo.state(member) ?? "") { deliverTo.set($0.isEmpty ? nil : $0) }
+                Text(to["lead"]).font(Txt.small).foregroundStyle(Palette.muted)
+            }
         case "auction":
             section(words["auction"]) {
                 tick(words["nores"], "nores", f)

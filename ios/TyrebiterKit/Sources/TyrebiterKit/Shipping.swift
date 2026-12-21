@@ -16,13 +16,16 @@ public struct DeliveryChoice: Decodable, Sendable, Hashable, Identifiable {
     /// if it's paid now (two days, "YYYY-MM-DD").
     public var days: [Int]?
     public var arrive: [String]?
+    /// Where a shipping option delivers to, when its template says (migration 94): "AU" (Australia-wide) or one state.
+    public var to: String?
 
     public var id: String { key }
 
-    enum CodingKeys: String, CodingKey { case key, kind, label, cost, per, with, withTitle = "with_title", days, arrive }
+    enum CodingKeys: String, CodingKey { case key, kind, label, cost, per, with, withTitle = "with_title", days, arrive, to }
 
-    public init(key: String, kind: String, label: String, cost: Double?, per: String? = nil, with: String? = nil, withTitle: String? = nil) {
+    public init(key: String, kind: String, label: String, cost: Double?, per: String? = nil, with: String? = nil, withTitle: String? = nil, to: String? = nil) {
         self.key = key; self.kind = kind; self.label = label; self.cost = cost; self.per = per; self.with = with; self.withTitle = withTitle
+        self.to = Words.destOf(to)
     }
 
     public init(from decoder: Decoder) throws {
@@ -36,6 +39,7 @@ public struct DeliveryChoice: Decodable, Sendable, Hashable, Identifiable {
         withTitle = c.maybe(.withTitle)
         days = try? c.decodeIfPresent([Int].self, forKey: .days)
         arrive = try? c.decodeIfPresent([String].self, forKey: .arrive)
+        to = Words.destOf(c.maybe(.to))
     }
 }
 
@@ -224,6 +228,56 @@ extension Words {
         return nil
     }
 
+    // ---- shipping by destination, and delivery estimates in search (migration 94; shipping.ts' words, held by app.json's
+    // cases): each shipping option on a template delivers Australia-wide or to one state or territory, and a search
+    // result's card shows the shipping and expected delivery to where the buyer is (Trade Me's "delivery location")
+
+    /// The states an address can be in, and their names (shipPlace(), held for every one by app.json's shipPlace cases).
+    static let shipStateNames = ["ACT": "Australian Capital Territory", "NSW": "New South Wales", "NT": "Northern Territory", "QLD": "Queensland",
+                                 "SA": "South Australia", "TAS": "Tasmania", "VIC": "Victoria", "WA": "Western Australia"]
+
+    /// Where a shipping option can deliver to, as the website reads it: "AU" (Australia-wide) or a state, in capitals; nil
+    /// for anything else.
+    public static func destOf(_ code: String?) -> String? {
+        let c = (code ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return c == "AU" || shipStateNames[c] != nil ? c : nil
+    }
+
+    /// A destination as a sentence says it: "Australia-wide", "Queensland", "the Northern Territory" (shipPlace()).
+    public static func shipPlace(_ code: String?) -> String {
+        guard let c = destOf(code) else { return "" }
+        if c == "AU" { return "Australia-wide" }
+        let name = shipStateNames[c] ?? c
+        return c == "NT" || c == "ACT" ? "the \(name)" : name
+    }
+
+    /// A destination as a list says it: "Australia-wide", "Queensland", "Northern Territory" (shipDestName()).
+    public static func shipDestName(_ code: String?) -> String {
+        guard let c = destOf(code) else { return "" }
+        return c == "AU" ? "Australia-wide" : shipStateNames[c] ?? c
+    }
+
+    /// A shipping option's limit: "Queensland only" (nil when it goes Australia-wide or doesn't say; destOnly()).
+    public static func destOnly(_ code: String?) -> String? {
+        guard let c = destOf(code), c != "AU", let name = shipStateNames[c] else { return nil }
+        return "\(name) only"
+    }
+
+    /// A delivery time's business days ("2-5": [2, 5]; shipTimeDays()), or nil for one that isn't.
+    public static func shipTimeDays(_ key: String?) -> (Int, Int)? {
+        guard shipTimeLabel(key) != nil, let key else { return nil }
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard let a = parts.first else { return nil }
+        return (a, parts.count > 1 ? parts[1] : a)
+    }
+
+    /// What's wrong with sending a shipping option to a state (nil when it goes there; reachProblem()): one for one state
+    /// goes only to an address in it, as the database refuses.
+    public static func reachProblem(kind: String?, to: String?, state: String?) -> String? {
+        guard kind == "ship", let t = destOf(to), t != "AU" else { return nil }
+        return destOf(state) == t ? nil : "That shipping option only delivers to \(shipPlace(t))."
+    }
+
     /// Combined shipping, chosen: what it goes with (DELIVERY_WORDS.combineWith), or why it can't be chosen yet
     /// (DELIVERY_WORDS.combineOnly), from the shared words.
     public static func combineWith(_ w: CombineWith?, words: WordSet) -> String {
@@ -253,7 +307,8 @@ public struct DeliveryDraft: Sendable, Hashable {
         guard let c = chosen(choices) else { return words["chooseFirst"] }
         // combined shipping goes with the other purchase, to its address (migration 92)
         if c.kind == "combine" { return combine == nil ? words["combineOnly"] : nil }
-        return c.kind == "pickup" ? nil : Words.shipToProblem(address)
+        // and a shipping option for one state goes only to an address in it (migration 94)
+        return c.kind == "pickup" ? nil : Words.shipToProblem(address) ?? Words.reachProblem(kind: c.kind, to: c.to, state: address.state)
     }
 
     /// What Buy Now (or choosing on the purchase page) sends: the way's key, and the tidied address unless it's picked up.
@@ -283,5 +338,70 @@ extension TyrebiterAPI {
     /// The seller says it's sent, with its courier and tracking number if they like (migration 93): the buyer is told.
     public func markSent(_ invoiceId: String, courier: String, number: String) async throws {
         _ = try await call("POST", "/api/seller/sale", body: ["action": "sent", "invoiceId": .string(invoiceId), "courier": .string(courier), "number": .string(number)])
+    }
+}
+
+/// A search result's shipping (migration 94; Trade Me's cards): the cost line, and the expected delivery when it's known
+/// for where the buyer is.
+public struct CardShipping: Sendable, Hashable {
+    public var line: String
+    public var eta: String?
+    public var free: Bool
+
+    public init(line: String, eta: String?, free: Bool) { self.line = line; self.eta = eta; self.free = free }
+}
+
+extension Words {
+    /// A search result's shipping lines for the state the buyer's delivering to (cardShipping(); nil while we don't know):
+    /// free shipping and how long it takes; else the cheapest option that reaches them ("$12 shipping to Queensland",
+    /// "$18 shipping Australia-wide") with its expected delivery; "Shipping from $8" while we don't know where they are, or
+    /// for options that don't say; "No shipping to Victoria" when none does; "Shipping available" when it's priced after
+    /// the sale; nothing for a pick-up, or a listing that isn't live. The expected delivery is the handling time and the
+    /// option's delivery time, in business days.
+    public static func cardShipping(status: String?, pickup: String?, shipFree: Bool, shipping: [ShipOption], shipArrange: Bool,
+                                    shipHandling: Double?, shipTimes: [String?], state: String?) -> CardShipping? {
+        guard status == "live", pickup != "must" else { return nil }
+        let dest = destOf(state)
+        let place = dest == "AU" ? nil : dest
+        func eta(_ i: Int) -> String? {
+            guard let h = shipHandling, h.isFinite, i < shipTimes.count, let d = shipTimeDays(shipTimes[i]) else { return nil }
+            let n = max(0, Int(jsRound(h)))
+            let lo = n + d.0, hi = n + d.1
+            return lo == hi ? "Expected delivery in \(lo) business day\(lo == 1 ? "" : "s")" : "Expected delivery in \(lo)–\(hi) business days"
+        }
+        func money(_ cost: Double) -> String { moneyAuto(cost) }
+        if shipFree { return CardShipping(line: "Free shipping", eta: eta(0), free: true) }
+        let opts = shipping.enumerated().compactMap { (i, o) -> (i: Int, cost: Double, to: String?)? in
+            let cost = o.raw.jsNumber
+            return cost.isFinite && cost >= 0 ? (i: i, cost: cost, to: o.to) : nil
+        }
+        if !opts.isEmpty {
+            func cheapest(_ list: [(i: Int, cost: Double, to: String?)]) -> (i: Int, cost: Double, to: String?) {
+                list.dropFirst().reduce(list[0]) { $1.cost < $0.cost ? $1 : $0 }
+            }
+            if let place {
+                let reach = opts.filter { $0.to == "AU" || $0.to == place }
+                if !reach.isEmpty {
+                    let o = cheapest(reach)
+                    let line = o.to == "AU" ? (o.cost > 0 ? "\(money(o.cost)) shipping Australia-wide" : "Free shipping Australia-wide")
+                        : (o.cost > 0 ? "\(money(o.cost)) shipping to \(shipPlace(place))" : "Free shipping to \(shipPlace(place))")
+                    return CardShipping(line: line, eta: eta(o.i), free: false)
+                }
+                let open = opts.filter { $0.to == nil }
+                return CardShipping(line: open.isEmpty ? "No shipping to \(shipPlace(place))" : "Shipping from \(money(cheapest(open).cost))", eta: nil, free: false)
+            }
+            let o = cheapest(opts)
+            if o.to == "AU" {
+                return CardShipping(line: o.cost > 0 ? "\(money(o.cost)) shipping Australia-wide" : "Free shipping Australia-wide", eta: eta(o.i), free: false)
+            }
+            return CardShipping(line: "Shipping from \(money(o.cost))", eta: nil, free: false)
+        }
+        return shipArrange ? CardShipping(line: "Shipping available", eta: nil, free: false) : nil
+    }
+
+    /// A card's shipping, as its listing has it.
+    public static func cardShipping(_ l: CardLot, state: String?) -> CardShipping? {
+        cardShipping(status: l.status, pickup: l.pickup, shipFree: l.shipFree, shipping: l.shipping, shipArrange: l.shipArrange,
+                     shipHandling: l.shipHandling, shipTimes: l.shipTimes, state: state)
     }
 }
