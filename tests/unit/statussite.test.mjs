@@ -62,7 +62,7 @@ ok('a notice without a time that is one keeps its words', JSON.stringify(readNot
 // ---------- never anything a browser would run ----------
 const evil = '<script>alert(1)</script><img src=x onerror=alert(1)>"\'&';
 h = statusSiteHtml(status({ current: [{ ...incident, title: evil, updates: [{ status: evil, body: evil, at: iso(1) }] }], past: [{ ...past, title: evil }] }), { title: evil, body: evil, at: iso(1) }, NOW);
-ok('everything from the files is escaped', !h.includes('<script') && !h.includes('<img') && h.includes('&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;'));
+ok('everything from the files is escaped', !/<script|<img/i.test(h) && h.includes('&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;'));
 for (const site of ['javascript:alert(1)', 'http://tyrebiter.com.au', 'https://x" onmouseover="a', 'data:text/html,x']) {
   ok(`the way back is only ever an https link: ${site}`, readStatus(status({ contact: { ...contact, site } }))?.contact.site === null);
 }
@@ -111,7 +111,7 @@ const siteJs = fs.readFileSync(new URL(named(/^status-site\./), dir), 'utf8');
 ok('the page is listed last, after everything it names (and the words its script imports)', manifest.at(-1).name === 'index.html'
   && page.includes(`src="${named(/^status-site\./)}"`) && page.includes(`href="${named(/^status\..*\.css$/)}"`) && siteJs.includes(`from "./${named(/^status-words\./)}";`)
   && siteJs.trimEnd().endsWith('start(document, window);'));
-ok('no inline styles or scripts on the page', !/\sstyle=|\son[a-z]+=/i.test(page) && [...page.matchAll(/<script\b([^>]*)>/g)].every((m) => /\ssrc="[^"]+"/.test(m[1])) && !/<style\b/.test(page));
+ok('no inline styles or scripts on the page', !/\sstyle=|\son[a-z]+=/i.test(page) && [...page.matchAll(/<script\b([^>]*)>/gi)].every((m) => /\ssrc="[^"]+"/i.test(m[1])) && !/<style\b/i.test(page));
 ok('its words: the title, heading and what it says while it loads', page.includes(`<title>${esc(STATUS_SITE.title)}</title>`) && page.includes(`<h1>${esc(STATUS_PAGE.heading)}</h1>`) && page.includes(esc(STATUS_SITE.loading)));
 ok('a file named by what is in it is kept a year; the page and the rest, briefly', manifest.every((f) => /\.[0-9a-f]{10}\.(js|css)$/.test(f.name) === /immutable/.test(f.cache)) && /max-age=300$/.test(manifest.at(-1).cache));
 ok('the logo points at the site (the API fills it in)', page.includes('href="__SITE__"'));
