@@ -19,6 +19,7 @@ import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 import { ListingCorrect } from './listing-correct';
 import { ListingGive } from './listing-give';
+import { ListingChecks } from './listing-checks';
 
 type Person = { first_name: string | null; last_name: string | null };
 type Plan = { package?: string; extras?: string[] };
@@ -52,12 +53,13 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
 
 /**
  * One marketplace listing for staff (/admin/listings/:id = GET /api/admin/listings/{id}, admin_listing()): its seller,
- * fees, bidders, questions, reports and sale, and the staff's tools for it: take it down, correct it on the seller's
- * word, refund its fees to the seller's balance, remove a bidder's bids, mark a report reviewed, hide a question.
+ * fees, bidders, questions, reports and sale, what the automatic checks found (ListingChecks), and the staff's tools
+ * for it: take it down, correct it on the seller's word, refund its fees to the seller's balance, remove a bidder's
+ * bids, mark a report reviewed, hide a question.
  */
 @Component({
   selector: 'tb-admin-listing',
-  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive],
+  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
@@ -92,6 +94,8 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         }
         <details><summary style="cursor:pointer;font-weight:700">{{ w.description }}</summary><p style="white-space:pre-wrap">{{ str(d.lot['take']) }}</p></details>
       </div>
+
+      <tb-listing-checks [lotId]="d.lot.id" [photos]="d.photos" />
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-tools">
         <h2 style="font-size:22px;font-weight:800">{{ w.tools }}</h2>

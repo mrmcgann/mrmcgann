@@ -28717,6 +28717,90 @@
  },
  {
   "fn": "friendly",
+  "input": "screen",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "screen",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "screen",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "screen",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "screen:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "screen:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "screen:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "screen:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "screen:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "screen:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "screen:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "screen:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "screen:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "screen:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "screen:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "screen:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "seller_not_agreed",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

@@ -26,10 +26,18 @@ const listing = (more: Partial<StaffListing> = {}, lot: Record<string, unknown> 
   ...more,
 });
 
-/** The page with GET /api/admin/listings/{id}'s answers in turn, and POSTs answered by action. */
-async function open(reads: StaffListing[], posts: Record<string, (b: Record<string, unknown>) => Observable<unknown>> = {}) {
+/** What the automatic checks found (admin_screen_checks(), migration 98): a flag on the listing, with a photo it pointed to. */
+export const checksOf = (more: Record<string, unknown> = {}) => ({
+  listing: { id: 77, kind: 'listing', item: '10842', status: 'done', current: true, queued_at: '2026-12-20T01:00:00Z', checked_at: '2026-12-20T01:03:00Z', model: 'claude-haiku-5-5',
+    verdict: 'flag', reasons: ['contact', 'photos'], note: 'A phone number painted on the tray in photo 2.', photo_ids: ['p1', 'p2'], flagged_photos: ['p2'],
+    cleared_at: null, cleared_by: null, cleared_note: null },
+  history: [], questions: [], ...more,
+});
+
+/** The page with GET /api/admin/listings/{id}'s answers in turn (and its checks'), and POSTs answered by action. */
+async function open(reads: StaffListing[], posts: Record<string, (b: Record<string, unknown>) => Observable<unknown>> = {}, checks: unknown[] = [checksOf({ listing: null })]) {
   const sent: { path: string; body: Record<string, unknown> }[] = [];
-  let read = 0;
+  let read = 0, checked = 0;
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -37,7 +45,7 @@ async function open(reads: StaffListing[], posts: Record<string, (b: Record<stri
       {
         provide: Api,
         useValue: {
-          get: () => of(reads[Math.min(read++, reads.length - 1)]),
+          get: (path: string) => (path.endsWith('/checks') ? of(checks[Math.min(checked++, checks.length - 1)]) : of(reads[Math.min(read++, reads.length - 1)])),
           post: (path: string, body: Record<string, unknown>) => { sent.push({ path, body }); return posts[path.split('/').pop()!](body); },
         },
       },
@@ -50,7 +58,7 @@ async function open(reads: StaffListing[], posts: Record<string, (b: Record<stri
   const el = f.nativeElement as HTMLElement;
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
   const click = async (id: string) => { q(id)!.click(); await settle(); };
-  return { f, el, q, sent, settle, click, reads: () => read };
+  return { f, el, q, sent, settle, click, reads: () => read, checksRead: () => checked };
 }
 
 describe('a listing for staff: what it has, and a free promotion (migration 83)', () => {
@@ -141,5 +149,65 @@ describe('a listing for staff: what it has, and a free promotion (migration 83)'
     r = await open([listing({ has: { shows: { package: 'premium', extras: [] }, shows_name: 'Premium', has: { package: 'premium', extras: [] }, has_name: 'Premium', beyond: false, given: [] } },
       { package: 'premium' })]);
     expect(r.q('give-open')).toBeNull();
+  });
+});
+
+describe('a listing for staff: what the automatic checks found (migration 98)', () => {
+  it('shows the flag, what Claude saw and the photo it pointed to, and says it looks fine with what was checked', async () => {
+    const photos = [{ id: 'p1', path: '10842/a.jpg' }, { id: 'p2', path: '10842/b.jpg' }] as unknown as StaffListing['photos'];
+    const cleared = checksOf({ listing: { ...checksOf().listing, cleared_at: '2026-12-20T02:00:00Z', cleared_by: 'Ada Admin', cleared_note: "It's the dealer's own sign." } });
+    const r = await open([listing({ photos })], { screen: () => of({ check: { cleared: true } }) }, [checksOf(), cleared]);
+    expect(r.q('check-line')!.textContent).toContain('Contact details, Photos');
+    expect(r.q('check-line')!.textContent).toContain('A phone number painted on the tray in photo 2.');
+    expect(r.q('check-seen')!.textContent).toContain('It saw all 2 photos.');
+    const shown = r.q('check-photos')!.querySelectorAll('img');
+    expect(shown.length).toBe(1);
+    expect(shown[0].getAttribute('src')).toContain('10842/b.jpg');
+    await r.click('check-fine');
+    (r.el.querySelector('[data-testid="check-fine-open"] input') as HTMLInputElement).value = "It's the dealer's own sign.";
+    r.el.querySelector('[data-testid="check-fine-open"] input')!.dispatchEvent(new Event('input'));
+    (r.el.querySelector('[data-testid="check-fine-open"] button') as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/screen', body: { do: 'clear', checkId: 77, note: "It's the dealer's own sign." } }]);
+    expect(r.checksRead()).toBe(2);
+    expect(r.q('check-cleared')!.textContent).toContain("Ada Admin said it looks fine");
+    expect(r.q('check-cleared')!.textContent).toContain("It's the dealer's own sign.");
+    expect(r.q('check-fine')).toBeNull();
+  });
+
+  it('says when it\'s waiting, when nothing was found, and when Claude couldn\'t check it, and checks again', async () => {
+    let r = await open([listing()], {}, [checksOf({ listing: { ...checksOf().listing, status: 'waiting', verdict: null, reasons: [], note: null, flagged_photos: [] } })]);
+    expect(r.q('check-line')!.textContent).toContain('Waiting to be checked.');
+    expect(r.q('check-again')).toBeNull();
+    TestBed.resetTestingModule();
+    r = await open([listing()], {}, [checksOf({ listing: { ...checksOf().listing, verdict: 'ok', reasons: [], note: null, flagged_photos: [] } })]);
+    expect(r.q('check-line')!.textContent).toContain('nothing found');
+    expect(r.q('check-fine')).toBeNull();
+    TestBed.resetTestingModule();
+    r = await open([listing()], { screen: () => of({ check: { again: true } }) },
+      [checksOf({ listing: { ...checksOf().listing, status: 'failed', verdict: null, reasons: [], note: "Claude didn't answer (529: Overloaded).", flagged_photos: [] } })]);
+    expect(r.q('check-line')!.textContent).toContain("Claude couldn't check it: Claude didn't answer (529: Overloaded).");
+    expect(r.q('check-fine')).not.toBeNull();
+    (r.el.querySelector('[data-testid="check-again-open"] button') as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/screen', body: { do: 'again', checkId: 77 } }]);
+  });
+
+  it('lists the questions it flagged, and the checks before', async () => {
+    const { q } = await open([listing()], {}, [checksOf({
+      listing: { ...checksOf().listing, verdict: 'ok', reasons: [], note: null, flagged_photos: [] },
+      questions: [{ id: 81, kind: 'question', item: '0d6f2c1e-5a8b-4c1d-9e2f-3a4b5c6d7e8f', status: 'done', current: true, verdict: 'flag', reasons: ['scam'], note: 'Asks to pay by gift card.',
+        checked_at: '2026-12-20T03:00:00Z', question: 'Can I pay with a gift card?', answer: null, photo_ids: [], flagged_photos: [], cleared_at: null }],
+      history: [{ id: 70, kind: 'listing', status: 'done', current: false, verdict: 'flag', reasons: ['contact'], checked_at: '2026-12-19T03:00:00Z', photo_ids: [], flagged_photos: [] }],
+    })]);
+    expect(q('check-question-81')!.textContent).toContain('Can I pay with a gift card?');
+    expect(q('check-question-81')!.textContent).toContain('Scam signs');
+    expect(q('check-question-81')!.querySelector('a')!.getAttribute('href')).toContain('/admin/questions?id=0d6f2c1e-5a8b-4c1d-9e2f-3a4b5c6d7e8f');
+    expect(q('check-history')!.textContent).toContain('Contact details');
+  });
+
+  it('says it hasn\'t been checked yet', async () => {
+    const { q } = await open([listing()]);
+    expect(q('check-none')!.textContent).toContain("Not checked yet");
   });
 });

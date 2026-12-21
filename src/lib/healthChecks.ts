@@ -623,6 +623,33 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
         detail: "They run from the clock after their time each night; if the clock is fine, one of them is failing.", fix: "Look for clock errors below, or press the job's button on Insights or SEO." }
     : { key: "jobs.daily", area: AREA_JOBS, status: "ok", title: "Last night's jobs all ran" });
 
+  // ---- The automatic checks (migration 98): the API's clock says how they're going every minute; nothing shows until
+  // it has said once. Off (no key, or switched off), stopped, falling behind, or failing, our team is told.
+  const screened = s.marks?.screening;
+  if (screened?.at) {
+    const v = screened.value || {};
+    const n = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const age = now - new Date(screened.at).getTime();
+    const oldest = n("oldest"), failed = n("failed");
+    add(v.ready !== true
+      ? { key: "jobs.screening", area: AREA_JOBS, status: "warn", title: "The automatic checks are off",
+          detail: "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
+          fix: `Set ${w.askKey}, or switch the checks back on (the screening setting).` }
+      : !(age <= 15 * MIN)
+      ? { key: "jobs.screening", area: AREA_JOBS, status: "warn", title: `The automatic checks haven't run for ${ago(age)}`,
+          detail: "The clock runs them every minute.", fix: "If the clock is running, look for its errors below." }
+      : oldest > 3600
+      ? { key: "jobs.screening", area: AREA_JOBS, status: "warn", title: `The automatic checks are behind: ${plural(n("waiting"), "listing or question", "listings or questions")} waiting`,
+          detail: `The oldest has waited ${ago(oldest * 1000)}. New listings, photos and questions go unchecked until they catch up.`,
+          fix: "Look for the clock's errors below. If Claude is answering slowly, they catch up by themselves." }
+      : failed
+      ? { key: "jobs.screening", area: AREA_JOBS, status: "warn", title: `Claude couldn't do ${plural(failed, "check")}`,
+          detail: "Each is in the queue for one of us to look at instead.",
+          fix: "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below." }
+      : { key: "jobs.screening", area: AREA_JOBS, status: "ok", title: "Claude is checking new listings, photos and questions",
+          detail: `${plural(n("checked"), "check")} in the last day, ${n("flagged").toLocaleString("en-AU")} flagged for the team.` });
+  }
+
   return out;
 }
 

@@ -12,7 +12,7 @@ const none = { open: 0, overdue: 0 };
 // Monday 11 January 2027, 3:00 pm in Brisbane
 const data: QueuePageData = {
   now: '2027-01-11T05:00:00Z', total: 4, ready: 3, overdue: 1, mine: 1,
-  counts: { report: { open: 1, overdue: 0 }, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, invoicing: none, cashout: { open: 1, overdue: 0 } },
+  counts: { report: { open: 1, overdue: 0 }, check: none, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, invoicing: none, cashout: { open: 1, overdue: 0 } },
   items: [
     { kind: 'message', id: MESSAGE, came: '2027-01-08T05:00:00Z', ready: null, due: '2027-01-11T04:00:00Z', who: null,
       facts: { name: 'Pat Example', email: 'pat@x.example', topic: 'Selling', message: 'How do I list a box trailer?' }, claim: null },
@@ -26,14 +26,14 @@ const data: QueuePageData = {
   ],
 };
 
-async function open() {
+async function open(d: QueuePageData = data) {
   const asked: { path: string; params: unknown }[] = [];
   const sent: { path: string; body: Record<string, unknown> }[] = [];
   TestBed.configureTestingModule({
     providers: [provideRouter([]), {
       provide: Api,
       useValue: {
-        get: (path: string, params?: unknown) => { asked.push({ path, params }); return of(data); },
+        get: (path: string, params?: unknown) => { asked.push({ path, params }); return of(d); },
         post: (path: string, body: Record<string, unknown>) => { sent.push({ path, body }); return of({ queue: { taken: true } }); },
       },
     }],
@@ -103,5 +103,33 @@ describe('AdminQueuePage (migration 97)', () => {
     await TestBed.inject(Router).navigateByUrl('/?kind=report');
     await settle();
     expect(asked.at(-1)).toEqual({ path: '/api/admin/queue', params: { kind: 'report' } });
+  });
+
+  it('shows what the automatic checks flagged or couldn\'t check, each opened where it\'s dealt with (migration 98)', async () => {
+    const QUESTION = '0d6f2c1e-5a8b-4c1d-9e2f-3a4b5c6d7e8f';
+    const { q } = await open({
+      ...data, total: 3, ready: 3, overdue: 0, mine: 0, counts: { ...data.counts, check: { open: 3, overdue: 0 } },
+      items: [
+        { kind: 'check', id: '77', came: '2027-01-11T01:00:00Z', ready: null, due: '2027-01-11T06:30:00Z', who: { name: 'Dee Trader', member: 'dee' },
+          facts: { what: 'listing', lot: 10835, title: '2019 Toyota HiLux SR5', reasons: ['contact', 'photos'], note: 'A phone number painted on the tray.', photos: 1, qid: null, failed: false, live: true },
+          claim: null },
+        { kind: 'check', id: '81', came: '2027-01-11T01:30:00Z', ready: null, due: '2027-01-11T07:00:00Z', who: null,
+          facts: { what: 'question', lot: 10835, title: '2019 Toyota HiLux SR5', reasons: ['scam'], note: 'Asks to pay by gift card.', photos: 0, question: 'Can I pay with a gift card?',
+            qid: QUESTION, failed: false, live: true }, claim: null },
+        { kind: 'check', id: '90', came: '2027-01-11T02:00:00Z', ready: null, due: '2027-01-12T05:00:00Z', who: { name: 'Dee Trader', member: 'dee' },
+          facts: { what: 'listing', lot: 10900, title: 'Swift 6x4 box trailer', reasons: [], note: "Claude didn't answer (529: Overloaded).", photos: 0, failed: true, live: true }, claim: null },
+      ],
+    });
+    const flagged = q('queue-check-77')!;
+    expect(flagged.textContent).toContain('Automatic check');
+    expect(flagged.textContent).toContain('2019 Toyota HiLux SR5');
+    expect(flagged.textContent).toContain('Contact details, Photos: A phone number painted on the tray. · 1 photo');
+    expect(flagged.textContent).toContain('Listed by Dee Trader');
+    expect(q('queue-open', flagged)!.getAttribute('href')).toBe('/admin/listings/10835');
+    const asked = q('queue-check-81')!;
+    expect(asked.textContent).toContain('A question on 2019 Toyota HiLux SR5');
+    expect(q('queue-open', asked)!.getAttribute('href')).toBe(`/admin/questions?id=${QUESTION}`);
+    expect(q('queue-check-90')!.textContent).toContain("Claude couldn't check it: Claude didn't answer (529: Overloaded).");
+    expect(q('queue-tab-check')!.textContent).toContain('Automatic checks');
   });
 });

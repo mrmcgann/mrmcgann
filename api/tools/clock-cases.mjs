@@ -188,6 +188,10 @@ export function clockCases() {
   const br = rng(73);
   const pr = rng(74);
   const er = rng(83);
+  const cr = rng(98);
+  const screenMarks = [{ ready: true, waiting: 0, oldest: 0, checked: 42, flagged: 3, failed: 0 }, { ready: true, waiting: 2, oldest: 150, checked: 1, flagged: 0, failed: 0 },
+    { ready: false, waiting: 12, oldest: 9000, checked: 0, flagged: 0, failed: 0 }, { ready: true, waiting: 40, oldest: 3601, checked: 1200, flagged: 1500, failed: 2 },
+    { ready: true, waiting: 1, oldest: 3600, checked: 5, flagged: 1, failed: 1 }, { ready: true, failed: 3 }, {}, { ready: 'true', checked: '7' }, { ready: true, oldest: -5, failed: 0.4, checked: 2.5 }];
   const entitlementMarks = [{ listings: 0, stores: 0, live: 120, examples: [] }, { listings: 1, stores: 0, live: 40, examples: [{ kind: 'listing', id: 10842, title: '2019 Toyota Corolla', shows: 'Premium', has: 'Standard' }] },
     { listings: 2, stores: 1, examples: [{ kind: 'listing', id: 12, title: null, shows: 'Basic + Highlight', has: null }, { kind: 'listing', id: 9, title: 'Café racer', shows: 'Standard', has: 'Basic' },
       { kind: 'store', id: 3, name: "Enid's Cars", paid_until: '2027-02-12T00:00:00+10:00', covered: null }] },
@@ -267,6 +271,11 @@ export function clockCases() {
     if (er() < 0.4) {
       const epick = (a) => a[Math.floor(er() * a.length)];
       s.marks = { ...(s.marks || {}), entitlements: { at: epick([iso(epick(ages)), pgIso(epick(ages)), iso(50 * 3600_000), iso(51 * 3600_000)]), value: epick(entitlementMarks) } };
+    }
+    // the automatic checks (migration 98), from its own generator too
+    if (cr() < 0.4) {
+      const cpick = (a) => a[Math.floor(cr() * a.length)];
+      s.marks = { ...(s.marks || {}), screening: { at: cpick([iso(cpick(ages)), pgIso(cpick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1)]), value: cpick(screenMarks) } };
     }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);

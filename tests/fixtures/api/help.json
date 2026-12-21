@@ -321,7 +321,11 @@
     ],
     [
      "Do you check sellers?",
-     "Every member who bids or sells is authenticated with a top-up from a card or bank account, and has checked their mobile. We don't check listings or look at the item, so ask questions, look at it if you can, and check the PPSR for a vehicle before you pay."
+     "Every member who bids or sells is authenticated with a top-up from a card or bank account, and has checked their mobile. Listings go live without our checking them first, and we never look at the item, so ask questions, look at it if you can, and check the PPSR for a vehicle before you pay."
+    ],
+    [
+     "How do you check listings?",
+     "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. It won't catch everything, so if something looks wrong, report it from the listing."
     ]
    ]
   ]

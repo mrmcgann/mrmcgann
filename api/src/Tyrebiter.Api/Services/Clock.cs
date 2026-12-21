@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins)
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -38,7 +38,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
-        ["successDue"] = "success fees still to take",
+        ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up",
+        ["screenPrune"] = "automatic checks tidy-up",
     };
 
     /// <summary>
@@ -212,6 +213,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var n = await stock.PhotosAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
             if (n > 0) s["stockPhotos"] = n;
+        });
+        // the automatic checks (migration 98): listings, their photos, questions and answers that changed, by Claude;
+        // anything doubtful to the queue for a person (Site health is told how they're going every minute)
+        await Guard("listing checks", async () =>
+        {
+            var r = await screening.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 45_000)));
+            if (Js.Number(r["checked"]) + Js.Number(r["failed"]) > 0) s["checks"] = r;
         });
 
         // 5. saved-search alerts (every 15 minutes)
@@ -433,6 +441,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("queue_prune", 4, 35) && Left() > 60_000)
         {
             if (await Step("queuePrune", async () => JsonNode.Parse(await CallAsync("queue_claims_prune") ?? "null"))) await Done("queue_prune");
+        }
+        // the automatic checks (migration 98): earlier versions 90 days after they were checked, the rest 12 months after,
+        // once the listing isn't open
+        if (Due("screen_prune", 4, 40) && Left() > 60_000)
+        {
+            if (await Step("screenPrune", async () => JsonValue.Create(await screening.PruneAsync()))) await Done("screen_prune");
         }
         // a business's success fee on a part still waiting a week on for how its buyer's getting it (migration 92): taken
         // on the price

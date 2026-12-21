@@ -18,13 +18,17 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m97 = fs.readFileSync(new URL('../../supabase/migrations/20261231000097_staff_queue.sql', import.meta.url), 'utf8');
+// the automatic checks (migration 98) added a kind: queue_days() and the claims' kinds are its now
+const m98 = fs.readFileSync(new URL('../../supabase/migrations/20261231000098_automatic_checks.sql', import.meta.url), 'utf8');
 const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
 
 // ----- the times are the database's, and what members were told -----
-const days = JSON.parse(m97.match(/select '(\{[^']+\})'::jsonb/)[1]);
+const days = JSON.parse(m98.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
-ok('kinds: the same nine, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join()
-  && m97.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('kinds: the same ten, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 10
+  && m98.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('days: what the automatic checks flagged, as a listing report', QUEUE_DAYS.check === QUEUE_DAYS.report
+  && /least\(business_days_from\(c\.checked_at, \(d\.j->>'check'\)::int\), l\.ends_at\)/.test(m98));
 ok('days: a store is checked within two business days, as businesses are told', QUEUE_DAYS.store === 2 && QUEUE_DAYS.licence === 2
   && STORE_WORDS.approvalLine.includes('usually within two business days') && STORE_WORDS.asked.includes('usually within two business days'));
 ok('days: monthly invoicing within a business day, as businesses are told', QUEUE_DAYS.invoicing === 1 && INVOICING_PAGE.asked.includes('usually within a business day'));
@@ -101,6 +105,20 @@ for (const [it, title, detail, path, query] of cases) {
 }
 ok('sale: the reason in the failed sale\'s own words, with the note', queueDetail(cases[5][0]).startsWith('TB-100231 · ') && queueDetail(cases[5][0]).endsWith(': No word since it sold.'),
   queueDetail(cases[5][0]));
+// what the automatic checks flagged, or couldn't check (migration 98)
+const flagged = item('check', { what: 'listing', lot: 10835, title: '2019 Toyota HiLux SR5', reasons: ['contact', 'photos'], note: 'A phone number painted on the tray.',
+  photos: 1, qid: null, failed: false, live: true }, { who: { name: 'Dee Trader', member: null } });
+ok('check: what it\'s about', queueTitle(flagged) === '2019 Toyota HiLux SR5', queueTitle(flagged));
+ok('check: what it found, and the photos it pointed to', queueDetail(flagged) === 'Contact details, Photos: A phone number painted on the tray. · 1 photo', queueDetail(flagged));
+ok('check: opened on the listing\'s staff page', JSON.stringify(queueLink(flagged)) === '{"path":"/admin/listings/10835","query":{}}', JSON.stringify(queueLink(flagged)));
+ok('check: the seller listed it', queueFromLine(flagged) === 'Listed by Dee Trader' && queueKind('check')?.label === 'Automatic check');
+const asked = item('check', { what: 'question', lot: 10835, title: '2019 Toyota HiLux SR5', reasons: ['scam'], note: 'Asks to pay by gift card.', photos: 0,
+  question: 'Can I pay with a gift card?', qid: '0d6f2c1e-5a8b-4c1d-9e2f-3a4b5c6d7e8f', failed: false });
+ok('check: a question', queueTitle(asked) === 'A question on 2019 Toyota HiLux SR5' && queueDetail(asked) === 'Scam signs: Asks to pay by gift card. · "Can I pay with a gift card?"'
+  && JSON.stringify(queueLink(asked)) === '{"path":"/admin/questions","query":{"id":"0d6f2c1e-5a8b-4c1d-9e2f-3a4b5c6d7e8f"}}' && queueFromLine(asked) === null, queueDetail(asked));
+const couldnt = item('check', { what: 'listing', lot: 10835, title: null, reasons: [], note: "Claude didn't answer (529: Overloaded).", photos: 0, failed: true });
+ok('check: one Claude couldn\'t check says why', queueTitle(couldnt) === 'Listing #10835' && queueDetail(couldnt) === "Claude couldn't check it: Claude didn't answer (529: Overloaded).",
+  queueDetail(couldnt));
 const long = item('message', { name: 'Sam', message: 'x'.repeat(400) });
 ok('message: a long one cut to a line', queueDetail(long).length === 160 && queueDetail(long).endsWith('…'));
 

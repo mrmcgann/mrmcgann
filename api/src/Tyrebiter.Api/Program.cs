@@ -169,6 +169,13 @@ builder.Services.AddSingleton<IClaudeChat>((sp) => anthropicKey.Length > 0
     : new NoClaudeChat());
 builder.Services.AddSingleton<AskClaude>();
 builder.Services.AddSingleton<QuickFixes>();
+// the automatic checks (migration 98): Claude looks over each listing, its photos, and every question and answer with
+// the same key (Anthropic__ScreenModel; Haiku by default), and anything doubtful goes to the queue for a person
+builder.Services.Configure<ScreenOptions>((o) =>
+{
+    if (config["Anthropic:ScreenModel"] is { Length: > 0 } model) o.Model = model;
+});
+builder.Services.AddSingleton<Screening>();
 // The search engine, the way Trade Me's Search team runs search: Elasticsearch or OpenSearch, fed from the database
 // (migration 69: SearchIndexer sends what changed, SearchService asks it and reads the listings back from the database).
 // Without Search:Url (or with "none" in Secret Manager) search is the database's own, as before.

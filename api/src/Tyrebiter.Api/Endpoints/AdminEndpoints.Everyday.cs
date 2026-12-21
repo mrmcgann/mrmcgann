@@ -50,6 +50,7 @@ public static partial class AdminEndpoints
         MapInvoicing(app);
         MapDisputes(app);
         MapQueue(app);
+        MapChecks(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -288,6 +289,10 @@ public static partial class AdminEndpoints
                 case "queue":
                     return await QueueActionAsync(ctx, db, who, b);
 
+                // ---- The automatic checks: "Looks fine" and "Check again" (migration 98; AdminEndpoints.Checks.cs) ----
+                case "screen":
+                    return await ScreenActionAsync(ctx, db, who, b);
+
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":
                 {
@@ -518,18 +523,27 @@ public static partial class AdminEndpoints
           from (select * from contact_messages order by created_at desc, id limit 200) m
         """, []);
 
-    /// <summary>GET /api/admin/questions?status=open|answered|hidden|all: questions on listings (open ones oldest first), with the listing and who asked.</summary>
+    /// <summary>GET /api/admin/questions?status=open|answered|hidden|all&amp;id=: questions on listings (open ones oldest first), with the listing,
+    /// who asked and what the automatic checks found; or the one from the queue.</summary>
     internal static Task<IResult> QuestionsPage(HttpContext ctx, Db db)
     {
         var status = ctx.Request.Query["status"].ToString() is { Length: > 0 } s ? s : "open";
+        // opened from the queue (?id=): just that one, whatever it's at
+        Guid? one = Guid.TryParse(ctx.Request.Query["id"].ToString(), out var id) ? id : null;
+        // each with what the automatic checks found, while it's waiting on a person (migration 98)
         return PageAsync(ctx, db, """
             select jsonb_build_object('status', $1::text, 'rows', coalesce(jsonb_agg(to_jsonb(q) || jsonb_build_object(
                 'lots', (select to_jsonb(l) from (select id, title, status from lots where id = q.lot_id) l),
-                'profiles', (select to_jsonb(p) from (select first_name, last_name from profiles where id = q.user_id) p))
+                'profiles', (select to_jsonb(p) from (select first_name, last_name from profiles where id = q.user_id) p),
+                'check', (select jsonb_build_object('id', c.id, 'status', c.status, 'verdict', c.verdict, 'reasons', to_jsonb(c.reasons), 'note', c.note,
+                                                    'checked_at', c.checked_at)
+                            from screen_checks c
+                           where c.kind = 'question' and c.item = q.id::text and c.current and c.cleared_at is null
+                             and (c.status = 'done' and c.verdict = 'flag' or c.status = 'failed')))
                 order by case when $1 = 'open' then q.created_at end, q.created_at desc, q.id), '[]'))::text
-              from (select * from lot_questions where $1 = 'all' or status = $1
+              from (select * from lot_questions where case when $2::uuid is not null then id = $2 else $1 = 'all' or status = $1 end
                      order by case when $1 = 'open' then created_at end, created_at desc, id limit 200) q
-            """, [status]);
+            """, [status, one]);
     }
 
     /// <summary>GET /api/admin/leads?kind=&amp;status=: partner leads (latest 300) by kind and by open, converted or lost, with their partner's name.</summary>

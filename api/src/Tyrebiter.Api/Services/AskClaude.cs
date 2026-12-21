@@ -25,6 +25,17 @@ public sealed class ClaudeChatException : Exception
     public ClaudeChatException(string message) : base(message) { }
 
     public ClaudeChatException(string message, Exception inner) : base(message, inner) { }
+
+    /// <summary>Anthropic's answer that wasn't one: its status (0 when it never answered) and what it said.</summary>
+    public ClaudeChatException(string message, int status, string said) : base(message)
+    {
+        Status = status;
+        Said = said;
+    }
+
+    public int Status { get; }
+
+    public string Said { get; } = "";
 }
 
 /// <summary>Anthropic's Messages API, one request at a time (with tools).</summary>
@@ -92,7 +103,8 @@ public sealed class AnthropicChat(HttpClient http, string apiKey, IOptions<AskOp
             var status = (int)res.StatusCode;
             throw new ClaudeChatException(status == 401 ? AuthWords.Fill(AskWords.Word("badKey"), new Dictionary<string, string> { ["key"] = HealthChecks.HostWord("cloud", "askKey") })
                 : status == 429 ? AskWords.Word("busy")
-                : AuthWords.Fill(AskWords.Word("noAnswer"), new Dictionary<string, string> { ["status"] = status.ToString(CultureInfo.InvariantCulture), ["said"] = AskWords.CutText(said, 160) }));
+                : AuthWords.Fill(AskWords.Word("noAnswer"), new Dictionary<string, string> { ["status"] = status.ToString(CultureInfo.InvariantCulture), ["said"] = AskWords.CutText(said, 160) }),
+                status, AskWords.CutText(said, 300));
         }
     }
 }

@@ -18,6 +18,10 @@ public interface IMediaStore
 
     /// <summary>Removes photos (a failure is logged, never shown: the website does the same).</summary>
     Task DeleteAsync(string folder, IReadOnlyCollection<string> paths);
+
+    /// <summary>A stored picture's bytes (the automatic checks send them to Claude); null when it isn't there, can't be
+    /// read, or is bigger than maxBytes.</summary>
+    Task<byte[]?> GetAsync(string folder, string path, long maxBytes);
 }
 
 /// <summary>Cloud Storage, written by the API's own service account (roles/storage.objectAdmin on the media bucket).</summary>
@@ -58,6 +62,23 @@ public sealed class CloudStorageMedia(StorageClient client, string bucket, ILogg
             {
                 log.LogWarning(e, "Cloud Storage didn't remove {Folder}/{Path}", folder, path);
             }
+        }
+    }
+
+    public async Task<byte[]?> GetAsync(string folder, string path, long maxBytes)
+    {
+        try
+        {
+            var o = await client.GetObjectAsync(bucket, $"{folder}/{path}");
+            if (o.Size is { } size && size > (ulong)Math.Max(0, maxBytes)) return null;
+            using var stream = new MemoryStream();
+            await client.DownloadObjectAsync(bucket, $"{folder}/{path}", stream);
+            return stream.Length > maxBytes ? null : stream.ToArray();
+        }
+        catch (Exception e) when (e is Google.GoogleApiException or HttpRequestException or IOException or TaskCanceledException)
+        {
+            log.LogWarning(e, "Cloud Storage didn't give {Folder}/{Path}", folder, path);
+            return null;
         }
     }
 }
@@ -107,6 +128,33 @@ public sealed class SupabaseMedia(HttpClient http, string url, string serviceKey
             log.LogWarning(e, "Supabase Storage didn't remove {Count} from {Folder}", paths.Count, folder);
         }
     }
+
+    public async Task<byte[]?> GetAsync(string folder, string path, long maxBytes)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, new Uri($"{url.TrimEnd('/')}/storage/v1/object/{folder}/{path}"));
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
+        req.Headers.Add("apikey", serviceKey);
+        try
+        {
+            using var res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+            if (!res.IsSuccessStatusCode || res.Content.Headers.ContentLength > maxBytes) return null;
+            await using var body = await res.Content.ReadAsStreamAsync();
+            using var stream = new MemoryStream();
+            var buffer = new byte[81920];
+            int n;
+            while ((n = await body.ReadAsync(buffer)) > 0)
+            {
+                if (stream.Length + n > maxBytes) return null;
+                stream.Write(buffer, 0, n);
+            }
+            return stream.ToArray();
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException)
+        {
+            log.LogWarning(e, "Supabase Storage didn't give {Folder}/{Path}", folder, path);
+            return null;
+        }
+    }
 }
 
 /// <summary>Nowhere set up to keep photos: adding one says it couldn't be stored.</summary>
@@ -114,4 +162,5 @@ public sealed class NoMedia : IMediaStore
 {
     public Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType, int maxAge = 3600) => Task.FromResult(false);
     public Task DeleteAsync(string folder, IReadOnlyCollection<string> paths) => Task.CompletedTask;
+    public Task<byte[]?> GetAsync(string folder, string path, long maxBytes) => Task.FromResult<byte[]?>(null);
 }

@@ -702,6 +702,12 @@
     "punct": true,
     "trim": true
    },
+   "screen": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "seller_not_agreed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

@@ -573,6 +573,36 @@ public static partial class HealthChecks
             ? new("jobs.daily", "Background jobs", "warn", $"{string.Join(", ", lateJobs.Select((j) => j.Item2))} didn't run today",
                 "They run from the clock after their time each night; if the clock is fine, one of them is failing.", "Look for clock errors below, or press the job's button on Insights or SEO.")
             : new("jobs.daily", "Background jobs", "ok", "Last night's jobs all ran"));
+
+        // ---- The automatic checks (migration 98): the API's clock says how they're going every minute; nothing shows
+        // until it has said once
+        if ((s["marks"] as JsonObject)?["screening"] is JsonObject sc && Js.Truthy(sc["at"]))
+        {
+            const string AreaJobs = "Background jobs";
+            var v = sc["value"] as JsonObject;
+            double Count(string k) { var x = Js.Number(v?[k]); return double.IsNaN(x) ? 0 : Math.Max(0, Math.Round(x, MidpointRounding.AwayFromZero)); }
+            var age = now - Js.DateMs(Js.String(sc["at"]));
+            var waited = Count("oldest");
+            var failed = Count("failed");
+            var ready = v?["ready"] is JsonValue r && r.GetValueKind() == System.Text.Json.JsonValueKind.True;
+            Add(!ready
+                ? new("jobs.screening", AreaJobs, "warn", "The automatic checks are off",
+                    "Claude isn't looking over new listings, photos, questions and answers, so only what members report comes to the queue.",
+                    $"Set {W("askKey")}, or switch the checks back on (the screening setting).")
+                : !(age <= 15 * Min)
+                    ? new("jobs.screening", AreaJobs, "warn", $"The automatic checks haven't run for {Ago(age)}",
+                        "The clock runs them every minute.", "If the clock is running, look for its errors below.")
+                    : waited > 3600
+                        ? new("jobs.screening", AreaJobs, "warn", $"The automatic checks are behind: {Plural(Count("waiting"), "listing or question", "listings or questions")} waiting",
+                            $"The oldest has waited {Ago(waited * 1000)}. New listings, photos and questions go unchecked until they catch up.",
+                            "Look for the clock's errors below. If Claude is answering slowly, they catch up by themselves.")
+                        : failed != 0
+                            ? new("jobs.screening", AreaJobs, "warn", $"Claude couldn't do {Plural(failed, "check")}",
+                                "Each is in the queue for one of us to look at instead.",
+                                "Open them from Admin → Queue, under Automatic checks: say it looks fine, or check it again. If many fail, look at the clock's errors below.")
+                            : new("jobs.screening", AreaJobs, "ok", "Claude is checking new listings, photos and questions",
+                                $"{Plural(Count("checked"), "check")} in the last day, {Js.Locale(Count("flagged"))} flagged for the team."));
+        }
         return output;
     }
 

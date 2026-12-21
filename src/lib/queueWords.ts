@@ -6,16 +6,18 @@
 import { reasonLabel } from "./disputes.ts";
 import { money } from "./format.ts";
 import { FAILED_SALE_REASONS } from "./marketplace.ts";
+import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
+export type QueueKind = "report" | "check" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
 
-/** How long each kind may wait (queue_days() in migration 97, held by unit staff): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 98, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
   { key: "report", label: "Listing report", tab: "Listing reports", colour: "coral", basis: "Our own target: the next business day, or before the listing closes if that's sooner." },
+  { key: "check", label: "Automatic check", tab: "Automatic checks", colour: "tangerine", basis: "What Claude flagged, or couldn't check: as a listing report, the next business day, or before the listing closes if that's sooner." },
   { key: "dispute", label: "Dispute report", tab: "Dispute reports", colour: "berry", basis: "We tell members our team looks at both sides within 5 business days." },
   { key: "feedback", label: "Feedback report", tab: "Feedback reports", colour: "coral", basis: "The terms say we decide within 7 days." },
   { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "The buyer has 2 business days to give their side, then we decide the next business day." },
@@ -51,6 +53,7 @@ export const QUEUE_PAGE = {
   came: (when: string) => `Came in ${when}`,
   from: (who: string) => `From ${who}`,
   reportedBy: (who: string) => `Reported by ${who}`,
+  listedBy: (who: string) => `Listed by ${who}`,
   waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
   why: "Why each is due when it is",
   refresh: "Refresh",
@@ -123,6 +126,7 @@ export function queueTitle(item: QueueItem): string {
   const f = item.facts;
   switch (item.kind) {
     case "report": return text(f.title) ?? (f.lot != null ? `Listing #${f.lot}` : "A listing");
+    case "check": return f.what === "question" ? SCREEN_PAGE.questionOn(text(f.title) ?? `listing #${f.lot}`) : text(f.title) ?? `Listing #${f.lot}`;
     case "dispute": case "sale": return text(f.title) ?? (text(f.ref) ?? "A sale");
     case "feedback": {
       const rating = text(f.rating);
@@ -140,6 +144,7 @@ export function queueDetail(item: QueueItem): string | null {
   const f = item.facts;
   switch (item.kind) {
     case "report": return text(f.details) ? `${text(f.type) ?? "Report"}: ${cut(text(f.details)!)}` : text(f.type);
+    case "check": return queueCheckLine(f);
     case "dispute":
       return `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reasonLabel(text(f.reason))} · ${f.answered ? "The seller has answered" : "The seller hasn't answered yet"}`;
     case "feedback": return `"${cut(text(f.comment) ?? "")}"${text(f.note) ? ` · Their report: ${cut(text(f.note)!)}` : ""}`;
@@ -156,21 +161,32 @@ export function queueDetail(item: QueueItem): string | null {
   }
 }
 
+/** What the automatic checks found (or why it couldn't check), with the question it's about. */
+function queueCheckLine(f: Record<string, unknown>): string {
+  const reasons = Array.isArray(f.reasons) ? (f.reasons as string[]) : [];
+  const found = f.failed ? SCREEN_PAGE.failed(text(f.note) ?? "") : `${screenReasonsLine(reasons) || SCREEN_PAGE.flagged}${text(f.note) ? `: ${cut(text(f.note)!)}` : ""}`;
+  const photos = Number(f.photos ?? 0);
+  return [found, photos ? SCREEN_PAGE.photosPointed(photos) : null, f.what === "question" && text(f.question) ? `"${cut(text(f.question)!, 120)}"` : null].filter(Boolean).join(" · ");
+}
+
 /** Who's waiting: a member's name (or member name), or the name a message came with. */
 export function queueWho(item: QueueItem): string | null {
   return text(item.who?.name) ?? text(item.who?.member) ?? (item.kind === "message" ? text(item.facts.name) : null);
 }
 
-/** "From …" or, for feedback, "Reported by …" (the member it's about). */
+/** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic check, "Listed by …" (the seller). */
 export function queueFromLine(item: QueueItem): string | null {
   const who = queueWho(item);
-  return who ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : QUEUE_PAGE.from(who)) : null;
+  return who ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who) : QUEUE_PAGE.from(who)) : null;
 }
 
 /** Where it's dealt with: its own staff page, showing just that one. */
 export function queueLink(item: QueueItem): { path: string; query: Record<string, string> } {
   switch (item.kind) {
     case "report": return { path: "/admin/reports", query: { id: item.id } };
+    case "check": return item.facts.what === "question" && text(item.facts.qid)
+      ? { path: "/admin/questions", query: { id: text(item.facts.qid)! } }
+      : { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
     case "dispute": return { path: "/admin/disputes", query: { d: item.id } };
     case "feedback": return { path: "/admin/feedback", query: { id: item.id } };
     case "sale": return { path: "/admin/sales-problems", query: { id: item.id } };

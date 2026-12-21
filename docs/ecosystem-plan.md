@@ -378,6 +378,19 @@ days), most urgent first, a report about a live listing before it closes. A sale
 business days first. Staff say "I'm on it" so two people never answer the same member, and each item opens on its own
 page showing just that one. The dashboard shows how many are waiting and how many are overdue. Nothing is copied: an item
 leaves the queue as soon as it's dealt with on its own page. On the new website.
-Not yet: automatic screening of new listings, questions and photos, and someone on call when the site breaks.
+Not yet: someone on call when the site breaks (automatic screening is part 2).
+
+## Stage 4, part 2: the automatic checks (built)
+
+Migration 98. Listings still go live without our checking them first, as Trade Me's do. Once a listing is live, and
+whenever it changes, Claude (Haiku, Anthropic's quickest model) looks over its words and its first 12 photos, and every
+question and answer on it, against our rules: contact details, what can't be sold here, scam signs, a business taking
+away the consumer guarantees, offensive words or pictures, photos that aren't of the item or show someone's details, and
+the wrong category. Anything it flags, and anything it couldn't check, goes to the queue for a person, due as a listing
+report is; it never takes anything down itself. Staff see what it found and the photos it pointed to on the listing's
+page (and a flagged question on the questions page), and say it looks fine or have it checked again. The checks run on
+the API's clock every minute, cost less than a cent a listing, and Site health says when they're off, stopped, behind
+or failing. The terms, Privacy and Help say so. On the new website.
+Not yet: spotting shill bidding and payment fraud from patterns, and someone on call when the site breaks.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

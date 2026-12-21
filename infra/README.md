@@ -17,8 +17,8 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
-   fixes from Site health), `anthropic-api-key` (Claude's summary in the weekly briefing, and Ask Claude in Site
-   health), `apns-private-key` (step 10), `search-url` and `search-api-key` (step 12), and `auth-signing-key` (our own
+   fixes from Site health), `anthropic-api-key` (Claude's summary in the weekly briefing, Ask Claude in Site
+   health, and the automatic checks of listings, photos and questions: without it they're off and Site health says so), `apns-private-key` (step 10), `search-url` and `search-api-key` (step 12), and `auth-signing-key` (our own
    sign-in, below). For a service you don't use yet, the word `none`: the API treats it as not
    set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url`, `edge-secret`,
    `link-secret` (which signs the links in emails) and `auth-factor-key` itself. The business's details (`business_*` in `terraform.tfvars`)

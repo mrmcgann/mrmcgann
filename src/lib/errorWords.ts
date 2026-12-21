@@ -206,7 +206,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // shipping templates (migration 92), and sending it (migration 93)
     "ship_template", "ship_sent",
     // problems with a trade (migration 96): cancelling one that isn't sent, its refund, and dispute reports
-    "trade_cancel", "trade_refund", "trade_dispute", "queue"]) {
+    "trade_cancel", "trade_refund", "trade_dispute", "queue",
+    // the automatic checks (migration 98): "Looks fine" and "Check again"
+    "screen"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

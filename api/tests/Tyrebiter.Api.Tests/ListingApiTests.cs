@@ -33,6 +33,14 @@ internal sealed class FakeMedia : IMediaStore
         }
         return Task.CompletedTask;
     }
+
+    public ConcurrentQueue<string> Read { get; } = new();
+
+    public Task<byte[]?> GetAsync(string folder, string path, long maxBytes)
+    {
+        Read.Enqueue($"{folder}/{path}");
+        return Task.FromResult(Stored.TryGetValue($"{folder}/{path}", out var x) && x.Bytes.LongLength <= maxBytes ? x.Bytes : null);
+    }
 }
 
 /// <summary>Answers every request with one status, and keeps what was sent.</summary>

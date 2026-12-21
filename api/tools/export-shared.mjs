@@ -61,6 +61,7 @@ import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, PASSWORD_MIN, EMAIL
 import { CODE_RE } from '../../src/lib/creators.ts';
 import { ADMIN_WORDS, AUDIT_TARGETS, SETTING_KEYS } from '../../src/lib/adminWords.ts';
 import { ASK_WORDS, ASK_PROMPT, askBase, askTools } from '../../src/lib/askWords.ts';
+import { SCREEN_ASK, SCREEN_LIMITS, SCREEN_NOTES, SCREEN_PHOTO, screenReasonsFor, screenSystem, screenTool } from '../../src/lib/screenWords.ts';
 import { FIX_WORDS, ISSUE_HOW, SENSITIVE, READABLE } from '../../src/lib/claudeBrief.ts';
 import { SECRET as AUDIT_SECRET } from '../../src/lib/redact.ts';
 import { QUICK_FIXES } from '../../src/lib/healthChecks.ts';
@@ -966,6 +967,14 @@ const out = {
       codeTools: askTools(true).map((t) => t.name).filter((n) => !askTools(false).some((t) => t.name === n)),
     },
     insights: { series: INSIGHT_SERIES, periods: INSIGHT_PERIODS },
+    // the automatic checks (src/lib/screenWords.ts; ScreenWords.cs): what Claude is told for each kind, the tool it
+    // answers with, what's asked after the material, and the limits
+    screen: {
+      system: { listing: screenSystem('listing'), question: screenSystem('question') },
+      tool: { listing: screenTool('listing'), question: screenTool('question') },
+      reasons: { listing: screenReasonsFor('listing'), question: screenReasonsFor('question') },
+      ask: SCREEN_ASK, notes: SCREEN_NOTES, photo: SCREEN_PHOTO, limits: SCREEN_LIMITS,
+    },
     auditTargets: AUDIT_TARGETS,
     // the staff's everyday actions (src/lib/adminActions.ts; AdminActions.cs)
     actions: { words: ACTION_WORDS, leadStatuses: LEAD_STATUSES, idStatuses: ID_STATUSES,
