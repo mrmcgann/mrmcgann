@@ -31,7 +31,16 @@ data class StorePage(
     val picks: List<CardLot> = emptyList(),
     /** Its other locations (migration 109), by name: none when it isn't linked with any on show. */
     val locations: List<Location> = emptyList(),
+    /** The makes it's an authorised dealer for (migration 111), A to Z: none until our team has checked one. */
+    val makes: List<Make> = emptyList(),
 ) {
+    /**
+     * A make it's an authorised dealer for (migration 111; Trade Me Motors' "Dealers by Make"), checked by our team on the
+     * maker's own dealer list: the make, its address, and what for, in the marketplace's order.
+     */
+    @Serializable
+    data class Make(val make: String = "", val slug: String = "", val categories: List<String> = emptyList())
+
     /**
      * One of its other locations (migration 109; "Explore our ranges at other locations" on a Trade Me Motors dealer's
      * Micro-Site): another store on show that the business has linked with its own, by name, in its own colours, with
@@ -102,8 +111,23 @@ data class StoreWords(
     val days: List<Choice> = emptyList(),
     /** Its dealer services' tiles (migration 107). */
     val services: ServiceWords = ServiceWords(),
+    /** What a make it's an authorised dealer for can be for, in the marketplace's order (MAKE_CATEGORIES), and each as a
+     *  sentence says it (MAKE_KINDS; migration 111). */
+    val makeCategories: List<String> = emptyList(),
+    val makeKinds: Map<String, String> = emptyMap(),
 ) {
     operator fun get(key: String): String = page[key] ?: ""
+
+    /** The makes a store is an authorised dealer for, as a sentence (authorisedSentence()): "Authorised dealer for Toyota
+     *  (cars and buses) and Isuzu (trucks).", or nothing without one. */
+    fun authorised(makes: List<StorePage.Make>): String {
+        fun and(items: List<String>) = if (items.size < 2) items.joinToString("") else "${items.dropLast(1).joinToString(", ")} and ${items.last()}"
+        val line = and(makes.filter { it.make.isNotEmpty() }.map { m ->
+            val kinds = and(makeCategories.filter { it in m.categories }.mapNotNull { makeKinds[it] })
+            if (kinds.isEmpty()) m.make else "${m.make} ($kinds)"
+        })
+        return if (line.isEmpty()) "" else "${this["authorised"]} $line."
+    }
     fun aboutDefault(name: String) = "$name sells on Tyrebiter."
     fun selling(n: Int) = "Selling now${if (n > 0) " ($n)" else ""}."
     fun all(n: Int) = "All ($n)"

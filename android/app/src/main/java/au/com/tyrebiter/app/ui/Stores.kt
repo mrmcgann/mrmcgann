@@ -205,6 +205,8 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                 Panel(pad, fill = C.panel) {
                     Text(w["about"], style = T.strong)
                     Text(s.about?.takeIf { it.isNotEmpty() } ?: w.aboutDefault(s.name), style = T.body)
+                    // the makes our team has checked it's an authorised dealer for (migration 111)
+                    w.authorised(page.makes).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.strong) }
                 }
             }
             item {

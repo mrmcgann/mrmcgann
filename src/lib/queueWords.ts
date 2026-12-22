@@ -10,11 +10,11 @@ import { CASHOUT_WORDS, PATTERN_KINDS, patternLabel, patternLine, riskSummary, t
 import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "pattern" | "risk" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
+export type QueueKind = "report" | "check" | "pattern" | "risk" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "invoicing" | "cashout";
 
-/** How long each kind may wait (queue_days(), latest in migration 100, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 111, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, invoicing: 1, cashout: 1 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
@@ -28,6 +28,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "message", label: "Message", tab: "Messages", colour: "panel", basis: "Contact us says we reply within 1 business day." },
   { key: "store", label: "Store to check", tab: "Stores to check", colour: "sun", basis: "We tell businesses we check a store within two business days." },
   { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
+  { key: "make", label: "Make to check", tab: "Makes to check", colour: "sun", basis: "Checked on the maker's own dealer list within two business days, as a new store is, and each one shown again a year after its last check." },
   { key: "invoicing", label: "Monthly invoicing to decide", tab: "Monthly invoicing", colour: "lilac", basis: "We tell businesses we check it within a business day." },
   { key: "cashout", label: "Cash-out to pay", tab: "Cash-outs", colour: "lilac", basis: "We tell members we usually pay it the next business day." },
 ];
@@ -62,6 +63,10 @@ export const QUEUE_PAGE = {
   riskiest: RISK_PAGE.riskiestFirst,
   riskiestLead: RISK_PAGE.riskiestFirstLead,
   riskAgain: "Back: it's gone up since someone said it looked fine",
+  // a make a business asked us to show (migration 111), or one shown a year since it was last checked
+  makeAsked: "Asking to show it: check the maker's own dealer list",
+  makeAgain: "Back: a year since it was last checked on the maker's dealer list",
+  makeLink: (link: string) => `Where they say the maker lists them: ${link}`,
   waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
   why: "Why each is due when it is",
   refresh: "Refresh",
@@ -148,6 +153,7 @@ export function queueTitle(item: QueueItem): string {
     }
     case "message": return `${text(f.name) ?? "Someone"}${text(f.topic) ? ` · ${text(f.topic)}` : ""}`;
     case "store": case "licence": return text(f.name) ?? "A store";
+    case "make": return `${text(f.make) ?? "A make"}${text(f.kind) ? ` (${text(f.kind)})` : ""}: ${text(f.name) ?? "a store"}`;
     case "invoicing": return text(f.company) ?? "A business";
     case "cashout": return `${money(Number(f.payout ?? 0), true)} to pay out`;
   }
@@ -171,6 +177,7 @@ export function queueDetail(item: QueueItem): string | null {
     case "message": return text(f.message) ? cut(text(f.message)!) : null;
     case "store": return f.licence ? "Asking to go live, with a dealer's licence to check" : "Asking to go live";
     case "licence": return `${text(f.state) ?? ""} dealer's licence ${text(f.licence) ?? ""}`.trim();
+    case "make": return [f.again === true ? QUEUE_PAGE.makeAgain : QUEUE_PAGE.makeAsked, text(f.link) ? QUEUE_PAGE.makeLink(text(f.link)!) : null].filter(Boolean).join(" · ");
     case "invoicing":
       return [text(f.abn) ? `ABN ${text(f.abn)}` : null, f.pay_by === "direct_debit" ? "Pays by direct debit" : f.pay_by === "card" ? "Pays by card" : null].filter(Boolean).join(" · ") || null;
     case "cashout":
@@ -224,6 +231,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
     case "sale": return { path: "/admin/sales-problems", query: { id: item.id } };
     case "message": return { path: "/admin/messages", query: { id: item.id } };
     case "store": case "licence": return { path: "/admin/stores", query: { id: item.id } };
+    case "make": return { path: "/admin/stores", query: { id: String(Number(item.facts.store)) } };
     case "invoicing": return { path: "/admin/invoicing", query: { a: item.id } };
     case "cashout": return { path: "/admin/balances", query: { id: item.id } };
   }

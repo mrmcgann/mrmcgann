@@ -11,6 +11,7 @@ import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeS
 import { CAT } from '@/lib/vehicles';
 import { summaryLine } from '@/lib/feedback';
 import { SERVICE_WORDS } from '@/lib/dealerServices';
+import { kindsLine, type ShownMake } from '@/lib/dealerMakes';
 import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
@@ -58,6 +59,15 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             <div class="soft" style="gap:8px">
               <b>{{ w.about }}</b>
               <p style="margin:0;white-space:pre-line">{{ s.about || w.aboutDefault(s.name) }}</p>
+              @if (p.makes?.length) {
+                <!-- the makes our team has checked it's an authorised dealer for (migration 111), each to its dealers in the directory -->
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px" data-testid="store-makes">
+                  <b>{{ w.authorised }}</b>
+                  <div class="pill-row">
+                    @for (m of p.makes; track m.slug) { <a class="pill pill-soft" [routerLink]="makeHref(m.slug)" [attr.data-testid]="'store-make-' + m.slug">{{ makeLabel(m) }}</a> }
+                  </div>
+                </div>
+              }
             </div>
             <div class="soft" style="gap:8px" data-testid="store-contact">
               <b>{{ w.contact }}</b>
@@ -193,6 +203,14 @@ export class StorePage {
     const s = this.data()?.store, town = townSlug(s?.suburb);
     return s?.state && town ? { label: DIRECTORY_WORDS.moreIn(s.suburb!), href: directoryHref({ state: s.state, town }) } : null;
   });
+  /** a make it's an authorised dealer for (migration 111): "Toyota (cars and buses)", to its dealers in the store's state */
+  makeLabel(m: ShownMake): string {
+    const kinds = kindsLine(m.categories);
+    return kinds ? `${m.make} (${kinds})` : m.make;
+  }
+  makeHref(slug: string): string {
+    return directoryHref({ make: slug, state: this.data()?.store.state ?? null });
+  }
   readonly site = computed(() => (this.data()?.store.website || '').replace(/^https:\/\//, ''));
   /** searching the store (with more than 6 live): the words typed and the category picked, on this page only; a banner's
    *  address starts there (?cat= or ?q=) */

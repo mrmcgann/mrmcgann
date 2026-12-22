@@ -50,6 +50,11 @@ export const ACTION_WORDS = {
   softwareOff: "Switched off: it stopped working straight away, and the business's owner has been told why.",
   // a store taken out of its group of locations by our team (migration 109)
   locationOut: "Taken out of its group: its page and theirs stop listing each other, and its owner has been told why.",
+  // a make a business asked us to show, checked on the maker's own dealer list (migration 111)
+  makeApproved: "Checked: it shows on the store's page and in the dealer directory, and its owner has been told.",
+  makeDeclined: "Declined: its owner has been told why.",
+  makeConfirmed: "Checked again: it comes back to the queue in a year.",
+  makeRemoved: "Taken off: it stopped showing straight away, and its owner has been told why.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",

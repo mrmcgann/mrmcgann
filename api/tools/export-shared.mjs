@@ -17,6 +17,7 @@ import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_BOX, FINANCE_FREQS, FINAN
 import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode } from '../../src/lib/partners.ts';
 import { STORE_PROMO_SECONDS, STORE_SEARCH_FROM, storeCategories, storeSearch, storeStart } from '../../src/lib/stores.ts';
 import { DEALER_SERVICES, SERVICE_LINK, SERVICE_LINK_MAX, SERVICE_WORDS, serviceTiles } from '../../src/lib/dealerServices.ts';
+import { MAKE_CATEGORIES, MAKE_ERRORS, MAKE_KINDS, STORE_MAKES_MAX, authorisedSentence, makeChoices } from '../../src/lib/dealerMakes.ts';
 import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
@@ -312,7 +313,10 @@ const apps = {
         kinds: DEALER_SERVICES.map(({ key, name, about }) => ({ key, name, about })),
         title: SERVICE_WORDS.title, view: SERVICE_WORDS.view, ask: SERVICE_WORDS.ask('{about}'), askText: SERVICE_WORDS.askText('{about}'),
         askThem: SERVICE_WORDS.askThem, warranty: SERVICE_WORDS.warranty, link: SERVICE_LINK.source.replace(/\\\//g, '/'), linkMax: SERVICE_LINK_MAX,
-      } },
+      },
+      // the makes it's an authorised dealer for (migration 111; dealerMakes.ts): what each can be for, in the marketplace's
+      // order and as a sentence says it; the line itself is held by app.json's storeAuthorised
+      makeCategories: [...MAKE_CATEGORIES], makeKinds: MAKE_KINDS },
     // compare (compare.ts, compareRows.ts, pageWords.ts): up to four listings side by side, the rows the apps write
     // their own way (marketCompareRows(), held by app.json), every category's name and each kind of seller
     compare: {
@@ -459,6 +463,14 @@ const appCases = {
     { street: null, suburb: 'Launceston', state: 'TAS', postcode: '7250' }, { street: null, suburb: null, state: 'TAS', postcode: null },
     { street: ' 12 Example Street ', suburb: null, state: null, postcode: null }, { street: '', suburb: '', state: '', postcode: '' }, { street: null, suburb: null, state: null, postcode: null },
   ].map((o) => ({ ...o, out: storeAddress(o) })),
+  // the makes a store is an authorised dealer for, on its page (migration 111)
+  storeAuthorised: [
+    [{ make: 'Toyota', slug: 'toyota', categories: ['buses', 'cars'] }, { make: 'Isuzu', slug: 'isuzu', categories: ['trucks'] }],
+    [{ make: 'Jayco', slug: 'jayco', categories: ['caravans'] }], [{ make: 'Yamaha', slug: 'yamaha', categories: ['boats', 'motorbikes'] }],
+    [{ make: 'Mitsubishi Fuso', slug: 'mitsubishi-fuso', categories: ['trucks', 'buses'] }, { make: 'Toyota', slug: 'toyota', categories: ['cars', 'buses', 'odd'] }],
+    [{ make: 'Honda', slug: 'honda', categories: ['cars'] }, { make: 'Kia', slug: 'kia', categories: ['cars'] }, { make: 'Mazda', slug: 'mazda', categories: ['cars'] }],
+    [{ make: 'Hino', slug: 'hino', categories: [] }], [],
+  ].map((makes) => ({ makes, out: authorisedSentence(makes) })),
   storeSearch: (() => {
     const lots = [
       { id: 1, title: 'Isuzu NPR 300 tipper', make: 'Isuzu', model: 'NPR', year: 2016, subtitle: 'One owner', category: 'trucks' },
@@ -1023,7 +1035,10 @@ const out = {
   watch: { limits: { ...WATCH_LIMITS } },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS,
-    postcodes: POSTCODE_RANGES, postcodeAlso: POSTCODE_ALSO, places: STATE_PLACES },
+    postcodes: POSTCODE_RANGES, postcodeAlso: POSTCODE_ALSO, places: STATE_PLACES,
+    // the makes a business can ask us to check (migration 111; dealerMakes.ts = Words/DealerMakes.cs): our makes list's,
+    // for each kind, how many a store shows, and the database's refusals the API gives first, word for word
+    makes: Object.fromEntries(makeChoices().map((g) => [g.key, g.makes])), makeKinds: MAKE_KINDS, makesMax: STORE_MAKES_MAX, makeErrors: MAKE_ERRORS },
   // dealer packages (src/lib/dealers.ts; Dealers.cs): the levels, their names, and Stripe's lines for a plan by the month
   dealers: { tiers: DEALER_TIERS, names: Object.fromEntries(DEALER_TIERS.map((t) => [t, DEALER_LEVELS[t].name])), words: DEALER_SERVER_WORDS,
     prices: DEALER_DEFAULT_PRICES, limits: DEALER_DEFAULT_LIMITS },

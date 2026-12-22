@@ -1413,6 +1413,23 @@
    }
   }
  ],
+ "makes": [
+  {
+   "make": "Isuzu",
+   "slug": "isuzu",
+   "categories": [
+    "trucks"
+   ]
+  },
+  {
+   "make": "Mitsubishi Fuso",
+   "slug": "mitsubishi-fuso",
+   "categories": [
+    "buses",
+    "trucks"
+   ]
+  }
+ ],
  "picks": [
   {
    "id": 10590,
@@ -1849,13 +1866,13 @@
     "path": "00000000-0000-4000-8000-000000000501/promo-8a4f5b3c-0d7e-4f4b-826d-5e9f1a3b4c5d.png"
    }
   ],
-   "street": "28 Example Road",
+  "street": "28 Example Road",
   "suburb": "Wacol",
   "licence": null,
   "tagline": "Tippers, tilt trays and prime movers",
   "website": "https://westsidetrucks.example",
   "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png",
-   "postcode": "4076",
+  "postcode": "4076",
   "logo_path": "00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png",
   "banner_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png",
   "banner_path": "00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png",

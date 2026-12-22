@@ -80,6 +80,8 @@ export interface StorePage {
   top_picks?: number[];
   /** its other locations (migration 109): the stores on show in its group, by name (the API adds each logo's address) */
   locations?: StoreLocation[];
+  /** the makes our team has checked it's an authorised dealer for, and what for (migration 111) */
+  makes?: import("./dealerMakes").ShownMake[];
 }
 /** One of a store's other locations, as its page lists it (store_locations_shown()). */
 export interface StoreLocation {

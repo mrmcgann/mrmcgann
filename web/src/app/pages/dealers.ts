@@ -3,7 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { DEALER_TYPES, DEALER_TYPE_ORDER, DIRECTORY_STATES, DIRECTORY_STATE_NAMES, DIRECTORY_WORDS, type DirectoryPlace, directoryDescription, directoryHref,
-  directoryLede, directoryPlace, directoryTitle, foundLine, listingsLine, phoneHref, placeIn, typeIn } from '@/lib/dealerDirectory';
+  directoryLede, directoryPlace, directoryTitle, foundLine, listingsLine, makeIn, phoneHref, placeIn, typeIn } from '@/lib/dealerDirectory';
+import { kindsLine, makeOfSlug, type ShownMake } from '@/lib/dealerMakes';
 import { storeAddress } from '@/lib/pageWords';
 import { textOn } from '@/lib/stores';
 import { breadcrumbJsonLd, businessListJsonLd } from '@/lib/seo';
@@ -15,10 +16,13 @@ import { NotFoundBody } from './not-found';
 
 /** A dealer as the directory lists it (GET /api/dealers: dealer_directory() with each logo's address). */
 interface Dealer { slug: string; name: string; logo_url: string | null; colour: string; street: string | null; suburb: string | null; state: string | null;
-  postcode: string | null; phone: string | null; listings: number }
-/** A page of the directory. */
+  postcode: string | null; phone: string | null; listings: number;
+  /** the makes our team has checked it's an authorised dealer for (migration 111) */
+  makes?: ShownMake[] }
+/** A page of the directory: on a make's page (migration 111), the make; on any, the makes there with how many dealers. */
 interface Served { total: number; page: number; pages: number; per: number; dealers: Dealer[]; states: { state: string; dealers: number }[];
-  towns: { slug: string; name: string; dealers: number }[]; types: { type: string; dealers: number }[]; town: { slug: string; name: string; dealers: number } | null }
+  towns: { slug: string; name: string; dealers: number }[]; types: { type: string; dealers: number }[]; town: { slug: string; name: string; dealers: number } | null;
+  makes?: { slug: string; name: string; dealers: number }[]; make?: { slug: string; name: string; dealers: number } | null }
 interface Shown { place: DirectoryPlace; q: string; page: number; data: Served | null; missing: boolean }
 /** A link with how many: a place or a kind of dealer. */
 interface Pick { label: string; href: { path: string; query: Record<string, string> | null } }
@@ -27,8 +31,10 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
  * The dealer directory (migration 110: /dealers, /dealers/qld, /dealers/qld/yatala, /dealers/boats, /dealers/qld/boats),
  * Trade Me Motors' Dealer Directory in Tyrebiter's design: every business with a store on show, A to Z, 24 a page, each
  * with its logo, address, phone and how many listings it has live; searched by state and by name (a plain form, so it
- * works before the page's script has loaded); the places and kinds to narrow it. Not found for a place or kind there
- * isn't; a search, or a page with nobody on it, kept out of search engines.
+ * works before the page's script has loaded); the places, kinds and makes to narrow it. A make's dealers (migration 111:
+ * /dealers/make/toyota, /dealers/make/toyota/qld) are those our team has checked on the maker's own dealer list, each
+ * saying what for. Not found for a place, kind or make there isn't; a search, or a page with nobody on it, kept out of
+ * search engines.
  */
 @Component({
   selector: 'tb-dealers-page',
@@ -82,6 +88,7 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
                     </span>
                     <span class="dd-main">
                       <a class="dd-name" [routerLink]="['/stores', x.slug]">{{ x.name }}</a>
+                      @if (authorised(x); as au) { <span class="dd-auth" [attr.data-testid]="'dd-auth-' + x.slug">{{ au }}</span> }
                       @if (address(x); as a) { <span>{{ a }}</span> }
                       @if (x.phone) { <a class="blue" [href]="tel(x.phone)" [attr.data-testid]="'dd-phone-' + x.slug">{{ x.phone }}</a> }
                     </span>
@@ -93,7 +100,7 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
               <div class="empty" data-testid="dd-empty">
                 @if (s.q) {
                   <b>{{ w.noMatch }}</b><a class="btn btn-soft" [routerLink]="link(here(1, '')).path">{{ w.showAll }}</a>
-                } @else if (s.place.state || s.place.type) {
+                } @else if (s.place.state || s.place.type || s.place.make) {
                   <b>{{ emptyHere() }}</b><a class="btn btn-soft" routerLink="/dealers">{{ w.showAll }}</a>
                 } @else {
                   <b>{{ w.empty }}</b><a class="btn btn-blue" routerLink="/account/store">{{ w.openStore }}</a>
@@ -129,6 +136,7 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
     .dd-logo img{width:56px;height:56px;object-fit:cover;background:#FFFFFF}
     .dd-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
     .dd-name{font-weight:800;font-size:18px;color:var(--ink);overflow-wrap:anywhere}
+    .dd-auth{font-weight:700}
     .dd-count{font-weight:700;white-space:nowrap;color:var(--ink)}
     .dd-pages{justify-content:center;align-items:center}
     @media (max-width:560px){.dd-row{flex-wrap:wrap}.dd-count{margin-left:72px}}
@@ -152,10 +160,10 @@ export class DealersPage {
   private readonly route = inject(ActivatedRoute);
   readonly shown = toSignal<Shown | null>(combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
     map(([p, qp]) => {
-      const place = directoryPlace(p.get('a'), p.get('b'));
+      const place = directoryPlace(p.get('a'), p.get('b'), p.get('make'), p.get('state'));
       // the plain form's state (/dealers?state=QLD), when it isn't in the address
       const asked = String(qp.get('state') || '').toUpperCase();
-      const from = place && !place.state && !place.type && DIRECTORY_STATES.includes(asked) ? { ...place, state: asked } : place;
+      const from = place && !place.state && !place.type && !place.make && DIRECTORY_STATES.includes(asked) ? { ...place, state: asked } : place;
       const pageText = qp.get('page');
       const page = pageText === null ? 1 : /^[0-9]{1,5}$/.test(pageText) ? Number(pageText) : 0;
       return { place: from, q: String(qp.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 60), page };
@@ -166,6 +174,7 @@ export class DealersPage {
       if (place.state) params['state'] = place.state;
       if (place.town) params['town'] = place.town;
       if (place.type) params['type'] = place.type;
+      if (place.make) params['make'] = place.make;
       if (q) params['q'] = q;
       return this.api.get<Served>('/api/dealers', params).pipe(
         map((data): Shown => { const s = { place, q, page, data, missing: false }; this.describe(s); return s; }),
@@ -177,7 +186,7 @@ export class DealersPage {
   private missing(place: DirectoryPlace | null, q: string): Shown {
     if (this.response) this.response.status = 404;
     this.setMeta({ title: 'Page not found', noindex: true });
-    return { place: place || { state: null, town: null, type: null }, q, page: 1, data: null, missing: true };
+    return { place: place || { state: null, town: null, type: null, make: null }, q, page: 1, data: null, missing: true };
   }
   private failed(place: DirectoryPlace, q: string, page: number): Shown {
     this.setMeta({ title: directoryTitle(place), noindex: true });
@@ -187,8 +196,12 @@ export class DealersPage {
   private readonly townName = computed(() => this.shown()?.data?.town?.name || null);
   readonly title = computed(() => { const s = this.shown(); return s ? directoryTitle(s.place, this.townName()) : ''; });
   readonly lede = computed(() => { const s = this.shown(); return s ? directoryLede(s.place, this.townName()) : ''; });
-  /** a place or kind with nobody in it yet: "No boat dealers in Queensland yet." */
-  readonly emptyHere = computed(() => { const p = this.shown()?.place; return DIRECTORY_WORDS.emptyHere(p?.type ? DEALER_TYPES[p.type].toLowerCase() : 'dealers', placeIn(p?.state)); });
+  /** a place, kind or make with nobody in it yet: "No boat dealers in Queensland yet.", "No Toyota dealers in Tasmania yet." */
+  readonly emptyHere = computed(() => {
+    const p = this.shown()?.place;
+    const who = p?.make ? DIRECTORY_WORDS.makeDealers(makeOfSlug(p.make) ?? p.make) : p?.type ? DEALER_TYPES[p.type].toLowerCase() : 'dealers';
+    return DIRECTORY_WORDS.emptyHere(who, placeIn(p?.state));
+  });
   readonly found = computed(() => foundLine(this.shown()?.data?.total || 0));
 
   /** Where the page is: the directory, then its state, then the suburb or kind. */
@@ -199,8 +212,16 @@ export class DealersPage {
     if (p.state) out.push([DIRECTORY_STATE_NAMES[p.state], directoryHref({ state: p.state })]);
     if (p.town) out.push([this.townName() || p.town, directoryHref(p)]);
     if (p.type) out.push([DEALER_TYPES[p.type], directoryHref(p)]);
+    if (p.make) out.push([DIRECTORY_WORDS.makeDealers(makeOfSlug(p.make) ?? p.make), directoryHref(p)]);
     return out;
   });
+
+  /** On a make's page, what each dealer is checked for: "Authorised Toyota dealer: cars and buses". */
+  authorised(x: Dealer): string | null {
+    const make = this.shown()?.place.make;
+    const m = make ? (x.makes ?? []).find((y) => y.slug === make) : null;
+    return m ? DIRECTORY_WORDS.authorised(m.make, kindsLine(m.categories)) : null;
+  }
 
   /** The page with a page number (and the search as it is, unless it's set). */
   here(page: number, q?: string): string {
@@ -208,13 +229,25 @@ export class DealersPage {
     return directoryHref({ ...s.place, q: q === undefined ? s.q : q, page });
   }
 
-  /** The places and kinds to go on to: the states, the suburbs in a state, the kinds there. */
+  /** The places, kinds and makes to go on to: the states, the suburbs in a state, the kinds and makes there; on a make's
+   *  page, its dealers' states and the other makes. */
   readonly groups = computed(() => {
     const s = this.shown(), d = s?.data;
     if (!s || !d) return [];
     const p = s.place;
     const pick = (label: string, n: number, href: string): Pick => ({ label: DIRECTORY_WORDS.count(label, n), href: routeOf(href) });
     const out: { id: string; title: string; picks: Pick[] }[] = [];
+    // the makes there (each checked on the maker's own dealer list), the one shown left out
+    const makes = (title: string): void => {
+      const list = (d.makes ?? []).filter((m) => m.slug !== p.make && makeOfSlug(m.slug));
+      if (list.length) out.push({ id: 'makes', title, picks: list.map((m) => pick(makeIn(m.slug, p.state), m.dealers, directoryHref({ make: m.slug, state: p.state }))) });
+    };
+    if (p.make) {
+      const name = makeOfSlug(p.make) ?? p.make;
+      out.push({ id: 'states', title: DIRECTORY_WORDS.makeBy(name), picks: d.states.map((x) => pick(DIRECTORY_STATE_NAMES[x.state] || x.state, x.dealers, directoryHref({ make: p.make, state: x.state }))) });
+      makes(p.state ? DIRECTORY_WORDS.makesIn(placeIn(p.state)) : DIRECTORY_WORDS.byMake);
+      return out.filter((g) => g.picks.length);
+    }
     if (!p.state) {
       const title = p.type ? DIRECTORY_WORDS.typesBy(DEALER_TYPES[p.type]) : DIRECTORY_WORDS.byState;
       out.push({ id: 'states', title, picks: d.states.map((x) => pick(DIRECTORY_STATE_NAMES[x.state] || x.state, x.dealers, directoryHref({ state: x.state, type: p.type }))) });
@@ -227,6 +260,8 @@ export class DealersPage {
         if (types.length) out.push({ id: 'types', title: DIRECTORY_WORDS.typesIn(placeIn(p.state)), picks: types.map((t) => pick(typeIn(t.type, p.state), t.dealers, directoryHref({ state: p.state, type: t.type }))) });
       }
     }
+    // a state's page, and the directory's own: its makes too
+    if (!p.town && !p.type) makes(p.state ? DIRECTORY_WORDS.makesIn(placeIn(p.state)) : DIRECTORY_WORDS.byMake);
     return out.filter((g) => g.picks.length);
   });
 
@@ -236,8 +271,8 @@ export class DealersPage {
     const f = new FormData(e.target as HTMLFormElement);
     const state = String(f.get('state') || ''), q = String(f.get('q') || '');
     const p = this.shown()?.place;
-    // a kind's page keeps its kind, and a suburb's its suburb while the state is the same
-    const href = routeOf(directoryHref({ state: state || null, town: p && state && p.state === state ? p.town : null, type: p?.type, q }));
+    // a kind's page keeps its kind, a make's its make, and a suburb's its suburb while the state is the same
+    const href = routeOf(directoryHref({ state: state || null, town: p && state && p.state === state ? p.town : null, type: p?.type, make: p?.make, q }));
     void this.router.navigate([href.path], { queryParams: href.query });
   }
 
@@ -251,6 +286,7 @@ export class DealersPage {
     if (s.place.state) crumbs.push([DIRECTORY_STATE_NAMES[s.place.state], directoryHref({ state: s.place.state })]);
     if (s.place.town) crumbs.push([town || s.place.town, directoryHref(s.place)]);
     if (s.place.type) crumbs.push([DEALER_TYPES[s.place.type], directoryHref(s.place)]);
+    if (s.place.make) crumbs.push([DIRECTORY_WORDS.makeDealers(makeOfSlug(s.place.make) ?? s.place.make), directoryHref(s.place)]);
     this.setMeta({
       title: s.page > 1 ? `${directoryTitle(s.place, town)} (page ${s.page})` : directoryTitle(s.place, town),
       description: directoryDescription(s.place, town), path, noindex: !!s.q || !d.total,

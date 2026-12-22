@@ -59,7 +59,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];

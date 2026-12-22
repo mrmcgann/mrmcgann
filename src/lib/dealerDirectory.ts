@@ -1,7 +1,10 @@
 // The dealer directory (migration 110; register section 63): Trade Me Motors' Dealer Directory, the Tyrebiter way. Every
 // business with a store on show, A to Z (nobody pays to be higher), under its state and its suburb, and among a kind of
-// dealer while it has that kind for sale. Its addresses, titles and words, pure: the website, its server and the tests.
+// dealer while it has that kind for sale; and (migration 111, register section 64) among a make's dealers once our team
+// has checked it's an authorised dealer for that make. Its addresses, titles and words, pure: the website, its server and
+// the tests.
 import { CAT } from "./vehicles.ts";
+import { makeOfSlug } from "./dealerMakes.ts";
 import { DISCOVER_ORDER, MARKET_CATEGORIES } from "./marketplace.ts";
 import { STATE_PLACES } from "./stores.ts";
 import { STORE_PAGE } from "./pageWords.ts";
@@ -33,9 +36,15 @@ export function townSlug(suburb: string | null | undefined): string | null {
 const TOWN_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Which page of the directory an address is (/dealers, /dealers/qld, /dealers/qld/yatala, /dealers/boats,
- *  /dealers/qld/boats), or null for one there isn't. A kind wins over a suburb of the same name. */
-export interface DirectoryPlace { state: string | null; town: string | null; type: string | null }
-export function directoryPlace(a?: string | null, b?: string | null): DirectoryPlace | null {
+ *  /dealers/qld/boats; a make's, /dealers/make/toyota and /dealers/make/toyota/qld), or null for one there isn't. A kind
+ *  wins over a suburb of the same name; a make has its own part of the address, so it never meets one. */
+export interface DirectoryPlace { state: string | null; town: string | null; type: string | null; make?: string | null }
+export function directoryPlace(a?: string | null, b?: string | null, make?: string | null, makeState?: string | null): DirectoryPlace | null {
+  if (make != null) {
+    const m = String(make).toLowerCase(), st = String(makeState ?? "").toLowerCase();
+    if (!makeOfSlug(m) || (st && !isDirectoryState(st))) return null;
+    return { state: st ? st.toUpperCase() : null, town: null, type: null, make: m };
+  }
   const x = String(a ?? "").toLowerCase(), y = String(b ?? "").toLowerCase();
   if (!x) return y ? null : { state: null, town: null, type: null };
   if (isDirectoryState(x)) {
@@ -50,7 +59,8 @@ export function directoryPlace(a?: string | null, b?: string | null): DirectoryP
 /** A page's address: its place, then a search and a page past the first. */
 export function directoryHref(p: Partial<DirectoryPlace> & { q?: string | null; page?: number | null }): string {
   const state = p.state && isDirectoryState(p.state) ? p.state.toLowerCase() : null;
-  const path = ["/dealers", state, state && p.town ? p.town : null, p.type && isDealerType(p.type) && !(state && p.town) ? p.type : null].filter(Boolean).join("/");
+  const path = p.make ? ["/dealers/make", p.make.toLowerCase(), state].filter(Boolean).join("/")
+    : ["/dealers", state, state && p.town ? p.town : null, p.type && isDealerType(p.type) && !(state && p.town) ? p.type : null].filter(Boolean).join("/");
   const q = new URLSearchParams();
   const words = String(p.q ?? "").replace(/\s+/g, " ").trim();
   if (words) q.set("q", words);
@@ -62,9 +72,15 @@ export function directoryHref(p: Partial<DirectoryPlace> & { q?: string | null; 
 /** A state in a sentence: "Queensland", "the Northern Territory"; Australia for none. */
 export const placeIn = (state: string | null | undefined): string => (state ? STATE_PLACES[state.toUpperCase()] || state : "Australia");
 
+/** A make's name from its address ("mercedes-benz" is Mercedes-Benz). */
+const makeName = (slug: string | null | undefined): string => makeOfSlug(slug) || String(slug ?? "");
+/** A make's dealers in a place: "Toyota dealers in Queensland", "Toyota dealers in Australia". */
+export const makeIn = (slug: string, state?: string | null): string => `${makeName(slug)} dealers in ${placeIn(state)}`;
+
 /** The page's heading: "Dealer directory", "Dealers in Queensland", "Dealers in Yatala, Queensland", "Boat dealers in
- *  Australia", "Boat dealers in Queensland". */
+ *  Australia", "Boat dealers in Queensland", "Toyota dealers in Queensland". */
 export function directoryTitle(p: DirectoryPlace, townName?: string | null): string {
+  if (p.make) return makeIn(p.make, p.state);
   if (p.town && p.state) return `Dealers in ${townName || p.town}, ${DIRECTORY_STATE_NAMES[p.state] || p.state}`;
   if (p.type) return `${DEALER_TYPES[p.type] || "Dealers"} in ${placeIn(p.state)}`;
   if (p.state) return `Dealers in ${placeIn(p.state)}`;
@@ -75,6 +91,10 @@ const forSale = (type: string) => (CAT[type]?.label || type).toLowerCase();
 
 /** What the page is for, under its heading. */
 export function directoryLede(p: DirectoryPlace, townName?: string | null): string {
+  if (p.make) {
+    const name = makeName(p.make);
+    return `Authorised ${name} dealers in ${placeIn(p.state)} selling on Tyrebiter, A to Z. We check each one is on ${name}'s own dealer list before it shows here, and again every year.`;
+  }
   if (p.type) return `Businesses in ${placeIn(p.state)} with ${forSale(p.type)} for sale on Tyrebiter now, A to Z. See where each one is and get in touch.`;
   if (p.state) return `Find dealers in ${where(p, townName)} on Tyrebiter. See what each one has for sale and get in touch, or look in other places.`;
   return "Every business with a store on Tyrebiter, A to Z. See where each one is, call them, or look at what they have for sale.";
@@ -82,6 +102,11 @@ export function directoryLede(p: DirectoryPlace, townName?: string | null): stri
 
 /** For search engines: 70 to 160 characters (what the nightly audit asks: seoChecks.ts). */
 export function directoryDescription(p: DirectoryPlace, townName?: string | null): string {
+  if (p.make) {
+    const name = makeName(p.make);
+    const full = `Find authorised ${name} dealers in ${placeIn(p.state)} on Tyrebiter, A to Z, with their addresses, phone numbers and what they have for sale.`;
+    return full.length <= 160 ? full : `Find authorised ${name} dealers in ${placeIn(p.state)} on Tyrebiter: addresses, phone numbers and what they sell.`;
+  }
   if (p.type) return `Find ${(DEALER_TYPES[p.type] || "dealers").toLowerCase()} in ${placeIn(p.state)} on Tyrebiter, A to Z, with their addresses, phone numbers and what they have for sale.`;
   if (p.state) {
     const full = `Find dealers in ${where(p, townName)} on Tyrebiter: their addresses, phone numbers and what they have for sale, A to Z.`;
@@ -104,8 +129,8 @@ export const typeIn = (type: string, state?: string | null): string => `${DEALER
 export const DIRECTORY_WORDS = {
   title: "Dealer directory",
   categories: "All dealer categories",
-  categoriesLede: "Every place and kind of dealer in the directory, each with how many there are.",
-  categoriesDescription: "Every place and kind of dealer on Tyrebiter: dealers by state and suburb, and car, boat, motorbike, caravan and truck dealers, A to Z.",
+  categoriesLede: "Every place, make and kind of dealer in the directory, each with how many there are.",
+  categoriesDescription: "Every place, make and kind of dealer on Tyrebiter: dealers by state and suburb, by make, and car, boat, motorbike and truck dealers, A to Z.",
   allDealers: "All dealers",
   dealerTypes: "Dealer types",
   where: "State (optional)",
@@ -133,17 +158,27 @@ export const DIRECTORY_WORDS = {
   directory: "Dealer directory ›",
   // a store's page: more of them where it is
   moreIn: (town: string) => `More dealers in ${town} ›`,
+  // dealers by make (migration 111): each checked on the maker's own dealer list
+  byMake: "Dealers by make",
+  makesIn: (place: string) => `Dealers by make in ${place}`,
+  makeBy: (make: string) => `${make} dealers by state`,
+  makeDealers: (make: string) => `${make} dealers`,
+  authorised: (make: string, kinds: string) => (kinds ? `Authorised ${make} dealer: ${kinds}` : `Authorised ${make} dealer`),
   failed: "The directory didn't load. Try again in a moment.",
 };
 
-/** The directory's pages for the sitemap (from dealer_directory_index()): each state, suburb and kind with a dealer, and
- *  each kind in each state. A suburb that a kind's address would hide is left out. */
+/** The directory's pages for the sitemap (from dealer_directory_index()): each state, suburb and kind with a dealer, each
+ *  kind in each state, and each make with a checked dealer, in Australia and in each state. A suburb that a kind's address
+ *  would hide is left out. */
 export interface DirectoryIndex {
   total?: number;
   states?: { state: string; dealers: number }[];
   towns?: { state: string; slug: string; name: string; dealers: number }[];
   types?: { type: string; dealers: number }[];
   state_types?: { state: string; type: string; dealers: number }[];
+  /** each make with a checked dealer, and each make in each state (migration 111) */
+  makes?: { slug: string; name: string; dealers: number }[];
+  make_states?: { slug: string; name: string; state: string; dealers: number }[];
 }
 export function directoryPaths(index: DirectoryIndex | null | undefined): string[] {
   const out = new Set<string>();
@@ -153,5 +188,7 @@ export function directoryPaths(index: DirectoryIndex | null | undefined): string
   }
   for (const t of index?.types || []) if (isDealerType(t.type) && t.dealers > 0) out.add(directoryHref({ type: t.type }));
   for (const t of index?.state_types || []) if (isDirectoryState(t.state) && isDealerType(t.type) && t.dealers > 0) out.add(directoryHref({ state: t.state, type: t.type }));
+  for (const m of index?.makes || []) if (makeOfSlug(m.slug) && m.dealers > 0) out.add(directoryHref({ make: m.slug }));
+  for (const m of index?.make_states || []) if (makeOfSlug(m.slug) && isDirectoryState(m.state) && m.dealers > 0) out.add(directoryHref({ make: m.slug, state: m.state }));
   return [...out];
 }

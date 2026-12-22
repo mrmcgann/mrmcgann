@@ -423,7 +423,19 @@ listings it has live; searched by state and by name, suburb or postcode; "All de
 kind. A business adds its street address and postcode on Your store (optional, checked: a postcode in its state's
 ranges, or a border one Australia Post shares across a state line); its store page shows the address (on the new website
 and in both apps) and links to the dealers in its suburb. In the new website's sitemap with structured data. Not yet:
-Trade Me's dealers by make (a business's authorised makes, checked), and a map.
+a map (dealers by make: part 25).
+
+## Stage 2, part 25: dealers by make (built)
+
+Migration 111. Trade Me Motors' "Dealers by Make" ("Nissan Dealers in NZ", "Volkswagen Dealers in Waikato"), with the one
+thing it says about a business checked first: that the maker authorised it. A business asks us on its dealer dashboard
+(Authorised makes) to show a make it's an authorised dealer for, and for what, with the maker's page that lists it if it
+likes; our team checks the maker's own dealer list from the queue, usually within two business days, and again every
+year. Then its store page says "Authorised dealer for" the make (on the new website and in both apps), and the directory
+lists it among that make's dealers, in Australia and in its state (/dealers/make/toyota, /dealers/make/toyota/qld), each
+page in the sitemap; "All dealer categories" lists every make. The business takes one off whenever it stops being an
+authorised dealer; our team declines or takes one off, telling it why. The make's name only, never its logo. The terms,
+seller terms, Help and Privacy say so. Not yet: makes through the partner API.
 
 ## Stage 4, part 1: the queue (built)
 

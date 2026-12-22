@@ -41,6 +41,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up",
         ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
         ["locationsPrune"] = "other locations tidy-up",
+        ["makesPrune"] = "authorised makes tidy-up",
     };
 
     /// <summary>
@@ -442,6 +443,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("locations_prune", 4, 20) && Left() > 60_000)
         {
             if (await Step("locationsPrune", async () => JsonNode.Parse(await CallAsync("store_locations_prune") ?? "null"))) await Done("locations_prune");
+        }
+        // authorised makes (migration 111): one declined, taken back or taken off, deleted 12 months after
+        if (Due("makes_prune", 4, 10) && Left() > 60_000)
+        {
+            if (await Step("makesPrune", async () => JsonNode.Parse(await CallAsync("store_makes_prune") ?? "null"))) await Done("makes_prune");
         }
         // 360° spins (migration 88): 90 days after their listing ends, and their pictures once no listing has them
         if (Due("spins_prune", 4, 5) && Left() > 60_000)

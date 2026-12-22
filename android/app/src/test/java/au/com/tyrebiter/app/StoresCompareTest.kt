@@ -6,6 +6,7 @@ import au.com.tyrebiter.app.data.NotFound
 import au.com.tyrebiter.app.data.ComparePick
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.StoreLines
+import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.compareCards
 import au.com.tyrebiter.app.data.store
@@ -66,6 +67,12 @@ class StoresCompareTest {
         assertEquals(5, list("storeLocationLine").size)
         for (c in list("storeLocationLine")) {
             assertEquals("$c", c.str("out"), words.locationLine(c.str("suburb"), c.str("state"), c.getValue("listings").jsonPrimitive.doubleOrNull!!.toInt()))
+        }
+        // the makes it's an authorised dealer for (migration 111), as a sentence
+        assertEquals(7, list("storeAuthorised").size)
+        for (c in list("storeAuthorised")) {
+            val makes = c.getValue("makes").jsonArray.map { it.jsonObject }.map { StorePage.Make(it.str("make") ?: "", it.str("slug") ?: "", it.strings("categories")) }
+            assertEquals("$c", c.str("out"), words.authorised(makes))
         }
         // a store's address on its page (migration 110): its street, suburb, state and postcode
         assertEquals(7, list("storeAddress").size)
@@ -160,6 +167,10 @@ class StoresCompareTest {
         assertEquals("Explore our ranges at other locations.", words["locations"])
         // its street address and postcode (migration 110)
         assertEquals("28 Example Road, Wacol QLD 4076", StoreLines.address(page.store.street, page.store.suburb, page.store.state, page.store.postcode))
+        // the makes it's an authorised dealer for (migration 111), checked on the makers' own dealer lists
+        assertEquals(listOf("isuzu", "mitsubishi-fuso"), page.makes.map { it.slug })
+        assertEquals(listOf("buses", "trucks"), page.makes[1].categories)
+        assertEquals("Authorised dealer for Isuzu (trucks) and Mitsubishi Fuso (buses and trucks).", words.authorised(page.makes))
         // a store that isn't on show
         assertTrue(runCatching { api.store("nobody-here") }.exceptionOrNull() is NotFound)
 

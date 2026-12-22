@@ -229,7 +229,7 @@ public sealed class OnCallApiTests(ApiFactory api)
         var clock = api.Services.GetRequiredService<Clock>();
         var at = new DateTimeOffset(2031, 5, 21, 4, 56, 0, TimeSpan.FromHours(10));
         var others = new JsonObject();
-        foreach (var name in new[] { "dealer_numbers", "disputes_prune", "entitlements", "health_prune", "insights", "leads_prune", "ledger_check", "locations_prune", "metrics_backfill",
+        foreach (var name in new[] { "dealer_numbers", "disputes_prune", "entitlements", "health_prune", "insights", "leads_prune", "ledger_check", "locations_prune", "makes_prune", "metrics_backfill",
             "offers_prune", "patterns_prune", "prices", "queue_prune", "risk_sweep", "screen_prune", "seo_audit", "spins_prune", "stock_prune", "success_due" })
             others[name] = "2031-05-21";
         await api.Database.RunAsync("""

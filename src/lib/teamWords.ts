@@ -32,7 +32,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
+  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/makes", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
   ["/dealer/spins", "spins"], ["/dealer/software", "settings"],
 ];
 
@@ -145,6 +145,13 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "location_cancel": return `cancelled the ask to ${s("store")}`;
       case "location_answer": return d.accept === true ? `linked your store with ${s("store")}` : `declined ${s("store")}'s ask to link your stores`;
       case "location_leave": return "unlinked your store from its other locations";
+      // authorised makes (migration 111): the make and what for; our team's decisions, Tyrebiter's
+      case "make_ask": return `asked us to check ${s("make")} (${s("kind")})`;
+      case "make_cancel": return `cancelled the ask to check ${s("make")} (${s("kind")})`;
+      case "make_remove": return `took ${s("make")} (${s("kind")}) off the store's authorised makes`;
+      case "make_decision": return s("decision") === "approve" ? `added ${s("make")} (${s("kind")}) to the store's authorised makes`
+        : s("decision") === "decline" ? `couldn't add ${s("make")} (${s("kind")}) to the store's authorised makes`
+        : `took ${s("make")} (${s("kind")}) off the store's authorised makes`;
       case "stock_file": return s("name") ? `brought in the stock file ${s("name")}` : "brought in a stock file";
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";

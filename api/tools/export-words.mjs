@@ -20,6 +20,7 @@ import { phoneShown, phoneTel } from '../../src/lib/buyWords.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 import { storeProblem, storeError, storePrice, storeSetup, promoSizeOk } from '../../src/lib/stores.ts';
+import { makeFor } from '../../src/lib/dealerMakes.ts';
 import { statsMonthFor, statsMonthName, storeStatsBody, storeStatsTitle } from '../../src/lib/storeStats.ts';
 import { imageInfo, adLinkOk, withUtm, adTarget } from '../../src/lib/ads.ts';
 import { referralTarget, listingEstimate } from '../../src/lib/finance.ts';
@@ -788,6 +789,11 @@ const cases = [
   ...abns.map((input) => ({ fn: 'cleanAbn', input, expect: cleanAbn(input) })),
   ...images.map((a) => { const r = stripImageMetadata(Uint8Array.from(a)); return { fn: 'stripImage', input: b64(a), expect: r ? `${r.kind}:${b64(r.bytes)}` : null }; }),
   ...stores.map((input) => ({ fn: 'storeProblem', input, expect: storeProblem(input) })),
+  // a make a business asks us to check (migration 111): as our makes list writes it, for what it's for, or none
+  ...[['cars', 'Toyota'], ['cars', ' toyota '], ['cars', 'TOYOTA'], ['cars', 'mercedes-benz'], ['cars', 'Mercedes  Benz'], ['trucks', 'Mercedes-Benz'], ['buses', 'toyota'],
+    ['trucks', 'Toyota'], ['motorbikes', 'harley-davidson'], ['caravans', 'jayco'], ['boats', 'Quintrex'], ['trailers', 'brian james'], ['cars', 'Isuzu'], ['trucks', 'isuzu'],
+    ['planes', 'Toyota'], ['', 'Toyota'], ['cars', ''], ['cars', 'Lamborghini'], ['CARS', 'Toyota'], ['cars', 'İsuzu']]
+    .map(([category, make]) => ({ fn: 'makeFor', input: { category, make }, expect: makeFor(category, make) })),
   ...storeMessages.map((input) => ({ fn: 'storeError', input, expect: storeError(input) })),
   ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
   ...promoSizes.map((input) => ({ fn: 'promoSizeOk', input, expect: String(promoSizeOk(input[0], input[1])) })),

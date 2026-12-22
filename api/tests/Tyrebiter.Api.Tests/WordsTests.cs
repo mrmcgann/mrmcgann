@@ -111,6 +111,7 @@ public sealed class WordsTests
                 "personClicked" => Traffic.PersonClicked((string?)input!["ua"], input["purposes"]!.AsArray().Select((x) => (string?)x)) ? "true" : "false",
                 "isNoise" => ErrorTrack.IsNoise((string?)input!["name"], (string?)input["message"], (string?)input["stack"], (string)input["source"]!) ? "true" : "false",
                 "storeProblem" => Stores.StoreProblem(input!.AsObject()),
+                "makeFor" => DealerMakes.For((string)input!["category"]!, (string)input["make"]!),
                 "storeError" => Stores.StoreError((string?)input),
                 "storePrice" => Js.NumberToString(Stores.StorePrice(input)),
                 "promoSizeOk" => Stores.PromoSizeOk((long)input![0]!, (long)input[1]!) ? "true" : "false",

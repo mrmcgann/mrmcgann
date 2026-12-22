@@ -167,6 +167,18 @@ public static partial class AdminEndpoints
                     return Done(new JsonObject { ["note"] = AdminActions.Word("locationOut") });
                 }
 
+                // ---- A make a business asked us to show, checked on the maker's own dealer list (migration 111) ----
+                case "store-make":
+                {
+                    var made = JsonNode.Parse(await db.ScalarAsync(who, "select admin_store_make($1::bigint, $2::text, $3::text)::text",
+                        [Js.Id(b.Number("id")), Or(b, "do"), b.Truthy("note") ? Js.String(b["note"]) : null], cancel) ?? "{}");
+                    // its store's page and the directory show it, or stop
+                    if (made?["slug"] is JsonValue slug && slug.GetValueKind() == JsonValueKind.String) Cache(ctx).Forget($"store:{slug.GetValue<string>()}");
+                    Cache(ctx).Forget("dealers-index");
+                    var said = Or(b, "do") switch { "approve" => "makeApproved", "decline" => "makeDeclined", "confirm" => "makeConfirmed", _ => "makeRemoved" };
+                    return Done(new JsonObject { ["note"] = AdminActions.Word(said) });
+                }
+
                 // ---- Members ----
                 case "ban":
                 {
@@ -456,8 +468,9 @@ public static partial class AdminEndpoints
     /// (the licence to check, a cancellation, staff notes, why we declined it), and its dealer package (migration 75): the
     /// plan, how many listings it covers and how many it covers now, a change waiting, and whether staff cleared it;
     /// whether our team has stopped its watchlist offers, when and why (migration 105); its dealer software's
-    /// connections (never a secret), with those our team switched off in the last 90 days and why (migration 106); and
-    /// the other locations it's linked with (migration 109), by name.
+    /// connections (never a secret), with those our team switched off in the last 90 days and why (migration 106); the
+    /// other locations it's linked with (migration 109), by name; and the makes it asked us to show (migration 111): each
+    /// waiting or shown, with when it was last checked and how, and those that ended in the last 90 days, with why.
     /// </summary>
     internal static Task<IResult> StoresPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
@@ -470,7 +483,13 @@ public static partial class AdminEndpoints
                     from partner_clients c where c.store_id = s.id and (c.revoked_at is null or (c.revoked_why is not null and c.revoked_at > now() - interval '90 days'))) software,
                  (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'name', o.name, 'slug', o.slug) order by lower(o.name), o.id), '[]'::jsonb)
                     from store_group_members m join store_group_members g on g.group_id = m.group_id and g.store_id <> m.store_id
-                    join stores o on o.id = g.store_id where m.store_id = s.id) locations
+                    join stores o on o.id = g.store_id where m.store_id = s.id) locations,
+                 (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'category', k.category, 'make', k.make, 'slug', k.make_slug, 'status', k.status,
+                    'link', k.link, 'asked_at', k.asked_at, 'checked_at', k.checked_at, 'note', k.note, 'ended_at', k.ended_at, 'ours', k.ended_by_us, 'why', k.why,
+                    'due', case when k.status = 'approved' then k.checked_at + interval '1 year' end)
+                    order by case k.status when 'asked' then 0 when 'approved' then 1 else 2 end, lower(k.make), k.category, k.id), '[]'::jsonb)
+                    from store_makes k where k.store_id = s.id
+                     and (k.status in ('asked', 'approved') or (k.status in ('declined', 'removed') and k.ended_at > now() - interval '90 days'))) makes
             from stores s order by s.created_at desc, s.id desc limit 500) x
         """, []);
 

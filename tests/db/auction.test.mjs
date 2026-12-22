@@ -7232,6 +7232,218 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from auth.users where id = any($1::uuid[])`, [MANY]);
 }
 
+// ---------- dealers by make (migration 111): Trade Me Motors' "Dealers by Make", each make checked on the maker's own dealer list ----------
+{
+  Object.assign(U, { MK1: 'fafafafa-0000-4000-8000-0000000000f1', MK2: 'fafafafa-0000-4000-8000-0000000000f2', MK3: 'fafafafa-0000-4000-8000-0000000000f3',
+    MKM: 'fafafafa-0000-4000-8000-0000000000f4', MKS: 'fafafafa-0000-4000-8000-0000000000f5' });
+  await c.query(`insert into auth.users (id, email) select id::uuid, 'mk' || n || '@x.example' from unnest($1::text[]) with ordinality u(id, n)`,
+    [[U.MK1, U.MK2, U.MK3, U.MKM, U.MKS]]);
+  for (const k of ['MK1', 'MK2', 'MK3', 'MKM', 'MKS']) {
+    await c.query(`update profiles set details_done = true, first_name = 'Mak', last_name = $2, id_status = 'verified' where id = $1`, [U[k], k]);
+  }
+  const ST = {};
+  for (const [k, slug, name, suburb, state] of [['MK1', 'wacol-toyota', 'Wacol Toyota', 'Wacol', 'QLD'], ['MK2', 'penrith-toyota', 'Penrith Toyota', 'Penrith', 'NSW'],
+    ['MK3', 'quiet-motors', 'Quiet Motors', 'Ipswich', 'QLD']]) {
+    ST[k] = Number((await c.query(`insert into stores (owner_id, slug, name, suburb, state, status, approval, decided_at, paid_until)
+      values ($1, $2, $3, $4, $5, 'active', 'approved', now(), now() + interval '20 days') returning id`, [U[k], slug, name, suburb, state])).rows[0].id);
+  }
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${ST.MK3}`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${ST.MK1}, 'mkm@x.example', '${U.MKM}', 'manager', 'active', now()),
+    (${ST.MK1}, 'mks@x.example', '${U.MKS}', 'sales', 'active', now())`);
+  const M = async (who) => { const q = await as(who, `select store_makes() s`); return { r: q, S: q.rows?.[0]?.s || {} }; };
+  const ask = (who, f) => as(who, `select store_makes_ask($1::jsonb) s`, [JSON.stringify(f)]);
+  const staff = (who, id, what, note) => as(who, `select admin_store_make($1, $2, $3) v`, [id, what, note]);
+  const page = async (slug) => (await as('anon', `select store_page($1) p`, [slug])).rows?.[0]?.p || null;
+  const dir = async (who, state, make, extra = {}) => { const q = await as(who, `select dealer_directory($1, $2, $3, null, 1, $4) d`, [state ?? null, extra.town ?? null, extra.type ?? null, make]);
+    return q.error ? { error: q.error } : q.rows[0].d; };
+  const acts = async (store, action) => (await c.query(`select actor, detail from store_activity where store_id = $1 and action = $2 order by id`, [store, action])).rows;
+  const told = async (k, title) => (await c.query(`select body from notifications where user_id = $1 and title = $2 order by created_at desc limit 1`, [U[k], title])).rows[0]?.body || '';
+  const queued = async () => (await c.query(`select item, came, due, who, facts from queue_items() where kind = 'make' and (facts->>'store')::bigint = any($1::bigint[]) order by item`,
+    [Object.values(ST)])).rows;
+  const idOf = (S, make, category) => S.makes?.find((x) => x.make === make && x.category === category)?.id;
+
+  let { r, S } = await M('MK1');
+  ok('makes: none to start with, up to 30, the store on show', S.max === 30 && S.makes?.length === 0 && S.store?.live === true && S.store?.slug === 'wacol-toyota'
+    && S.store?.state === 'QLD', JSON.stringify(r.error || S));
+  // refused in words: what it's for, a make, the maker's page as a web address
+  for (const [f, words] of [[{ category: 'planes', make: 'Toyota' }, 'store_makes:choose what you sell'], [{ make: 'Toyota' }, 'choose what you sell'],
+    [{ category: 'cars', make: '' }, 'store_makes:choose a make'], [{ category: 'cars', make: '<Toyota>' }, 'choose a make'], [{ category: 'cars', make: 'x'.repeat(31) }, 'choose a make'],
+    [{ category: 'cars', make: 'Toyota', link: 'http://www.toyota.example/dealers' }, "store_makes:the link needs to start https:// and be the address of a page on the maker's website"],
+    [{ category: 'cars', make: 'Toyota', link: 'javascript:alert(1)' }, 'needs to start https://'], [{ category: 'cars', make: 'Toyota', link: 'https://localhost/dealers' }, 'needs to start https://']]) {
+    r = await ask('MK1', f);
+    ok(`makes: refused (${words.slice(0, 40)})`, !!r.error && r.error.includes(words), r.error);
+  }
+  r = await as('MK1', `select store_makes_ask(null)`); ok('makes: refused, nothing sent', r.error?.includes('store_makes:choose a make'), r.error);
+  // asked, with the maker's page that lists it: in the team's activity, and in our team's queue within two business days
+  r = await ask('MK1', { category: 'CARS', make: '  Toyota ', link: 'https://www.toyota.example/find-a-dealer/wacol' }); S = r.rows?.[0]?.s || {};
+  const T1 = idOf(S, 'Toyota', 'cars');
+  ok('makes: asked, waiting to be checked', S.makes?.length === 1 && T1 > 0 && S.makes[0].status === 'asked' && S.makes[0].slug === 'toyota'
+    && S.makes[0].link === 'https://www.toyota.example/find-a-dealer/wacol' && S.makes[0].by === 'Mak MK1' && S.makes[0].checked_at === null && !('note' in S.makes[0]),
+    JSON.stringify(r.error || S));
+  let q = await acts(ST.MK1, 'make_ask');
+  ok('makes: in the team\'s activity, naming the make and what for', q.length === 1 && q[0].actor === U.MK1 && q[0].detail?.make === 'Toyota' && q[0].detail?.kind === 'cars',
+    JSON.stringify(q));
+  let Q = await queued();
+  ok('makes: in the queue for our team, due within two business days', Q.length === 1 && Q[0].item === String(T1) && Q[0].who === U.MK1 && Q[0].facts?.make === 'Toyota'
+    && Q[0].facts?.kind === 'cars' && Q[0].facts?.name === 'Wacol Toyota' && Q[0].facts?.slug === 'wacol-toyota' && Q[0].facts?.again === false
+    && Q[0].facts?.link === 'https://www.toyota.example/find-a-dealer/wacol' && new Date(Q[0].due) > new Date(Q[0].came)
+    && new Date(Q[0].due).getTime() - new Date(Q[0].came).getTime() <= 10 * 864e5, JSON.stringify(Q));
+  r = await ask('MK1', { category: 'cars', make: 'TOYOTA' }); ok('makes: asked once', r.error?.includes("store_makes:you've already asked us to check TOYOTA (cars)"), r.error);
+  // nothing shows until it's checked
+  ok('makes: nothing shows until it\'s checked', JSON.stringify((await page('wacol-toyota'))?.makes) === '[]' && (await dir('anon', null, 'toyota'))?.make === null);
+  // who can: the owner and a manager (its settings), not its sales people, never anyone signed out
+  r = await as('MKS', `select store_makes()`); ok('makes: not its sales people', r.error?.includes('dealer_right'), r.error);
+  r = await as('anon', `select store_makes()`); ok('makes: not signed out', !!r.error, r.error);
+  r = await ask('MKM', { category: 'trucks', make: 'Isuzu' }); S = r.rows?.[0]?.s || {};
+  const I1 = idOf(S, 'Isuzu', 'trucks');
+  ok('makes: a manager asks too', I1 > 0 && S.makes.length === 2, JSON.stringify(r.error || S));
+  r = await as('MKM', `select store_makes_cancel($1) s`, [I1]); S = r.rows?.[0]?.s || {};
+  ok('makes: an ask taken back while it\'s waiting', !r.error && !S.makes?.some((x) => x.id === I1), JSON.stringify(r.error || S));
+  r = await as('MK1', `select store_makes_cancel($1)`, [I1]); ok('makes: taken back once', r.error?.includes("that ask isn't waiting any more"), r.error);
+  q = await acts(ST.MK1, 'make_cancel'); ok('makes: in the activity too, as whoever did it', q.length === 1 && q[0].actor === U.MKM && q[0].detail?.make === 'Isuzu', JSON.stringify(q));
+  r = await as('MK2', `select store_makes_cancel($1)`, [T1]); ok('makes: only its own store\'s', r.error?.includes("that ask isn't waiting any more"), r.error);
+
+  // our team checks it on the maker's own dealer list, saying how: only our team, with 5 or more characters
+  r = await staff('MK1', T1, 'approve', 'Checked it myself'); ok('makes: only our team checks', !!r.error && r.error.includes('forbidden'), r.error);
+  r = await staff('ADM_PW', T1, 'approve', 'Checked on the list'); ok('makes: our team with two-step', !!r.error, r.error);
+  r = await staff('ADM', T1, 'approve', 'no'); ok('makes: saying how it was checked', r.error?.includes('reason_needed'), r.error);
+  r = await staff('ADM', T1, 'publish', 'Checked on the list'); ok('makes: approve, decline, confirm or take it off', r.error?.includes('store_makes:approve, decline, confirm or take it off'), r.error);
+  r = await staff('ADM', T1, 'confirm', 'Checked on the list'); ok('makes: confirmed only once shown', r.error?.includes("that make isn't on the store"), r.error);
+  r = await staff('ADM', T1, 'approve', '  Checked on toyota.example\'s   dealer locator: Wacol is listed. ');
+  ok('makes: approved, the store\'s address named', r.rows?.[0]?.v?.slug === 'wacol-toyota' && r.rows[0].v.status === 'approved', JSON.stringify(r.error || r.rows));
+  let said = await told('MK1', 'Toyota is on your store');
+  ok('makes: its owner is told', said === "We've checked Toyota's own dealer list: Wacol Toyota now shows as an authorised Toyota dealer (cars) on its store page and in our dealer directory. If it stops being one, take it off on the Authorised makes page of your dealer dashboard straight away.", said);
+  q = await acts(ST.MK1, 'make_decision');
+  ok('makes: in its activity as Tyrebiter\'s, never who', q.length === 1 && q[0].actor === null && q[0].detail?.tyrebiter === true && q[0].detail?.decision === 'approve'
+    && q[0].detail?.make === 'Toyota', JSON.stringify(q));
+  q = await c.query(`select note, checked_by, checked_at from store_makes where id = $1`, [T1]);
+  ok('makes: how it was checked kept, for our team', q.rows[0]?.note === "Checked on toyota.example's dealer locator: Wacol is listed." && q.rows[0].checked_by === U.ADM && !!q.rows[0].checked_at,
+    JSON.stringify(q.rows));
+  ok('makes: out of the queue once checked', (await queued()).length === 0);
+  r = await staff('ADM', T1, 'approve', 'Checked on the list'); ok('makes: approved once', r.error?.includes("that make isn't waiting to be checked"), r.error);
+  ({ S } = await M('MK1'));
+  ok('makes: shown on its dashboard, with when it was checked, never how', S.makes?.[0]?.status === 'approved' && !!S.makes[0].checked_at && !('note' in S.makes[0]) && S.makes[0].why === null,
+    JSON.stringify(S.makes));
+  r = await ask('MK1', { category: 'cars', make: 'Toyota' }); ok('makes: one that\'s shown isn\'t asked for again', r.error?.includes('store_makes:Toyota (cars) is on your store already'), r.error);
+
+  // shown: on its store page, and in the directory under the make, in Australia and in its state
+  r = await ask('MK1', { category: 'buses', make: 'Toyota' }); const T2 = idOf(r.rows?.[0]?.s, 'Toyota', 'buses');
+  await staff('ADM', T2, 'approve', 'Coaster dealer on the list too');
+  let P = await page('wacol-toyota');
+  ok('makes: its store page says what it\'s checked for, in the marketplace\'s order', JSON.stringify(P?.makes) === JSON.stringify([{ make: 'Toyota', slug: 'toyota', categories: ['cars', 'buses'] }]),
+    JSON.stringify(P?.makes));
+  r = await ask('MK2', { category: 'cars', make: 'Toyota' }); await staff('ADM', idOf(r.rows?.[0]?.s, 'Toyota', 'cars'), 'approve', 'Penrith is on the list');
+  r = await ask('MK3', { category: 'cars', make: 'Toyota' }); const T3 = idOf(r.rows?.[0]?.s, 'Toyota', 'cars');
+  await staff('ADM', T3, 'approve', 'Ipswich is on the list');
+  let D = await dir('anon', null, 'toyota');
+  ok('makes: a make\'s dealers, only stores on show', D?.total === 2 && D.dealers.map((x) => x.slug).join() === 'penrith-toyota,wacol-toyota'
+    && JSON.stringify(D.make) === JSON.stringify({ name: 'Toyota', slug: 'toyota', dealers: 2 }), JSON.stringify(D));
+  ok('makes: each with what it\'s checked for', JSON.stringify(D?.dealers?.find((x) => x.slug === 'wacol-toyota')?.makes)
+    === JSON.stringify([{ make: 'Toyota', slug: 'toyota', categories: ['cars', 'buses'] }]), JSON.stringify(D?.dealers));
+  ok('makes: its states, and the makes with how many', JSON.stringify(D?.states?.filter((x) => ['NSW', 'QLD'].includes(x.state))) === JSON.stringify([{ state: 'NSW', dealers: 1 }, { state: 'QLD', dealers: 1 }])
+    && D.makes?.find((x) => x.slug === 'toyota')?.dealers === 2 && D.makes.find((x) => x.slug === 'toyota').name === 'Toyota'
+    && JSON.stringify(D.towns) === '[]' && JSON.stringify(D.types) === '[]', JSON.stringify(D));
+  D = await dir('anon', 'QLD', 'toyota'); ok('makes: in a state', D?.total === 1 && D.dealers[0].slug === 'wacol-toyota' && D.make?.dealers === 2, JSON.stringify(D));
+  D = await dir('anon', 'TAS', 'toyota'); ok('makes: a state with none of them is empty, the make still one', D?.total === 0 && D.make?.slug === 'toyota', JSON.stringify(D));
+  D = await dir('anon', null, 'lexus'); ok('makes: a make nobody shows isn\'t one', D?.total === 0 && D.make === null, JSON.stringify(D));
+  for (const [state, make, extra] of [['QLD', 'toyota', { town: 'wacol' }], [null, 'toyota', { type: 'cars' }], [null, 'Toyota!', {}], [null, 'to--yota', {}], [null, 'x'.repeat(41), {}]]) {
+    D = await dir('anon', state, make, extra); ok(`makes: nothing for ${JSON.stringify([state, make, extra])}`, D === null, JSON.stringify(D));
+  }
+  D = await dir('anon', 'QLD', null); ok('makes: a state\'s page has its makes too', D?.makes?.find((x) => x.slug === 'toyota')?.dealers === 1, JSON.stringify(D?.makes));
+  D = await dir('anon', null, null, { type: 'cars' }); ok('makes: not a kind\'s page', JSON.stringify(D?.makes) === '[]', JSON.stringify(D?.makes));
+  D = await dir('MK3', null, 'toyota'); ok('makes: its owner doesn\'t see a store that isn\'t on show', D?.total === 2, JSON.stringify(D?.total));
+  // the whole directory in one: each make, and each make in each state
+  r = await as('anon', `select dealer_directory_index() i`);
+  const I = r.rows?.[0]?.i || {};
+  ok('makes: in the whole of it, for its "All dealer categories" page and the sitemap', JSON.stringify(I.makes?.filter((x) => x.slug === 'toyota')) === JSON.stringify([{ name: 'Toyota', slug: 'toyota', dealers: 2 }])
+    && JSON.stringify(I.make_states?.filter((x) => x.slug === 'toyota')) === JSON.stringify([{ name: 'Toyota', slug: 'toyota', state: 'NSW', dealers: 1 }, { name: 'Toyota', slug: 'toyota', state: 'QLD', dealers: 1 }]),
+    JSON.stringify(r.error || I));
+  // anyone reads what's shown, and only that: what, never who asked or how we checked
+  r = await as('anon', `select store_id, category, make, make_slug from store_makes where store_id = any($1::bigint[]) order by store_id, category`, [Object.values(ST)]);
+  ok('makes: anyone reads the makes shown on stores on show', r.rows?.length === 3 && r.rows.every((x) => x.store_id !== ST.MK3), JSON.stringify(r.error || r.rows));
+  for (const col of ['link', 'note', 'why', 'asked_by', '*']) {
+    r = await as('MK1', `select ${col} from store_makes`); ok(`makes: not ${col}`, !!r.error && /permission denied/.test(r.error), r.error);
+  }
+  r = await as('MK1', `update store_makes set status = 'approved' where id = ${T1}`); ok('makes: never changed but by the functions', !!r.error, r.error);
+
+  // declined, saying why: its owner is told, and its dashboard shows it 90 days; it can be asked for again
+  r = await ask('MK1', { category: 'cars', make: 'Lexus' }); const L1 = idOf(r.rows?.[0]?.s, 'Lexus', 'cars');
+  r = await staff('ADM', L1, 'decline', "Lexus's dealer list doesn't have Wacol Toyota.");
+  said = await told('MK1', "We couldn't add Lexus to your store");
+  ok('makes: declined, its owner told why', !r.error && said === "We couldn't confirm Wacol Toyota is an authorised Lexus dealer (cars): Lexus's dealer list doesn't have Wacol Toyota. You can ask again with the page on Lexus's website that lists your business, or contact us.", said);
+  ({ S } = await M('MK1'));
+  const LD = S.makes?.find((x) => x.id === L1);
+  ok('makes: its dashboard shows why', LD?.status === 'declined' && LD.ours === true && LD.why === "Lexus's dealer list doesn't have Wacol Toyota." && !!LD.ended_at, JSON.stringify(S.makes));
+  r = await staff('ADM', L1, 'remove', 'Not a Lexus dealer at all'); ok('makes: one declined isn\'t taken off', r.error?.includes("that make isn't on the store"), r.error);
+  r = await ask('MK1', { category: 'cars', make: 'Lexus', link: 'https://www.lexus.example/dealers/wacol' });
+  ok('makes: asked again after it was declined', idOf(r.rows?.[0]?.s, 'Lexus', 'cars') !== L1 && r.rows[0].s.makes.filter((x) => x.make === 'Lexus').length === 2, JSON.stringify(r.error || r.rows));
+  // the business takes one off: it stops showing straight away
+  r = await as('MK1', `select store_makes_remove($1) s`, [T2]);
+  ok('makes: taken off by the business', !r.error && JSON.stringify((await page('wacol-toyota'))?.makes) === JSON.stringify([{ make: 'Toyota', slug: 'toyota', categories: ['cars'] }]),
+    JSON.stringify(r.error));
+  r = await as('MK1', `select store_makes_remove($1)`, [T2]); ok('makes: taken off once', r.error?.includes("that make isn't on your store"), r.error);
+  q = await acts(ST.MK1, 'make_remove'); ok('makes: in the activity', q.length === 1 && q[0].actor === U.MK1 && q[0].detail?.kind === 'buses', JSON.stringify(q));
+  // a year on, checked again: in the queue, then confirmed (or taken off by our team, saying why)
+  await c.query(`update store_makes set checked_at = now() - interval '1 year' - interval '1 day' where id = ${T1}`);
+  Q = await queued();
+  ok('makes: back in the queue a year after it was checked', Q.some((x) => x.item === String(T1) && x.facts?.again === true && !!x.facts?.checked_at), JSON.stringify(Q));
+  r = await staff('ADM', T1, 'confirm', 'Still on the dealer list');
+  q = await c.query(`select status, note, checked_at > now() - interval '1 minute' fresh from store_makes where id = $1`, [T1]);
+  ok('makes: confirmed, checked again now', !r.error && q.rows[0].status === 'approved' && q.rows[0].note === 'Still on the dealer list' && q.rows[0].fresh === true
+    && !(await queued()).some((x) => x.item === String(T1)), JSON.stringify(r.error || q.rows));
+  r = await staff('ADM', T1, 'remove', "No longer on Toyota's dealer list.");
+  said = await told('MK1', 'Toyota is no longer shown on your store');
+  ok('makes: taken off by our team, its owner told why', !r.error && said === "We've taken Toyota (cars) off Wacol Toyota: No longer on Toyota's dealer list. It no longer shows as an authorised Toyota dealer on its store page or in our dealer directory. Contact us if you'd like to talk about it.", said);
+  ok('makes: and it doesn\'t show', JSON.stringify((await page('wacol-toyota'))?.makes) === '[]' && (await dir('anon', 'QLD', 'toyota'))?.total === 0);
+  q = await acts(ST.MK1, 'make_decision');
+  ok('makes: each decision in the activity as Tyrebiter\'s', q.map((x) => x.detail?.decision).join() === 'approve,approve,decline,remove' && q.every((x) => x.actor === null), JSON.stringify(q));
+  // a suspended store's makes wait, and don't show
+  r = await ask('MK2', { category: 'motorbikes', make: 'Yamaha' });
+  await c.query(`update stores set status = 'suspended' where id = ${ST.MK2}`);
+  ok('makes: a suspended store\'s wait', !(await queued()).some((x) => x.facts?.make === 'Yamaha') && (await dir('anon', null, 'toyota'))?.make === null);
+  await c.query(`update stores set status = 'active' where id = ${ST.MK2}`);
+  ok('makes: back in the queue once it isn\'t', (await queued()).some((x) => x.facts?.make === 'Yamaha'));
+
+  // how many: 30 shown or waiting, 20 asks a day
+  await c.query(`insert into store_makes (store_id, category, make, status, asked_at, checked_at, note) select ${ST.MK2}, 'cars', 'Make ' || g, 'approved', now() - interval '2 days', now(), 'Checked on the list'
+    from generate_series(1, 28) g`);
+  r = await ask('MK2', { category: 'cars', make: 'Kia' }); ok('makes: up to 30 shown or waiting', r.error?.includes('store_makes:a store can show up to 30 makes'), r.error);
+  await c.query(`delete from store_makes where store_id = ${ST.MK2} and make like 'Make %'`);
+  await c.query(`insert into store_makes (store_id, category, make, status, asked_at, ended_at) select ${ST.MK2}, 'boats', 'Boat ' || g, 'cancelled', now(), now() from generate_series(1, 18) g`);
+  r = await ask('MK2', { category: 'cars', make: 'Kia' }); ok('makes: 20 asks a day', r.error?.includes("you've asked us to check 20 makes today. Try again tomorrow"), r.error);
+
+  // the table holds its shape: a make shown has been checked, and our team says why it ended one
+  r = await c.query(`insert into store_makes (store_id, category, make, status) values (${ST.MK1}, 'cars', 'Kia', 'approved')`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('makes: shown only once checked', r.error?.includes('store_makes_checked'), r.error);
+  r = await c.query(`insert into store_makes (store_id, category, make, status, ended_by_us) values (${ST.MK1}, 'cars', 'Kia', 'declined', true)`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('makes: our team says why', r.error?.includes('store_makes_why'), r.error);
+  r = await c.query(`insert into store_makes (store_id, category, make) values (${ST.MK1}, 'utes', 'Kia')`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('makes: for one of the kinds with makes', r.error?.includes('store_makes_category'), r.error);
+  // only the server works out what shows, or tidies
+  for (const f of [`store_makes_shown(${ST.MK1})`, 'store_makes_prune()']) {
+    for (const who of ['anon', 'MK1']) {
+      r = await as(who, `select ${f}`); ok(`makes: ${f.replace(/\(.*$/, '')} is the server's (${who})`, !!r.error && /permission denied/.test(r.error), r.error);
+    }
+  }
+  // tidying: a make declined, taken back or taken off is deleted 12 months after
+  await c.query(`update store_makes set ended_at = now() - interval '13 months' where id in (${L1}, ${I1})`);
+  r = await as('service', `select store_makes_prune() p`);
+  q = await c.query(`select id from store_makes where id in (${L1}, ${I1}, ${T1})`);
+  ok('makes: tidied away by the clock', r.rows?.[0]?.p?.makes >= 2 && q.rows.map((x) => Number(x.id)).join() === String(T1), JSON.stringify([r.error || r.rows, q.rows]));
+  // the words, said the same way as the website's (tests/unit/dealermakes.test.mjs has the same)
+  r = await as('anon', `select dealer_make_categories() c, store_makes_max() n, array_agg(dealer_make_kind(k) order by o) k
+    from unnest(dealer_make_categories()) with ordinality u(k, o)`);
+  ok('makes: what a make can be for, anyone\'s to check', JSON.stringify(r.rows?.[0]?.c) === JSON.stringify(['cars', 'motorbikes', 'boats', 'buses', 'caravans', 'trailers', 'trucks'])
+    && r.rows[0].n === 30 && JSON.stringify(r.rows[0].k) === JSON.stringify(['cars', 'motorbikes', 'boats', 'buses', 'caravans and motorhomes', 'trailers', 'trucks']),
+    JSON.stringify(r.error || r.rows));
+  const slugsOf = [['Toyota', 'toyota'], ['Mercedes-Benz', 'mercedes-benz'], ['Can-Am', 'can-am'], ['Brian James', 'brian-james'], ['  Alfa  Romeo ', 'alfa-romeo'], ['', null]];
+  r = await as('anon', `select array_agg(coalesce(dealer_make_slug(a), '~') order by n) v from unnest($1::text[]) with ordinality u(a, n)`, [slugsOf.map((x) => x[0])]);
+  ok('makes: a make\'s address', JSON.stringify(r.rows?.[0]?.v) === JSON.stringify(slugsOf.map((x) => x[1] ?? '~')), JSON.stringify(r.error || r.rows?.[0]?.v));
+
+  // put back as the later blocks expect
+  await c.query(`delete from stores where id in (${Object.values(ST).join(', ')})`);
+}
+
 // ---------- personal and business memberships (migration 87): Trade Me's two kinds, chosen at sign-up; business for good ----------
 {
   Object.assign(U, { MP: 'f1f1f1f1-0000-4000-8000-0000000000f1', MQ: 'f2f2f2f2-0000-4000-8000-0000000000f2' });
@@ -8729,7 +8941,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select queue_days() d`);
   // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
   // listing report does)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, feedback: 7, invoicing: 1 }),
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, feedback: 7, invoicing: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -8843,7 +9055,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 12 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 13 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);

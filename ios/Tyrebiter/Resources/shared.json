@@ -6037,6 +6037,7 @@
         "own": "This page is the business’s own. Buy as you would anywhere on Tyrebiter: bid or Buy Now on an auction, or call or email the business about an asking price, then pay the business directly.",
         "topPicks": "Top picks.",
         "locations": "Explore our ranges at other locations.",
+        "authorised": "Authorised dealer for",
         "search": "Search this store",
         "noMatch": "Nothing in this store matches that.",
         "showAll": "Show everything",
@@ -6125,6 +6126,24 @@
         "warranty": "You don't need a warranty to keep any consumer guarantee rights you have: where they apply, they're free.",
         "link": "^https://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}([/?#][A-Za-z0-9._~:/?#@!$&'()*+,;=%-]*)?$",
         "linkMax": 200
+      },
+      "makeCategories": [
+        "cars",
+        "motorbikes",
+        "boats",
+        "buses",
+        "caravans",
+        "trailers",
+        "trucks"
+      ],
+      "makeKinds": {
+        "cars": "cars",
+        "motorbikes": "motorbikes",
+        "boats": "boats",
+        "buses": "buses",
+        "caravans": "caravans and motorhomes",
+        "trailers": "trailers",
+        "trucks": "trucks"
       }
     },
     "compare": {

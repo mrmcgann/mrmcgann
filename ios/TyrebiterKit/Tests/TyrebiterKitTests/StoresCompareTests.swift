@@ -43,6 +43,15 @@ struct StoresCompareTests {
             func v(_ k: String) -> String? { c[k].flatMap { $0.isNull ? nil : $0.jsString } }
             #expect(words.locationLine(suburb: v("suburb"), state: v("state"), listings: Int(c["listings"]?.number ?? 0)) == c["out"]?.string, "\(c)")
         }
+        // the makes it's an authorised dealer for (migration 111), as a sentence
+        #expect(Self.list("storeAuthorised").count == 7)
+        for c in Self.list("storeAuthorised") {
+            let makes: [StorePage.Make] = {
+                guard case let .array(a)? = c["makes"] else { return [] }
+                return a.map { StorePage.Make(make: $0["make"]?.string ?? "", slug: $0["slug"]?.string ?? "", categories: Self.strings($0["categories"])) }
+            }()
+            #expect(words.authorised(makes) == c["out"]?.string, "\(c)")
+        }
         // a store's address on its page (migration 110): its street, suburb, state and postcode
         #expect(Self.list("storeAddress").count == 7)
         for c in Self.list("storeAddress") {
@@ -148,6 +157,9 @@ struct StoresCompareTests {
         #expect(words["locations"] == "Explore our ranges at other locations.")
         // its street address and postcode (migration 110)
         #expect(StoreLines.address(street: page.store.street, suburb: page.store.suburb, state: page.store.state, postcode: page.store.postcode) == "28 Example Road, Wacol QLD 4076")
+        // the makes it's an authorised dealer for (migration 111), checked on the makers' own dealer lists
+        #expect(page.makes.map(\.slug) == ["isuzu", "mitsubishi-fuso"] && page.makes[1].categories == ["buses", "trucks"])
+        #expect(words.authorised(page.makes) == "Authorised dealer for Isuzu (trucks) and Mitsubishi Fuso (buses and trucks).")
         // a store that isn't on show
         await #expect(throws: APIError.notFound) { try await api.store("nobody-here") }
 

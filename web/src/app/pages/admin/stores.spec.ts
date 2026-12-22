@@ -26,6 +26,20 @@ const rows: StaffStore[] = [
   // linked with two other locations (migration 109)
   { ...store(2, { plan: 'store', listing_limit: null }), locations: [{ id: 4, name: 'Store 4', slug: 'store-4' }, { id: 5, name: 'Store 5 Yatala', slug: 'store-5' }] },
   store(3, { offers_stopped_at: '2026-12-22T03:00:00Z', offers_stopped_why: 'Too many offers in a week' }),
+  // makes it asked us to show (migration 111): one waiting, one shown a year since its last check, one shown, one declined
+  {
+    ...store(4),
+    makes: [
+      { id: 41, category: 'cars', make: 'Toyota', slug: 'toyota', status: 'asked', link: 'https://www.toyota.example/dealers/wacol', asked_at: '2026-12-21T00:00:00Z',
+        checked_at: null, note: null, ended_at: null, ours: false, why: null, due: null },
+      { id: 42, category: 'trucks', make: 'Isuzu', slug: 'isuzu', status: 'approved', link: null, asked_at: '2025-11-01T00:00:00Z', checked_at: '2025-11-02T00:00:00Z',
+        note: "On Isuzu's dealer locator", ended_at: null, ours: false, why: null, due: '2026-11-02T00:00:00Z' },
+      { id: 43, category: 'buses', make: 'Toyota', slug: 'toyota', status: 'approved', link: null, asked_at: '2026-12-01T00:00:00Z', checked_at: '2026-12-02T00:00:00Z',
+        note: 'Coaster dealer on the list', ended_at: null, ours: false, why: null, due: '2027-12-02T00:00:00Z' },
+      { id: 44, category: 'cars', make: 'Lexus', slug: 'lexus', status: 'declined', link: null, asked_at: '2026-12-01T00:00:00Z', checked_at: null, note: null,
+        ended_at: '2026-12-02T00:00:00Z', ours: true, why: 'Not on the list' },
+    ].map((m) => ({ due: null, ...m }) as NonNullable<StaffStore['makes']>[number]),
+  },
 ];
 
 async function open() {
@@ -124,5 +138,40 @@ describe('stores: taking a store out of its group of other locations (migration 
     [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
     await settle();
     expect(sent[0]).toEqual(['/api/admin/location-out', { id: 2, note: "It isn't one of their yards" }]);
+  });
+});
+
+describe('stores: the makes businesses ask us to show (migration 111)', () => {
+  it("lists the stores with a make to check, says where each is up to, and approves one saying how it was checked", async () => {
+    const { el, q, sent, settle } = await open();
+    const card = q('stores-makes')!;
+    expect(card.querySelector('h2')!.textContent).toBe('Makes to check (1)');
+    expect(card.textContent).toContain(STORES_ADMIN.makesLede);
+    const four = q('store-4', card)!;
+    expect(q('store-make-41', four)!.querySelector('b')!.textContent).toBe(`Toyota (cars): waiting to be checked (asked ${dateLong('2026-12-21T00:00:00Z')})`);
+    expect(q('store-make-41', four)!.querySelector('a')!.getAttribute('href')).toBe('https://www.toyota.example/dealers/wacol');
+    expect(q('store-make-42', four)!.textContent).toContain(`shown, last checked ${dateLong('2025-11-02T00:00:00Z')} · check again by ${dateLong('2026-11-02T00:00:00Z')}`);
+    expect(q('store-make-42', four)!.textContent).toContain("How it was checked: On Isuzu's dealer locator");
+    expect(q('store-make-44', four)!.querySelector('b')!.textContent).toBe(`Lexus (cars): declined ${dateLong('2026-12-02T00:00:00Z')}: Not on the list`);
+    expect(q('store-make-approve-44', four)).toBeNull();
+    // a store with nothing to check isn't in the card
+    expect(q('store-1', card)).toBeNull();
+    expect(el.querySelectorAll('[data-testid="store-4"]').length).toBe(2);
+    // approved, saying how it was checked (staff only)
+    q('store-make-approve-41', four)!.click();
+    await settle();
+    const ask = q('store-make-approve-41-open', q('store-4', q('stores-makes')!)!)!;
+    const how = ask.querySelector('input') as HTMLInputElement;
+    expect(how.placeholder).toBe(STORES_ADMIN.makeApproveHow);
+    how.value = "On Toyota's dealer locator";
+    how.dispatchEvent(new Event('input'));
+    await settle();
+    [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
+    await settle();
+    expect(sent[0]).toEqual(['/api/admin/store-make', { id: 41, do: 'approve', note: "On Toyota's dealer locator" }]);
+    // one shown: checked again, or taken off saying why
+    expect(q('store-make-confirm-43', four)).not.toBeNull();
+    expect(q('store-make-remove-43', four)).not.toBeNull();
+    expect(q('store-make-decline-43', four)).toBeNull();
   });
 });

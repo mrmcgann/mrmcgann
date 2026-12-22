@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { DEALER_TYPES, DEALER_TYPE_ORDER, DIRECTORY_STATE_NAMES, DIRECTORY_WORDS, type DirectoryIndex, directoryHref, isDealerType, isDirectoryState,
-  placeIn, typeIn } from '@/lib/dealerDirectory';
+  makeIn, placeIn, typeIn } from '@/lib/dealerDirectory';
+import { makeOfSlug } from '@/lib/dealerMakes';
 import { breadcrumbJsonLd } from '@/lib/seo';
 import { Api } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -14,8 +15,9 @@ interface Group { name: string; links: Link[] }
 
 /**
  * All dealer categories (/dealers/all-categories): Trade Me Motors' "All Vehicle Dealer Categories" in Tyrebiter's words.
- * Every state, every suburb (under its state) and every kind of dealer in the directory, each with how many dealers,
- * from the API's index of it (GET /api/dealers/index). Kept out of search engines while there's nobody in it.
+ * Every state, every suburb (under its state), every make (migration 111: its dealers our team has checked, in Australia
+ * and in each state) and every kind of dealer in the directory, each with how many dealers, from the API's index of it
+ * (GET /api/dealers/index). Kept out of search engines while there's nobody in it.
  */
 @Component({
   selector: 'tb-dealer-categories-page',
@@ -47,6 +49,16 @@ interface Group { name: string; links: Link[] }
               <div class="pill-row">@for (l of g.links; track l.href) { <a class="pill pill-soft" [routerLink]="l.href">{{ l.label }}</a> }</div>
             }
           </div>
+          @if (makes().length) {
+            <div class="dc-sec" role="region" aria-labelledby="dc-makes" data-testid="dc-makes">
+              <h2 id="dc-makes">{{ w.byMake }}</h2>
+              <div class="pill-row">@for (l of makes(); track l.href) { <a class="pill pill-soft" [routerLink]="l.href">{{ l.label }}</a> }</div>
+              @for (g of stateMakes(); track g.name) {
+                <h3>{{ g.name }}</h3>
+                <div class="pill-row">@for (l of g.links; track l.href) { <a class="pill pill-soft" [routerLink]="l.href">{{ l.label }}</a> }</div>
+              }
+            </div>
+          }
           <div class="dc-sec" role="region" aria-labelledby="dc-types" data-testid="dc-types">
             <h2 id="dc-types">{{ w.dealerTypes }}</h2>
             <div class="pill-row">@for (l of types(); track l.href) { <a class="pill pill-soft" [routerLink]="l.href">{{ l.label }}</a> }</div>
@@ -88,6 +100,12 @@ export class DealerCategoriesPage {
   readonly stateTypes = computed((): Group[] => this.byState([...(this.index()?.state_types || [])].filter((t) => isDealerType(t.type))
     .sort((a, b) => DEALER_TYPE_ORDER.indexOf(a.type) - DEALER_TYPE_ORDER.indexOf(b.type)),
     (t) => ({ label: this.count(`${DEALER_TYPES[t.type]} in ${placeIn(t.state)}`, t.dealers), href: directoryHref({ state: t.state, type: t.type }) })));
+
+  /** Each make with a checked dealer (migration 111), in Australia and in each state, A to Z. */
+  readonly makes = computed((): Link[] => (this.index()?.makes || []).filter((m) => makeOfSlug(m.slug))
+    .map((m) => ({ label: this.count(makeIn(m.slug), m.dealers), href: directoryHref({ make: m.slug }) })));
+  readonly stateMakes = computed((): Group[] => this.byState((this.index()?.make_states || []).filter((m) => makeOfSlug(m.slug)),
+    (m) => ({ label: this.count(makeIn(m.slug, m.state), m.dealers), href: directoryHref({ make: m.slug, state: m.state }) })));
 
   /** Each state's own, in the states' order (A to Z by name). */
   private byState<T extends { state: string }>(rows: T[], link: (row: T) => Link): Group[] {

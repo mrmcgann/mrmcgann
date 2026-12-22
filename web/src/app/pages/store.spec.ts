@@ -68,6 +68,18 @@ describe('StorePage', () => {
     expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-more-dealers"]')).toBeNull();
   });
 
+  it("says what makes it's an authorised dealer for, each to its dealers in the store's state (migration 111); none, none shown", async () => {
+    const f = await page({}, { ...served, makes: [{ make: 'Isuzu', slug: 'isuzu', categories: ['trucks'] }, { make: 'Toyota', slug: 'toyota', categories: ['buses', 'cars'] }] });
+    const el = f.nativeElement as HTMLElement;
+    const box = el.querySelector('[data-testid="store-makes"]')!;
+    expect(box.querySelector('b')!.textContent).toBe('Authorised dealer for');
+    expect([...box.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Isuzu (trucks)', '/dealers/make/isuzu/qld'], ['Toyota (cars and buses)', '/dealers/make/toyota/qld']]);
+    TestBed.resetTestingModule();
+    const g = await page({}, { ...served, makes: [] });
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-makes"]')).toBeNull();
+  });
+
   it('shows its top picks first, in its own order, side by side, each still under Selling now (migration 108); none, none shown', async () => {
     const f = await page({}, { ...served, top_picks: [5, 2], picks: [served.lots[4], served.lots[1]] });
     const el = f.nativeElement as HTMLElement;

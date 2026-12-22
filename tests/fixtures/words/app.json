@@ -6132,6 +6132,115 @@
       "out": ""
     }
   ],
+  "storeAuthorised": [
+    {
+      "makes": [
+        {
+          "make": "Toyota",
+          "slug": "toyota",
+          "categories": [
+            "buses",
+            "cars"
+          ]
+        },
+        {
+          "make": "Isuzu",
+          "slug": "isuzu",
+          "categories": [
+            "trucks"
+          ]
+        }
+      ],
+      "out": "Authorised dealer for Toyota (cars and buses) and Isuzu (trucks)."
+    },
+    {
+      "makes": [
+        {
+          "make": "Jayco",
+          "slug": "jayco",
+          "categories": [
+            "caravans"
+          ]
+        }
+      ],
+      "out": "Authorised dealer for Jayco (caravans and motorhomes)."
+    },
+    {
+      "makes": [
+        {
+          "make": "Yamaha",
+          "slug": "yamaha",
+          "categories": [
+            "boats",
+            "motorbikes"
+          ]
+        }
+      ],
+      "out": "Authorised dealer for Yamaha (motorbikes and boats)."
+    },
+    {
+      "makes": [
+        {
+          "make": "Mitsubishi Fuso",
+          "slug": "mitsubishi-fuso",
+          "categories": [
+            "trucks",
+            "buses"
+          ]
+        },
+        {
+          "make": "Toyota",
+          "slug": "toyota",
+          "categories": [
+            "cars",
+            "buses",
+            "odd"
+          ]
+        }
+      ],
+      "out": "Authorised dealer for Mitsubishi Fuso (buses and trucks) and Toyota (cars and buses)."
+    },
+    {
+      "makes": [
+        {
+          "make": "Honda",
+          "slug": "honda",
+          "categories": [
+            "cars"
+          ]
+        },
+        {
+          "make": "Kia",
+          "slug": "kia",
+          "categories": [
+            "cars"
+          ]
+        },
+        {
+          "make": "Mazda",
+          "slug": "mazda",
+          "categories": [
+            "cars"
+          ]
+        }
+      ],
+      "out": "Authorised dealer for Honda (cars), Kia (cars) and Mazda (cars)."
+    },
+    {
+      "makes": [
+        {
+          "make": "Hino",
+          "slug": "hino",
+          "categories": []
+        }
+      ],
+      "out": "Authorised dealer for Hino."
+    },
+    {
+      "makes": [],
+      "out": ""
+    }
+  ],
   "storeSearch": {
     "lots": [
       {
@@ -7846,11 +7955,19 @@
       },
       {
         "q": "How do I find a dealer near me?",
-        "a": "Use our dealer directory (in the footer, and on the Stores page): every business with a store on Tyrebiter, by state and suburb, with its address, phone number and how many listings it has live. Search it by name, suburb or postcode, or look at a kind of dealer, such as boat or truck dealers: those with that kind for sale now. They're listed by name, A to Z. Nobody pays to be higher, and being listed isn't our recommendation."
+        "a": "Use our dealer directory (in the footer, and on the Stores page): every business with a store on Tyrebiter, by state and suburb, with its address, phone number and how many listings it has live. Search it by name, suburb or postcode, or look at a kind of dealer, such as boat or truck dealers (those with that kind for sale now), or a make's authorised dealers, such as Toyota's. They're listed by name, A to Z. Nobody pays to be higher, and being listed isn't our recommendation."
+      },
+      {
+        "q": "What's an authorised dealer?",
+        "a": "A business the maker (or its Australian distributor) has appointed to sell what it makes, such as a Toyota or Yamaha dealer. Where a store's page says it's an authorised dealer for a make, and in our dealer directory's lists by make, our team has checked the business is on the maker's own dealer list, and we check again every year. It tells you who the maker sells through: it isn't the maker's recommendation of the business, or ours."
       },
       {
         "q": "How does my business get into the dealer directory?",
-        "a": "It's in it while its store is on show, under the suburb and state on Your store, and among the kinds of dealer for what it has for sale. Add your street address and postcode there too if you'd like buyers to find you; leave the street address out if you work from home. It's listed by name, A to Z, whatever your package."
+        "a": "It's in it while its store is on show, under the suburb and state on Your store, and among the kinds of dealer for what it has for sale. Add your street address and postcode there too if you'd like buyers to find you; leave the street address out if you work from home. It's listed by name, A to Z, whatever your package. It's among a make's dealers too, once we've checked it's an authorised dealer for that make."
+      },
+      {
+        "q": "How do I show the makes my business is an authorised dealer for?",
+        "a": "On the dealer dashboard's Authorised makes page (you, or a manager on your team): choose what you sell and the make, and if you like add the page on the maker's website that lists your business. We check the maker's own dealer list, usually within two business days. Then your store page says you're an authorised dealer for that make, and our dealer directory lists you among its dealers. We check each one again every year. If your business stops being an authorised dealer for a make, take it off there straight away."
       },
       {
         "q": "What are a store's other locations?",
@@ -7947,7 +8064,7 @@
           17,
           19,
           35,
-          73
+          75
         ]
       },
       {
@@ -7960,7 +8077,7 @@
           17,
           19,
           35,
-          73
+          75
         ]
       },
       {
@@ -7976,11 +8093,11 @@
           34,
           46,
           54,
-          62,
-          67,
-          71,
-          72,
-          76
+          64,
+          69,
+          73,
+          74,
+          78
         ]
       },
       {
@@ -8006,7 +8123,7 @@
           24,
           40,
           51,
-          66
+          68
         ]
       },
       {
@@ -8737,6 +8854,18 @@
         },
         {
           "text": " While your store is on show it’s listed in our dealer directory, the way Trade Me lists its dealers: by name, A to Z (nobody pays to be higher, whatever your package), under its state and suburb, with its logo, address, phone number and how many listings it has live, and among a kind of dealer while it has that kind for sale (a business with a boat live is among the boat dealers). Its address is the suburb and state on Your store, and the street address and postcode if you give them. Give the place where you do business and keep it up to date: a wrong address would mislead buyers. Leave the street address out if you work from home."
+        }
+      ]
+    },
+    {
+      "html": "<b>Authorised makes.</b> If your business is an authorised dealer for a make (appointed by the maker, or by its Australian distributor, to sell what it makes), you (or a manager on your team) can ask us on the dealer dashboard to show it, for what you sell: your store page then says you’re an authorised dealer for that make, and our dealer directory lists you among its dealers, the way Trade Me lists dealers by make. Ask only for makes you’re authorised for. We check each one on the maker’s own dealer list before it shows, and again every year, and we may decline one or take it off, telling you why. If your business stops being an authorised dealer for a make, take it off straight away: saying it’s one when it isn’t would mislead buyers (Australian Consumer Law s 29(1)(h)). We show the make’s name only, never its logo.",
+      "runs": [
+        {
+          "text": "Authorised makes.",
+          "bold": true
+        },
+        {
+          "text": " If your business is an authorised dealer for a make (appointed by the maker, or by its Australian distributor, to sell what it makes), you (or a manager on your team) can ask us on the dealer dashboard to show it, for what you sell: your store page then says you’re an authorised dealer for that make, and our dealer directory lists you among its dealers, the way Trade Me lists dealers by make. Ask only for makes you’re authorised for. We check each one on the maker’s own dealer list before it shows, and again every year, and we may decline one or take it off, telling you why. If your business stops being an authorised dealer for a make, take it off straight away: saying it’s one when it isn’t would mislead buyers (Australian Consumer Law s 29(1)(h)). We show the make’s name only, never its logo."
         }
       ]
     },

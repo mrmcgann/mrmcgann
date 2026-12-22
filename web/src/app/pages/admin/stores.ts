@@ -7,6 +7,7 @@ import { formatAbn } from '@/lib/abn';
 import { STORES_ADMIN } from '@/lib/staffWords';
 import { dealerName, isDealerTier } from '@/lib/dealers';
 import { OFFER_LEVELS } from '@/lib/dealerWords';
+import { MAKE_KINDS, type MakeCategory } from '@/lib/dealerMakes';
 import type { PartnerScope } from '@/lib/partnerApi';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
@@ -29,6 +30,14 @@ export interface StaffStore {
   software?: StaffConnection[];
   /** the other locations it's linked with (migration 109), by name */
   locations?: { id: number; name: string; slug: string }[];
+  /** the makes it asked us to show (migration 111): waiting or shown, and those that ended in the last 90 days */
+  makes?: StaffMake[];
+}
+
+/** A make a business asked us to show, as staff see it (migration 111): how it was checked, and when it's due again. */
+export interface StaffMake {
+  id: number; category: string; make: string; slug: string; status: 'asked' | 'approved' | 'declined' | 'removed'; link: string | null; asked_at: string;
+  checked_at: string | null; note: string | null; ended_at: string | null; ours: boolean; why: string | null; due: string | null;
 }
 
 /** One connection of a business's dealer software, as staff see it (migration 81; switched off by our team: migration 106). */
@@ -40,8 +49,9 @@ export interface StaffConnection {
  * Business stores (/admin/stores = GET /api/admin/stores; migrations 49 and 66): the stores asking to be approved (oldest
  * first), the dealer licences waiting to be checked on the state's public register, then shown; suspending and
  * reinstating a store; stopping a business's watchlist offers without suspending it, saying why (migration 105);
- * switching off one connection of its dealer software, saying why (migration 106); and taking a store out of its group of
- * other locations, saying why (migration 109).
+ * switching off one connection of its dealer software, saying why (migration 106); taking a store out of its group of
+ * other locations, saying why (migration 109); and the makes businesses ask us to show (migration 111), checked on the
+ * maker's own dealer list: approved saying how, declined saying why, checked again a year on, or taken off saying why.
  */
 @Component({
   selector: 'tb-admin-stores',
@@ -69,6 +79,12 @@ export interface StaffConnection {
         @for (s of toCheck(); track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
         @if (!toCheck().length) { <span class="muted">{{ w.noneWaiting }}</span> }
       </div>
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-makes">
+        <h2 style="font-size:22px;font-weight:800">{{ w.makesToCheck(makesToCheck().length) }}</h2>
+        <p class="muted" style="margin:0">{{ w.makesLede }}</p>
+        @for (s of makesToCheck(); track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
+        @if (!makesToCheck().length) { <span class="muted">{{ w.noneMakes }}</span> }
+      </div>
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-every">
         <h2 style="font-size:22px;font-weight:800">{{ w.every(rows.length) }}</h2>
         <p class="muted" style="margin:0" data-testid="stores-offers-lede">{{ w.offersLede }}</p>
@@ -93,6 +109,22 @@ export interface StaffConnection {
             <br /><span [class.muted]="!!c.revoked_at" [attr.data-testid]="'store-software-' + c.id">{{ softwareLine(c) }}</span>
           }
           @if (s.locations?.length) { <br /><span data-testid="store-locations">{{ w.locations(names(s.locations)) }}</span> }
+          @for (m of s.makes ?? []; track m.id) {
+            <span style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px" [attr.data-testid]="'store-make-' + m.id">
+              <span [class.muted]="m.status === 'declined' || m.status === 'removed'">
+                <b>{{ makeLine(m) }}</b>
+                @if (m.note && m.status === 'approved') { <br /><span class="muted">{{ w.makeHow(m.note) }}</span> }
+                @if (m.link && (m.status === 'asked' || m.status === 'approved')) { <br /><a class="blue" [href]="m.link" target="_blank" rel="noopener noreferrer nofollow">{{ w.makeLink }}</a> }
+              </span>
+              @if (m.status === 'asked') {
+                <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'approve' }" [label]="w.makeApprove" tone="blue" [field]="{ name: 'note', placeholder: w.makeApproveHow }" [testid]="'store-make-approve-' + m.id" (done)="after($event)" />
+                <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'decline' }" [label]="w.makeDecline" [field]="{ name: 'note', placeholder: w.makeDeclineWhy }" [testid]="'store-make-decline-' + m.id" (done)="after($event)" />
+              } @else if (m.status === 'approved') {
+                <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'confirm' }" [label]="w.makeConfirm" [field]="{ name: 'note', placeholder: w.makeConfirmHow }" [testid]="'store-make-confirm-' + m.id" (done)="after($event)" />
+                <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'remove' }" [label]="w.makeRemove" tone="bad" [field]="{ name: 'note', placeholder: w.makeRemoveWhy }" [testid]="'store-make-remove-' + m.id" (done)="after($event)" />
+              }
+            </span>
+          }
         </span>
         <span class="pill-row">
           @if (s.approval !== 'approved' && s.status !== 'suspended') { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'approve' }" [label]="w.approve" tone="blue" [confirmText]="w.approveConfirm" testid="store-approve" (done)="after($event)" /> }
@@ -134,6 +166,9 @@ export class AdminStoresPage {
   readonly toApprove = computed(() => (this.page.data() ?? []).filter((s) => s.approval === 'asked' && s.status !== 'suspended')
     .sort((a, b) => String(a.asked_at).localeCompare(String(b.asked_at))));
   readonly toCheck = computed(() => (this.page.data() ?? []).filter((s) => s.store_private?.dealer_licence && !s.store_private.licence_checked_at));
+  /** stores with a make waiting to be checked, or shown a year since its last check (migration 111): the longest waiting first */
+  readonly makesToCheck = computed(() => (this.page.data() ?? []).filter((s) => s.status !== 'suspended' && (s.makes ?? []).some((m) => this.makeDue(m)))
+    .sort((a, b) => this.oldest(a).localeCompare(this.oldest(b))));
   readonly notice = signal<string | null>(null);
   readonly abn = formatAbn;
   readonly long = dateLong;
@@ -168,6 +203,24 @@ export class AdminStoresPage {
     if (c.revoked_at) return this.w.softwareStopped(c.name, dateLong(c.revoked_at), c.revoked_why ?? '');
     const scopes = (['stock', 'leads'] as const).filter((k) => c.scopes.includes(k));
     return this.w.software(c.name, scopes, dateLong(c.made_at), c.used_at ? dateLong(c.used_at) : null);
+  }
+
+  /** a make that's waiting, or shown and a year since its last check */
+  makeDue(m: StaffMake): boolean {
+    return m.status === 'asked' || (m.status === 'approved' && !!m.due && new Date(m.due).getTime() <= Date.now());
+  }
+  private oldest(s: StaffStore): string {
+    return (s.makes ?? []).filter((m) => this.makeDue(m)).map((m) => (m.status === 'asked' ? m.asked_at : m.due ?? '')).sort()[0] ?? '';
+  }
+
+  /** a make and where it's up to: waiting (since when), shown (last checked, and when it's due again), declined or taken off (why) */
+  makeLine(m: StaffMake): string {
+    const kind = MAKE_KINDS[m.category as MakeCategory] ?? m.category;
+    const state = m.status === 'asked' ? this.w.makeAsked(dateLong(m.asked_at))
+      : m.status === 'approved' ? `${this.w.makeShown(dateLong(m.checked_at ?? m.asked_at))}${m.due ? ` · ${this.w.makeDue(dateLong(m.due))}` : ''}`
+      : m.status === 'declined' ? this.w.makeDeclined(dateLong(m.ended_at ?? m.asked_at), m.why ?? '')
+      : this.w.makeRemoved(dateLong(m.ended_at ?? m.asked_at), m.ours ? m.why : null);
+    return this.w.makeLine(m.make, kind, state);
   }
 
   /** the names of the other locations a store's linked with (migration 109) */

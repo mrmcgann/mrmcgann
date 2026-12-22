@@ -8,6 +8,7 @@ import {
 import { STAFF_NAV, TODAY_TILES, NEW_STAFF_PAGES } from '../../src/lib/staffWords.ts';
 import { STORE_WORDS } from '../../src/lib/stores.ts';
 import { INVOICING_PAGE } from '../../src/lib/billing.ts';
+import { MAKES_PAGE } from '../../src/lib/dealerMakes.ts';
 import { CONTACT_PAGE } from '../../src/lib/pageWords.ts';
 import { DISPUTE_WORDS } from '../../src/lib/disputes.ts';
 import { MARKET_TERMS } from '../../src/content/marketplace.ts';
@@ -18,18 +19,19 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m97 = fs.readFileSync(new URL('../../supabase/migrations/20261231000097_staff_queue.sql', import.meta.url), 'utf8');
-// the automatic checks (migration 98) added a kind, patterns (migration 99) another and risk scores (migration 100) a
-// third: queue_days() and the claims' kinds are migration 100's now
+// the automatic checks (migration 98) added a kind, patterns (migration 99) another, risk scores (migration 100) a third
+// and dealers by make (migration 111) a fourth: queue_days() and the claims' kinds are migration 111's now
 const m98 = fs.readFileSync(new URL('../../supabase/migrations/20261231000098_automatic_checks.sql', import.meta.url), 'utf8');
 const m99 = fs.readFileSync(new URL('../../supabase/migrations/20261231000099_patterns.sql', import.meta.url), 'utf8');
 const m100 = fs.readFileSync(new URL('../../supabase/migrations/20261231000100_risk_scores.sql', import.meta.url), 'utf8');
+const m111 = fs.readFileSync(new URL('../../supabase/migrations/20261231000111_dealers_by_make.sql', import.meta.url), 'utf8');
 const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
 
 // ----- the times are the database's, and what members were told -----
-const days = JSON.parse(m100.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
+const days = JSON.parse(m111.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
-ok('kinds: the same twelve, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 12
-  && m100.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('kinds: the same thirteen, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 13
+  && m111.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
 ok('days: a member at high risk, as a pattern: the next business day', QUEUE_DAYS.risk === QUEUE_DAYS.pattern
   && /business_days_from\(case when r\.seen_at is null then r\.high_since else r\.rose_at end, \(d\.j->>'risk'\)::int\)/.test(m100));
 ok('days: a pattern, as a listing report: the next business day, or before the auction it\'s about closes', QUEUE_DAYS.pattern === QUEUE_DAYS.report
@@ -38,6 +40,13 @@ ok('days: what the automatic checks flagged, as a listing report', QUEUE_DAYS.ch
   && /least\(business_days_from\(c\.checked_at, \(d\.j->>'check'\)::int\), l\.ends_at\)/.test(m98));
 ok('days: a store is checked within two business days, as businesses are told', QUEUE_DAYS.store === 2 && QUEUE_DAYS.licence === 2
   && STORE_WORDS.approvalLine.includes('usually within two business days') && STORE_WORDS.asked.includes('usually within two business days'));
+ok('days: a make within two business days, as a store is, and each one shown again a year after its last check', QUEUE_DAYS.make === QUEUE_DAYS.store
+  && MAKES_PAGE.asked('Toyota (cars)').includes('usually within two business days') && MAKES_PAGE.rules.includes('and again every year')
+  && /business_days_from\(case when m\.status = 'asked' then m\.asked_at else m\.checked_at \+ interval '1 year' end, \(d\.j->>'make'\)::int\)/.test(m111));
+// migration 111's queue_items() is migration 100's with the makes added, and nothing else changed
+const fn = (m) => m.slice(m.indexOf('create or replace function public.queue_items()'), m.indexOf('$$;', m.indexOf('create or replace function public.queue_items()')) + 3);
+const makeBlock = fn(m111).match(/  union all\n  -- authorised makes \(migration 111\)[\s\S]*?u\.deleted_at is null\n/)?.[0] ?? '';
+ok('queue_items(): migration 100\'s, with the makes added', makeBlock.length > 200 && fn(m111).replace(makeBlock, '') === fn(m100), makeBlock.slice(0, 80));
 ok('days: monthly invoicing within a business day, as businesses are told', QUEUE_DAYS.invoicing === 1 && INVOICING_PAGE.asked.includes('usually within a business day'));
 ok('days: a message within 1 business day, as Contact us says', QUEUE_DAYS.message === 1 && CONTACT_PAGE.lede(null).includes('reply within 1 business day')
   && CONTACT_PAGE.lede('1300 000 000').includes('reply within 1 business day'));
@@ -147,6 +156,15 @@ ok('risk: back after someone said it looked fine', queueDetail(item('risk', { sc
   === "Back: it's gone up since someone said it looked fine · 2 sales that fell through: they didn't pay, pulled out or couldn't be reached");
 ok('risk: opened on their history', JSON.stringify(queueLink(high)) === '{"path":"/admin/users/9b9b0003-0000-4000-8000-000000000903","query":{}}'
   && queueFromLine(high) === 'About Kit Charged', JSON.stringify(queueLink(high)));
+// a make to check (migration 111): the make, what for and whose store; the store's page, just that one
+const mk = item('make', { store: 42, name: 'Wacol Toyota', slug: 'wacol-toyota', make: 'Toyota', category: 'cars', kind: 'cars', link: 'https://www.toyota.example/dealers/wacol', again: false },
+  { id: '7', who: { id: '9b9b0004-0000-4000-8000-000000000904', name: 'Mia Makes', member: null } });
+ok('make: what it is', queueTitle(mk) === 'Toyota (cars): Wacol Toyota' && queueKind('make')?.label === 'Make to check' && queueKind('make')?.tab === 'Makes to check', queueTitle(mk));
+ok('make: asked, with where they say the maker lists them', queueDetail(mk) === "Asking to show it: check the maker's own dealer list · Where they say the maker lists them: https://www.toyota.example/dealers/wacol",
+  queueDetail(mk));
+ok('make: back a year on', queueDetail(item('make', { make: 'Isuzu', kind: 'trucks', name: 'Coast Isuzu', again: true })) === "Back: a year since it was last checked on the maker's dealer list");
+ok('make: opened on its store, just that one', JSON.stringify(queueLink(mk)) === '{"path":"/admin/stores","query":{"id":"42"}}' && queueFromLine(mk) === 'From Mia Makes',
+  JSON.stringify(queueLink(mk)));
 const held = item('cashout', { payout: 25.9, amount: 30, held: true, held_reason: "The account isn't in your name.", risks: [{ key: 'card', amount: 50, count: 1 }, { key: 'name' }] });
 ok('cashout: held, and what to look at first', queueDetail(held) === "$30.00 off their balance, less the fee · Held: The account isn't in your name. · 2 things to look at first",
   queueDetail(held));

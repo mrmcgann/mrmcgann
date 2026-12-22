@@ -653,6 +653,27 @@ export const STORES_ADMIN = {
   locations: (names: readonly string[]) => `Other locations: ${names.join(", ")}`,
   locationOut: "Take it out of its group",
   locationOutWhy: "Why (its owner sees this)",
+  // the makes a business asks us to show (migration 111): checked on the maker's own dealer list before they show, and
+  // again a year on
+  makesToCheck: (n: number) => `Makes to check (${n})`,
+  makesLede: "Check each make on the maker's own dealer list (its \"find a dealer\" page) within two business days: the business's name and address need to be on it. Approve it saying how you checked, or decline it saying why: they see that. A make shown comes back a year after its last check, to check again.",
+  noneMakes: "None waiting.",
+  makeLine: (make: string, kind: string, state: string) => `${make} (${kind}): ${state}`,
+  makeAsked: (when: string) => `waiting to be checked (asked ${when})`,
+  makeShown: (when: string) => `shown, last checked ${when}`,
+  makeDue: (when: string) => `check again by ${when}`,
+  makeDeclined: (when: string, why: string) => `declined ${when}: ${why}`,
+  makeRemoved: (when: string, why: string | null) => (why ? `taken off by us ${when}: ${why}` : `taken off by the business ${when}`),
+  makeHow: (note: string) => `How it was checked: ${note}`,
+  makeLink: "Where they say the maker lists them",
+  makeApprove: "Approve",
+  makeApproveHow: "How you checked it (staff only)",
+  makeDecline: "Decline",
+  makeDeclineWhy: "Why (its owner sees this)",
+  makeConfirm: "Still on the list",
+  makeConfirmHow: "How you checked it again (staff only)",
+  makeRemove: "Take it off",
+  makeRemoveWhy: "Why (its owner sees this)",
 };
 
 export const MESSAGES_PAGE = {

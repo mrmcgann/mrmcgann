@@ -131,6 +131,30 @@ public struct StorePage: Decodable, Sendable {
         }
     }
 
+    /// A make it's an authorised dealer for (migration 111; Trade Me Motors' "Dealers by Make"), checked by our team on
+    /// the maker's own dealer list: the make, its address, and what for, in the marketplace's order.
+    public struct Make: Decodable, Sendable, Hashable, Identifiable {
+        public var make: String
+        public var slug: String
+        public var categories: [String]
+        public var id: String { slug }
+
+        public init(make: String, slug: String, categories: [String]) {
+            self.make = make
+            self.slug = slug
+            self.categories = categories
+        }
+
+        enum CodingKeys: String, CodingKey { case make, slug, categories }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            make = c.or(.make, "")
+            slug = c.or(.slug, "")
+            categories = c.or(.categories, [])
+        }
+    }
+
     public var store: Store
     public var member: String?
     public var idVerified: Bool
@@ -142,8 +166,10 @@ public struct StorePage: Decodable, Sendable {
     public var picks: [CardLot]
     /// Its other locations (migration 109), by name: none when it isn't linked with any on show.
     public var locations: [Location]
+    /// The makes it's an authorised dealer for (migration 111), A to Z: none until our team has checked one.
+    public var makes: [Make]
 
-    enum CodingKeys: String, CodingKey { case store, member, since, summary, lots, picks, locations, idVerified = "id_verified" }
+    enum CodingKeys: String, CodingKey { case store, member, since, summary, lots, picks, locations, makes, idVerified = "id_verified" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -155,6 +181,7 @@ public struct StorePage: Decodable, Sendable {
         lots = c.or(.lots, [])
         picks = c.or(.picks, [])
         locations = c.or(.locations, [])
+        makes = c.or(.makes, [])
     }
 }
 
@@ -172,8 +199,12 @@ public struct StoreWords: Decodable, Sendable, Hashable {
     public var days: [Choice<String>]
     /// Its dealer services' tiles (migration 107).
     public var services: ServiceWords?
+    /// What a make it's an authorised dealer for can be for, in the marketplace's order (MAKE_CATEGORIES), and each as a
+    /// sentence says it (MAKE_KINDS; migration 111).
+    public var makeCategories: [String]
+    public var makeKinds: [String: String]
 
-    enum CodingKeys: String, CodingKey { case list, page, searchFrom, promoSeconds, days, services }
+    enum CodingKeys: String, CodingKey { case list, page, searchFrom, promoSeconds, days, services, makeCategories, makeKinds }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -183,9 +214,24 @@ public struct StoreWords: Decodable, Sendable, Hashable {
         promoSeconds = c.or(.promoSeconds, 6)
         days = c.or(.days, [])
         services = c.maybe(.services)
+        makeCategories = c.or(.makeCategories, [])
+        makeKinds = c.or(.makeKinds, [:])
     }
 
     public subscript(_ key: String) -> String { page[key] ?? "" }
+
+    /// The makes a store is an authorised dealer for, as a sentence (authorisedSentence()): "Authorised dealer for Toyota
+    /// (cars and buses) and Isuzu (trucks).", or nothing without one.
+    public func authorised(_ makes: [StorePage.Make]) -> String {
+        func and(_ items: [String]) -> String {
+            items.count < 2 ? items.joined() : "\(items.dropLast().joined(separator: ", ")) and \(items[items.count - 1])"
+        }
+        let line = and(makes.filter { !$0.make.isEmpty }.map { m in
+            let kinds = and(makeCategories.filter { m.categories.contains($0) }.compactMap { makeKinds[$0] })
+            return kinds.isEmpty ? m.make : "\(m.make) (\(kinds))"
+        })
+        return line.isEmpty ? "" : "\(self["authorised"]) \(line)."
+    }
 
     /// "Bea Trucks sells on Tyrebiter."
     public func aboutDefault(_ name: String) -> String { "\(name) sells on Tyrebiter." }

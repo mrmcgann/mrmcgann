@@ -122,6 +122,53 @@ describe('the dealer directory (migration 110)', () => {
     expect(t.q('dd-empty')!.querySelector('a')!.getAttribute('href')).toBe('/account/store');
   });
 
+  it("lists the makes there, each checked on the maker's own dealer list", async () => {
+    const { q } = await open({ a: 'qld' }, {}, () => of({ ...yatala, town: null, makes: [{ slug: 'isuzu', name: 'Isuzu', dealers: 1 }, { slug: 'toyota', name: 'Toyota', dealers: 3 }] }));
+    expect(q('dd-makes')!.querySelector('h2')!.textContent).toBe('Dealers by make in Queensland');
+    expect([...q('dd-makes')!.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Isuzu dealers in Queensland (1)', '/dealers/make/isuzu/qld'], ['Toyota dealers in Queensland (3)', '/dealers/make/toyota/qld']]);
+  });
+
+  it("shows a make's dealers in a state, each saying what it's checked for (migration 111)", async () => {
+    const toyota = { ...yatala, town: null, towns: [], types: [], total: 2, make: { slug: 'toyota', name: 'Toyota', dealers: 3 },
+      dealers: [dealer('bea-toyota', 'Bea Toyota', { makes: [{ make: 'Isuzu', slug: 'isuzu', categories: ['trucks'] }, { make: 'Toyota', slug: 'toyota', categories: ['cars', 'buses'] }] }),
+        dealer('dirk-toyota', 'Dirk Toyota', { makes: [{ make: 'Toyota', slug: 'toyota', categories: ['cars'] }] })],
+      makes: [{ slug: 'isuzu', name: 'Isuzu', dealers: 1 }, { slug: 'toyota', name: 'Toyota', dealers: 2 }] };
+    const { el, q, asked, went } = await open({ make: 'Toyota', state: 'qld' }, {}, () => of(toyota));
+    expect(asked).toEqual([{ path: '/api/dealers', page: '1', state: 'QLD', make: 'toyota' }]);
+    expect(q('dd-title')!.textContent).toBe('Toyota dealers in Queensland.');
+    expect(el.querySelector('.lede')!.textContent).toContain("We check each one is on Toyota's own dealer list before it shows here, and again every year.");
+    expect([...el.querySelectorAll('.dd-crumbs a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Dealer directory', '/dealers'], ['Queensland', '/dealers/qld']]);
+    expect(el.querySelector('.dd-crumbs [aria-current="page"]')!.textContent).toBe('Toyota dealers');
+    expect(q('dd-auth-bea-toyota')!.textContent).toBe('Authorised Toyota dealer: cars and buses');
+    expect(q('dd-auth-dirk-toyota')!.textContent).toBe('Authorised Toyota dealer: cars');
+    // its dealers by state, and the other makes in the state (never this one)
+    expect(q('dd-states')!.querySelector('h2')!.textContent).toBe('Toyota dealers by state');
+    expect([...q('dd-states')!.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/dealers/make/toyota/nsw', '/dealers/make/toyota/qld']);
+    expect([...q('dd-makes')!.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Isuzu dealers in Queensland (1)', '/dealers/make/isuzu/qld']]);
+    expect(q('dd-towns')).toBeNull();
+    // searched, it keeps its make
+    (q('dd-q') as HTMLInputElement).value = 'Bea';
+    q('dd-search')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(went).toEqual([[['/dealers/make/toyota/qld'], { queryParams: { q: 'Bea' } }]]);
+  });
+
+  it("says when a make has nobody in a state yet, and isn't a page for a make there isn't", async () => {
+    let t = await open({ make: 'mercedes-benz', state: 'tas' }, {}, () => of({ ...yatala, total: 0, dealers: [], town: null, make: { slug: 'mercedes-benz', name: 'Mercedes-Benz', dealers: 2 } }));
+    expect(t.q('dd-title')!.textContent).toBe('Mercedes-Benz dealers in Tasmania.');
+    expect(t.q('dd-empty')!.textContent).toContain('No Mercedes-Benz dealers in Tasmania yet.');
+    TestBed.resetTestingModule();
+    t = await open({ make: 'lamborghini-x' }, {}, () => of(yatala));
+    expect(t.el.querySelector('tb-not-found-body')).not.toBeNull();
+    expect(t.asked.length).toBe(0);
+    TestBed.resetTestingModule();
+    t = await open({ make: 'toyota', state: 'queensland' }, {}, () => of(yatala));
+    expect(t.el.querySelector('tb-not-found-body')).not.toBeNull();
+    TestBed.resetTestingModule();
+    t = await open({ make: 'kia' }, {}, () => throwError(() => new HttpErrorResponse({ status: 404 })));
+    expect(t.el.querySelector('tb-not-found-body')).not.toBeNull();
+  });
+
   it("isn't a page for a place or kind there isn't, and doesn't ask the API for one that can't be", async () => {
     let t = await open({ a: 'queensland' }, {}, () => of(yatala));
     expect(t.el.querySelector('tb-not-found-body')).not.toBeNull();
@@ -136,8 +183,8 @@ describe('the dealer directory (migration 110)', () => {
   });
 });
 
-describe('all dealer categories (migration 110)', () => {
-  it('lists every state, suburb and kind of dealer, each with how many', async () => {
+describe('all dealer categories (migrations 110 and 111)', () => {
+  it('lists every state, suburb, make and kind of dealer, each with how many', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: Api, useValue: { get: () => of({
         total: 12, states: [{ state: 'NSW', dealers: 4 }, { state: 'QLD', dealers: 8 }],
@@ -145,6 +192,9 @@ describe('all dealer categories (migration 110)', () => {
           { state: 'QLD', slug: 'boats', name: 'Boats', dealers: 1 }, { state: 'QLD', slug: 'mount-gravatt-east', name: 'Mount Gravatt East', dealers: 3 }],
         types: [{ type: 'trucks', dealers: 2 }, { type: 'boats', dealers: 3 }, { type: 'utes', dealers: 1 }],
         state_types: [{ state: 'QLD', type: 'boats', dealers: 3 }, { state: 'NSW', type: 'trucks', dealers: 2 }],
+        makes: [{ slug: 'isuzu', name: 'Isuzu', dealers: 1 }, { slug: 'toyota', name: 'Toyota', dealers: 3 }, { slug: 'no-such-make', name: 'Nope', dealers: 1 }],
+        make_states: [{ slug: 'isuzu', name: 'Isuzu', state: 'QLD', dealers: 1 }, { slug: 'toyota', name: 'Toyota', state: 'NSW', dealers: 1 },
+          { slug: 'toyota', name: 'Toyota', state: 'QLD', dealers: 2 }],
       }) } }],
     });
     const f = TestBed.createComponent(DealerCategoriesPage);
@@ -159,5 +209,9 @@ describe('all dealer categories (migration 110)', () => {
     expect([...el.querySelectorAll('[data-testid="dc-towns"] h3')].map((h) => h.textContent)).toEqual(['New South Wales', 'Queensland']);
     expect(links('dc-types')).toEqual([['Boat dealers in Australia (3)', '/dealers/boats'], ['Truck dealers in Australia (2)', '/dealers/trucks'],
       ['Truck dealers in New South Wales (2)', '/dealers/nsw/trucks'], ['Boat dealers in Queensland (3)', '/dealers/qld/boats']]);
+    // each make with a checked dealer (migration 111), in Australia and in each state; never a make our list hasn't
+    expect(links('dc-makes')).toEqual([['Isuzu dealers in Australia (1)', '/dealers/make/isuzu'], ['Toyota dealers in Australia (3)', '/dealers/make/toyota'],
+      ['Toyota dealers in New South Wales (1)', '/dealers/make/toyota/nsw'], ['Isuzu dealers in Queensland (1)', '/dealers/make/isuzu/qld'],
+      ['Toyota dealers in Queensland (2)', '/dealers/make/toyota/qld']]);
   });
 });

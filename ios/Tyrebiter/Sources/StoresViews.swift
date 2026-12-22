@@ -256,7 +256,7 @@ struct StoreView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     head(page.store)
                     VStack(alignment: .leading, spacing: 20) {
-                        about(page.store, w)
+                        about(page, w)
                         contact(page, w)
                         // its dealer services, while its package includes them (migration 107; the API sends none otherwise)
                         if let services = w?.services, !services.tiles(page.store.services).isEmpty {
@@ -313,13 +313,17 @@ struct StoreView: View {
         }
     }
 
-    /// What the store says about itself (or that it sells here).
-    private func about(_ s: StorePage.Store, _ w: StoreWords?) -> some View {
+    /// What the store says about itself (or that it sells here), and the makes our team has checked it's an authorised
+    /// dealer for (migration 111).
+    private func about(_ page: StorePage, _ w: StoreWords?) -> some View {
+        let s = page.store
         let own = s.about ?? ""
         let text: String = own.isEmpty ? (w?.aboutDefault(s.name) ?? "") : own
+        let makes = w?.authorised(page.makes) ?? ""
         return Panel(fill: Palette.panel) {
             Text(w?["about"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
             Text(text).font(Txt.body).foregroundStyle(Palette.ink)
+            if !makes.isEmpty { Text(makes).font(Txt.strong).foregroundStyle(Palette.ink) }
         }
     }
 
