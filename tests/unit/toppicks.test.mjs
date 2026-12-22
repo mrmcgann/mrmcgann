@@ -26,7 +26,7 @@ const save = m108.slice(m108.indexOf('create or replace function public.store_to
 const said = (t) => `${t[0].toUpperCase()}${t.slice(1)}.`;
 for (const [key, sql] of [['shape', "top_picks:your top picks didn''t come through, so try again"], ['once', 'top_picks:each listing is picked once'],
   ['many', 'top_picks:choose up to % listings'], ['live', 'top_picks:choose from your live listings']]) {
-  const words = sql.replace('top_picks:', '').replace(/''/g, "'").replace('%', String(W.TOP_PICKS_MAX));
+  const words = sql.replace('top_picks:', '').replace(/''/g, "'").replace(/%/g, String(W.TOP_PICKS_MAX));
   ok(`refusal (${key}): the database's words`, save.includes(`'${sql}'`) && W.TOP_PICK_ERRORS[key] === said(words), [W.TOP_PICK_ERRORS[key], words]);
 }
 ok('refusals: in the database\'s order (each once, then how many, then whose)', save.indexOf('picked once') < save.indexOf('choose up to') && save.indexOf('choose up to') < save.indexOf('your live listings'));
