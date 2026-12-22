@@ -156,8 +156,11 @@ export class DealerFormsPage {
   });
   readonly previewSubject = computed(() => fillReply(this.subject(), this.sample()));
   readonly previewText = computed(() => {
-    const s = this.forms()?.store;
-    return s ? replyBody(fillReply(this.openText(), this.sample()), { name: this.name(), store: s.name, phone: s.phone, suburb: s.suburb, state: s.state, website: s.website }, this.w.previewTitle) : '';
+    const f = this.forms();
+    if (!f) return '';
+    const s = f.store;
+    return replyBody(fillReply(this.openText(), this.sample()), { name: this.name(), store: s.name, phone: s.phone, suburb: s.suburb, state: s.state, website: s.website,
+      sender: f.sender }, this.w.previewTitle);
   });
 
   constructor() {

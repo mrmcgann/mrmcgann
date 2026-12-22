@@ -13,6 +13,7 @@ const fresh: StoreForms = {
   store: { name: 'Stella Motors', slug: 'stella-motors', state: 'VIC', live: true, phone: '03 9000 0000', suburb: 'Dandenong', website: null },
   hours: null, viewings: false, viewing_note: null, trade_ins: false,
   reply: { on: false, name: null, email: null, subject: null, open: null, closed: null }, email: 'stella@example.com',
+  sender: 'Sent by Tyrebiter for Stella Motors Pty Ltd, ABN 51 824 753 556.',
 };
 
 function open(get: () => Observable<unknown>, post: (body: Record<string, unknown>) => Observable<unknown> = (b) => of({ ...fresh, ...b, reply: { ...fresh.reply, ...(b['reply'] as object) } })) {
@@ -56,6 +57,9 @@ describe('enquiry forms', () => {
     expect(q('ef-preview')!.textContent).toContain('Thanks for your enquiry about the 2019 Toyota HiLux SR5');
     expect(q('ef-preview')!.textContent).toContain('Hi Alex,');
     expect(q('ef-preview')!.textContent).toContain('Sam\nStella Motors\n03 9000 0000\nDandenong, VIC');
+    // it ends naming the business by its legal name and ABN, as the reply does (the law asks it of an email sent for a business)
+    expect(q('ef-preview')!.textContent!.endsWith('Reply to this email to reach them.\nSent by Tyrebiter for Stella Motors Pty Ltd, ABN 51 824 753 556.')).toBe(true);
+    expect(q('ef-reply')!.textContent).toContain(FORMS_PAGE.replyLede);
     // a word it can't fill in is caught as it's typed
     type('ef-open-text', 'Hi {frist_name}');
     await settle();

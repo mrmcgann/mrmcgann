@@ -5339,6 +5339,20 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   X = r.rows?.[0] || {};
   ok('enquiry forms: the reply\'s words filled in and signed', X.b === 'Hi Bea,\n\nThanks for asking about the 2019 Toyota HiLux. Stella Motors will be in touch.\n\nSam\nStella Motors\n07 3000 0000\nEagle Farm, QLD\nhttps://stella.example\n\nThis is an automatic reply from Stella Motors to your email about their 2019 Toyota HiLux SR5 on Tyrebiter. Reply to this email to reach them.'
     && X.bare === 'Thanks.\n\nStella Motors\n\nThis is an automatic reply from Stella Motors to your email about their Boat on Tyrebiter. Reply to this email to reach them.', JSON.stringify(X));
+  // ...ending with who it's sent for: the business by the name and ABN on its owner's account (migration 104; the unit test
+  // holds replyBody() to the same), or its store's name when there's no business name, and nothing for an unknown owner
+  const SENT = 'Sent by Tyrebiter for Stella Motors Pty Ltd, ABN 51 824 753 556.';
+  r = await as('service', `select dealer_reply_body('Thanks.', null, 'Stella Motors', null, null, null, null, 'Boat', $1) signed,
+    dealer_reply_body('Thanks.', null, 'Stella Motors', null, null, null, null, 'Boat', '  ') blank,
+    store_sender_line('${U.DS}', '${SNAME}') line, store_sender_line('${U.BE}', 'Bea''s Boats') plain,
+    store_sender_line('00000000-0000-4000-8000-000000000104', 'Nobody') nobody`, [SENT]);
+  const Y = r.rows?.[0] || {};
+  const CO79 = (await c.query(`select company_name, abn from profiles where id = '${U.DS}'`)).rows[0] || {};
+  ok('enquiry forms: the reply ends with who it\'s sent for, the business by its legal name and ABN', Y.signed === `${X.bare}\n${SENT}` && Y.blank === X.bare
+    && CO79.company_name === 'Stella Motors Pty Ltd' && CO79.abn === '51824753556' && Y.line === SENT
+    && Y.plain === 'Sent by Tyrebiter for Bea\'s Boats.' && Y.nobody === null, JSON.stringify([Y, CO79]));
+  r = await as('DS', `select store_sender_line('${U.DS}', 'x') s`); const r1 = await as('anon', `select dealer_reply_body('a', null, 'b', null, null, null, null, 'c') s`);
+  ok('enquiry forms: the line and the reply are the server\'s to make', !!r.error && !!r1.error, JSON.stringify([r.error, r1.error]));
 
   // nothing on the listing until the business turns the forms on; nobody but it reads or changes them
   r = await as('anon', `select lot_seller_card(${LU1}) s`);
@@ -5353,6 +5367,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('DS', `select store_forms() f`); let F = r.rows?.[0]?.f || {};
   ok('enquiry forms: the business\'s own, all off to start with', F.viewings === false && F.trade_ins === false && F.hours === null && F.reply?.on === false
     && F.email === 'stella@x.example' && F.store?.name === SNAME && F.store.live === true, JSON.stringify(F));
+  ok('enquiry forms: with the line its reply ends with, for the page\'s preview', F.sender === SENT, JSON.stringify(F));
   r = await as('DS', `select * from store_private where store_id = ${STD}`);
   ok('enquiry forms: its reply is its own to read', (r.rows || []).length === 1, JSON.stringify(r.rows || r.error));
   r = await as('BE', `select reply_open from store_private where store_id = ${STD}`); ok('enquiry forms: and no one else\'s', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
@@ -5402,7 +5417,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('enquiry forms: its automatic reply goes to Bea by email, filled in and signed, replying to the business', q.rows.length === 1 && q.rows[0].to_addr === 'bea@x.example'
     && q.rows[0].title === 'Thanks for your enquiry about the 2019 Toyota HiLux SR5' && q.rows[0].link === `/lot/${LU1}` && q.rows[0].meta?.reply_to === 'sales@stella.example'
     && q.rows[0].meta?.from_name === SNAME && q.rows[0].body.startsWith(open ? 'Hi Bea, thanks for asking about the 2019 Toyota HiLux.\n\nSam\n' + SNAME : 'Hi Bea, we\'re closed')
-    && q.rows[0].body.endsWith(`This is an automatic reply from ${SNAME} to your email about their 2019 Toyota HiLux SR5 on Tyrebiter. Reply to this email to reach them.`),
+    && q.rows[0].body.endsWith(`This is an automatic reply from ${SNAME} to your email about their 2019 Toyota HiLux SR5 on Tyrebiter. Reply to this email to reach them.\n${SENT}`),
     JSON.stringify(q.rows));
   q = await c.query(`select title, body, kind from outbox where kind = 'account' and user_id = '${U.BE}' and dedupe_key like 'enquiry-copy:%'`);
   ok('enquiry forms: her copy, by email only', q.rows.length === 1 && q.rows[0].title === 'Your email about the 2019 Toyota HiLux SR5'
@@ -6392,6 +6407,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const BODY = `${SNAME} is offering it to you for ${money(Number(L1.a) - 2000)}, $2,000 off its asking price of ${money(L1.a)}, until the end of ${DAY.d} (${DAY.z} time).`
     + ` It's for the members watching this listing, and it ends early if the listing comes down. To take it up, contact ${SNAME} from the listing before then.\n\n${SIGN}\n${LEGAL}`;
   ok('watch offers: the email names who sent it for whom, the business by its legal name and ABN', /^Sent by Tyrebiter for .+, ABN \d{2} \d{3} \d{3} \d{3}\.$/.test(LEGAL), LEGAL);
+  const LINE = (await as('service', `select store_sender_line('${U.DS}', $1) s`, [SNAME])).rows?.[0]?.s;
+  ok('watch offers: ending as the same business\'s automatic reply does (store_sender_line(), migration 104)', LINE === LEGAL, JSON.stringify([LINE, LEGAL]));
   r = await send('WS', LU1, 'discount', 2000, null, 3, true); let X = r.rows?.[0]?.x || {};
   ok('watch offers: checked first, by the team\'s sales member too: what it says and to how many', X.dry === true && X.watchers === WATCHERS && X.title === `An offer on the ${L1.title} you're watching`
     && X.body === BODY && X.what === '$2,000 off' && Number(X.price) === Number(L1.a) - 2000 && new Date(X.ends_at).getTime() === new Date(DAY.e).getTime(), JSON.stringify([X, BODY]));

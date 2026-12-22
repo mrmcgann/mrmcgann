@@ -62,6 +62,26 @@ ok('reply: filled in and signed, as dealer_reply_body() writes it', E.replyBody(
   === 'Hi Bea,\n\nThanks for asking about the 2019 Toyota HiLux. Stella Motors will be in touch.\n\nSam\nStella Motors\n07 3000 0000\nEagle Farm, QLD\nhttps://stella.example\n\nThis is an automatic reply from Stella Motors to your email about their 2019 Toyota HiLux SR5 on Tyrebiter. Reply to this email to reach them.'
   && E.replyBody('Thanks.', { store: 'Stella Motors' }, 'Boat') === 'Thanks.\n\nStella Motors\n\nThis is an automatic reply from Stella Motors to your email about their Boat on Tyrebiter. Reply to this email to reach them.'
   && E.replyBody('Hi.\n', { name: 'Stella Motors', store: 'Stella Motors' }, 'Boat').startsWith('Hi.\n\nStella Motors\n\nThis is'));
+// ...and it ends naming who it's sent for, the business by its legal name and ABN (migration 104; the DB test holds the same)
+const SENT = 'Sent by Tyrebiter for Stella Motors Pty Ltd, ABN 51 824 753 556.';
+ok('reply: it ends with who it\'s sent for, as dealer_reply_body() writes it', E.replyBody('Thanks.', { store: 'Stella Motors', sender: SENT }, 'Boat')
+  === `Thanks.\n\nStella Motors\n\nThis is an automatic reply from Stella Motors to your email about their Boat on Tyrebiter. Reply to this email to reach them.\n${SENT}`
+  && E.replyBody('Thanks.', { store: 'Stella Motors', sender: '  ' }, 'Boat') === E.replyBody('Thanks.', { store: 'Stella Motors', sender: null }, 'Boat')
+  && E.replyBody('Thanks.', { store: 'Stella Motors', sender: null }, 'Boat').endsWith('Reply to this email to reach them.'));
+const m104 = read('supabase/migrations/20261231000104_sender_line.sql');
+const fnIn = (sql, name) => new RegExp(`create or replace function public\\.${name}\\(([\\s\\S]*?)(?:\\$\\$;|end \\$\\$;)`).exec(sql)?.[0] || '';
+const line84 = /select 'Sent by Tyrebiter for '[\s\S]*?\|\| '\.'/.exec(fnIn(read('supabase/migrations/20261231000084_watchlist_offers.sql'), 'watch_offer_send'))?.[0] || '';
+const line104 = /select 'Sent by Tyrebiter for '[\s\S]*?\|\| '\.'/.exec(fnIn(m104, 'store_sender_line'))?.[0] || '';
+ok('reply: the line is made as the watchlist offer\'s is, word for word (its store\'s name when there\'s no business name)', !!line84 && !!line104
+  && line104 === line84.replace('s.name)', 'p_store)'), [line84, line104]);
+const send79 = fnIn(m79, 'send_enquiry'), send104 = fnIn(m104, 'send_enquiry');
+ok('reply: "Email the seller" is migration 79\'s but for the reply\'s last line', !!send79 && send104.includes('l.title, store_sender_line(l.seller_id, s.name)),')
+  && send104.replace('l.title, store_sender_line(l.seller_id, s.name)),', 'l.title),') === send79, send104.slice(0, 120));
+ok('reply: the body takes the line last, and the settings carry it for the preview', /p_title text, p_sender text default null\) returns text/.test(fnIn(m104, 'dealer_reply_body'))
+  && fnIn(m104, 'dealer_reply_body').includes(`coalesce(E'\\n' || nullif(btrim(coalesce(p_sender, ''), E' \\t\\n'), ''), '')`)
+  && fnIn(m104, 'store_forms').includes(`jsonb_build_object('sender', store_sender_line((a->>'owner')::uuid, a->>'name'))`)
+  && /revoke all on function public\.store_sender_line\(uuid, text\) from public, anon, authenticated;/.test(m104));
+ok('reply: the Enquiry forms page says why it ends that way', W.FORMS_PAGE.replyLede.includes("ends with your business's name and ABN"));
 ok('reply: a word it can\'t fill is caught', E.badReplyWord('Hi {frist_name} {listing}') === 'frist_name' && E.badReplyWord('Hi {first_name}, {dealer}') === null
   && E.badReplyWord('Braces {} too') === '' && E.fillReply('{listing}{listing}', vars) === '2019 Toyota HiLux SR52019 Toyota HiLux SR5');
 ok('reply: starts filled in, with words it can use', [E.REPLY_DEFAULTS.subject, E.REPLY_DEFAULTS.open, E.REPLY_DEFAULTS.closed].every((t) => E.badReplyWord(t) === null)

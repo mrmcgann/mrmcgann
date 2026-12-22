@@ -201,7 +201,10 @@ Arrange a viewing (a day and a half-hour the business is open, in the next 14 da
 (year, make, model, kilometres, rego), can add their checked mobile and ask for a copy, and the listing goes on their
 watchlist. The email reaches the business and its inbox (shown by kind, with the time asked for and the trade-in), and
 the reply goes to the buyer from "<store> via Tyrebiter", at most once a day from each business, with the business's
-signature, replies going to it, and a link to stop them. Website, iPhone and Android.
+signature, replies going to it, and a link to stop them. Website, iPhone and Android. Since 22 December 2026 (migration
+104) it ends "Sent by Tyrebiter for" the business by the name and ABN on its account, as its watchlist offers do (part
+8): a message someone sends for a business must name it, by its legal name or its name and ABN (the ACMA), and the
+Enquiry forms page's preview shows the line.
 
 ## Stage 2, part 6: team log-ins (built)
 

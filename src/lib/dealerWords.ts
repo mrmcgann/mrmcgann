@@ -428,6 +428,9 @@ export interface StoreForms {
   reply: { on: boolean; name: string | null; email: string | null; subject: string | null; open: string | null; closed: string | null };
   /** the account's email, where replies go unless another is given */
   email: string | null;
+  /** the line its automatic reply (and its watchlist offers) end with, naming the business by the name and ABN on its
+   *  account: "Sent by Tyrebiter for Stella Motors Pty Ltd, ABN 51 824 753 556." (store_sender_line(), migration 104) */
+  sender: string | null;
 }
 
 /** Watchlist offers (migration 84), Trade Me Motors' Watchlist Activator: the dealer packages that include them
@@ -528,7 +531,7 @@ export const FORMS_PAGE = {
   tradeLede: "Buyers tell you the year, make and model of what they'd trade in, and its kilometres and rego. You reply with what you'd give for it. Your store's page says you take trade-ins.",
   replyTitle: "Automatic reply",
   replyOn: "Send an automatic reply when a buyer emails me",
-  replyLede: "Sent by email the moment a buyer emails you from a listing (at most once a day to each buyer), signed with your store's details. When they reply, it comes to you. Buyers can turn these replies off.",
+  replyLede: "Sent by email the moment a buyer emails you from a listing (at most once a day to each buyer), signed with your store's details. The law asks that an email sent for a business names it, so it ends with your business's name and ABN. When they reply, it comes to you. Buyers can turn these replies off.",
   replyName: "Signed by (optional)",
   replyNameHint: "Your name or your sales team's. Your store's name goes under it.",
   replyEmail: "Replies go to",

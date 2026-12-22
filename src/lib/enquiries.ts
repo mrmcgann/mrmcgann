@@ -145,12 +145,16 @@ export function badReplyWord(text: string): string | null {
   return null;
 }
 
-/** The whole reply as the buyer gets it: the business's message, its signature and what it is (dealer_reply_body()). */
+/** The whole reply as the buyer gets it: the business's message, its signature, what it is, and who it's sent for
+ *  (dealer_reply_body()). `sender` is the line store_sender_line() makes ("Sent by Tyrebiter for <legal name>, ABN …"),
+ *  as store_forms() gives it: the law asks that an email sent for a business names it (migration 104). */
 export function replyBody(message: string, sign: { name?: string | null; store: string; phone?: string | null; suburb?: string | null; state?: string | null;
-  website?: string | null }, title: string): string {
+  website?: string | null; sender?: string | null }, title: string): string {
   const t = (s: string | null | undefined) => String(s ?? "").trim();
   const name = t(sign.name);
   const place = [t(sign.suburb), t(sign.state)].filter(Boolean).join(", ");
   const lines = [name || sign.store, name && name !== sign.store ? sign.store : "", t(sign.phone), place, t(sign.website)].filter(Boolean);
-  return `${t(message)}\n\n${lines.join("\n")}\n\nThis is an automatic reply from ${sign.store} to your email about their ${title} on Tyrebiter. Reply to this email to reach them.`;
+  const sender = t(sign.sender);
+  return `${t(message)}\n\n${lines.join("\n")}\n\nThis is an automatic reply from ${sign.store} to your email about their ${title} on Tyrebiter. Reply to this email to reach them.`
+    + (sender ? `\n${sender}` : "");
 }

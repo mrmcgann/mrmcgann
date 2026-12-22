@@ -84,6 +84,9 @@ public sealed class EnquiryFormsApiTests(ApiFactory api)
         var forms = await Json(res);
         Assert.Equal((false, false, false, "forms-stella@example.com", true), ((bool)forms["viewings"]!, (bool)forms["trade_ins"]!, (bool)forms["reply"]!["on"]!,
             (string?)forms["email"], (bool)forms["store"]!["live"]!));
+        // the line its reply ends with, for the page's preview: the business by the name and ABN on its account (migration 104)
+        const string sentFor = "Sent by Tyrebiter for Stella Trading Pty Ltd, ABN 51 824 753 556.";
+        Assert.Equal(sentFor, (string?)forms["sender"]);
 
         // each part checked, in words
         res = await owner.PostAsJsonAsync(At("/api/dealer/forms"), new { viewings = true });
@@ -168,6 +171,9 @@ public sealed class EnquiryFormsApiTests(ApiFactory api)
         Assert.True(reply.Headers.ContainsKey("List-Unsubscribe"));
         Assert.Contains("See the listing", reply.Html, StringComparison.Ordinal);
         Assert.Contains("Sam\nStella Motors", reply.Text, StringComparison.Ordinal);
+        // naming who it's sent for, as the law asks of an email sent for a business
+        Assert.Contains("Reply to this email to reach them.\n" + sentFor + "\n\n", reply.Text, StringComparison.Ordinal);
+        Assert.Contains(sentFor, reply.Html, StringComparison.Ordinal);
         var copy = Assert.Single(mails, (m) => m.Subject == "Your email about the 2019 Toyota HiLux SR5");
         Assert.Null(copy.FromName);
         Assert.Equal("\"Stella Motors via Tyrebiter\" <hello@tyrebiter.com.au>", OutboxWords.WithFromName("Tyrebiter <hello@tyrebiter.com.au>", reply.FromName));
