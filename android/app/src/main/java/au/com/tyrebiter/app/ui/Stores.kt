@@ -257,7 +257,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
             else if (shown.isEmpty()) item {
                 Empty(w["noMatch"], "", pad) { PillButton(w["showAll"], { text = ""; cat = null }, kind = ButtonKind.Soft) }
             }
-            items(shown, key = { it.id }) { LotCard(it, shared, open, pad) }
+            items(shown, key = { it.id }) { LotCard(it, shared, open, pad, brand = false) }
         }
     }
 }

@@ -35,6 +35,11 @@ export interface Lot {
   card_subtitle?: boolean;
   /** whether it shows a 360° spin (a card's 360° tag; the API's cards carry it: migration 88) */
   spin?: boolean | null;
+  /**
+   * its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer logo
+   * appears under a dealer's vehicles on its search cards (the API's cards carry it; null otherwise)
+   */
+  store?: { name: string; logo_url: string | null } | null;
   vehicle_type: import("./vehicles").VehicleType;
   category: import("./vehicles").CategoryKey;
   kind?: string | null;

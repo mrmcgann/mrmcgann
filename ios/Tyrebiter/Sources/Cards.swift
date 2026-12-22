@@ -65,13 +65,15 @@ struct TimeChip: View {
     }
 }
 
-/// A listing in a list: photo with the time left, then where, what, and the price (the website's market card).
+/// A listing in a list: photo with the time left, then where, what, and the price (the website's market card), then the
+/// business's logo and name while its store is on show (`brand`: not where every card is the same seller's).
 struct LotCardView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(DeliverTo.self) private var deliverTo
     let lot: CardLot
     var compact = false
+    var brand = true
 
     var body: some View {
         let live = lot.status == "live"
@@ -114,6 +116,9 @@ struct LotCardView: View {
                 } else if lot.shipFree, let tag = app.words.buy?.ship["freeTag"], !tag.isEmpty {
                     Text(tag).font(Txt.label).foregroundStyle(Palette.ink)
                 }
+                // its business's store: its logo and name under the listing, as Trade Me's dealer logo appears under a
+                // dealer's vehicles on its search cards
+                if brand, let store = lot.store { StoreTag(store: store) }
             }
             .padding(.horizontal, 4)
         }
@@ -130,6 +135,28 @@ struct LotCardView: View {
     private var priceLabel: String {
         guard lot.isAsking, let w = app.words.buy?.asking else { return lot.priceLabel }
         return lot.nearOffer ? "\(w["label"]), \(w["nearOffer"])" : w["label"]
+    }
+}
+
+/// A business's logo and name under its listing on a card (`CardLot.store`); the logo says nothing more to VoiceOver.
+struct StoreTag: View {
+    let store: CardStore
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let logo = store.logoURL, let url = URL(string: logo) {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image { image.resizable().scaledToFit() } else { Color.clear }
+                }
+                .frame(width: 28, height: 28)
+                .background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Palette.line, lineWidth: 1))
+                .accessibilityHidden(true)
+            }
+            Text(store.name).font(Txt.label).foregroundStyle(Palette.ink).lineLimit(1)
+        }
+        .padding(.top, 2)
     }
 }
 

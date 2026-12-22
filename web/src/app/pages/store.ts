@@ -89,7 +89,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             </div>
           }
           <div class="grid" data-testid="store-lots">
-            @for (l of shown(); track l.id) { <tb-lot-card [lot]="l" /> }
+            @for (l of shown(); track l.id) { <tb-lot-card [lot]="l" [brand]="false" /> }
             @if (!p.lots.length) { <div class="empty"><b>{{ w.nothing }}</b><span class="muted">{{ w.later }}</span></div> }
             @if (p.lots.length && !shown().length) {
               <div class="empty"><b>{{ w.noMatch }}</b><button type="button" class="btn btn-soft" (click)="text.set(''); cat.set(null)">{{ w.showAll }}</button></div>

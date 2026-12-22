@@ -260,7 +260,9 @@ Ours: with an Enhanced, Premium or Ultimate package, while its store is on show,
 characters), where it is, its hours today on its own clock, its licence, feedback, and links to its store and its
 website; its own store banners take the place of our ad spot on the website. Every store's listings show more of its
 listings ("More from …", with how many it has). The iPhone and Android apps show the branding and more of its listings.
-What each package includes now says so on the sell page and in Your store.
+What each package includes now says so on the sell page and in Your store. Since 22 December 2026 every store on show,
+whatever its package, has its logo and name under each of its listings on their cards, in search results and the lists
+of listings, on the website and in both apps, as Trade Me's dealer logo "appears under your vehicles on the search cards".
 
 ## Stage 2, part 10: standard listing text (built)
 

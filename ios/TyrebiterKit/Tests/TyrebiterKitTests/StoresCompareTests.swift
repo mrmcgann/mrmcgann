@@ -124,11 +124,15 @@ struct StoresCompareTests {
         #expect(page.lots.count == 7 && page.lots.count >= words.searchFrom)
         #expect(StoreLines.categories(page.lots) { $0.storeFields }.map { "\($0.0) \($0.1)" } == ["trucks 6", "cars 1"])
         #expect(StoreLines.search(page.lots, text: "tipper", category: nil) { $0.storeFields }.map(\.id) == [10588, 10702])
+        // each card carries the store's name and logo, for under the listing on a card elsewhere (the store's own page leaves it off)
+        #expect(page.lots.allSatisfy { $0.store == CardStore(name: "Westside Trucks", logoURL: page.store.logoURL) } && page.store.logoURL != nil)
         // a store that isn't on show
         await #expect(throws: APIError.notFound) { try await api.store("nobody-here") }
 
         let compare = try await api.compareCards([10599, 10432, 10633])
         #expect(compare.cards.map(\.id) == [10599, 10432, 10633] && compare.facts.count == 3)
+        // the store's listing carries it; a seller without a store on show, nothing
+        #expect(compare.cards.map { $0.store?.name } == ["Westside Trucks", nil, nil])
         // the website's own rows for these three (marketCompareRows())
         let rows = Compare.rows(compare.facts, when: { "at \($0)" }, words: try #require(shared.words.compare), shared: shared)
         #expect(rows.first == Compare.Row(label: "Price", cells: ["$5,000 (starting price)", "$500 (starting price)", "$1,000 (starting price)"]))

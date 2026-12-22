@@ -179,7 +179,11 @@
   "roadworthy_issued_on": null,
   "asking_price": 32500,
   "near_offer": true,
-  "show_phone": true
+  "show_phone": true,
+  "store": {
+   "name": "Westside Trucks",
+   "logo_url": null
+  }
  },
  "sale": null,
  "depot": null,

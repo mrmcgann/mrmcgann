@@ -52,7 +52,8 @@ export class FactIcon {
  *
  * `wide` is a search result's card, laid out as Trade Me's: the photo beside the details (on top on a phone), and a
  * live Premium listing larger, with its next two photos beside the cover (Trade Me's "4x larger photos"), then who's
- * selling, the title, the facts row with its icons (cardFacts()) and the prices.
+ * selling, the title, the facts row with its icons (cardFacts()) and the prices. Either card ends with the business's
+ * logo and name while its store is on show (`brand`).
  */
 @Component({
   selector: 'tb-lot-card',
@@ -80,6 +81,7 @@ export class FactIcon {
               <span class="rc-facts" data-testid="card-facts">@for (f of facts(); track f.icon) {<span class="rc-fact"><tb-fact-icon [icon]="f.icon" />{{ f.text }}</span>}</span>
             }
             <ng-container *ngTemplateOutlet="prices" />
+            <ng-container *ngTemplateOutlet="brandRow" />
           </a>
           @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
         </div>
@@ -93,6 +95,7 @@ export class FactIcon {
         @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
         @if (spec()) { <span class="muted">{{ spec() }}</span> }
         <ng-container *ngTemplateOutlet="prices" />
+        <ng-container *ngTemplateOutlet="brandRow" />
       </a>
       @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
     </article>
@@ -112,6 +115,13 @@ export class FactIcon {
       }
       @if (sale(); as s) { <span class="status-tag" data-testid="card-sale" style="background:var(--sun);color:var(--ink)">{{ s.off || onSale }}</span> }
       @if (lot().spin) { <span class="spin-tag" data-testid="card-spin">{{ spinTag }}</span> }
+    </ng-template>
+    <!-- the business's store while it's on show: its logo and name under the listing, as Trade Me's dealer logo
+         "appears under your vehicles on the search cards" (the logo beside the name, so it says nothing more) -->
+    <ng-template #brandRow>
+      @if (store(); as st) {
+        <span class="card-store" data-testid="card-store">@if (st.logo_url) {<img [src]="st.logo_url" alt="" loading="lazy" width="28" height="28" />}<span>{{ st.name }}</span></span>
+      }
     </ng-template>
     <ng-template #prices>
       <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : buyOnly() ? 'card-buy' : null">
@@ -133,6 +143,8 @@ export class LotCard {
   readonly lot = input.required<Lot & { cover_url?: string | null; more?: (string | null)[] | null }>();
   /** a search result's card, laid out as Trade Me's (above) */
   readonly wide = input(false);
+  /** the business's name and logo under it: not where every card is the same seller's (its store, its member page, "More from") */
+  readonly brand = input(true);
   private readonly site = inject(Site);
   readonly featured = FEATURED_LABEL;
   /** the 360° tag on a listing with a spin (migration 88: Trade Me's "360° tag on your listings") */
@@ -146,6 +158,8 @@ export class LotCard {
   /** the next two photos, for a live Premium listing's larger card (the API sends them only for those) */
   readonly more = computed(() => (this.lot().more || []).filter((x): x is string => !!x).slice(0, 2));
   readonly big = computed(() => this.wide() && this.look().featured && this.more().length === 2);
+  /** its business's store while it's on show (the API's cards carry it), under the listing */
+  readonly store = computed(() => (this.brand() ? this.lot().store ?? null : null));
   /** who's selling, where Trade Me shows "Private seller" or the dealer */
   readonly seller = computed(() => SELLER_TYPE[this.lot().seller_type === 'business' ? 'business' : 'private']);
   readonly facts = computed(() => cardFacts(this.lot()));

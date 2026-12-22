@@ -88,6 +88,7 @@ const exGst = (n: number) => Math.round((n / 1.1) * 100) / 100;
 export const STORE_PERKS: string[] = [
   "Your own page at tyrebiter.com.au/stores/your-name, with your logo, banner and colour",
   "Every listing you have live, in one place, with your name and logo beside each one",
+  "Your name and logo with each of your listings in search results, and wherever else they're listed",
   "Your phone number, website and where you are, for buyers who want to deal with a business",
   "Up to 5 pages of your own, such as your opening hours, payment and pick-up, delivery, and warranty and returns",
   "A search box on your store, so buyers find what they're after among your listings",

@@ -242,6 +242,15 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Equal($"https://photos.example/storage/store-images/{logo}", (string?)page["store"]!["logo_url"]);
         Assert.Equal(new[] { lots[1], lots[0] }, page["lots"]!.AsArray().Select((l) => (long)l!["id"]!));
         Assert.StartsWith("Store Test", (string?)page["lots"]![0]!["title"], StringComparison.Ordinal);
+        // each of its listings' cards carries its name and logo, as Trade Me's dealer logo appears under a dealer's vehicles
+        // on its search cards; a listing whose seller has no store on show carries none
+        Assert.All(page["lots"]!.AsArray(), (l) => Assert.Equal($"Tia Trades|https://photos.example/storage/store-images/{logo}", $"{l!["store"]!["name"]}|{l["store"]!["logo_url"]}"));
+        var other = (long)(await api.Database.RunAsync("""
+            select l.id from lots l where l.status = 'live' and not exists (select 1 from stores s where s.owner_id = l.seller_id) order by l.id limit 1
+            """))!;
+        var cards = (await Json(await fresh.CreateClient().GetAsync(new Uri($"/api/lots/cards?ids={lots[1]},{other}", UriKind.Relative))))["lots"]!.AsArray();
+        Assert.Equal(("Tia Trades", true), ((string?)cards[0]!["store"]!["name"], cards[1]!.AsObject().ContainsKey("store")));
+        Assert.Null(cards[1]!["store"]);
         Assert.NotNull(page["fees"]);
         Assert.False(page["store"]!.AsObject().ContainsKey("owner_id"));
         Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri("/api/stores/no-such-store-here", UriKind.Relative))).StatusCode);

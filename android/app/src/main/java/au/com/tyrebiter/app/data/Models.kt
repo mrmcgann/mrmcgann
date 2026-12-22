@@ -14,6 +14,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+/** A business's store on a listing's card: its name, and its logo's address when it has one. */
+@Serializable
+data class CardStore(val name: String, @SerialName("logo_url") val logoUrl: String? = null)
+
 /** A listing as the API sends it for a card (the same JSON the website reads). */
 @Serializable
 data class CardLot(
@@ -79,6 +83,9 @@ data class CardLot(
     @SerialName("ship_arrange") val shipArrange: Boolean = false,
     @SerialName("ship_handling") val shipHandling: Double? = null,
     @SerialName("ship_times") val shipTimesSent: List<String?>? = null,
+    /** Its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer
+     *  logo appears under a dealer's vehicles on its search cards (null otherwise). */
+    val store: CardStore? = null,
 ) {
     /** A template's delivery times, one for each way it ships (none without them). */
     val shipTimes: List<String?> get() = shipTimesSent ?: emptyList()

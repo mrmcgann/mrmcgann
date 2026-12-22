@@ -1,6 +1,7 @@
 package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.CardLot
+import au.com.tyrebiter.app.data.CardStore
 import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Words
@@ -45,9 +48,12 @@ fun Stage(lot: CardLot, shared: Shared, modifier: Modifier = Modifier, artWidth:
     }
 }
 
-/** A listing in a list: photo with the time left, then where, what, and the price (the website's market card). */
+/**
+ * A listing in a list: photo with the time left, then where, what, and the price (the website's market card), then the
+ * business's logo and name while its store is on show (`brand`: not where every card is the same seller's).
+ */
 @Composable
-fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, brand: Boolean = true) {
     val live = lot.status == "live"
     val featured = live && lot.featured
     val highlighted = live && lot.highlighted
@@ -60,6 +66,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
     // a car part or stereo (the Refine's Shipping categories): its shipping for where the buyer's delivering to
     val part = lot.category in shared.words.search.shipFilter
     val ship = if (part) ShipLines.cardShipping(lot, LocalDeliverTo.current?.state(LocalMember.current)) else null
+    val store = if (brand) lot.store else null
     Column(
         modifier
             .then(if (highlighted) Modifier.background(C.sun.copy(alpha = 0.16f), RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
@@ -68,7 +75,8 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
                 contentDescription = "${lot.title}, ${label.lowercase()} ${Words.money(price)}" + (sale?.let { ", ${it.was.lowercase()}" } ?: "") +
                     (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "") +
                     (ship?.let { ", ${it.line.lowercase()}" + (it.eta?.let { e -> ", ${e.lowercase()}" } ?: "") }
-                        ?: if (lot.shipFree && !part) ", ${shared.words.buy.ship["freeTag"].lowercase()}" else "")
+                        ?: if (lot.shipFree && !part) ", ${shared.words.buy.ship["freeTag"].lowercase()}" else "") +
+                    (store?.let { ", ${it.name}" } ?: "")
             },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -105,7 +113,24 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             } else if (lot.shipFree) {
                 shared.words.buy.ship["freeTag"].takeIf { it.isNotEmpty() }?.let { Text(it, style = T.label) }
             }
+            // its business's store: its logo and name under the listing, as Trade Me's dealer logo appears under a
+            // dealer's vehicles on its search cards
+            store?.let { StoreTag(it) }
         }
+    }
+}
+
+/** A business's logo and name under its listing on a card (`CardLot.store`); the card's own description names it. */
+@Composable
+fun StoreTag(store: CardStore) {
+    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        store.logoUrl?.let {
+            AsyncImage(
+                model = it, contentDescription = null, contentScale = ContentScale.Fit,
+                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).border(1.dp, C.line, RoundedCornerShape(8.dp)),
+            )
+        }
+        Text(store.name, style = T.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

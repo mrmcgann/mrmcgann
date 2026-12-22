@@ -108,7 +108,7 @@ fun MemberProfileContent(m: MemberProfile, page: Int, favourite: FavouriteState?
         if (m.lots.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Selling now.", style = T.d3, modifier = Modifier.semantics { heading() })
-                m.lots.forEach { lot -> LotCard(lot, shared, { nav.go(Route.Listing(it)) }) }
+                m.lots.forEach { lot -> LotCard(lot, shared, { nav.go(Route.Listing(it)) }, brand = false) }
             }
         }
         Box(Modifier.heightIn(min = 40.dp))

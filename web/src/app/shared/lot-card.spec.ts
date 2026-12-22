@@ -58,6 +58,36 @@ describe('LotCard', () => {
     await f.whenStable();
     expect(el.querySelector('[data-testid="card-spin"]')).toBeNull();
   });
+  it("shows a business's logo and name under its listing while its store is on show, as Trade Me's dealer logo, on both cards", async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', { ...(lot as object), seller_type: 'business', store: { name: 'Westside Trucks', logo_url: '/media/store-images/w/logo.png' } });
+    f.componentRef.setInput('wide', true);
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const row = () => el.querySelector('[data-testid="card-store"]');
+    // inside the card's link, the logo beside the name (so it says nothing more to a screen reader)
+    expect(row()?.closest('a.meta')).not.toBeNull();
+    expect(row()?.textContent?.trim()).toBe('Westside Trucks');
+    expect(row()?.querySelector('img')?.getAttribute('src')).toBe('/media/store-images/w/logo.png');
+    expect(row()?.querySelector('img')?.getAttribute('alt')).toBe('');
+    f.componentRef.setInput('wide', false);
+    await f.whenStable();
+    expect(row()?.textContent?.trim()).toBe('Westside Trucks');
+    // a store without a logo: its name alone
+    f.componentRef.setInput('lot', { ...(lot as object), store: { name: 'Westside Trucks', logo_url: null } });
+    await f.whenStable();
+    expect(row()?.querySelector('img')).toBeNull();
+    expect(row()?.textContent?.trim()).toBe('Westside Trucks');
+    // not where every card is the seller's own (its store, its member page, "More from"), nor without a store on show
+    f.componentRef.setInput('brand', false);
+    await f.whenStable();
+    expect(row()).toBeNull();
+    f.componentRef.setInput('brand', true);
+    f.componentRef.setInput('lot', { ...(lot as object), store: null });
+    await f.whenStable();
+    expect(row()).toBeNull();
+  });
   it('shows the price the buyer pays and Buy Now, with no all-in line', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

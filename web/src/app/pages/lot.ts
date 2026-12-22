@@ -235,7 +235,7 @@ function details(lot: Lot): [string, string][] {
               <h2 class="d3">{{ moreFrom(st.name) }}</h2>
               <a class="more" [routerLink]="['/stores', st.slug]">{{ st.listings ? seeAll(st.listings) : lotWords.sellerOther }}</a>
             </div>
-            <div class="grid">@for (l of b.more; track l.id) { <tb-lot-card [lot]="l" /> }</div>
+            <div class="grid">@for (l of b.more; track l.id) { <tb-lot-card [lot]="l" [brand]="false" /> }</div>
           </div>
         }
         @if (b.similar.length) {

@@ -63,6 +63,9 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var shipArrange: Bool
     public var shipHandling: Double?
     public var shipTimes: [String?]
+    /// Its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer
+    /// logo appears under a dealer's vehicles on its search cards (nil otherwise).
+    public var store: CardStore?
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
@@ -74,6 +77,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
         case cardSubtitle = "card_subtitle", spin, quantity, quantitySold = "quantity_sold", shipFree = "ship_free"
         case pickup, shipping, shipArrange = "ship_arrange", shipHandling = "ship_handling", shipTimes = "ship_times"
+        case store
     }
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
@@ -138,6 +142,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         shipArrange = c.or(.shipArrange, false)
         shipHandling = c.amount(.shipHandling)
         shipTimes = c.or(.shipTimes, [])
+        store = try? c.decodeIfPresent(CardStore.self, forKey: .store)
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.
@@ -184,6 +189,18 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
 
     public var shownPrice: Double? { status == "sold" && !isAsking && !isBuyOnly ? soldPrice : price }
     public var place: String { [suburb, state].compactMap { $0 }.joined(separator: " ") }
+}
+
+/// A business's store on a listing's card: its name, and its logo's address when it has one.
+public struct CardStore: Decodable, Sendable, Hashable {
+    public var name: String
+    public var logoURL: String?
+
+    enum CodingKeys: String, CodingKey { case name, logoURL = "logo_url" }
+
+    public init(name: String, logoURL: String? = nil) {
+        self.name = name; self.logoURL = logoURL
+    }
 }
 
 /// The home screen's data: GET /api/home.

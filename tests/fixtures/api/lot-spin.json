@@ -180,7 +180,11 @@
   "asking_price": 32500,
   "near_offer": true,
   "show_phone": true,
-  "spin": true
+  "spin": true,
+  "store": {
+   "name": "Westside Trucks",
+   "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png"
+  }
  },
  "sale": null,
  "depot": null,
@@ -703,7 +707,11 @@
    "inspection_summary": null,
    "statutory_warranty": false,
    "roadworthy_issued_on": "2026-12-16",
-   "spin": true
+   "spin": true,
+   "store": {
+    "name": "Westside Trucks",
+    "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png"
+   }
   },
   {
    "id": 10701,
@@ -903,7 +911,11 @@
    "inspection_summary": null,
    "statutory_warranty": false,
    "roadworthy_issued_on": "2026-12-16",
-   "spin": false
+   "spin": false,
+   "store": {
+    "name": "Westside Trucks",
+    "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png"
+   }
   },
   {
    "id": 10590,
@@ -1098,7 +1110,11 @@
    "inspection_summary": null,
    "statutory_warranty": false,
    "roadworthy_issued_on": "2026-12-16",
-   "spin": false
+   "spin": false,
+   "store": {
+    "name": "Westside Trucks",
+    "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png"
+   }
   },
   {
    "id": 10704,
@@ -1297,7 +1313,11 @@
    "inspection_summary": null,
    "statutory_warranty": false,
    "roadworthy_issued_on": "2026-12-16",
-   "spin": false
+   "spin": false,
+   "store": {
+    "name": "Westside Trucks",
+    "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png"
+   }
   }
  ],
  "insurers": false,

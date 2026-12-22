@@ -384,7 +384,7 @@ struct StoreView: View {
                 }
             }
             ForEach(shown) { lot in
-                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
+                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
                     .buttonStyle(.plain)
             }
         }

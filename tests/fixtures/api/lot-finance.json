@@ -191,7 +191,11 @@
   "in_person_viewing": true,
   "inspection_summary": null,
   "statutory_warranty": false,
-  "roadworthy_issued_on": "2026-12-16"
+  "roadworthy_issued_on": "2026-12-16",
+  "store": {
+   "name": "Westside Trucks",
+   "logo_url": null
+  }
  },
  "sale": null,
  "depot": null,

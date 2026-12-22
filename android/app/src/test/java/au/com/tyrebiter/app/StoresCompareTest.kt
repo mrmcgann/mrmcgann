@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app
 
+import au.com.tyrebiter.app.data.CardStore
 import au.com.tyrebiter.app.data.Compare
 import au.com.tyrebiter.app.data.NotFound
 import au.com.tyrebiter.app.data.ComparePick
@@ -136,11 +137,15 @@ class StoresCompareTest {
         assertTrue(page.lots.size == 7 && page.lots.size >= words.searchFrom)
         assertEquals(listOf("trucks" to 6, "cars" to 1), StoreLines.categories(page.lots) { it.storeFields })
         assertEquals(listOf(10588L, 10702L), StoreLines.search(page.lots, "tipper", null) { it.storeFields }.map { it.id })
+        // each card carries the store's name and logo, for under the listing on a card elsewhere (the store's own page leaves it off)
+        assertTrue(page.store.logoUrl != null && page.lots.all { it.store == CardStore("Westside Trucks", page.store.logoUrl) })
         // a store that isn't on show
         assertTrue(runCatching { api.store("nobody-here") }.exceptionOrNull() is NotFound)
 
         val (cards, facts) = api.compareCards(listOf(10599L, 10432L, 10633L))
         assertTrue(cards.map { it.id } == listOf(10599L, 10432L, 10633L) && facts.size == 3)
+        // the store's listing carries it; a seller without a store on show, nothing
+        assertEquals(listOf("Westside Trucks", null, null), cards.map { it.store?.name })
         // the website's own rows for these three (marketCompareRows())
         val rows = Compare.rows(facts, { "at $it" }, shared.words.compare, shared)
         assertEquals(Compare.Row("Price", listOf("$5,000 (starting price)", "$500 (starting price)", "$1,000 (starting price)")), rows[0])

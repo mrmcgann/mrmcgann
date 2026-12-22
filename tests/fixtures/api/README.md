@@ -45,6 +45,12 @@ range kept for fiction, its website's on `.example` and its owner's id is a stan
 - `stores.json`: `GET /api/stores`
 - `store.json`: `GET /api/stores/westside-trucks` (with its opening hours and forms as the API answers them since migration 79: `hours`, `viewings`,
   `viewing_note`, `trade_ins`)
+
+Every listing's card carries its business's store while it's on show (`store`: its name and logo's address, null
+otherwise), as Trade Me's dealer logo appears under a dealer's vehicles on its search cards. The cards and listings above
+sold through Westside Trucks' store carry it as the API answers now (`store.json`'s and `compare.json`'s cards, the `lot`
+of `lot-dealer.json`, `lot-branded.json`, `lot-spin.json` and `lot-finance.json`, and their `more`, each with the logo its
+own `seller.store` has); the other saved cards were saved before it and leave it out, as a seller without a store does.
 - `compare.json`: `GET /api/lots/cards?ids=10599,10432,10633` (two auctions and one with Buy Now)
 
 The legal documents and Help as the API serves them (`GET /api/legal/{doc}`), saved from the same API: its business

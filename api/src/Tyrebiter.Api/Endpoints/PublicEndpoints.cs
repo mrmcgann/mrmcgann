@@ -26,12 +26,16 @@ public static class PublicEndpoints
 
     /// <summary>
     /// A listing for a card: the listing, its cover photo's address, its subtitle as buyers see it (its own, else its
-    /// business's standard one while its store is on show: <c>lot_subtitle()</c>, migration 86), and whether it shows a
-    /// 360° spin (the 360° tag: <c>lot_spin_shown()</c>, migration 88).
+    /// business's standard one while its store is on show: <c>lot_subtitle()</c>, migration 86), whether it shows a
+    /// 360° spin (the 360° tag: <c>lot_spin_shown()</c>, migration 88), and its business's store while it's on show: its
+    /// name and logo, under the listing on its card, as Trade Me's dealer logo "appears under your vehicles on the search
+    /// cards" (<c>store</c>, null otherwise).
     /// </summary>
     internal static string Card(string alias) =>
         $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}, 'subtitle', lot_subtitle({alias}.subtitle, {alias}.seller_id), " +
-        $"'spin', lot_spin_shown({alias}.id, {alias}.seller_id)))";
+        $"'spin', lot_spin_shown({alias}.id, {alias}.seller_id), " +
+        $"'store', (select jsonb_build_object('name', st.name, 'logo_url', {StoreEndpoints.Picture("st.logo_path")}) from stores st " +
+        $"where st.owner_id = {alias}.seller_id and store_live(st))))";
 
     /// <summary>A 360° spin's pictures' addresses, in order (migration 88): spins/&lt;key&gt;/00.jpg … in the public photo store ($1).</summary>
     internal static string SpinUrls(string key, string frames) =>

@@ -66,7 +66,7 @@ type Member = MemberProfile & { lots: CardLot[] };
         @if (m.lots.length) {
           <section style="display:flex;flex-direction:column;gap:20px;padding-block:0;margin-top:20px" data-testid="member-selling">
             <h2 class="d3">Selling now.</h2>
-            <div class="grid">@for (l of m.lots; track l.id) { <tb-lot-card [lot]="l" /> }</div>
+            <div class="grid">@for (l of m.lots; track l.id) { <tb-lot-card [lot]="l" [brand]="false" /> }</div>
           </section>
         }
       </div>
