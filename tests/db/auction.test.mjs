@@ -7636,6 +7636,36 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `update stores set colour = '#0B6E4F', about = about where id = ${SHOP}`);
   ok('store words: as does anything else about it', !r.error, r.error);
 
+  // a business's note on how to pay, and a watchlist offer's something extra (migration 115)
+  const PAY_WORDS = 'listing_words:leave out of the other way to pay anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  r = await as('service', `update lots set pay_methods = '{other}', pay_note = 'Cash on pick-up, no refunds' where id = ${D1}`);
+  ok('pay note: a business\'s saying no refunds is refused, in words', r.error?.includes(PAY_WORDS), r.error);
+  r = await as('service', `update lots set pay_methods = '{other}', pay_note = 'Cash on pick-up. No refunds for change of mind.' where id = ${D1}`);
+  ok('pay note: "no refunds for change of mind" is fine', !r.error, r.error);
+  r = await as('service', `update lots set pay_methods = '{other}', pay_note = 'Cash, sold as is, no refunds' where id = ${D2}`);
+  ok('pay note: a private seller\'s isn\'t checked', !r.error, r.error);
+  r = await as('anon', `select pay_note_words_problem('No refunds', true) a, pay_note_words_problem('No refunds', false) b, pay_note_words_problem(null, true) c`);
+  W = r.rows?.[0] || {};
+  ok('pay note: the rule, anyone\'s', W.a?.startsWith(PAY_WORDS.slice('listing_words:'.length)) && W.b === null && W.c === null, JSON.stringify(r.error || W));
+  // one written before this stays until it changes, and is said as a draft with it goes live
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lots set pay_note = 'No refunds' where id = ${B1}`);
+  await c.query(`update lots set pay_note = 'Bank cheque, no warranty' where id = ${D1}`);
+  await c.query(`set session_replication_role = origin`);
+  r = await as('service', `update lots set asking_price = 23000 where id = ${B1}`);
+  ok('pay note: an older listing\'s other changes go through', !r.error, r.error);
+  r = await as('service', `update lots set status = 'live' where id = ${D1}`);
+  ok('pay note: said as a draft goes live', r.error?.includes(PAY_WORDS), r.error);
+  const OFFER_WORDS = 'listing_words:leave out of the offer anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  r = await as('LB', `select watch_offer_send(${B1}, 'extra', null, 'Free rego, sold as is', 3, true)`);
+  ok('offers: a something extra saying it\'s sold as is is refused when it\'s checked, in words', r.error?.includes(OFFER_WORDS), r.error);
+  r = await as('LB', `select watch_offer_send(${B1}, 'extra', null, 'Free rego, NO WARRANTY', 3, false)`);
+  ok('offers: and when it\'s sent', r.error?.includes(OFFER_WORDS), r.error);
+  r = await as('LB', `select watch_offer_send(${B1}, 'extra', null, 'Free rego and a full tank', 3, true)`);
+  ok('offers: one that follows it goes on to the offer\'s own checks', !!r.error && !r.error.includes('listing_words') && r.error.includes('watch_offer_'), r.error);
+  r = await as('LB', `select watch_offer_send_core(${B1}, 'extra', null, 'Free rego', 3, true)`);
+  ok('offers: the offer as it was is the server\'s alone', r.error?.includes('permission denied'), r.error);
+
   // only in the marketplace: the agent model's listings are our own words
   const SELLING = (await c.query(`select value from settings where key = 'selling'`)).rows[0]?.value;
   await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
@@ -7645,6 +7675,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('answer words: nothing outside the marketplace', !r.error, r.error);
   r = await as('service', `update stores set about = 'Sold as is, no refunds.' where id = ${SHOP}`);
   ok('store words: nothing outside the marketplace', !r.error, r.error);
+  r = await as('service', `update lots set pay_note = 'Cash, no refunds' where id = ${B1}`);
+  ok('pay note: nothing outside the marketplace', !r.error, r.error);
   await c.query(`update settings set value = $1 where key = 'selling'`, [SELLING]);
 
   // put back as the later blocks expect (the store declined, so it waits on nobody)

@@ -646,6 +646,13 @@ public sealed class ListingApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, (await shop.PostAsJsonAsync(answers, new { id = asked, answer = "No refunds for change of mind, and your consumer guarantees always apply." })).StatusCode);
         var theirsAsked = (string)(await api.Database.RunAsync(Ask, theirsId, buyer))!;
         Assert.Equal(HttpStatusCode.OK, (await person.PostAsJsonAsync(answers, new { id = theirsAsked, answer = "No warranty, it's sold as is." })).StatusCode);
+
+        // and its note on how to pay, which shows under Payment options (migration 115); a private seller's can say it's sold as is
+        Dictionary<string, object> Pay(string note) => new(Form("delivery")) { ["pay_methods"] = new[] { "bank", "other" }, ["pay_note"] = note };
+        Assert.Equal(Rights.Replace("of the description", "of the other way to pay", StringComparison.Ordinal),
+            await ErrorOf(await Post(shop, new { op = "save", step = "delivery", form = Pay("Cash on pick-up, no refunds") })));
+        Assert.Equal(HttpStatusCode.OK, (await Post(shop, new { op = "save", step = "delivery", form = Pay("Cash on pick-up. No refunds for change of mind.") })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post(person, new { op = "save", step = "delivery", form = Pay("Cash, sold as is, no refunds") })).StatusCode);
     }
 
     [Fact]

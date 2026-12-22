@@ -13,7 +13,9 @@
 // answer_words_problem(), LISTING_WORDS.rights("answer"), whoever writes the answer: the seller, their team or their
 // dealer software), and so does what else a business writes to buyers (migration 114: store_rights_words(),
 // LISTING_WORDS.storeRights() at STORE_WORDS_WHERE's place): its store page, checked by storeProblem() in stores.ts, and
-// its enquiry forms (the viewing form's line and its automatic reply), by formsRightsProblem().
+// its enquiry forms (the viewing form's line and its automatic reply), by formsRightsProblem(); and, last (migration 115),
+// a business's listing note on how to pay (pay_note_words_problem(), stepProblem("delivery"), LISTING_WORDS.rights("other
+// way to pay")) and a watchlist offer's something extra (watch_offer_send(), at STORE_WORDS_WHERE.offer's place).
 
 /** A subtitle's most characters (Trade Me's 50). */
 export const SUBTITLE_MAX = 50;
@@ -39,8 +41,9 @@ export const RIGHTS_LAWFUL = [
 /** What a business can't say: no refunds, returns, warranty or guarantees, as is where is, sold as is. */
 export const RIGHTS_EXCLUDED = " (no|without) (refund|refunds|return|returns|warranty|warranties|guarantee|guarantees) | as is where is | sold as is ";
 
-/** Where in a listing the words are (an answer to a buyer's question shows on the listing too: migration 113). */
-export type ListingPart = "title" | "subtitle" | "description" | "answer";
+/** Where in a listing the words are (an answer to a buyer's question shows on the listing too: migration 113; its note on
+ *  how to pay, "Other (say how)", shows under Payment options: migration 115). */
+export type ListingPart = "title" | "subtitle" | "description" | "answer" | "other way to pay";
 
 /** Each refusal, in the database's words too. */
 export const LISTING_WORDS = {
@@ -53,8 +56,8 @@ export const LISTING_WORDS = {
   storeRights: (where: string) => `Leave out of ${where} anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: your buyers' rights under the Australian Consumer Law apply whatever you write. "No refunds for change of mind" is fine.`,
 };
 
-/** Where on a business's store page, or in its enquiry forms, the words are (migration 114: store_rights_words()'s
- *  places), each named as its box is. */
+/** Where on a business's store page, in its enquiry forms or in a watchlist offer the words are (migrations 114 and 115:
+ *  store_rights_words()'s places), each named as its box is. */
 export const STORE_WORDS_WHERE = {
   tagline: "the tagline",
   about: "About your business",
@@ -62,6 +65,7 @@ export const STORE_WORDS_WHERE = {
   banner: "a banner's words",
   viewing: "what buyers see on the viewing form",
   reply: "your automatic reply",
+  offer: "the offer",
 };
 
 /** Whether the words have one longer than WORD_MAX. */

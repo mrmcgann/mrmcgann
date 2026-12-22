@@ -483,7 +483,17 @@ for it) never say buyers have no refunds, returns, warranty or guarantees, or th
 of mind" is fine). Both websites and the API say what to change before saving, naming the box (a page by its title), and
 the database checks each part as it changes, whoever changes it; words written before stay until they change, so nothing
 else about a store is stopped by them. The seller terms already said so; Help now says it too.
-Not yet: the same check on a listing's note on how to pay and a watchlist offer's "something extra".
+The same check on a listing's note on how to pay and a watchlist offer's "something extra" is part 30.
+
+## Stage 2, part 30: payment notes and offer words (built)
+
+Migration 115. A business's note on how to pay ("Other (say how)", shown under a listing's Payment options) and the
+"something extra" in its watchlist offers follow the same rule as its listings, answers and store (parts 26, 28 and 29):
+never saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is ("no refunds for change of
+mind" is fine). List an item says it for a business (a private seller's note isn't checked), the database checks the note
+as it changes or as a draft goes live, and an offer is checked first whether it's only checked or sent. Help says so.
+Not yet: the same check on the names a business gives its shipping options and the note it sends with a shipping cost
+after a sale.
 
 ## Stage 4, part 1: the queue (built)
 

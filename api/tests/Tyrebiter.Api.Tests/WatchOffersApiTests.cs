@@ -121,6 +121,11 @@ public sealed class WatchOffersApiTests(ApiFactory api)
             Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
             Assert.Equal(ErrorWords.Friendly(code).Text, await Error(res));
         }
+        // what's included never takes away the buyers' rights, when it's checked or sent (migration 115)
+        res = await owner.Client.PostAsJsonAsync(At("/api/dealer/offers"), Offer(lot, "extra", extra: "Free rego, sold as is", dry: true));
+        Assert.Equal((HttpStatusCode.BadRequest, ListItem.StoreRights("offer")), (res.StatusCode, await Error(res)));
+        res = await owner.Client.PostAsJsonAsync(At("/api/dealer/offers"), Offer(lot, "extra", extra: "Free rego, no warranty"));
+        Assert.Equal((HttpStatusCode.BadRequest, ListItem.StoreRights("offer")), (res.StatusCode, await Error(res)));
         res = await owner.Client.PostAsJsonAsync(At("/api/dealer/offers"), new { kind = "discount", amount = 2000, days = 3 });
         Assert.Equal("Choose the listing.", await Error(res));
 

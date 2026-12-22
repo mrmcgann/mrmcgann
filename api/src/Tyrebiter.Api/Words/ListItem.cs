@@ -302,6 +302,8 @@ public static partial class ListItem
                 if (f.PayMethods.Count == 0) return "Choose at least one way the buyer can pay you.";
                 if (f.PayMethods.Contains("other") && Js.Trim(f.S("pay_note")).Length < 3) return "Say what the other way to pay is.";
                 if (Words.HasContactDetails(f.S("pay_note"))) return "Leave phone numbers, emails and websites out of how to pay.";
+                // a business's note on how to pay shows on its listing, so its buyers' rights stand there too (migration 115)
+                if (business && f.PayMethods.Contains("other") && ExcludesRights(f.S("pay_note"))) return ListingWord("rights", "other way to pay");
                 return null;
             }
             default:

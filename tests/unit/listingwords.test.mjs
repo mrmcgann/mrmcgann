@@ -4,8 +4,8 @@
 // change of mind" is fine; a private seller may sell as is). The rules on phrases a seller writes; the database's
 // patterns, limits and words, word for word; the trigger's place among the listing's own; List an item, the plan picker,
 // a business's standard subtitle and staff corrections by who's selling; the refusals in the seller's words; the API's
-// copy of every pattern; a business's answers (migration 113), store page and enquiry forms (migration 114); and the
-// legal copy.
+// copy of every pattern; a business's answers (migration 113), store page and enquiry forms (migration 114), its note on
+// how to pay and its watchlist offers (migration 115); and the legal copy.
 import fs from 'fs';
 import * as L from '../../src/lib/listingWords.ts';
 import { BLANK_LISTING, stepProblem, listingProblem } from '../../src/lib/listItem.ts';
@@ -171,6 +171,36 @@ ok('API: the store words and places, as the website has them, in storeProblem()\
   shared.listingWords.storeRights.replace('{where}', W.about) === S(W.about) && shared.storeWhere.page.replace('{title}', 'Returns') === W.page('Returns')
   && ['tagline', 'about', 'banner', 'viewing', 'reply'].every((k) => shared.storeWhere[k] === W[k])
   && ['ListItem.StoreRights("tagline")', 'ListItem.StoreRights("about")', 'ListItem.StoreRights("page", title)', 'ListItem.StoreRights("banner")'].every((x) => storesCs.includes(x)));
+// a business's note on how to pay and its watchlist offers' something extra (migration 115): the last of what it writes
+const m115 = read('supabase/migrations/20261231000115_pay_offer_words.sql');
+const payRule = fnOf(m115, 'pay_note_words_problem'), payTrig = fnOf(m115, 'lots_pay_note_words'), offerSend = fnOf(m115, 'watch_offer_send');
+const PAY = L.LISTING_WORDS.rights('other way to pay');
+ok('pay note: a business\'s follows the rights rule, in LISTING_WORDS.rights("other way to pay")\'s words',
+  payRule.includes('p_business and public.listing_text_excludes_rights(p_note)') && payRule.includes(`'${said(PAY)}'`)
+  && errorWords(`listing_words:${said(PAY).replaceAll("''", "'")}`).text === PAY);
+ok('pay note: checked as it changes or as a draft goes live, in the marketplace, by the seller\'s membership, after the listing\'s own words',
+  payTrig.includes("(new.status in ('scheduled', 'live') and old.status = 'draft') or new.pay_note is distinct from old.pay_note")
+  && payTrig.includes('if new.pay_note is null or not platform_mode() then return new') && payTrig.includes("p.membership = 'business'")
+  && payTrig.includes("raise exception 'listing_words:%'")
+  && /create trigger lot_000_pay_note_words before insert or update of pay_note, status on public\.lots/.test(m115)
+  && ['lot_000_classified', 'lot_000_listing_words', 'lot_000_pay_note_words', 'lot_001_price_since', 'lot_00_market_rules', 'lot_publish_check']
+    .every((t, i, a) => i === 0 || a[i - 1] < t));
+const car2 = { ...car, pay_methods: ['other'], pay_note: 'Cash on pick-up, no refunds' };
+ok('pay note: List an item says it for a business, only when "other" is a way to pay, after its contact check',
+  stepProblem('delivery', car2, { business: true }) === PAY && stepProblem('delivery', car2) === null && stepProblem('delivery', car2, { business: false }) === null
+  && stepProblem('delivery', { ...car2, pay_methods: ['bank'] }, { business: true }) === null
+  && stepProblem('delivery', { ...car2, pay_note: 'Cash. No refunds for change of mind.' }, { business: true }) === null
+  && stepProblem('delivery', { ...car2, pay_note: 'Ring 0412 345 678, sold as is' }, { business: true })?.startsWith('Leave phone numbers')
+  && listingProblem(car2, { business: true })?.step === 'delivery');
+ok('pay note: the API says the same', read('api/src/Tyrebiter.Api/Words/ListItem.cs')
+  .includes('if (business && f.PayMethods.Contains("other") && ExcludesRights(f.S("pay_note"))) return ListingWord("rights", "other way to pay");'));
+ok('offers: the something extra is checked first, checked or sent, in LISTING_WORDS.storeRights() at STORE_WORDS_WHERE.offer\'s place, then the offer as it was',
+  m115.includes('alter function public.watch_offer_send(bigint, text, numeric, text, int, boolean) rename to watch_offer_send_core;')
+  && offerSend.includes("if p_kind = 'extra' and platform_mode() and listing_text_excludes_rights(p_extra) then")
+  && offerSend.includes(`store_rights_words('${sql(W.offer)}')`) && offerSend.includes('return watch_offer_send_core(p_lot, p_kind, p_amount, p_extra, p_days, p_dry);')
+  && errorWords(`listing_words:${said(S(W.offer)).replaceAll("''", "'")}`).text === S(W.offer) && shared.storeWhere.offer === W.offer
+  && m115.includes('revoke all on function public.watch_offer_send_core(bigint, text, numeric, text, int, boolean) from public, anon, authenticated;')
+  && m115.includes('grant execute on function public.watch_offer_send(bigint, text, numeric, text, int, boolean) to authenticated, service_role;'));
 const listCs = read('api/src/Tyrebiter.Api/Words/ListItem.cs'), stockCs = read('api/src/Tyrebiter.Api/Words/Stock.cs'), endpoints = read('api/src/Tyrebiter.Api/Endpoints/ListingsEndpoints.cs');
 ok('API: a stock file is a business\'s, and List an item is checked by the member\'s membership', stockCs.includes('ListItem.StepProblem(step, f, business: true)')
   && endpoints.includes('ListItem.StepProblem(each, form, business)') && /var business = me\["membership"\]/.test(endpoints)
@@ -183,7 +213,9 @@ const seller = text(LEGAL_DOCS);
 ok('legal: the seller terms and Help say the rules', seller.includes('Words in a title or subtitle are up to 20 characters each, and a subtitle up to 50 characters')
   && seller.includes('Selling as a business, never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is')
   && seller.includes('A private seller can sell as is, and still tells buyers the faults they know about') && seller.includes("What can't I say in my listing?")
-  && seller.includes("or that it's sold as is, in your listing, your answers, your store page or your automatic reply:") && seller.includes('we tell you what to change when you save it')
+  && seller.includes("or that it's sold as is, in your listing (its note on how to pay too), your answers, your store page, your automatic reply or your watchlist offers:")
+  && seller.includes('we tell you what to change when you save it')
+  && seller.includes("keep phone numbers, emails and web addresses out of it (buyers contact you from the listing), and like your listings it can't say buyers have no refunds or that it's sold as is.")
   && seller.includes("it isn't a place for other offers, and like your listings it can't say buyers have no refunds or that it's sold as is.")
   && seller.includes('What you put in your store (your name, logo, banners, words, opening hours, automatic reply, phone number and website) is yours, must be true')
   && !seller.includes('up to 70 characters'));

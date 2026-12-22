@@ -4,7 +4,7 @@
 import { CAT, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR } from "./listingPlans.ts";
-import { listingWordsProblem, rightsProblem } from "./listingWords.ts";
+import { LISTING_WORDS, excludesRights, listingWordsProblem, rightsProblem } from "./listingWords.ts";
 import { moneyAuto } from "./format.ts";
 import { SHIP_DESTS, SHIP_MAX, SHIP_WORDS, combineLine, destOnly, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
@@ -210,6 +210,8 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
     if (!f.pay_methods.length) return "Choose at least one way the buyer can pay you.";
     if (f.pay_methods.includes("other") && f.pay_note.trim().length < 3) return "Say what the other way to pay is.";
     if (hasContact(f.pay_note)) return "Leave phone numbers, emails and websites out of how to pay.";
+    // a business's note on how to pay shows on its listing, so its buyers' rights stand there too (migration 115)
+    if (seller?.business && f.pay_methods.includes("other") && excludesRights(f.pay_note)) return LISTING_WORDS.rights("other way to pay");
     return null;
   }
   return null;

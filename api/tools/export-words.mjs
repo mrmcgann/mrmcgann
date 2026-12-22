@@ -175,6 +175,11 @@ const wordForms = [car, { ...car, subtitle: 'x'.repeat(50) }, { ...car, subtitle
   { ...car, description: 'Great car. No refunds for change of mind, though.' }, { ...car, subtitle: 'No warranty, no refunds' }, { ...car, title: 'Toyota Camry sold as is' },
   { ...car, description: 'Change of mind: no refunds or exchanges. Everything else as the law says.' }, { ...car, description: 'NO REFUNDS!!! NO RETURNS!!!' },
   { ...part, description: 'Straight, a few scratches. Sold as-is, no returns.' }, { ...part, description: 'Straight, a few scratches. No returns if you simply change your mind.' }];
+// a business's note on how to pay (migration 115): checked only when "other" is a way to pay, after its own rules
+const payForms = [{ ...car, pay_methods: ['other'], pay_note: 'Cash on pick-up, no refunds' }, { ...car, pay_methods: ['bank'], pay_note: 'Cash on pick-up, no refunds' },
+  { ...car, pay_methods: ['bank', 'other'], pay_note: 'Cash. No refunds for change of mind.' }, { ...car, pay_methods: ['other'], pay_note: 'Ring 0412 345 678, sold as is' },
+  { ...car, pay_methods: ['other'], pay_note: 'no' }, { ...car, pay_methods: ['other'], pay_note: 'Cash or bank cheque, SOLD AS-IS' }, { ...car, pay_methods: [], pay_note: 'No warranty' },
+  { ...part, pay_methods: ['cash', 'other'], pay_note: 'Bank cheque on pick-up. No warranty.' }];
 const rightsPhrases = ['Sold as is', 'SOLD AS-IS!', 'As is, where is.', 'No refunds', 'no refund on sale items', 'No refunds for change of mind.', 'No refunds or returns for a change of mind',
   'no returns if you change your mind', 'Change of mind: no refunds.', 'No refunds (change of mind)', 'no refunds for change of mind no warranty', 'Sold without warranty',
   'No warranty for change of mind', 'Great ute, runs as is perfect', 'no-refunds', 'Returns accepted within 30 days', '', 'Car is sold as inspected', 'refunds: no', 'NO WARRANTIES',
@@ -808,6 +813,7 @@ const cases = [
   ...metas.map((input) => ({ fn: 'planFromMeta', input, expect: JSON.stringify(planFromMeta(input)) })),
   ...forms.flatMap((form) => steps.map((step) => ({ fn: 'stepProblem', input: { step, form }, expect: stepProblem(step, form) }))),
   ...wordForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'details', form, business }, expect: stepProblem('details', form, { business }) }))),
+  ...payForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'delivery', form, business }, expect: stepProblem('delivery', form, { business }) }))),
   ...rightsPhrases.map((input) => ({ fn: 'excludesRights', input, expect: String(excludesRights(input)) })),
   ...wordParts.map(([title, subtitle, description, business]) => ({ fn: 'listingWordsProblem', input: { title, subtitle, description, business },
     expect: listingWordsProblem(title, subtitle, description, business) })),

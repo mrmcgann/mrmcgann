@@ -533,6 +533,7 @@
       "banner": "a banner's words",
       "viewing": "what buyers see on the viewing form",
       "reply": "your automatic reply",
+      "offer": "the offer",
       "page": "your page \"{title}\""
     }
   },
@@ -13507,7 +13508,7 @@
             ],
             [
               "What can't I say in my listing?",
-              "Phone numbers, emails and websites, in your listing or your answers to questions: buyers contact you through Tyrebiter. Words in a title or subtitle are up to 20 characters each, and a subtitle is up to 50 characters, with no angle brackets, the way Trade Me's are. Selling as a business, you can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is, in your listing, your answers, your store page or your automatic reply: their rights under the Australian Consumer Law apply whatever you write, and we tell you what to change when you save it. \"No refunds for change of mind\" is fine. A private seller can sell as is, and still tells buyers the faults they know about."
+              "Phone numbers, emails and websites, in your listing or your answers to questions: buyers contact you through Tyrebiter. Words in a title or subtitle are up to 20 characters each, and a subtitle is up to 50 characters, with no angle brackets, the way Trade Me's are. Selling as a business, you can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is, in your listing (its note on how to pay too), your answers, your store page, your automatic reply or your watchlist offers: their rights under the Australian Consumer Law apply whatever you write, and we tell you what to change when you save it. \"No refunds for change of mind\" is fine. A private seller can sell as is, and still tells buyers the faults they know about."
             ],
             [
               "Can I change my listing once it's live?",
@@ -13697,7 +13698,7 @@
             ],
             [
               "What's a watchlist offer?",
-              "An email to the members watching one of your asking-price listings, with a lower price or something extra at its asking price, for the rest of the day and the 1 to 7 more days you choose, as Trade Me's Watchlist Activator does. It comes with a Premium or Ultimate dealer package: send it from the Offers page of your dealer dashboard (you, a manager, or sales on your team). You see the email exactly as it goes, and how many members it goes to, before you send it; once it's sent it can't be changed or taken back. One offer a listing every 7 days. Honour it while it runs and the listing is up, and keep phone numbers, emails and web addresses out of it: buyers contact you from the listing. You see how many it went to and the emails and calls while it ran, never who got it."
+              "An email to the members watching one of your asking-price listings, with a lower price or something extra at its asking price, for the rest of the day and the 1 to 7 more days you choose, as Trade Me's Watchlist Activator does. It comes with a Premium or Ultimate dealer package: send it from the Offers page of your dealer dashboard (you, a manager, or sales on your team). You see the email exactly as it goes, and how many members it goes to, before you send it; once it's sent it can't be changed or taken back. One offer a listing every 7 days. Honour it while it runs and the listing is up, keep phone numbers, emails and web addresses out of it (buyers contact you from the listing), and like your listings it can't say buyers have no refunds or that it's sold as is. You see how many it went to and the emails and calls while it ran, never who got it."
             ],
             [
               "Can buyers ask for a viewing or offer a trade-in?",
