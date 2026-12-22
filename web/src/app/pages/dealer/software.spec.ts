@@ -88,6 +88,22 @@ describe('connected software', () => {
     expect(page.q('sw-none')!.textContent).toBe(SOFTWARE_PAGE.none);
   });
 
+  it('says what our team switched off, and why, with the way back (migration 106)', async () => {
+    const stopped: SoftwareAnswer = {
+      max: 5, connections: [],
+      stopped: [{ id: 9, client_id: 'tbc_nine', name: 'Old DMS', hint: 'Zq7w', at: '2026-12-22T01:00:00Z', why: 'Its secret was posted in a forum.' }],
+    };
+    const { q, settle } = open(() => of(stopped), () => of(stopped));
+    await settle();
+    expect(q('sw-stopped-9')!.textContent).toContain('Old DMS');
+    expect(q('sw-stopped-9')!.textContent).toContain(SOFTWARE_PAGE.stoppedBy('22 December 2026', 'Its secret was posted in a forum.'));
+    expect(q('sw-stopped-9')!.textContent).toContain(SOFTWARE_PAGE.secretEnds('Zq7w'));
+    expect(q('sw-stopped-contact')!.getAttribute('href')).toBe('/contact');
+    // nothing to switch off, and the list isn't empty
+    expect(q('sw-off-9')).toBeNull();
+    expect(q('sw-none')).toBeNull();
+  });
+
   it('says what the API refuses, in its words, and when the list did not load', async () => {
     let page = open(() => of(one), () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: 'Give it the name of the software, 2 to 60 characters.' } })));
     await page.settle();

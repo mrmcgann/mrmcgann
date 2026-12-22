@@ -153,6 +153,10 @@ export const SOFTWARE_PAGE = {
   switchYes: "Yes, switch it off",
   keep: "Keep it",
   switched: (name: string) => `${name} is switched off.`,
+  // switched off by our team, saying why (migration 106): shown for 90 days, with the way back
+  stoppedBy: (day: string, why: string) =>
+    `Switched off by Tyrebiter on ${day}: ${String(why ?? "").trim().replace(/[.!? ]+$/, "")}. Once that's sorted, connect your software again, with a new secret.`,
+  contact: "Contact us",
   max: `You can connect up to ${PARTNER_LIMITS.connections} pieces of software. Switch one off to connect another.`,
   stockNote: "Listing your stock through the API needs your store on show and your stock settings finished, as stock uploads do. Car parts and car stereos list free; anything else comes with a dealer package.",
   stockLink: "Your stock settings",
@@ -168,8 +172,14 @@ export interface PartnerConnection {
   id: number; client_id: string; name: string; scopes: PartnerScope[]; hint: string; made_at: string; made_by: string | null; used_at: string | null;
 }
 
-/** GET and POST /api/dealer/software: the connections, how many there can be, and (just connected) its ID and secret, once. */
-export interface SoftwareAnswer { connections: PartnerConnection[]; max: number; made?: { client_id: string; secret: string } }
+/** A connection our team switched off in the last 90 days, and why (partner_clients_stopped(), migration 106). */
+export interface PartnerStopped { id: number; client_id: string; name: string; hint: string; at: string; why: string }
+
+/**
+ * GET and POST /api/dealer/software: the connections, how many there can be, (just connected) its ID and secret, once,
+ * and those our team switched off.
+ */
+export interface SoftwareAnswer { connections: PartnerConnection[]; max: number; made?: { client_id: string; secret: string }; stopped?: PartnerStopped[] }
 
 /** What a connection can do, in PARTNER_SCOPES' order and words: "Can use your stock and your leads." */
 export const scopesLine = (scopes: readonly string[]) =>
@@ -249,7 +259,7 @@ export const DEVELOPER_PAGE = {
   rules: [
     "The business answers for what its software does on Tyrebiter, as it does for what it does itself (seller terms, section 11). Its listings are its own stock, at single prices, true and up to date, as a stock file's are.",
     "Keep each business's secret and tokens safe, and use what the API gives you only for that business: buyers' details only to answer them about that listing.",
-    "A business can switch your software off at any time, and its connections stop working while its account is suspended.",
+    "A business can switch your software off at any time, and so can we, telling the business why, if a connection's misused or its secret may be known to someone else. Its connections stop working while its account is suspended.",
   ],
   example1: "Ask for a token",
   example2: "List one, or change it",

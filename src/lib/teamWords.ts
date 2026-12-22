@@ -151,8 +151,10 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       default: return "made a change";
     }
   })();
-  // done by the business's connected software (the partner API, migration 81): the software's name, not its owner's
-  return s("via") ? `${s("via")} (software) ${what}` : `${a.who || "Someone"} ${what}`;
+  // done by the business's connected software (the partner API, migration 81): the software's name, not its owner's;
+  // done by our team (a connection switched off, migration 106): Tyrebiter, never the staff member's name
+  if (s("via")) return `${s("via")} (software) ${what}`;
+  return d.tyrebiter === true ? `Tyrebiter ${what}` : `${a.who || "Someone"} ${what}`;
 }
 
 /** The member's own page of business teams (/account/teams). */

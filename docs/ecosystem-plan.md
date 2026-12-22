@@ -229,7 +229,10 @@ switched off at once. The software trades them for an hour's token (OAuth 2.0's 
 and takes down listings by their stock numbers, one at a time under a stock file's own rules (`PUT` and `DELETE
 /api/partner/v1/stock/{stock_number}`), reads the business's stock and its leads, marks where each lead is up to and
 answers questions, everything it does in the activity list under its own name. The reference for providers is
-`/developers` ("Dealer software API" in the footer). 300 calls a minute a connection.
+`/developers` ("Dealer software API" in the footer). 300 calls a minute a connection. Our team can switch off one
+connection without suspending the business (migration 106), from Admin -> Stores, saying why, when it's misused or its
+secret may be known to someone else, as Trade Me may revoke an application's access: the owner is told why, the Software
+page says so for 90 days, and the business connects its software again with a new secret once it's sorted.
 
 ## Stage 2, part 8: watchlist offers (built)
 

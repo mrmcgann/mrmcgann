@@ -68,6 +68,22 @@ ok('statuses: a part\'s Buy Now price, how many are left and sold', ["'buy_now'"
 ok('software: a connection\'s scopes in their own order', P.scopesLine(['leads', 'stock']) === 'Can use your stock and your leads.' && P.scopesLine(['leads']) === 'Can use your leads.');
 ok('software: who connected it, or when', P.SOFTWARE_PAGE.madeBy('Pia Partner', '18 December 2026') === 'Connected by Pia Partner on 18 December 2026.'
   && P.SOFTWARE_PAGE.madeBy(null, '18 December 2026') === 'Connected on 18 December 2026.');
+// one our team switched off (migration 106): why, and the way back, said on the Software page for 90 days
+const m106 = read('supabase/migrations/20261231000106_software_switch.sql');
+ok('software: one our team switched off says why, and how to connect again', P.SOFTWARE_PAGE.stoppedBy('22 December 2026', '  Its secret was posted in a public forum. ')
+  === "Switched off by Tyrebiter on 22 December 2026: Its secret was posted in a public forum. Once that's sorted, connect your software again, with a new secret."
+  && m106.includes("c.revoked_at > now() - interval '90 days'") && /partner_clients_stopped\(\$1\)/.test(cs));
+ok('software: our team says why (5 to 300 characters), and switches it off once, in the database\'s own words',
+  m106.includes("if char_length(v_why) < 5 then raise exception 'reason_needed'") && m106.includes('char_length(revoked_why) between 5 and 300')
+  && m106.includes("raise exception 'partner:that connection has already been switched off'")
+  && errorWords('partner:that connection has already been switched off').text === 'That connection has already been switched off.');
+ok('software: as the business\'s own switch-off, its tokens go too', m106.includes('delete from partner_tokens where client = c.id'));
+ok('software: the reference says we can switch one off too, telling the business why', /so can we, telling the business why/.test(P.DEVELOPER_PAGE.rules[2])
+  && /suspended/.test(P.DEVELOPER_PAGE.rules[2]));
+const everyday = read('api/src/Tyrebiter.Api/Endpoints/AdminEndpoints.Everyday.cs');
+const storesPage = read('web/src/app/pages/admin/stores.ts');
+ok('software: staff switch one off from Admin -> Stores, and the API takes it', storesPage.includes('action="software-off"') && everyday.includes('case "software-off":')
+  && everyday.includes('admin_partner_client_off($1::bigint, $2::text)') && everyday.includes("c.revoked_why is not null and c.revoked_at > now() - interval '90 days'"));
 const ex = P.partnerExamples('https://tyrebiter.example/');
 // each example calls the API at the site's own address (its origin, read as a browser reads it), once
 const calls = (code) => [...code.matchAll(/https?:\/\/[^\s"'\\]+/g)].map((m) => new URL(m[0])).filter((u) => u.pathname.startsWith('/api/partner/'));

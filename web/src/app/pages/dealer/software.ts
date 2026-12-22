@@ -11,8 +11,9 @@ import { DealerData } from './data';
  * Connected software (/dealer/software; migration 81, the partner API, as dealers connect their software to Trade Me):
  * the business names its dealer software and chooses what it can do (its stock, its leads or both), and gets a client ID
  * and a secret for its provider, the secret shown once. Its connections (never a secret: only the secret's last 4
- * characters), who connected each, when each was last used, and switching one off, asked on the page. For its owner and
- * managers (the stock settings' right); the developer reference is /developers.
+ * characters), who connected each, when each was last used, and switching one off, asked on the page; those our team
+ * switched off in the last 90 days, and why (migration 106). For its owner and managers (the stock settings' right); the
+ * developer reference is /developers.
  */
 @Component({
   selector: 'tb-dealer-software',
@@ -88,8 +89,18 @@ import { DealerData } from './data';
 
       <div class="admin-card sw-card" role="region" aria-labelledby="sw-list-h" data-testid="sw-list">
         <h3 id="sw-list-h">{{ w.listTitle }}</h3>
-        @if (!l.connections.length) { <p class="muted" style="margin:0" data-testid="sw-none">{{ w.none }}</p> }
+        @if (!l.connections.length && !(l.stopped ?? []).length) { <p class="muted" style="margin:0" data-testid="sw-none">{{ w.none }}</p> }
         <ul class="sw-list">
+          @for (c of l.stopped ?? []; track c.id) {
+            <li class="sw-row" [attr.data-testid]="'sw-stopped-' + c.id">
+              <div class="sw-who">
+                <b>{{ c.name }}</b>
+                <span>{{ w.stoppedBy(day(c.at), c.why) }}</span>
+                <span class="hint">{{ w.secretEnds(c.hint) }}</span>
+              </div>
+              <a class="btn btn-soft sw-small" routerLink="/contact" data-testid="sw-stopped-contact">{{ w.contact }}</a>
+            </li>
+          }
           @for (c of l.connections; track c.id) {
             <li class="sw-row" [attr.data-testid]="'sw-conn-' + c.id">
               <div class="sw-who">
@@ -141,6 +152,8 @@ export class DealerSoftwarePage {
   }
 
   can(c: PartnerConnection): string { return scopesLine(c.scopes); }
+
+  day(at: string): string { return teamDay(at); }
 
   about(c: PartnerConnection): string {
     return [this.w.madeBy(c.made_by, teamDay(c.made_at)), c.used_at ? this.w.usedOn(teamDay(c.used_at)) : this.w.notUsed, this.w.secretEnds(c.hint)].join(' ');

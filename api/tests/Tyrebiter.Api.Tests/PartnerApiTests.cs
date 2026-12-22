@@ -214,6 +214,75 @@ public sealed class PartnerApiTests(ApiFactory api)
             "select action || '|' || (detail->>'name') from store_activity where store_id = $1 order by id desc limit 1", store));
     }
 
+    [Fact]
+    public async Task OurTeamSwitchesOffOneConnectionWithoutSuspendingTheBusiness()
+    {
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
+        var anon = host.CreateClient();
+        var owner = await MemberAsync("partner-off-owner@example.com", "Pam");
+        var client = Signed(host.CreateClient(), owner, "partner-off-owner@example.com");
+        var store = await PackageAsync(client, "Pam Motors");
+        var dms = (await Json(await Software(client, new { op = "connect", name = "DealerSoft DMS", scopes = Both })))["made"]!;
+        var desk = (await Json(await Software(client, new { op = "connect", name = "LeadDesk", scopes = LeadsOnly })))["made"]!;
+        var (dmsId, dmsSecret) = ((string)dms["client_id"]!, (string)dms["secret"]!);
+        var software = Bearer(host.CreateClient(), (string)(await Json(await TokenAsync(anon, dmsId, dmsSecret)))["access_token"]!);
+        Assert.Equal(HttpStatusCode.OK, (await software.GetAsync(At("/api/partner/v1/account"))).StatusCode);
+        var id = (long)(await api.Database.RunAsync("select id from partner_clients where client_id = $1", dmsId))!;
+
+        // staff: an admin past two-step sign-in, taken off the team again at the end (staff alerts reach the first 20 only)
+        var staffId = await MemberAsync("partner-off-staff@example.com", "Sam");
+        await api.Database.RunAsync("update profiles set role = 'admin' where id = $1", staffId);
+        using var staff = host.CreateClient();
+        staff.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiFactory.Token(staffId, "partner-off-staff@example.com", aal: "aal2"));
+        const string why = "Its secret was posted in a public forum";
+        try
+        {
+            // only our team, and switching it off says why
+            var res = await client.PostAsJsonAsync(At("/api/admin/software-off"), new { id, note = why });
+            Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+            res = await staff.PostAsJsonAsync(At("/api/admin/software-off"), new { id, note = "no" });
+            Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+            Assert.Equal(ErrorWords.Friendly("reason_needed").Text, await Error(res));
+
+            // switched off: its token and secret are no good at once, the other connection works on
+            res = await staff.PostAsJsonAsync(At("/api/admin/software-off"), new { id, note = why });
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            Assert.Equal(AdminActions.Word("softwareOff"), (string?)(await Json(res))["note"]);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await software.GetAsync(At("/api/partner/v1/account"))).StatusCode);
+            Assert.Equal("invalid_client", (string?)(await Json(await TokenAsync(anon, dmsId, dmsSecret)))["error"]);
+            Assert.Equal(HttpStatusCode.OK, (await TokenAsync(anon, (string)desk["client_id"]!, (string)desk["secret"]!)).StatusCode);
+            Assert.Equal("That connection has already been switched off.", await Error(await staff.PostAsJsonAsync(At("/api/admin/software-off"), new { id, note = why })));
+
+            // the owner is told why; the Software page says so; nothing else is suspended
+            Assert.Equal("seller|/dealer/software", (string?)await api.Database.RunAsync(
+                "select kind || '|' || link from notifications where user_id = $1 and title = 'We''ve switched off one of your software connections'", owner));
+            var page = await Json(await client.GetAsync(At("/api/dealer/software")));
+            Assert.Equal("LeadDesk", (string?)page["connections"]!.AsArray().Single()!["name"]);
+            var stopped = page["stopped"]!.AsArray().Single()!;
+            Assert.Equal(("DealerSoft DMS", why, dmsSecret[^4..]), ((string?)stopped["name"], (string?)stopped["why"], (string?)stopped["hint"]));
+            Assert.Equal("active|false", (string?)await api.Database.RunAsync("select s.status || '|' || p.suspended from stores s join profiles p on p.id = s.owner_id where s.id = $1", store));
+
+            // staff see both on Admin -> Stores, and it's in the admin log
+            var row = (await Json(await staff.GetAsync(At("/api/admin/stores"))))["rows"]!.AsArray().Single((x) => (long)x!["id"]! == store)!;
+            var connections = row["software"]!.AsArray();
+            Assert.Equal(("LeadDesk", null), ((string?)connections[0]!["name"], (string?)connections[0]!["revoked_at"]));
+            Assert.Equal(("DealerSoft DMS", why), ((string?)connections[1]!["name"], (string?)connections[1]!["revoked_why"]));
+            Assert.Null(connections[1]!["secret_hash"]);
+            Assert.Equal($"software-off|id:{id}|ok", (string?)await api.Database.RunAsync(
+                "select concat_ws('|', action, target, outcome) from admin_audit where actor = $1 and outcome = 'ok' order by id desc limit 1", staffId));
+        }
+        finally
+        {
+            await api.Database.RunAsync("update profiles set role = 'buyer' where id = $1", staffId);
+            await api.Database.RunAsync("""
+                delete from outbox where kind = 'health' and title in ('New admin: ' || $1, 'Admin removed: ' || $1, 'New admin: ' || $2, 'Admin removed: ' || $2)
+                """, "partner-off-staff@example.com", staffId.ToString());
+            await api.Database.RunAsync("""
+                delete from notifications where kind = 'health' and title in ('New admin: ' || $1, 'Admin removed: ' || $1, 'New admin: ' || $2, 'Admin removed: ' || $2)
+                """, "partner-off-staff@example.com", staffId.ToString());
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
     // Stock
     // -----------------------------------------------------------------------------------------------------------------

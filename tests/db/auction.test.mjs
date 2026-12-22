@@ -5864,6 +5864,42 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select detail->>'name' n from store_activity where store_id = ${STD} and action = 'api_disconnect' order by id desc limit 1`);
   ok('partner API: switching it off is in the activity list', q.rows[0]?.n === 'DMS Pro', JSON.stringify(q.rows));
 
+  // our team switches off one connection, saying why (migration 106): as the business's own switch-off, its tokens and
+  // its secret no good at once; its owner told why and how to connect again; the Software page saying so for 90 days;
+  // the activity list saying Tyrebiter did it, never who; and a free place to connect it again
+  const C2 = Number((await c.query(`select id from partner_clients where client_id = $1`, ['tbc_' + '2'.repeat(32)])).rows[0]?.id);
+  await issue('tbc_' + '2'.repeat(32), 'secret-2', null, 'token-t2');
+  r = await as('DS', `select admin_partner_client_off(${C2}, 'Too many calls a minute') x`);
+  ok('partner API: only our team switches one off for a business', r.error?.includes('forbidden'), r.error);
+  r = await as('ADM', `select admin_partner_client_off(${C2}, 'no') x`); ok('partner API: our team says why', r.error?.includes('reason_needed'), r.error);
+  r = await as('DS', `select partner_clients_stopped(${STD}) x`); ok('partner API: what our team switched off is the server\'s to read', !!r.error, r.error);
+  r = await as('ADM', `select admin_partner_client_off(${C2}, '  Its   secret was posted in a public forum.  ') x`);
+  q = await c.query(`select revoked_at is not null r, revoked_by b, revoked_why w, (select count(*)::int from partner_tokens where client = ${C2}) t from partner_clients where id = ${C2}`);
+  const r6 = await check('token-t2'); const r7 = await issue('tbc_' + '2'.repeat(32), 'secret-2', null, 'token-t3');
+  ok('partner API: switched off by our team, by whom and why, its tokens and secret no good', r.rows?.[0]?.x?.name === 'Tool 2' && q.rows[0]?.r === true
+    && q.rows[0].b === U.ADM && q.rows[0].w === 'Its secret was posted in a public forum.' && q.rows[0].t === 0 && r6.rows?.[0]?.x === null && r7.error?.includes('partner_client'),
+    JSON.stringify([r.rows || r.error, q.rows, r6.rows, r7.error]));
+  const storeName = (await c.query(`select name from stores where id = ${STD}`)).rows[0]?.name;
+  q = await c.query(`select kind, body, link from notifications where user_id = '${U.DS}' and title = $1`, ['We\'ve switched off one of your software connections']);
+  ok('partner API: the owner is told why, and how to connect it again', q.rows.length === 1 && q.rows[0].kind === 'seller' && q.rows[0].link === '/dealer/software'
+    && q.rows[0].body === `We've switched off Tool 2, software connected to ${storeName} (its secret ends in ab12): Its secret was posted in a public forum. Its client ID and secret don't work any more. Once that's sorted, you can connect your software again, with a new secret, from the Software page of your dealer dashboard. Contact us if you'd like to talk about it.`,
+    JSON.stringify(q.rows));
+  r = await as('ADM', `select admin_partner_client_off(${C2}, 'Switching it off twice') x`);
+  ok('partner API: our team switches it off once', r.error?.includes('partner:that connection has already been switched off'), r.error);
+  q = await c.query(`select actor, detail->>'name' n, detail->'tyrebiter' t from store_activity where store_id = ${STD} and action = 'api_disconnect' order by id desc limit 1`);
+  ok('partner API: the activity list says Tyrebiter switched it off, never who', q.rows[0]?.actor === null && q.rows[0].n === 'Tool 2' && q.rows[0].t === true, JSON.stringify(q.rows));
+  r = await as('service', `select partner_clients_stopped(${STD}) s, partner_clients_of(${STD}) o`); const ST = r.rows?.[0]?.s || [];
+  ok('partner API: the Software page says what our team switched off and why (never the business\'s own, never a secret)', ST.length === 1 && ST[0].id === C2
+    && ST[0].name === 'Tool 2' && ST[0].why === 'Its secret was posted in a public forum.' && ST[0].hint === 'ab12' && !!ST[0].at && !('secret_hash' in ST[0])
+    && !(r.rows[0].o || []).some((x) => x.id === C2), JSON.stringify(r.rows));
+  r = await make('Tool 2 again', ['stock'], 'tbc_' + '7'.repeat(32), 'secret-7');
+  ok('partner API: the business can connect its software again, with a new secret', (r.rows?.[0]?.x || []).some((x) => x.name === 'Tool 2 again'), JSON.stringify(r.rows || r.error));
+  await c.query(`update partner_clients set revoked_at = now() - interval '91 days' where id = ${C2}`);
+  r = await as('service', `select partner_clients_stopped(${STD}) s`); ok('partner API: said for 90 days', (r.rows?.[0]?.s || []).length === 0, JSON.stringify(r.rows));
+  r = await c.query(`update partner_clients set revoked_why = 'Because' where id = (select min(id) from partner_clients where store_id = ${STD} and revoked_at is null)`)
+    .then(() => ({}), (e) => ({ error: e.message }));
+  ok('partner API: a reason only with a switch-off', r.error?.includes('partner_clients_revoked_why'), r.error);
+
   // the tidy-up: the API's calls after a week, tokens a day after they run out
   await c.query(`update stock_imports set status = 'done', finished_at = now(), created_at = now() - interval '8 days' where id in (${IA}, ${IB})`);
   await c.query(`update partner_tokens set expires_at = now() - interval '2 days' where hash = $1`, [await hash('token-1')]);

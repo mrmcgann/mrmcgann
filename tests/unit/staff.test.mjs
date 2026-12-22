@@ -192,6 +192,12 @@ ok('stores: where to check one', STORES_ADMIN.notChecked('QLD').includes('QLD go
 ok('stores: approved within two business days, the ABN checked on ABN Lookup, and they see why it was declined (migration 66)',
   /two business days/.test(STORES_ADMIN.approveLede) && /ABN Lookup/.test(STORES_ADMIN.approveLede) && /they see/.test(STORES_ADMIN.declineWhy)
   && STORES_ADMIN.toApprove(2) === 'Stores to approve (2)' && STORES_ADMIN.declinedWhy('No ABN') === 'Declined: No ABN');
+// a business's software connection switched off by our team (migration 106): its owner sees why
+ok('stores: one software connection switched off, saying why, the owner told', /its owner is told/.test(STORES_ADMIN.softwareLede) && /new secret/.test(STORES_ADMIN.softwareLede)
+  && /owner sees/.test(STORES_ADMIN.softwareOffWhy) && STORES_ADMIN.softwareOff('LeadDesk') === 'Switch off LeadDesk'
+  && STORES_ADMIN.software('LeadDesk', ['stock', 'leads'], '18 December 2026', null) === 'Software: LeadDesk, for its stock and leads, connected 18 December 2026, not used yet'
+  && STORES_ADMIN.software('LeadDesk', ['leads'], '18 December 2026', '22 December 2026') === 'Software: LeadDesk, for its leads, connected 18 December 2026, last used 22 December 2026'
+  && STORES_ADMIN.softwareStopped('LeadDesk', '22 December 2026', 'Too many calls') === 'Software: LeadDesk, switched off 22 December 2026. Why: Too many calls');
 ok('messages: done', MESSAGES_PAGE.done === 'Done');
 
 // ----- leads and partners: the marketplace's are lenders, brokers and insurers -----

@@ -15,7 +15,14 @@ const store = (id: number, p: Partial<Private> = {}): StaffStore => ({
   store_private: { dealer_licence: null, dealer_licence_state: null, licence_checked_at: null, cancel_at: null, note: null, declined_why: null, plan: 'premium', listing_limit: 50, ...p },
 });
 const rows: StaffStore[] = [
-  store(1),
+  {
+    ...store(1),
+    // its dealer software: one connection on, one our team switched off (migration 106)
+    software: [
+      { id: 7, name: 'LeadDesk', client_id: 'tbc_seven', scopes: ['leads', 'stock'], made_at: '2026-12-18T00:00:00Z', used_at: '2026-12-21T00:00:00Z', revoked_at: null, revoked_why: null },
+      { id: 8, name: 'Old DMS', client_id: 'tbc_eight', scopes: ['stock'], made_at: '2026-12-01T00:00:00Z', used_at: null, revoked_at: '2026-12-22T01:00:00Z', revoked_why: 'Its secret was posted in a forum' },
+    ],
+  },
   store(2, { plan: 'store', listing_limit: null }),
   store(3, { offers_stopped_at: '2026-12-22T03:00:00Z', offers_stopped_why: 'Too many offers in a week' }),
 ];
@@ -66,5 +73,33 @@ describe('stores: stopping a business\'s watchlist offers (migration 105)', () =
     q('store-offers-resume-open', q('store-3')!)!.querySelector('button')!.click();
     await settle();
     expect(sent[1]).toEqual(['/api/admin/store', { id: 3, decision: 'offers_resume' }]);
+  });
+});
+
+describe('stores: switching off one connection of a business\'s software (migration 106)', () => {
+  it('lists its connections, switches one off saying why, and shows the one our team switched off', async () => {
+    const { q, sent, settle } = await open();
+    expect(q('stores-software-lede')!.textContent).toBe(STORES_ADMIN.softwareLede);
+    const one = q('store-1')!;
+    // on: what it can use (its stock before its leads), when it was connected and last used, and the switch
+    expect(q('store-software-7', one)!.textContent).toBe(STORES_ADMIN.software('LeadDesk', ['stock', 'leads'], dateLong('2026-12-18T00:00:00Z'), dateLong('2026-12-21T00:00:00Z')));
+    expect(q('store-software-off-7', one)!.textContent).toBe(STORES_ADMIN.softwareOff('LeadDesk'));
+    // switched off by our team: when and why, and nothing to switch
+    expect(q('store-software-8', one)!.textContent).toBe(STORES_ADMIN.softwareStopped('Old DMS', dateLong('2026-12-22T01:00:00Z'), 'Its secret was posted in a forum'));
+    expect(q('store-software-off-8', one)).toBeNull();
+    expect(q('store-software-7', q('store-2')!)).toBeNull();
+
+    // switching it off asks why, then sends it with the connection
+    q('store-software-off-7', one)!.click();
+    await settle();
+    const ask = q('store-software-off-7-open', q('store-1')!)!;
+    const why = ask.querySelector('input') as HTMLInputElement;
+    expect(why.placeholder).toBe(STORES_ADMIN.softwareOffWhy);
+    why.value = 'Its secret was posted in a forum';
+    why.dispatchEvent(new Event('input'));
+    await settle();
+    [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
+    await settle();
+    expect(sent[0]).toEqual(['/api/admin/software-off', { id: 7, note: 'Its secret was posted in a forum' }]);
   });
 });

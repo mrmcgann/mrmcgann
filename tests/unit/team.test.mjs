@@ -72,6 +72,9 @@ ok('activity: connected software', line('api_connect', { name: 'DealerSoft DMS',
   && line('api_disconnect', { name: 'DealerSoft DMS' }) === 'Sue Staff switched off the software DealerSoft DMS'
   && line('lead', { title: '2019 Toyota HiLux SR5', status: 'contacted', via: 'LeadDesk' }) === 'LeadDesk (software) marked an email about the 2019 Toyota HiLux SR5 as Contacted'
   && line('answer', { title: '2019 Toyota HiLux SR5', via: 'LeadDesk' }) === 'LeadDesk (software) answered a question on the 2019 Toyota HiLux SR5');
+// one switched off by our team (migration 106): Tyrebiter, never the staff member's name (dealer_team() says "Someone")
+ok('activity: software our team switched off', T.activityLine({ who: 'Someone', action: 'api_disconnect', detail: { name: 'DealerSoft DMS', tyrebiter: true } })
+  === 'Tyrebiter switched off the software DealerSoft DMS' && line('api_disconnect', { name: 'DealerSoft DMS', tyrebiter: 'yes' }) === 'Sue Staff switched off the software DealerSoft DMS');
 // 360° spins (migration 88): which listing, never the pictures
 ok('activity: 360° spins', line('spin', { title: '2019 Toyota HiLux SR5', frames: 36 }) === 'Sue Staff added a 360° spin to the 2019 Toyota HiLux SR5'
   && line('spin_again', { title: '2019 Toyota HiLux SR5' }) === 'Sue Staff made the 360° spin of the 2019 Toyota HiLux SR5 again'

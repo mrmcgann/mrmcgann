@@ -640,6 +640,14 @@ export const STORES_ADMIN = {
   offersStop: "Stop its watchlist offers",
   offersStopWhy: "Why (its owner sees this)",
   offersResume: "Let it send offers again",
+  // one connection of a business's dealer software switched off without suspending the account (migration 106): the
+  // seller terms let us, saying why, if it's misused or its secret may be known to someone else
+  softwareLede: "If a business's dealer software misuses its connection, or its secret may be known to someone else, switch off just that connection, saying why: its owner is told, and can connect the software again with a new secret once it's sorted.",
+  software: (name: string, scopes: string[], made: string, used: string | null) =>
+    `Software: ${name}, for its ${scopes.join(" and ")}, connected ${made}, ${used ? `last used ${used}` : "not used yet"}`,
+  softwareStopped: (name: string, when: string, why: string) => `Software: ${name}, switched off ${when}. Why: ${why}`,
+  softwareOff: (name: string) => `Switch off ${name}`,
+  softwareOffWhy: "Why (its owner sees this)",
 };
 
 export const MESSAGES_PAGE = {

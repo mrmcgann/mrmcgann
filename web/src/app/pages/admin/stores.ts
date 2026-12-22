@@ -7,6 +7,7 @@ import { formatAbn } from '@/lib/abn';
 import { STORES_ADMIN } from '@/lib/staffWords';
 import { dealerName, isDealerTier } from '@/lib/dealers';
 import { OFFER_LEVELS } from '@/lib/dealerWords';
+import type { PartnerScope } from '@/lib/partnerApi';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
@@ -24,12 +25,20 @@ export interface StaffStore {
     offers_stopped_at?: string | null; offers_stopped_why?: string | null } | null;
   /** how many listings its dealer package covers now (migration 75) */
   dealer_used?: number;
+  /** its dealer software's connections (never a secret), and those our team switched off in the last 90 days (migration 106) */
+  software?: StaffConnection[];
+}
+
+/** One connection of a business's dealer software, as staff see it (migration 81; switched off by our team: migration 106). */
+export interface StaffConnection {
+  id: number; name: string; client_id: string; scopes: PartnerScope[]; made_at: string; used_at: string | null; revoked_at: string | null; revoked_why: string | null;
 }
 
 /**
  * Business stores (/admin/stores = GET /api/admin/stores; migrations 49 and 66): the stores asking to be approved (oldest
  * first), the dealer licences waiting to be checked on the state's public register, then shown; suspending and
- * reinstating a store; and stopping a business's watchlist offers without suspending it, saying why (migration 105).
+ * reinstating a store; stopping a business's watchlist offers without suspending it, saying why (migration 105); and
+ * switching off one connection of its dealer software, saying why (migration 106).
  */
 @Component({
   selector: 'tb-admin-stores',
@@ -60,6 +69,7 @@ export interface StaffStore {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-every">
         <h2 style="font-size:22px;font-weight:800">{{ w.every(rows.length) }}</h2>
         <p class="muted" style="margin:0" data-testid="stores-offers-lede">{{ w.offersLede }}</p>
+        <p class="muted" style="margin:0" data-testid="stores-software-lede">{{ w.softwareLede }}</p>
         @for (s of rows; track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
       </div>
       }
@@ -75,6 +85,9 @@ export interface StaffStore {
           @if (s.store_private?.dealer_ok_at) { <br /><span class="muted">{{ w.cleared(s.store_private.dealer_ok_why || '') }}</span> }
           @if (s.store_private?.note) { <br /><span class="muted">{{ s.store_private.note }}</span> }
           @if (s.store_private?.offers_stopped_at) { <br /><span class="muted" data-testid="store-offers-stopped">{{ w.offersStopped(long(s.store_private.offers_stopped_at), s.store_private.offers_stopped_why || '') }}</span> }
+          @for (c of s.software ?? []; track c.id) {
+            <br /><span [class.muted]="!!c.revoked_at" [attr.data-testid]="'store-software-' + c.id">{{ softwareLine(c) }}</span>
+          }
         </span>
         <span class="pill-row">
           @if (s.approval !== 'approved' && s.status !== 'suspended') { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'approve' }" [label]="w.approve" tone="blue" [confirmText]="w.approveConfirm" testid="store-approve" (done)="after($event)" /> }
@@ -90,6 +103,11 @@ export interface StaffStore {
             <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'offers_resume' }" [label]="w.offersResume" testid="store-offers-resume" (done)="after($event)" />
           } @else if (sendsOffers(s)) {
             <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'offers_stop' }" [label]="w.offersStop" tone="bad" [field]="{ name: 'note', placeholder: w.offersStopWhy }" testid="store-offers-stop" (done)="after($event)" />
+          }
+          @for (c of s.software ?? []; track c.id) {
+            @if (!c.revoked_at) {
+              <tb-staff-action action="software-off" [payload]="{ id: c.id }" [label]="w.softwareOff(c.name)" tone="bad" [field]="{ name: 'note', placeholder: w.softwareOffWhy }" [testid]="'store-software-off-' + c.id" (done)="after($event)" />
+            }
           }
           @if (s.status !== 'suspended') {
             <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'suspend' }" [label]="w.suspend" tone="bad" [field]="{ name: 'note', placeholder: w.suspendWhy }" testid="store-suspend" (done)="after($event)" />
@@ -135,6 +153,13 @@ export class AdminStoresPage {
   /** whether its dealer package includes watchlist offers (migration 84), so there's something to stop */
   sendsOffers(s: StaffStore): boolean {
     return OFFER_LEVELS.includes(s.store_private?.plan ?? '');
+  }
+
+  /** a connection of its dealer software, on or switched off by our team (migration 106), its stock before its leads */
+  softwareLine(c: StaffConnection): string {
+    if (c.revoked_at) return this.w.softwareStopped(c.name, dateLong(c.revoked_at), c.revoked_why ?? '');
+    const scopes = (['stock', 'leads'] as const).filter((k) => c.scopes.includes(k));
+    return this.w.software(c.name, scopes, dateLong(c.made_at), c.used_at ? dateLong(c.used_at) : null);
   }
 
   /** the store's dealer package, and a change waiting (migration 75) */

@@ -25,7 +25,9 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - /api/partner/v1: account; stock (GET ?status=&amp;page=&amp;page_size=), stock/{stock_number} (GET, PUT, DELETE ?sold=);
 ///    leads (GET ?after=), leads/{id} (POST { status, note }); questions (GET), questions/{id}/answer (POST { answer });
 ///    metadata (public).
-///  - The dashboard's: GET /api/dealer/software, POST /api/dealer/software { op: "connect" { name, scopes } | "switch-off" { id } }.
+///  - The dashboard's: GET /api/dealer/software, POST /api/dealer/software { op: "connect" { name, scopes } | "switch-off" { id } },
+///    each answer with the connections our team switched off in the last 90 days and why (migration 106: staff switch one
+///    off from Admin -> Stores, the action software-off).
 /// </summary>
 public static class PartnerEndpoints
 {
@@ -448,16 +450,26 @@ public static class PartnerEndpoints
     // The dealer dashboard's Software page: connecting software, and switching it off (the stock settings' right)
     // -----------------------------------------------------------------------------------------------------------------
 
-    private static JsonObject Listed(string? json) => new() { ["connections"] = JsonNode.Parse(json ?? "[]"), ["max"] = Partner.Limits.Connections };
+    /// <summary>
+    /// The connections as the Software page shows them, how many there can be, and those our team switched off in the last
+    /// 90 days, with why (migration 106).
+    /// </summary>
+    private static async Task<JsonObject> ListedAsync(Db db, long store, string? json, CancellationToken cancel) => new()
+    {
+        ["connections"] = JsonNode.Parse(json ?? "[]"),
+        ["max"] = Partner.Limits.Connections,
+        ["stopped"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select partner_clients_stopped($1)::text", [store], cancel) ?? "[]"),
+    };
 
-    /// <summary>GET /api/dealer/software: the business's connections (never a secret).</summary>
+    /// <summary>GET /api/dealer/software: the business's connections (never a secret), and those our team switched off.</summary>
     internal static async Task<IResult> Connections(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to connect your software.");
         var (access, refusal) = await TeamEndpoints.NeedAsync(ctx, db, who, "settings");
         if (access is null) return refusal!;
-        return Results.Json(Listed(await db.ScalarAsync(Caller.Service, "select partner_clients_of($1)::text", [(long)Js.Number(access["store"])], ctx.RequestAborted)));
+        var store = (long)Js.Number(access["store"]);
+        return Results.Json(await ListedAsync(db, store, await db.ScalarAsync(Caller.Service, "select partner_clients_of($1)::text", [store], ctx.RequestAborted), ctx.RequestAborted));
     }
 
     /// <summary>POST /api/dealer/software { op }: "connect" { name, scopes } (its client ID and secret, shown once), "switch-off" { id }.</summary>
@@ -481,13 +493,13 @@ public static class PartnerEndpoints
                     var secret = "tbs_" + Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
                     var list = await db.ScalarAsync(Caller.Service, "select partner_client_make($1, $2, $3, $4, $5, $6, $7)::text",
                         [store, who.UserId!.Value, b.Text("name") ?? "", scopes, clientId, StockImport.KeyHash(secret), secret[^4..]], ctx.RequestAborted);
-                    var answer = Listed(list);
+                    var answer = await ListedAsync(db, store, list, ctx.RequestAborted);
                     answer["made"] = new JsonObject { ["client_id"] = clientId, ["secret"] = secret };
                     return Results.Json(answer);
                 }
                 case "switch-off":
-                    return Results.Json(Listed(await db.ScalarAsync(Caller.Service, "select partner_client_revoke($1, $2, $3)::text",
-                        [store, who.UserId!.Value, (long)Js.Number(b["id"])], ctx.RequestAborted)));
+                    return Results.Json(await ListedAsync(db, store, await db.ScalarAsync(Caller.Service, "select partner_client_revoke($1, $2, $3)::text",
+                        [store, who.UserId!.Value, (long)Js.Number(b["id"])], ctx.RequestAborted), ctx.RequestAborted));
                 default:
                     return Members.Fail(Partner.Words("unknown"));
             }
