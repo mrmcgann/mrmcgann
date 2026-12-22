@@ -28,6 +28,11 @@ public sealed class PartnerApiTests(ApiFactory api)
     private static readonly string[] Both = ["stock", "leads"];
     private static readonly string[] StockOnly = ["stock"];
     private static readonly string[] LeadsOnly = ["leads"];
+    private static readonly string[] PickT1 = ["T1"];
+    private static readonly string[] PickT9 = ["T9"];
+    private static readonly long[] PickMissing = [999999999L];
+    private static readonly double[] PickHalf = [1.5];
+    private static readonly string[] PickBlank = [" "];
 
     private static Uri At(string path) => new(path, UriKind.Relative);
 
@@ -569,6 +574,76 @@ public sealed class PartnerApiTests(ApiFactory api)
         Assert.True((bool)lead["deleted"]!);
         Assert.Null(lead["buyer"]);
         Assert.Equal("", (string?)lead["message"]);
+    }
+
+    /// <summary>
+    /// Top picks (migration 108), chosen by the business's software the way dealer software chooses a dealer's Top Picks on
+    /// Trade Me: by stock number (or listing number, for one listed by hand), in order, as the dashboard saves them.
+    /// </summary>
+    [Fact]
+    public async Task SoftwareChoosesTheBusinesssTopPicksByTheirStockNumbers()
+    {
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
+        var owner = await MemberAsync("partner-picks@example.com", "Pia");
+        var client = Signed(host.CreateClient(), owner, "partner-picks@example.com");
+        var slug = "partner-picks-" + Guid.NewGuid().ToString("N")[..8];
+        var store = (long)(await Json(await client.PostAsJsonAsync(At("/api/stores"), new { slug, name = "Pia Vans" })))["id"]!;
+        var (t1, t2, byHand) = (await LiveAsync(owner, "T1"), await LiveAsync(owner, "T2"), await LiveAsync(owner, "T3"));
+        await api.Database.RunAsync("update lots set stock_ref = null where id = $1", byHand);
+
+        var anon = host.CreateClient();
+        var leadsOnly = (await Json(await Software(client, new { op = "connect", name = "PickLeads", scopes = LeadsOnly })))["made"]!;
+        var noStock = Bearer(host.CreateClient(), (string)(await Json(await TokenAsync(anon, (string)leadsOnly["client_id"]!, (string)leadsOnly["secret"]!)))["access_token"]!);
+        Assert.Equal(HttpStatusCode.Forbidden, (await noStock.GetAsync(At("/api/partner/v1/top-picks"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await noStock.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = PickT1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync(At("/api/partner/v1/top-picks"))).StatusCode);
+        var made = (await Json(await Software(client, new { op = "connect", name = "PickStock", scopes = StockOnly })))["made"]!;
+        var software = Bearer(host.CreateClient(), (string)(await Json(await TokenAsync(anon, (string)made["client_id"]!, (string)made["secret"]!)))["access_token"]!);
+
+        // none to start with, and how many there can be
+        var res = await software.GetAsync(At("/api/partner/v1/top-picks"));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.True(res.Headers.CacheControl!.NoStore);
+        var doc = await Json(res);
+        Assert.Equal((10, 0), ((int)doc["max"]!, doc["top_picks"]!.AsArray().Count));
+
+        // chosen in order: by stock number (in any case), and one listed by hand by its listing number
+        res = await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = new object[] { "t2", "T1", byHand } });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var picks = (await Json(res))["top_picks"]!.AsArray();
+        Assert.Equal([(1, "T2", t2), (2, "T1", t1), (3, (string?)null, byHand)], picks.Select((p) => ((int)p!["position"]!, (string?)p["stock_number"], (long)p["listing_id"]!)).ToList());
+        Assert.EndsWith($"/lot/{t2}", (string?)picks[0]!["url"], StringComparison.Ordinal);
+        Assert.Equal("2017 Jayco Starcraft", (string?)picks[0]!["title"]);
+        // the dashboard's own, and the team's activity says the software chose them
+        var dashboard = await Json(await client.GetAsync(At("/api/dealer/top-picks")));
+        Assert.Equal([t2, t1, byHand], dashboard["picks"]!.AsArray().Select((x) => (long)x!).ToList());
+        Assert.Equal("top_picks|PickStock|3", (string?)await api.Database.RunAsync(
+            "select action || '|' || (detail->>'via') || '|' || (detail->>'count') from store_activity where store_id = $1 order by id desc limit 1", store));
+
+        // what it can't choose, in words
+        res = await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = PickT9 });
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "problem", "Stock number T9 isn't one of the business's live listings."),
+            (res.StatusCode, (string?)(await Json(res))["code"], await Error(await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = PickT9 }))));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "Listing 999999999 isn't one of the business's live listings."),
+            await Pair(await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = PickMissing })));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "Each listing is picked once."),
+            await Pair(await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = new object[] { "T1", t1 } })));
+        var badPicks = Partner.Words("badPicks", ("n", "10"));
+        Assert.Equal((HttpStatusCode.BadRequest, badPicks), await Pair(await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = "T1" })));
+        Assert.Equal((HttpStatusCode.BadRequest, badPicks), await Pair(await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = PickHalf })));
+        Assert.Equal((HttpStatusCode.BadRequest, badPicks), await Pair(await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = PickBlank })));
+        Assert.Equal((HttpStatusCode.BadRequest, badPicks),
+            await Pair(await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = Enumerable.Range(1, 11).Select((n) => $"T{n}").ToArray() })));
+        Assert.Equal(3, (await Json(await software.GetAsync(At("/api/partner/v1/top-picks"))))["top_picks"]!.AsArray().Count);
+
+        // one that ends drops off by itself; an empty list takes them all away
+        await api.Database.RunAsync("update lots set status = 'sold', sold_price = asking_price, notified_status = 'sold' where id = $1", t2);
+        picks = (await Json(await software.GetAsync(At("/api/partner/v1/top-picks"))))["top_picks"]!.AsArray();
+        Assert.Equal([(1, "T1"), (2, (string?)null)], picks.Select((p) => ((int)p!["position"]!, (string?)p["stock_number"])).ToList());
+        res = await software.PutAsJsonAsync(At("/api/partner/v1/top-picks"), new { top_picks = Array.Empty<string>() });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Empty((await Json(res))["top_picks"]!.AsArray());
+        Assert.Empty((await Json(await client.GetAsync(At("/api/dealer/top-picks"))))["picks"]!.AsArray());
     }
 
     private static async Task<(HttpStatusCode, string?)> Pair(HttpResponseMessage res) => (res.StatusCode, await Error(res));

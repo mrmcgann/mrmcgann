@@ -299,7 +299,7 @@
     ],
     [
      "What are a store's top picks?",
-     "The listings a business chose to show first on its store page, in its own order, the way Trade Me dealers show their top picks. Every listing it has live still shows on its page. They're the business's own choice, not our recommendation. For your business: on the dealer dashboard's Top picks page (you, a manager or your stock person), add up to 10 of your live listings, put them in the order you like and save. A listing that ends comes off by itself."
+     "The listings a business chose to show first on its store page, in its own order, the way Trade Me dealers show their top picks. Every listing it has live still shows on its page. They're the business's own choice, not our recommendation. For your business: on the dealer dashboard's Top picks page (you, a manager or your stock person), add up to 10 of your live listings, put them in the order you like and save. Dealer software you've connected with your stock can choose them for you too, by their stock numbers. A listing that ends comes off by itself."
     ],
     [
      "How do I add a 360° spin?",
@@ -319,7 +319,7 @@
     ],
     [
      "Can my dealer software connect to Tyrebiter?",
-     "Yes, at no extra cost. On the dealer dashboard's Software page, you (or a manager) name your dealer software and choose what it can use: your stock, your leads or both. We show you a client ID and a secret (the secret only once) to give your software provider. With them, your software can list, change and take down your listings by their stock numbers (with your stock settings finished, as for stock files: car parts and car stereos free, anything else with a dealer package) and collect the emails and questions buyers send you; your provider finds how on our Dealer software API page, linked at the foot of every page. You can connect up to five, and switch one off any time: do it straight away if you stop using it or its secret may be known to someone else. If a connection's misused, or its secret may be known to someone else, we can switch it off too, and we'll tell you why: you can connect your software again, with a new secret, once that's sorted."
+     "Yes, at no extra cost. On the dealer dashboard's Software page, you (or a manager) name your dealer software and choose what it can use: your stock, your leads or both. We show you a client ID and a secret (the secret only once) to give your software provider. With them, your software can list, change and take down your listings by their stock numbers (with your stock settings finished, as for stock files: car parts and car stereos free, anything else with a dealer package), choose your store's top picks and collect the emails and questions buyers send you; your provider finds how on our Dealer software API page, linked at the foot of every page. You can connect up to five, and switch one off any time: do it straight away if you stop using it or its secret may be known to someone else. If a connection's misused, or its secret may be known to someone else, we can switch it off too, and we'll tell you why: you can connect your software again, with a new secret, once that's sorted."
     ],
     [
      "What's the leads inbox?",

@@ -62,7 +62,7 @@ import { errorText } from '../../core/errors';
               </li>
             }
           </ol>
-          <span class="hint" style="margin:0">{{ w.ended }}</span>
+          <span class="hint" style="margin:0">{{ w.ended }} {{ w.software }}</span>
         </div>
         <div class="admin-card dl-card tp-card" role="region" aria-labelledby="tp-list-h" data-testid="tp-listings">
           <h3 id="tp-list-h">{{ w.listings }}</h3>

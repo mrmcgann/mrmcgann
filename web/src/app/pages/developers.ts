@@ -94,6 +94,12 @@ import { Site } from '../core/site';
         </div>
       </div>
 
+      <div class="dv-part" role="region" aria-labelledby="dv-top-picks" data-testid="dv-top-picks">
+        <h2 id="dv-top-picks">{{ w.topPicksTitle }}</h2>
+        @for (p of w.topPicks; track $index) { <p>{{ p }}</p> }
+        <div class="dv-ex"><b>{{ examples[3][0] }}</b><pre class="dv-pre" data-testid="dv-example-picks">{{ examples[3][1] }}</pre></div>
+      </div>
+
       <div class="dv-part" role="region" aria-labelledby="dv-leads" data-testid="dv-leads">
         <h2 id="dv-leads">{{ w.leadsTitle }}</h2>
         @for (p of w.leads; track $index) { <p>{{ p }}</p> }

@@ -23,8 +23,9 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - POST /api/partner/token (a form: grant_type=client_credentials; the client ID and secret by HTTP Basic, or as
 ///    client_id and client_secret; scope optional): { access_token, token_type, expires_in, scope }.
 ///  - /api/partner/v1: account; stock (GET ?status=&amp;page=&amp;page_size=), stock/{stock_number} (GET, PUT, DELETE ?sold=);
-///    leads (GET ?after=), leads/{id} (POST { status, note }); questions (GET), questions/{id}/answer (POST { answer });
-///    metadata (public).
+///    top-picks (GET, PUT { top_picks }: the dealer dashboard's top picks, migration 108, chosen by the software the way
+///    dealer software chooses a dealer's Top Picks on Trade Me); leads (GET ?after=), leads/{id} (POST { status, note });
+///    questions (GET), questions/{id}/answer (POST { answer }); metadata (public).
 ///  - The dashboard's: GET /api/dealer/software, POST /api/dealer/software { op: "connect" { name, scopes } | "switch-off" { id } },
 ///    each answer with the connections our team switched off in the last 90 days and why (migration 106: staff switch one
 ///    off from Admin -> Stores, the action software-off).
@@ -42,6 +43,8 @@ public static class PartnerEndpoints
         app.MapGet("/api/partner/v1/stock/{*reference}", One).RequireRateLimiting("partner");
         app.MapPut("/api/partner/v1/stock/{*reference}", Put).RequireRateLimiting("partner");
         app.MapDelete("/api/partner/v1/stock/{*reference}", Down).RequireRateLimiting("partner");
+        app.MapGet("/api/partner/v1/top-picks", TopPicks).RequireRateLimiting("partner");
+        app.MapPut("/api/partner/v1/top-picks", ChooseTopPicks).RequireRateLimiting("partner");
         app.MapGet("/api/partner/v1/leads", Leads).RequireRateLimiting("partner");
         app.MapPost("/api/partner/v1/leads/{id:long}", Lead).RequireRateLimiting("partner");
         app.MapGet("/api/partner/v1/questions", Questions).RequireRateLimiting("partner");
@@ -369,6 +372,89 @@ public static class PartnerEndpoints
         if (result.Result is null) return Refused(ctx, result);
         return Results.Json(new JsonObject { ["result"] = result.Result, ["listing"] = await ListingAsync(ctx, db, who, r) },
             statusCode: result.Result == "pending" ? 202 : 200);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Top picks: the dealer dashboard's own (migration 108), as the business's owner, with the software's name, the way
+    // dealer software chooses a dealer's Top Picks on Trade Me
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>The business's top picks page (store_top_picks(): its picks that show, and every live listing), as its owner.</summary>
+    private static async Task<JsonObject> PicksPageAsync(HttpContext ctx, Db db, Software who) =>
+        JsonNode.Parse(await db.ScalarAsync(who.Caller, "select store_top_picks()::text", [], ctx.RequestAborted) ?? "{}") as JsonObject ?? [];
+
+    /// <summary>The top picks as the API says them: how many there can be, and each in order with its stock number (none
+    /// for a listing listed by hand), its listing number, its title and its address.</summary>
+    private static JsonObject PicksDoc(JsonObject page, string site)
+    {
+        var live = (page["listings"] as JsonArray ?? []).OfType<JsonObject>().ToDictionary((l) => (long)Js.Number(l["id"]));
+        var picks = new JsonArray();
+        foreach (var id in (page["picks"] as JsonArray ?? []).Select((x) => (long)Js.Number(x)))
+        {
+            if (!live.TryGetValue(id, out var l)) continue;
+            picks.Add(new JsonObject
+            {
+                ["position"] = picks.Count + 1, ["stock_number"] = l["stock_ref"]?.DeepClone(), ["listing_id"] = id, ["title"] = l["title"]?.DeepClone(),
+                ["url"] = $"{site}/lot/{id}",
+            });
+        }
+        return new JsonObject { ["max"] = page["max"]?.DeepClone(), ["top_picks"] = picks };
+    }
+
+    /// <summary>GET top-picks: the business's top picks, in its order (the ones still live: one that ends drops off).</summary>
+    internal static async Task<IResult> TopPicks(HttpContext ctx, Db db)
+    {
+        var (who, refusal) = await SoftwareAsync(ctx, db, "stock");
+        if (who is null) return refusal!;
+        return Results.Json(PicksDoc(await PicksPageAsync(ctx, db, who), Site(ctx)));
+    }
+
+    /// <summary>
+    /// PUT top-picks { top_picks }: the business's top picks chosen, in order, each by its stock number (text: its live
+    /// listing with it, in any case) or its listing number (a whole number, for one listed by hand). The list replaces
+    /// the one there; an empty one takes them all away. Saved as the dashboard saves them, so the team's activity says the
+    /// software changed them.
+    /// </summary>
+    internal static async Task<IResult> ChooseTopPicks(HttpContext ctx, Db db)
+    {
+        var (who, refusal) = await SoftwareAsync(ctx, db, "stock");
+        if (who is null) return refusal!;
+        var b = await Body.ReadAsync(ctx);
+        var page = await PicksPageAsync(ctx, db, who);
+        var max = (int)Js.Number(page["max"]);
+        IResult Bad() => Fail("bad_request", Partner.Words("badPicks", ("n", max.ToString(CultureInfo.InvariantCulture))), 400);
+        if (!b.Parsed || b["top_picks"] is not JsonArray sent || sent.Count > max) return Bad();
+        var live = (page["listings"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var byRef = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in live)
+            if (l["stock_ref"] is JsonValue sr && sr.GetValueKind() == JsonValueKind.String) byRef.TryAdd(sr.GetValue<string>(), (long)Js.Number(l["id"]));
+        var ids = new JsonArray();
+        foreach (var item in sent)
+        {
+            if (item is JsonValue text && text.GetValueKind() == JsonValueKind.String)
+            {
+                var r = text.GetValue<string>().Trim();
+                if (r.Length is 0 || r.Length > Stock.Limits.RefChars || r.Any(char.IsControl)) return Bad();
+                if (!byRef.TryGetValue(r, out var id)) return Fail("problem", Partner.Words("noPickRef", ("ref", r)), 422);
+                ids.Add(id);
+            }
+            else if (item is JsonValue number && number.GetValueKind() == JsonValueKind.Number && number.TryGetValue<long>(out var listing) && listing > 0)
+            {
+                if (!live.Any((l) => (long)Js.Number(l["id"]) == listing))
+                    return Fail("problem", Partner.Words("noPickId", ("id", listing.ToString(CultureInfo.InvariantCulture))), 422);
+                ids.Add(listing);
+            }
+            else return Bad();
+        }
+        try
+        {
+            await db.ScalarAsync(who.Caller, "select store_top_picks_save($1)::text", [Db.Json(new JsonObject { ["picks"] = ids }.ToJsonString())], ctx.RequestAborted);
+        }
+        catch (PostgresException e) when (e.MessageText.Contains("top_picks:", StringComparison.Ordinal))
+        {
+            return Fail("problem", Members.Friendly(e, Log(ctx)), 422);
+        }
+        return Results.Json(PicksDoc(await PicksPageAsync(ctx, db, who), Site(ctx)));
     }
 
     // -----------------------------------------------------------------------------------------------------------------

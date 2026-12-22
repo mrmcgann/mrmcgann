@@ -15,7 +15,7 @@ export type PartnerScope = "stock" | "leads";
 
 /** What a connection can do: its scopes, as the business chooses them and the token says them. */
 export const PARTNER_SCOPES: [key: PartnerScope, name: string, what: string][] = [
-  ["stock", "Your stock", "List, change and take down your listings by their stock numbers, and see how each is going."],
+  ["stock", "Your stock", "List, change and take down your listings by their stock numbers, choose your top picks, and see how each is going."],
   ["leads", "Your leads", "The emails and questions buyers send you: where each is up to, and answering questions."],
 ];
 
@@ -50,6 +50,10 @@ export const PARTNER_WORDS = {
   badLead: "Send status (new, contacted, sold or lost), note, or both.",
   badAnswer: "Send the answer as text.",
   running: "A stock file is being brought in for the business. Try again in a minute.",
+  // top picks (migration 108), chosen by the software as the dealer dashboard chooses them
+  badPicks: "Send top_picks: a list of up to {n} of the business's live listings, in order, each by its stock number (text) or its listing number (a whole number).",
+  noPickRef: "Stock number {ref} isn't one of the business's live listings.",
+  noPickId: "Listing {id} isn't one of the business's live listings.",
   full: STOCK_WORDS.full,
   unknown: "Unknown request.",
 };
@@ -106,6 +110,8 @@ export const PARTNER_ENDPOINTS: [method: string, path: string, scope: "" | "publ
   ["GET", "/api/partner/v1/stock/{stock_number}", "stock", "One listing: where it's up to, what it is, its price, its photos and its numbers."],
   ["PUT", "/api/partner/v1/stock/{stock_number}", "stock", "List it (201) or change its listing (200), from its fields. Fields you leave out stay as they are."],
   ["DELETE", "/api/partner/v1/stock/{stock_number}?sold=true", "stock", "Take its listing down: sold, or (without sold=true) no longer for sale. The result is sold or down."],
+  ["GET", "/api/partner/v1/top-picks", "stock", "Its top picks: up to 10 of its live listings, which its store's page shows first, in its order."],
+  ["PUT", "/api/partner/v1/top-picks", "stock", "Choose its top picks, in order, by their stock numbers (or listing numbers). An empty list takes them all away."],
   ["GET", "/api/partner/v1/leads?after={id}", "leads", "Leads after the last one you have, oldest first, 100 at a time, with the id to ask after next."],
   ["POST", "/api/partner/v1/leads/{id}", "leads", "Mark where a lead is up to (new, contacted, sold or lost), or keep a note on it."],
   ["GET", "/api/partner/v1/questions", "leads", "Questions on its listings: those waiting for an answer, and those answered in the last 30 days."],
@@ -127,7 +133,7 @@ export const PARTNER_STATUS: [status: string, what: string][] = [
 export const SOFTWARE_PAGE = {
   title: "Connected software",
   menu: "Software",
-  lede: "Connect your dealer software to list, change and take down your stock on Tyrebiter by its stock numbers, and to collect the leads buyers send you, the way dealer software talks to Trade Me. Each connection gets its own client ID and secret.",
+  lede: "Connect your dealer software to list, change and take down your stock on Tyrebiter by its stock numbers, choose your top picks, and collect the leads buyers send you, the way dealer software talks to Trade Me. Each connection gets its own client ID and secret.",
   connectTitle: "Connect software",
   name: "Its name",
   nameHint: "The software's name, so you know which connection is which.",
@@ -196,14 +202,15 @@ export function partnerExamples(origin: string): [label: string, code: string][]
     [DEVELOPER_PAGE.example1, `curl -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials \\\n  ${at}/api/partner/token`],
     [DEVELOPER_PAGE.example2, `curl -X PUT ${at}/api/partner/v1/stock/U1234 \\\n  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(listing)}'`],
     [DEVELOPER_PAGE.example3, `curl -X DELETE "${at}/api/partner/v1/stock/U1234?sold=true" \\\n  -H "Authorization: Bearer $TOKEN"`],
+    [DEVELOPER_PAGE.example4, `curl -X PUT ${at}/api/partner/v1/top-picks \\\n  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ top_picks: ["U1234", "U1240"] })}'`],
   ];
 }
 
 /** The developer reference: the new website's /developers (public, for dealer software providers). */
 export const DEVELOPER_PAGE = {
   title: "Dealer software API",
-  description: "Tyrebiter's partner API for dealer software: list, change and take down a dealer's stock by its stock numbers, and collect the leads buyers send it.",
-  lede: "For dealer software: list, change and take down a business's stock on Tyrebiter by its stock numbers, and collect the leads buyers send it, the way dealer software talks to Trade Me. The business connects your software on its dealer dashboard and gives you a client ID and a secret.",
+  description: "Tyrebiter's partner API for dealer software: list, change and take down a dealer's stock by its stock numbers, choose its top picks, and collect the leads buyers send it.",
+  lede: "For dealer software: list, change and take down a business's stock on Tyrebiter by its stock numbers, choose its top picks, and collect the leads buyers send it, the way dealer software talks to Trade Me. The business connects your software on its dealer dashboard and gives you a client ID and a secret.",
   connectTitle: "Connecting a business",
   connect: [
     "The business opens Software on its dealer dashboard, names your software, chooses what it can do (its stock, its leads or both) and gives you the client ID and secret we show it. We show the secret once.",
@@ -241,6 +248,12 @@ export const DEVELOPER_PAGE = {
   needed: "Needed",
   yes: "Yes",
   statusTitle: "Where a listing is up to",
+  topPicksTitle: "Top picks",
+  topPicks: [
+    "A business's top picks are up to 10 of its live listings that its store's page shows first, in its order, the way a dealer's Top Picks show on Trade Me. The business chooses them on its dealer dashboard, and your software can choose them too, with its stock.",
+    "GET /api/partner/v1/top-picks gives them in order, each with its position, its stock number (none for a listing the business listed by hand), its listing number, its title and its address. One that ends drops off by itself.",
+    "PUT /api/partner/v1/top-picks with { \"top_picks\": [\"U1234\", \"U1240\"] } chooses them, in order: each a stock number (text), or a listing number (a whole number) for one listed by hand. Your list replaces the one there, and an empty list takes them all away. The business's team sees that your software changed them.",
+  ],
   leadsTitle: "Leads",
   leads: [
     "GET /api/partner/v1/leads?after=0 gives the business's leads oldest first, 100 at a time, with next: ask after it next time. Each is an email a buyer sent the business from a listing (kind general, viewing or trade_in), as the business's email had it: the buyer's first name, member name, email and, if they sent it, their mobile; their message; the viewing time they asked for (with its time on the business's clock); their trade-in; the listing; where it's up to and the business's note.",
@@ -264,4 +277,5 @@ export const DEVELOPER_PAGE = {
   example1: "Ask for a token",
   example2: "List one, or change it",
   example3: "Mark it sold",
+  example4: "Choose its top picks",
 };

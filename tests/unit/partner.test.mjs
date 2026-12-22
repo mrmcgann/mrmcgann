@@ -87,11 +87,17 @@ ok('software: staff switch one off from Admin -> Stores, and the API takes it', 
 const ex = P.partnerExamples('https://tyrebiter.example/');
 // each example calls the API at the site's own address (its origin, read as a browser reads it), once
 const calls = (code) => [...code.matchAll(/https?:\/\/[^\s"'\\]+/g)].map((m) => new URL(m[0])).filter((u) => u.pathname.startsWith('/api/partner/'));
-ok('examples: at the site\'s address, with placeholders, never a key', ex.length === 3
+ok('examples: at the site\'s address, with placeholders, never a key', ex.length === 4
   && ex.every(([, code]) => calls(code).length === 1 && calls(code)[0].origin === 'https://tyrebiter.example')
   && ex[0][1].includes('$CLIENT_ID:$CLIENT_SECRET') && ex[1][1].includes('Bearer $TOKEN') && !/tb[cst]_[A-Za-z0-9]/.test(ex.map(([, c]) => c).join()));
 const body = JSON.parse(/-d '([^']+)'/.exec(ex[1][1])[1]);
 ok('examples: a listing\'s body is its fields, by their keys', Object.keys(body).every((k) => fields.some((f) => f.key === k)) && fields.filter((f) => f.need).every((f) => f.key in body));
+const picks = JSON.parse(/-d '([^']+)'/.exec(ex[3][1])[1]);
+ok('top picks: chosen by their stock numbers, in order, as the dashboard chooses them (migration 108), so the team sees the software did',
+  Array.isArray(picks.top_picks) && picks.top_picks.length === 2 && picks.top_picks.every((x) => typeof x === 'string')
+  && /who\.Caller, "select store_top_picks_save\(\$1\)::text"/.test(cs) && /who\.Caller, "select store_top_picks\(\)::text"/.test(cs)
+  && P.PARTNER_ENDPOINTS.filter(([, p]) => p === '/api/partner/v1/top-picks').map(([m, , scope]) => `${m} ${scope}`).join() === 'GET stock,PUT stock'
+  && P.PARTNER_SCOPES.find(([k]) => k === 'stock')[2].includes('top picks'));
 
 // the words' own rules
 const all = words([P.PARTNER_WORDS, P.SOFTWARE_PAGE, P.DEVELOPER_PAGE, P.PARTNER_ENDPOINTS, P.PARTNER_ERRORS, P.PARTNER_STATUS, P.PARTNER_SCOPES]);

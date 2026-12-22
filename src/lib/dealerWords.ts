@@ -649,6 +649,8 @@ export const TOP_PICKS_PAGE = {
   more: (shown: number, n: number) => `Showing ${shown} of ${n}. Search to find the rest.`,
   listing: (id: number, ref: string | null, price: string | null) => [`Listing ${id}`, ref ? `stock number ${ref}` : null].filter(Boolean).join(", ") + (price ? ` · ${price}` : ""),
   ended: "A listing that ends comes off your top picks by itself.",
+  // dealer software chooses them too, by their stock numbers (the partner API's top-picks: as dealer software does for Trade Me)
+  software: "Connected dealer software can choose them for you too, by their stock numbers.",
   save: "Save top picks",
   saving: "Saving…",
   saved: "Saved. Your store's page shows them first.",

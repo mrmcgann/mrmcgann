@@ -399,8 +399,8 @@ near the top of its page while every vehicle stays under "Our listings", chosen 
 every package. Ours: every business with a store chooses up to 10 of its live listings on the dealer dashboard's Top picks
 page (its owner, a manager or its stock person), finds them by title, stock number or listing number, puts them in its
 own order and saves them together. Its store page shows the ones still live first, side by side, before Selling now,
-where every listing still shows; one that ends comes off by itself. On the new website and in both apps. Not yet:
-choosing them from dealer software through the partner API.
+where every listing still shows; one that ends comes off by itself. On the new website and in both apps. Dealer
+software chooses them too (part 27).
 
 ## Stage 2, part 23: other locations (built)
 
@@ -435,7 +435,7 @@ year. Then its store page says "Authorised dealer for" the make (on the new webs
 lists it among that make's dealers, in Australia and in its state (/dealers/make/toyota, /dealers/make/toyota/qld), each
 page in the sitemap; "All dealer categories" lists every make. The business takes one off whenever it stops being an
 authorised dealer; our team declines or takes one off, telling it why. The make's name only, never its logo. The terms,
-seller terms, Help and Privacy say so. Not yet: makes through the partner API.
+seller terms, Help and Privacy say so. Makes stay off the partner API (part 27).
 
 ## Stage 2, part 26: listing words (built)
 
@@ -449,6 +449,17 @@ dealer software; the database holds every listing to the same as its words chang
 listing never stops anything else about it changing. A business's standard subtitle follows the same rules. The seller
 terms (section 3) and Help ("What can't I say in my listing?") say so. Not yet: Trade Me's 2,500-character descriptions,
 and the same check on a business's answers to questions.
+
+## Stage 2, part 27: top picks from dealer software (built)
+
+No migration. Motorcentral's dealers choose their Trade Me Top Picks in their own dealer software, kept in step both ways.
+Ours: a business's software connected with its stock reads and sets its store's top picks through our dealer software
+API (`GET` and `PUT /api/partner/v1/top-picks`), each by its stock number (or its listing number, for one listed by
+hand), in order, under the dashboard's own rules: up to 10 of its live listings, each once, one that ends coming off by
+itself. Every refusal is in words, the team's activity names the software, and the dashboard's Top picks page says
+software can choose them too. The developers page shows how, and the seller terms (section 11) and Help say so. Authorised
+makes stay off the API: we found no Trade Me software link that sets a dealer's makes, and ours are checked one by one by
+our team before they show (part 25).
 
 ## Stage 4, part 1: the queue (built)
 
