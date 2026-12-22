@@ -7583,6 +7583,59 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `update lot_questions set status = 'hidden', answer = answer where id = '${QA(5)}'`);
   ok('answer words: an older answer is only checked when it changes', !r.error, r.error);
 
+  // a business's store page and enquiry forms follow the same rule (migration 114): each box named, checked as it changes
+  await c.query(`update profiles set id_status = 'verified', abn = '11411400160' where id = '${U.LB}'`);
+  const STORE_WORDS = (where) => `listing_words:leave out of ${where} anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: your buyers' rights under the Australian Consumer Law apply whatever you write`;
+  const shop = { slug: 'lee-motors-words', name: 'Lee Motors', tagline: 'Utes, serviced and ready', about: 'Family owned since 1998.' };
+  const saveShop = (f) => as('LB', `select store_save($1::jsonb) id`, [JSON.stringify({ ...shop, ...f })]);
+  r = await saveShop({ about: 'Family owned since 1998. All cars sold as is, where is.' });
+  q = await c.query(`select id from stores where owner_id = '${U.LB}'`);
+  ok('store words: About your business saying it\'s sold as is is refused, in words, and nothing is saved', r.error?.includes(STORE_WORDS('About your business')) && q.rows.length === 0,
+    r.error || JSON.stringify(q.rows));
+  r = await saveShop({ tagline: 'Utes, no warranty' });
+  ok('store words: the tagline too', r.error?.includes(STORE_WORDS('the tagline')), r.error);
+  r = await saveShop({ tagline: 'Ring 0491 570 006, sold as is' });
+  ok('store words: contact details are said first', r.error?.includes('no_contact_details:'), r.error);
+  r = await saveShop({ pages: [{ title: 'Hours', body: 'Mon to Fri' }, { title: ' Returns ', body: 'No refunds.' }] });
+  ok('store words: a page, by its title', r.error?.includes(STORE_WORDS('your page "Returns"')), r.error);
+  r = await saveShop({ promos: [{ path: `${U.LB}/promo-00000000-0000-4000-8000-000000000114.jpg`, alt: 'Sale: everything sold as is' }] });
+  ok('store words: a banner\'s words', r.error?.includes(STORE_WORDS('a banner\'s words')), r.error);
+  r = await saveShop({ about: 'Family owned since 1998. No refunds for change of mind.', pages: [{ title: 'Returns', body: 'No refunds for change of mind: your consumer guarantees always apply.' }] });
+  q = await c.query(`select id, about from stores where owner_id = '${U.LB}'`);
+  const SHOP = q.rows[0]?.id;
+  ok('store words: "no refunds for change of mind" is fine, and the store is saved', !r.error && !!SHOP && q.rows[0].about.endsWith('No refunds for change of mind.'),
+    r.error || JSON.stringify(q.rows));
+  const forms = (f) => as('LB', `select store_forms_save($1::jsonb) f`, [JSON.stringify({ hours: null, viewings: false, trade_ins: false, ...f })]);
+  r = await forms({ viewing_note: 'Test drives welcome. No warranty.' });
+  ok('store words: what buyers see on the viewing form', r.error?.includes(STORE_WORDS('what buyers see on the viewing form')), r.error);
+  r = await forms({ reply: { on: true, subject: 'Thanks for your enquiry', open: 'Hi {first_name}, all our cars are sold as is.' } });
+  q = await c.query(`select reply_on, reply_open from store_private where store_id = ${SHOP}`);
+  ok('store words: the automatic reply, and nothing is saved', r.error?.includes(STORE_WORDS('your automatic reply')) && q.rows[0]?.reply_on === false && q.rows[0]?.reply_open === null,
+    r.error || JSON.stringify(q.rows));
+  r = await forms({ reply: { on: true, subject: 'Thanks', open: 'Hi {first_name}. No refunds for change of mind.', closed: 'We\'re closed. No warranty.' } });
+  ok('store words: its message for when it\'s closed too', r.error?.includes(STORE_WORDS('your automatic reply')), r.error);
+  r = await forms({ viewing_note: 'Test drives welcome.', reply: { on: true, subject: 'Thanks', open: 'Hi {first_name}. No refunds for change of mind.' } });
+  ok('store words: a reply that follows it is saved', !r.error && r.rows?.[0]?.f?.reply?.open === 'Hi {first_name}. No refunds for change of mind.', r.error || JSON.stringify(r.rows));
+  r = await as('service', `update stores set about = 'No returns.' where id = ${SHOP}`);
+  ok('store words: whoever writes it', r.error?.includes(STORE_WORDS('About your business')), r.error);
+  r = await as('service', `update store_private set reply_subject = 'Sold as is' where store_id = ${SHOP}`);
+  ok('store words: the reply too, whoever writes it', r.error?.includes(STORE_WORDS('your automatic reply')), r.error);
+  // the words, anyone's, word for word with LISTING_WORDS.storeRights() (tests/unit/listingwords.test.mjs)
+  r = await as('anon', `select store_rights_words('the tagline') w`);
+  ok('store words: the words, anyone\'s', r.rows?.[0]?.w?.startsWith(STORE_WORDS('the tagline').slice('listing_words:'.length))
+    && r.rows[0].w.endsWith('"No refunds for change of mind" is fine'), JSON.stringify(r.error || r.rows));
+  // words written before this stay until they change: the store's other changes, its forms' and anything else go through
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update stores set about = 'Sold as is.' where id = ${SHOP}`);
+  await c.query(`update store_private set reply_closed = 'No refunds' where store_id = ${SHOP}`);
+  await c.query(`set session_replication_role = origin`);
+  r = await saveShop({ about: 'Sold as is.', tagline: 'Utes, serviced, Rocklea' });
+  ok('store words: an older store\'s other changes go through (its words are only checked when they change)', !r.error, r.error);
+  r = await forms({ trade_ins: true, reply: { on: true, subject: 'Thanks', open: 'Hi {first_name}. No refunds for change of mind.', closed: 'No refunds' } });
+  ok('store words: and so do its forms\'', !r.error, r.error);
+  r = await as('service', `update stores set colour = '#0B6E4F', about = about where id = ${SHOP}`);
+  ok('store words: as does anything else about it', !r.error, r.error);
+
   // only in the marketplace: the agent model's listings are our own words
   const SELLING = (await c.query(`select value from settings where key = 'selling'`)).rows[0]?.value;
   await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
@@ -7590,11 +7643,14 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('listing words: nothing outside the marketplace', !r.error, r.error);
   r = await as('service', `update lot_questions set answer = 'Sold as is.' where id = '${QA(4)}'`);
   ok('answer words: nothing outside the marketplace', !r.error, r.error);
+  r = await as('service', `update stores set about = 'Sold as is, no refunds.' where id = ${SHOP}`);
+  ok('store words: nothing outside the marketplace', !r.error, r.error);
   await c.query(`update settings set value = $1 where key = 'selling'`, [SELLING]);
 
-  // put back as the later blocks expect
+  // put back as the later blocks expect (the store declined, so it waits on nobody)
   await c.query(`set session_replication_role = replica`);
   await c.query(`update lots set status = 'cancelled' where id in (${D1}, ${D2}, ${B1}, ${P1}, ${X1} + 1000)`);
+  await c.query(`update stores set approval = 'declined', decided_at = now() where id = ${SHOP}`);
   await c.query(`set session_replication_role = origin`);
 }
 

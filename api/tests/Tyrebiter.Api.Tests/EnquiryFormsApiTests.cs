@@ -95,6 +95,11 @@ public sealed class EnquiryFormsApiTests(ApiFactory api)
         res = await owner.PostAsJsonAsync(At("/api/dealer/forms"), new { reply = new { on = true, subject = "Thanks", open = "Hi {frist_name}" } });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
         Assert.StartsWith("{frist_name} isn't one we fill in", (string?)(await Json(res))["error"], StringComparison.Ordinal);
+        // what they say never takes away the business's buyers' rights (migration 114): the viewing form's line, its reply
+        res = await owner.PostAsJsonAsync(At("/api/dealer/forms"), new { viewing_note = "Test drives welcome. No warranty." });
+        Assert.Equal((HttpStatusCode.BadRequest, ListItem.StoreRights("viewing")), (res.StatusCode, (string?)(await Json(res))["error"]));
+        res = await owner.PostAsJsonAsync(At("/api/dealer/forms"), new { reply = new { on = true, subject = "Thanks", open = "Hi {first_name}, all our cars are sold as is." } });
+        Assert.Equal((HttpStatusCode.BadRequest, ListItem.StoreRights("reply")), (res.StatusCode, (string?)(await Json(res))["error"]));
 
         // saved together
         var day = new[] { "00:00", "23:30" };

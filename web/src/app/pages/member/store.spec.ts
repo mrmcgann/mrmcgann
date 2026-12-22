@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { STORE_WORDS } from '@/lib/stores';
+import { LISTING_WORDS, STORE_WORDS_WHERE } from '@/lib/listingWords';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { YourStorePage } from './store';
@@ -59,5 +60,20 @@ describe('Your store: where it is (migration 110)', () => {
     expect(sent.length).toBe(1);
     expect(sent[0][0]).toBe('/api/stores');
     expect(sent[0][1]).toMatchObject({ suburb: 'Launceston', state: 'TAS', street: '14 Example Street', postcode: '7250' });
+  });
+});
+
+describe('Your store: what it says (migration 114)', () => {
+  it('never takes away the buyers\' rights, said before anything is sent', async () => {
+    const { q, sent, type, save } = await open();
+    type('store-tagline', 'Utes and vans, sold as is');
+    await save();
+    expect(q('store-msg')!.textContent).toBe(LISTING_WORDS.storeRights(STORE_WORDS_WHERE.tagline));
+    expect(sent.length).toBe(0);
+    // "no refunds for change of mind" is fine
+    type('store-tagline', 'Utes and vans. No refunds for change of mind');
+    await save();
+    expect(sent.length).toBe(1);
+    expect(sent[0][1]).toMatchObject({ tagline: 'Utes and vans. No refunds for change of mind' });
   });
 });

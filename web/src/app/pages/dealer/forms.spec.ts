@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError, type Observable } from 'rxjs';
 import { FORMS_PAGE, type StoreForms } from '@/lib/dealerWords';
 import { REPLY_DEFAULTS } from '@/lib/enquiries';
+import { LISTING_WORDS, STORE_WORDS_WHERE } from '@/lib/listingWords';
 import { Api } from '../../core/api';
 import { DealerFormsPage } from './forms';
 
@@ -89,6 +90,28 @@ describe('enquiry forms', () => {
     (q('ef-save') as HTMLButtonElement).click();
     await settle();
     expect(q('ef-error')!.textContent).toBe('Add your opening hours first: buyers choose a time from them.');
+  });
+
+  it('never lets the reply or the viewing form take away the buyers\' rights, said before anything is sent (migration 114)', async () => {
+    const { q, sent, settle, type } = open(() => of(fresh));
+    await settle();
+    type('ef-note', 'Test drives welcome. No warranty.');
+    (q('ef-save') as HTMLButtonElement).click();
+    await settle();
+    expect(q('ef-error')!.textContent).toBe(LISTING_WORDS.storeRights(STORE_WORDS_WHERE.viewing));
+    type('ef-note', 'Test drives welcome 7 days.');
+    type('ef-closed-text', 'We\'re closed. All our cars are sold as is, where is.');
+    (q('ef-save') as HTMLButtonElement).click();
+    await settle();
+    expect(q('ef-error')!.textContent).toBe(LISTING_WORDS.storeRights(STORE_WORDS_WHERE.reply));
+    expect(sent.length).toBe(0);
+    // "no refunds for change of mind" is fine
+    type('ef-closed-text', 'We\'re closed: we\'ll be in touch. No refunds for change of mind.');
+    (q('ef-save') as HTMLButtonElement).click();
+    await settle();
+    expect(sent.length).toBe(1);
+    expect(q('ef-error')).toBeNull();
+    expect(q('ef-saved')!.textContent).toBe(FORMS_PAGE.saved);
   });
 
   it('says so when the settings do not load', async () => {

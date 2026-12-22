@@ -11,7 +11,9 @@
 // listing_text_excludes_rights(), listing_words_problem(), each pattern word for word) say the same. A business's answers
 // to buyers' questions follow the same rights rule, since everyone sees them on the listing (migration 113:
 // answer_words_problem(), LISTING_WORDS.rights("answer"), whoever writes the answer: the seller, their team or their
-// dealer software).
+// dealer software), and so does what else a business writes to buyers (migration 114: store_rights_words(),
+// LISTING_WORDS.storeRights() at STORE_WORDS_WHERE's place): its store page, checked by storeProblem() in stores.ts, and
+// its enquiry forms (the viewing form's line and its automatic reply), by formsRightsProblem().
 
 /** A subtitle's most characters (Trade Me's 50). */
 export const SUBTITLE_MAX = 50;
@@ -47,6 +49,19 @@ export const LISTING_WORDS = {
   subtitleWord: `Words in the subtitle are up to ${WORD_MAX} characters each: put spaces between them.`,
   subtitleMarks: `Leave "<" and ">" out of the subtitle.`,
   rights: (where: ListingPart) => `Leave out of the ${where} anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: when you sell as a business, your buyers' rights under the Australian Consumer Law apply whatever the listing says. "No refunds for change of mind" is fine.`,
+  /** A business's store page, or what its enquiry forms say (migration 114): every store is a business's. */
+  storeRights: (where: string) => `Leave out of ${where} anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: your buyers' rights under the Australian Consumer Law apply whatever you write. "No refunds for change of mind" is fine.`,
+};
+
+/** Where on a business's store page, or in its enquiry forms, the words are (migration 114: store_rights_words()'s
+ *  places), each named as its box is. */
+export const STORE_WORDS_WHERE = {
+  tagline: "the tagline",
+  about: "About your business",
+  page: (title: string) => `your page "${title}"`,
+  banner: "a banner's words",
+  viewing: "what buyers see on the viewing form",
+  reply: "your automatic reply",
 };
 
 /** Whether the words have one longer than WORD_MAX. */
@@ -59,6 +74,14 @@ export function excludesRights(s: unknown): boolean {
   let t = ` ${String(s ?? "").replace(new RegExp(RIGHTS_SPLIT, "g"), " ").toLowerCase()} `;
   for (const lawful of RIGHTS_LAWFUL) t = t.replace(new RegExp(lawful, "g"), " |");
   return new RegExp(RIGHTS_EXCLUDED).test(t);
+}
+
+/** What a business's enquiry forms say taking away its buyers' rights (migration 114), as store_forms_save() saves them:
+ *  the viewing form's line, then its automatic reply's subject and messages (null if none). */
+export function formsRightsProblem(f: { note?: unknown; subject?: unknown; open?: unknown; closed?: unknown }): string | null {
+  if (excludesRights(f.note)) return LISTING_WORDS.storeRights(STORE_WORDS_WHERE.viewing);
+  if ([f.subject, f.open, f.closed].some((t) => excludesRights(t))) return LISTING_WORDS.storeRights(STORE_WORDS_WHERE.reply);
+  return null;
 }
 
 /** A business's title, subtitle or description taking away its buyers' rights, the first that does (null if none). */

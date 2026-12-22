@@ -73,6 +73,7 @@ public static partial class Stores
             var body = Js.Trim(Text(page?["body"]));
             if (title.Length < 2 || title.Length > PageTitleMax) return "Each page's title is 2 to 40 characters.";
             if (body.Length == 0 || body.Length > PageBodyMax) return "Each page says something, in up to 3,000 characters.";
+            if (ListItem.ExcludesRights(title) || ListItem.ExcludesRights(body)) return ListItem.StoreRights("page", title);
             if (!seen.Add(Lower(title))) return "Two of your pages have the same title.";
         }
         return null;
@@ -93,6 +94,7 @@ public static partial class Stores
             var alt = Js.Trim(Text(x["alt"]));
             if (alt.Length < 2 || alt.Length > PromoAltMax) return "Say what each banner says, in 2 to 100 characters.";
             if (Words.HasContactDetails(alt)) return "Put your phone number and website in their own boxes, not a banner's words.";
+            if (ListItem.ExcludesRights(alt)) return ListItem.StoreRights("banner");
             var cat = Text(x["cat"]);
             var q = Js.Trim(Text(x["q"]));
             if (cat.Length > 0 && q.Length > 0) return "A banner takes buyers to a category or a search, not both.";
@@ -115,7 +117,11 @@ public static partial class Stores
         var tagline = Or(f["tagline"]);
         if (tagline.Length > 90) return "The tagline is up to 90 characters.";
         if (Words.HasContactDetails(tagline)) return "Put your phone number and website in their own boxes, not the tagline.";
-        if (Or(f["about"]).Length > 2000) return "About your business is up to 2,000 characters.";
+        // a business's buyers' rights, whatever its store says (migration 114; store_rights_words())
+        if (ListItem.ExcludesRights(tagline)) return ListItem.StoreRights("tagline");
+        var about = Or(f["about"]);
+        if (about.Length > 2000) return "About your business is up to 2,000 characters.";
+        if (ListItem.ExcludesRights(about)) return ListItem.StoreRights("about");
         if (PagesProblem(f["pages"]) is { } pages) return pages;
         if (PromosProblem(f["promos"]) is { } promos) return promos;
         if (Js.Truthy(f["colour"]) && !Colour().IsMatch(Js.String(f["colour"]))) return "Choose a colour.";

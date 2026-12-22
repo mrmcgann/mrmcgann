@@ -1,6 +1,7 @@
 // Store pages for businesses (migration 49; register section 26): a branded page by the month, with every live
 // listing of the business. Words and checks, pure: website, server and app.
 import { MARKET_CATEGORIES } from "./marketplace.ts";
+import { LISTING_WORDS, STORE_WORDS_WHERE, excludesRights } from "./listingWords.ts";
 
 export interface StoreForm {
   slug: string; name: string; tagline?: string | null; about?: string | null; colour?: string | null; phone?: string | null; website?: string | null;
@@ -270,6 +271,7 @@ function pagesProblem(pages: unknown): string | null {
     const body = typeof p?.body === "string" ? p.body.trim() : "";
     if (title.length < 2 || title.length > STORE_PAGE_TITLE_MAX) return "Each page's title is 2 to 40 characters.";
     if (!body.length || body.length > STORE_PAGE_BODY_MAX) return "Each page says something, in up to 3,000 characters.";
+    if (excludesRights(title) || excludesRights(body)) return LISTING_WORDS.storeRights(STORE_WORDS_WHERE.page(title));
     if (seen.has(title.toLowerCase())) return "Two of your pages have the same title.";
     seen.add(title.toLowerCase());
   }
@@ -293,6 +295,7 @@ function promosProblem(promos: unknown): string | null {
     const alt = typeof x.alt === "string" ? x.alt.trim() : "";
     if (alt.length < 2 || alt.length > STORE_PROMO_ALT_MAX) return "Say what each banner says, in 2 to 100 characters.";
     if (hasContact(alt)) return "Put your phone number and website in their own boxes, not a banner's words.";
+    if (excludesRights(alt)) return LISTING_WORDS.storeRights(STORE_WORDS_WHERE.banner);
     const cat = typeof x.cat === "string" ? x.cat : "";
     const q = typeof x.q === "string" ? x.q.trim() : "";
     if (cat && q) return "A banner takes buyers to a category or a search, not both.";
@@ -334,7 +337,10 @@ export function storeProblem(f: StoreForm): string | null {
   if (name.length < 2 || name.length > 60) return "The store's name is 2 to 60 characters.";
   if (String(f.tagline || "").length > 90) return "The tagline is up to 90 characters.";
   if (hasContact(String(f.tagline || ""))) return "Put your phone number and website in their own boxes, not the tagline.";
+  // a business's buyers' rights, whatever its store says (migration 114; store_rights_words())
+  if (excludesRights(String(f.tagline || ""))) return LISTING_WORDS.storeRights(STORE_WORDS_WHERE.tagline);
   if (String(f.about || "").length > 2000) return "About your business is up to 2,000 characters.";
+  if (excludesRights(String(f.about || ""))) return LISTING_WORDS.storeRights(STORE_WORDS_WHERE.about);
   const pages = pagesProblem(f.pages);
   if (pages) return pages;
   const promos = promosProblem(f.promos);

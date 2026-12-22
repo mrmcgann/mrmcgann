@@ -17,7 +17,8 @@ public static partial class ListItem
     private sealed record Category(string One, string Usage, string[] Extras, string Silhouette, string Backdrop, string[] Kinds, bool Road);
 
     private sealed record Lists(Dictionary<string, Category> Categories, JsonObject Blank, string[] Steps, string[] States, string[] PayMethods, string[] Pickups,
-        string[] SellerAcks, string TermsVersion, int SubtitleMax, int WordMax, Dictionary<string, string> ListingWords, ListingPatterns ListingRx);
+        string[] SellerAcks, string TermsVersion, int SubtitleMax, int WordMax, Dictionary<string, string> ListingWords, ListingPatterns ListingRx,
+        Dictionary<string, string> StoreWhere);
 
     /// <summary>The listing word rules' patterns (src/lib/listingWords.ts), run with JavaScript's meaning.</summary>
     private sealed record ListingPatterns(string LongWord, string Marks, string Split, string[] Lawful, string Excluded);
@@ -54,6 +55,11 @@ public static partial class ListItem
     /// <summary>LISTING_WORDS: a refusal in the seller's words (rights with its place: title, subtitle or description).</summary>
     public static string ListingWord(string key, string? where = null) =>
         Shared.ListingWords[key].Replace("{where}", where ?? "", StringComparison.Ordinal);
+
+    /// <summary>LISTING_WORDS.storeRights() at STORE_WORDS_WHERE's place (tagline, about, page with its title, banner,
+    /// viewing, reply): a business's store page or enquiry forms taking away its buyers' rights (migration 114).</summary>
+    public static string StoreRights(string part, string? title = null) =>
+        ListingWord("storeRights", Shared.StoreWhere[part].Replace("{title}", title ?? "", StringComparison.Ordinal));
 
     /// <summary>hasLongWord(): a word longer than 20 characters.</summary>
     public static bool HasLongWord(string? s) => LongWordRx.IsMatch(s ?? "");

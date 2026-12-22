@@ -469,7 +469,21 @@ guarantees, or that it's sold as is ("no refunds for change of mind" is fine). T
 written, whoever writes it: the seller on My listings or in the apps, their team in the leads inbox, or their dealer
 software; each hears what to change, in words, after the contact-details check answers already had. A private seller's
 answers aren't checked, and answers written before stay as they are. Help ("What can't I say in my listing?") says so.
-Not yet: the same check on a business's store page and its automatic reply.
+The same check on a business's store page and its automatic reply is part 29.
+
+## Stage 2, part 29: store words (built)
+
+Migration 114. Rory asked whether Australian law really needs this, since many Australian auction sites sell "as is,
+where is". It does here: those auction houses sell as the owner's agent, and the law's auction exception covers only that
+(and private sellers aren't in trade), but Tyrebiter is nobody's agent, so a business selling its own goods here gives
+every consumer guarantee, as on eBay. So what else a business writes to buyers follows its listings' rule (parts 26 and
+28), as Trade Me asks of policies on listings and Store pages: its store page (the tagline, About your business, its own
+pages, its banners' words) and its enquiry forms (what buyers see on the viewing form, and the automatic reply we email
+for it) never say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is ("no refunds for change
+of mind" is fine). Both websites and the API say what to change before saving, naming the box (a page by its title), and
+the database checks each part as it changes, whoever changes it; words written before stay until they change, so nothing
+else about a store is stopped by them. The seller terms already said so; Help now says it too.
+Not yet: the same check on a listing's note on how to pay and a watchlist offer's "something extra".
 
 ## Stage 4, part 1: the queue (built)
 

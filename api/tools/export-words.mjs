@@ -319,6 +319,19 @@ const stores = [{}, { slug: 'ab' }, store, { slug: '  Tia-Trades  ', name: '  Ti
   { ...store, pages: [{ title: ch(0xa0) + 'Hours' + ch(0xfeff), body: ch(0x2003) + 'x' }] },
   // its banners (migration 66): a picture from its own upload, what it says, and a category or a search (or neither)
   ...promoCases.map((promos) => ({ ...store, promos })),
+  // what it says never takes away its buyers' rights (migration 114): the tagline, About your business, each page, a
+  // banner's words, after each one's own rules; "no refunds for change of mind" is fine
+  { ...store, tagline: 'Utes, sold as is' }, { ...store, tagline: 'Call 0412 345 678. No refunds' }, { ...store, tagline: 't'.repeat(91) + ' no refunds' },
+  { ...store, tagline: 'No refunds for change of mind' }, { ...store, about: 'Family owned. All cars sold AS-IS, where is.' },
+  { ...store, about: 'No refunds for change of mind.' }, { ...store, about: 'No refunds for change of mind. No warranty.' }, { ...store, about: 'a'.repeat(2001) + ' no refunds' },
+  { ...store, tagline: 'Sold as is', about: 'No refunds' }, { ...store, about: 'Runs as is perfect' },
+  { ...store, pages: [{ title: 'Returns', body: 'No refunds.' }] }, { ...store, pages: [{ title: 'Hours', body: 'Mon to Fri' }, { title: '  No warranty ', body: 'Sorry.' }] },
+  { ...store, pages: [{ title: 'Returns', body: 'No refunds for change of mind. Your consumer guarantees always apply.' }] },
+  { ...store, pages: [{ title: 'R', body: 'No refunds' }] }, { ...store, pages: [{ title: 'Returns', body: 'No refunds' }, { title: 'returns', body: 'Yes' }] },
+  { ...store, pages: [{ title: 'Returns', body: 'Yes' }, { title: 'RETURNS', body: 'No refunds' }] },
+  { ...store, about: 'No refunds', pages: [{ title: 'Returns', body: 'No refunds' }] },
+  { ...store, promos: [{ path: promoPath(), alt: 'Sale: everything sold as is' }] }, { ...store, promos: [{ path: promoPath(), alt: 'No refunds, call 0412 345 678' }] },
+  { ...store, promos: [{ path: promoPath(), alt: 'No refunds for change of mind' }] }, { ...store, pages: [{ title: 'Returns', body: 'No refunds' }], promos: [{ path: promoPath(), alt: 'Sold as is' }] },
   // where it is (migration 110): the suburb in words, the street address with its suburb and state, the postcode in its state
   ...[{ suburb: 'Unit 5 Yatala', state: 'QLD' }, { suburb: '-Yatala', state: 'QLD' }, { suburb: "o'connor", state: 'ACT' }, { suburb: 'O’Connor', state: 'ACT' },
     { suburb: 'St. Kilda', state: 'VIC' }, { suburb: '  Mount   Gravatt East ', state: 'QLD' }, { suburb: 'Y', state: 'QLD' }, { suburb: 'Y'.repeat(60), state: 'QLD' },

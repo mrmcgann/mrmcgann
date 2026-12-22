@@ -4,7 +4,8 @@
 // change of mind" is fine; a private seller may sell as is). The rules on phrases a seller writes; the database's
 // patterns, limits and words, word for word; the trigger's place among the listing's own; List an item, the plan picker,
 // a business's standard subtitle and staff corrections by who's selling; the refusals in the seller's words; the API's
-// copy of every pattern; and the legal copy.
+// copy of every pattern; a business's answers (migration 113), store page and enquiry forms (migration 114); and the
+// legal copy.
 import fs from 'fs';
 import * as L from '../../src/lib/listingWords.ts';
 import { BLANK_LISTING, stepProblem, listingProblem } from '../../src/lib/listItem.ts';
@@ -13,6 +14,7 @@ import { LISTING_TEXT_MAX, LISTING_TEXT_PAGE } from '../../src/lib/dealerWords.t
 import { STOCK_COLUMNS } from '../../src/lib/stockFile.ts';
 import { correctionInput } from '../../src/lib/adminActions.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
+import { storeProblem } from '../../src/lib/stores.ts';
 import { LEGAL_DOCS } from '../../src/content/marketplace.ts';
 
 let pass = 0, fail = 0;
@@ -129,6 +131,46 @@ ok('answers: checked as one is written or changed, in the marketplace, by the se
   && answerTrig.includes("p.membership = 'business'") && answerTrig.includes("raise exception 'listing_words:%'")
   && /create trigger aa_lot_questions_answer_words before insert or update of answer on public\.lot_questions/.test(m113)
   && ['seller_answer_question', 'dealer_answer_question'].every((f) => !m113.includes(`function public.${f}`)));
+// a business's store page and enquiry forms (migration 114): the same rule, in LISTING_WORDS.storeRights()' words at
+// STORE_WORDS_WHERE's place, each part as it changes; every store is a business's
+const m114 = read('supabase/migrations/20261231000114_store_words.sql');
+const storeWords = fnOf(m114, 'store_rights_words'), storeTrig = fnOf(m114, 'stores_listing_words'), replyTrig = fnOf(m114, 'store_private_reply_words');
+const W = L.STORE_WORDS_WHERE, S = (w) => L.LISTING_WORDS.storeRights(w);
+const [head, tail] = said(L.LISTING_WORDS.storeRights('{where}')).split('{where}');
+ok('stores: the words, as LISTING_WORDS.storeRights() says them', storeWords.includes(`'${head}' || p_where || '${tail}'`));
+ok('stores: each place, as STORE_WORDS_WHERE names it, in storeProblem()\'s order (the tagline, About, the pages, a banner) then the viewing form',
+  [W.tagline, W.about, W.page('%s'), W.banner, W.viewing].map((w) => storeTrig.indexOf(sql(w))).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1]))
+  && storeTrig.includes(`store_rights_words(format('${sql(W.page('%s'))}', e->>'title'))`) && replyTrig.includes(`store_rights_words('${sql(W.reply)}')`));
+ok('stores: the refusals in the business\'s words', [W.tagline, W.about, W.page('Returns'), W.banner, W.viewing, W.reply]
+  .every((w) => errorWords(`listing_words:${said(S(w)).replaceAll("''", "'")}`).text === S(w)));
+ok('stores: each part as it\'s made or changed, in the marketplace, so older words stay until they change',
+  storeTrig.includes('if not platform_mode() then return new') && ['tagline', 'about', 'pages', 'promos', 'viewing_note'].every((c) => storeTrig.includes(`new.${c} is distinct from old.${c}`))
+  && storeTrig.includes("e->>'title'") && storeTrig.includes("e->>'body'") && storeTrig.includes("e->>'alt'")
+  && /create trigger aa_stores_listing_words before insert or update of tagline, about, pages, promos, viewing_note on public\.stores/.test(m114)
+  && replyTrig.includes('if not platform_mode() then return new') && ['reply_subject', 'reply_open', 'reply_closed'].every((c) => replyTrig.includes(`new.${c} is distinct from old.${c}`))
+  && replyTrig.includes("tg_op = 'INSERT' and exists (select 1 from store_private x where x.store_id = new.store_id)")
+  && /create trigger aa_store_private_reply_words before insert or update of reply_subject, reply_open, reply_closed on public\.store_private/.test(m114)
+  && ['store_save', 'store_forms_save', 'store_forms_save_core'].every((f) => !m114.includes(`function public.${f}`))
+  && m114.includes('revoke all on function public.stores_listing_words() from public, anon, authenticated')
+  && m114.includes('revoke all on function public.store_private_reply_words() from public, anon, authenticated'));
+const st = { slug: 'tia-trades', name: 'Tia Trades' }, promo = (alt) => [{ path: `x/promo-${'0'.repeat(36)}.jpg`, alt }];
+ok('stores: storeProblem() says it before a store is saved, naming the box, after each box\'s own rules',
+  storeProblem({ ...st, tagline: 'Utes, sold as is' }) === S(W.tagline) && storeProblem({ ...st, tagline: 'Call 0412 345 678. No refunds' })?.startsWith('Put your phone number')
+  && storeProblem({ ...st, about: 'Family owned. All cars sold AS-IS, where is.' }) === S(W.about) && storeProblem({ ...st, about: 'a'.repeat(2001) + ' no refunds' })?.startsWith('About your business is up to')
+  && storeProblem({ ...st, pages: [{ title: ' Returns ', body: 'No refunds.' }] }) === S(W.page('Returns'))
+  && storeProblem({ ...st, pages: [{ title: 'Hours', body: 'Mon to Fri' }, { title: 'No warranty', body: 'Sorry.' }] }) === S(W.page('No warranty'))
+  && storeProblem({ ...st, promos: promo('Everything sold as is') }) === S(W.banner)
+  && storeProblem({ ...st, tagline: 'No refunds for change of mind', about: 'No refunds for change of mind.', pages: [{ title: 'Returns', body: 'No refunds for change of mind.' }],
+    promos: promo('No refunds for change of mind') }) === null);
+ok('forms: the viewing form\'s line, then the automatic reply\'s subject and messages', L.formsRightsProblem({ note: 'No warranty', subject: 'Sold as is' }) === S(W.viewing)
+  && L.formsRightsProblem({ note: 'Test drives welcome', closed: 'No refunds' }) === S(W.reply) && L.formsRightsProblem({ subject: 'Sold as is' }) === S(W.reply)
+  && L.formsRightsProblem({ subject: 'Thanks', open: 'No refunds for change of mind.' }) === null && L.formsRightsProblem({}) === null
+  && read('web/src/app/pages/dealer/forms.ts').includes('const rights = formsRightsProblem({ note: this.note(), subject: this.subject(), open: this.openText(), closed: this.closedText() });'));
+const storesCs = read('api/src/Tyrebiter.Api/Words/Stores.cs');
+ok('API: the store words and places, as the website has them, in storeProblem()\'s order',
+  shared.listingWords.storeRights.replace('{where}', W.about) === S(W.about) && shared.storeWhere.page.replace('{title}', 'Returns') === W.page('Returns')
+  && ['tagline', 'about', 'banner', 'viewing', 'reply'].every((k) => shared.storeWhere[k] === W[k])
+  && ['ListItem.StoreRights("tagline")', 'ListItem.StoreRights("about")', 'ListItem.StoreRights("page", title)', 'ListItem.StoreRights("banner")'].every((x) => storesCs.includes(x)));
 const listCs = read('api/src/Tyrebiter.Api/Words/ListItem.cs'), stockCs = read('api/src/Tyrebiter.Api/Words/Stock.cs'), endpoints = read('api/src/Tyrebiter.Api/Endpoints/ListingsEndpoints.cs');
 ok('API: a stock file is a business\'s, and List an item is checked by the member\'s membership', stockCs.includes('ListItem.StepProblem(step, f, business: true)')
   && endpoints.includes('ListItem.StepProblem(each, form, business)') && /var business = me\["membership"\]/.test(endpoints)
@@ -141,7 +183,9 @@ const seller = text(LEGAL_DOCS);
 ok('legal: the seller terms and Help say the rules', seller.includes('Words in a title or subtitle are up to 20 characters each, and a subtitle up to 50 characters')
   && seller.includes('Selling as a business, never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is')
   && seller.includes('A private seller can sell as is, and still tells buyers the faults they know about') && seller.includes("What can't I say in my listing?")
-  && seller.includes("or that it's sold as is, in your listing or your answers:") && seller.includes('List an item and the answer box tell you what to change')
+  && seller.includes("or that it's sold as is, in your listing, your answers, your store page or your automatic reply:") && seller.includes('we tell you what to change when you save it')
+  && seller.includes("it isn't a place for other offers, and like your listings it can't say buyers have no refunds or that it's sold as is.")
+  && seller.includes('What you put in your store (your name, logo, banners, words, opening hours, automatic reply, phone number and website) is yours, must be true')
   && !seller.includes('up to 70 characters'));
 
 console.log(`listing words: ${pass} passed, ${fail} failed`);

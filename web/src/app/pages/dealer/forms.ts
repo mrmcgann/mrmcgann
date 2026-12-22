@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { firstValueFrom } from 'rxjs';
 import { FORMS_PAGE, type StoreForms } from '@/lib/dealerWords';
 import { HALF_HOURS, HOURS_DAYS, REPLY_DEFAULTS, REPLY_WORDS, badReplyWord, enquiryTime, fillReply, hasHours, replyBody, zoneCity } from '@/lib/enquiries';
+import { formsRightsProblem } from '@/lib/listingWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 
@@ -11,7 +12,8 @@ type Day = { open: boolean; from: string; to: string };
  * Enquiry forms (/dealer/enquiry-forms; migration 79, as Trade Me Motors' dealers set theirs up in DealerBase): the
  * business's opening hours (shown on its store's page; buyers choose viewing times from them, and they decide which
  * automatic reply goes), its "Arrange a viewing" form and what it says, its trade-in form, and its automatic reply with a
- * preview filled in as a buyer gets it. Saved together (store_forms_save() checks every part again).
+ * preview filled in as a buyer gets it. Saved together (store_forms_save() checks every part again). What the viewing
+ * form and the reply say never takes away the business's buyers' rights (migration 114): said before anything's sent.
  */
 @Component({
   selector: 'tb-dealer-forms',
@@ -205,9 +207,11 @@ export class DealerFormsPage {
 
   async save(e: Event): Promise<void> {
     e.preventDefault();
-    this.saving.set(true);
     this.error.set(null);
     this.saved.set(false);
+    const rights = formsRightsProblem({ note: this.note(), subject: this.subject(), open: this.openText(), closed: this.closedText() });
+    if (rights) { this.error.set(rights); return; }
+    this.saving.set(true);
     const hours = Object.fromEntries(HOURS_DAYS.map(([k]) => {
       const d = this.hours()[k];
       return [k, d?.open ? [d.from, d.to] : null];

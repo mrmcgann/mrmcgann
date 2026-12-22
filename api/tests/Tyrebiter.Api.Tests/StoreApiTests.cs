@@ -186,6 +186,18 @@ public sealed class StoreApiTests(ApiFactory api)
         {
             slug, name = "Tia Trades", pages = Enumerable.Range(1, 6).Select((i) => new { title = $"Page {i}", body = "Yes" }).ToArray(),
         })));
+        // what it says never takes away its buyers' rights, wherever it says it, the box named (migration 114)
+        Assert.Equal(ListItem.StoreRights("tagline"), await ErrorOf(await Post(client, "/api/stores", new { slug, name = "Tia Trades", tagline = "Utes and vans, sold as is" })));
+        Assert.Equal(ListItem.StoreRights("about"), await ErrorOf(await Post(client, "/api/stores", new { slug, name = "Tia Trades", about = "Family owned. No refunds, no warranty." })));
+        Assert.Equal(ListItem.StoreRights("page", "Returns"), await ErrorOf(await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", pages = new[] { new { title = "Hours", body = "Mon to Fri" }, new { title = " Returns ", body = "Everything is sold as is, where is." } },
+        })));
+        Assert.Equal(ListItem.StoreRights("banner"), await ErrorOf(await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", promos = new[] { new { path = $"{owner}/promo-{Guid.NewGuid()}.png", alt = "Clearance: sold as is" } },
+        })));
+        Assert.StartsWith("Leave out of the tagline anything saying buyers have no refunds", ListItem.StoreRights("tagline"), StringComparison.Ordinal);
         var mineRes = await client.GetAsync(new Uri("/api/account/store", UriKind.Relative));
         Assert.Contains("no-store", mineRes.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
         var mine = await Json(mineRes);
