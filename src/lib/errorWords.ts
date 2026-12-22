@@ -160,6 +160,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("watch_offer_amount")) return say("A discount is in whole dollars, less than the asking price.");
   if (m.includes("watch_offer_extra")) return say("Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.");
   if (m.includes("watch_offer_watchers")) return say("Nobody's watching that listing yet, so there's no one to send it to.");
+  // our team has stopped the business's offers, without suspending it (migration 105)
+  if (m.includes("watch_offer_stopped")) return say("Our team has stopped your business sending watchlist offers, and told its owner why. Contact us if you'd like to talk about it.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").

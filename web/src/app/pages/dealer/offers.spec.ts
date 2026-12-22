@@ -10,7 +10,7 @@ import { DealerOffersPage } from './offers';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const page = (o: Partial<DealerOffers> = {}): DealerOffers => ({
-  store: 'Stella Motors', plan: 'premium', live: true, role: 'owner', can: true,
+  store: 'Stella Motors', plan: 'premium', live: true, role: 'owner', can: true, stopped: null,
   listings: [
     { id: 10835, title: '2019 Toyota HiLux SR5', asking_price: 41990, state: 'QLD', stock_ref: 'H123', cover_path: null, cover_url: null, watchers: 12, running: null, next_at: null },
     { id: 10836, title: '2018 Toyota HiLux Workmate', asking_price: 25990, state: 'QLD', stock_ref: null, cover_path: null, cover_url: null, watchers: 0, running: null, next_at: null },
@@ -129,6 +129,17 @@ describe('watchlist offers', () => {
     r = open(() => of(page({ can: false, live: false })), () => of({}));
     await r.settle();
     expect(r.q('wo-not-live')!.textContent).toContain(OFFERS_PAGE.notLive);
+  });
+
+  it('says when our team has stopped its offers, why, and that what it sent runs on, with nothing to send', async () => {
+    const { q, settle } = open(() => of(page({ can: false, stopped: { at: '2026-12-22T03:00:00Z', why: 'Offers that misled about the price.' } })), () => of({}));
+    await settle();
+    expect(q('wo-stopped')!.textContent).toContain(OFFERS_PAGE.stopped('Offers that misled about the price.'));
+    expect(OFFERS_PAGE.stopped('Offers that misled about the price. ')).toBe(
+      "Our team has stopped your business sending watchlist offers: Offers that misled about the price. Offers you've already sent run to their end, so honour them for any member who takes one up.");
+    expect(q('wo-contact')!.getAttribute('href')).toBe('/contact');
+    expect(q('wo-no-package')).toBeNull();
+    expect(q('wo-start-10835')).toBeNull();
   });
 
   it('offers to try again when it doesn\'t load', async () => {

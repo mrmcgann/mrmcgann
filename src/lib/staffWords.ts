@@ -634,6 +634,12 @@ export const STORES_ADMIN = {
   dealerOk: "Clear for a dealer package",
   dealerOkWhy: "Why, without a motor dealer licence (a boat or trailer dealer, say)",
   dealerClear: "Take back the clearing",
+  // watchlist offers stopped without suspending the store (migration 105): the seller terms let us, saying why
+  offersLede: "If a business misuses its watchlist offers (too many, or offers that mislead), stop just its offers, saying why: its owner is told, and what it already sent runs to its end.",
+  offersStopped: (when: string, why: string) => `Watchlist offers stopped ${when}: ${why}`,
+  offersStop: "Stop its watchlist offers",
+  offersStopWhy: "Why (its owner sees this)",
+  offersResume: "Let it send offers again",
 };
 
 export const MESSAGES_PAGE = {

@@ -242,7 +242,10 @@ listing's clock), checks the email exactly as it goes, and sends it to everyone 
 team). One offer a listing every 7 days. Members get it by email only (with their alert settings' row and a one-click
 unsubscribe) and in Notifications, and the listing shows it to each of them while it runs, on the website and in both
 apps (since 22 December 2026), with "Ask about this offer"; it ends early if the listing comes down. The business sees
-how many it went to and the emails and calls while it ran, never who. Website only for sending.
+how many it went to and the emails and calls while it ran, never who. Website only for sending. If a business misuses
+them (Trade Me restricts a dealer that sends excessive offers), our team stops just its offers from Admin → Stores,
+saying why, without suspending its store or account (since 22 December 2026, migration 105): the owner is told, the
+Offers page says so and nothing new goes, offers already sent run to their end, and staff let them back on.
 
 ## Stage 2, part 9: branded listing pages (built)
 

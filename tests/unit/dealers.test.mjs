@@ -152,7 +152,8 @@ const fnOf = (sql, name) => new RegExp(`create or replace function public\\.${na
 const levels = /select array\[([^\]]*)\]/.exec(fnOf(m84, 'watch_offer_levels'))?.[1] || '';
 ok('offers: Premium and Ultimate packages, as watch_offer_levels() says', W.OFFER_LEVELS.join() === 'premium,ultimate'
   && levels.replace(/[\s']/g, '') === W.OFFER_LEVELS.join() && W.OFFER_LEVELS.every((l) => D.DEALER_TIERS.includes(l)), levels);
-const send = fnOf(m84, 'watch_offer_send');
+const m105 = read('supabase/migrations/20261231000105_offer_switch.sql');
+const send = fnOf(m105, 'watch_offer_send') || fnOf(m84, 'watch_offer_send');
 ok('offers: the rest of today and 1 to 7 more days, one a listing every 7 days, an extra of 3 to 50 characters, as the database checks',
   send.includes(`p_days not between ${W.OFFER_LIMITS.daysMin} and ${W.OFFER_LIMITS.daysMax}`) && send.includes(`v_last + interval '${W.OFFER_LIMITS.gapDays} days' > now()`)
   && send.includes(`not between ${W.OFFER_LIMITS.extraMin} and ${W.OFFER_LIMITS.extraMax}`) && W.OFFER_LIMITS.defaultDays >= W.OFFER_LIMITS.daysMin
@@ -165,6 +166,28 @@ ok('offers: the page says what Trade Me says: honour it, no contact details, can
   && W.OFFERS_PAGE.rules.some((r) => r.includes('No phone numbers, emails or websites')) && W.OFFERS_PAGE.sentLede.includes("Who got one isn't shown")
   && W.OFFERS_PAGE.sendGo(1) === 'Send it to 1 member' && W.OFFERS_PAGE.sendGo(12) === 'Send it to 12 members' && W.OFFERS_PAGE.daysChoice(1) === 'Today and tomorrow'
   && W.OFFERS_PAGE.leads(1, 0) === '1 email, 0 calls' && Object.keys(W.OFFERS_PAGE.status).join() === 'running,ended,sold,down');
+
+// our team stops one business's offers without suspending it (migration 105): each function is the one it replaces with
+// only the stop added, and the page's words say why and what happens to what was sent
+const fnAll = (sql, name) => { const i = sql.indexOf(`create or replace function public.${name}(`); return i < 0 ? '' : sql.slice(i, sql.indexOf('end $$;', i) + 7); };
+const without = (text, added) => added.reduce((t, a) => t.replace(a, ''), text);
+const stopCheck = "  -- stopped by our team (migration 105): no new offer goes until it's let back on\n  if p.offers_stopped_at is not null then raise exception 'watch_offer_stopped'; end if;\n";
+ok('offers stopped: sending is migration 84\'s with the stop checked first', fnAll(m105, 'watch_offer_send').includes(stopCheck)
+  && without(fnAll(m105, 'watch_offer_send'), [stopCheck]) === fnAll(m84, 'watch_offer_send'));
+const pageAdds = ["    -- stopped by our team (migration 105): when, and why (the business was told)\n",
+  "    'stopped', case when p.offers_stopped_at is not null then jsonb_build_object('at', p.offers_stopped_at, 'why', p.offers_stopped_why) end,\n"];
+ok('offers stopped: the Offers page is migration 84\'s, saying so, with nothing to send', pageAdds.every((a) => fnAll(m105, 'dealer_offers').includes(a))
+  && without(fnAll(m105, 'dealer_offers'), pageAdds).replace(' and p.offers_stopped_at is null,', ',') === fnAll(m84, 'dealer_offers'));
+const store105 = fnAll(m105, 'admin_store');
+const stopBranch = store105.slice(store105.indexOf("  -- a business's watchlist offers stopped"), store105.indexOf("  else raise exception 'bad_action';"));
+ok('offers stopped: staff\'s store actions are migration 75\'s with stopping and letting them back on', !!stopBranch && store105.replace(stopBranch, '') === fnAll(m75, 'admin_store')
+  && stopBranch.includes("elsif p_action = 'offers_stop' then") && stopBranch.includes("elsif p_action = 'offers_resume' then") && stopBranch.includes("raise exception 'reason_needed'"));
+ok('offers stopped: the business\'s page says why, and that what it sent runs on', W.OFFERS_PAGE.stopped('Too many offers.  ')
+  === "Our team has stopped your business sending watchlist offers: Too many offers. Offers you've already sent run to their end, so honour them for any member who takes one up."
+  && W.OFFERS_PAGE.stopped('Too many offers') === W.OFFERS_PAGE.stopped('Too many offers.') && W.OFFERS_PAGE.contact === 'Contact us');
+ok('offers stopped: staff see why, and when', STORES_ADMIN.offersStopped('22 December 2026', 'Too many offers') === 'Watchlist offers stopped 22 December 2026: Too many offers'
+  && /its owner is told/.test(STORES_ADMIN.offersLede) && /runs to its end/.test(STORES_ADMIN.offersLede));
+ok('offers stopped: refused in words', errorWords('watch_offer_stopped').text.startsWith('Our team has stopped your business sending watchlist offers'));
 
 // branded listing pages (migration 85): Trade Me's Premium Listing Page with Enhanced, Premium and Ultimate, as branded_levels() says
 const m85 = read('supabase/migrations/20261231000085_branded_listing_pages.sql');

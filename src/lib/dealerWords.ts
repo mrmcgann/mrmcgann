@@ -448,8 +448,10 @@ export interface OfferListing {
   running: { id: number; kind: "discount" | "extra"; amount: number | null; price: number | null; was: number; extra: string | null; last_day: string; ends_at: string; sent_to: number } | null;
   next_at: string | null;
 }
-/** GET /api/dealer/offers (dealer_offers()). */
-export interface DealerOffers { store: string; plan: string; live: boolean; role: string; can: boolean; listings: OfferListing[]; offers: DealerOffer[] }
+/** GET /api/dealer/offers (dealer_offers()). `stopped`: our team has stopped the business's offers, when and why (migration 105). */
+export interface DealerOffers {
+  store: string; plan: string; live: boolean; role: string; can: boolean; stopped: { at: string; why: string } | null; listings: OfferListing[]; offers: DealerOffer[];
+}
 
 /** An offer in a few words, as watch_offer_text() says it: "$2,000 off", or what's included in quote marks. */
 export function offerWhat(o: { kind: string; price?: number | null; was?: number | null; amount?: number | null; extra?: string | null }): string {
@@ -472,6 +474,10 @@ export const OFFERS_PAGE = {
   noPackage: "Watchlist offers come with a Premium or Ultimate dealer package.",
   changePackage: "Change your package",
   notLive: "Your store isn't on show, so offers can't go yet.",
+  // our team has stopped the business's offers (migration 105): why, and what happens to those already sent
+  stopped: (why: string) =>
+    `Our team has stopped your business sending watchlist offers: ${String(why ?? "").trim().replace(/[.!? ]+$/, "")}. Offers you've already sent run to their end, so honour them for any member who takes one up.`,
+  contact: "Contact us",
   listings: "Your asking-price listings",
   listing: (id: number, asking: string, ref: string | null) => `Listing ${id}${ref ? `, stock number ${ref}` : ""}, asking ${asking}`,
   none: "No live asking-price listings yet. Offers go on an asking-price listing.",

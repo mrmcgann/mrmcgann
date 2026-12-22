@@ -37273,6 +37273,90 @@
  },
  {
   "fn": "friendly",
+  "input": "watch_offer_stopped",
+  "expect": "Our team has stopped your business sending watchlist offers, and told its owner why. Contact us if you'd like to talk about it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_stopped",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_stopped",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_stopped",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_stopped:123",
+  "expect": "Our team has stopped your business sending watchlist offers, and told its owner why. Contact us if you'd like to talk about it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_stopped:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_stopped:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_stopped:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_stopped:4500:1200",
+  "expect": "Our team has stopped your business sending watchlist offers, and told its owner why. Contact us if you'd like to talk about it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_stopped:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_stopped:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_stopped:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_stopped:the seller has until Friday 5pm",
+  "expect": "Our team has stopped your business sending watchlist offers, and told its owner why. Contact us if you'd like to talk about it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_stopped:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_stopped:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_stopped:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "watch_offer_suspended",
   "expect": "Your business's account is suspended, so it can't send offers. Call us.",
   "unexpected": false

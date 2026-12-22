@@ -13,12 +13,13 @@ const m80 = read('supabase/migrations/20261231000080_team_logins.sql');
 const m81 = read('supabase/migrations/20261231000081_partner_api.sql');
 const m84 = read('supabase/migrations/20261231000084_watchlist_offers.sql');
 const m88 = read('supabase/migrations/20261231000088_spins.sql');
+const m105 = read('supabase/migrations/20261231000105_offer_switch.sql');
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
 
 // the roles, word for word with the database's
 const fnIn = (m, name) => m.slice(m.indexOf(`function public.${name}(`), m.indexOf('$$;', m.indexOf(`function public.${name}(`)));
 // each function's latest definition (dealer_rights() and dealer_role_can() since 360° spins, migration 88)
-const fn = (name) => fnIn([m88, m84, m80].find((m) => m.includes(`function public.${name}(`)), name);
+const fn = (name) => fnIn([m105, m88, m84, m80].find((m) => m.includes(`function public.${name}(`)), name);
 ok('roles: the database\'s four, in order', T.TEAM_ROLES.map((r) => r.id).join() === 'owner,manager,sales,stock'
   && m80.includes("check (role in ('manager', 'sales', 'stock'))") && T.INVITE_ROLES.map((r) => r.id).join() === 'manager,sales,stock');
 for (const r of T.TEAM_ROLES) {
@@ -65,7 +66,7 @@ ok('activity: who did what', line('invite', { email: 'kim@x.example', role: 'sto
 ok('activity: an offer to the members watching a listing', line('offer', { title: '2019 Toyota HiLux SR5', n: 12, what: '$2,000 off' })
   === 'Sue Staff sent an offer ($2,000 off) to the 12 members watching the 2019 Toyota HiLux SR5'
   && line('offer', { title: '2019 Toyota HiLux SR5', n: 1, what: '"Free rego transfer"' }) === 'Sue Staff sent an offer ("Free rego transfer") to the member watching the 2019 Toyota HiLux SR5'
-  && /'offer', jsonb_build_object\('title', l\.title, 'lot', p_lot, 'n', cardinality\(v_users\),\s+'what', v_words->>'what'\)/.test(m84));
+  && /'offer', jsonb_build_object\('title', l\.title, 'lot', p_lot, 'n', cardinality\(v_users\),\s+'what', v_words->>'what'\)/.test(fn('watch_offer_send')));
 // connected software (migration 81): connecting it and switching it off, and what it does by its own name
 ok('activity: connected software', line('api_connect', { name: 'DealerSoft DMS', scopes: ['leads', 'stock'] }) === 'Sue Staff connected the software DealerSoft DMS'
   && line('api_disconnect', { name: 'DealerSoft DMS' }) === 'Sue Staff switched off the software DealerSoft DMS'

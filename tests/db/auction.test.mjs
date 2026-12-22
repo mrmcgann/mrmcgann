@@ -6504,6 +6504,45 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select dealer_role_can('sales') s, dealer_role_can('manager') m`);
   ok('watch offers: a sales member and a manager can send them', r.rows?.[0]?.s?.includes('watchlist offers') && r.rows[0].m.includes('watchlist offers'), JSON.stringify(r.rows));
 
+  // our team stops the business's offers without suspending it (migration 105): saying why, the owner told; nothing new
+  // goes, checked or sent, by its owner or its team; what's already running stays on; then let back on
+  r = await as('DS', `select admin_store(${STD}, 'offers_stop', 'Offers that misled about the price') x`);
+  ok('watch offers: only our team stops them', r.error?.includes('forbidden'), r.error);
+  r = await as('ADM', `select admin_store(${STD}, 'offers_stop', 'no') x`); ok('watch offers: stopping them says why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_store(${STD}, 'offers_stop', '  Offers that misled about the price.  ') x`);
+  q = await c.query(`select offers_stopped_at is not null s, offers_stopped_by b, offers_stopped_why w from store_private where store_id = ${STD}`);
+  ok('watch offers: stopped, by whom and why', r.rows?.[0]?.x === true && q.rows[0]?.s === true && q.rows[0].b === U.ADM && q.rows[0].w === 'Offers that misled about the price.',
+    JSON.stringify([r.rows || r.error, q.rows]));
+  const told = (title) => c.query(`select kind, body, link from notifications where user_id = '${U.DS}' and title = $1`, [title]);
+  q = await told('Your watchlist offers are stopped');
+  ok('watch offers: the owner is told why, and that what they sent runs on', q.rows.length === 1 && q.rows[0].kind === 'seller' && q.rows[0].link === '/dealer/offers'
+    && q.rows[0].body === `We've stopped ${SNAME} sending watchlist offers: Offers that misled about the price. Offers you've already sent run to their end: honour them for any member who takes one up. Contact us if you'd like to talk about it.`,
+    JSON.stringify(q.rows));
+  r = await as('ADM', `select admin_store(${STD}, 'offers_stop', 'Stopping them twice') x`);
+  q = await told('Your watchlist offers are stopped');
+  ok('watch offers: stopping them again changes nothing', r.rows?.[0]?.x === true && q.rows.length === 1
+    && (await c.query(`select offers_stopped_why w from store_private where store_id = ${STD}`)).rows[0]?.w === 'Offers that misled about the price.', JSON.stringify(q.rows));
+  r = await as('DS', `select dealer_offers() o`); O = r.rows?.[0]?.o || {};
+  const r2 = await as('WS', `select dealer_offers() o`);
+  ok('watch offers: the Offers page says so, to the owner and the team, with nothing to send', O.can === false && O.stopped?.why === 'Offers that misled about the price.'
+    && !!O.stopped.at && r2.rows?.[0]?.o?.stopped?.why === O.stopped.why && r2.rows[0].o.can === false, JSON.stringify([O.stopped, O.can, r2.rows?.[0]?.o?.stopped]));
+  r = await send('DS', LU1, 'discount', 100, null, 3, true); const r3 = await send('WS', LU1, 'discount', 100, null, 3);
+  ok('watch offers: none checked or sent while stopped', r.error?.includes('watch_offer_stopped') && r3.error?.includes('watch_offer_stopped'), JSON.stringify([r.error, r3.error]));
+  r = await as('W2', `select my_lot_state(${LU1}) s`);
+  ok('watch offers: one already running stays on the listing', Number(r.rows?.[0]?.s?.watch_offer?.id) === OID2, JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_store(${STD}, 'offers_resume') x`);
+  q = await told('Your watchlist offers are back on');
+  const back = (await c.query(`select offers_stopped_at, offers_stopped_by, offers_stopped_why from store_private where store_id = ${STD}`)).rows[0] || {};
+  ok('watch offers: let back on, the owner told', r.rows?.[0]?.x === true && back.offers_stopped_at === null && back.offers_stopped_by === null && back.offers_stopped_why === null
+    && q.rows.length === 1 && q.rows[0].body === `${SNAME} can send watchlist offers again, from the Offers page of your dealer dashboard.` && q.rows[0].link === '/dealer/offers',
+    JSON.stringify([r.rows || r.error, back, q.rows]));
+  await as('ADM', `select admin_store(${STD}, 'offers_resume') x`);
+  r = await as('DS', `select dealer_offers() o`); O = r.rows?.[0]?.o || {};
+  ok('watch offers: and the page lets it send again', O.can === true && O.stopped === null && (await told('Your watchlist offers are back on')).rows.length === 1,
+    JSON.stringify([O.can, O.stopped]));
+  r = await c.query(`update store_private set offers_stopped_at = now() where store_id = ${STD}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('watch offers: a stop always says why', r.error?.includes('store_private_offers_stopped'), r.error);
+
   // put back as the later blocks expect
   await c.query(`update store_private set plan = '${PLAN}' where store_id = ${STD}`);
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);

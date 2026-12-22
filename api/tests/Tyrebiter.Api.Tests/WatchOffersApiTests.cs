@@ -177,4 +177,82 @@ public sealed class WatchOffersApiTests(ApiFactory api)
         res = await kim.Client.PostAsJsonAsync(At("/api/dealer/offers"), Offer(quiet, "discount", 500, dry: true));
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
     }
+
+    /// <summary>
+    /// Our team stops one business's offers without suspending it (migration 105), saying why, from Admin -> Stores: its
+    /// Offers page says so and nothing new goes, its store and account carry on, the owner is told, and staff let them
+    /// back on. A member can't do either.
+    /// </summary>
+    [Fact]
+    public async Task OurTeamStopsABusinessSendingOffersWithoutSuspendingIt()
+    {
+        var owner = await PersonAsync("stopowner", "Stella");
+        var slug = "stop-" + Guid.NewGuid().ToString("N")[..10];
+        Assert.Equal(HttpStatusCode.OK, (await owner.Client.PostAsJsonAsync(At("/api/stores"), new { slug, name = "Stella Stop Motors" })).StatusCode);
+        var store = (long)(await api.Database.RunAsync("""
+            update stores set approval = 'approved', status = 'active', paid_until = now() + interval '30 days' where owner_id = $1 returning id
+            """, owner.Id))!;
+        await api.Database.RunAsync("update store_private set plan = 'premium', listing_limit = 10 where store_id = $1", store);
+        var lot = await ListingAsync(owner.Id, "2019 Toyota HiLux SR5", 41990);
+        var ann = await PersonAsync("stopann", "Ann");
+        await api.Database.RunAsync("insert into watchlist (user_id, lot_id) values ($1, $2)", ann.Id, lot);
+
+        // staff: an admin past two-step sign-in, taken off the team again at the end (staff alerts reach the first 20 only)
+        var staff = await PersonAsync("stopstaff", "Sam");
+        await api.Database.RunAsync("update profiles set role = 'admin' where id = $1", staff.Id);
+        using var desk = api.CreateClient();
+        desk.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFactory.Token(staff.Id, staff.Email, aal: "aal2"));
+        const string why = "Offers that misled about the price";
+        try
+        {
+            // only our team, and stopping them says why
+            var res = await owner.Client.PostAsJsonAsync(At("/api/admin/store"), new { id = store, decision = "offers_stop", note = why });
+            Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+            res = await desk.PostAsJsonAsync(At("/api/admin/store"), new { id = store, decision = "offers_stop", note = "no" });
+            Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+            Assert.Equal(ErrorWords.Friendly("reason_needed").Text, await Error(res));
+
+            // stopped: the Offers page says so with nothing to send, a check is refused in words, the owner is told
+            res = await desk.PostAsJsonAsync(At("/api/admin/store"), new { id = store, decision = "offers_stop", note = why });
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            var page = await Json(await owner.Client.GetAsync(At("/api/dealer/offers")));
+            Assert.Equal((false, why), ((bool)page["can"]!, (string?)page["stopped"]!["why"]));
+            res = await owner.Client.PostAsJsonAsync(At("/api/dealer/offers"), Offer(lot, "discount", 2000, dry: true));
+            Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+            Assert.Equal(ErrorWords.Friendly("watch_offer_stopped").Text, await Error(res));
+            Assert.Equal("seller|/dealer/offers", (string?)await api.Database.RunAsync("""
+                select kind || '|' || link from notifications where user_id = $1 and title = 'Your watchlist offers are stopped'
+                """, owner.Id));
+            // without suspending anything: its store stays on show, its account open
+            Assert.Equal("active|false", (string?)await api.Database.RunAsync("""
+                select s.status || '|' || p.suspended from stores s join profiles p on p.id = s.owner_id where s.id = $1
+                """, store));
+
+            // staff see it on Admin -> Stores, and it's in the admin log
+            var stores = await Json(await desk.GetAsync(At("/api/admin/stores")));
+            var row = stores["rows"]!.AsArray().Single((x) => (long)x!["id"]! == store)!["store_private"]!;
+            Assert.Equal(why, (string?)row["offers_stopped_why"]);
+            Assert.NotNull((string?)row["offers_stopped_at"]);
+            Assert.Equal("store|ok", (string?)await api.Database.RunAsync("select concat_ws('|', action, outcome) from admin_audit where actor = $1 order by id desc limit 1", staff.Id));
+
+            // let back on: the page lets it send again, and a check goes through
+            res = await desk.PostAsJsonAsync(At("/api/admin/store"), new { id = store, decision = "offers_resume" });
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            page = await Json(await owner.Client.GetAsync(At("/api/dealer/offers")));
+            Assert.True((bool)page["can"]!);
+            Assert.Null(page["stopped"]);
+            var check = await Json(await owner.Client.PostAsJsonAsync(At("/api/dealer/offers"), Offer(lot, "discount", 2000, dry: true)));
+            Assert.Equal((true, 1), ((bool)check["dry"]!, (int)check["watchers"]!));
+        }
+        finally
+        {
+            await api.Database.RunAsync("update profiles set role = 'buyer' where id = $1", staff.Id);
+            await api.Database.RunAsync("""
+                delete from outbox where kind = 'health' and title in ('New admin: ' || $1, 'Admin removed: ' || $1, 'New admin: ' || $2, 'Admin removed: ' || $2)
+                """, staff.Email, staff.Id.ToString());
+            await api.Database.RunAsync("""
+                delete from notifications where kind = 'health' and title in ('New admin: ' || $1, 'Admin removed: ' || $1, 'New admin: ' || $2, 'Admin removed: ' || $2)
+                """, staff.Email, staff.Id.ToString());
+        }
+    }
 }

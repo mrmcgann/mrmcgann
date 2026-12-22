@@ -59,6 +59,8 @@ interface OfferSent { ok: true; sent: number }
       <ul class="wo-rules" data-testid="wo-rules">@for (r of w.rules; track r) { <li>{{ r }}</li> }</ul>
       @if (!p.live) {
         <div class="empty" data-testid="wo-not-live"><span>{{ w.notLive }}</span></div>
+      } @else if (p.stopped; as st) {
+        <div class="empty" data-testid="wo-stopped"><span>{{ w.stopped(st.why) }}</span><a class="btn btn-dark" routerLink="/contact" data-testid="wo-contact">{{ w.contact }}</a></div>
       } @else if (!p.can) {
         <div class="empty" data-testid="wo-no-package"><span>{{ w.noPackage }}</span>@if (owner()) {<a class="btn btn-dark" routerLink="/account/store" data-testid="wo-package-link">{{ w.changePackage }}</a>}</div>
       }
