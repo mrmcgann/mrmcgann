@@ -202,6 +202,17 @@ fun DealerPreview() = Frame(Tab.Discover, members, me()) {
 }
 
 @PreviewTest
+@Preview(name = "Listing, watchlist offer", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun WatchOfferPreview() = Frame(Tab.Discover, members, me()) {
+    // the same business has offered the members watching it $2,000 off until Monday (migration 84, Trade Me Motors'
+    // Watchlist Activator): Tia got it, so the asking box shows it, with "Ask about this offer"
+    val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    val mine = TyrebiterApi.json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-offer.json")).state
+    ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
+}
+
+@PreviewTest
 @Preview(name = "Listing, spin", widthDp = 412, heightDp = 900, showBackground = true)
 @Composable
 fun SpinPreview() = Frame(Tab.Discover, members, me()) {

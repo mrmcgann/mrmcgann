@@ -345,7 +345,7 @@ fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, sh
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(listOfNotNull(q.title.takeIf { showListing }, MineLines.asked(MineLines.askedDay(q.at))).joinToString(" · "), style = T.small)
                 Text(q.question, style = T.strong)
-                WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], w["placeholder"], fill = Color.White)
+                WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], placeholder = w["placeholder"], fill = Color.White)
                 errors[q.id]?.let { Notice(it) }
                 PillButton(if (busy == q.id) w["sending"] else w["answer"], {
                     busy = q.id

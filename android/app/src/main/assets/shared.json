@@ -1069,6 +1069,16 @@
         "paid": "Paid. It's yours.",
         "rego": "If it's registered, transfer the registration into your name within your state's time limit. If it's sold unregistered, register it (or use a permit) before it's driven on a road."
       },
+      "watchOffer": {
+        "price": "Your price",
+        "extra": "With it, at the asking price",
+        "note": "For the members watching this listing. It ends early if the listing comes down.",
+        "ask": "Ask about this offer",
+        "title": "Your offer from {store}",
+        "off": "{amount} off the asking price",
+        "ends": "Until the end of {day} ({city} time).",
+        "askText": "Hi, I'd like to take up your offer: {what}. What's the next step?"
+      },
       "lot": {
         "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
         "noFees": "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",

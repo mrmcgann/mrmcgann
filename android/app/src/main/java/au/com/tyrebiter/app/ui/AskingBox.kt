@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,9 +21,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FilterOption
@@ -30,6 +37,7 @@ import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TradeIn
+import au.com.tyrebiter.app.data.WatchOfferLines
 import au.com.tyrebiter.app.data.Words
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -39,8 +47,10 @@ import kotlinx.coroutines.launch
  * bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message, the
  * member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests at
  * a day and time it offers, and trade-ins (migration 79): the email is then about one of those ([startKind] for a
- * screenshot), with the member's checked mobile and a copy if they choose. The words are the website's (ASKING_WORDS,
- * ENQUIRY_WORDS). It only draws until something is pressed, so the screenshots never call the API.
+ * screenshot), with the member's checked mobile and a copy if they choose. A member who got the business's offer to the
+ * members watching it (migration 84) sees it here while it runs, and "Ask about this offer" starts the email about it. The
+ * words are the website's (ASKING_WORDS, ENQUIRY_WORDS, WATCH_OFFER). It only draws until something is pressed, so the
+ * screenshots never call the API.
  */
 @Composable
 fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier = Modifier, startKind: String = "general") {
@@ -67,6 +77,12 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
     var trade by remember(lot.id) { mutableStateOf(TradeIn()) }
     var sendPhone by remember { mutableStateOf(false) }
     var copy by remember { mutableStateOf(false) }
+    // the email's box, so "Ask about this offer" can take the member there
+    val writeFocus = remember { FocusRequester() }
+    val writeView = remember { BringIntoViewRequester() }
+    // the business's offer to the members watching it, for a member who got it, while the listing's live (migration 84)
+    val offer = me?.takeIf { lot.status == "live" && !it.isSeller }?.watchOffer
+        ?.let { BuyLines.watchOfferLines(it, shared.zone(it.state).name, shared.words.buy.watchOffer) }
     // the member's checked mobile, to send if they choose
     val mobile = member.profile?.takeIf { it.mobileVerified && !it.mobile.isNullOrEmpty() }?.mobile?.let { SellLines.phoneShown(it) }
     val ready = when (kind) {
@@ -96,6 +112,22 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                 if (listed.isNotEmpty()) Text(listed, style = T.small)
             }
             sale?.let { Text(it.ends, style = T.small, modifier = Modifier.testTag("asking-sale-ends")) }
+        }
+        offer?.let { o ->
+            WatchOfferBox(o, shared) {
+                // "Ask about this offer": an email about it, ready to send
+                kind = "general"
+                msg = null
+                text = o.ask
+                scope.launch {
+                    try {
+                        writeFocus.requestFocus()
+                        writeView.bringIntoView()
+                    } catch (_: IllegalStateException) {
+                        // the email's box isn't on the screen (it always is while the offer shows)
+                    }
+                }
+            }
         }
         when {
             lot.status != "live" -> Text(w["closed"], style = T.strong)
@@ -169,7 +201,8 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                     }
                 }
                 Text(if (kind == "general") w["email"] else e["more"], style = T.label)
-                WriteBox(text, { text = it.take(2000) }, if (kind == "general") w["email"] else e["more"], if (kind == "general") w["emailHint"] else "", minLines = if (kind == "general") 4 else 2)
+                WriteBox(text, { text = it.take(2000) }, if (kind == "general") w["email"] else e["more"], Modifier.focusRequester(writeFocus).bringIntoViewRequester(writeView),
+                    placeholder = if (kind == "general") w["emailHint"] else "", minLines = if (kind == "general") 4 else 2)
                 Text(w["emailLead"], style = T.small)
                 if (member.signedIn && mobile != null) SwitchRow(e["phone"].replace("{mobile}", mobile), sendPhone) { sendPhone = it }
                 if (member.signedIn) SwitchRow(e["copy"], copy) { copy = it }
@@ -213,6 +246,30 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             if (!member.signedIn) nav.signIn(Route.Listing(lot.id)) else scope.launch { watchError = member.toggleWatch(lot.id) }
         }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = if (watching) Ico.HeartOn else Ico.Heart)
         watchError?.let { Notice(it) }
+    }
+}
+
+/** The business's offer (the website's WatchOfferView): its price and how much off the asking price it is now, or what's
+ *  included; when it ends; what it is; and "Ask about this offer". */
+@Composable
+fun WatchOfferBox(o: WatchOfferLines, shared: Shared, ask: () -> Unit) {
+    val words = shared.words.buy.watchOffer
+    Column(
+        Modifier.fillMaxWidth().background(C.mint, RoundedCornerShape(Shape.soft)).padding(18.dp).testTag("watch-offer"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(o.title, style = T.title, modifier = Modifier.semantics { heading() })
+        if (o.price != null) {
+            Text(words["price"], style = T.label, modifier = Modifier.padding(top = 4.dp))
+            Text(o.price, style = T.d3.copy(fontSize = 26.sp), modifier = Modifier.testTag("watch-offer-price"))
+            o.off?.let { Text(it, style = T.strong) }
+        } else {
+            Text(words["extra"], style = T.label, modifier = Modifier.padding(top = 4.dp))
+            o.extra?.let { Text(it, style = T.title, modifier = Modifier.testTag("watch-offer-extra")) }
+        }
+        Text(o.ends, style = T.muted.copy(color = C.ink), modifier = Modifier.padding(top = 4.dp))
+        Text(words["note"], style = T.small.copy(color = C.ink2))
+        PillButton(words["ask"], ask, Modifier.padding(top = 8.dp).testTag("watch-offer-ask"), kind = ButtonKind.Dark, height = 44.dp)
     }
 }
 

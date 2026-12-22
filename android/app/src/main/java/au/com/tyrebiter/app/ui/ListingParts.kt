@@ -51,7 +51,7 @@ fun Bullets(lines: List<String>) {
 
 /** A soft grey box to write in (a question, a report, feedback). */
 @Composable
-fun WriteBox(value: String, onChange: (String) -> Unit, label: String, placeholder: String = "", minLines: Int = 3, fill: Color = C.panel) {
+fun WriteBox(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String = "", minLines: Int = 3, fill: Color = C.panel) {
     TextField(
         value = value, onValueChange = onChange, minLines = minLines,
         placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, style = T.body.copy(color = C.muted)) }),
@@ -60,7 +60,7 @@ fun WriteBox(value: String, onChange: (String) -> Unit, label: String, placehold
             focusedContainerColor = fill, unfocusedContainerColor = fill,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
         ),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
     )
 }
 
@@ -87,7 +87,7 @@ fun QuestionBox(lotId: Long, open: Boolean, mine: List<MyQuestion>, shared: Shar
         }
         if (open) {
             Text(w["label"], style = T.label)
-            WriteBox(text, { text = it.take(600) }, w["label"], w["placeholder"])
+            WriteBox(text, { text = it.take(600) }, w["label"], placeholder = w["placeholder"])
             Text(w["hint"], style = T.small)
             msg?.let { Notice(it.text, ok = it.ok) }
             PillButton(if (busy) "Sending…" else "Send question", {

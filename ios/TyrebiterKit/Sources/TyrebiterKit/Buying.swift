@@ -274,11 +274,13 @@ public struct LotMe: Decodable, Sendable, Hashable {
     public var shipTo: ShipTo?
     /// Their other purchase from the seller combined shipping would go with (migration 92).
     public var combine: CombineWith?
+    /// The business's offer to the members watching the listing, when they got it and it's still running (migration 84).
+    public var watchOffer: WatchOffer?
 
     enum CodingKeys: String, CodingKey {
         case watched, questions, purchases, combine
         case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
-        case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to"
+        case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to", watchOffer = "watch_offer"
     }
 
     public init(from decoder: Decoder) throws {
@@ -295,6 +297,50 @@ public struct LotMe: Decodable, Sendable, Hashable {
         purchases = c.or(.purchases, [])
         shipTo = c.maybe(.shipTo)
         combine = c.maybe(.combine)
+        watchOffer = c.maybe(.watchOffer)
+    }
+}
+
+/// A business's offer to the members watching its asking-price listing (migration 84, Trade Me Motors' Watchlist
+/// Activator), as `lot_watch_offer()` gives it to a member who got it: a lower price (`discount`) or something included
+/// at the asking price (`extra`), until the end of its last day on the listing's clock. Never anyone else's.
+public struct WatchOffer: Decodable, Sendable, Hashable {
+    public var id: Int
+    public var store: String
+    public var slug: String?
+    /// "discount" or "extra".
+    public var kind: String
+    /// A discount's price (none for an extra).
+    public var price: Double?
+    /// The asking price when it was sent, and as it is now (it can have come down since).
+    public var was: Double
+    public var asking: Double
+    /// What's included, for an extra.
+    public var extra: String?
+    /// Its last day on the listing's clock ("2026-12-21"), and when it ends.
+    public var lastDay: String
+    public var endsAt: String?
+    /// The listing's state, for its clock.
+    public var state: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, store, slug, kind, price, was, asking, extra, state
+        case lastDay = "last_day", endsAt = "ends_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = Int(c.amount(.id) ?? 0)
+        store = c.or(.store, "")
+        slug = c.maybe(.slug)
+        kind = c.or(.kind, "discount")
+        price = c.amount(.price)
+        was = c.amount(.was) ?? 0
+        asking = c.amount(.asking) ?? 0
+        extra = c.maybe(.extra)
+        lastDay = c.or(.lastDay, "")
+        endsAt = c.maybe(.endsAt)
+        state = c.maybe(.state)
     }
 }
 

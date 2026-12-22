@@ -84,6 +84,7 @@ import {
   watchState, watchSummary,
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
+  WATCH_OFFER, watchOfferLines,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
   BUY_ONLY, availableLine, boughtLine, saleWhat, soldCountLine,
 } from '../../src/lib/buyWords.ts';
@@ -228,6 +229,10 @@ const apps = {
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
+      // a business's offer to the members watching its listing (migration 84), on the listing for a member who got it: its
+      // words, the sentences with their blanks ({store}, {amount}, {day} and {city}, {what}) filled by the apps
+      watchOffer: { ...statics(WATCH_OFFER), title: WATCH_OFFER.title('{store}'), off: WATCH_OFFER.off('{amount}'), ends: WATCH_OFFER.ends('{day}', '{city}'),
+        askText: WATCH_OFFER.askText('{what}') },
       lot: LOT_WORDS, asking: ASKING_WORDS, enquiry: ENQUIRY_WORDS, enquiryKinds: ENQUIRY_KINDS.map(([kind, label]) => ({ kind, label })), onSale: ON_SALE, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
       rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
       rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
@@ -772,6 +777,23 @@ const appCases = {
   // a business's listing (migration 85): "More from Westside Trucks", "See all 8 listings ›", and its hours today on its own
   // clock ("Open today 8:30 am to 5:30 pm (Brisbane time)", "Closed today", or nothing without hours)
   moreFromLine: ['Westside Trucks', 'A & B Motors'].map((store) => ({ store, out: moreFromLine(store) })),
+  // a business's offer on the listing, for a member who got it (migration 84): its price and how much off the asking price
+  // it is now (the asking price can have come down since), or what's included; when it ends on the listing's clock; and
+  // what "Ask about this offer" fills the email with
+  watchOfferLines: [
+    { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: 'QLD' },
+    { kind: 'discount', price: 30500, was: 32500, asking: 31000, extra: null, last_day: '2026-12-31', state: 'NSW' },
+    { kind: 'discount', price: 31000, was: 32500, asking: 31000, extra: null, last_day: '2027-01-02', state: 'WA' },
+    { kind: 'discount', price: 52990.5, was: 54990, asking: 54990, extra: null, last_day: '2027-01-02', state: 'vic' },
+    { kind: 'discount', price: 1, was: 1250000, asking: 1250000, extra: null, last_day: '2028-02-29', state: 'NT' },
+    { kind: 'extra', price: null, was: 32500, asking: 32500, extra: 'Free tow bar and a full tank', last_day: '2026-12-24', state: 'SA' },
+    { kind: 'extra', price: null, was: 32500, asking: 30000, extra: 'A & B detail, "{store}" inside', last_day: '2026-12-24', state: 'TAS' },
+    { kind: 'extra', price: null, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: 'ACT' },
+    { kind: 'discount', price: null, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: null },
+    { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: '2027-02-29', state: 'XX' },
+    { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: 'not a day', state: '' },
+  ].map((o, i) => ({ ...o, id: i + 1, store: i === 6 ? 'A & B {Motors}' : 'Westside Trucks', slug: 'westside-trucks', ends_at: '2026-12-24T14:00:00Z' }))
+    .map((o) => ({ o, out: watchOfferLines(o) })),
   seeAllLine: [8, 1, 0, 2.5, -3, null].map((n) => ({ n, out: seeAllLine(n) })),
   todayLine: [
     [{ mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null }, 'QLD', '2026-12-21T01:00:00Z'],

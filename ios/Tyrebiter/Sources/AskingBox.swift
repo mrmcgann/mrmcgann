@@ -5,7 +5,9 @@ import TyrebiterKit
 /// bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message, the
 /// member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests
 /// at a day and time it offers, and trade-ins (migration 79): the email is then about one of those, with the member's
-/// checked mobile and a copy if they choose. The words are the website's (ASKING_WORDS, ENQUIRY_WORDS).
+/// checked mobile and a copy if they choose. A member who got the business's offer to the members watching it (migration
+/// 84) sees it here while it runs, and "Ask about this offer" starts the email about it. The words are the website's
+/// (ASKING_WORDS, ENQUIRY_WORDS, WATCH_OFFER).
 struct AskingBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -28,6 +30,8 @@ struct AskingBox: View {
     @State private var trade = TradeIn()
     @State private var sendPhone = false
     @State private var copy = false
+    /// the email's box, so "Ask about this offer" can take the member there
+    @FocusState private var writing: Bool
 
     private var lot: CardLot { listing.lot }
     private var w: WordSet { app.words.buy?.asking ?? WordSet() }
@@ -39,6 +43,11 @@ struct AskingBox: View {
         (app.words.buy?.enquiryKinds ?? []).filter { $0.value == "general" || ($0.value == "viewing" && forms?.viewing == true) || ($0.value == "trade_in" && forms?.tradeIn == true) }
     }
     private var times: [String] { forms?.days.first { $0.day == day }?.times ?? [] }
+    /// the business's offer to the members watching it, for a member who got it, while the listing's live (migration 84)
+    private var offer: (lines: WatchOfferLines, words: WordSet)? {
+        guard lot.status == "live", me?.isSeller != true, let o = me?.watchOffer, let words = app.words.buy?.watchOffer else { return nil }
+        return (Words.watchOfferLines(o, city: app.shared.zone(o.state).name, words: words), words)
+    }
     /// the member's checked mobile, to send if they choose
     private var mobile: String? {
         guard let p = member.profile, p.mobileVerified, let m = p.mobile, !m.isEmpty else { return nil }
@@ -73,6 +82,7 @@ struct AskingBox: View {
                 }
                 if let sale { Text(sale.ends).font(Txt.small).foregroundStyle(Palette.muted).accessibilityIdentifier("asking-sale-ends") }
             }
+            if let offer { offerBox(offer.lines, words: offer.words) }
             if lot.status != "live" {
                 Text(w["closed"]).font(Txt.strong).foregroundStyle(Palette.ink)
             } else if me?.isSeller == true {
@@ -136,6 +146,7 @@ struct AskingBox: View {
                     if text.isEmpty && kind == "general" { Text(w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
                 }
                 .onChange(of: text) { _, now in if now.count > 2000 { text = String(now.prefix(2000)) } }
+                .focused($writing)
                 .accessibilityLabel(kind == "general" ? w["email"] : e["more"])
             Text(w["emailLead"]).font(Txt.small).foregroundStyle(Palette.muted)
             if member.signedIn, let mobile {
@@ -152,6 +163,41 @@ struct AskingBox: View {
                 .disabled(busy || notReady)
                 .opacity(busy || notReady ? 0.5 : 1)
         }
+    }
+
+    /// The business's offer (the website's WatchOfferView): its price and how much off the asking price it is now, or
+    /// what's included; when it ends; what it is; and "Ask about this offer".
+    private func offerBox(_ o: WatchOfferLines, words: WordSet) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(o.title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if let price = o.price {
+                Text(words["price"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
+                Text(price).font(Txt.jakarta("ExtraBold", 26, .title2)).tracking(-0.5).foregroundStyle(Palette.ink)
+                    .accessibilityIdentifier("watch-offer-price")
+                if let off = o.off { Text(off).font(Txt.strong).foregroundStyle(Palette.ink) }
+            } else {
+                Text(words["extra"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
+                if let extra = o.extra { Text(extra).font(Txt.title).foregroundStyle(Palette.ink).accessibilityIdentifier("watch-offer-extra") }
+            }
+            Text(o.ends).font(Txt.muted).foregroundStyle(Palette.ink).padding(.top, 4)
+            Text(words["note"]).font(Txt.small).foregroundStyle(Palette.ink2)
+            PillButton(title: words["ask"], kind: .dark, height: 44) { askAbout(o.ask) }
+                .padding(.top, 8)
+                .accessibilityIdentifier("watch-offer-ask")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Palette.mint, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("watch-offer")
+    }
+
+    /// "Ask about this offer": an email about it, ready to send.
+    private func askAbout(_ said: String) {
+        kind = "general"
+        msg = nil
+        text = said
+        writing = true
     }
 
     private var sendLabel: String {

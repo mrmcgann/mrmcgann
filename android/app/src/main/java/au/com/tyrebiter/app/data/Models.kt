@@ -288,6 +288,9 @@ data class BuyWords(
     val lot: WordSet = WordSet(),
     /** An asking-price listing's (migration 64): its price, contacting the seller, buying safely. */
     val asking: WordSet = WordSet(),
+    /** A business's offer to the members watching its listing (migration 84), on the listing for a member who got it: its
+     *  words, and its sentences with their blanks ("{store}", "{amount}", "{day}" and "{city}", "{what}"). */
+    val watchOffer: WordSet = WordSet(),
     /** Buy Now only, with a quantity (migration 89): the listing's box and its confirming step. */
     val buyOnly: WordSet = WordSet(),
     /** A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order. */

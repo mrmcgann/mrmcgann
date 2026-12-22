@@ -237,9 +237,9 @@ page (`/dealer/offers`) the owner, a manager or sales picks one of the business'
 watching it, writes a lower price or something extra, chooses how long (the rest of today and 1 to 7 more days, on the
 listing's clock), checks the email exactly as it goes, and sends it to everyone watching it (never the business's own
 team). One offer a listing every 7 days. Members get it by email only (with their alert settings' row and a one-click
-unsubscribe) and in Notifications, and the listing shows it to each of them while it runs, with "Ask about this offer";
-it ends early if the listing comes down. The business sees how many it went to and the emails and calls while it ran,
-never who. Website only for sending.
+unsubscribe) and in Notifications, and the listing shows it to each of them while it runs, on the website and in both
+apps (since 22 December 2026), with "Ask about this offer"; it ends early if the listing comes down. The business sees
+how many it went to and the emails and calls while it ran, never who. Website only for sending.
 
 ## Stage 2, part 9: branded listing pages (built)
 

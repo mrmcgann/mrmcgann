@@ -19529,6 +19529,261 @@
       "out": "More from A & B Motors"
     }
   ],
+  "watchOfferLines": [
+    {
+      "o": {
+        "kind": "discount",
+        "price": 30500,
+        "was": 32500,
+        "asking": 32500,
+        "extra": null,
+        "last_day": "2026-12-24",
+        "state": "QLD",
+        "id": 1,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": "$30,500",
+        "off": "$2,000 off the asking price",
+        "extra": null,
+        "ends": "Until the end of Thursday 24 December (Brisbane time).",
+        "ask": "Hi, I'd like to take up your offer: $30,500. What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "discount",
+        "price": 30500,
+        "was": 32500,
+        "asking": 31000,
+        "extra": null,
+        "last_day": "2026-12-31",
+        "state": "NSW",
+        "id": 2,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": "$30,500",
+        "off": "$500 off the asking price",
+        "extra": null,
+        "ends": "Until the end of Thursday 31 December (Sydney time).",
+        "ask": "Hi, I'd like to take up your offer: $30,500. What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "discount",
+        "price": 31000,
+        "was": 32500,
+        "asking": 31000,
+        "extra": null,
+        "last_day": "2027-01-02",
+        "state": "WA",
+        "id": 3,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": "$31,000",
+        "off": null,
+        "extra": null,
+        "ends": "Until the end of Saturday 2 January (Perth time).",
+        "ask": "Hi, I'd like to take up your offer: $31,000. What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "discount",
+        "price": 52990.5,
+        "was": 54990,
+        "asking": 54990,
+        "extra": null,
+        "last_day": "2027-01-02",
+        "state": "vic",
+        "id": 4,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": "$52,991",
+        "off": "$2,000 off the asking price",
+        "extra": null,
+        "ends": "Until the end of Saturday 2 January (Melbourne time).",
+        "ask": "Hi, I'd like to take up your offer: $52,991. What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "discount",
+        "price": 1,
+        "was": 1250000,
+        "asking": 1250000,
+        "extra": null,
+        "last_day": "2028-02-29",
+        "state": "NT",
+        "id": 5,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": "$1",
+        "off": "$1,249,999 off the asking price",
+        "extra": null,
+        "ends": "Until the end of Tuesday 29 February (Darwin time).",
+        "ask": "Hi, I'd like to take up your offer: $1. What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "extra",
+        "price": null,
+        "was": 32500,
+        "asking": 32500,
+        "extra": "Free tow bar and a full tank",
+        "last_day": "2026-12-24",
+        "state": "SA",
+        "id": 6,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": null,
+        "off": null,
+        "extra": "Free tow bar and a full tank",
+        "ends": "Until the end of Thursday 24 December (Adelaide time).",
+        "ask": "Hi, I'd like to take up your offer: \"Free tow bar and a full tank\". What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "extra",
+        "price": null,
+        "was": 32500,
+        "asking": 30000,
+        "extra": "A & B detail, \"{store}\" inside",
+        "last_day": "2026-12-24",
+        "state": "TAS",
+        "id": 7,
+        "store": "A & B {Motors}",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from A & B {Motors}",
+        "price": null,
+        "off": null,
+        "extra": "A & B detail, \"{store}\" inside",
+        "ends": "Until the end of Thursday 24 December (Hobart time).",
+        "ask": "Hi, I'd like to take up your offer: \"A & B detail, \"{store}\" inside\". What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "extra",
+        "price": null,
+        "was": 32500,
+        "asking": 32500,
+        "extra": null,
+        "last_day": "2026-12-24",
+        "state": "ACT",
+        "id": 8,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": null,
+        "off": null,
+        "extra": null,
+        "ends": "Until the end of Thursday 24 December (Canberra time).",
+        "ask": "Hi, I'd like to take up your offer: \"\". What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "discount",
+        "price": null,
+        "was": 32500,
+        "asking": 32500,
+        "extra": null,
+        "last_day": "2026-12-24",
+        "state": null,
+        "id": 9,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": null,
+        "off": null,
+        "extra": null,
+        "ends": "Until the end of Thursday 24 December (Brisbane time).",
+        "ask": "Hi, I'd like to take up your offer: \"\". What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "discount",
+        "price": 30500,
+        "was": 32500,
+        "asking": 32500,
+        "extra": null,
+        "last_day": "2027-02-29",
+        "state": "XX",
+        "id": 10,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": "$30,500",
+        "off": "$2,000 off the asking price",
+        "extra": null,
+        "ends": "Until the end of  (Brisbane time).",
+        "ask": "Hi, I'd like to take up your offer: $30,500. What's the next step?"
+      }
+    },
+    {
+      "o": {
+        "kind": "discount",
+        "price": 30500,
+        "was": 32500,
+        "asking": 32500,
+        "extra": null,
+        "last_day": "not a day",
+        "state": "",
+        "id": 11,
+        "store": "Westside Trucks",
+        "slug": "westside-trucks",
+        "ends_at": "2026-12-24T14:00:00Z"
+      },
+      "out": {
+        "title": "Your offer from Westside Trucks",
+        "price": "$30,500",
+        "off": "$2,000 off the asking price",
+        "extra": null,
+        "ends": "Until the end of  (Brisbane time).",
+        "ask": "Hi, I'd like to take up your offer: $30,500. What's the next step?"
+      }
+    }
+  ],
   "seeAllLine": [
     {
       "n": 8,

@@ -131,10 +131,42 @@ data class LotMe(
     @SerialName("ship_to") val shipTo: ShipTo? = null,
     /** Their other purchase from the seller combined shipping would go with (migration 92). */
     val combine: CombineWith? = null,
+    /** The business's offer to the members watching the listing, when they got it and it's still running (migration 84). */
+    @SerialName("watch_offer") val watchOffer: WatchOffer? = null,
 ) {
     /** How many they've bought from it, all told. */
     val bought: Int get() = purchases.sumOf { it.quantity }
 }
+
+/**
+ * A business's offer to the members watching its asking-price listing (migration 84, Trade Me Motors' Watchlist
+ * Activator), as `lot_watch_offer()` gives it to a member who got it: a lower price (`discount`) or something included at
+ * the asking price (`extra`), until the end of its last day on the listing's clock. Never anyone else's.
+ */
+@Serializable
+data class WatchOffer(
+    val id: Long = 0,
+    val store: String = "",
+    val slug: String? = null,
+    /** "discount" or "extra". */
+    val kind: String = "discount",
+    /** A discount's price (none for an extra). */
+    val price: Double? = null,
+    /** The asking price when it was sent, and as it is now (it can have come down since). */
+    val was: Double = 0.0,
+    val asking: Double = 0.0,
+    /** What's included, for an extra. */
+    val extra: String? = null,
+    /** Its last day on the listing's clock ("2026-12-21"), and when it ends. */
+    @SerialName("last_day") val lastDay: String = "",
+    @SerialName("ends_at") val endsAt: String? = null,
+    /** The listing's state, for its clock. */
+    val state: String? = null,
+)
+
+/** What a business's offer says on its listing ([BuyLines.watchOfferLines]): a discount's price and how much off, or
+ *  what's included; when it ends; and the email "Ask about this offer" starts. */
+data class WatchOfferLines(val title: String, val price: String?, val off: String?, val extra: String?, val ends: String, val ask: String)
 
 /** One of the member's purchases from a Buy Now only listing. */
 @Serializable
@@ -470,6 +502,28 @@ object BuyLines {
     fun watchedLine(watchers: Int, mine: Boolean, lot: WordSet): String {
         val n = maxOf(0, watchers - if (mine) 1 else 0)
         return if (n == 0) "" else "$n ${if (n == 1) lot["other"] else lot["others"]} ${lot["watchlisted"]}"
+    }
+
+    // ---- a business's offer to the members watching its listing (migration 84), for a member who got it
+
+    /**
+     * An offer's lines on the listing (watchOfferLines()): the price and how much off the asking price it is now (the
+     * asking price can have come down since), or what's included; when it ends on the listing's clock ([city], the
+     * listing's state's: `Shared.zone()`); and what "Ask about this offer" fills the email with. The sentences are the
+     * shared words' (`BuyWords.watchOffer`), their blanks filled once each.
+     */
+    fun watchOfferLines(o: WatchOffer, city: String, words: WordSet): WatchOfferLines {
+        val price = o.price
+        val discount = o.kind == "discount" && price != null
+        val off = if (discount) o.asking - (price ?: 0.0) else 0.0
+        return WatchOfferLines(
+            title = MemberWords.fill(words["title"], mapOf("store" to o.store)),
+            price = if (discount) money(price) else null,
+            off = if (discount && off > 0) MemberWords.fill(words["off"], mapOf("amount" to money(off))) else null,
+            extra = if (discount) null else o.extra,
+            ends = MemberWords.fill(words["ends"], mapOf("day" to enquiryDay(o.lastDay), "city" to city)),
+            ask = MemberWords.fill(words["askText"], mapOf("what" to if (discount) money(price) else "\"${o.extra ?: ""}\"")),
+        )
     }
 
     // ---- a business's listing (migration 85): more of its listings, and its hours today

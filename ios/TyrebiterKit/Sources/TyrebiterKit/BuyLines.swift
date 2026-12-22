@@ -17,6 +17,24 @@ extension Words {
         return n == 0 ? "" : "\(n) \(n == 1 ? lot["other"] : lot["others"]) \(lot["watchlisted"])"
     }
 
+    // ---- a business's offer to the members watching its listing (migration 84), for a member who got it
+
+    /// An offer's lines on the listing (watchOfferLines()): the price and how much off the asking price it is now (the
+    /// asking price can have come down since), or what's included; when it ends on the listing's clock (`city`, the
+    /// listing's state's: `Shared.zone(_:)`); and what "Ask about this offer" fills the email with. The sentences are the
+    /// shared words' (`BuyWords.watchOffer`), their blanks filled once each.
+    public static func watchOfferLines(_ o: WatchOffer, city: String, words: WordSet) -> WatchOfferLines {
+        let discount = o.kind == "discount" && o.price != nil
+        let off = discount ? o.asking - (o.price ?? 0) : 0
+        return WatchOfferLines(
+            title: fill(words["title"], ["store": o.store]),
+            price: discount ? money(o.price) : nil,
+            off: discount && off > 0 ? fill(words["off"], ["amount": money(off)]) : nil,
+            extra: discount ? nil : o.extra,
+            ends: fill(words["ends"], ["day": enquiryDay(o.lastDay), "city": city]),
+            ask: fill(words["askText"], ["what": discount ? money(o.price) : "\"\(o.extra ?? "")\""]))
+    }
+
     // ---- a business's listing (migration 85): more of its listings, and its hours today
 
     /// "More from Westside Trucks" (moreFromLine()).
@@ -398,4 +416,15 @@ public struct BidBox: Sendable, Equatable {
         live = merged
         return true
     }
+}
+
+/// What a business's offer says on its listing (`Words.watchOfferLines`): a discount's price and how much off, or what's
+/// included; when it ends; and the email "Ask about this offer" starts.
+public struct WatchOfferLines: Sendable, Hashable {
+    public var title: String
+    public var price: String?
+    public var off: String?
+    public var extra: String?
+    public var ends: String
+    public var ask: String
 }

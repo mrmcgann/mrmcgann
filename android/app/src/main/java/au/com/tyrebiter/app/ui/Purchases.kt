@@ -435,7 +435,7 @@ private fun Theirs(
             if (r != null) {
                 Text("Your reply: $r", style = T.muted)
             } else {
-                WriteBox(reply, setReply, "Your reply", "Reply (once, and anyone can read it)", minLines = 1, fill = Color.White)
+                WriteBox(reply, setReply, "Your reply", placeholder = "Reply (once, and anyone can read it)", minLines = 1, fill = Color.White)
                 PillButton("Reply", sendReply, kind = ButtonKind.White, enabled = !busy, height = 46.dp)
             }
             val at = t.reportedAt
@@ -445,7 +445,7 @@ private fun Theirs(
                 TextLink("Report it to our team", { setReporting(!reporting) })
                 if (reporting) {
                     Text("${words.notRemoved} ${words.promise}", style = T.small)
-                    WriteBox(report, setReport, "Which rule it breaks, and why", "Which rule it breaks, and why", fill = Color.White)
+                    WriteBox(report, setReport, "Which rule it breaks, and why", placeholder = "Which rule it breaks, and why", fill = Color.White)
                     PillButton("Send the report", sendReport, kind = ButtonKind.White, enabled = !busy)
                 }
             }
