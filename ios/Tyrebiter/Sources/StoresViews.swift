@@ -197,8 +197,8 @@ final class StoreModel {
 }
 
 /// A store's own page (the website's /stores/[slug]): its banner, logo and colours, what it says about itself, how to
-/// reach it, its own pages and its record, then its banners taking turns, its top picks (migration 108) and every listing
-/// it has live, with a search box and its categories once it has more than 6 (or a banner's search). "That store isn't
+/// reach it, its own pages and its record, then its banners taking turns, its top picks (migration 108), its other
+/// locations (migration 109) and every listing it has live, with a search box and its categories once it has more than 6 (or a banner's search). "That store isn't
 /// open." when it isn't on show.
 struct StoreView: View {
     @Environment(AppModel.self) private var app
@@ -268,6 +268,8 @@ struct StoreView: View {
                         }
                         // its top picks (migration 108): the listings it chose to show first, in its own order
                         if !page.picks.isEmpty { picks(page, w) }
+                        // its other locations (migration 109): the business's other stores, each a tap away
+                        if !page.locations.isEmpty { locations(page, w) }
                         listings(page, w)
                     }
                     .padding(.horizontal, Metrics.gutter)
@@ -382,6 +384,42 @@ struct StoreView: View {
                 }
             }
         }
+    }
+
+    /// Its other locations (migration 109; "Explore our ranges at other locations" on a Trade Me Motors dealer's
+    /// Micro-Site): each of the business's other stores on show, in its own colours, with where it is and how many it has
+    /// live, opening its page.
+    private func locations(_ page: StorePage, _ w: StoreWords?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(w?["locations"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(page.locations) { l in
+                NavigationLink(value: Route.store(slug: l.slug, cat: nil, q: nil)) { location(l, w) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func location(_ l: StorePage.Location, _ w: StoreWords?) -> some View {
+        let ink = storeInk(l.colour)
+        let line = w?.locationLine(l) ?? ""
+        return HStack(spacing: 14) {
+            if l.logoURL != nil {
+                Picture(url: l.logoURL, colour: .white).frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(l.name).font(Txt.strong).foregroundStyle(ink)
+                if !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(ink.opacity(0.85)) }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(storeFill(l.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     /// Every listing it has live, best placed first, with the search box and its categories from 7 live.

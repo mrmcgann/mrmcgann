@@ -3,9 +3,9 @@ import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
-import { STORE_PAGE, storeMeta, storeRecord } from '@/lib/pageWords';
+import { STORE_PAGE, storeLocationLine, storeMeta, storeRecord } from '@/lib/pageWords';
 import { HOURS_DAYS, hasHours, hoursLine, zoneCity } from '@/lib/enquiries';
-import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, textOn, type StorePage as StoreData, type StorePromo } from '@/lib/stores';
+import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, textOn, type StoreLocation, type StorePage as StoreData, type StorePromo } from '@/lib/stores';
 import { CAT } from '@/lib/vehicles';
 import { summaryLine } from '@/lib/feedback';
 import { SERVICE_WORDS } from '@/lib/dealerServices';
@@ -15,16 +15,18 @@ import { LotCard } from '../shared/lot-card';
 import { StorePromos } from '../shared/store-promos';
 import { DealerServices } from '../shared/dealer-services';
 
-/** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses, what it has live, and
- *  its top picks (migration 108) as cards in its own order. */
-type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: CardLot[]; picks?: CardLot[] };
+/** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses, what it has live,
+ *  its top picks (migration 108) as cards in its own order, and its other locations (migration 109). */
+type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: CardLot[]; picks?: CardLot[];
+  locations?: StoreLocation[] };
 
 /**
  * A business's store (the first website's /stores/[slug]): its banner, logo and colours, what it says about itself, how
  * to reach it, its own pages (migration 65) and its record, its dealer services (migration 107, with an Enhanced, Premium
  * or Ultimate dealer package), then its banners taking turns (migration 66), its top picks (migration 108: the listings
- * it chose to show first, in its order, side by side) and every listing it has live, with a search box and its
- * categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
+ * it chose to show first, in its order, side by side), its other locations (migration 109: Trade Me's "Explore our
+ * ranges at other locations", each a store of the business's own, in its colours) and every listing it has live, with a
+ * search box and its categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
  * What the store says is the business's own; buying works as it does everywhere else.
  */
 @Component({
@@ -92,6 +94,23 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               <div class="store-picks">@for (l of p.picks; track l.id) { <tb-lot-card [lot]="l" [brand]="false" /> }</div>
             </div>
           }
+          @if (p.locations?.length) {
+            <!-- the business's other locations (migration 109): each a store of its own, linking to its page -->
+            <div class="store-picks-wrap" role="region" aria-labelledby="store-locations-h" data-testid="store-locations">
+              <h2 class="d3" id="store-locations-h">{{ w.locations }}</h2>
+              <div class="store-locs">
+                @for (o of p.locations; track o.slug) {
+                  <a [routerLink]="['/stores', o.slug]" class="soft store-loc" [style.background]="o.colour" [style.color]="inkOn(o.colour)" [attr.data-testid]="'store-location-' + o.slug">
+                    @if (o.logo_url) { <img [src]="o.logo_url" alt="" width="56" height="56" class="store-loc-logo" loading="lazy" /> }
+                    <span style="display:flex;flex-direction:column;gap:4px;min-width:0">
+                      <b style="font-size:19px;overflow-wrap:anywhere">{{ o.name }}</b>
+                      <span style="opacity:.85;font-size:14px">{{ locLine(o) }}</span>
+                    </span>
+                  </a>
+                }
+              </div>
+            </div>
+          }
           <h2 class="d3" id="listings">{{ w.selling(p.lots.length) }}</h2>
           @if (p.lots.length >= searchFrom || text() || cat()) {
             <div style="display:flex;flex-direction:column;gap:12px" data-testid="store-search">
@@ -126,6 +145,9 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
     .store-picks-wrap{display:flex;flex-direction:column;gap:16px;min-width:0}
     .store-picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,300px);gap:24px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
     .store-picks>*{scroll-snap-align:start}
+    .store-locs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .store-loc{flex-direction:row;gap:14px;align-items:center;min-width:0;padding:18px 20px}
+    .store-loc-logo{width:56px;height:56px;border-radius:14px;object-fit:cover;background:#FFFFFF;flex:none}
   `,
 })
 export class StorePage {
@@ -184,6 +206,11 @@ export class StorePage {
     return CAT[key]?.short || key;
   }
   readonly summary = computed(() => summaryLine(this.data()?.summary));
+  /** each of its other locations in its own colours, readable either way; where it is and how many it has live */
+  readonly inkOn = textOn;
+  locLine(o: StoreLocation): string {
+    return storeLocationLine(o);
+  }
   readonly record = computed(() => { const p = this.data(); return p ? storeRecord(p) : ''; });
   /** its opening hours are its own state's clock (migration 79): "Melbourne time" */
   readonly zone = computed(() => this.w.hoursZone.replace('{city}', zoneCity(this.data()?.store.state)));

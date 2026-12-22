@@ -99,6 +99,33 @@ public struct StorePage: Decodable, Sendable {
         }
     }
 
+    /// One of its other locations (migration 109; "Explore our ranges at other locations" on a Trade Me Motors dealer's
+    /// Micro-Site): another store on show that the business has linked with its own, by name, in its own colours, with
+    /// where it is and how many listings it has live.
+    public struct Location: Decodable, Sendable, Hashable, Identifiable {
+        public var slug: String
+        public var name: String
+        public var logoURL: String?
+        public var colour: String?
+        public var suburb: String?
+        public var state: String?
+        public var listings: Int
+        public var id: String { slug }
+
+        enum CodingKeys: String, CodingKey { case slug, name, colour, suburb, state, listings, logoURL = "logo_url" }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            slug = c.or(.slug, "")
+            name = c.or(.name, "")
+            logoURL = c.maybe(.logoURL)
+            colour = c.maybe(.colour)
+            suburb = c.maybe(.suburb)
+            state = c.maybe(.state)
+            listings = c.or(.listings, 0)
+        }
+    }
+
     public var store: Store
     public var member: String?
     public var idVerified: Bool
@@ -108,8 +135,10 @@ public struct StorePage: Decodable, Sendable {
     /// Its top picks (migration 108; the "Top picks" on a Trade Me Motors dealer's Micro-Site): the listings it chose to
     /// show first, still live, in its own order. Each is in `lots` too.
     public var picks: [CardLot]
+    /// Its other locations (migration 109), by name: none when it isn't linked with any on show.
+    public var locations: [Location]
 
-    enum CodingKeys: String, CodingKey { case store, member, since, summary, lots, picks, idVerified = "id_verified" }
+    enum CodingKeys: String, CodingKey { case store, member, since, summary, lots, picks, locations, idVerified = "id_verified" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -120,6 +149,7 @@ public struct StorePage: Decodable, Sendable {
         summary = c.or(.summary, FeedbackSummary())
         lots = c.or(.lots, [])
         picks = c.or(.picks, [])
+        locations = c.or(.locations, [])
     }
 }
 
@@ -164,6 +194,14 @@ public struct StoreWords: Decodable, Sendable, Hashable {
     public func bannerOf(_ i: Int, _ n: Int) -> String { "\(i) of \(n)" }
     /// "Show banner 2 of 5"
     public func showBanner(_ i: Int, _ n: Int) -> String { "Show banner \(i) of \(n)" }
+    /// One of its other locations' listings live (migration 109): "12 listings", "1 listing" or "Nothing live right now"
+    public func locationCount(_ n: Int) -> String { n == 0 ? "Nothing live right now" : n == 1 ? "1 listing" : "\(n) listings" }
+    /// Where one of its other locations is and how many it has live: "Yatala QLD · 12 listings" (storeLocationLine())
+    public func locationLine(suburb: String?, state: String?, listings: Int) -> String {
+        [[suburb, state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " "), locationCount(listings)]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    public func locationLine(_ l: StorePage.Location) -> String { locationLine(suburb: l.suburb, state: l.state, listings: l.listings) }
 }
 
 /// A store's lines and its search, the website's own (src/lib/pageWords.ts, stores.ts, abn.ts), held by app.json.

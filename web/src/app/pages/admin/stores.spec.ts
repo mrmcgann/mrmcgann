@@ -23,7 +23,8 @@ const rows: StaffStore[] = [
       { id: 8, name: 'Old DMS', client_id: 'tbc_eight', scopes: ['stock'], made_at: '2026-12-01T00:00:00Z', used_at: null, revoked_at: '2026-12-22T01:00:00Z', revoked_why: 'Its secret was posted in a forum' },
     ],
   },
-  store(2, { plan: 'store', listing_limit: null }),
+  // linked with two other locations (migration 109)
+  { ...store(2, { plan: 'store', listing_limit: null }), locations: [{ id: 4, name: 'Store 4', slug: 'store-4' }, { id: 5, name: 'Store 5 Yatala', slug: 'store-5' }] },
   store(3, { offers_stopped_at: '2026-12-22T03:00:00Z', offers_stopped_why: 'Too many offers in a week' }),
 ];
 
@@ -101,5 +102,27 @@ describe('stores: switching off one connection of a business\'s software (migrat
     [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
     await settle();
     expect(sent[0]).toEqual(['/api/admin/software-off', { id: 7, note: 'Its secret was posted in a forum' }]);
+  });
+});
+
+describe('stores: taking a store out of its group of other locations (migration 109)', () => {
+  it('names the other locations a store is linked with, and takes it out saying why', async () => {
+    const { q, sent, settle } = await open();
+    expect(q('stores-locations-lede')!.textContent).toBe(STORES_ADMIN.locationsLede);
+    const two = q('store-2')!;
+    expect(q('store-locations', two)!.textContent).toBe('Other locations: Store 4, Store 5 Yatala');
+    expect(q('store-locations', q('store-1')!)).toBeNull();
+    expect(q('store-location-out', q('store-1')!)).toBeNull();
+    q('store-location-out', two)!.click();
+    await settle();
+    const ask = q('store-location-out-open', q('store-2')!)!;
+    const why = ask.querySelector('input') as HTMLInputElement;
+    expect(why.placeholder).toBe(STORES_ADMIN.locationOutWhy);
+    why.value = "It isn't one of their yards";
+    why.dispatchEvent(new Event('input'));
+    await settle();
+    [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
+    await settle();
+    expect(sent[0]).toEqual(['/api/admin/location-out', { id: 2, note: "It isn't one of their yards" }]);
   });
 });

@@ -29,7 +29,25 @@ data class StorePage(
     /** Its top picks (migration 108; the "Top picks" on a Trade Me Motors dealer's Micro-Site): the listings it chose to
      *  show first, still live, in its own order. Each is in [lots] too. */
     val picks: List<CardLot> = emptyList(),
+    /** Its other locations (migration 109), by name: none when it isn't linked with any on show. */
+    val locations: List<Location> = emptyList(),
 ) {
+    /**
+     * One of its other locations (migration 109; "Explore our ranges at other locations" on a Trade Me Motors dealer's
+     * Micro-Site): another store on show that the business has linked with its own, by name, in its own colours, with
+     * where it is and how many listings it has live.
+     */
+    @Serializable
+    data class Location(
+        val slug: String = "",
+        val name: String = "",
+        @SerialName("logo_url") val logoUrl: String? = null,
+        val colour: String? = null,
+        val suburb: String? = null,
+        val state: String? = null,
+        val listings: Int = 0,
+    )
+
     /** One of the store's own pages (opening hours, payment and pick-up): plain text. */
     @Serializable
     data class InfoPage(val title: String = "", val body: String = "")
@@ -89,6 +107,12 @@ data class StoreWords(
     fun category(name: String, n: Int) = "$name ($n)"
     fun bannerOf(i: Int, n: Int) = "$i of $n"
     fun showBanner(i: Int, n: Int) = "Show banner $i of $n"
+    /** One of its other locations' listings live (migration 109): "12 listings", "1 listing" or "Nothing live right now". */
+    fun locationCount(n: Int) = when (n) { 0 -> "Nothing live right now"; 1 -> "1 listing"; else -> "$n listings" }
+    /** Where one of its other locations is and how many it has live: "Yatala QLD · 12 listings" (storeLocationLine()). */
+    fun locationLine(suburb: String?, state: String?, listings: Int): String =
+        listOf(listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(" "), locationCount(listings)).filter { it.isNotEmpty() }.joinToString(" · ")
+    fun locationLine(l: StorePage.Location) = locationLine(l.suburb, l.state, l.listings)
 }
 
 /** A store's lines and its search, the website's own (src/lib/pageWords.ts, stores.ts, abn.ts), held by app.json. The iPhone app's are the same. */

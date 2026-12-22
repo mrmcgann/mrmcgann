@@ -27,6 +27,8 @@ export interface StaffStore {
   dealer_used?: number;
   /** its dealer software's connections (never a secret), and those our team switched off in the last 90 days (migration 106) */
   software?: StaffConnection[];
+  /** the other locations it's linked with (migration 109), by name */
+  locations?: { id: number; name: string; slug: string }[];
 }
 
 /** One connection of a business's dealer software, as staff see it (migration 81; switched off by our team: migration 106). */
@@ -37,8 +39,9 @@ export interface StaffConnection {
 /**
  * Business stores (/admin/stores = GET /api/admin/stores; migrations 49 and 66): the stores asking to be approved (oldest
  * first), the dealer licences waiting to be checked on the state's public register, then shown; suspending and
- * reinstating a store; stopping a business's watchlist offers without suspending it, saying why (migration 105); and
- * switching off one connection of its dealer software, saying why (migration 106).
+ * reinstating a store; stopping a business's watchlist offers without suspending it, saying why (migration 105);
+ * switching off one connection of its dealer software, saying why (migration 106); and taking a store out of its group of
+ * other locations, saying why (migration 109).
  */
 @Component({
   selector: 'tb-admin-stores',
@@ -70,6 +73,7 @@ export interface StaffConnection {
         <h2 style="font-size:22px;font-weight:800">{{ w.every(rows.length) }}</h2>
         <p class="muted" style="margin:0" data-testid="stores-offers-lede">{{ w.offersLede }}</p>
         <p class="muted" style="margin:0" data-testid="stores-software-lede">{{ w.softwareLede }}</p>
+        <p class="muted" style="margin:0" data-testid="stores-locations-lede">{{ w.locationsLede }}</p>
         @for (s of rows; track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
       </div>
       }
@@ -88,6 +92,7 @@ export interface StaffConnection {
           @for (c of s.software ?? []; track c.id) {
             <br /><span [class.muted]="!!c.revoked_at" [attr.data-testid]="'store-software-' + c.id">{{ softwareLine(c) }}</span>
           }
+          @if (s.locations?.length) { <br /><span data-testid="store-locations">{{ w.locations(names(s.locations)) }}</span> }
         </span>
         <span class="pill-row">
           @if (s.approval !== 'approved' && s.status !== 'suspended') { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'approve' }" [label]="w.approve" tone="blue" [confirmText]="w.approveConfirm" testid="store-approve" (done)="after($event)" /> }
@@ -108,6 +113,9 @@ export interface StaffConnection {
             @if (!c.revoked_at) {
               <tb-staff-action action="software-off" [payload]="{ id: c.id }" [label]="w.softwareOff(c.name)" tone="bad" [field]="{ name: 'note', placeholder: w.softwareOffWhy }" [testid]="'store-software-off-' + c.id" (done)="after($event)" />
             }
+          }
+          @if (s.locations?.length) {
+            <tb-staff-action action="location-out" [payload]="{ id: s.id }" [label]="w.locationOut" tone="bad" [field]="{ name: 'note', placeholder: w.locationOutWhy }" testid="store-location-out" (done)="after($event)" />
           }
           @if (s.status !== 'suspended') {
             <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'suspend' }" [label]="w.suspend" tone="bad" [field]="{ name: 'note', placeholder: w.suspendWhy }" testid="store-suspend" (done)="after($event)" />
@@ -160,6 +168,11 @@ export class AdminStoresPage {
     if (c.revoked_at) return this.w.softwareStopped(c.name, dateLong(c.revoked_at), c.revoked_why ?? '');
     const scopes = (['stock', 'leads'] as const).filter((k) => c.scopes.includes(k));
     return this.w.software(c.name, scopes, dateLong(c.made_at), c.used_at ? dateLong(c.used_at) : null);
+  }
+
+  /** the names of the other locations a store's linked with (migration 109) */
+  names(list: { name: string }[]): string[] {
+    return list.map((o) => o.name);
   }
 
   /** the store's dealer package, and a change waiting (migration 75) */

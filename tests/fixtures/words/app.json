@@ -6023,7 +6023,8 @@
       "all": "All (0)",
       "category": "Trucks (0)",
       "bannerOf": "1 of 5",
-      "showBanner": "Show banner 1 of 5"
+      "showBanner": "Show banner 1 of 5",
+      "locationCount": "Nothing live right now"
     },
     {
       "n": 1,
@@ -6031,7 +6032,8 @@
       "all": "All (1)",
       "category": "Trucks (1)",
       "bannerOf": "2 of 5",
-      "showBanner": "Show banner 2 of 5"
+      "showBanner": "Show banner 2 of 5",
+      "locationCount": "1 listing"
     },
     {
       "n": 12,
@@ -6039,11 +6041,44 @@
       "all": "All (12)",
       "category": "Trucks (12)",
       "bannerOf": "13 of 5",
-      "showBanner": "Show banner 13 of 5"
+      "showBanner": "Show banner 13 of 5",
+      "locationCount": "12 listings"
     },
     {
       "name": "Bea Trucks",
       "aboutDefault": "Bea Trucks sells on Tyrebiter."
+    }
+  ],
+  "storeLocationLine": [
+    {
+      "suburb": "Yatala",
+      "state": "QLD",
+      "listings": 12,
+      "out": "Yatala QLD · 12 listings"
+    },
+    {
+      "suburb": null,
+      "state": "QLD",
+      "listings": 1,
+      "out": "QLD · 1 listing"
+    },
+    {
+      "suburb": "Dalby",
+      "state": null,
+      "listings": 0,
+      "out": "Dalby · Nothing live right now"
+    },
+    {
+      "suburb": "",
+      "state": "",
+      "listings": 3,
+      "out": "3 listings"
+    },
+    {
+      "suburb": null,
+      "state": null,
+      "listings": 0,
+      "out": "Nothing live right now"
     }
   ],
   "storeSearch": {
@@ -7759,6 +7794,10 @@
         "a": "The services a business offers beside what it sells, the way Trade Me's Dealer Services show them: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. With an Enhanced, Premium or Ultimate dealer package, they show on the business's store page and every one of its listings: View opens its own page about one, or ask it about one in your email from its listing. They're the business's own services, not ours, so ask it about anything you'd like to know. For your business: choose yours on the dealer dashboard's Dealer services page (you or a manager), and show only what you really offer and are allowed to arrange: finance, insurance and some warranties need a licence."
       },
       {
+        "q": "What are a store's other locations?",
+        "a": "Other stores on Tyrebiter that a business has linked with its own, such as its other yards, the way Trade Me shows a dealer group's other locations. Each one sells its own listings, and buying from it works as it does anywhere on Tyrebiter. For your business: if each of your locations has a store of its own, link them on the dealer dashboard's Other locations page (you or a manager): enter the other store's page address and ask, and its owner or a manager accepts it on theirs within 14 days. Each store's page then lists the others. Link only your own business's locations, or those of businesses in your group. A store is in one group at a time, of up to 20 locations, and can unlink whenever you like."
+      },
+      {
         "q": "What are a store's top picks?",
         "a": "The listings a business chose to show first on its store page, in its own order, the way Trade Me dealers show their top picks. Every listing it has live still shows on its page. They're the business's own choice, not our recommendation. For your business: on the dealer dashboard's Top picks page (you, a manager or your stock person), add up to 10 of your live listings, put them in the order you like and save. A listing that ends comes off by itself."
       },
@@ -7849,7 +7888,7 @@
           17,
           19,
           35,
-          70
+          71
         ]
       },
       {
@@ -7862,7 +7901,7 @@
           17,
           19,
           35,
-          70
+          71
         ]
       },
       {
@@ -7878,11 +7917,11 @@
           34,
           46,
           54,
-          59,
-          64,
-          68,
+          60,
+          65,
           69,
-          73
+          70,
+          74
         ]
       },
       {
@@ -7908,7 +7947,7 @@
           24,
           40,
           51,
-          63
+          64
         ]
       },
       {
@@ -8615,6 +8654,18 @@
         },
         {
           "text": " With your store, you (or a manager or your stock person on your team) can choose up to 10 of your live listings on the dealer dashboard to show first on your store page, in the order you put them, the way Trade Me dealers choose their top picks. Every listing you have live still shows on your page, and a listing that ends comes off your top picks by itself. Choose them as you like: they’re yours, not our recommendation, and what we say above about your store applies to them."
+        }
+      ]
+    },
+    {
+      "html": "<b>Other locations.</b> If your business has more than one location, each with a store of its own on Tyrebiter, you can link them, the way Trade Me shows a dealer group’s other locations: each store’s page then lists the others on show, with where each is and how many listings it has live. You (or a manager on your team) ask another store from the dealer dashboard by its page’s address, and its owner or a manager accepts it there within 14 days. Link only your own business’s locations, or those of businesses in the same group as yours: showing a store as one of your locations when it isn’t would mislead buyers. A store is in one group at a time, of up to 20 locations, and can unlink whenever you like. Each store is the seller of its own listings and answers for them. If a store is linked with locations that aren’t its business’s, we may take it out of its group, telling its owner why.",
+      "runs": [
+        {
+          "text": "Other locations.",
+          "bold": true
+        },
+        {
+          "text": " If your business has more than one location, each with a store of its own on Tyrebiter, you can link them, the way Trade Me shows a dealer group’s other locations: each store’s page then lists the others on show, with where each is and how many listings it has live. You (or a manager on your team) ask another store from the dealer dashboard by its page’s address, and its owner or a manager accepts it there within 14 days. Link only your own business’s locations, or those of businesses in the same group as yours: showing a store as one of your locations when it isn’t would mislead buyers. A store is in one group at a time, of up to 20 locations, and can unlink whenever you like. Each store is the seller of its own listings and answers for them. If a store is linked with locations that aren’t its business’s, we may take it out of its group, telling its owner why."
         }
       ]
     },

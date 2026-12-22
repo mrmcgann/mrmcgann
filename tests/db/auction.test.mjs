@@ -6870,6 +6870,194 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
+// ---------- other locations (migration 109): "Explore our ranges at other locations" on a Trade Me Motors dealer's Micro-Site ----------
+{
+  await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const DSN = (await c.query(`select name, slug from stores where id = ${STD}`)).rows[0] || {};
+  // four more businesses' stores on show: two more locations of the dealer's, and another business with two
+  Object.assign(U, { OL1: 'cdcdcdcd-0000-4000-8000-0000000000c1', OL2: 'cdcdcdcd-0000-4000-8000-0000000000c2', OL3: 'cdcdcdcd-0000-4000-8000-0000000000c3',
+    OL4: 'cdcdcdcd-0000-4000-8000-0000000000c4' });
+  await c.query(`insert into auth.users (id, email) values ('${U.OL1}', 'ol1@x.example'), ('${U.OL2}', 'ol2@x.example'), ('${U.OL3}', 'ol3@x.example'), ('${U.OL4}', 'ol4@x.example')`);
+  const ST = {};
+  for (const [k, slug, name, suburb] of [['OL1', 'stella-motors-yatala', 'Stella Motors Yatala', 'Yatala'], ['OL2', 'stella-motors-toowoomba', 'Stella Motors Toowoomba', 'Toowoomba'],
+    ['OL3', 'east-coast-utes', 'East Coast Utes', 'Caloundra'], ['OL4', 'east-coast-vans', 'East Coast Vans', 'Maroochydore']]) {
+    await c.query(`update profiles set details_done = true, first_name = 'Lou', last_name = $2 where id = $1`, [U[k], k]);
+    ST[k] = Number((await c.query(`insert into stores (owner_id, slug, name, suburb, state, status, approval, decided_at, paid_until)
+      values ($1, $2, $3, $4, 'QLD', 'active', 'approved', now(), now() + interval '20 days') returning id`, [U[k], slug, name, suburb])).rows[0].id);
+  }
+  ok('locations: a business\'s store on show, and four more', STD > 0 && DSN.slug === 'stella-motors' && Object.values(ST).every((x) => x > 0), JSON.stringify([STD, DSN, ST]));
+  for (const k of ['W1', 'WS', 'WK']) await c.query(`update profiles set suspended = false, deleted_at = null where id = '${U[k]}'`);
+  const HAD = (await c.query(`select user_id from store_team where store_id = ${STD} and status = 'active'`)).rows.map((x) => x.user_id);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'w1@x.example', '${U.W1}', 'manager', 'active', now()),
+    (${STD}, 'ws@x.example', '${U.WS}', 'sales', 'active', now()), (${STD}, 'wk@x.example', '${U.WK}', 'stock', 'active', now()) on conflict do nothing`);
+  const L = async (who) => { const r = await as(who, `select store_locations() s`); return { r, S: r.rows?.[0]?.s || {} }; };
+  const ask = (who, store) => as(who, `select store_locations_ask($1) s`, [store]);
+  const answer = (who, id, accept) => as(who, `select store_locations_answer($1, $2) s`, [id, accept]);
+  const page = async (slug) => (await as('anon', `select store_page($1) p`, [slug])).rows?.[0]?.p || null;
+  const slugs = (P) => (P?.locations || []).map((x) => x.slug).join();
+  const acts = async (store, action) => (await c.query(`select actor, detail from store_activity where store_id = $1 and action = $2 order by id`, [store, action])).rows;
+  const told = async (k, title) => (await c.query(`select body from notifications where user_id = $1 and title = $2 order by created_at desc limit 1`, [U[k], title])).rows[0]?.body || '';
+
+  let { r, S } = await L('DS');
+  ok('locations: none to start with, up to 20 in a group', S.max === 20 && S.group?.length === 0 && S.asked?.length === 0 && S.waiting?.length === 0
+    && S.store?.live === true && S.store?.slug === DSN.slug && S.removed === null, JSON.stringify(r.error || S));
+  // refused in words: the other store's page, on show, not its own
+  for (const [text, words] of [['', 'enter the address'], ['https://tyrebiter.example/stores/', 'enter the address'], ['Stella Motors!', 'enter the address'],
+    ['no-such-store', "there's no store on show"], [DSN.slug, "that's your own store"], [`https://www.tyrebiter.example/stores/${DSN.slug}`, "that's your own store"]]) {
+    r = await ask('DS', text);
+    ok(`locations: refused (${words}: ${text || 'nothing'})`, !!r.error && r.error.includes('store_locations:') && r.error.includes(words), r.error);
+  }
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${ST.OL4}`);
+  r = await ask('DS', 'east-coast-vans'); ok('locations: not a store that isn\'t on show', r.error?.includes("there's no store on show"), r.error);
+  r = await ask('OL4', DSN.slug); ok('locations: nor asked by one', r.error?.includes('your store needs to be on show'), r.error);
+  await c.query(`update stores set paid_until = now() + interval '20 days' where id = ${ST.OL4}`);
+
+  // asked by its page's address as copied: its owner is told, and it's in the team's activity
+  r = await ask('DS', 'https://www.tyrebiter.example/stores/Stella-Motors-Yatala?cat=trucks#top'); S = r.rows?.[0]?.s || {};
+  const A1 = S.asked?.[0]?.id;
+  ok('locations: asked by its page\'s address', S.asked?.length === 1 && S.asked[0].slug === 'stella-motors-yatala' && S.asked[0].name === 'Stella Motors Yatala'
+    && !!S.asked[0].by && new Date(S.asked[0].expires_at).getTime() > Date.now() + 13 * 864e5, JSON.stringify(r.error || S));
+  let said = await told('OL1', 'Stella Motors would like to link your stores');
+  ok('locations: its owner is told', said.startsWith('Stella Motors') && said.includes('has asked to link its store with yours on Tyrebiter, as locations of the same business')
+    && said.includes("It's open for 14 days."), said);
+  let q = await acts(STD, 'location_ask');
+  ok('locations: in the team\'s activity, naming the store', q.length === 1 && q[0].actor === U.DS && q[0].detail?.store === 'Stella Motors Yatala', JSON.stringify(q));
+  r = await ask('DS', 'stella-motors-yatala'); ok('locations: one ask at a time', r.error?.includes("you've already asked that store"), r.error);
+  r = await ask('OL1', 'stores/stella-motors'); ok('locations: and not both ways', r.error?.includes('has already asked to link with yours'), r.error);
+  // the store asked sees it and accepts: a group of two, each store's page listing the other
+  ({ r, S } = await L('OL1'));
+  ok('locations: waiting for the store asked', S.waiting?.length === 1 && S.waiting[0].id === A1 && S.waiting[0].name === DSN.name && S.waiting[0].live === true
+    && Array.isArray(S.waiting[0].with) && S.waiting[0].with.length === 0, JSON.stringify(r.error || S));
+  r = await answer('DS', A1, true); ok('locations: only the store asked answers', r.error?.includes("that ask isn't open any more"), r.error);
+  r = await answer('OL1', A1, null); ok('locations: an answer is yes or no', r.error?.includes('accept or decline it'), r.error);
+  r = await answer('OL1', A1, true); S = r.rows?.[0]?.s || {};
+  ok('locations: accepted, a group of two', S.group?.map((x) => x.slug).join() === `stella-motors-yatala,${DSN.slug}` && S.group[0].you === true && S.waiting.length === 0,
+    JSON.stringify(r.error || S));
+  said = await told('DS', 'Stella Motors Yatala linked with your store');
+  ok('locations: the store that asked is told', said.includes('accepted your ask'), said);
+  let P = await page(DSN.slug);
+  ok('locations: its page lists the other, with where it is and how many it has live', slugs(P) === 'stella-motors-yatala' && P.locations[0].name === 'Stella Motors Yatala'
+    && P.locations[0].suburb === 'Yatala' && P.locations[0].state === 'QLD' && P.locations[0].listings === 0 && 'logo_path' in P.locations[0] && 'colour' in P.locations[0]
+    && !('owner_id' in P.locations[0]) && !('id' in P.locations[0]), JSON.stringify(P?.locations));
+  P = await page('stella-motors-yatala');
+  ok('locations: and the other lists it', slugs(P) === DSN.slug && P.locations[0].listings > 0, JSON.stringify(P?.locations));
+  r = await answer('OL1', A1, true); ok('locations: answered once', r.error?.includes("that ask isn't open any more"), r.error);
+
+  // a third location asks a store in the group, and a manager accepts it: it joins the group, and the rest are told
+  r = await ask('OL2', DSN.slug); const A2 = r.rows?.[0]?.s?.asked?.[0]?.id;
+  ok('locations: another of its locations asks', A2 > 0, r.error);
+  r = await as('WS', `select store_locations()`); ok('locations: not its sales people', r.error?.includes('dealer_right'), r.error);
+  r = await as('WK', `select store_locations_answer(${A2}, true)`); ok('locations: nor its stock person', r.error?.includes('dealer_right'), r.error);
+  r = await as('anon', `select store_locations()`); ok('locations: not signed out', !!r.error, r.error);
+  r = await answer('W1', A2, true); S = r.rows?.[0]?.s || {};
+  ok('locations: a manager accepts, and it joins the group', S.group?.length === 3 && S.group[0].slug === DSN.slug && S.group[0].you === true, JSON.stringify(r.error || S));
+  said = await told('OL1', 'Stella Motors Toowoomba is one of your other locations now');
+  ok('locations: the group\'s others are told who joined, and how to leave', said.startsWith('Stella Motors Toowoomba (Toowoomba QLD) has linked with Stella Motors')
+    && said.includes('unlink your store'), said);
+  said = await told('OL2', 'Stella Motors linked with your store'); ok('locations: and the store that asked', said.includes('accepted your ask'), said);
+  q = await acts(STD, 'location_answer');
+  ok('locations: the answer in the team\'s activity, as whoever gave it', q.length === 1 && q[0].actor === U.W1 && q[0].detail?.accept === true
+    && q[0].detail?.store === 'Stella Motors Toowoomba', JSON.stringify(q));
+  ok('locations: each page lists the others, by name', slugs(await page(DSN.slug)) === 'stella-motors-toowoomba,stella-motors-yatala'
+    && slugs(await page('stella-motors-yatala')) === 'stella-motors,stella-motors-toowoomba' && slugs(await page('stella-motors-toowoomba')) === 'stella-motors,stella-motors-yatala');
+  // one not on show isn't listed, though it's still in the group
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${ST.OL2}`);
+  ({ S } = await L('DS'));
+  ok('locations: one not on show isn\'t listed, though it\'s in the group', slugs(await page(DSN.slug)) === 'stella-motors-yatala' && S.group?.length === 3
+    && S.group.find((x) => x.slug === 'stella-motors-toowoomba')?.live === false, JSON.stringify(S.group));
+  await c.query(`update stores set paid_until = now() + interval '20 days' where id = ${ST.OL2}`);
+
+  // an ask taken back while it's open
+  r = await ask('DS', 'east-coast-utes'); const A3 = r.rows?.[0]?.s?.asked?.find((x) => x.slug === 'east-coast-utes')?.id;
+  r = await as('DS', `select store_locations_cancel($1) s`, [A3]);
+  ok('locations: an ask taken back', !r.error && !r.rows?.[0]?.s?.asked?.some((x) => x.id === A3) && (await L('OL3')).S.waiting?.length === 0, JSON.stringify(r.error || r.rows));
+  q = await acts(STD, 'location_cancel'); ok('locations: in the activity too', q.length === 1 && q[0].detail?.store === 'East Coast Utes', JSON.stringify(q));
+  r = await as('DS', `select store_locations_cancel($1)`, [A3]); ok('locations: taken back once', r.error?.includes("that ask isn't open any more"), r.error);
+  // the other business asks the dealer, then links with its own other store first: the ask can't be accepted then
+  r = await ask('OL3', DSN.slug); const A4 = r.rows?.[0]?.s?.asked?.[0]?.id;
+  r = await ask('OL3', 'east-coast-vans'); let A5 = r.rows?.[0]?.s?.asked?.find((x) => x.slug === 'east-coast-vans')?.id;
+  r = await answer('OL4', A5, false);
+  ok('locations: declined', r.rows?.[0]?.s?.waiting?.length === 0 && r.rows[0].s.group.length === 0, JSON.stringify(r.error || r.rows));
+  said = await told('OL3', 'East Coast Vans declined linking your stores'); ok('locations: the store that asked is told it was declined', said.includes('declined your ask'), said);
+  // an ask that runs out is over, and can be asked again
+  r = await ask('OL3', 'east-coast-vans'); A5 = r.rows?.[0]?.s?.asked?.find((x) => x.slug === 'east-coast-vans')?.id;
+  await c.query(`update store_location_asks set expires_at = now() - interval '1 minute' where id = $1`, [A5]);
+  ({ S } = await L('OL4')); r = await answer('OL4', A5, true);
+  ok('locations: an ask that ran out isn\'t shown or answered', S.waiting?.length === 0 && r.error?.includes("that ask isn't open any more"), JSON.stringify([S.waiting, r.error]));
+  r = await ask('OL3', 'east-coast-vans'); A5 = r.rows?.[0]?.s?.asked?.find((x) => x.slug === 'east-coast-vans')?.id;
+  q = await c.query(`select status from store_location_asks where from_store = $1 and to_store = $2 order by id`, [ST.OL3, ST.OL4]);
+  ok('locations: asked again once it ran out', A5 > 0 && q.rows.map((x) => x.status).join() === 'declined,expired,asked', JSON.stringify(q.rows));
+  r = await answer('OL4', A5, true); ok('locations: another business\'s group', r.rows?.[0]?.s?.group?.length === 2, JSON.stringify(r.error || r.rows));
+  ({ S } = await L('DS'));
+  const W = S.waiting?.find((x) => x.id === A4);
+  ok('locations: the dealer sees who the asking store is linked with', JSON.stringify(W?.with) === '["East Coast Vans"]', JSON.stringify(S.waiting));
+  r = await answer('DS', A4, true);
+  ok('locations: two groups never merge', r.error?.includes('linked with other locations already, and so is yours. One of you leaves your group first'), r.error);
+  r = await ask('DS', 'east-coast-vans'); ok('locations: nor asked to', r.error?.includes('and so is yours'), r.error);
+  r = await ask('OL1', DSN.slug); ok('locations: not one in the group already', r.error?.includes('already one of your other locations'), r.error);
+  r = await answer('DS', A4, false); ok('locations: so the dealer declines it', !r.error, r.error);
+
+  // a store leaves: its page stops listing the others, theirs stop listing it, and they're told
+  r = await as('OL2', `select store_locations_leave() s`);
+  ok('locations: a store leaves its group', r.rows?.[0]?.s?.group?.length === 0 && slugs(await page('stella-motors-toowoomba')) === ''
+    && slugs(await page(DSN.slug)) === 'stella-motors-yatala', JSON.stringify(r.error || r.rows));
+  said = await told('OL1', 'Stella Motors Toowoomba is no longer one of your other locations');
+  ok('locations: the others are told', said.includes("doesn't list it any more") && !!(await told('DS', 'Stella Motors Toowoomba is no longer one of your other locations')), said);
+  q = await acts(ST.OL2, 'location_leave'); ok('locations: leaving in the activity', q.length === 1 && q[0].actor === U.OL2, JSON.stringify(q));
+  r = await as('OL2', `select store_locations_leave()`); ok('locations: leaving once', r.error?.includes("your store isn't linked with other locations"), r.error);
+
+  // our team takes a store out of its group, saying why: a group left with one store isn't a group
+  r = await as('DS', `select admin_store_location_out(${ST.OL1}, 'It is not one of Stella Motors')`); ok('locations: only our team takes a store out', !!r.error, r.error);
+  r = await as('ADM', `select admin_store_location_out(${ST.OL1}, 'no')`); ok('locations: saying why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_store_location_out(${ST.OL1}, '  It isn''t one of   Stella Motors''s yards. ') v`);
+  ok('locations: our team takes one out, and the pages to change are named', JSON.stringify((r.rows?.[0]?.v || []).slice().sort()) === JSON.stringify([DSN.slug, 'stella-motors-yatala'].sort()),
+    JSON.stringify(r.error || r.rows));
+  ok('locations: the group is gone', (await L('DS')).S.group?.length === 0 && slugs(await page(DSN.slug)) === ''
+    && Number((await c.query(`select count(*) n from store_group_members where store_id in (${STD}, ${ST.OL1})`)).rows[0].n) === 0);
+  said = await told('OL1', 'Your store is no longer linked with your other locations');
+  ok('locations: its owner is told why', said === "We've taken Stella Motors Yatala out of its group of locations on Tyrebiter: It isn't one of Stella Motors's yards. Its page doesn't list them any more, and theirs don't list it. Contact us if you'd like to talk about it.", said);
+  ({ S } = await L('OL1'));
+  ok('locations: and its dashboard says so', S.removed?.why === "It isn't one of Stella Motors's yards." && !!S.removed.at, JSON.stringify(S.removed));
+  q = await acts(ST.OL1, 'location_leave');
+  ok('locations: in its activity as Tyrebiter\'s, never who', q.length === 1 && q[0].actor === null && q[0].detail?.tyrebiter === true, JSON.stringify(q));
+  r = await as('ADM', `select admin_store_location_out(${ST.OL1}, 'It is not one of Stella Motors')`); ok('locations: only from a group', r.error?.includes("that store isn't linked"), r.error);
+
+  // 20 asks a day from a store
+  await c.query(`insert into store_location_asks (from_store, to_store, status, asked_at) select ${STD}, ${ST.OL1}, 'cancelled', now() from generate_series(1, 18)`);
+  r = await ask('DS', 'east-coast-utes'); ok('locations: 20 asks a day from a store', r.error?.includes("you've asked 20 stores today"), r.error);
+  await c.query(`delete from store_location_asks where from_store = ${STD} and to_store = ${ST.OL1} and status = 'cancelled'`);
+  // an account deleted: its store leaves its group, and its open asks end
+  r = await ask('OL1', 'east-coast-vans'); const A6 = r.rows?.[0]?.s?.asked?.[0]?.id;
+  await c.query(`update profiles set deleted_at = now() where id = '${U.OL4}'`);
+  q = await c.query(`select (select count(*) from store_group_members where store_id in (${ST.OL3}, ${ST.OL4}))::int n, (select status from store_location_asks where id = $1) s`, [A6]);
+  ok('locations: an account deleted leaves its group, and its asks end', q.rows[0].n === 0 && q.rows[0].s === 'cancelled', JSON.stringify(q.rows));
+  ok('locations: the store left is told', !!(await told('OL3', 'East Coast Vans is no longer one of your other locations')));
+
+  // only the server works out what shows, or tidies
+  for (const f of [`store_locations_shown(${STD})`, `store_group_of(${STD})`, `store_location_out(${STD})`, 'store_locations_prune()']) {
+    for (const who of ['anon', 'DS']) {
+      r = await as(who, `select ${f}`); ok(`locations: ${f.replace(/\(.*$/, '')} is the server's (${who})`, !!r.error && /permission denied/.test(r.error), r.error);
+    }
+  }
+  r = await as('DS', `select * from store_location_asks`); ok('locations: the asks aren\'t a member\'s to read', !!r.error && /permission denied/.test(r.error), r.error);
+  r = await as('anon', `select store_group_max() m`); ok('locations: how many, anyone\'s to check', r.rows?.[0]?.m === 20, JSON.stringify(r.error || r.rows));
+  // tidying: asks that ran out are marked so, and one is deleted 12 months after it was answered or ran out
+  await c.query(`insert into store_location_asks (from_store, to_store, status, asked_at, expires_at, answered_at) values
+    (${ST.OL2}, ${ST.OL3}, 'declined', now() - interval '14 months', now() - interval '13 months' - interval '16 days', now() - interval '13 months'),
+    (${ST.OL3}, ${ST.OL2}, 'asked', now() - interval '20 days', now() - interval '6 days', null)`);
+  r = await as('service', `select store_locations_prune() p`);
+  q = await c.query(`select status from store_location_asks where (from_store, to_store) in ((${ST.OL2}, ${ST.OL3}), (${ST.OL3}, ${ST.OL2}))`);
+  ok('locations: tidied away by the clock', r.rows?.[0]?.p?.expired >= 1 && r.rows[0].p.asks >= 1 && q.rows.map((x) => x.status).join() === 'expired', JSON.stringify([r.error || r.rows, q.rows]));
+
+  // put back as the later blocks expect
+  for (const k of ['W1', 'WS', 'WK']) if (!HAD.includes(U[k])) await c.query(`delete from store_team where store_id = ${STD} and user_id = '${U[k]}'`);
+  await c.query(`delete from store_location_asks where from_store in (${STD}, ${Object.values(ST).join(', ')}) or to_store in (${STD}, ${Object.values(ST).join(', ')})`);
+  await c.query(`delete from store_groups where id in (select group_id from store_group_members where store_id in (${STD}, ${Object.values(ST).join(', ')}))`);
+  await c.query(`delete from stores where id in (${Object.values(ST).join(', ')})`);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+}
+
 // ---------- personal and business memberships (migration 87): Trade Me's two kinds, chosen at sign-up; business for good ----------
 {
   Object.assign(U, { MP: 'f1f1f1f1-0000-4000-8000-0000000000f1', MQ: 'f2f2f2f2-0000-4000-8000-0000000000f2' });

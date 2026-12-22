@@ -59,7 +59,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -664,6 +664,107 @@ export function topPickMatches(l: Pick<TopPickListing, "id" | "title" | "stock_r
   if (!t) return true;
   return l.title.toLowerCase().includes(t) || (l.stock_ref ?? "").toLowerCase().includes(t) || String(l.id) === t.replace(/^#/, "");
 }
+
+/**
+ * Other locations (migration 109, "Explore our ranges at other locations" on a Trade Me Motors dealer's Micro-Site): a
+ * business with more than one location, each a store of its own, links them as a group by agreement (one store asks
+ * another by its page's address, and that store's owner or a manager accepts), and each store's page lists the group's
+ * others on show. Word for word with store_locations_*()'s refusals and store_group_max() (tests/unit/locations.test.mjs).
+ */
+export const LOCATIONS_MAX = 20;
+export const LOCATION_ERRORS = {
+  address: "Enter the address of the other store's page.",
+  none: "There's no store on show at that address.",
+  own: "That's your own store.",
+  notLive: "Your store needs to be on show to link it with your other locations.",
+  theyGone: "That store isn't on show any more, so it can't be linked.",
+  already: "That store is already one of your other locations.",
+  both: "That store is linked with other locations already, and so is yours. One of you leaves your group first.",
+  many: `A group has up to ${LOCATIONS_MAX} locations.`,
+  asked: "You've already asked that store. It has 14 days to answer.",
+  askedYou: "That store has already asked to link with yours. Answer it under Asking you.",
+  today: "You've asked 20 stores today. Try again tomorrow.",
+  closed: "That ask isn't open any more.",
+  answer: "Accept or decline it.",
+  notLinked: "Your store isn't linked with other locations.",
+  // our team's (Admin -> Stores)
+  staffNotLinked: "That store isn't linked with other locations.",
+};
+/** The other store's page name from its address as copied (https://…/stores/its-name, or the name alone), the way
+ *  store_locations_ask() reads it; null when it isn't one, which the page says before asking. */
+export function locationSlug(text: string): string | null {
+  let v = text.trim().toLowerCase();
+  if (/(^|\/)stores\//.test(v)) v = /(?:^|\/)stores\/([^/?#\s]*)/.exec(v)?.[1] ?? "";
+  return /^[a-z0-9][a-z0-9-]{2,39}$/.test(v) ? v : null;
+}
+/** A store in the business's group, an ask it sent, and one waiting for it, as GET /api/dealer/locations gives them. */
+export interface LocationStore { slug: string; name: string; suburb: string | null; state: string | null; live: boolean; joined_at: string; you: boolean }
+export interface LocationAsked { id: number; slug: string; name: string; suburb: string | null; state: string | null; asked_at: string; expires_at: string; by: string | null }
+export interface LocationWaiting {
+  id: number; slug: string; name: string; suburb: string | null; state: string | null; live: boolean; asked_at: string; expires_at: string;
+  /** the stores the asking store is linked with already */
+  with: string[];
+}
+/** The business's other locations, as GET /api/dealer/locations gives them (store_locations()). */
+export interface LocationsData {
+  store: { name: string; slug: string; live: boolean };
+  max: number;
+  group: LocationStore[];
+  asked: LocationAsked[];
+  waiting: LocationWaiting[];
+  /** our team took its store out of a group (in the last 90 days), and why */
+  removed: { at: string; why: string | null } | null;
+}
+/** Where a store is, as the page says it ("Wacol QLD"). */
+export const locationPlace = (s: { suburb?: string | null; state?: string | null }) => [s.suburb, s.state].filter(Boolean).join(" ");
+/** A list of names as a sentence says it ("A", "A and B", "A, B and C"). */
+export function nameList(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+export const LOCATIONS_PAGE = {
+  title: "Other locations",
+  lede: "If your business has more than one location, each with a store of its own on Tyrebiter, link them, the way Trade Me shows a dealer group's other locations. Each store's page then lists the others, with a link to each.",
+  notLive: "Your store isn't on show yet. Once it is, you can link it with your other locations.",
+  removed: (day: string, why: string | null) => `Tyrebiter took your store out of its group on ${day}${why ? `: ${why.replace(/[.!?\s]+$/, "")}` : ""}.`,
+  contact: "Contact us",
+  group: "Your locations",
+  none: "Your store isn't linked with any other locations yet.",
+  thisStore: "This store",
+  notShown: "Not on show, so it isn't listed",
+  leave: "Unlink this store",
+  leaveAsk: (name: string) => `Unlink ${name} from your other locations? Its page stops listing them, and theirs stop listing it.`,
+  leaveYes: "Unlink it",
+  leaveNo: "Keep it linked",
+  left: "Unlinked. Your store's page doesn't list your other locations any more.",
+  waiting: "Asking you",
+  asks: (name: string, place: string) => `${name}${place ? ` (${place})` : ""} would like to link its store with yours.`,
+  joinsThem: (names: readonly string[]) => `It's linked with ${nameList(names)} already: accept, and your store joins them.`,
+  joinsYou: "Accept, and it joins your other locations.",
+  bothGrouped: "It's linked with other locations already, and so is your store, so it can't be accepted. One of you unlinks first.",
+  openUntil: (day: string) => `Open until ${day}.`,
+  accept: "Accept",
+  acceptLabel: (name: string) => `Accept ${name}'s ask to link your stores`,
+  decline: "Decline",
+  declineLabel: (name: string) => `Decline ${name}'s ask to link your stores`,
+  accepted: (name: string) => `Linked. Your store's page lists ${name} with your other locations.`,
+  declined: (name: string) => `Declined. We've told ${name}.`,
+  add: "Link another location",
+  address: "Its store page's address",
+  addressHint: (site: string) => `Copy it from its page, like ${site}/stores/its-name. Its owner or a manager accepts it on their dealer dashboard within 14 days.`,
+  ask: "Ask to link",
+  asking: "Asking…",
+  askedNote: (name: string) => `Asked. We've told ${name}, and it has 14 days to accept.`,
+  sent: "Waiting for an answer",
+  sentLine: (by: string | null, day: string) => `Asked${by ? ` by ${by}` : ""}, open until ${day}.`,
+  cancel: "Cancel",
+  cancelLabel: (name: string) => `Cancel the ask to ${name}`,
+  cancelled: "Cancelled.",
+  rules: `Link only your own business's locations, or those of businesses in your group. A store is in one group at a time, of up to ${LOCATIONS_MAX} locations, and can unlink whenever you like.`,
+  storeLink: "See your store's page",
+  loading: "Getting your locations…",
+  failed: "Your locations didn't load.",
+  again: "Try again",
+};
 
 /** A business's standard subtitle and text, as GET /api/dealer/listing-text gives them (store_listing_text(), migration 86). */
 export interface ListingText {

@@ -1297,12 +1297,31 @@ dealer's page shows them as a row of its vehicles under its welcome. Migration 1
 | Not our recommendation: the choice is the business's own, on its own page, so nothing new is said by us, nothing is ranked by us and nothing is charged; the buyer terms (s 14), the seller terms (s 11) and Help say they're the business's own choice, not our recommendation of it or its listings, and what the seller terms say about a store applies to them. Nothing is collected about anyone. | terms s 14, seller terms s 11 ("Top picks"), Help "What are a store's top picks?" | ACL s 18 |
 | Not yet: choosing them from dealer software through the partner API (Motorcentral sets Trade Me's), and on the first website and the Expo app. | | |
 
+## 62. Other locations (22 December 2026)
+
+Rory (22 December 2026, "Okay next" after top picks): "Explore our ranges at other locations" on a Trade Me Motors dealer's
+Micro-Site. Each dealership in a dealer group has a page of its own, and each lists the group's other dealerships by name,
+each a link to its page, after its top picks: Industry Motor Group's Penrose page lists its Takanini and Hamilton yards, and
+its Takanini page lists Penrose and Hamilton; a dealership on its own (Trust Motors) has no such section. Each dealership is
+a DealerBase account of its own (Motorcentral links each of a group's dealerships to one of its DealerBase accounts).
+Migration 109.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Who: a business with more than one location, each a store of its own (one store to an account, as each Trade Me dealership is a DealerBase account of its own). Its owner or a manager asks another store, found by its page's address, and that store's owner or a manager accepts it within 14 days; both stores must be on show, and each step is in the team's activity. A store is in one group at a time, of up to 20 locations; two groups never merge; a store leaves whenever it likes, and with the account it's on. | `store_groups`, `store_group_members`, `store_location_asks` (server only), `store_locations()`, `store_locations_ask()`, `store_locations_cancel()`, `store_locations_answer()`, `store_locations_leave()` (`dealer_need('settings')`), `zz_profile_locations_gone`; `/api/dealer/locations`; the dealer dashboard's Other locations page | Trade Me's dealer pages (Industry Motor Group Penrose and Takanini: "Explore our ranges at other locations"; Trust Motors, a single dealership, without it); Motorcentral's Trade Me integration guide (each dealership its own DealerBase account) |
+| What it shows: each store's page lists the group's others that are on show, by name, in their own colours, with where each is and how many listings it has live, each a link to its page (Trade Me's shows the name alone), after its top picks and before its listings, on the website and both apps. Nothing about any buyer, nothing ranked by us, nothing charged. | `store_locations_shown()`, `store_page()`'s `locations` (the API adds each logo's address); `STORE_PAGE.locations`, `storeLocationLine()` (held to both apps by app.json); the website's, the iPhone's and Android's store pages | Trade Me's dealer pages |
+| Not misleading: showing a store as one of a business's locations when it isn't would mislead buyers about who they deal with, so linking takes both stores' agreement (no store can claim another), the store asked is told who asked and with which stores it would be shown, the group's others are told when a store joins (and how to unlink), each store stays the seller of its own listings, and our team can take a store out of a group, telling its owner why. The seller terms (s 11) say to link only the business's own locations, or those of businesses in its group; the buyer terms (s 14) say each is the seller of its own listings and they're not our recommendation; Help says so. | `admin_store_location_out()` (the API's action `location-out`, in the admin log; Admin → Stores), the notices; terms s 14, seller terms s 11 ("Other locations"), Help "What are a store's other locations?" | Australian Consumer Law ss 18, 29(1)(h) (no false or misleading representation of an affiliation) |
+| Privacy: which stores are linked, the asks to link them and who on each team asked or answered (mostly business information), an ask kept 12 months after it's answered or runs out, and why our team took a store out, shown to its owner for 90 days. Privacy says so ("What we collect", "How long we keep it"). | `store_locations_prune()` (the API's clock, step "other locations tidy-up"), `store_locations()`'s `removed` | Privacy Act 1988, APPs 1 and 11.2 |
+| Not yet: a group's own name or page (a Trade Me Micro-Site shows none), linking through the partner API, and the first website's and the Expo app's pages. | | |
+
 ## Sources
 
 - Trade Me, "Your new Micro-Site" (Top picks): https://www.trademe.co.nz/c/promo/motors-micro-site
 - Trade Me, "DealerBase" (select your Top Picks): https://www.trademe.co.nz/c/dealership/article/dealerbase
 - Trade Me, a dealer's page (Auto Depot: Top picks): https://www.trademe.co.nz/a/motors/dealer/auto-depot
-- Motorcentral, Trade Me integration guide (Top Pick vehicles): https://dzportalpublic.blob.core.windows.net/supportresources/docs/360000865335.pdf
+- Motorcentral, Trade Me integration guide (Top Pick vehicles; each dealership linked to a DealerBase account of its own): https://dzportalpublic.blob.core.windows.net/supportresources/docs/360000865335.pdf
+- Trade Me, a dealer group's dealer pages ("Explore our ranges at other locations"): Industry Motor Group Penrose, https://www.trademe.co.nz/a/motors/dealer/industry-motor-group; Industry Motor Group - Takanini, https://www.trademe.co.nz/a/motors/dealer/industry-motor-group-takanini
+- Trade Me, a dealership on its own (no other locations): https://www.trademe.co.nz/a/motors/dealer/trust-motors-limited
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
 - PagerDuty, "Status page guide: best practices for communicating system status during incidents": https://www.pagerduty.com/resources/outages/learn/status-page-best-practices/
 - Better Stack, "Why are status pages important": https://betterstack.com/community/guides/incident-management/why-are-status-pages-important

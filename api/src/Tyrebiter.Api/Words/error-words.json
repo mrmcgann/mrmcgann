@@ -806,6 +806,12 @@
     "punct": true,
     "trim": true
    },
+   "store_locations": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "store_team": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

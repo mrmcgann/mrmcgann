@@ -76,6 +76,14 @@ export interface StorePage {
   member: string | null; id_verified: boolean; since: string; summary: import("./feedback").FeedbackSummary; listings: number[];
   /** its top picks (migration 108): the ones still live, in its own order (listings' numbers; the API adds them as cards) */
   top_picks?: number[];
+  /** its other locations (migration 109): the stores on show in its group, by name (the API adds each logo's address) */
+  locations?: StoreLocation[];
+}
+/** One of a store's other locations, as its page lists it (store_locations_shown()). */
+export interface StoreLocation {
+  slug: string; name: string; logo_path: string | null; logo_url?: string | null; colour: string; suburb: string | null; state: string | null;
+  /** how many listings it has live */
+  listings: number;
 }
 
 export const STORE_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];

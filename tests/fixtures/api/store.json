@@ -1923,6 +1923,28 @@
   10702,
   10703
  ],
+ "locations": [
+  {
+   "name": "Westside Trucks Toowoomba",
+   "slug": "westside-trucks-toowoomba",
+   "state": "QLD",
+   "colour": "#0E7490",
+   "suburb": "Toowoomba",
+   "listings": 4,
+   "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000502/logo-7f3e4a2b-9c6d-4e3f-b15c-4d8e0f2a3b4c.png",
+   "logo_path": "00000000-0000-4000-8000-000000000502/logo-7f3e4a2b-9c6d-4e3f-b15c-4d8e0f2a3b4c.png"
+  },
+  {
+   "name": "Westside Trucks Yatala",
+   "slug": "westside-trucks-yatala",
+   "state": "QLD",
+   "colour": "#14532D",
+   "suburb": "Yatala",
+   "listings": 12,
+   "logo_url": null,
+   "logo_path": null
+  }
+ ],
  "top_picks": [
   10590,
   10704

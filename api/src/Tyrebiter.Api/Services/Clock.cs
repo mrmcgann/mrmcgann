@@ -40,6 +40,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
         ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up",
         ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
+        ["locationsPrune"] = "other locations tidy-up",
     };
 
     /// <summary>
@@ -436,6 +437,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("offers_prune", 3, 55) && Left() > 60_000)
         {
             if (await Step("offersPrune", async () => JsonNode.Parse(await CallAsync("watch_offers_prune") ?? "null"))) await Done("offers_prune");
+        }
+        // other locations (migration 109): asks that ran out marked so, and an ask deleted 12 months after it was answered
+        if (Due("locations_prune", 4, 20) && Left() > 60_000)
+        {
+            if (await Step("locationsPrune", async () => JsonNode.Parse(await CallAsync("store_locations_prune") ?? "null"))) await Done("locations_prune");
         }
         // 360° spins (migration 88): 90 days after their listing ends, and their pictures once no listing has them
         if (Due("spins_prune", 4, 5) && Left() > 60_000)

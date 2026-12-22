@@ -155,6 +155,9 @@ export const STORE_PAGE = {
   selling: (n: number) => `Selling now${n ? ` (${n})` : ""}.`,
   // the business's top picks (migration 108), shown first
   topPicks: "Top picks.",
+  // its other locations (migration 109): Trade Me's "Explore our ranges at other locations", each with how many it has live
+  locations: "Explore our ranges at other locations.",
+  locationCount: (n: number) => (n === 0 ? "Nothing live right now" : n === 1 ? "1 listing" : `${n} listings`),
   search: "Search this store",
   all: (n: number) => `All (${n})`,
   category: (name: string, n: number) => `${name} (${n})`,
@@ -182,6 +185,10 @@ export function storeMeta(s: { suburb?: string | null; state?: string | null; li
 /** A store's record: its ID checked, and how long it's been a member ("ID verified · Member since January 2026"). */
 export function storeRecord(p: { id_verified?: boolean | null; since?: string | null }): string {
   return [p.id_verified ? STORE_PAGE.idVerified : null, sinceLine(p.since)].filter(Boolean).join(" · ");
+}
+/** One of a store's other locations (migration 109): where it is and how many it has live ("Yatala QLD · 12 listings"). */
+export function storeLocationLine(o: { suburb?: string | null; state?: string | null; listings: number }): string {
+  return [[o.suburb, o.state].filter(Boolean).join(" "), STORE_PAGE.locationCount(o.listings)].filter(Boolean).join(" · ");
 }
 /** A store in the list: where it is and its licence. */
 export function storePlace(s: { suburb?: string | null; state?: string | null; licence?: string | null }): string {

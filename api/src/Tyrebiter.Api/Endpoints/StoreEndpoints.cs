@@ -59,8 +59,9 @@ public static partial class StoreEndpoints
 
     /// <summary>
     /// GET /api/stores/{slug}: a store's page (store_page(): its branding and words, its record) and what it has live as
-    /// cards, best placed first, with the fees for their prices, and its top picks (migration 108) as cards in its own
-    /// order. Not found unless it's on show. A minute here and at the edge.
+    /// cards, best placed first, with the fees for their prices, its top picks (migration 108) as cards in its own order,
+    /// and its other locations (migration 109: the stores on show it's linked with, by name, each with its logo's address).
+    /// Not found unless it's on show. A minute here and at the edge.
     /// </summary>
     internal static async Task<IResult> Page(string slug, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
     {
@@ -74,7 +75,9 @@ public static partial class StoreEndpoints
                          order by promo_rank desc, ends_at limit 96) l), '[]'),
                 'picks', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by t.n)
                   from jsonb_array_elements_text(coalesce(x.p->'top_picks', '[]')) with ordinality t(id, n)
-                  join lots l on l.id = t.id::bigint and l.status = 'live'), '[]')))::text end
+                  join lots l on l.id = t.id::bigint and l.status = 'live'), '[]'),
+                'locations', coalesce((select jsonb_agg(e || jsonb_build_object('logo_url', {Picture("e->>'logo_path'")}) order by n)
+                  from jsonb_array_elements(coalesce(x.p->'locations', '[]')) with ordinality o(e, n)), '[]')))::text end
               from (select store_page($2) p) x
             """, [site.Value.PhotoBase, key]));
         if (json is null)

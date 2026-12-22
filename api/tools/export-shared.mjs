@@ -10,7 +10,7 @@ import {
   filterModels, filterYears,
 } from '../../src/lib/search.ts';
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
-import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
+import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeLocationLine, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
 import { HELP_PAGE, HELP_TILES, LEGAL_PAGES, helpSearch, legalRuns } from '../../src/lib/pageWords.ts';
 import { FINANCE_PAGE, INSURANCE_PAGE, financeLink, financeStartPrice, insuranceFeature, insuranceFor, insuranceLink, listingFor, partnerAbout, partnerFees, partnerFits, partnerRange } from '../../src/lib/pageWords.ts';
 import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_BOX, FINANCE_FREQS, FINANCE_TERMS, FREQ_LABEL, PERIODS, loan } from '../../src/lib/finance.ts';
@@ -446,8 +446,13 @@ const appCases = {
   ].map((s) => ({ store: s, meta: storeMeta(s), place: storePlace(s), record: storeRecord(s) })),
   formatAbn: ['51824753556', '51 824 753 556', '51-824-753-556', '518247', '', null, ' 51 8247 53556 '].map((v) => ({ v, out: formatAbn(v) })),
   storeWords: [0, 1, 12].map((n) => ({ n, selling: STORE_PAGE.selling(n), all: STORE_PAGE.all(n), category: STORE_PAGE.category('Trucks', n),
-    bannerOf: STORE_PAGE.bannerOf(n + 1, 5), showBanner: STORE_PAGE.showBanner(n + 1, 5) }))
+    bannerOf: STORE_PAGE.bannerOf(n + 1, 5), showBanner: STORE_PAGE.showBanner(n + 1, 5), locationCount: STORE_PAGE.locationCount(n) }))
     .concat([{ name: 'Bea Trucks', aboutDefault: STORE_PAGE.aboutDefault('Bea Trucks') }]),
+  // one of a store's other locations (migration 109): where it is and how many it has live
+  storeLocationLine: [
+    { suburb: 'Yatala', state: 'QLD', listings: 12 }, { suburb: null, state: 'QLD', listings: 1 }, { suburb: 'Dalby', state: null, listings: 0 },
+    { suburb: '', state: '', listings: 3 }, { suburb: null, state: null, listings: 0 },
+  ].map((o) => ({ ...o, out: storeLocationLine(o) })),
   storeSearch: (() => {
     const lots = [
       { id: 1, title: 'Isuzu NPR 300 tipper', make: 'Isuzu', model: 'NPR', year: 2016, subtitle: 'One owner', category: 'trucks' },

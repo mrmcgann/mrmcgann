@@ -120,6 +120,23 @@ private fun StoreTile(s: StoreCard, onOpen: () -> Unit) {
     }
 }
 
+/** One of a store's other locations (migration 109): in its own colours, with its logo, where it is and how many it has live. */
+@Composable
+private fun LocationTile(l: StorePage.Location, line: String, onOpen: () -> Unit) {
+    val ink = inkOn(l.colour)
+    Row(
+        Modifier.fillMaxWidth().background(fill(l.colour), RoundedCornerShape(Shape.soft)).clickable(role = Role.Button, onClick = onOpen)
+            .semantics(mergeDescendants = true) {}.padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        l.logoUrl?.let { AsyncImage(it, null, Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color.White), contentScale = ContentScale.Crop) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(l.name, style = T.strong.copy(color = ink))
+            if (line.isNotEmpty()) Text(line, style = T.small.copy(color = ink.copy(alpha = 0.85f)))
+        }
+    }
+}
+
 /** A store's own page (the website's /stores/[slug]), or "That store isn't open." when it isn't on show. */
 @Composable
 fun StoreScreen(route: Route.Store, api: TyrebiterApi, shared: Shared, nav: Nav) {
@@ -140,8 +157,8 @@ fun StoreScreen(route: Route.Store, api: TyrebiterApi, shared: Shared, nav: Nav)
 /**
  * A store's page as it's drawn (the screenshots draw it from the API's own answer): its banner, logo and colours, what it
  * says about itself, how to reach it, its own pages and its record, its dealer services (migration 107), then its banners
- * taking turns, its top picks (migration 108) and every listing it has live, with a search box and its categories once it
- * has more than 6 (or a banner's search).
+ * taking turns, its top picks (migration 108), its other locations (migration 109) and every listing it has live, with a
+ * search box and its categories once it has more than 6 (or a banner's search).
  */
 @Composable
 fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, still: Boolean = false) {
@@ -234,7 +251,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
             }
             item {
                 // its banners taking turns, then its top picks (migration 108: the listings it chose to show first, in its
-                // own order, side by side), one item so the listings' place stays the same
+                // own order, side by side) and its other locations (migration 109), one item so the listings' place stays the same
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     if (s.promos.isNotEmpty()) Box(pad) {
                         StorePromos(s.promos, w, still) { p ->
@@ -248,6 +265,11 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(page.picks, key = { it.id }) { MiniCard(it, shared, open) }
                         }
+                    }
+                    // its other locations (migration 109: Trade Me's "Explore our ranges at other locations"), each opening its page
+                    if (page.locations.isNotEmpty()) Column(pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(w["locations"], style = T.d3, modifier = Modifier.semantics { heading() })
+                        page.locations.forEach { l -> LocationTile(l, w.locationLine(l)) { nav.go(Route.Store(l.slug)) } }
                     }
                 }
             }

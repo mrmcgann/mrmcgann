@@ -35,6 +35,13 @@ struct StoresCompareTests {
             #expect(words.category("Trucks", n) == c["category"]?.string)
             #expect(words.bannerOf(n + 1, 5) == c["bannerOf"]?.string)
             #expect(words.showBanner(n + 1, 5) == c["showBanner"]?.string)
+            #expect(words.locationCount(n) == c["locationCount"]?.string)
+        }
+        // one of a store's other locations (migration 109): where it is and how many it has live
+        #expect(Self.list("storeLocationLine").count == 5)
+        for c in Self.list("storeLocationLine") {
+            func v(_ k: String) -> String? { c[k].flatMap { $0.isNull ? nil : $0.jsString } }
+            #expect(words.locationLine(suburb: v("suburb"), state: v("state"), listings: Int(c["listings"]?.number ?? 0)) == c["out"]?.string, "\(c)")
         }
     }
 
@@ -129,6 +136,10 @@ struct StoresCompareTests {
         // its top picks (migration 108): the two it chose, in its own order, each still among everything it has live
         #expect(page.picks.map(\.id) == [10590, 10704] && page.picks.allSatisfy { p in page.lots.contains { $0.id == p.id } })
         #expect(words["topPicks"] == "Top picks.")
+        // its other locations (migration 109): the stores on show it's linked with, by name, each with its logo's address or none
+        #expect(page.locations.map(\.slug) == ["westside-trucks-toowoomba", "westside-trucks-yatala"] && page.locations[0].logoURL != nil && page.locations[1].logoURL == nil)
+        #expect(page.locations.map { words.locationLine($0) } == ["Toowoomba QLD · 4 listings", "Yatala QLD · 12 listings"] && page.locations[0].colour == "#0E7490")
+        #expect(words["locations"] == "Explore our ranges at other locations.")
         // a store that isn't on show
         await #expect(throws: APIError.notFound) { try await api.store("nobody-here") }
 

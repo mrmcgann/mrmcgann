@@ -386,6 +386,7 @@ app.MapStoreEndpoints();
 app.MapDealerEndpoints();
 app.MapStockEndpoints();
 app.MapInboxEndpoints();
+app.MapLocationsEndpoints();
 app.MapOffersEndpoints();
 app.MapSpinsEndpoints();
 app.MapTeamEndpoints();

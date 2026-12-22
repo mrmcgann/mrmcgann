@@ -648,6 +648,11 @@ export const STORES_ADMIN = {
   softwareStopped: (name: string, when: string, why: string) => `Software: ${name}, switched off ${when}. Why: ${why}`,
   softwareOff: (name: string) => `Switch off ${name}`,
   softwareOffWhy: "Why (its owner sees this)",
+  // a store taken out of its group of other locations (migration 109): one that isn't the group's, say
+  locationsLede: "If a store is linked with other locations that aren't its business's, take it out of its group, saying why: its owner and the group's others are told.",
+  locations: (names: readonly string[]) => `Other locations: ${names.join(", ")}`,
+  locationOut: "Take it out of its group",
+  locationOutWhy: "Why (its owner sees this)",
 };
 
 export const MESSAGES_PAGE = {

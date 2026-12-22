@@ -70,6 +70,37 @@ describe('StorePage', () => {
     expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-picks"]')).toBeNull();
   });
 
+  it("lists its other locations after its top picks, each in its own colours, linking to its page (migration 109); none, none shown", async () => {
+    const locations = [
+      { slug: 'bea-trucks-yatala', name: 'Bea Trucks Yatala', logo_path: 'u2/logo.png', logo_url: 'https://photos.example/store-images/u2/logo.png', colour: '#FFC93C',
+        suburb: 'Yatala', state: 'QLD', listings: 12 },
+      { slug: 'bea-trucks-toowoomba', name: 'Bea Trucks Toowoomba', logo_path: null, logo_url: null, colour: '#1D1D1F', suburb: null, state: 'QLD', listings: 1 },
+      { slug: 'bea-trucks-dalby', name: 'Bea Trucks Dalby', logo_path: null, logo_url: null, colour: '#0B6E4F', suburb: 'Dalby', state: null, listings: 0 },
+    ];
+    const f = await page({}, { ...served, top_picks: [5], picks: [served.lots[4]], locations });
+    const el = f.nativeElement as HTMLElement;
+    const box = el.querySelector('[data-testid="store-locations"]') as HTMLElement;
+    expect(box.getAttribute('role')).toBe('region');
+    expect(box.querySelector('h2')!.textContent).toBe('Explore our ranges at other locations.');
+    const yatala = box.querySelector('[data-testid="store-location-bea-trucks-yatala"]') as HTMLAnchorElement;
+    expect(yatala.getAttribute('href')).toBe('/stores/bea-trucks-yatala');
+    expect(yatala.textContent).toContain('Bea Trucks Yatala');
+    expect(yatala.textContent).toContain('Yatala QLD · 12 listings');
+    // a light colour reads in dark ink, a dark one in white; the logo says nothing more than the name beside it
+    expect(yatala.style.color).not.toBe('rgb(255, 255, 255)');
+    expect((box.querySelector('[data-testid="store-location-bea-trucks-toowoomba"]') as HTMLElement).style.color).toBe('rgb(255, 255, 255)');
+    expect(yatala.querySelector('img')!.getAttribute('alt')).toBe('');
+    expect(box.querySelector('[data-testid="store-location-bea-trucks-toowoomba"]')!.textContent).toContain('QLD · 1 listing');
+    expect(box.querySelector('[data-testid="store-location-bea-trucks-dalby"]')!.textContent).toContain('Dalby · Nothing live right now');
+    // after its top picks, before its listings
+    const picks = el.querySelector('[data-testid="store-picks"]')!;
+    expect(picks.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(box.compareDocumentPosition(el.querySelector('#listings')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    TestBed.resetTestingModule();
+    const g = await page({}, { ...served, locations: [] });
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-locations"]')).toBeNull();
+  });
+
   it("shows its dealer services (migration 107): each one's own page, or ask them; none, none shown", async () => {
     const services = [{ kind: 'parts', link: 'https://beatrucks.example/parts' }, { kind: 'workshop', link: null }, { kind: 'insurance', link: null }];
     const f = await page({}, { ...served, store: { ...served.store, services } });

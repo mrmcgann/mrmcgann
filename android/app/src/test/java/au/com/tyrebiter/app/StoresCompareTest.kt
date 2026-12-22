@@ -60,6 +60,12 @@ class StoresCompareTest {
             assertEquals(c.str("category"), words.category("Trucks", n))
             assertEquals(c.str("bannerOf"), words.bannerOf(n + 1, 5))
             assertEquals(c.str("showBanner"), words.showBanner(n + 1, 5))
+            assertEquals(c.str("locationCount"), words.locationCount(n))
+        }
+        // one of a store's other locations (migration 109): where it is and how many it has live
+        assertEquals(5, list("storeLocationLine").size)
+        for (c in list("storeLocationLine")) {
+            assertEquals("$c", c.str("out"), words.locationLine(c.str("suburb"), c.str("state"), c.getValue("listings").jsonPrimitive.doubleOrNull!!.toInt()))
         }
     }
 
@@ -142,6 +148,11 @@ class StoresCompareTest {
         // its top picks (migration 108): the two it chose, in its own order, each still among everything it has live
         assertEquals(listOf(10590L, 10704L), page.picks.map { it.id })
         assertTrue(page.picks.all { p -> page.lots.any { it.id == p.id } } && words["topPicks"] == "Top picks.")
+        // its other locations (migration 109): the stores on show it's linked with, by name, each with its logo's address or none
+        assertEquals(listOf("westside-trucks-toowoomba", "westside-trucks-yatala"), page.locations.map { it.slug })
+        assertTrue(page.locations[0].logoUrl != null && page.locations[1].logoUrl == null && page.locations[0].colour == "#0E7490")
+        assertEquals(listOf("Toowoomba QLD · 4 listings", "Yatala QLD · 12 listings"), page.locations.map { words.locationLine(it) })
+        assertEquals("Explore our ranges at other locations.", words["locations"])
         // a store that isn't on show
         assertTrue(runCatching { api.store("nobody-here") }.exceptionOrNull() is NotFound)
 

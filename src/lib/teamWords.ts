@@ -32,7 +32,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
+  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
   ["/dealer/spins", "spins"], ["/dealer/software", "settings"],
 ];
 
@@ -140,6 +140,11 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       // dealer services (migration 107), and top picks (migration 108)
       case "services": return "changed the dealer services";
       case "top_picks": return "changed the top picks";
+      // other locations (migration 109): the other store by its name; our team's, Tyrebiter's
+      case "location_ask": return `asked ${s("store")} to link your stores`;
+      case "location_cancel": return `cancelled the ask to ${s("store")}`;
+      case "location_answer": return d.accept === true ? `linked your store with ${s("store")}` : `declined ${s("store")}'s ask to link your stores`;
+      case "location_leave": return "unlinked your store from its other locations";
       case "stock_file": return s("name") ? `brought in the stock file ${s("name")}` : "brought in a stock file";
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";

@@ -402,6 +402,17 @@ own order and saves them together. Its store page shows the ones still live firs
 where every listing still shows; one that ends comes off by itself. On the new website and in both apps. Not yet:
 choosing them from dealer software through the partner API.
 
+## Stage 2, part 23: other locations (built)
+
+Migration 109. "Explore our ranges at other locations" on a Trade Me Motors dealer's Micro-Site: each dealership in a
+dealer group lists the group's others by name, each linking to its page, after its top picks. Ours: a business with more
+than one location, each a store of its own, links them on the dealer dashboard's Other locations page (its owner or a
+manager): it asks another store by its page's address, and that store's owner or a manager accepts within 14 days. A
+store joins the group of the store it links with (up to 20 locations; two groups never merge), and leaves whenever it
+likes. Each store's page then lists the group's others on show, in their own colours, with where each is and how many
+listings it has live, after its top picks. Our team can take a store out of a group, saying why. On the new website and
+in both apps. Not yet: a group's own name or page, and linking through the partner API.
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,

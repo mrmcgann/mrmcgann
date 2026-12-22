@@ -48,6 +48,8 @@ export const ACTION_WORDS = {
   noticeRemoved: "Taken down: within a minute, members see what's posted here again.",
   // a business's software connection switched off by our team (migration 106)
   softwareOff: "Switched off: it stopped working straight away, and the business's owner has been told why.",
+  // a store taken out of its group of locations by our team (migration 109)
+  locationOut: "Taken out of its group: its page and theirs stop listing each other, and its owner has been told why.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",

@@ -155,6 +155,18 @@ public static partial class AdminEndpoints
                         [Js.Id(b.Number("id")), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
                     return Done(new JsonObject { ["note"] = AdminActions.Word("softwareOff") });
 
+                // ---- A store taken out of its group of locations by our team, saying why (migration 109) ----
+                case "location-out":
+                {
+                    // the pages that change: the store's own and its group's, which this server's copy of each forgets
+                    var slugs = await db.ScalarAsync(who, "select admin_store_location_out($1::bigint, $2::text)::text",
+                        [Js.Id(b.Number("id")), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
+                    if (JsonNode.Parse(slugs ?? "[]") is JsonArray pages)
+                        foreach (var p in pages)
+                            if (p is JsonValue v && v.GetValueKind() == JsonValueKind.String) Cache(ctx).Forget($"store:{v.GetValue<string>()}");
+                    return Done(new JsonObject { ["note"] = AdminActions.Word("locationOut") });
+                }
+
                 // ---- Members ----
                 case "ban":
                 {
@@ -443,8 +455,9 @@ public static partial class AdminEndpoints
     /// GET /api/admin/stores: every store (latest 500) with how our decision on it went (migration 66), its private details
     /// (the licence to check, a cancellation, staff notes, why we declined it), and its dealer package (migration 75): the
     /// plan, how many listings it covers and how many it covers now, a change waiting, and whether staff cleared it;
-    /// whether our team has stopped its watchlist offers, when and why (migration 105); and its dealer software's
-    /// connections (never a secret), with those our team switched off in the last 90 days and why (migration 106).
+    /// whether our team has stopped its watchlist offers, when and why (migration 105); its dealer software's
+    /// connections (never a secret), with those our team switched off in the last 90 days and why (migration 106); and
+    /// the other locations it's linked with (migration 109), by name.
     /// </summary>
     internal static Task<IResult> StoresPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
@@ -454,7 +467,10 @@ public static partial class AdminEndpoints
                  (select count(*) from lots l where l.seller_id = s.owner_id and l.dealer_tier is not null and l.status in ('draft', 'scheduled', 'live'))::int dealer_used,
                  (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'client_id', c.client_id, 'scopes', to_jsonb(c.scopes), 'made_at', c.made_at,
                     'used_at', c.used_at, 'revoked_at', c.revoked_at, 'revoked_why', c.revoked_why) order by c.revoked_at nulls first, c.id), '[]'::jsonb)
-                    from partner_clients c where c.store_id = s.id and (c.revoked_at is null or (c.revoked_why is not null and c.revoked_at > now() - interval '90 days'))) software
+                    from partner_clients c where c.store_id = s.id and (c.revoked_at is null or (c.revoked_why is not null and c.revoked_at > now() - interval '90 days'))) software,
+                 (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'name', o.name, 'slug', o.slug) order by lower(o.name), o.id), '[]'::jsonb)
+                    from store_group_members m join store_group_members g on g.group_id = m.group_id and g.store_id <> m.store_id
+                    join stores o on o.id = g.store_id where m.store_id = s.id) locations
             from stores s order by s.created_at desc, s.id desc limit 500) x
         """, []);
 

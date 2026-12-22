@@ -44,8 +44,9 @@ range kept for fiction, its website's on `.example` and its owner's id is a stan
 
 - `stores.json`: `GET /api/stores`
 - `store.json`: `GET /api/stores/westside-trucks` (with its opening hours and forms as the API answers them since migration 79: `hours`, `viewings`,
-  `viewing_note`, `trade_ins`; its dealer services since migration 107; and its top picks since migration 108: `top_picks`, the listings' numbers in
-  its order, and `picks`, their cards)
+  `viewing_note`, `trade_ins`; its dealer services since migration 107; its top picks since migration 108: `top_picks`, the listings' numbers in
+  its order, and `picks`, their cards; and its other locations since migration 109: `locations`, two more of Westside Trucks' stores on show (in
+  Toowoomba with a logo, and in Yatala without one), each with its colour, place, how many it has live and its logo's address)
 
 Every listing's card carries its business's store while it's on show (`store`: its name and logo's address, null
 otherwise), as Trade Me's dealer logo appears under a dealer's vehicles on its search cards. The cards and listings above
