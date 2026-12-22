@@ -26,11 +26,12 @@ describe('AdSlot', () => {
   it('a campaign bought by the thousand views shows on a page it is aimed at, never on one it is not (migration 118)', async () => {
     let el = await slot('lot', { settings, banners: [ours, boats] }, { cat: 'boats', state: 'QLD', min: 32000, max: 32000 });
     expect(el.querySelector('.ad-tag')?.textContent).toBe('Advertisement');
-    expect(el.querySelector('[data-testid="ad-lot"]')?.getAttribute('href')).toBe('/go/ad/9?s=lot');
+    // its click counted by what the page is about (migration 119), never the price
+    expect(el.querySelector('[data-testid="ad-lot"]')?.getAttribute('href')).toBe('/go/ad/9?s=lot&c=boats&st=QLD');
     TestBed.resetTestingModule();
     el = await slot('lot', { settings, banners: [ours, boats] }, { cat: 'cars', state: 'VIC', min: 9000, max: 9000 });
     expect(el.querySelector('.ad-tag')?.textContent).toBe('From Tyrebiter');
-    expect(el.querySelector('[data-testid="ad-lot"]')?.getAttribute('href')).toBe('/go/ad/8?s=lot');
+    expect(el.querySelector('[data-testid="ad-lot"]')?.getAttribute('href')).toBe('/go/ad/8?s=lot&c=cars&st=VIC');
     TestBed.resetTestingModule();
     // a page that says nothing about itself shows only campaigns aimed at every page
     el = await slot('lot', { settings, banners: [ours, boats] });
@@ -40,7 +41,7 @@ describe('AdSlot', () => {
   it('a spot bought by the day is the advertiser\'s alone', async () => {
     const day = { ...banner, id: 10, alt: 'Bank', buy: 'day' };
     const el = await slot('lot', { settings, banners: [ours, boats, day] }, { cat: 'boats', state: 'QLD' });
-    expect(el.querySelector('[data-testid="ad-lot"]')?.getAttribute('href')).toBe('/go/ad/10?s=lot');
+    expect(el.querySelector('[data-testid="ad-lot"]')?.getAttribute('href')).toBe('/go/ad/10?s=lot&c=boats&st=QLD');
   });
 
   it('shows a paid banner, labelled, through /go so the click is counted', async () => {

@@ -83,12 +83,15 @@ public static class GoEndpoints
         return Traffic.PersonClicked(h.UserAgent.ToString(), [h["Purpose"].ToString(), h["Sec-Purpose"].ToString(), h["X-Purpose"].ToString()]);
     }
 
-    /// <summary>GET /go/ad/{id}?s=spot: a banner that's running (ad_banner_runs(): switched on, on its dates, its campaign not paused or cancelled) sends the click on; any other goes to our home page.</summary>
+    /// <summary>GET /go/ad/{id}?s=spot&amp;z=size&amp;c=category&amp;st=state: a banner that's running (ad_banner_runs(): switched on, on its dates, its campaign not paused or cancelled) sends the click on, counted by the size it was shown at and the page's category and state (migration 119); any other goes to our home page.</summary>
     internal static async Task<IResult> Banner(string id, HttpContext ctx, Db db, Limits limits, IOptions<SiteOptions> site)
     {
         IResult Home() => Redirect(ctx, OnSite(site, "/"));
         if (Js.Id(Js.StringToNumber(id)) is not { } banner || banner <= 0) return Home();
-        var spot = QueryOf(ctx)("s");
+        var q = QueryOf(ctx);
+        var spot = q("s");
+        string? Part(string key) => q(key) is { Length: > 0 and <= 40 } x ? x : null;
+        var (size, cat, state) = (Part("z"), Part("c"), Part("st"));
         var row = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object('runs', ad_banner_runs(b.id), 'link', coalesce(p.link, ''))::text
             from ad_banners b left join ad_banner_private p on p.banner_id = b.id where b.id = $1
@@ -106,7 +109,7 @@ public static class GoEndpoints
                 try
                 {
                     if (await limits.AllowAsync($"adclick:{banner}:{ip}", 5, 3600))
-                        await db.ScalarAsync(Caller.Service, "select ad_count($1, $2, 'click')::text", [banner, spot]);
+                        await db.ScalarAsync(Caller.Service, "select ad_count($1, $2, 'click', $3::text, $4::text, $5::text)::text", [banner, spot, size, cat, state]);
                 }
                 catch (NpgsqlException)
                 {

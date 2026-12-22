@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { aimLine, boughtLine, campaignState, clickRate, deliveryLine, priceLine, type CampaignRow } from '@/lib/adCampaigns';
+import { aimLine, boughtLine, campaignState, clickRate, deliveryLine, pageCategory, pageState, priceLine, reportRows, sizeName, type CampaignRow, type ReportPart } from '@/lib/adCampaigns';
 import { ADS_PAGE, staffDay } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { staffData } from '../../core/staff';
+import { BarList } from '../../shared/charts';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -13,6 +14,19 @@ export interface CampaignView extends CampaignRow {
   creatives: { id: number; name: string | null; alt: string; active: boolean; checked: boolean; views: number; clicks: number }[];
   days: { day: string; views: number; clicks: number }[];
   taken: string | null;
+  /** migration 119: the report's breakdowns, whose account its email is, its report, and what's been said about its pace */
+  by_size: ReportPart[];
+  by_category: ReportPart[];
+  by_state: ReportPart[];
+  account: { id: string; name: string | null; member: string | null } | null;
+  reported_at: string | null;
+  behind_since: string | null;
+  behind_noted_at: string | null;
+  behind_note: string | null;
+  behind_by: string | null;
+  short_noted_at: string | null;
+  short_note: string | null;
+  short_by: string | null;
 }
 
 /**
@@ -23,7 +37,7 @@ export interface CampaignView extends CampaignRow {
  */
 @Component({
   selector: 'tb-ad-campaign',
-  imports: [RouterLink, StaffAction, StaffState],
+  imports: [RouterLink, BarList, StaffAction, StaffState],
   host: { style: 'display:contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,11 +56,17 @@ export interface CampaignView extends CampaignRow {
           @if (c.buy === 'views') { <dt>{{ w.facts.aim }}</dt><dd data-testid="campaign-aimed">{{ aim(c) }}</dd> }
           <dt>{{ w.facts.price }}</dt><dd data-testid="campaign-price">{{ price(c) }}</dd>
           @if (c.contact) { <dt>{{ w.facts.contact }}</dt><dd>{{ c.contact }}</dd> }
+          <dt>{{ w.facts.account }}</dt>
+          <dd data-testid="campaign-account">{{ !c.contact ? w.noContact : c.account ? w.account(c.account.name || c.account.member || c.contact) : w.noAccount }}</dd>
           @if (c.note) { <dt>{{ w.facts.note }}</dt><dd>{{ c.note }}</dd> }
         </dl>
         <p style="margin:0"><b>{{ w.soFar }}:</b> <span data-testid="campaign-delivery">{{ delivery(c) }}</span>@if (state().tone === 'run') {<span class="muted"> · {{ w.today(c.today) }}</span>}</p>
         @if (c.taken) { <p class="notice" style="margin:0" data-testid="campaign-taken">{{ w.taken(c.taken) }}</p> }
         @if (c.status === 'cancelled') { <p class="notice bad" style="margin:0" data-testid="campaign-cancelled">{{ w.cancelledLine(c.cancelled_why || '') }}</p> }
+        @if (c.behind_since && !c.behind_noted_at) { <p class="notice" style="margin:0;background:var(--sun)" data-testid="campaign-behind">{{ w.behindLine(day(c.behind_since)) }}</p> }
+        @if (c.behind_noted_at) { <p class="muted" style="margin:0" data-testid="campaign-behind-noted">{{ w.notedLine('behind', c.behind_by || 'Staff', day(c.behind_noted_at), c.behind_note || '') }}</p> }
+        @if (short() && !c.short_noted_at) { <p class="notice" style="margin:0;background:var(--sun)" data-testid="campaign-short">{{ w.shortLine }}</p> }
+        @if (c.short_noted_at) { <p class="muted" style="margin:0" data-testid="campaign-short-noted">{{ w.notedLine('short', c.short_by || 'Staff', day(c.short_noted_at), c.short_note || '') }}</p> }
         <span class="pill-row" style="align-items:center">
           @if (c.status !== 'cancelled') {
             <button type="button" class="btn btn-soft" style="height:38px;font-size:13px;padding:0 14px" (click)="edit.emit(c)" data-testid="campaign-edit">{{ w.edit }}</button>
@@ -59,9 +79,13 @@ export interface CampaignView extends CampaignRow {
             <tb-staff-action action="ad-campaign" [payload]="{ campaignId: c.id, do: 'cancel' }" [label]="w.cancel" tone="bad" [confirmText]="w.cancelConfirm"
               [field]="{ name: 'why', placeholder: w.cancelWhy }" testid="campaign-cancel" (done)="after(w.cancelled)" />
           }
+          @if ((c.behind_since && !c.behind_noted_at) || (short() && !c.short_noted_at)) {
+            <tb-staff-action action="ad-campaign" [payload]="{ campaignId: c.id, do: 'noted' }" [label]="w.noted" tone="blue"
+              [field]="{ name: 'why', placeholder: w.notedWhy }" testid="campaign-noted" (done)="after(w.notedDone)" />
+          }
           <a class="pill pill-soft" [href]="'/api/admin-export/ad-campaign?id=' + c.id" data-testid="campaign-report">{{ w.report }}</a>
         </span>
-        <p class="hint" style="margin:0">{{ w.reportNote }}</p>
+        <p class="hint" style="margin:0">{{ w.reportNote }} @if (c.reported_at) {<span data-testid="campaign-reported">{{ w.reported(day(c.reported_at)) }}</span>} @else if (c.status !== 'cancelled') {<span>{{ w.reportDue }}</span>}</p>
 
         <h3 style="font-size:18px;font-weight:800;margin:8px 0 0">{{ w.bannersTitle }}</h3>
         <p class="hint" style="margin:0">{{ w.bannersNote }}</p>
@@ -96,6 +120,11 @@ export interface CampaignView extends CampaignRow {
         } @else {
           <p class="muted" style="margin:0">{{ w.noDays }}</p>
         }
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px" data-testid="campaign-parts">
+          <tb-bar-list [title]="w.sizesTitle" [rows]="sizes()" fmt="count" testid="campaign-sizes" />
+          <tb-bar-list [title]="w.catsTitle" [rows]="cats()" fmt="count" testid="campaign-cats" />
+          <tb-bar-list [title]="w.statesTitle" [rows]="states()" fmt="count" testid="campaign-states" />
+        </div>
       }
     </div>
   `,
@@ -110,7 +139,12 @@ export class AdCampaignPanel {
   readonly edit = output<CampaignView>();
   readonly page = staffData(() => firstValueFrom(this.api.get<CampaignView>(`/api/admin/ads/campaigns/${this.id()}`)));
   readonly state = computed(() => { const c = this.page.data(); return c ? campaignState(c) : { label: '', tone: 'off' as const }; });
-  readonly day = (d: string) => staffDay(`${d}T00:00:00+10:00`);
+  /** it finished short of its views (its report told them we'd be in touch) */
+  readonly short = computed(() => this.state().label === 'Finished short' && this.page.data()?.status === 'booked');
+  readonly sizes = computed(() => reportRows(this.page.data()?.by_size, sizeName));
+  readonly cats = computed(() => reportRows(this.page.data()?.by_category, pageCategory));
+  readonly states = computed(() => reportRows(this.page.data()?.by_state, pageState));
+  readonly day = (d: string) => staffDay(d.length === 10 ? `${d}T00:00:00+10:00` : d);
   readonly bought = boughtLine;
   readonly aim = aimLine;
   readonly price = priceLine;

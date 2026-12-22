@@ -9296,7 +9296,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select queue_days() d`);
   // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
   // listing report does)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, feedback: 7, invoicing: 1 }),
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -9410,7 +9410,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 13 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 14 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'campaign', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -10931,8 +10931,10 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok("staff: the days another booking has its spot to itself", view?.taken === ref(LOTDAY), JSON.stringify(view?.taken));
   r = await as('ADM', `select admin_ad_campaign_view(999999) v`); ok("staff: one that isn't there", r.rows?.[0]?.v === null, JSON.stringify(r.rows));
   r = await as('ADM', `select admin_ad_campaign_csv(${VIEWS}) s`); const sheet = r.rows?.[0]?.s;
-  ok('staff: its report for the advertiser, each day and banner (totals only)', sheet?.head?.join() === 'Day,Booking,Banner,Views,Clicks,Click-through rate' && sheet.rows.length === 1
-    && sheet.rows[0][1] === ref(VIEWS) && sheet.rows[0][2] === 'Boats 1' && sheet.rows[0][3] === 2000 && sheet.rows[0][4] === 7 && sheet.rows[0][5] === '0.35%' && /^tyrebiter-ad-\d+-\d{4}-\d\d-\d\d\.csv$/.test(sheet.name), JSON.stringify(sheet));
+  // (migration 119: the advertiser's own sheet, each day, banner, size and page; views counted before then are size and page not known)
+  ok('staff: its report for the advertiser, each day and banner (totals only)', sheet?.head?.join() === "Day,Booking,Banner,What it says,Size,Page's category,Page's state,Views,Clicks,Click-through rate" && sheet.rows.length === 1
+    && sheet.rows[0][1] === ref(VIEWS) && sheet.rows[0][2] === `Banner ${B1}` && sheet.rows[0][3] === 'Boats on sale' && sheet.rows[0][4] === 'Not recorded' && sheet.rows[0][5] === 'Not about one category'
+    && sheet.rows[0][6] === 'Not about one state' && sheet.rows[0][7] === 2000 && sheet.rows[0][8] === 7 && sheet.rows[0][9] === '0.35%' && /^tyrebiter-ad-\d+-\d{4}-\d\d-\d\d\.csv$/.test(sheet.name), JSON.stringify(sheet));
   for (const f of [`admin_ad_campaigns()`, `admin_ad_campaign_view(${VIEWS})`, `admin_ad_campaign_csv(${VIEWS})`]) {
     r = await as('A', `select ${f}`); ok(`campaigns: staff only (${f.split('(')[0]})`, !!r.error, JSON.stringify(r));
     r = await as('ADM_PW', `select ${f}`); ok(`campaigns: with two-step (${f.split('(')[0]})`, r.error?.includes('not_admin'), JSON.stringify(r));
@@ -10943,6 +10945,117 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select id from ad_banners`); ok('banners: the rows are for staff (the site reads ad_served())', !!r.error || r.rows.length === 0, JSON.stringify(r));
   r = await c.query(`select count(*)::int n from admin_audit where target like 'ad_campaigns:%'`); ok('campaigns: every change in the admin log', r.rows[0].n >= 8, JSON.stringify(r.rows));
   // their banners stop, so later blocks see the spots as before
+  await c.query(`update ad_banners set active = false where campaign_id is not null`);
+}
+
+// ---------- advertisers' reports (migration 119): counted by size and page, the advertiser's own, the pace, and the report ----------
+{
+  const IMG = (n) => `banners/0b0e8f0e-2222-4333-8444-95557777${String(n).padStart(4, '0')}.png`;
+  const CHECKS = `array['plain', 'true', 'allowed', 'rights', 'link', 'licensed']`;
+  const dayPlus = async (n) => (await c.query(`select ((now() at time zone 'Australia/Brisbane')::date + $1::int)::text d`, [n])).rows[0].d;
+  const today = await dayPlus(0);
+  const save = (p) => as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify(p)]);
+  const refused = (r, words) => !!r.error && r.error.includes(`ad_campaign:${words}`);
+  const ref = (id) => `AD-${String(id).padStart(5, '0')}`;
+  const queued = async (id) => ((await as('ADM', `select admin_queue('campaign') q`)).rows?.[0]?.q?.items || []).find((x) => x.kind === 'campaign' && x.id === String(id));
+  const at = (days, time) => `(((now() at time zone 'Australia/Brisbane')::date + ${days})::timestamp + interval '${time}') at time zone 'Australia/Brisbane'`;
+  const base = { name: 'Utes, our name', advertiser: 'Coast Utes', contact: 'A@X.AU', spot: 'search', buy: 'views', starts_on: today, ends_on: await dayPlus(9),
+    views: 10000, rate: 20, categories: [], states: [], price_min: null, price_max: null, note: 'Our note' };
+  let r = await save(base); const CAMP = Number(r.rows?.[0]?.id);
+  ok('reports: a campaign booked with the email a member logs in with (any case)', !r.error && CAMP > 0, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_save(null, 'paid', 'Utes 728', '', 'https://coastutes.example/utes', 'Utes in stock', array['search'], $1::jsonb, null, null, true, ${CHECKS}, null, null, $2::bigint) id`,
+    [JSON.stringify({ '728x90': IMG(1), '300x250': IMG(2) }), CAMP]);
+  const BAN = Number(r.rows?.[0]?.id);
+  ok('reports: its banner', !r.error && BAN > 0, JSON.stringify(r));
+
+  // counted by the banner's size and the page's category and state, each kept only when it's one there is
+  r = await as('A', `select ad_count(${BAN}, 'search', 'view', '728x90', 'cars', 'QLD')`); ok("counting: members can't count", !!r.error, JSON.stringify(r));
+  for (const [size, cat, state] of [['728x90', 'cars', 'qld'], ['728x90', 'cars', 'QLD'], ['300x250', 'boats', 'NSW'], ['970x250', 'spaceships', 'NZ'], [null, null, null]]) {
+    r = await as('service', `select ad_count($1::bigint, 'search', 'view', $2::text, $3::text, $4::text)`, [BAN, size, cat, state]);
+  }
+  ok('counting: the server counts', !r.error, JSON.stringify(r));
+  await as('service', `select ad_count($1::bigint, 'search', 'click', '728x90', 'cars', 'QLD')`, [BAN]);
+  await as('service', `select ad_count($1::bigint, 'search', 'view')`, [BAN]);
+  r = await c.query(`select size, cat, state, views, clicks from ad_stats where banner_id = $1 order by size, cat, state`, [BAN]);
+  ok("counting: by size and page, anything that isn't one kept as not known (and the first website's call still counts)", JSON.stringify(r.rows) === JSON.stringify([
+    { size: '', cat: '', state: '', views: 3, clicks: 0 }, { size: '300x250', cat: 'boats', state: 'NSW', views: 1, clicks: 0 }, { size: '728x90', cat: 'cars', state: 'QLD', views: 2, clicks: 1 }]), JSON.stringify(r.rows));
+
+  // the advertiser's own: found by the email they log in with; nobody else's
+  r = await as('A', `select my_ad_campaigns() l`); const mine = (r.rows?.[0]?.l || []).find((x) => x.id === CAMP);
+  ok('advertiser: their campaign, by the email they log in with', !!mine && mine.ref === ref(CAMP) && mine.advertiser === 'Coast Utes' && mine.shown === 6 && mine.clicks === 1 && Number(mine.price) === 200, JSON.stringify(r.rows));
+  ok('advertiser: never our name for it, our note, who booked it or its email', !!mine && !('name' in mine) && !('note' in mine) && !('created_by' in mine) && !('contact' in mine), JSON.stringify(mine));
+  r = await as('B', `select my_ad_campaigns() l, my_ad_campaign(${CAMP}) one, my_ad_campaign_csv(${CAMP}) csv`);
+  ok('advertiser: someone else sees none of it', (r.rows?.[0]?.l || []).length === 0 && r.rows[0].one === null && r.rows[0].csv === null, JSON.stringify(r.rows));
+  r = await as('anon', `select my_ad_campaigns()`); ok("advertiser: visitors can't ask", !!r.error, JSON.stringify(r));
+  r = await as('A', `select my_ad_campaign(${CAMP}) v`); const rep = r.rows?.[0]?.v;
+  ok('report: each banner, what it says, its link (theirs) and its numbers, never our name for it', rep?.creatives?.length === 1 && rep.creatives[0].alt === 'Utes in stock'
+    && rep.creatives[0].link === 'https://coastutes.example/utes' && rep.creatives[0].views === 6 && rep.creatives[0].clicks === 1 && !('name' in rep.creatives[0]), JSON.stringify(rep?.creatives));
+  ok("report: by size, the page's category and its state, the most seen first and not known last", JSON.stringify(rep?.by_size) === JSON.stringify([{ key: '728x90', views: 2, clicks: 1 }, { key: '300x250', views: 1, clicks: 0 }, { key: '', views: 3, clicks: 0 }])
+    && rep.by_category.map((x) => x.key).join() === 'cars,boats,' && rep.by_state.map((x) => x.key).join() === 'QLD,NSW,', JSON.stringify(rep));
+  ok("report: what it's aimed at stays its own", Array.isArray(rep?.states) && rep.states.length === 0 && Array.isArray(rep.categories) && rep.categories.length === 0, JSON.stringify(rep?.states));
+  ok('report: each day so far, and never the other bookings of its spot', rep?.days?.length === 1 && rep.days[0].views === 6 && !('taken' in rep), JSON.stringify(rep?.days));
+  r = await as('A', `select my_ad_campaign_csv(${CAMP}) s`); const sheet = r.rows?.[0]?.s;
+  ok('report: the spreadsheet, each day, banner, size and page', sheet?.head?.length === 10 && sheet.rows.length === 3
+    && JSON.stringify(sheet.rows.find((x) => x[4] === 'Leaderboard 728 × 90')) === JSON.stringify([today, ref(CAMP), `Banner ${BAN}`, 'Utes in stock', 'Leaderboard 728 × 90', 'Cars', 'QLD', 2, 1, '50%']), JSON.stringify(sheet));
+  r = await as('A', `select me() m`); ok('advertiser: My Tyrebiter knows (me())', r.rows?.[0]?.m?.advertiser === true, JSON.stringify(r.rows?.[0]?.m?.advertiser));
+  r = await as('B', `select me() m`); ok('advertiser: and only for them', r.rows?.[0]?.m?.advertiser === false, JSON.stringify(r.rows?.[0]?.m?.advertiser));
+  r = await as('ADM', `select admin_ad_campaign_view(${CAMP}) v`); const sv = r.rows?.[0]?.v;
+  ok("staff: whose account its email is, and the report's breakdowns", sv?.account?.id === U.A && sv.by_size.length === 3 && sv.by_state[0].key === 'QLD' && sv.creatives[0].name === 'Utes 728', JSON.stringify(sv?.account));
+
+  // the pace: behind once past its first 2 days with under 90% of an even spread's views, for our team to talk to them
+  r = await as('service', `select ad_campaign_sweep(now() + interval '4 days') s`); ok('pace: behind, past its first 2 days', r.rows?.[0]?.s?.behind >= 1, JSON.stringify(r.rows));
+  let item = await queued(CAMP);
+  ok('queue: a campaign behind, to talk to them before it ends', item?.facts?.why === 'behind' && item.facts.ref === ref(CAMP) && item.facts.shown === 6 && item.facts.advertiser === 'Coast Utes', JSON.stringify(item));
+  r = await as('ADM', `select admin_ad_campaign_noted(${CAMP}, 'no')`); ok('noted: saying what was agreed', r.error?.includes('reason_needed'), JSON.stringify(r));
+  r = await as('A', `select admin_ad_campaign_noted(${CAMP}, 'Extended it a week')`); ok('noted: staff only', !!r.error, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign_noted(${CAMP}, 'Extended it a week, by phone') w`); ok("noted: we've talked to them about it being behind", r.rows?.[0]?.w === 'behind', JSON.stringify(r));
+  ok('queue: gone once noted', !(await queued(CAMP)));
+  r = await as('ADM', `select admin_ad_campaign_noted(${CAMP}, 'Again, again')`); ok("noted: only when there's something to say", refused(r, "that campaign isn't behind or short of its views"), JSON.stringify(r));
+  await c.query(`update ad_stats set views = views + 5000 where banner_id = $1 and size = '728x90'`, [BAN]);
+  r = await as('service', `select ad_campaign_sweep(now() + interval '4 days') s`); ok('pace: back on track', r.rows?.[0]?.s?.back >= 1, JSON.stringify(r.rows));
+  r = await c.query(`select behind_since, behind_noted_at, behind_note from ad_campaigns where id = $1`, [CAMP]);
+  ok('pace: what was said about it goes with it', r.rows[0].behind_since === null && r.rows[0].behind_noted_at === null && r.rows[0].behind_note === null, JSON.stringify(r.rows));
+
+  // the report, the morning after its last day: to their account (the bell and email), once
+  const told = async (id) => (await c.query(`select title, body from notifications where user_id = $1 and link = $2 order by id`, [U.A, `/account/advertising?c=${id}`])).rows;
+  r = await as('service', `select ad_campaign_sweep(${at(10, '8 hours')}) s`); ok('report: not before 9 am', (await told(CAMP)).length === 0, JSON.stringify(r.rows));
+  r = await as('service', `select ad_campaign_sweep(${at(10, '9 hours 5 minutes')}) s`); let t = await told(CAMP);
+  ok('report: from 9 am the day after its last day, to their account', r.rows?.[0]?.s?.reports >= 1 && t.length === 1 && t[0].title === `Your ad campaign ${ref(CAMP)} has finished`
+    && /^It ran from \d+ \w+ \d{4} to \d+ \w+ \d{4}, between search results\. Views: 5,006 of the 10,000 you booked\. Clicks: 1 \(0\.02%\)\. It didn't get all the views you booked: we'll be in touch about the rest\. Each banner, size and page, and the report to download, are on its page\. It's in My Tyrebiter, under Advertising\.$/.test(t[0].body), JSON.stringify(t));
+  r = await c.query(`select to_addr from outbox where dedupe_key = $1`, [`ad-report:${CAMP}:email`]); ok('report: by email too', r.rows.length === 1, JSON.stringify(r.rows));
+  await as('service', `select ad_campaign_sweep(${at(10, '9 hours 30 minutes')})`); ok('report: once', (await told(CAMP)).length === 1);
+  r = await as('ADM', `select admin_ad_campaign_view(${CAMP}) v`); ok('report: staff see when it went', !!r.rows?.[0]?.v?.reported_at, JSON.stringify(r.rows?.[0]?.v?.reported_at));
+
+  // finished short: our team talks to them the next business day, as its report says
+  await c.query(`update ad_campaigns set starts_on = starts_on - 12, ends_on = ends_on - 12 where id = $1`, [CAMP]);
+  item = await queued(CAMP); ok('queue: finished short of its views, the next business day', item?.facts?.why === 'short' && item.facts.views === 10000 && item.facts.shown === 5006, JSON.stringify(item));
+  r = await as('ADM', `select admin_ad_campaign_noted(${CAMP}, 'Agreed a free week in February') w`); ok("noted: we've talked to them about the rest", r.rows?.[0]?.w === 'short', JSON.stringify(r));
+  ok('queue: gone once noted', !(await queued(CAMP)));
+
+  // no banner showing two days before it starts: due by its start
+  const start = await dayPlus(1);
+  r = await save({ ...base, name: 'No banner yet', starts_on: start, ends_on: await dayPlus(3), views: 1000 }); const BARE = Number(r.rows?.[0]?.id);
+  item = await queued(BARE); r = await c.query(`select ad_campaign_from($1::date) d`, [start]);
+  ok('queue: no banner showing two days before it starts, due by its start', item?.facts?.why === 'banners' && item.facts.started === false && Date.parse(item.due) === new Date(r.rows[0].d).getTime(), JSON.stringify(item));
+
+  // cancelled: they're told why, at their account; one nobody logs in with is emailed
+  await as('ADM', `select admin_ad_campaign(${BARE}, 'cancel', 'They asked us to stop it')`);
+  t = await told(BARE); ok('cancelled: they\'re told why', t.length === 1 && t[0].title === `Your ad campaign ${ref(BARE)} was cancelled`
+    && t[0].body === "We've cancelled it. They asked us to stop it. It's in My Tyrebiter, under Advertising.", JSON.stringify(t));
+  ok('queue: a cancelled one is gone', !(await queued(BARE)));
+  r = await save({ ...base, name: 'Nobody yet', contact: 'someone.new@coastutes.example', starts_on: start, ends_on: await dayPlus(2), views: 1000 }); const NOONE = Number(r.rows?.[0]?.id);
+  await as('ADM', `select admin_ad_campaign(${NOONE}, 'cancel', 'Booked by mistake.')`);
+  r = await c.query(`select user_id, to_addr, title, body from outbox where dedupe_key = $1`, [`ad-cancelled:${NOONE}:email`]);
+  ok('cancelled: no account logs in with that email, so the email gets it', r.rows[0]?.user_id === null && r.rows[0].to_addr === 'someone.new@coastutes.example'
+    && r.rows[0].body === "We've cancelled it. Booked by mistake. To see it on Tyrebiter, log in with this email address (or sign up with it), then open Advertising in My Tyrebiter.", JSON.stringify(r.rows));
+
+  // who can call what
+  for (const f of ['ad_campaign_sweep()', `ad_count(${BAN}, 'search', 'view')`, 'ad_advertiser_email()']) {
+    r = await as('ADM', `select ${f}`); ok(`reports: the server's own (${f.split('(')[0]})`, r.error?.includes('permission denied'), JSON.stringify(r));
+  }
+  for (const f of [`admin_ad_campaign_noted(${CAMP}, 'Something agreed')`]) {
+    r = await as('ADM_PW', `select ${f}`); ok('reports: staff with two-step', r.error?.includes('not_admin'), JSON.stringify(r));
+  }
   await c.query(`update ad_banners set active = false where campaign_id is not null`);
 }
 

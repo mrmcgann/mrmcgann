@@ -394,6 +394,7 @@ app.MapSpinsEndpoints();
 app.MapTeamEndpoints();
 app.MapPartnerEndpoints();
 app.MapBillingEndpoints();
+app.MapAdvertiserEndpoints();
 app.MapAccountEndpoints();
 app.MapTelemetryEndpoints();
 app.MapSiteEndpoints();

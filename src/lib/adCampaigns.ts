@@ -4,7 +4,7 @@
 // team (an insertion order), with up to three banners. What a spot shows is ads.ts; staff's page words are ADS_PAGE in
 // staffWords.ts. Pure: the website and the tests share it.
 
-import { AD_SPOTS, isSpot, type AdBuy, type AdSpot } from "./ads.ts";
+import { AD_SIZES, AD_SPOTS, isSize, isSpot, type AdBuy, type AdSize, type AdSpot } from "./ads.ts";
 import { money } from "./format.ts";
 import { DISCOVER_ORDER } from "./marketplace.ts";
 import { CATEGORIES, STATE_NAMES } from "./vehicles.ts";
@@ -20,6 +20,9 @@ export const isBuy = (x: unknown): x is AdBuy => x === "day" || x === "week" || 
 
 /** The database's limits (the ad_campaigns table's checks). */
 export const CAMPAIGN_LIMITS = { viewsMin: 1000, viewsMax: 10_000_000, viewsStep: 1000, banners: 3, longest: 365, rateMax: 1_000_000, priceMax: 100_000_000, whyMin: 5, whyMax: 300 };
+/** A campaign bought by the thousand views is behind when it's had under `behind` of the views an even spread would have
+ *  given it by now, past its first `settleDays` days, and back on track at `onTrack` (ad_campaign_sweep(), migration 119). */
+export const PACE = { behind: 0.9, onTrack: 0.95, settleDays: 2 };
 /** The spots a campaign can be aimed in: those on pages about one kind of listing (ad_aim_spots()). */
 export const AIM_SPOTS: AdSpot[] = ["search", "rail", "lot"];
 /** The states and territories a campaign can be aimed at, by their codes, A to Z. */
@@ -59,6 +62,8 @@ export const CAMPAIGN_ERRORS = {
   move: "a banner stays with its campaign",
   ours: "our own banners aren't part of a campaign",
   banners: "a campaign has three banners at most: stop one first",
+  // migration 119: "We've talked to them" (admin_ad_campaign_noted())
+  noted: "that campaign isn't behind or short of its views",
 };
 /** A refusal as the member reads it: its first letter a capital, ending with a full stop (errorWords' pass-through). */
 export const sentence = (w: string) => `${w[0].toUpperCase()}${w.slice(1)}${/[.!?]$/.test(w) ? "" : "."}`;
@@ -128,15 +133,17 @@ export function campaignState(c: Pick<CampaignRow, "status" | "buy" | "starts_on
   if (c.buy !== "views" || c.views === null) return { label: "Running", tone: "run" };
   const from = brisbaneMidnight(c.starts_on), to = brisbaneMidnight(c.ends_on) + 86_400_000;
   const expected = c.views * Math.min(1, Math.max(0, (now - from) / (to - from)));
-  return c.shown >= expected * 0.9 ? { label: "On track", tone: "run" } : { label: "Behind", tone: "warn" };
+  return c.shown >= expected * PACE.behind ? { label: "On track", tone: "run" } : { label: "Behind", tone: "warn" };
 }
 
 const count = (n: number) => Math.round(n).toLocaleString("en-AU");
-/** A click-through rate: "0.15%" (none without views). */
+/** A click-through rate: "0.15%" (none without views; ad_rate_text()'s). */
 export const clickRate = (views: number, clicks: number) => (views > 0 ? `${(Math.round((clicks / views) * 10000) / 100).toLocaleString("en-AU")}%` : "");
+/** "18 clicks (0.15%)", "1 click"; no rate without views. */
+export const clicksLine = (views: number, clicks: number) => `${count(clicks)} ${clicks === 1 ? "click" : "clicks"}${views > 0 ? ` (${clickRate(views, clicks)})` : ""}`;
 /** How it's going: "12,340 of 50,000 views (25%) · 18 clicks (0.15%)", or by the day or week "12,340 views · 18 clicks (0.15%)". */
 export function deliveryLine(c: Pick<CampaignRow, "buy" | "views" | "shown" | "clicks">): string {
-  const clicks = `${count(c.clicks)} ${c.clicks === 1 ? "click" : "clicks"}${c.shown > 0 ? ` (${clickRate(c.shown, c.clicks)})` : ""}`;
+  const clicks = clicksLine(c.shown, c.clicks);
   if (c.buy === "views" && c.views) return `${count(c.shown)} of ${count(c.views)} views (${Math.min(100, Math.floor((c.shown / c.views) * 100))}%) · ${clicks}`;
   return `${count(c.shown)} ${c.shown === 1 ? "view" : "views"} · ${clicks}`;
 }
@@ -187,3 +194,116 @@ export function campaignProblem(f: CampaignFields, today: string, was?: Pick<Cam
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The advertiser's own (migration 119; register section 67): their campaigns and each one's report, found by the email
+// they log in with (the campaign's contact), the way Trade Me reports to its advertisers: the views shown (of those
+// booked), the clicks and the click-through rate, by banner size and by what each page was about, and the report when it
+// ends. Totals only, never who.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** A campaign as its advertiser sees it (ad_campaign_mine()): never our name for it, our team's note or the other
+ *  bookings of its spot. */
+export type MyCampaign = Pick<CampaignRow, "id" | "ref" | "advertiser" | "spot" | "buy" | "starts_on" | "ends_on" | "views" | "rate"
+  | "categories" | "states" | "price_min" | "price_max" | "status" | "cancelled_why" | "price" | "banners" | "running" | "shown" | "clicks" | "today">
+  & { cancelled_at: string | null; reported_at: string | null; created_at: string };
+/** One part of a report: a size, a category or a state ('' when it wasn't recorded, or the page wasn't about one). */
+export type ReportPart = { key: string; views: number; clicks: number };
+/** One of its banners, as its advertiser sees it: what it says, its pictures, its dates, its link (theirs), its numbers. */
+export type MyBanner = {
+  id: number; alt: string; images: Partial<Record<AdSize, string>>; active: boolean; starts_at: string; ends_at: string | null; link: string | null;
+  views: number; clicks: number;
+};
+/** A campaign's report (my_ad_campaign()). */
+export type MyCampaignReport = MyCampaign & {
+  days: { day: string; views: number; clicks: number }[]; by_size: ReportPart[]; by_category: ReportPart[]; by_state: ReportPart[]; creatives: MyBanner[];
+};
+
+/** Where each spot is, as a report's email says it (ad_spot_where()). */
+export const AD_SPOT_WHERE: Record<AdSpot, string> = {
+  home: "on the home page", search: "between search results", rail: "beside search results", lot: "on listing pages", watch: "on watchlists",
+};
+/** What a report calls a part it hasn't got (ad_size_name(), ad_campaign_sheet()). */
+export const REPORT_WORDS = { notRecorded: "Not recorded", noCategory: "Not about one category", noState: "Not about one state" };
+/** A size as a report names it (ad_size_name()): "Leaderboard 728 × 90". */
+export const sizeName = (k: string) => (isSize(k) ? `${AD_SIZES[k].name} ${AD_SIZES[k].w} × ${AD_SIZES[k].h}` : REPORT_WORDS.notRecorded);
+/** The page's category in a report: its name, or not about one. */
+export const pageCategory = (k: string) => (k ? categoryLabel(k) : REPORT_WORDS.noCategory);
+/** The page's state in a report: its name ("Queensland"), or not about one. */
+export const pageState = (k: string) => (k ? STATE_NAMES[k] ?? k : REPORT_WORDS.noState);
+/** A breakdown as a bar list's rows: each part's views, with its clicks and their rate. */
+export function reportRows(parts: readonly ReportPart[] | null | undefined, label: (k: string) => string): { label: string; value: number; sub: string }[] {
+  return (parts ?? []).map((p) => { const v = Number(p.views) || 0; return { label: label(p.key), value: v, sub: clicksLine(v, Number(p.clicks) || 0) }; });
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** A day ("2027-01-04") as a report writes it: "4 January 2027" (ad_campaign_report_text()'s; fixed month names). */
+export function reportDay(d: string): string {
+  const [y, m, n] = d.slice(0, 10).split("-").map(Number);
+  return m >= 1 && m <= 12 ? `${n} ${MONTHS[m - 1]} ${y}` : d;
+}
+/** A moment as a report writes it, on Brisbane's day: "4 January 2027". */
+export const reportWhen = (iso: string) => reportDay(brisbaneToday(Date.parse(iso)));
+/** What's happening with it, for its advertiser, and what we'll do: none when there's nothing to say. */
+export function myCampaignNote(c: Pick<MyCampaign, "status" | "buy" | "starts_on" | "ends_on" | "views" | "shown" | "running" | "cancelled_why" | "reported_at">, now = Date.now()): string | null {
+  const w = ADVERTISING_PAGE.notes, today = brisbaneToday(now), label = campaignState(c, now).label;
+  if (c.status === "cancelled") return w.cancelled(c.cancelled_why ?? "");
+  if (label === "Finished short") return w.short;
+  if (label === "Finished" || label === "Delivered") return c.reported_at ? w.reported(reportWhen(c.reported_at)) : null;
+  if (c.status === "paused") return w.paused;
+  if (c.running === 0 && c.ends_on >= today) return w.noBanner;
+  if (label === "Behind") return w.behind;
+  return null;
+}
+
+/** The advertiser's page (/account/advertising), in My Tyrebiter while a campaign is booked with the email they log in with. */
+export const ADVERTISING_PAGE = {
+  title: "Advertising",
+  heading: "Your advertising",
+  lede: "Your ad campaigns on Tyrebiter and how each is going: its views, clicks and click-through rate by day, banner, size and page. Totals only: we never know or say who saw or clicked.",
+  none: "There's no ad campaign booked with the email address you log in with.",
+  noneHow: "A campaign shows here once it's booked with that address. If yours was booked with another one, ask us to change it.",
+  advertise: "Advertise with us",
+  contact: "Contact us",
+  open: "See its report",
+  back: "Back to your campaigns",
+  dates: (from: string, to: string) => `${reportDay(from)} to ${reportDay(to)}`,
+  facts: { booking: "Booking", advertiser: "Advertiser", where: "Where", bought: "How it's bought", dates: "Dates", aim: "Aimed at", price: "Price" },
+  tiles: { booked: "Views booked", days: "Days", shown: "Views", clicks: "Clicks", rate: "Click-through rate" },
+  today: (n: number) => `${count(n)} today`,
+  notes: {
+    noBanner: "No banner is showing yet: send us your banners and link, and we'll check them and set them going.",
+    paused: "Paused: its banners aren't showing for now.",
+    behind: "It's had fewer views than an even spread would have given it by now: we'll be in touch before it ends.",
+    short: "It didn't get all the views you booked: we'll be in touch about the rest.",
+    cancelled: (why: string) => `Cancelled${why ? `: ${why}` : "."}`,
+    reported: (day: string) => `Its report was sent on ${day}.`,
+  },
+  daysTitle: "Each day",
+  daysChart: "Views each day",
+  daysEmpty: "Nothing yet: its first day is still to come.",
+  daysColumns: ["Day", "Views", "Clicks", "Click-through rate"],
+  bannersTitle: "Each banner",
+  noBanners: "No banners yet.",
+  banner: (id: number) => `Banner ${id}`,
+  showing: "Showing",
+  notShowing: "Not showing",
+  goesTo: (host: string) => `Goes to ${host}`,
+  sizesTitle: "By size",
+  catsTitle: "By what the page was about",
+  statesTitle: "By the page's state",
+  report: "Download the report",
+  reportNote: "A spreadsheet of each day, banner, size and page, with its views, clicks and click-through rate.",
+  howTitle: "How we count",
+  how: [
+    "A view is counted once at least half your banner has been on screen for a second, and a click when someone follows it.",
+    "Search engines and other robots aren't counted, and nor are views from browsers that ask not to be tracked, or more than 30 views or 5 clicks an hour on one banner from one network.",
+    "A page's category and state are what it was about (the search, or the listing being looked at), never who was looking.",
+    "Clicks to your own website carry utm_source=tyrebiter and utm_medium=display (with the spot as utm_campaign), so you can see those visits in your own analytics.",
+  ],
+  notFound: "We couldn't find that campaign.",
+  loading: "Loading…",
+  failed: "Your advertising didn't load.",
+  again: "Try again",
+};
+

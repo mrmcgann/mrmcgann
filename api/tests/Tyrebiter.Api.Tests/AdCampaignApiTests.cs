@@ -125,13 +125,13 @@ public sealed class AdCampaignApiTests(ApiFactory api)
             res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign"), new { campaignId = viewsId, @do = "stop" });
             Assert.Equal(AdminActions.Word("campaignDo"), (string?)(await Json(res))["error"]);
 
-            // its report: each day and banner, for the advertiser
+            // its report: each day, banner, size and page (migration 119), for the advertiser
             await api.Database.RunAsync("insert into ad_stats (day, banner_id, spot, views, clicks) values ((now() at time zone 'Australia/Brisbane')::date, $1, 'search', 1234, 5)", banner);
             var sheet = await staff.GetAsync(At($"/api/admin-export/ad-campaign?id={viewsId}"));
             Assert.Equal(HttpStatusCode.OK, sheet.StatusCode);
             var csv = await sheet.Content.ReadAsStringAsync();
-            Assert.Contains("Day,Booking,Banner,Views,Clicks,Click-through rate", csv, StringComparison.Ordinal);
-            Assert.Contains($"{today},{Ref(viewsId)},Boats 1,1234,5,0.41%", csv, StringComparison.Ordinal);
+            Assert.Contains("Day,Booking,Banner,What it says,Size,Page's category,Page's state,Views,Clicks,Click-through rate", csv, StringComparison.Ordinal);
+            Assert.Contains($"{today},{Ref(viewsId)},Banner {banner},Boats on sale,Not recorded,Not about one category,Not about one state,1234,5,0.41%", csv, StringComparison.Ordinal);
             Assert.Contains($"tyrebiter-ad-{viewsId:00000}-", sheet.Content.Headers.ContentDisposition?.ToString() ?? "", StringComparison.Ordinal);
             Assert.Equal(HttpStatusCode.NotFound, (await staff.GetAsync(At("/api/admin-export/ad-campaign?id=987654321"))).StatusCode);
 

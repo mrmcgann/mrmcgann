@@ -17,7 +17,11 @@ const campaign = (more: Record<string, unknown> = {}) => ({
   banners: 1, running: 1, shown: 2400, clicks: 9, today: 310, ...more,
 });
 const view = { ...campaign(), creatives: [{ id: 40, name: 'Boats 1', alt: 'Boats on sale', active: true, checked: true, views: 2400, clicks: 9 }],
-  days: [{ day: day(-2), views: 1000, clicks: 4 }, { day: day(-1), views: 1090, clicks: 5 }, { day: today, views: 310, clicks: 0 }], taken: null };
+  days: [{ day: day(-2), views: 1000, clicks: 4 }, { day: day(-1), views: 1090, clicks: 5 }, { day: today, views: 310, clicks: 0 }], taken: null,
+  // migration 119: the report's breakdowns, whose account its email is, and its pace
+  by_size: [{ key: '728x90', views: 1800, clicks: 7 }, { key: '300x250', views: 600, clicks: 2 }], by_category: [{ key: 'boats', views: 2400, clicks: 9 }],
+  by_state: [{ key: 'QLD', views: 2000, clicks: 8 }, { key: '', views: 400, clicks: 1 }], account: { id: 'u1', name: 'Bea Bayside', member: 'bayside' },
+  reported_at: null, behind_since: `${day(-1)}T01:00:00Z`, behind_noted_at: null, behind_note: null, behind_by: null, short_noted_at: null, short_note: null, short_by: null };
 const data = {
   settings: { spots: { home: true, search: true, rail: true, lot: true, watch: true }, placeholder: {}, contact: '' }, totals: {},
   banners: [{ id: 40, kind: 'paid', alt: 'Boats on sale', spots: ['lot'], images: {}, external: true, starts_at: `${day(-2)}T00:00:00+10:00`, ends_at: `${day(8)}T00:00:00+10:00`,
@@ -114,6 +118,27 @@ describe('Ads: campaigns (migration 118)', () => {
     r.q('campaign-pause-open')!.querySelector('button')!.click();
     await r.settle();
     expect(r.posted).toEqual([{ path: '/api/admin/ad-campaign', body: { campaignId: 12, do: 'pause' } }]);
+  });
+
+  it('shows whose account it is, its report by size and page, and a campaign behind asked about on the page (migration 119)', async () => {
+    const r = await open('/?c=12', { '/api/admin/ad-campaign': { ok: true, noted: 'behind' } });
+    expect(r.q('campaign-account')!.textContent).toBe(ADS_PAGE.campaign.account('Bea Bayside'));
+    expect(r.q('campaign-behind')!.textContent).toContain('Behind since');
+    expect(r.q('campaign-sizes')!.textContent).toContain('Leaderboard 728 × 90');
+    expect(r.q('campaign-cats')!.textContent).toContain('Boats & marine');
+    expect(r.q('campaign-states')!.textContent).toContain('Queensland');
+    expect(r.q('campaign-states')!.textContent).toContain('Not about one state');
+    r.q('campaign-noted')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([]);
+    const noted = r.q('campaign-noted-open')!;
+    const input = noted.querySelector('input') as HTMLInputElement;
+    expect(input.placeholder).toBe(ADS_PAGE.campaign.notedWhy);
+    input.value = 'Extended it a week, by phone';
+    input.dispatchEvent(new Event('input'));
+    noted.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/ad-campaign', body: { campaignId: 12, do: 'noted', why: 'Extended it a week, by phone' } }]);
   });
 
   it('a paid banner goes in its campaign: the spot and advertiser come with it', async () => {

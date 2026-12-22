@@ -255,6 +255,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
         if (minute == 17 && Left() > 120_000)
             await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());
+        // ad campaigns (migration 119), every five minutes: each one bought by the thousand views measured against its pace
+        // (behind, for our team to talk to the advertiser before it ends), and the report sent the morning after one ends
+        if (minute % 5 == 4)
+            await Guard("ad campaigns", async () => s["adCampaigns"] = JsonNode.Parse(await CallAsync("ad_campaign_sweep", "p_now => $1", now.ToUniversalTime()) ?? "null"));
         // patterns (migration 99), hourly: bidding circles, bids withdrawn at the last minute, and accounts linked to one
         // we've closed since (bids between linked accounts are found as they're made), each for a person to look at
         if (minute == 33 && Left() > 120_000)

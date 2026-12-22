@@ -13,8 +13,11 @@ namespace Tyrebiter.Api.Endpoints;
 /// send the advertiser), with the actions 'ad-campaign-save' { campaignId?, name, advertiser, contact, spot, buy, starts,
 /// ends, views, rate, categories, states, priceMin, priceMax, note } (campaignInput(), then admin_ad_campaign_save(),
 /// which checks every part in its own words) and 'ad-campaign' { campaignId, do: "pause" | "resume" | "cancel", why }
-/// (admin_ad_campaign()). As the admin, so the database checks too; the campaign is the admin log's target, and the
-/// site's list of banners (/api/ads) is forgotten after each change.
+/// (admin_ad_campaign()), or do "noted" with what was agreed, for one that's behind or finished short of its views
+/// (admin_ad_campaign_noted(), migration 119: it leaves the queue). As the admin, so the database checks too; the
+/// campaign is the admin log's target, and the site's list of banners (/api/ads) is forgotten after each change. The
+/// campaign's page carries its report's breakdowns (by size and the page's category and state) and whose Tyrebiter
+/// account its email is; the download is the advertiser's own sheet.
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -58,6 +61,11 @@ public static partial class AdminEndpoints
         }
         if (Js.Id(Js.StringToNumber(Js.String(b["campaignId"]))) is not { } campaign || campaign <= 0) return Refuse(AdminActions.Word("campaignItem"), 404);
         var step = b.Text("do");
+        if (step == "noted")
+        {
+            var what = await db.ScalarAsync(who, "select admin_ad_campaign_noted($1::bigint, $2::text)", [campaign, AskWords.CutText(Or(b, "why"), 300)], cancel);
+            return Done(new JsonObject { ["noted"] = what });
+        }
         if (step is not ("pause" or "resume" or "cancel")) return Refuse(AdminActions.Word("campaignDo"));
         var status = await db.ScalarAsync(who, "select admin_ad_campaign($1::bigint, $2::text, $3::text)", [campaign, step, AskWords.CutText(Or(b, "why"), 300)], cancel);
         Cache(ctx).Forget("ads");

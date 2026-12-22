@@ -274,6 +274,8 @@ export interface Profile {
   team_invites?: number;
   /** from me() (migration 82): monthly invoicing for a business (its account's status, and a hold) */
   invoicing?: { status: "new" | "asked" | "open" | "declined" | "closed"; hold: "overdue" | "staff" | null } | null;
+  /** from me() (migration 119): an ad campaign is booked with the email they log in with (My Tyrebiter → Advertising) */
+  advertiser?: boolean;
   terms_current?: boolean;
 }
 

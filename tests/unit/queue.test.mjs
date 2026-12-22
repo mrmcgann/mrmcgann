@@ -19,19 +19,23 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m97 = fs.readFileSync(new URL('../../supabase/migrations/20261231000097_staff_queue.sql', import.meta.url), 'utf8');
-// the automatic checks (migration 98) added a kind, patterns (migration 99) another, risk scores (migration 100) a third
-// and dealers by make (migration 111) a fourth: queue_days() and the claims' kinds are migration 111's now
+// the automatic checks (migration 98) added a kind, patterns (migration 99) another, risk scores (migration 100) a third,
+// dealers by make (migration 111) a fourth and advertisers' reports (migration 119) a fifth: queue_days() and the claims'
+// kinds are migration 119's now
 const m98 = fs.readFileSync(new URL('../../supabase/migrations/20261231000098_automatic_checks.sql', import.meta.url), 'utf8');
 const m99 = fs.readFileSync(new URL('../../supabase/migrations/20261231000099_patterns.sql', import.meta.url), 'utf8');
 const m100 = fs.readFileSync(new URL('../../supabase/migrations/20261231000100_risk_scores.sql', import.meta.url), 'utf8');
 const m111 = fs.readFileSync(new URL('../../supabase/migrations/20261231000111_dealers_by_make.sql', import.meta.url), 'utf8');
+const m119 = fs.readFileSync(new URL('../../supabase/migrations/20261231000119_ad_reports.sql', import.meta.url), 'utf8');
 const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
 
 // ----- the times are the database's, and what members were told -----
-const days = JSON.parse(m111.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
+const days = JSON.parse(m119.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
-ok('kinds: the same thirteen, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 13
-  && m111.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('kinds: the same fourteen, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 14
+  && m119.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('days: an ad campaign behind or short the next business day, as Trade Me talks to its advertisers before the end date', QUEUE_DAYS.campaign === 1
+  && /before it ends/.test(QUEUE_KINDS.find((k) => k.key === 'campaign').basis));
 ok('days: a member at high risk, as a pattern: the next business day', QUEUE_DAYS.risk === QUEUE_DAYS.pattern
   && /business_days_from\(case when r\.seen_at is null then r\.high_since else r\.rose_at end, \(d\.j->>'risk'\)::int\)/.test(m100));
 ok('days: a pattern, as a listing report: the next business day, or before the auction it\'s about closes', QUEUE_DAYS.pattern === QUEUE_DAYS.report
@@ -47,6 +51,10 @@ ok('days: a make within two business days, as a store is, and each one shown aga
 const fn = (m) => m.slice(m.indexOf('create or replace function public.queue_items()'), m.indexOf('$$;', m.indexOf('create or replace function public.queue_items()')) + 3);
 const makeBlock = fn(m111).match(/  union all\n  -- authorised makes \(migration 111\)[\s\S]*?u\.deleted_at is null\n/)?.[0] ?? '';
 ok('queue_items(): migration 100\'s, with the makes added', makeBlock.length > 200 && fn(m111).replace(makeBlock, '') === fn(m100), makeBlock.slice(0, 80));
+// migration 119's is migration 111's with ad campaigns added, and nothing else changed
+const campaignBlock = fn(m119).match(/  union all\n  -- ad campaigns \(migration 119\)[\s\S]*?where w\.why is not null and c\.status = 'booked'\n/)?.[0] ?? '';
+ok('queue_items(): migration 111\'s, with ad campaigns added', campaignBlock.length > 200 && fn(m119).replace(campaignBlock, '').replace('(migration 111\'s), and now ad campaigns to look at', '(migration 100\'s), and now authorised makes to check') === fn(m111),
+  campaignBlock.slice(0, 80));
 ok('days: monthly invoicing within a business day, as businesses are told', QUEUE_DAYS.invoicing === 1 && INVOICING_PAGE.asked.includes('usually within a business day'));
 ok('days: a message within 1 business day, as Contact us says', QUEUE_DAYS.message === 1 && CONTACT_PAGE.lede(null).includes('reply within 1 business day')
   && CONTACT_PAGE.lede('1300 000 000').includes('reply within 1 business day'));
@@ -165,6 +173,15 @@ ok('make: asked, with where they say the maker lists them', queueDetail(mk) === 
 ok('make: back a year on', queueDetail(item('make', { make: 'Isuzu', kind: 'trucks', name: 'Coast Isuzu', again: true })) === "Back: a year since it was last checked on the maker's dealer list");
 ok('make: opened on its store, just that one', JSON.stringify(queueLink(mk)) === '{"path":"/admin/stores","query":{"id":"42"}}' && queueFromLine(mk) === 'From Mia Makes',
   JSON.stringify(queueLink(mk)));
+// an ad campaign to look at (migration 119): whose, why, and its page
+const behind = item('campaign', { why: 'behind', ref: 'AD-00012', name: 'Utes, our name', advertiser: 'Coast Utes', spot: 'search', buy: 'views', starts_on: '2027-01-04', ends_on: '2027-01-31',
+  started: true, views: 50000, shown: 8200, expected: 12903 }, { id: '12' });
+ok('campaign: whose and which', queueTitle(behind) === 'Coast Utes: Utes, our name (AD-00012)' && queueKind('campaign')?.label === 'Ad campaign to look at' && queueKind('campaign')?.tab === 'Ad campaigns', queueTitle(behind));
+ok('campaign: behind, to talk to them before it ends', queueDetail(behind) === 'Behind: 8,200 of the 12,903 views it should have had by now. Talk to them before it ends on Sun 31 Jan', queueDetail(behind));
+ok('campaign: finished short', queueDetail(item('campaign', { why: 'short', views: 50000, shown: 41204 })) === "Finished short: 41,204 of the 50,000 views booked. Its report told them we'd be in touch");
+ok('campaign: no banner', queueDetail(item('campaign', { why: 'banners', starts_on: '2027-01-04', started: false })) === 'No banner showing yet, and it starts on Mon 4 Jan'
+  && queueDetail(item('campaign', { why: 'banners', starts_on: '2027-01-04', started: true })) === 'No banner showing since it started on Mon 4 Jan');
+ok('campaign: opened on its page in Admin → Ads', JSON.stringify(queueLink(behind)) === '{"path":"/admin/ads","query":{"c":"12"}}', JSON.stringify(queueLink(behind)));
 const held = item('cashout', { payout: 25.9, amount: 30, held: true, held_reason: "The account isn't in your name.", risks: [{ key: 'card', amount: 50, count: 1 }, { key: 'name' }] });
 ok('cashout: held, and what to look at first', queueDetail(held) === "$30.00 off their balance, less the fee · Held: The account isn't in your name. · 2 things to look at first",
   queueDetail(held));

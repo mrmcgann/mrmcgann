@@ -10,11 +10,11 @@ import { CASHOUT_WORDS, PATTERN_KINDS, patternLabel, patternLine, riskSummary, t
 import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "pattern" | "risk" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "invoicing" | "cashout";
+export type QueueKind = "report" | "check" | "pattern" | "risk" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "invoicing" | "cashout";
 
-/** How long each kind may wait (queue_days(), latest in migration 111, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 119, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, invoicing: 1, cashout: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, invoicing: 1, cashout: 1 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
@@ -29,6 +29,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "store", label: "Store to check", tab: "Stores to check", colour: "sun", basis: "We tell businesses we check a store within two business days." },
   { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
   { key: "make", label: "Make to check", tab: "Makes to check", colour: "sun", basis: "Checked on the maker's own dealer list within two business days, as a new store is, and each one shown again a year after its last check." },
+  { key: "campaign", label: "Ad campaign to look at", tab: "Ad campaigns", colour: "mint", basis: "One with no banner showing two days before it starts, by its start; one bought by the thousand views that's fallen behind, the next business day and before it ends, as Trade Me talks to its advertisers before the end date; and one that finished short of its views, the next business day, as its report says we'll be in touch." },
   { key: "invoicing", label: "Monthly invoicing to decide", tab: "Monthly invoicing", colour: "lilac", basis: "We tell businesses we check it within a business day." },
   { key: "cashout", label: "Cash-out to pay", tab: "Cash-outs", colour: "lilac", basis: "We tell members we usually pay it the next business day." },
 ];
@@ -68,6 +69,10 @@ export const QUEUE_PAGE = {
   makeAgain: "Back: a year since it was last checked on the maker's dealer list",
   makeLink: (link: string) => `Where they say the maker lists them: ${link}`,
   waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
+  // an ad campaign (migration 119): why it's here
+  campaignBanners: (starts: string, started: boolean) => (started ? `No banner showing since it started on ${starts}` : `No banner showing yet, and it starts on ${starts}`),
+  campaignBehind: (shown: string, expected: string, ends: string) => `Behind: ${shown} of the ${expected} views it should have had by now. Talk to them before it ends on ${ends}`,
+  campaignShort: (shown: string, views: string) => `Finished short: ${shown} of the ${views} views booked. Its report told them we'd be in touch`,
   why: "Why each is due when it is",
   refresh: "Refresh",
   /** on a staff page opened from the queue: just that one */
@@ -110,6 +115,8 @@ const local = (ms: number) => new Date(ms + BRISBANE);
 const clock = (d: Date) => `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${d.getUTCHours() < 12 ? "am" : "pm"}`;
 const dayKey = (d: Date) => `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** A day ("2027-01-04") as staff read it: "Mon 4 Jan". */
+const shortDay = (d: string) => { const x = new Date(Date.parse(`${d.slice(0, 10)}T00:00:00Z`)); return Number.isNaN(x.getTime()) ? d : `${DAYS[x.getUTCDay()]} ${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]}`; };
 
 /** "Mon 11 Jan, 3:00 pm" on Brisbane's clock. */
 export function queueWhen(iso: string): string {
@@ -154,6 +161,7 @@ export function queueTitle(item: QueueItem): string {
     case "message": return `${text(f.name) ?? "Someone"}${text(f.topic) ? ` · ${text(f.topic)}` : ""}`;
     case "store": case "licence": return text(f.name) ?? "A store";
     case "make": return `${text(f.make) ?? "A make"}${text(f.kind) ? ` (${text(f.kind)})` : ""}: ${text(f.name) ?? "a store"}`;
+    case "campaign": return `${text(f.advertiser) ?? "An advertiser"}: ${text(f.name) ?? "a campaign"}${text(f.ref) ? ` (${text(f.ref)})` : ""}`;
     case "invoicing": return text(f.company) ?? "A business";
     case "cashout": return `${money(Number(f.payout ?? 0), true)} to pay out`;
   }
@@ -178,6 +186,13 @@ export function queueDetail(item: QueueItem): string | null {
     case "store": return f.licence ? "Asking to go live, with a dealer's licence to check" : "Asking to go live";
     case "licence": return `${text(f.state) ?? ""} dealer's licence ${text(f.licence) ?? ""}`.trim();
     case "make": return [f.again === true ? QUEUE_PAGE.makeAgain : QUEUE_PAGE.makeAsked, text(f.link) ? QUEUE_PAGE.makeLink(text(f.link)!) : null].filter(Boolean).join(" · ");
+    case "campaign": {
+      const n = (x: unknown) => Number(x ?? 0).toLocaleString("en-AU");
+      const starts = text(f.starts_on) ?? "", ends = text(f.ends_on) ?? "";
+      if (f.why === "banners") return QUEUE_PAGE.campaignBanners(shortDay(starts), f.started === true);
+      if (f.why === "behind") return QUEUE_PAGE.campaignBehind(n(f.shown), n(f.expected), shortDay(ends));
+      return QUEUE_PAGE.campaignShort(n(f.shown), n(f.views));
+    }
     case "invoicing":
       return [text(f.abn) ? `ABN ${text(f.abn)}` : null, f.pay_by === "direct_debit" ? "Pays by direct debit" : f.pay_by === "card" ? "Pays by card" : null].filter(Boolean).join(" · ") || null;
     case "cashout":
@@ -232,6 +247,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
     case "message": return { path: "/admin/messages", query: { id: item.id } };
     case "store": case "licence": return { path: "/admin/stores", query: { id: item.id } };
     case "make": return { path: "/admin/stores", query: { id: String(Number(item.facts.store)) } };
+    case "campaign": return { path: "/admin/ads", query: { c: item.id } };
     case "invoicing": return { path: "/admin/invoicing", query: { a: item.id } };
     case "cashout": return { path: "/admin/balances", query: { id: item.id } };
   }

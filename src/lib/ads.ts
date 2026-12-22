@@ -115,7 +115,7 @@ export const ADVERTISE_PAGE = {
     ["By the week.", "The same, a whole week at a time."],
     ["By the thousand views.", "The number of views you book, spread evenly over your dates. Between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad."],
   ] as [string, string][],
-  buysNote: "Up to three banners in each booking, taking turns. We tell you what’s free on your dates when you ask.",
+  buysNote: "Up to three banners in each booking, taking turns. We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
   needTitle: "What we need.",
   need: [
     ["A banner for each size", "your spots use: exactly that size, or twice it for sharper screens."],
@@ -131,7 +131,7 @@ export const ADVERTISE_PAGE = {
     ["Tell us the spots and dates you want, and how you’d like to buy.", "We check what’s free and send you the price."],
     ["Confirm the booking.", "A one-page booking: spots, dates, price and the ad rules."],
     ["Send your banners and link.", "We check them against the rules and set them to start on your date."],
-    ["See how it went.", "We send you the views and clicks for each day: totals only, never who saw it."],
+    ["See how it’s going, any time.", "Log in to Tyrebiter with the email address you gave us: your views, clicks and click-through rate by day, banner, size and page. Your report comes the morning after it ends. Totals only, never who saw it."],
   ] as [string, string][],
   book: "Book a",
   bookSerif: "spot.",
@@ -207,6 +207,22 @@ export function listingContext(l: { category?: string | null; state?: string | n
   const bid = Number(l.current_bid), start = Number(l.start_price);
   const price = bid > 0 ? bid : start > 0 ? start : null;
   return { cat: l.category || null, state: l.state || null, min: price, max: price };
+}
+
+/** A banner's link: /go/ad/<id>?s=<spot>, with the size it's shown at and the page's category and state when they're
+ *  known, so its click is counted by them as its views are (ad_count(), migration 119: an advertiser's report gives both
+ *  by size and page, as Trade Me's does). */
+export function adHref(id: number, spot: AdSpot, size: AdSize | null, ctx: AdContext | null = null): string {
+  const q = new URLSearchParams({ s: spot });
+  if (size) q.set("z", size);
+  if (ctx?.cat) q.set("c", ctx.cat);
+  if (ctx?.state) q.set("st", ctx.state.toUpperCase());
+  return `/go/ad/${id}?${q}`;
+}
+/** A view to count (POST /api/ads/seen): the banner and its spot, with the size it was shown at and the page's category
+ *  and state when they're known. What the page is about, never who's looking. */
+export function adSeenBody(id: number, spot: AdSpot, size: AdSize | null, ctx: AdContext | null = null): string {
+  return JSON.stringify({ id, s: spot, ...(size ? { z: size } : {}), ...(ctx?.cat ? { c: ctx.cat } : {}), ...(ctx?.state ? { st: ctx.state.toUpperCase() } : {}) });
 }
 
 /** Running at this moment (the database only hands out banners that are, but a cached page can outlive one). */

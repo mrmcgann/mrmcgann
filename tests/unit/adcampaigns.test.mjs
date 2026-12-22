@@ -1,13 +1,15 @@
 // Ad campaigns (migration 118; register section 66): what a spot shows once campaigns are booked (a spot bought by the
 // day or the week is the advertiser's alone; one bought by the thousand views is shared, aimed at the page, picked by
-// how far behind it is), the staff side's sums and words, and the database's copies of the same rules, word for word.
+// how far behind it is), the staff side's sums and words, and the database's copies of the same rules, word for word;
+// and the advertiser's own reports (migration 119; register section 67).
 // node --experimental-strip-types tests/unit/adcampaigns.test.mjs
 import fs from 'fs';
 import path from 'path';
-import { AD_DEFAULTS, ADVERTISE_PAGE, AD_ASK, adFor, aimedAt, candidates, listingContext, searchContext, weighted } from '../../src/lib/ads.ts';
+import { AD_DEFAULTS, ADVERTISE_PAGE, AD_ASK, AD_SIZES, AD_SPOT_KEYS, adFor, adHref, adSeenBody, aimedAt, candidates, listingContext, searchContext, weighted, withUtm } from '../../src/lib/ads.ts';
 import {
   AD_BUYS, AD_BUY_KEYS, AIM_CATEGORIES, AIM_SPOTS, AIM_STATES, CAMPAIGN_ERRORS, CAMPAIGN_LIMITS, aimLine, boughtLine, brisbaneToday, campaignDays, campaignGst,
   campaignPrice, campaignProblem, campaignRef, campaignState, clickRate, dayOf, deliveryLine, priceLine, sentence,
+  ADVERTISING_PAGE, AD_SPOT_WHERE, PACE, REPORT_WORDS, clicksLine, myCampaignNote, pageCategory, pageState, reportDay, reportRows, reportWhen, sizeName,
 } from '../../src/lib/adCampaigns.ts';
 import { campaignInput, bannerSave, bannerInput } from '../../src/lib/adminActions.ts';
 import { auditTarget } from '../../src/lib/adminWords.ts';
@@ -21,6 +23,9 @@ const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; consol
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const sql = read('supabase/migrations/20261231000118_ad_campaigns.sql');
+// the advertiser's own reports (migration 119), with its refusal
+const m119 = read('supabase/migrations/20261231000119_ad_reports.sql');
+const fnOf = (src, name) => { const i = src.indexOf(`function public.${name}(`); return i < 0 ? '' : src.slice(i, src.indexOf('\n$$;', i) > 0 && src.indexOf('\n$$;', i) < (src.indexOf('end $$;', i) < 0 ? Infinity : src.indexOf('end $$;', i)) ? src.indexOf('\n$$;', i) : src.indexOf('end $$;', i)); };
 
 // ---- what a spot shows ----
 const now = Date.parse('2026-12-23T03:00:00Z');
@@ -88,7 +93,7 @@ ok('today: Brisbane\'s', brisbaneToday(Date.parse('2026-12-22T14:30:00Z')) === '
 // ---- the database's refusals, word for word, checked first on the page ----
 for (const [k, w] of Object.entries(CAMPAIGN_ERRORS)) {
   const words = typeof w === 'function' ? w('%') : w;
-  ok(`refusal ${k}: the database says it word for word`, sql.includes(`'ad_campaign:${words.replace(/'/g, "''")}'`), words);
+  ok(`refusal ${k}: the database says it word for word`, (sql + m119).includes(`'ad_campaign:${words.replace(/'/g, "''")}'`), words);
 }
 ok('refusals: passed through to staff as sentences', errorWords(`ad_campaign:${CAMPAIGN_ERRORS.taken('AD-00012')}`).text === 'That spot is already booked by the day or week on some of those days (AD-00012).'
   && sentence(CAMPAIGN_ERRORS.name) === 'Give the campaign a name (only staff see it).');
@@ -146,6 +151,59 @@ ok('privacy: ads are aimed at the page, never the person; totals only', /Adverti
 const help = MARKET_HELP.flatMap(([, , qs]) => qs);
 const ask = help.find(([q]) => q === 'Can I advertise on Tyrebiter?');
 ok('help: can I advertise on Tyrebiter?', !!ask && /by the day/.test(ask[1]) && /thousand views/.test(ask[1]) && /Advertisement/.test(ask[1]));
+
+// ---- the advertiser's own (migration 119): counted by size and page, their reports, the pace and the report's words ----
+ok('counting: a click is counted by size and page', adHref(12, 'lot', '728x90', { cat: 'cars', state: 'qld', min: 9000, max: 9000 }) === '/go/ad/12?s=lot&z=728x90&c=cars&st=QLD'
+  && adHref(12, 'home', null, null) === '/go/ad/12?s=home' && adHref(3, 'search', '300x250', { cat: 'car-parts' }) === '/go/ad/3?s=search&z=300x250&c=car-parts');
+ok('counting: a view too, and nothing about the person', adSeenBody(12, 'lot', '728x90', { cat: 'cars', state: 'QLD', min: 9000 }) === '{"id":12,"s":"lot","z":"728x90","c":"cars","st":"QLD"}'
+  && adSeenBody(12, 'watch', null) === '{"id":12,"s":"watch"}');
+ok('counting: the database keeps each only when it\'s one there is', /v_size text := case when p_size = any\(ad_spot_sizes\(p_spot\)\) then p_size else '' end;/.test(m119)
+  && /v_cat text := case when p_cat = any\(selling_categories\(\)\) then p_cat else '' end;/.test(m119)
+  && /primary key \(day, banner_id, spot, size, cat, state\)/.test(m119));
+ok('counting: both counters pass them on', /select ad_count\(\$1, \$2, 'view', \$3::text, \$4::text, \$5::text\)/.test(read('api/src/Tyrebiter.Api/Endpoints/TelemetryEndpoints.cs'))
+  && /select ad_count\(\$1, \$2, 'click', \$3::text, \$4::text, \$5::text\)/.test(read('api/src/Tyrebiter.Api/Endpoints/GoEndpoints.cs'))
+  && /adSeenBody\(id, spot, untracked\(\(\) => this\.size\(\)\), untracked\(\(\) => this\.ctx\(\)\)\)/.test(read('web/src/app/shared/ad-slot.ts')));
+ok('pace: the database\'s, and campaignState()\'s Behind', PACE.behind === 0.9 && PACE.onTrack === 0.95 && PACE.settleDays === 2
+  && m119.includes(`v_shown < v_expected * ${PACE.behind}`) && m119.includes(`v_shown >= v_expected * ${PACE.onTrack}`) && m119.includes(`interval '${PACE.settleDays} days'`)
+  && campaignState({ status: 'booked', buy: 'views', starts_on: '2027-01-01', ends_on: '2027-01-10', views: 10000, shown: 4499 }, Date.parse('2027-01-05T14:00:00Z')).label === 'Behind'
+  && campaignState({ status: 'booked', buy: 'views', starts_on: '2027-01-01', ends_on: '2027-01-10', views: 10000, shown: 4500 }, Date.parse('2027-01-05T14:00:00Z')).label === 'On track');
+const sqlWords = (fn) => Object.fromEntries([...fnOf(m119, fn).matchAll(/when '([^']*)' then '([^']*)'/g)].map((x) => [x[1], x[2]]));
+ok('words: where each spot is, as the database says it', JSON.stringify(sqlWords('ad_spot_where')) === JSON.stringify(AD_SPOT_WHERE), JSON.stringify(sqlWords('ad_spot_where')));
+const sizes = sqlWords('ad_size_name');
+ok('words: each size, as the database names it', Object.keys(AD_SIZES).every((k) => sizes[k] === sizeName(k)) && Object.keys(sizes).length === Object.keys(AD_SIZES).length
+  && fnOf(m119, 'ad_size_name').includes(`else '${REPORT_WORDS.notRecorded}'`) && sizeName('') === 'Not recorded' && sizeName('728x90') === 'Leaderboard 728 × 90');
+ok('words: a page not about one category or state, as the sheet says it', m119.includes(`'${REPORT_WORDS.noCategory}'`) && m119.includes(`'${REPORT_WORDS.noState}'`)
+  && pageCategory('') === REPORT_WORDS.noCategory && pageCategory('boats') === 'Boats & marine' && pageState('QLD') === 'Queensland' && pageState('') === REPORT_WORDS.noState);
+ok('words: a click-through rate, as the database writes it (none without views)', clickRate(1000, 8) === '0.8%' && clickRate(3, 1) === '33.33%' && clickRate(0, 0) === ''
+  && clickRate(4, 4) === '100%' && /rtrim\(rtrim\(to_char\(round\(coalesce\(p_clicks, 0\) \* 100\.0 \/ p_views, 2\), 'FM9990\.00'\), '0'\), '\.'\) \|\| '%'/.test(m119));
+ok('words: a day, as the report writes it', reportDay('2027-01-04') === '4 January 2027' && reportDay('2026-12-31') === '31 December 2026' && reportWhen('2027-01-31T22:30:00Z') === '1 February 2027'
+  && m119.includes(`to_char(c.starts_on, 'FMDD FMMonth YYYY')`));
+ok('words: clicks and their rate', clicksLine(1000, 8) === '8 clicks (0.8%)' && clicksLine(0, 1) === '1 click' && JSON.stringify(reportRows([{ key: 'QLD', views: 1200, clicks: 3 }, { key: '', views: 10, clicks: 0 }], pageState))
+  === '[{"label":"Queensland","value":1200,"sub":"3 clicks (0.25%)"},{"label":"Not about one state","value":10,"sub":"0 clicks (0%)"}]');
+const then = Date.parse('2027-01-05T02:00:00Z');
+const mine = (x) => ({ status: 'booked', buy: 'views', starts_on: '2027-01-01', ends_on: '2027-01-31', views: 50000, shown: 1000, running: 1, cancelled_why: null, reported_at: null, ...x });
+ok('note: what\'s happening, and what we\'ll do', myCampaignNote(mine({}), then) === ADVERTISING_PAGE.notes.behind && myCampaignNote(mine({ shown: 7000 }), then) === null
+  && myCampaignNote(mine({ running: 0 }), then) === ADVERTISING_PAGE.notes.noBanner && myCampaignNote(mine({ status: 'paused' }), then) === ADVERTISING_PAGE.notes.paused
+  && myCampaignNote(mine({ status: 'cancelled', cancelled_why: 'They asked us to stop it' }), then) === 'Cancelled: They asked us to stop it'
+  && myCampaignNote(mine({ ends_on: '2027-01-03' }), then) === ADVERTISING_PAGE.notes.short
+  && myCampaignNote(mine({ ends_on: '2027-01-03', shown: 50000, reported_at: '2027-01-03T23:05:00Z' }), then) === 'Its report was sent on 4 January 2027.'
+  && myCampaignNote(mine({ buy: 'day', views: null, ends_on: '2027-01-03', reported_at: null }), then) === null);
+ok('note: the report\'s promise is kept: what\'s short or behind goes to our team', /we'll be in touch about the rest/.test(ADVERTISING_PAGE.notes.short) && /be in touch about the rest/.test(m119)
+  && /when 'short' then|then 'short' end as why/.test(m119) && /then 'behind'/.test(m119));
+ok('how we count: as the counters do', ADVERTISING_PAGE.how.some((x) => /30 views or 5 clicks an hour/.test(x))
+  && /new\(30, TimeSpan\.FromHours\(1\)\)/.test(read('api/src/Tyrebiter.Api/Endpoints/TelemetryEndpoints.cs')) && /\$"adclick:\{banner\}:\{ip\}", 5, 3600/.test(read('api/src/Tyrebiter.Api/Endpoints/GoEndpoints.cs'))
+  && withUtm('https://bayside.example/boats', 'lot') === 'https://bayside.example/boats?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot'
+  && ADVERTISING_PAGE.how.some((x) => x.includes('utm_source=tyrebiter') && x.includes('utm_medium=display') && x.includes('utm_campaign')));
+ok('the advertiser\'s: never our name for it, our note or the other bookings', !/'name', c\.name/.test(fnOf(m119, 'ad_campaign_mine')) && !/note/.test(fnOf(m119, 'ad_campaign_mine'))
+  && !/taken/.test(fnOf(m119, 'my_ad_campaign')) && !/p\.name/.test(fnOf(m119, 'ad_campaign_banners')) && !/c\.name/.test(fnOf(m119, 'ad_campaign_report_text'))
+  && /lower\(c\.contact\) = ad_advertiser_email\(\)/.test(fnOf(m119, 'my_ad_campaign')) && /p\.deleted_at is null/.test(fnOf(m119, 'ad_advertiser_email')));
+ok('staff: the advertiser is told why it was cancelled, and the page says so', /we tell the advertiser/.test(ADS_PAGE.campaign.cancelWhy) && /zz_ad_campaign_cancel_told/.test(m119));
+ok('advertise: see how it\'s going any time, and the report when it ends', /any time/.test(ADVERTISE_PAGE.steps[3][0]) && /morning after it ends/.test(ADVERTISE_PAGE.steps[3][1])
+  && /falls behind, we talk to you before it ends/.test(ADVERTISE_PAGE.buysNote) && /size and page/.test(ADVERTISE_PAGE.steps[3][1]));
+ok('privacy: counted by size and the page, and the advertiser\'s own', /by the banner's size and by the category and state of the page/.test(privacy.Advertising)
+  && /logs in with the email address you gave us/.test(privacy.Advertising));
+ok('help: see it in My Tyrebiter, and the report', /open Advertising in My Tyrebiter/.test(ask[1]) && /morning after it ends/.test(ask[1]) && /falls behind, we talk to you before it ends/.test(ask[1]));
+ok('the spots: every one has its place in a sentence', AD_SPOT_KEYS.every((k) => typeof AD_SPOT_WHERE[k] === 'string'));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

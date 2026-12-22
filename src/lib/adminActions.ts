@@ -12,7 +12,7 @@ import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listIt
 export const ACTION_WORDS = {
   // ad campaigns (migration 118): booked, changed, paused, going again or cancelled
   campaignItem: "We couldn't find that campaign.",
-  campaignDo: "Choose pause, go again or cancel.",
+  campaignDo: "Choose pause, go again or cancel, or say you've talked to them.",
   // the queue (migration 97): an item is "kind:id", taken or let go
   queueItem: "That isn't in the queue.",
   queueDo: "Say whether you're taking it or letting it go.",

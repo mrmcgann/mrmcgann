@@ -526,6 +526,20 @@ Staff see each campaign's pace and each day's views and clicks, pause it, cancel
 for the advertiser. Privacy and Help say how ads are aimed. Still booked by email. On the new website (the first
 website's spots show only campaigns aimed at every page).
 
+## Stage 3, part 2: advertisers' reports (built)
+
+Migration 119 (register section 67). The way Trade Me reports to its advertisers: the views shown (of those booked), the
+clicks and the click-through rate, broken down by banner size and by what the ad was aimed at, sent within 3 working days
+of the end. Each view and click is now counted by the banner's size and the category and state of the page it was on
+(what the page is about, never who's looking). An advertiser sees their own campaigns, any time, when they log in with
+the email address they gave us for the booking (My Tyrebiter → Advertising): what they booked, how it's going, each day,
+each banner, and the views and clicks by size and page, with the report to download. Its report comes the morning after
+it ends, to their account or, when nobody logs in with that address yet, by email. As Trade Me gets in touch before the
+end date when a campaign won't deliver in full, a campaign bought by the thousand views that falls behind goes to the
+queue the next business day, and so does one that finishes short of its views (its report says we'll be in touch), and
+one with no banner showing two days before it starts; staff note what they agreed. A cancelled campaign's advertiser is
+told why. On the new website.
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,
@@ -645,5 +659,6 @@ just offline gets no banner (each screen says it couldn't reach Tyrebiter and to
 apps where the status page is and the phone keeps it; nothing about the member goes to it. Nothing to set up: the status
 page from part 6 is all it needs.
 
-Next: the rest of stage 3, advertisers' own accounts with their reports, then booking and paying online. Orders and one
-refund flow, the money engine's last pieces, come with the products that need them.
+Next: the rest of stage 3, booking and paying online (a price list Rory sets, what's free on each spot's dates, and the
+advertising terms an advertiser accepts), then native ads in search and spots in the apps. Orders and one refund flow,
+the money engine's last pieces, come with the products that need them.

@@ -328,6 +328,11 @@ public sealed class SiteApiTests(ApiFactory api)
         Assert.Equal("1", await EventuallyAsync("1", Views, id, "home"));
         Assert.Equal(HttpStatusCode.NoContent, await SendAsync(client, Beacon("/api/ads/seen", $$"""{"id":"{{id}}","s":"search"}""")));
         Assert.Equal("1", await EventuallyAsync("1", Views, id, "search"));
+        // by the size it was shown at and the page's category and state (migration 119), each kept only when it's one there is
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(client, Beacon("/api/ads/seen", $$"""{"id":{{id}},"s":"search","z":"728x90","c":"boats","st":"nsw"}""")));
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(client, Beacon("/api/ads/seen", $$"""{"id":{{id}},"s":"search","z":"970x250","c":"spaceships","st":7}""")));
+        const string Parts = "select string_agg(concat_ws('|', size, cat, state, views), ',' order by size) from ad_stats where banner_id = $1 and spot = 'search'";
+        Assert.Equal("|||2,728x90|boats|NSW|1", await EventuallyAsync("|||2,728x90|boats|NSW|1", Parts, id));
 
         // 30 an hour from one network for one banner
         var ip = Network();

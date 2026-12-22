@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, boxFor, type AdContext, type AdSpot } from '@/lib/ads';
+import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, adHref, adSeenBody, boxFor, type AdContext, type AdSpot } from '@/lib/ads';
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
@@ -24,7 +24,8 @@ const optedOut = () => {
  * The space is set by CSS before anything
  * loads (container queries on .ad), so nothing on the page moves when the banner arrives. The picture is chosen in the
  * browser, from the space the spot actually has; a view is counted once half of it has been on screen for a second
- * (totals only: /api/ads/seen), and a click goes through /go/ad/[id], which counts it and sends people on.
+ * (totals only: /api/ads/seen), and a click goes through /go/ad/[id], which counts it and sends people on. Both are
+ * counted by the size it was shown at and what the page is about (migration 119: the advertiser's report has both).
  */
 @Component({
   selector: 'tb-ad-slot',
@@ -49,7 +50,7 @@ const optedOut = () => {
             </a>
           } @else {
             @let b = p.banner;
-            <a #banner class="ad-box ad-banner" [href]="'/go/ad/' + b.id + '?s=' + spot()" [attr.target]="b.external ? '_blank' : null"
+            <a #banner class="ad-box ad-banner" [href]="href()" [attr.target]="b.external ? '_blank' : null"
               [attr.rel]="b.external ? 'sponsored noopener' : 'sponsored'" [attr.data-testid]="'ad-' + spot()">
               @if (image(); as img) {
                 <img [src]="img.src" [alt]="b.alt" [width]="img.w" [height]="img.h" loading="lazy" decoding="async" />
@@ -93,13 +94,16 @@ export class AdSlot {
   });
   readonly label = computed(() => { const p = this.pick(); return !p ? '' : p.show === 'ask' ? AD_LABEL.ask : AD_LABEL[p.banner.kind]; });
   readonly shape = computed(() => `${SHAPE[this.spot()]}${this.only() ? ` ad-only-${this.only()}` : ''}${this.extra() ? ` ${this.extra()}` : ''}`);
+  /** the size it's shown at, once the space is known */
+  readonly size = computed(() => (this.live() && this.width() > 0 ? boxFor(this.spot(), this.width()) : null));
   readonly image = computed(() => {
-    const p = this.pick();
-    if (!p || p.show !== 'banner' || !this.live() || this.width() <= 0) return null;
-    const size = boxFor(this.spot(), this.width());
+    const p = this.pick(), size = this.size();
+    if (!p || p.show !== 'banner' || !size) return null;
     const src = p.banner.images[size];
     return src ? { src: this.site.adImage(src), w: AD_SIZES[size].w, h: AD_SIZES[size].h } : null;
   });
+  /** its link: counted by the size it's shown at and what the page is about */
+  readonly href = computed(() => { const p = this.pick(); return p && p.show === 'banner' ? adHref(p.banner.id, this.spot(), this.size(), this.ctx()) : null; });
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -134,7 +138,7 @@ export class AdSlot {
         if (e.intersectionRatio >= 0.5) {
           timer ??= setTimeout(() => {
             io.disconnect();
-            const body = JSON.stringify({ id, s: spot });
+            const body = adSeenBody(id, spot, untracked(() => this.size()), untracked(() => this.ctx()));
             try { if (navigator.sendBeacon?.('/api/ads/seen', new Blob([body], { type: 'text/plain' }))) return; } catch { /* fall through */ }
             fetch('/api/ads/seen', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => undefined);
           }, 1000);

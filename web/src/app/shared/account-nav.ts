@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ADVERTISING_PAGE } from '@/lib/adCampaigns';
 import { LOGIN_SECURITY } from '@/lib/authWords';
 import { INVOICING_PAGE } from '@/lib/billing';
 import { DEALER_HOME } from '@/lib/dealerWords';
@@ -7,7 +8,7 @@ import { TEAMS_PAGE } from '@/lib/teamWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 
-export type AccountPage = 'account' | 'balance' | 'invoicing' | 'notifications' | 'security' | 'store' | 'teams' | 'watchlist';
+export type AccountPage = 'account' | 'advertising' | 'balance' | 'invoicing' | 'notifications' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
 @Component({
@@ -36,6 +37,9 @@ export type AccountPage = 'account' | 'balance' | 'invoicing' | 'notifications' 
       @if (business() || current() === 'invoicing') {
         <a routerLink="/account/invoicing" [class.on]="current() === 'invoicing'" data-testid="nav-invoicing">{{ invoicing }}@if (profile()?.invoicing?.hold) {<span>!</span>}</a>
       }
+      @if (profile()?.advertiser || current() === 'advertising') {
+        <a routerLink="/account/advertising" [class.on]="current() === 'advertising'" data-testid="nav-advertising">{{ advertising }}</a>
+      }
       <a routerLink="/account" [class.on]="current() === 'account'">Your details</a>
       <a routerLink="/account/notifications" [class.on]="current() === 'notifications'">Notifications@if (profile()?.unread) {<span>{{ profile()!.unread }}</span>}</a>
       @if (ownSignIn()) { <a routerLink="/account/security" [class.on]="current() === 'security'">{{ security }}</a> }
@@ -59,6 +63,8 @@ export class AccountNav {
   /** monthly invoicing (migration 82): for a business (its name and ABN given), or one that has asked */
   readonly invoicing = INVOICING_PAGE.title;
   readonly business = computed(() => { const p = this.profile(); return !!p && (!!p.invoicing || (!!p.company_name && !!p.abn)); });
+  /** an advertiser's campaigns and reports (migration 119): booked with the email they log in with */
+  readonly advertising = ADVERTISING_PAGE.title;
   /** how many listings are on the watchlist, shown beside it there */
   readonly count = input<number | null>(null);
 }
