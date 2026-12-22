@@ -818,6 +818,12 @@
     "punct": true,
     "trim": true
    },
+   "top_picks": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "trade_cancel": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

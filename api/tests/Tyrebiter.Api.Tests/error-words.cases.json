@@ -32665,6 +32665,90 @@
  },
  {
   "fn": "friendly",
+  "input": "top_picks",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "top_picks",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "top_picks",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "top_picks",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "top_picks:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "top_picks:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "top_picks:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "top_picks:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "top_picks:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "top_picks:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "top_picks:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "top_picks:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "top_picks:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "top_picks:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "top_picks:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "top_picks:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "topup_busy",
   "expect": "You have several top-ups waiting. Finish or cancel one first.",
   "unexpected": false

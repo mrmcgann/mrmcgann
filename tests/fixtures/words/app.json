@@ -7759,6 +7759,10 @@
         "a": "The services a business offers beside what it sells, the way Trade Me's Dealer Services show them: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. With an Enhanced, Premium or Ultimate dealer package, they show on the business's store page and every one of its listings: View opens its own page about one, or ask it about one in your email from its listing. They're the business's own services, not ours, so ask it about anything you'd like to know. For your business: choose yours on the dealer dashboard's Dealer services page (you or a manager), and show only what you really offer and are allowed to arrange: finance, insurance and some warranties need a licence."
       },
       {
+        "q": "What are a store's top picks?",
+        "a": "The listings a business chose to show first on its store page, in its own order, the way Trade Me dealers show their top picks. Every listing it has live still shows on its page. They're the business's own choice, not our recommendation. For your business: on the dealer dashboard's Top picks page (you, a manager or your stock person), add up to 10 of your live listings, put them in the order you like and save. A listing that ends comes off by itself."
+      },
+      {
         "q": "How do I add a 360° spin?",
         "a": "With a dealer package, on the dealer dashboard's 360° spins page: choose a listing, then film one slow walk all the way round it with your phone (about 45 seconds to a minute, 2 to 3 metres away, ending where you started) or choose 12 to 72 photos taken all the way round. Line up where it starts and finishes, check it turns the way you drag it, and save it. The video stays on your phone: only the still pictures are sent. It shows second in the listing's photos with a 360° tag, and anyone on your team can make one."
       },
@@ -7796,7 +7800,7 @@
       },
       {
         "q": "Can my staff use the dealer dashboard?",
-        "a": "Yes, at no extra cost. On the dealer dashboard's Team page, invite each person by the email they log in to Tyrebiter with (or will sign up with), as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads and 360° spins). Only you, the store's owner, change your store page, your package and how you pay. Each person has their own log-in, so nobody shares a password, and you and your managers can see what each person did for 12 months. Change someone's role or remove them any time, and as soon as they leave your business. A team has up to 30 people, counting invitations waiting."
+        "a": "Yes, at no extra cost. On the dealer dashboard's Team page, invite each person by the email they log in to Tyrebiter with (or will sign up with), as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads, top picks and 360° spins). Only you, the store's owner, change your store page, your package and how you pay. Each person has their own log-in, so nobody shares a password, and you and your managers can see what each person did for 12 months. Change someone's role or remove them any time, and as soon as they leave your business. A team has up to 30 people, counting invitations waiting."
       },
       {
         "q": "I've been invited to a business's team. What now?",
@@ -7845,7 +7849,7 @@
           17,
           19,
           35,
-          69
+          70
         ]
       },
       {
@@ -7858,7 +7862,7 @@
           17,
           19,
           35,
-          69
+          70
         ]
       },
       {
@@ -7874,9 +7878,11 @@
           34,
           46,
           54,
-          63,
-          67,
-          72
+          59,
+          64,
+          68,
+          69,
+          73
         ]
       },
       {
@@ -7902,7 +7908,7 @@
           24,
           40,
           51,
-          62
+          63
         ]
       },
       {
@@ -7956,7 +7962,7 @@
           56,
           57,
           58,
-          60
+          59
         ]
       },
       {
@@ -8601,6 +8607,18 @@
       ]
     },
     {
+      "html": "<b>Top picks.</b> With your store, you (or a manager or your stock person on your team) can choose up to 10 of your live listings on the dealer dashboard to show first on your store page, in the order you put them, the way Trade Me dealers choose their top picks. Every listing you have live still shows on your page, and a listing that ends comes off your top picks by itself. Choose them as you like: they’re yours, not our recommendation, and what we say above about your store applies to them.",
+      "runs": [
+        {
+          "text": "Top picks.",
+          "bold": true
+        },
+        {
+          "text": " With your store, you (or a manager or your stock person on your team) can choose up to 10 of your live listings on the dealer dashboard to show first on your store page, in the order you put them, the way Trade Me dealers choose their top picks. Every listing you have live still shows on your page, and a listing that ends comes off your top picks by itself. Choose them as you like: they’re yours, not our recommendation, and what we say above about your store applies to them."
+        }
+      ]
+    },
+    {
       "html": "<b>360° spins.</b> With a dealer package, while your store is on show, you (or anyone on your team) can add a 360° spin to each of your listings but parts, the way Trade Me’s Dealer 360° works: 12 to 72 pictures taken all the way round it, from a walk-around video or from photos, shown second in its photos (not counted toward them), with a 360° tag on its listing in search. A spin is part of its listing, so it must be of the item listed, as it is now, and the listing rules apply to it, as to its photos. When you make one from a video, the video stays on your device: only the still pictures are sent to us. A spin stays on its listing, and on it if it’s relisted, while your store is on show, and we delete its pictures 90 days after the listing ends. Spins are included with a dealer package for now; we’ll tell you before that changes.",
       "runs": [
         {
@@ -8673,14 +8691,14 @@
       ]
     },
     {
-      "html": "<b>Your team.</b> You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads and 360° spins). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting.",
+      "html": "<b>Your team.</b> You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads, top picks and 360° spins). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting.",
       "runs": [
         {
           "text": "Your team.",
           "bold": true
         },
         {
-          "text": " You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads and 360° spins). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting."
+          "text": " You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads, top picks and 360° spins). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting."
         }
       ]
     },

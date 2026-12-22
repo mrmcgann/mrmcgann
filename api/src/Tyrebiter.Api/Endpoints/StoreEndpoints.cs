@@ -59,7 +59,8 @@ public static partial class StoreEndpoints
 
     /// <summary>
     /// GET /api/stores/{slug}: a store's page (store_page(): its branding and words, its record) and what it has live as
-    /// cards, best placed first, with the fees for their prices. Not found unless it's on show. A minute here and at the edge.
+    /// cards, best placed first, with the fees for their prices, and its top picks (migration 108) as cards in its own
+    /// order. Not found unless it's on show. A minute here and at the edge.
     /// </summary>
     internal static async Task<IResult> Page(string slug, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
     {
@@ -70,7 +71,10 @@ public static partial class StoreEndpoints
                   'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {Picture("e->>'path'")})) from jsonb_array_elements(x.p->'store'->'promos') e), '[]')),
                 'lots', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by l.promo_rank desc, l.ends_at)
                   from (select * from lots where status = 'live' and id in (select (jsonb_array_elements_text(x.p->'listings'))::bigint)
-                         order by promo_rank desc, ends_at limit 96) l), '[]')))::text end
+                         order by promo_rank desc, ends_at limit 96) l), '[]'),
+                'picks', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by t.n)
+                  from jsonb_array_elements_text(coalesce(x.p->'top_picks', '[]')) with ordinality t(id, n)
+                  join lots l on l.id = t.id::bigint and l.status = 'live'), '[]')))::text end
               from (select store_page($2) p) x
             """, [site.Value.PhotoBase, key]));
         if (json is null)

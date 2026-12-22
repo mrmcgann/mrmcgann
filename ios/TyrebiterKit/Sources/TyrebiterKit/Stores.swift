@@ -105,8 +105,11 @@ public struct StorePage: Decodable, Sendable {
     public var since: String?
     public var summary: FeedbackSummary
     public var lots: [CardLot]
+    /// Its top picks (migration 108; the "Top picks" on a Trade Me Motors dealer's Micro-Site): the listings it chose to
+    /// show first, still live, in its own order. Each is in `lots` too.
+    public var picks: [CardLot]
 
-    enum CodingKeys: String, CodingKey { case store, member, since, summary, lots, idVerified = "id_verified" }
+    enum CodingKeys: String, CodingKey { case store, member, since, summary, lots, picks, idVerified = "id_verified" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -116,6 +119,7 @@ public struct StorePage: Decodable, Sendable {
         since = c.maybe(.since)
         summary = c.or(.summary, FeedbackSummary())
         lots = c.or(.lots, [])
+        picks = c.or(.picks, [])
     }
 }
 

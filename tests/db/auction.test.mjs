@@ -5512,7 +5512,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let X = r.rows?.[0] || {};
   // (360° spins since migration 88: every role)
   ok('team log-ins: each role\'s rights', X.o?.join() === 'reports,leads,stock,spins,settings,team,store' && X.m?.join() === 'reports,leads,stock,spins,settings,team'
-    && X.s?.join() === 'reports,leads,spins' && X.k?.join() === 'reports,stock,spins' && X.x?.length === 0 && X.n === 'Sales' && X.can === 'the dashboard and reports, stock uploads and 360° spins',
+    && X.s?.join() === 'reports,leads,spins' && X.k?.join() === 'reports,stock,spins' && X.x?.length === 0 && X.n === 'Sales' && X.can === 'the dashboard and reports, stock uploads, top picks and 360° spins',
     JSON.stringify(X));
 
   // nobody's on the team yet: the owner is the business; anyone else has no business to work on
@@ -5626,7 +5626,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'stock') t`);
   ok('team log-ins: a manager changes a role', r.rows?.[0]?.t?.members?.find((m) => Number(m.team) === Number(SUE))?.role === 'stock', JSON.stringify(r.rows || r.error));
   q = await c.query(`select body from notifications where user_id = '${U.TS}' and title = 'Your role on the ${SNAME} team is now Stock'`);
-  ok('team log-ins: and she\'s told what she can use now', q.rows[0]?.body === 'You can now use the dashboard and reports, stock uploads and 360° spins.', JSON.stringify(q.rows));
+  ok('team log-ins: and she\'s told what she can use now', q.rows[0]?.body === 'You can now use the dashboard and reports, stock uploads, top picks and 360° spins.', JSON.stringify(q.rows));
   r = await as('TS', `select dealer_inbox() i`); ok('team log-ins: her new role straight away', r.error?.includes('dealer_right:'), r.error);
   r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'owner') t`); ok('team log-ins: never the owner\'s role', r.error?.includes('store_team:choose Manager, Sales or Stock'), r.error);
   r = await as('DD', `select dealer_team_change(${SUE}, 'remove') t`); ok('team log-ins: another business can\'t touch them', r.error?.includes('store_team:they\'re not on your team'), r.error);
@@ -6786,6 +6786,87 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // put back as the later blocks expect
   await c.query(`update store_private set plan = $1, listing_limit = $2 where store_id = ${STD}`, [WAS.plan, WAS.listing_limit]);
   await c.query(`delete from store_team where store_id = ${STD} and user_id in ('${U.W1}', '${U.WK}')`);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+}
+
+// ---------- top picks (migration 108): the "Top picks" on a Trade Me Motors dealer's Micro-Site, chosen by the business ----------
+{
+  await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const SLUG = (await c.query(`select slug from stores where id = ${STD}`)).rows[0]?.slug;
+  // a second live listing of its own to order them by (made as it stands, without the publish checks, and numbered past
+  // every other so the later blocks' numbers are as they were; gone at the end)
+  await c.query(`set session_replication_role = replica`);
+  const TP = Number((await c.query(`insert into lots (id, status, title, category, kind, seller_id, gst_status, method, asking_price, start_price, fees, state, suburb, ends_at, collect_from)
+    values ((select max(id) + 1 from lots), 'live', '2021 Isuzu D-Max SX', 'cars', 'ute', '${U.DS}', 'inc', 'classified', 38990, 38990, '{"pay_mode":"direct"}', 'QLD', 'Eagle Farm',
+      now() + interval '60 days', 'seller') returning id`)).rows[0].id);
+  await c.query(`set session_replication_role = origin`);
+  const LIVE = (await c.query(`select id from lots where seller_id = '${U.DS}' and status = 'live' and fees->>'pay_mode' = 'direct' order by id`)).rows.map((x) => Number(x.id));
+  const OTHER = Number((await c.query(`select id from lots where seller_id <> '${U.DS}' and status = 'live' and fees->>'pay_mode' = 'direct' order by id limit 1`)).rows[0]?.id);
+  ok('top picks: a business with live listings to pick from, and someone else\'s', STD > 0 && !!SLUG && LIVE.length >= 2 && OTHER > 0, JSON.stringify([STD, SLUG, LIVE, OTHER]));
+  const [L0, L1] = LIVE;
+  for (const k of ['W1', 'WS', 'WK']) await c.query(`update profiles set suspended = false, deleted_at = null where id = '${U[k]}'`);
+  const HAD = (await c.query(`select user_id from store_team where store_id = ${STD} and status = 'active'`)).rows.map((x) => x.user_id);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'w1@x.example', '${U.W1}', 'manager', 'active', now()),
+    (${STD}, 'ws@x.example', '${U.WS}', 'sales', 'active', now()), (${STD}, 'wk@x.example', '${U.WK}', 'stock', 'active', now()) on conflict do nothing`);
+  const shown = async () => (await as('anon', `select store_page($1) p`, [SLUG])).rows?.[0]?.p || null;
+  const count = async () => Number((await c.query(`select count(*) n from store_activity where store_id = ${STD} and action = 'top_picks'`)).rows[0].n);
+  const save = (who, picks) => as(who, `select store_top_picks_save($1::jsonb) s`, [JSON.stringify(picks === undefined ? {} : { picks })]);
+
+  let r = await as('DS', `select store_top_picks() s`); let S = r.rows?.[0]?.s || {};
+  ok('top picks: none to start with, up to 10, chosen from every listing it has live', S.max === 10 && Array.isArray(S.picks) && S.picks.length === 0
+    && S.store?.live === true && S.store?.slug === SLUG && JSON.stringify(S.listings?.map((x) => x.id).sort((a, b) => a - b)) === JSON.stringify(LIVE)
+    && S.listings.every((x) => 'title' in x && 'price' in x && 'cover_path' in x && 'stock_ref' in x && 'method' in x), JSON.stringify(r.error || S));
+  // refused in words: a list of whole numbers, each once, up to 10, each one of its own live listings
+  for (const [picks, words] of [[undefined, "didn't come through"], ['12', "didn't come through"], [[1.5], "didn't come through"], [[String(L0)], "didn't come through"],
+    [[0], "didn't come through"], [[-4], "didn't come through"], [[{ id: L0 }], "didn't come through"], [[L0, L1, L0], 'each listing is picked once'],
+    [Array.from({ length: 11 }, (_, i) => 900000 + i), 'choose up to 10 listings'], [[L0, OTHER], 'choose from your live listings'],
+    [[99999999], 'choose from your live listings']]) {
+    r = await save('DS', picks);
+    ok(`top picks: refused (${words}: ${JSON.stringify(picks)?.slice(0, 40)})`, !!r.error && r.error.includes('top_picks:') && r.error.includes(words), r.error);
+  }
+  ok('top picks: nothing kept from a refusal', (await count()) === 0);
+  // saved by its owner, in the order given; its store's page shows them first, in that order, and never the column itself
+  r = await save('DS', [L1, L0]); S = r.rows?.[0]?.s || {};
+  ok('top picks: saved in the order given', JSON.stringify(S.picks) === JSON.stringify([L1, L0]), JSON.stringify(r.error || S));
+  let q = await c.query(`select actor, detail from store_activity where store_id = ${STD} and action = 'top_picks' order by id desc limit 1`);
+  ok('top picks: in the team\'s activity, with how many', (await count()) === 1 && Number(q.rows[0]?.detail?.count) === 2 && q.rows[0]?.actor === U.DS, JSON.stringify(q.rows));
+  let P = await shown();
+  ok('top picks: its store\'s page has them, in its order, beside every listing it has live', JSON.stringify(P?.top_picks) === JSON.stringify([L1, L0])
+    && P?.listings?.length === LIVE.length && !('top_picks' in (P?.store || {})), JSON.stringify(P && { top: P.top_picks, n: P.listings?.length, keys: Object.keys(P.store || {}) }));
+  r = await save('DS', [L1, L0]);
+  ok('top picks: saving the same again changes nothing', !r.error && (await count()) === 1, r.error);
+  // one that isn't its own live listing any more drops off by itself, and saving what shows tidies it away quietly
+  await c.query(`update stores set top_picks = array[${OTHER}, ${L1}, 99999999, ${L0}]::bigint[] where id = ${STD}`);
+  P = await shown(); r = await as('DS', `select store_top_picks() s`);
+  ok('top picks: only its own live listings show', JSON.stringify(P?.top_picks) === JSON.stringify([L1, L0]) && JSON.stringify(r.rows?.[0]?.s?.picks) === JSON.stringify([L1, L0]),
+    JSON.stringify([P?.top_picks, r.error || r.rows?.[0]?.s?.picks]));
+  r = await save('DS', [L1, L0]);
+  q = await c.query(`select top_picks from stores where id = ${STD}`);
+  ok('top picks: the same showing is kept without telling the team', !r.error && (await count()) === 1 && JSON.stringify(q.rows[0].top_picks.map(Number)) === JSON.stringify([L1, L0]),
+    JSON.stringify([r.error, q.rows[0]?.top_picks]));
+  // its stock person and its managers choose them; its sales people and anyone signed out can't
+  r = await save('WK', [L0]);
+  ok('top picks: its stock person changes them', JSON.stringify(r.rows?.[0]?.s?.picks) === JSON.stringify([L0]) && (await count()) === 2, r.error);
+  r = await as('W1', `select store_top_picks() s`); ok('top picks: a manager reads them', JSON.stringify(r.rows?.[0]?.s?.picks) === JSON.stringify([L0]), r.error);
+  r = await as('WS', `select store_top_picks()`); ok('top picks: not its sales people', !!r.error && r.error.includes('dealer_right'), r.error);
+  r = await save('WS', [L1]); ok('top picks: nor changed by them', !!r.error && r.error.includes('dealer_right') && (await count()) === 2, r.error);
+  r = await as('anon', `select store_top_picks()`); ok('top picks: not signed out', !!r.error, r.error);
+  r = await as('anon', `select store_top_picks_live(${STD})`); ok('top picks: what shows is worked out by the server only', !!r.error && /permission denied/.test(r.error), r.error);
+  r = await as('DS', `select store_top_picks_live(${STD})`); ok('top picks: even for its owner', !!r.error && /permission denied/.test(r.error), r.error);
+  r = await as('anon', `select top_picks_max() m`); ok('top picks: how many, anyone\'s to check', r.rows?.[0]?.m === 10, JSON.stringify(r.error || r.rows));
+  r = await c.query(`update stores set top_picks = array[1,2,3,4,5,6,7,8,9,10,11]::bigint[] where id = ${STD}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('top picks: a store holds 10 at most', !!r.error && r.error.includes('stores_top_picks'), r.error);
+  // none takes them all away
+  r = await save('DS', []);
+  P = await shown();
+  ok('top picks: none, and they\'re gone', r.rows?.[0]?.s?.picks?.length === 0 && Array.isArray(P?.top_picks) && P.top_picks.length === 0 && (await count()) === 3, JSON.stringify(r.error || r.rows));
+
+  // put back as the later blocks expect
+  for (const k of ['W1', 'WS', 'WK']) if (!HAD.includes(U[k])) await c.query(`delete from store_team where store_id = ${STD} and user_id = '${U[k]}'`);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`delete from lots where id = ${TP}`);
+  await c.query(`set session_replication_role = origin`);
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 

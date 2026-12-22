@@ -153,6 +153,8 @@ export const STORE_PAGE = {
   idVerified: "ID verified",
   own: "This page is the business’s own. Buy as you would anywhere on Tyrebiter: bid or Buy Now on an auction, or call or email the business about an asking price, then pay the business directly.",
   selling: (n: number) => `Selling now${n ? ` (${n})` : ""}.`,
+  // the business's top picks (migration 108), shown first
+  topPicks: "Top picks.",
   search: "Search this store",
   all: (n: number) => `All (${n})`,
   category: (name: string, n: number) => `${name} (${n})`,

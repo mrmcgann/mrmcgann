@@ -59,7 +59,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -590,6 +590,80 @@ export const SERVICES_PAGE = {
   failed: "Your dealer services didn't load.",
   again: "Try again",
 };
+
+/**
+ * Top picks (migration 108, the "Top picks" on a Trade Me Motors dealer's Micro-Site): up to TOP_PICKS_MAX of the
+ * business's own live listings, in its own order, shown first on its store's page, every listing still under "Selling
+ * now". Word for word with store_top_picks_save()'s refusals and top_picks_max() (tests/unit/toppicks.test.mjs).
+ */
+export const TOP_PICKS_MAX = 10;
+export const TOP_PICK_ERRORS = {
+  shape: "Your top picks didn't come through, so try again.",
+  once: "Each listing is picked once.",
+  many: `Choose up to ${TOP_PICKS_MAX} listings.`,
+  live: "Choose from your live listings.",
+};
+/** What store_top_picks_save() would refuse, in its words and its order (null: nothing). */
+export function topPicksProblem(picks: readonly number[], live: readonly number[]): string | null {
+  if (picks.some((id) => !Number.isSafeInteger(id) || id < 1)) return TOP_PICK_ERRORS.shape;
+  if (new Set(picks).size !== picks.length) return TOP_PICK_ERRORS.once;
+  if (picks.length > TOP_PICKS_MAX) return TOP_PICK_ERRORS.many;
+  if (picks.some((id) => !live.includes(id))) return TOP_PICK_ERRORS.live;
+  return null;
+}
+/** One of the business's live listings to choose from, as GET /api/dealer/top-picks gives it. */
+export interface TopPickListing {
+  id: number; title: string; method: string | null; price: number | string | null; state: string | null; stock_ref: string | null;
+  cover_url?: string | null; ends_at: string | null;
+}
+/** The business's top picks, as GET /api/dealer/top-picks gives them (store_top_picks()): the ones that show, in order. */
+export interface TopPicksData {
+  store: { name: string; slug: string; live: boolean; colour: string | null };
+  max: number;
+  picks: number[];
+  listings: TopPickListing[];
+}
+/** How many of the business's listings the page lists at once before asking them to search. */
+export const TOP_PICKS_SHOWN = 30;
+export const TOP_PICKS_PAGE = {
+  title: "Top picks",
+  lede: `Choose up to ${TOP_PICKS_MAX} of your live listings to show first on your store's page, in the order you put them, the way Trade Me dealers choose their top picks. Every listing still shows under Selling now.`,
+  picks: (n: number, max: number) => `Your top picks (${n} of ${max})`,
+  none: "None yet. Add them from your live listings below.",
+  up: "Move up",
+  down: "Move down",
+  remove: "Remove",
+  upLabel: (title: string) => `Move ${title} up`,
+  downLabel: (title: string) => `Move ${title} down`,
+  removeLabel: (title: string) => `Remove ${title} from your top picks`,
+  listings: "Your live listings",
+  search: "Find a listing",
+  searchHint: "By its title, stock number or listing number.",
+  add: "Add",
+  addLabel: (title: string) => `Add ${title} to your top picks`,
+  picked: "Picked",
+  full: (max: number) => `You've chosen ${max}. Remove one to add another.`,
+  nothingLive: "Nothing live right now. Your top picks are chosen from your live listings.",
+  noMatch: "None of your live listings match that.",
+  more: (shown: number, n: number) => `Showing ${shown} of ${n}. Search to find the rest.`,
+  listing: (id: number, ref: string | null, price: string | null) => [`Listing ${id}`, ref ? `stock number ${ref}` : null].filter(Boolean).join(", ") + (price ? ` · ${price}` : ""),
+  ended: "A listing that ends comes off your top picks by itself.",
+  save: "Save top picks",
+  saving: "Saving…",
+  saved: "Saved. Your store's page shows them first.",
+  savedLater: "Saved. They show once your store is on show.",
+  notLive: "Your store isn't on show yet, so buyers won't see these until it is.",
+  storeLink: "See your store's page",
+  loading: "Getting your listings…",
+  failed: "Your top picks didn't load.",
+  again: "Try again",
+};
+/** Finding one of the business's listings by its title, stock number or listing number (any case). */
+export function topPickMatches(l: Pick<TopPickListing, "id" | "title" | "stock_ref">, text: string): boolean {
+  const t = text.trim().toLowerCase();
+  if (!t) return true;
+  return l.title.toLowerCase().includes(t) || (l.stock_ref ?? "").toLowerCase().includes(t) || String(l.id) === t.replace(/^#/, "");
+}
 
 /** A business's standard subtitle and text, as GET /api/dealer/listing-text gives them (store_listing_text(), migration 86). */
 export interface ListingText {

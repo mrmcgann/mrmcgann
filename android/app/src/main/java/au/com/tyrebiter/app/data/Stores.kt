@@ -26,6 +26,9 @@ data class StorePage(
     val since: String? = null,
     val summary: FeedbackSummary = FeedbackSummary(),
     val lots: List<CardLot> = emptyList(),
+    /** Its top picks (migration 108; the "Top picks" on a Trade Me Motors dealer's Micro-Site): the listings it chose to
+     *  show first, still live, in its own order. Each is in [lots] too. */
+    val picks: List<CardLot> = emptyList(),
 ) {
     /** One of the store's own pages (opening hours, payment and pick-up): plain text. */
     @Serializable

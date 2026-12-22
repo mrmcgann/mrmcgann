@@ -139,6 +139,9 @@ class StoresCompareTest {
         assertEquals(listOf(10588L, 10702L), StoreLines.search(page.lots, "tipper", null) { it.storeFields }.map { it.id })
         // each card carries the store's name and logo, for under the listing on a card elsewhere (the store's own page leaves it off)
         assertTrue(page.store.logoUrl != null && page.lots.all { it.store == CardStore("Westside Trucks", page.store.logoUrl) })
+        // its top picks (migration 108): the two it chose, in its own order, each still among everything it has live
+        assertEquals(listOf(10590L, 10704L), page.picks.map { it.id })
+        assertTrue(page.picks.all { p -> page.lots.any { it.id == p.id } } && words["topPicks"] == "Top picks.")
         // a store that isn't on show
         assertTrue(runCatching { api.store("nobody-here") }.exceptionOrNull() is NotFound)
 

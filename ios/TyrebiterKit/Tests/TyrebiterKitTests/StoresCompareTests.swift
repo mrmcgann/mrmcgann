@@ -126,6 +126,9 @@ struct StoresCompareTests {
         #expect(StoreLines.search(page.lots, text: "tipper", category: nil) { $0.storeFields }.map(\.id) == [10588, 10702])
         // each card carries the store's name and logo, for under the listing on a card elsewhere (the store's own page leaves it off)
         #expect(page.lots.allSatisfy { $0.store == CardStore(name: "Westside Trucks", logoURL: page.store.logoURL) } && page.store.logoURL != nil)
+        // its top picks (migration 108): the two it chose, in its own order, each still among everything it has live
+        #expect(page.picks.map(\.id) == [10590, 10704] && page.picks.allSatisfy { p in page.lots.contains { $0.id == p.id } })
+        #expect(words["topPicks"] == "Top picks.")
         // a store that isn't on show
         await #expect(throws: APIError.notFound) { try await api.store("nobody-here") }
 

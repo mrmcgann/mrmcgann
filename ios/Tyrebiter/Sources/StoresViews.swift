@@ -197,8 +197,9 @@ final class StoreModel {
 }
 
 /// A store's own page (the website's /stores/[slug]): its banner, logo and colours, what it says about itself, how to
-/// reach it, its own pages and its record, then its banners taking turns and every listing it has live, with a search
-/// box and its categories once it has more than 6 (or a banner's search). "That store isn't open." when it isn't on show.
+/// reach it, its own pages and its record, then its banners taking turns, its top picks (migration 108) and every listing
+/// it has live, with a search box and its categories once it has more than 6 (or a banner's search). "That store isn't
+/// open." when it isn't on show.
 struct StoreView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -265,6 +266,8 @@ struct StoreView: View {
                                 withAnimation { reader.scrollTo("listings", anchor: .top) }
                             }
                         }
+                        // its top picks (migration 108): the listings it chose to show first, in its own order
+                        if !page.picks.isEmpty { picks(page, w) }
                         listings(page, w)
                     }
                     .padding(.horizontal, Metrics.gutter)
@@ -361,6 +364,23 @@ struct StoreView: View {
             }
             ForEach(s.pages) { p in InfoPageRow(page: p) }
             Text(w?["own"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+        }
+    }
+
+    /// Its top picks (migration 108; the "Top picks" on a Trade Me Motors dealer's Micro-Site), side by side in its own
+    /// order, each a tap away (and still under Selling now).
+    private func picks(_ page: StorePage, _ w: StoreWords?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(w?["topPicks"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(page.picks) { lot in
+                        NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
         }
     }
 

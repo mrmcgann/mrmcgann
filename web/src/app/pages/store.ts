@@ -15,14 +15,16 @@ import { LotCard } from '../shared/lot-card';
 import { StorePromos } from '../shared/store-promos';
 import { DealerServices } from '../shared/dealer-services';
 
-/** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses and what it has live. */
-type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: CardLot[] };
+/** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses, what it has live, and
+ *  its top picks (migration 108) as cards in its own order. */
+type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: CardLot[]; picks?: CardLot[] };
 
 /**
  * A business's store (the first website's /stores/[slug]): its banner, logo and colours, what it says about itself, how
  * to reach it, its own pages (migration 65) and its record, its dealer services (migration 107, with an Enhanced, Premium
- * or Ultimate dealer package), then its banners taking turns (migration 66) and every listing it has live, with a search
- * box and its categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
+ * or Ultimate dealer package), then its banners taking turns (migration 66), its top picks (migration 108: the listings
+ * it chose to show first, in its order, side by side) and every listing it has live, with a search box and its
+ * categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
  * What the store says is the business's own; buying works as it does everywhere else.
  */
 @Component({
@@ -83,6 +85,13 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             </div>
           }
           <tb-store-promos [promos]="s.promos || []" [slug]="s.slug" (picked)="pick($event)" />
+          @if (p.picks?.length) {
+            <!-- the business's top picks (migration 108), in its own order; each still shows under Selling now -->
+            <div class="store-picks-wrap" role="region" aria-labelledby="store-picks-h" data-testid="store-picks">
+              <h2 class="d3" id="store-picks-h">{{ w.topPicks }}</h2>
+              <div class="store-picks">@for (l of p.picks; track l.id) { <tb-lot-card [lot]="l" [brand]="false" /> }</div>
+            </div>
+          }
           <h2 class="d3" id="listings">{{ w.selling(p.lots.length) }}</h2>
           @if (p.lots.length >= searchFrom || text() || cat()) {
             <div style="display:flex;flex-direction:column;gap:12px" data-testid="store-search">
@@ -114,6 +123,9 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
     .store-banner{height:clamp(140px,22vw,300px)}
     .store-head{flex-direction:row;gap:20px;align-items:center;flex-wrap:wrap}
     .store-logo{width:96px;height:96px;border-radius:24px;object-fit:cover;background:#FFFFFF}
+    .store-picks-wrap{display:flex;flex-direction:column;gap:16px;min-width:0}
+    .store-picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,300px);gap:24px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+    .store-picks>*{scroll-snap-align:start}
   `,
 })
 export class StorePage {

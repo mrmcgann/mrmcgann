@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -139,8 +140,8 @@ fun StoreScreen(route: Route.Store, api: TyrebiterApi, shared: Shared, nav: Nav)
 /**
  * A store's page as it's drawn (the screenshots draw it from the API's own answer): its banner, logo and colours, what it
  * says about itself, how to reach it, its own pages and its record, its dealer services (migration 107), then its banners
- * taking turns and every listing it has live, with a search box and its categories once it has more than 6 (or a
- * banner's search).
+ * taking turns, its top picks (migration 108) and every listing it has live, with a search box and its categories once it
+ * has more than 6 (or a banner's search).
  */
 @Composable
 fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, still: Boolean = false) {
@@ -232,11 +233,21 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                 }
             }
             item {
-                if (s.promos.isNotEmpty()) Box(pad) {
-                    StorePromos(s.promos, w, still) { p ->
-                        cat = p.cat?.takeIf { it in shared.categories.map { c -> c.key } }
-                        text = p.q ?: ""
-                        scope.launch { list.animateScrollToItem(listingsAt) }
+                // its banners taking turns, then its top picks (migration 108: the listings it chose to show first, in its
+                // own order, side by side), one item so the listings' place stays the same
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    if (s.promos.isNotEmpty()) Box(pad) {
+                        StorePromos(s.promos, w, still) { p ->
+                            cat = p.cat?.takeIf { it in shared.categories.map { c -> c.key } }
+                            text = p.q ?: ""
+                            scope.launch { list.animateScrollToItem(listingsAt) }
+                        }
+                    }
+                    if (page.picks.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(w["topPicks"], style = T.d3, modifier = pad.semantics { heading() })
+                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(page.picks, key = { it.id }) { MiniCard(it, shared, open) }
+                        }
                     }
                 }
             }

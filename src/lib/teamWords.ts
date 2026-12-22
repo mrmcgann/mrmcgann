@@ -13,10 +13,10 @@ export type TeamRight = "reports" | "leads" | "stock" | "spins" | "settings" | "
 
 export const TEAM_ROLES: { id: TeamRole; name: string; can: string; rights: TeamRight[] }[] = [
   { id: "owner", name: "Owner", can: "everything, with the store page, the package and paying for it", rights: ["reports", "leads", "stock", "spins", "settings", "team", "store"] },
-  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, watchlist offers, stock uploads, 360° spins, the enquiry forms and the team",
+  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team",
     rights: ["reports", "leads", "stock", "spins", "settings", "team"] },
   { id: "sales", name: "Sales", can: "the dashboard and reports, the inbox (the emails and questions buyers send), watchlist offers and 360° spins", rights: ["reports", "leads", "spins"] },
-  { id: "stock", name: "Stock", can: "the dashboard and reports, stock uploads and 360° spins", rights: ["reports", "stock", "spins"] },
+  { id: "stock", name: "Stock", can: "the dashboard and reports, stock uploads, top picks and 360° spins", rights: ["reports", "stock", "spins"] },
 ];
 
 /** The roles someone can be invited with (the owner is the business's own account). */
@@ -32,7 +32,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/upload", "stock"],
+  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
   ["/dealer/spins", "spins"], ["/dealer/software", "settings"],
 ];
 
@@ -137,8 +137,9 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "spin": return `added a 360° spin to the ${s("title") || "listing"}`;
       case "spin_again": return `made the 360° spin of the ${s("title") || "listing"} again`;
       case "spin_remove": return `took the 360° spin off the ${s("title") || "listing"}`;
-      // dealer services (migration 107)
+      // dealer services (migration 107), and top picks (migration 108)
       case "services": return "changed the dealer services";
+      case "top_picks": return "changed the top picks";
       case "stock_file": return s("name") ? `brought in the stock file ${s("name")}` : "brought in a stock file";
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";

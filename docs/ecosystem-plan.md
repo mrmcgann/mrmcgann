@@ -389,8 +389,18 @@ Dealer services page (its owner or a manager), in Trade Me's order, each opening
 ("View") or, on an asking-price listing, asking about it in the buyer's email to the business ("Ask about finance"; its
 trade-in form for trade-ins). Beside a business's warranties, its tiles say a buyer doesn't need one to keep their
 consumer guarantee rights. Finance, insurance and some warranties need a licence: the seller terms say to show them only
-if the business is allowed to arrange them. On the new website and in both apps. Not yet: Trade Me's "Top picks" and a
-dealer's other branches.
+if the business is allowed to arrange them. On the new website and in both apps. Not yet: a dealer's other branches
+(its "Top picks" are part 22).
+
+## Stage 2, part 22: top picks (built)
+
+Migration 108. The "Top picks" on a Trade Me Motors dealer's Micro-Site: the vehicles a dealer selects to feature, shown
+near the top of its page while every vehicle stays under "Our listings", chosen in DealerBase or its dealer software, with
+every package. Ours: every business with a store chooses up to 10 of its live listings on the dealer dashboard's Top picks
+page (its owner, a manager or its stock person), finds them by title, stock number or listing number, puts them in its
+own order and saves them together. Its store page shows the ones still live first, side by side, before Selling now,
+where every listing still shows; one that ends comes off by itself. On the new website and in both apps. Not yet:
+choosing them from dealer software through the partner API.
 
 ## Stage 4, part 1: the queue (built)
 

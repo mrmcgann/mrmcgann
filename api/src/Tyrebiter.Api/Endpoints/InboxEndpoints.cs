@@ -32,6 +32,10 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - GET /api/dealer/services and POST /api/dealer/services { services: [{ kind, link }] }: the business's dealer services
 ///    (migration 107, Trade Me's Dealer Services): store_services(), store_services_save(). Its store page and listings show
 ///    them while it's on show with an Enhanced, Premium or Ultimate package. The owner's and managers'.
+///  - GET /api/dealer/top-picks and POST /api/dealer/top-picks { picks: [listing numbers] }: the business's top picks
+///    (migration 108, the "Top picks" on a Trade Me Motors dealer's Micro-Site): store_top_picks(), store_top_picks_save(),
+///    each listing to choose from with its cover photo's address. Its store's page shows them first. The owner's, and
+///    anyone on its team with the stock (a manager or its stock person).
 ///  - GET /api/dealer/questions and POST /api/dealer/questions { id, answer }: the questions on the business's listings,
 ///    answered for it (dealer_questions(), dealer_answer_question(): migration 80, for its owner and its team's inbox).
 /// A role that doesn't include it is 403, in words.
@@ -53,6 +57,8 @@ public static class InboxEndpoints
         app.MapPost("/api/dealer/listing-text", SaveListingText).RequireRateLimiting("member");
         app.MapGet("/api/dealer/services", Services).RequireRateLimiting("member");
         app.MapPost("/api/dealer/services", SaveServices).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/top-picks", TopPicks).RequireRateLimiting("member");
+        app.MapPost("/api/dealer/top-picks", SaveTopPicks).RequireRateLimiting("member");
         app.MapGet("/api/dealer/questions", Questions).RequireRateLimiting("member");
         app.MapPost("/api/dealer/questions", Answer).RequireRateLimiting("member");
     }
@@ -227,6 +233,44 @@ public static class InboxEndpoints
         try
         {
             var saved = await db.ScalarAsync(who, "select store_services_save($1::jsonb)::text", [new JsonObject { ["services"] = list }.ToJsonString()], ctx.RequestAborted);
+            if (await db.ScalarAsync(who, "select dealer_access()->>'slug'", [], ctx.RequestAborted) is { } slug) cache.Forget($"store:{slug}");
+            return Edge.Json(saved);
+        }
+        catch (PostgresException e)
+        {
+            return Refused(ctx, e);
+        }
+    }
+
+    /// <summary>The business's top picks as the website shows them: each listing to choose from with its cover photo's
+    /// address, as a card has it ($1 is the photos' address).</summary>
+    private static string Picks(string call) => $"""
+        select (t || jsonb_build_object('listings', coalesce((select jsonb_agg(r || jsonb_build_object('cover_url', {PublicEndpoints.Photo("(r->>'cover_path')")}) order by n)
+          from jsonb_array_elements(t->'listings') with ordinality e(r, n)), '[]'::jsonb)))::text
+        from (select {call} t) x
+        """;
+
+    /// <summary>GET: store_top_picks(), the business's top picks (migration 108) and every listing it has live to choose from.</summary>
+    internal static Task<IResult> TopPicks(HttpContext ctx, Db db, IOptions<SiteOptions> site) =>
+        Read(ctx, db, Picks("store_top_picks()"), [site.Value.PhotoBase]);
+
+    /// <summary>
+    /// POST { picks: [listing numbers, in order] }: store_top_picks_save(), which keeps up to 10 of the business's own live
+    /// listings, each once, in the order given, and refuses anything else in its words (anything that isn't a list of
+    /// listing numbers is refused as one that didn't come through). Its store's page shows them, so this server's copy of
+    /// it forgets what it had.
+    /// </summary>
+    internal static async Task<IResult> SaveTopPicks(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
+        // the list as given, up to 40 (the database refuses more than 10 in its words); anything that isn't a list is none
+        JsonNode? picks = b["picks"] is JsonArray given ? new JsonArray(given.Take(40).Select((n) => n?.DeepClone()).ToArray()) : null;
+        try
+        {
+            var saved = await db.ScalarAsync(who, Picks("store_top_picks_save($2::jsonb)"),
+                [site.Value.PhotoBase, new JsonObject { ["picks"] = picks }.ToJsonString()], ctx.RequestAborted);
             if (await db.ScalarAsync(who, "select dealer_access()->>'slug'", [], ctx.RequestAborted) is { } slug) cache.Forget($"store:{slug}");
             return Edge.Json(saved);
         }

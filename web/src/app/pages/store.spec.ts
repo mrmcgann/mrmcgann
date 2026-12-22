@@ -55,6 +55,21 @@ const promoted = {
 };
 
 describe('StorePage', () => {
+  it('shows its top picks first, in its own order, side by side, each still under Selling now (migration 108); none, none shown', async () => {
+    const f = await page({}, { ...served, top_picks: [5, 2], picks: [served.lots[4], served.lots[1]] });
+    const el = f.nativeElement as HTMLElement;
+    const box = el.querySelector('[data-testid="store-picks"]') as HTMLElement;
+    expect(box.getAttribute('role')).toBe('region');
+    expect(box.querySelector('h2')!.textContent).toBe('Top picks.');
+    expect([...box.querySelectorAll('tb-lot-card .ttl')].map((t) => t.textContent!.trim())).toEqual(['Hino 300 tipper', 'Hino 500 tray']);
+    // before the listings, which still have all eight
+    expect(box.compareDocumentPosition(el.querySelector('#listings')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(cards(el)).toBe(8);
+    TestBed.resetTestingModule();
+    const g = await page({}, { ...served, top_picks: [], picks: [] });
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-picks"]')).toBeNull();
+  });
+
   it("shows its dealer services (migration 107): each one's own page, or ask them; none, none shown", async () => {
     const services = [{ kind: 'parts', link: 'https://beatrucks.example/parts' }, { kind: 'workshop', link: null }, { kind: 'insurance', link: null }];
     const f = await page({}, { ...served, store: { ...served.store, services } });

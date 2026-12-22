@@ -74,6 +74,8 @@ export interface StorePage {
     /** what else it offers (migration 107; Trade Me's Dealer Services), while its package includes them: none otherwise */
     services?: import("./dealerServices").DealerService[] };
   member: string | null; id_verified: boolean; since: string; summary: import("./feedback").FeedbackSummary; listings: number[];
+  /** its top picks (migration 108): the ones still live, in its own order (listings' numbers; the API adds them as cards) */
+  top_picks?: number[];
 }
 
 export const STORE_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
