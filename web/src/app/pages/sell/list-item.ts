@@ -522,6 +522,8 @@ export class ListItemPage {
     const p = this.me()?.profile;
     return p?.membership === 'business' ? sellingAsLine(p.company_name) : null;
   });
+  /** who's selling, for the rules that depend on it (a business's buyers keep their rights: migration 112) */
+  readonly seller = computed(() => ({ business: this.me()?.profile?.membership === 'business' }));
   readonly acks = signal<string[]>([]);
   readonly agree = signal(false);
 
@@ -659,7 +661,7 @@ export class ListItemPage {
   /** Save this step and move on (the API keeps the draft: the server writes the seller's own drafts). */
   async save() {
     const step = this.step();
-    const problem = stepProblem(step, this.f());
+    const problem = stepProblem(step, this.f(), this.seller());
     if (problem) { this.err.set(problem); return; }
     const next = LIST_STEPS[LIST_STEPS.findIndex(([k]) => k === step) + 1]?.[0] || 'confirm';
     this.busy.set(true);
@@ -705,7 +707,7 @@ export class ListItemPage {
 
   /** A live listing's change, every part together (migration 57): a higher price band asks to pay the difference. */
   async saveEdit(pay?: number) {
-    const whole = listingProblem(this.f());
+    const whole = listingProblem(this.f(), this.seller());
     const before = this.before();
     const problem = whole?.problem || (before ? editProblem(before, this.f(), this.edit()?.locks || []) : null);
     if (problem) {

@@ -17,18 +17,19 @@ const FORM: ListingForm = { ...BLANK_LISTING, category: 'car-parts', kind: 'engi
   pickup: 'allowed', shipping: [{ label: 'Own courier', cost: 20 }], pay_methods: ['bank'] };
 const ME = { user: { id: 'u1' }, profile: { first_name: 'Tia', last_name: 'Template', membership: 'personal', mobile: '0491570096' }, missing: [] } as unknown as Me;
 
-async function open(shipTemplate: number | null = null) {
+async function open(shipTemplate: number | null = null, o: { step?: string; me?: Me; form?: ListingForm } = {}) {
   const sent: Record<string, unknown>[] = [];
+  const me = o.me ?? ME;
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ id: '501', step: 'delivery' }) } } },
-      { provide: Session, useValue: { me: signal(ME), member: async () => ME, load: async () => ME } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ id: '501', step: o.step ?? 'delivery' }) } } },
+      { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me } },
       {
         provide: Api,
         useValue: {
           get: (path: string) => of(path === '/api/seller/shipping-templates' ? { max: 20, templates: [COURIER] }
-            : { id: 501, status: 'draft', form: FORM, photos: [], confirmed: false, address: '', addressNotes: '', bank: null, mediaMax: 10, edit: null, shipTemplate }),
+            : { id: 501, status: 'draft', form: o.form ?? FORM, photos: [], confirmed: false, address: '', addressNotes: '', bank: null, mediaMax: 10, edit: null, shipTemplate }),
           post: (_: string, body: Record<string, unknown>) => { sent.push(body); return of({ id: 501 }); },
         },
       },
@@ -74,5 +75,35 @@ describe('List an item: a shipping template (migration 92)', () => {
   it('links to the templates page', async () => {
     const { q } = await open();
     expect(q('li-templates')!.getAttribute('href')).toBe('/sell/shipping-templates');
+  });
+});
+
+describe('List an item: what a seller writes (migration 112)', () => {
+  const asIs = { ...FORM, description: 'Tested and working. Fits a HiLux from 2005 to 2015. Sold as is, no returns.' };
+  const business = { ...ME, profile: { ...(ME as unknown as { profile: object }).profile, membership: 'business', company_name: 'Tia Parts Pty Ltd' } } as unknown as Me;
+
+  it('a business can\'t say its buyers have no refunds or that it\'s sold as is, and nothing is sent', async () => {
+    const { q, settle, sent } = await open(null, { step: 'details', me: business, form: asIs });
+    q('li-next')!.click();
+    await settle();
+    expect(q('li-error')!.textContent).toBe('Leave out of the description anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is: '
+      + 'when you sell as a business, your buyers\' rights under the Australian Consumer Law apply whatever the listing says. "No refunds for change of mind" is fine.');
+    expect(sent).toEqual([]);
+  });
+
+  it('a private seller can sell as is', async () => {
+    const { q, settle, sent } = await open(null, { step: 'details', form: asIs });
+    q('li-next')!.click();
+    await settle();
+    expect(q('li-error')).toBeNull();
+    expect(sent[0]).toMatchObject({ op: 'save', id: 501, step: 'details' });
+  });
+
+  it('Trade Me\'s word rules, for everyone', async () => {
+    const { q, settle, sent } = await open(null, { step: 'details', form: { ...FORM, title: 'Bosch-alternator-12V-90A-HiLux' } });
+    q('li-next')!.click();
+    await settle();
+    expect(q('li-error')!.textContent).toBe('Words in the title are up to 20 characters each: put spaces between them.');
+    expect(sent).toEqual([]);
   });
 });

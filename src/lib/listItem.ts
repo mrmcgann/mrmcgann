@@ -3,7 +3,8 @@
 
 import { CAT, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
-import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR, SUBTITLE_MAX } from "./listingPlans.ts";
+import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR } from "./listingPlans.ts";
+import { listingWordsProblem, rightsProblem } from "./listingWords.ts";
 import { moneyAuto } from "./format.ts";
 import { SHIP_DESTS, SHIP_MAX, SHIP_WORDS, combineLine, destOnly, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
@@ -126,8 +127,12 @@ export function cleanShipping(list: unknown): ShipOption[] {
 const CONTACT = /(@|https?:\/\/|www\.|\.com\b|\.au\b)/i;
 const hasContact = (s: string) => CONTACT.test(s) || /\d{8,}/.test(String(s).replace(/[\s().+-]/g, ""));
 
+/** Who's selling, for the rules that depend on it: a business never says its buyers have no refunds, returns, warranty or
+ *  guarantees, or that it's sold as is (migration 112; a member's membership, migration 87; a stock file's is a business's). */
+export interface ListingSeller { business?: boolean }
+
 /** What's wrong with a step (null when it's fine). The server checks every step before saving or listing. */
-export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm): string | null {
+export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm, seller?: ListingSeller): string | null {
   if (step === "category") {
     if (!f.category || !MARKET_CATEGORIES.includes(f.category as CategoryKey)) return "Choose a category.";
     if (!f.kind || !CAT[f.category]?.kinds.some(([k]) => k === f.kind)) return `Choose what kind of ${CAT[f.category]?.one || "item"} it is.`;
@@ -137,10 +142,15 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
     const title = f.title.trim();
     if (title.length < 5 || title.length > 80) return "The title is 5 to 80 characters.";
     if (hasContact(title) || hasContact(f.subtitle)) return "Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter.";
-    if (f.subtitle.length > SUBTITLE_MAX) return `The subtitle is up to ${SUBTITLE_MAX} characters.`;
+    // Trade Me's word rules (migration 112): the subtitle's length, no word over 20 characters, no "<" or ">" in a subtitle
+    const words = listingWordsProblem(title, f.subtitle, null, false);
+    if (words) return words;
     if (f.description.trim().length < 20) return "Describe it in a sentence or two at least: its condition, what's included and anything a buyer should know.";
     if (f.description.length > 6000) return "The description is up to 6,000 characters.";
     if (hasContact(f.description)) return "Leave phone numbers, emails and websites out of the description: buyers ask through Tyrebiter.";
+    // a business's buyers have the consumer guarantees whatever its listing says (a private seller may sell as is)
+    const rights = seller?.business ? rightsProblem(title, f.subtitle, f.description) : null;
+    if (rights) return rights;
     const fields = detailFields(f.category);
     if (fields.includes("condition") && !f.condition) return "Say whether it's new or used.";
     if (!isPartsCategory(f.category)) {
@@ -206,9 +216,9 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
 }
 
 /** The first problem in the whole form, with the step it's on. */
-export function listingProblem(f: ListingForm): { step: (typeof LIST_STEPS)[number][0]; problem: string } | null {
+export function listingProblem(f: ListingForm, seller?: ListingSeller): { step: (typeof LIST_STEPS)[number][0]; problem: string } | null {
   for (const [step] of LIST_STEPS) {
-    const p = stepProblem(step, f);
+    const p = stepProblem(step, f, seller);
     if (p) return { step, problem: p };
   }
   return null;

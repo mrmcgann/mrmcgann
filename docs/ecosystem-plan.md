@@ -437,6 +437,19 @@ page in the sitemap; "All dealer categories" lists every make. The business take
 authorised dealer; our team declines or takes one off, telling it why. The make's name only, never its logo. The terms,
 seller terms, Help and Privacy say so. Not yet: makes through the partner API.
 
+## Stage 2, part 26: listing words (built)
+
+Migration 112. What a seller writes in their own listing, checked the way Trade Me checks it. For every listing, Trade
+Me's dealer rules: no word in a title or subtitle longer than 20 characters, and a subtitle up to 50 characters (ours was
+70) with no angle brackets. For a business, Trade Me's rule against opting out of the consumer guarantees: its title,
+subtitle and description never say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is
+("no refunds for change of mind" is fine, as the ACCC says). A private seller can still sell as is. List an item and the
+plan picker say what to change, in words, on both websites and in both apps (through the API), as do stock files and
+dealer software; the database holds every listing to the same as its words change and as it goes live, so an older
+listing never stops anything else about it changing. A business's standard subtitle follows the same rules. The seller
+terms (section 3) and Help ("What can't I say in my listing?") say so. Not yet: Trade Me's 2,500-character descriptions,
+and the same check on a business's answers to questions.
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,

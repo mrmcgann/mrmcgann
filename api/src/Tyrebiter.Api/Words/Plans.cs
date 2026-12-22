@@ -101,6 +101,9 @@ public static class Plans
         sub = Js.Trim(Words.JsSpaces(sub));
         if (sub.Length > Shared.SubtitleMax) return $"A subtitle is up to {Shared.SubtitleMax} characters.";
         if (Words.HasContactDetails(sub)) return "A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter.";
+        // Trade Me's word rules (migration 112): no word over 20 characters, no "<" or ">"
+        if (ListItem.HasLongWord(sub)) return ListItem.ListingWord("subtitleWord");
+        if (ListItem.HasSubtitleMarks(sub)) return ListItem.ListingWord("subtitleMarks");
         return null;
     }
 

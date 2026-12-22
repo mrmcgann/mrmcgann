@@ -134,13 +134,15 @@ public static partial class ListingsEndpoints
         }
         if (!Js.Truthy(me?["details_done"]) || !Js.Truthy(me?["mobile_verified"])) return Members.Fail("Add your details and check your mobile number first.");
         if (Js.Truthy(me!["suspended"])) return Members.Fail("Your account is suspended. Contact us.");
+        // who's selling: a business's buyers keep their rights whatever its listing says (migration 112)
+        var business = me["membership"] is JsonValue ms && ms.GetValueKind() == JsonValueKind.String && ms.GetValue<string>() == "business";
         try
         {
             return b.Text("op") switch
             {
-                "save" => await SaveAsync(ctx, db, b, who.UserId!.Value),
-                "confirm" => await ConfirmAsync(ctx, db, b, who, me!),
-                "edit" => await EditAsync(ctx, db, b, who.UserId!.Value),
+                "save" => await SaveAsync(ctx, db, b, who.UserId!.Value, business),
+                "confirm" => await ConfirmAsync(ctx, db, b, who, me!, business),
+                "edit" => await EditAsync(ctx, db, b, who.UserId!.Value, business),
                 "delete" => await DeleteAsync(db, media, b, who.UserId!.Value),
                 _ => Members.Fail("Unknown request."),
             };
@@ -157,12 +159,12 @@ public static partial class ListingsEndpoints
     private static string Columns(JsonObject row) => string.Join(", ", row.Select((kv) => $"\"{kv.Key}\""));
 
     /// <summary>{ op: "save", id?, step, form }: creates or updates the draft, checked up to the step they've reached.</summary>
-    private static async Task<IResult> SaveAsync(HttpContext ctx, Db db, Body b, Guid userId)
+    private static async Task<IResult> SaveAsync(HttpContext ctx, Db db, Body b, Guid userId, bool business)
     {
         var form = ListItem.Form.From(b.Truthy("form") ? b["form"] : null);
         var step = b.Text("step") is { } s && Order.Contains(s) ? s : "category";
         foreach (var each in Order.Take(Array.IndexOf(Order, step) + 1))
-            if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business) is { } problem) return Members.Fail(problem);
         var row = ListItem.ListingRow(form);
         var reserve = ReserveOf(form);
         var cols = Columns(row);
@@ -212,7 +214,7 @@ public static partial class ListingsEndpoints
     /// 402 with code "edit_fee" and the amount `due`, taken from the balance once it's sent back as `pay` (on the seller's
     /// account while monthly invoicing is on: `account`).
     /// </summary>
-    private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Guid userId)
+    private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Guid userId, bool business)
     {
         var id = Js.Id(b.Number("id"));
         if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
@@ -225,7 +227,7 @@ public static partial class ListingsEndpoints
         // a form from before Buy Now only (migration 89) says nothing of how many: the listing keeps its own
         if (sent is JsonObject so && !so.ContainsKey("quantity") && lot["quantity"] is { } had) form.Values["quantity"] = Js.String(had);
         foreach (var each in Order)
-            if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business) is { } problem) return Members.Fail(problem);
         var before = await db.ScalarAsync(Caller.Service, "select reserve_price::text from lot_private where lot_id = $1", [id]);
         var was = new ListItem.Form(ListItem.FormFromRow(lot, before is null ? null : Js.StringToNumber(before)));
         if (ListItem.EditProblem(was, form, ListItem.EditLocks(lot, now)) is { } locked) return Members.Fail(locked);
@@ -261,7 +263,7 @@ public static partial class ListingsEndpoints
     /// business selling (with its ABN and GST) is the seller's membership (migration 87), never something asked here.
     /// With an asking price (migration 64) the seller gives a buyer their address and account themselves: we keep neither.
     /// </summary>
-    private static async Task<IResult> ConfirmAsync(HttpContext ctx, Db db, Body b, Caller who, JsonNode me)
+    private static async Task<IResult> ConfirmAsync(HttpContext ctx, Db db, Body b, Caller who, JsonNode me, bool business)
     {
         var userId = who.UserId!.Value;
         var id = Js.Id(b.Number("id"));
@@ -269,7 +271,7 @@ public static partial class ListingsEndpoints
         if ((string?)lot["status"] != "draft") return Members.Fail("It's listed already.");
         var form = new ListItem.Form(ListItem.FormFromRow(lot));
         foreach (var each in Order.Take(Array.IndexOf(Order, "delivery") + 1))
-            if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business) is { } problem) return Members.Fail(problem);
         var ticked = b["acknowledgements"] as JsonArray;
         var acks = ListItem.SellerAcks
             .Where((k) => ticked?.Any((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == k) == true).ToArray();
@@ -290,7 +292,6 @@ public static partial class ListingsEndpoints
         if (needsBank && form.PayMethods.Contains("payid") && payid.Length < 5) return Members.Fail("Add your PayID (an email address, mobile number or ABN).");
         // a business's listing when its membership is a business one (migration 87), with its ABN and GST as the member
         // gave them; never what this form says (the database holds a listing to its seller's membership too)
-        var business = (string?)me["membership"] == "business";
         var abn = business && Js.Truthy(me["abn"]) ? Js.String(me["abn"]) : null;
         var gst = business && me["gst_registered"] is JsonValue gv && gv.GetValueKind() == JsonValueKind.True;
         // the member name shows on the listing and with feedback (migration 48)

@@ -584,6 +584,55 @@ public sealed class ListingApiTests(ApiFactory api)
         Assert.Equal("S Seller|123-456|12345678|", $"{got["bank"]!["name"]}|{got["bank"]!["bsb"]}|{got["bank"]!["account"]}|{got["bank"]!["payid"]}");
     }
 
+    /// <summary>
+    /// What a seller writes (migration 112), the way Trade Me checks it: no word over 20 characters in a title or subtitle,
+    /// a subtitle up to 50 characters without angle brackets, and a business never saying its buyers have no refunds,
+    /// returns, warranty or guarantees, or that it's sold as is ("no refunds for change of mind" is fine). Who's selling is
+    /// the member's membership, never the form; the database holds every listing to the same.
+    /// </summary>
+    [Fact]
+    public async Task ABusinessNeverSaysItsBuyersHaveNoRightsAndEveryListingFollowsTradeMesWordRules()
+    {
+        const string Rights = "Leave out of the description anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: "
+            + "when you sell as a business, your buyers' rights under the Australian Consumer Law apply whatever the listing says. \"No refunds for change of mind\" is fine.";
+        var business = await MemberAsync("words-business@example.com");
+        await api.Database.RunAsync("update profiles set membership = 'business', business_since = now(), company_name = 'Sal Motors Pty Ltd' where id = $1", business);
+        var shop = api.MemberClient(business, "words-business@example.com");
+        var person = api.MemberClient(await MemberAsync("words-person@example.com"), "words-person@example.com");
+        Dictionary<string, object> Details(string description, string? title = null, string? subtitle = null) =>
+            new(Form("details")) { ["description"] = description, ["title"] = title ?? "Toyota HiLux SR5 dual cab", ["subtitle"] = subtitle ?? "" };
+
+        // a business can't sell as is, whatever the form says about who's selling; a private seller can
+        var asIs = Details("One owner, logbooks, towbar and canopy. Sold as is, where is.");
+        Assert.Equal(Rights, await ErrorOf(await Post(shop, new { op = "save", step = "details", form = asIs })));
+        Assert.Equal(Rights, await ErrorOf(await Post(shop, new { op = "save", step = "details", form = new Dictionary<string, object>(asIs) { ["business"] = false } })));
+        Assert.Equal(HttpStatusCode.OK, (await Post(person, new { op = "save", step = "details", form = asIs })).StatusCode);
+        Assert.Equal(Rights.Replace("of the description", "of the subtitle", StringComparison.Ordinal),
+            await ErrorOf(await Post(shop, new { op = "save", step = "details", form = Details("One owner, logbooks, towbar and canopy.", subtitle: "No warranty, no refunds") })));
+        var made = await Post(shop, new { op = "save", step = "details", form = Details("One owner, logbooks, towbar and canopy. No refunds for change of mind.") });
+        Assert.Equal(HttpStatusCode.OK, made.StatusCode);
+        var id = (long)(await Json(made))["id"]!;
+
+        // Trade Me's word rules, for everyone
+        Assert.Equal("The subtitle is up to 50 characters.",
+            await ErrorOf(await Post(person, new { op = "save", step = "details", form = Details("One owner, logbooks.", subtitle: "Dual cab 4x4, towbar, tub liner and full logbooks!!") })));
+        Assert.Equal("Words in the title are up to 20 characters each: put spaces between them.",
+            await ErrorOf(await Post(person, new { op = "save", step = "details", form = Details("One owner, logbooks.", title: "Toyota HiLux-SR5-Dual-Cab-4x4") })));
+        Assert.Equal("Leave \"<\" and \">\" out of the subtitle.",
+            await ErrorOf(await Post(person, new { op = "save", step = "details", form = Details("One owner, logbooks.", subtitle: "Logbooks <full>") })));
+
+        // the plan picker's subtitle, by the same rules
+        Assert.Equal("Words in the subtitle are up to 20 characters each: put spaces between them.",
+            await ErrorOf(await shop.PostAsJsonAsync(new Uri("/api/listing-fee/options", UriKind.Relative), new { lotId = id, subtitle = "Towbar, tub-liner-and-logbooks-too" })));
+        Assert.Equal("A subtitle is up to 50 characters.",
+            await ErrorOf(await shop.PostAsJsonAsync(new Uri("/api/listing-fee/options", UriKind.Relative), new { lotId = id, subtitle = string.Join(' ', Enumerable.Repeat("logbooks", 6)) })));
+        Assert.Equal(HttpStatusCode.OK, (await shop.PostAsJsonAsync(new Uri("/api/listing-fee/options", UriKind.Relative), new { lotId = id, subtitle = "One owner, full logbooks" })).StatusCode);
+
+        // the database holds every listing to the same, whoever writes it
+        var refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => api.Database.RunAsync("update lots set take = 'One owner. No refunds.' where id = $1", id));
+        Assert.StartsWith("listing_words:leave out of the description anything saying", refused.MessageText, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task APaidDraftIsKept()
     {

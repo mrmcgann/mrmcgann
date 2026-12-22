@@ -1,0 +1,136 @@
+// What a seller writes in their own listing (migration 112; src/lib/listingWords.ts), checked the way Trade Me checks it:
+// no word over 20 characters in a title or subtitle, a subtitle up to 50 characters with no angle brackets, and a business
+// never saying its buyers have no refunds, returns, warranty or guarantees, or that it's sold as is ("no refunds for
+// change of mind" is fine; a private seller may sell as is). The rules on phrases a seller writes; the database's
+// patterns, limits and words, word for word; the trigger's place among the listing's own; List an item, the plan picker,
+// a business's standard subtitle and staff corrections by who's selling; the refusals in the seller's words; the API's
+// copy of every pattern; and the legal copy.
+import fs from 'fs';
+import * as L from '../../src/lib/listingWords.ts';
+import { BLANK_LISTING, stepProblem, listingProblem } from '../../src/lib/listItem.ts';
+import { optionsProblem, SUBTITLE_MAX, EXTRAS } from '../../src/lib/listingPlans.ts';
+import { LISTING_TEXT_MAX, LISTING_TEXT_PAGE } from '../../src/lib/dealerWords.ts';
+import { STOCK_COLUMNS } from '../../src/lib/stockFile.ts';
+import { correctionInput } from '../../src/lib/adminActions.ts';
+import { errorWords } from '../../src/lib/errorWords.ts';
+import { LEGAL_DOCS } from '../../src/content/marketplace.ts';
+
+let pass = 0, fail = 0;
+const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
+const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const m112 = read('supabase/migrations/20261231000112_listing_words.sql');
+const fnOf = (sql, name) => new RegExp(`create or replace function public\\.${name}\\b[\\s\\S]*?\\$\\$;`).exec(sql)?.[0] || '';
+const text = (x) => JSON.stringify(x);
+
+// ---------- the rules, on what sellers write ----------
+const flagged = ['Sold as is', 'SOLD AS-IS!', 'As is, where is.', 'as-is where-is', 'No refunds', 'no refund on sale items', 'NO REFUNDS!!! NO RETURNS!!!',
+  'Sold without warranty', 'no guarantees given', 'NO WARRANTIES', 'without guarantee', 'no-refunds', 'no\u00a0refunds',
+  'No refunds (and no warranty) for change of mind', 'no refunds for change of mind no warranty', 'No warranty for change of mind', 'Sold as is. No refunds for change of mind.'];
+const fine = ['No refunds for change of mind.', 'No refunds or returns for a change of mind', 'no returns if you change your mind', 'no refunds if you simply change your mind',
+  'Change of mind: no refunds.', 'No refunds (change of mind)', 'No refunds or exchanges on change of mind purchases', 'no refunds, for change of mind',
+  'No refunds for change of mind. No returns for change of mind.', 'no refunds\nfor change of mind', 'Great ute, runs as is perfect', 'Returns accepted within 30 days',
+  'No time wasters', 'Car is sold as inspected', 'refunds: no', 'no exchanges', '', 'One owner, full service history, new tyres and a tow bar.'];
+for (const s of flagged) ok(`rights: flags ${JSON.stringify(s)}`, L.excludesRights(s) === true);
+for (const s of fine) ok(`rights: allows ${JSON.stringify(s)}`, L.excludesRights(s) === false);
+ok('rights: nothing is nothing', L.excludesRights(null) === false && L.excludesRights(undefined) === false);
+ok('words: 20 characters is a word, 21 too long; a space, tab, line break or non-breaking space ends one', !L.hasLongWord('a'.repeat(20)) && L.hasLongWord('a'.repeat(21))
+  && !L.hasLongWord(`${'a'.repeat(20)} ${'b'.repeat(20)}`) && !L.hasLongWord(`${'a'.repeat(20)}\u00a0${'b'.repeat(20)}`) && !L.hasLongWord(`${'a'.repeat(20)}\t${'b'.repeat(20)}`)
+  && L.hasLongWord('Mercedes-Benz-Actros-2653') && !L.hasLongWord('Mercedes-Benz Actros 2653') && !L.hasLongWord(null));
+ok('subtitle: no angle brackets', L.hasSubtitleMarks('One owner <b>') && L.hasSubtitleMarks('Fuel > 10L') && !L.hasSubtitleMarks('One owner, logbooks'));
+ok('the order: the subtitle\'s length, a long word in the title then the subtitle, its marks, then a business\'s rights in the title, subtitle, description',
+  L.listingWordsProblem('a'.repeat(30), 'x'.repeat(51), 'Sold as is', true) === L.LISTING_WORDS.subtitleLong
+  && L.listingWordsProblem('a'.repeat(30), 'y'.repeat(30), 'Sold as is', true) === L.LISTING_WORDS.titleWord
+  && L.listingWordsProblem('Toyota', 'y'.repeat(30), null, true) === L.LISTING_WORDS.subtitleWord
+  && L.listingWordsProblem('Toyota', 'Logbooks <full>', 'Sold as is', true) === L.LISTING_WORDS.subtitleMarks
+  && L.listingWordsProblem('Toyota sold as is', 'no returns', 'Sold as is', true) === L.LISTING_WORDS.rights('title')
+  && L.listingWordsProblem('Toyota', 'no returns', 'Sold as is', true) === L.LISTING_WORDS.rights('subtitle')
+  && L.listingWordsProblem('Toyota', 'Logbooks', 'Sold as is', true) === L.LISTING_WORDS.rights('description')
+  && L.listingWordsProblem('Toyota', 'Logbooks', 'Sold as is', false) === null && L.listingWordsProblem(null, null, null, true) === null);
+ok('limits: Trade Me\'s 50 and 20, and the plan picker\'s and the listing text\'s are the same', L.SUBTITLE_MAX === 50 && L.WORD_MAX === 20 && SUBTITLE_MAX === 50
+  && LISTING_TEXT_MAX.subtitle === 50 && L.LONG_WORD.endsWith('{21}') && EXTRAS.subtitle.does.includes('up to 50 characters')
+  && STOCK_COLUMNS.find((c) => c.key === 'subtitle')?.what?.startsWith('Up to 50 characters, each word up to 20')
+  && STOCK_COLUMNS.find((c) => c.key === 'description')?.what?.includes("or that it's sold as is"));
+
+// ---------- the database: every pattern, limit and word, word for word ----------
+const sql = (s) => s.replaceAll("'", "''");
+ok('database: a long word, as LONG_WORD', fnOf(m112, 'listing_long_word').includes(`'${L.LONG_WORD}'`));
+const rights = fnOf(m112, 'listing_text_excludes_rights');
+ok('database: the rights check reads words as RIGHTS_SPLIT, takes out RIGHTS_LAWFUL in order, then looks for RIGHTS_EXCLUDED',
+  rights.includes(`'${L.RIGHTS_SPLIT}'`) && L.RIGHTS_LAWFUL.length === 2 && rights.indexOf(`'${L.RIGHTS_LAWFUL[0]}'`) > 0
+  && rights.indexOf(`'${L.RIGHTS_LAWFUL[1]}'`) > rights.indexOf(`'${L.RIGHTS_LAWFUL[0]}'`) && rights.includes(`~ '${L.RIGHTS_EXCLUDED}'`)
+  && (rights.match(/' \|', 'g'\)/g) || []).length === 2 && rights.includes("' ' || lower(regexp_replace(coalesce(p, ''), "));
+const said = (w) => sql(w[0].toLowerCase() + w.slice(1, -1));
+const problem = fnOf(m112, 'listing_words_problem');
+ok('database: each refusal in LISTING_WORDS\' words (lower case first, no full stop: errorWords() adds both)',
+  [L.LISTING_WORDS.subtitleLong, L.LISTING_WORDS.titleWord, L.LISTING_WORDS.subtitleWord, L.LISTING_WORDS.subtitleMarks,
+    L.LISTING_WORDS.rights('title'), L.LISTING_WORDS.rights('subtitle'), L.LISTING_WORDS.rights('description')].every((w) => problem.includes(`'${said(w)}'`))
+  && problem.includes(`> ${L.SUBTITLE_MAX} then`) && problem.includes(`'${L.SUBTITLE_MARKS}'`));
+ok('database: in the same order as listingWordsProblem()', ['subtitle is up to', 'words in the title', 'words in the subtitle', 'out of the subtitle\'',
+  'out of the title anything', 'out of the subtitle anything', 'out of the description anything'].map((k) => problem.indexOf(k)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1])));
+ok('refusals: in the seller\'s words, as List an item says them', [L.LISTING_WORDS.subtitleLong, L.LISTING_WORDS.titleWord, L.LISTING_WORDS.rights('description')]
+  .every((w) => errorWords(`listing_words:${said(w).replaceAll("''", "'")}`).text === w));
+const trig = fnOf(m112, 'lots_listing_words');
+ok('database: only what changed, or every part as a draft goes live (or is made live); nothing outside the marketplace',
+  trig.includes("v_publish := new.status in ('scheduled', 'live') and old.status = 'draft'") && trig.includes('new.title is distinct from old.title')
+  && trig.includes('new.subtitle is distinct from old.subtitle') && trig.includes('new.take is distinct from old.take')
+  && trig.includes("if new.status is null or new.status not in ('scheduled', 'live') then return new") && trig.includes('if not platform_mode() then return new')
+  && trig.includes("select p.membership = 'business' from profiles p where p.id = new.seller_id), new.seller_type = 'business')")
+  && trig.includes("raise exception 'listing_words:%'"));
+ok('database: it runs first of the checks as a listing goes live, and before the correction log (triggers fire in name order)',
+  m112.includes('create trigger lot_000_listing_words before insert or update of title, subtitle, take, status on public.lots')
+  && ['lot_000_classified', 'lot_000_listing_words', 'lot_001_price_since', 'lot_00_market_rules', 'lot_01_market_listing', 'lot_a_seller_type', 'lot_corrections_log', 'lot_publish_check']
+    .every((t, i, a) => i === 0 || a[i - 1] < t));
+ok('database: the plan picker\'s subtitle is up to 50, and a business\'s standard subtitle follows a listing\'s rules',
+  fnOf(m112, 'seller_listing_options').includes("> 50 then raise exception 'subtitle_long:a subtitle is up to 50 characters'")
+  && fnOf(m112, 'listing_text_problem').includes('public.listing_long_word(p_subtitle)') && fnOf(m112, 'listing_text_problem').includes("p_subtitle ~ '[<>]'")
+  && fnOf(m112, 'listing_text_problem').includes('"No refunds for change of mind" is fine'));
+ok('database: the rules are anyone\'s, the trigger\'s nobody else\'s', m112.includes("'public.listing_words_problem(text, text, text, boolean)'")
+  && m112.includes("revoke all on function public.lots_listing_words() from public, anon, authenticated"));
+
+// ---------- List an item, the plan picker and staff corrections, by who's selling ----------
+const car = { ...BLANK_LISTING, category: 'cars', kind: 'sedan', title: '2018 Toyota Camry Ascent', description: 'One owner, full service history, new tyres last year.',
+  make: 'Toyota', model: 'Camry', year: '2018', odometer: '120000', registration: 'unregistered', suburb: 'Penrith', state: 'NSW', postcode: '2750', start_price: '9000' };
+ok('List an item: as it was for a car that follows the rules', stepProblem('details', car) === null && stepProblem('details', car, { business: true }) === null);
+ok('List an item: Trade Me\'s word rules for everyone', stepProblem('details', { ...car, subtitle: 'x'.repeat(51) }) === L.LISTING_WORDS.subtitleLong
+  && stepProblem('details', { ...car, title: 'Toyota Camry Ascent-Sport-Hybrid-SL' }) === L.LISTING_WORDS.titleWord
+  && stepProblem('details', { ...car, title: 'Toyota Camry Ascent-Sport-Hybrid' }) === null
+  && stepProblem('details', { ...car, subtitle: 'Logbooks <full>' }) === L.LISTING_WORDS.subtitleMarks
+  && stepProblem('details', { ...car, subtitle: 'x'.repeat(50).replace(/(.{10})/g, '$1 ').slice(0, 50) }) === null);
+const asIs = { ...car, description: 'One owner, full service history. Sold as is, where is.' };
+ok('List an item: a business can\'t sell as is, a private seller can', stepProblem('details', asIs, { business: true }) === L.LISTING_WORDS.rights('description')
+  && stepProblem('details', asIs) === null && stepProblem('details', asIs, { business: false }) === null
+  && listingProblem(asIs, { business: true })?.step === 'details' && listingProblem(asIs, { business: true })?.problem === L.LISTING_WORDS.rights('description'));
+ok('List an item: contact details are still said first', stepProblem('details', { ...car, subtitle: 'ring 0412 345 678 sold as is' }, { business: true }).startsWith('Leave phone numbers'));
+ok('the plan picker: the subtitle\'s words', optionsProblem({ subtitle: 'x'.repeat(51) }) === 'A subtitle is up to 50 characters.'
+  && optionsProblem({ subtitle: 'a'.repeat(21) }) === L.LISTING_WORDS.subtitleWord && optionsProblem({ subtitle: 'Logbooks <full>' }) === L.LISTING_WORDS.subtitleMarks
+  && optionsProblem({ subtitle: 'One owner, logbooks' }) === null);
+const row = { category: 'cars', kind: 'sedan', title: '2018 Toyota Camry Ascent', take: 'One owner, full service history, new tyres last year.', make: 'Toyota', model: 'Camry',
+  year: 2018, odometer: 120000, registration: 'unregistered', suburb: 'Penrith', state: 'NSW', postcode: '2750', method: 'auction', start_price: 9000 };
+const fix = { changes: { description: 'One owner, full service history. Sold as is.' }, note: 'The seller asked by email' };
+ok('staff corrections: a business\'s listing keeps its buyers\' rights, a private seller\'s can say as is',
+  correctionInput({ ...row, seller_type: 'business' }, fix).error === L.LISTING_WORDS.rights('description') && !correctionInput({ ...row, seller_type: 'private' }, fix).error);
+ok('the listing text page says the rules', LISTING_TEXT_PAGE.rules.includes('sold as is') && LISTING_TEXT_PAGE.rules.includes('no refunds for change of mind')
+  && LISTING_TEXT_PAGE.rules.includes('up to 50 characters'));
+
+// ---------- the API's copy (shared.json "listItem": ListItem.cs and Plans.cs read it) ----------
+const shared = JSON.parse(read('api/src/Tyrebiter.Api/Search/shared.json')).listItem;
+ok('API: the limits, patterns and words, as the website has them', shared.subtitleMax === 50 && shared.wordMax === 20 && shared.listingRx.longWord === L.LONG_WORD
+  && shared.listingRx.marks === L.SUBTITLE_MARKS && shared.listingRx.split === L.RIGHTS_SPLIT && text(shared.listingRx.lawful) === text(L.RIGHTS_LAWFUL)
+  && shared.listingRx.excluded === L.RIGHTS_EXCLUDED && shared.listingWords.titleWord === L.LISTING_WORDS.titleWord
+  && shared.listingWords.rights.replace('{where}', 'subtitle') === L.LISTING_WORDS.rights('subtitle'));
+const listCs = read('api/src/Tyrebiter.Api/Words/ListItem.cs'), stockCs = read('api/src/Tyrebiter.Api/Words/Stock.cs'), endpoints = read('api/src/Tyrebiter.Api/Endpoints/ListingsEndpoints.cs');
+ok('API: a stock file is a business\'s, and List an item is checked by the member\'s membership', stockCs.includes('ListItem.StepProblem(step, f, business: true)')
+  && endpoints.includes('ListItem.StepProblem(each, form, business)') && /var business = me\["membership"\]/.test(endpoints)
+  && listCs.includes('public static string? StepProblem(string step, Form f, bool business = false)'));
+
+// ---------- the words: never "vehicle", and the legal copy ----------
+ok('words: never "vehicle", and the rights sentence says the law', !/\bvehicles?\b/i.test(text(L.LISTING_WORDS) + L.LISTING_WORDS.rights('title'))
+  && L.LISTING_WORDS.rights('title').includes('Australian Consumer Law') && L.LISTING_WORDS.rights('title').includes('"No refunds for change of mind" is fine.'));
+const seller = text(LEGAL_DOCS);
+ok('legal: the seller terms and Help say the rules', seller.includes('Words in a title or subtitle are up to 20 characters each, and a subtitle up to 50 characters')
+  && seller.includes('Selling as a business, never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is')
+  && seller.includes('A private seller can sell as is, and still tells buyers the faults they know about') && seller.includes("What can't I say in my listing?")
+  && !seller.includes('up to 70 characters'));
+
+console.log(`listing words: ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

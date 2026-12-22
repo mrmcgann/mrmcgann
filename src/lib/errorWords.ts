@@ -197,8 +197,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "billing",
     // watchlist offers (migration 84): one a listing every 7 days, with when the next can go
     "watch_offer_soon",
-    // a business's standard subtitle and text for every listing (migration 86)
-    "listing_text",
+    // a business's standard subtitle and text for every listing (migration 86), and a listing's own words (migration 112)
+    "listing_text", "listing_words",
     // a business's dealer services (migration 107), its top picks (migration 108), its other locations (migration 109) and
     // the makes it's an authorised dealer for (migration 111)
     "dealer_services", "top_picks", "store_locations", "store_makes",

@@ -202,10 +202,12 @@ ok('branded: a store\'s words on its listings are cut at 450 characters, Trade M
 
 // standard listing text (migration 86): DealerBase's standard vehicle text and default subtitle, by a listing's own limits
 const m86 = read('supabase/migrations/20261231000086_standard_listing_text.sql');
-ok('listing text: a subtitle up to a listing\'s own (70), the text up to 1,000, as the migration keeps them',
-  W.LISTING_TEXT_MAX.subtitle === SUBTITLE_MAX && W.LISTING_TEXT_MAX.text === 1000
+const m112 = read('supabase/migrations/20261231000112_listing_words.sql');
+ok('listing text: a subtitle up to a listing\'s own (50 since migration 112), the text up to 1,000, as the migrations keep them',
+  W.LISTING_TEXT_MAX.subtitle === SUBTITLE_MAX && SUBTITLE_MAX === 50 && W.LISTING_TEXT_MAX.text === 1000
   && m86.includes('char_length(standard_subtitle) between 1 and 70') && m86.includes('char_length(standard_text) between 1 and 1000')
-  && m86.includes("> 70 then 'the standard subtitle is up to 70 characters'") && m86.includes("> 1000 then 'the standard text is up to 1,000 characters'"));
+  && fnOf(m112, 'listing_text_problem').includes("> 50 then 'the standard subtitle is up to 50 characters'")
+  && fnOf(m112, 'listing_text_problem').includes("> 1000 then 'the standard text is up to 1,000 characters'"));
 ok('listing text: on the menu after the enquiry forms, for the owner and managers', W.DEALER_NAV.some(([p, n]) => p === '/dealer/listing-text' && n === W.LISTING_TEXT_PAGE.title)
   && TW.pageRight('/dealer/listing-text') === 'settings');
 ok('listing text: its words say a buyer\'s rights apply whatever a listing says, and never "vehicle"', W.LISTING_TEXT_PAGE.rules.includes('Australian Consumer Law')

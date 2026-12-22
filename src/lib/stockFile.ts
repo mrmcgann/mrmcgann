@@ -8,6 +8,7 @@
 import { CATEGORIES, STATE_NAMES } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { toCsv } from "./csv.ts";
+import { SUBTITLE_MAX, WORD_MAX } from "./listingWords.ts";
 
 /** How big a file can be, how many photos a row can bring, how long a stock number is and when a feed is read. */
 export const STOCK_LIMITS = { rows: 2000, bytes: 6 * 1024 * 1024, photos: 20, photoBytes: 8 * 1024 * 1024, refChars: 40, feedHours: 1, endedDays: 30, downShare: 0.5, downFrom: 5 };
@@ -28,13 +29,13 @@ export const STOCK_COLUMNS: StockColumn[] = [
     what: "For a car, its body style (Sedan, Hatchback, Wagon, SUV, Ute, Van and so on); for a motorbike, its style; for a car part or car stereo, its type (Wheels & tyres, Engine & drivetrain, Head units and so on); for anything else, its type." },
   { key: "title", head: "Title", example: "",
     names: ["listing title", "heading", "headline"],
-    what: "Up to 80 characters. Leave it empty and the title is the year, make, model and variant." },
+    what: `Up to 80 characters, each word up to ${WORD_MAX}. Leave it empty and the title is the year, make, model and variant.` },
   { key: "subtitle", head: "Subtitle", example: "",
     names: ["sub title", "sub heading", "subheading"],
-    what: "Up to 70 characters, shown when its listing includes a subtitle." },
+    what: `Up to ${SUBTITLE_MAX} characters, each word up to ${WORD_MAX}, shown when its listing includes a subtitle.` },
   { key: "description", head: "Description", need: true, example: "One owner, full service history, new tyres. Tow bar and canopy.",
     names: ["comments", "dealer comments", "seller comments", "listing description", "details", "features and comments"],
-    what: "What it is, its condition and anything a buyer should know, up to 6,000 characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter." },
+    what: "What it is, its condition and anything a buyer should know, up to 6,000 characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter. And nothing saying buyers can't get a refund, repair or replacement, or that it's sold as is: their rights under the Australian Consumer Law apply whatever a listing says." },
   { key: "make", head: "Make", need: true, example: "Toyota", names: ["manufacturer", "brand"], what: "Toyota, Yamaha, Jayco and so on. For a car part or car stereo, the make it fits, if it's for one." },
   { key: "model", head: "Model", example: "HiLux", names: ["model name"], what: "HiLux, MT-07, Journey and so on. For a car part or car stereo, the model it fits, if it's for one." },
   { key: "variant", head: "Variant", example: "SR5", names: ["badge", "trim", "grade", "model variant", "series"], what: "The badge or trim." },

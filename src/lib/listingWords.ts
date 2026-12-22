@@ -1,0 +1,78 @@
+// What a seller writes in their own listing, checked the way Trade Me checks it (migration 112; register section 65).
+// Trade Me's dealer listing rules: a word in a title or subtitle is up to 20 characters, a subtitle up to 50 with no "<"
+// or "@" (an "@" is a contact detail here anyway, and we leave out ">" too), and nothing in a listing "that shows that
+// you're trying to opt-out" of the consumer guarantees: an in-trade seller "should not be using 'as is, where is' at all".
+// Ours: a business never says its buyers have no refunds, returns, warranty or guarantees, or that it's sold as is (the
+// Australian Consumer Law's guarantees apply whatever a listing says: ss 18, 29(1)(m), 64), and "no refunds for change
+// of mind" is fine, as the ACCC says. A private seller isn't in trade, so may sell as is.
+//
+// Pure, with no imports: List an item and the plan picker on both websites, the API (ListItem.cs, Plans.cs, Stock.cs,
+// through shared.json "listItem", with JavaScript's meaning) and the database (migration 112: listing_long_word(),
+// listing_text_excludes_rights(), listing_words_problem(), each pattern word for word) say the same.
+
+/** A subtitle's most characters (Trade Me's 50). */
+export const SUBTITLE_MAX = 50;
+/** A word's most characters, in a title or a subtitle (Trade Me's 20). */
+export const WORD_MAX = 20;
+
+/** A word longer than WORD_MAX: that many characters and one more with no space between them. */
+export const LONG_WORD = `[^ \\t\\r\\n\\u00a0]{${WORD_MAX + 1}}`;
+/** What a subtitle leaves out. */
+export const SUBTITLE_MARKS = "[<>]";
+
+// The rights check reads words: letters and numbers in lower case, everything else between them one space, with a
+// space at each end, so " sold as is " is the phrase wherever it's written ("Sold AS-IS!").
+/** What isn't a letter or number (each run of it becomes one space). */
+export const RIGHTS_SPLIT = "[^A-Za-z0-9]+";
+const REFUND = "(refund|refunds|return|returns|exchange|exchanges)";
+/** What the law allows, taken out before the check: "no refunds for change of mind", "no returns if you change your
+ *  mind", "change of mind: no refunds or exchanges" (each one replaced by " |", so no phrase reaches across it). */
+export const RIGHTS_LAWFUL = [
+  ` (no|without) ${REFUND}( (or|and|nor) ${REFUND})*( (for|on|if|upon|after|with|due to|because of))?( (a|any|simple|simply|just|you|your|their|the))* (change|changes|changing|changed) (of|your|their) mind(?= )`,
+  ` (change|changes) of mind (no|without) ${REFUND}( (or|and|nor) ${REFUND})*(?= )`,
+];
+/** What a business can't say: no refunds, returns, warranty or guarantees, as is where is, sold as is. */
+export const RIGHTS_EXCLUDED = " (no|without) (refund|refunds|return|returns|warranty|warranties|guarantee|guarantees) | as is where is | sold as is ";
+
+/** Where in a listing the words are. */
+export type ListingPart = "title" | "subtitle" | "description";
+
+/** Each refusal, in the database's words too. */
+export const LISTING_WORDS = {
+  subtitleLong: `The subtitle is up to ${SUBTITLE_MAX} characters.`,
+  titleWord: `Words in the title are up to ${WORD_MAX} characters each: put spaces between them.`,
+  subtitleWord: `Words in the subtitle are up to ${WORD_MAX} characters each: put spaces between them.`,
+  subtitleMarks: `Leave "<" and ">" out of the subtitle.`,
+  rights: (where: ListingPart) => `Leave out of the ${where} anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: when you sell as a business, your buyers' rights under the Australian Consumer Law apply whatever the listing says. "No refunds for change of mind" is fine.`,
+};
+
+/** Whether the words have one longer than WORD_MAX. */
+export const hasLongWord = (s: unknown) => new RegExp(LONG_WORD).test(String(s ?? ""));
+/** Whether a subtitle has what it leaves out. */
+export const hasSubtitleMarks = (s: unknown) => new RegExp(SUBTITLE_MARKS).test(String(s ?? ""));
+
+/** Whether the words tell buyers they have no rights the consumer guarantees give them (listing_text_excludes_rights()). */
+export function excludesRights(s: unknown): boolean {
+  let t = ` ${String(s ?? "").replace(new RegExp(RIGHTS_SPLIT, "g"), " ").toLowerCase()} `;
+  for (const lawful of RIGHTS_LAWFUL) t = t.replace(new RegExp(lawful, "g"), " |");
+  return new RegExp(RIGHTS_EXCLUDED).test(t);
+}
+
+/** A business's title, subtitle or description taking away its buyers' rights, the first that does (null if none). */
+export function rightsProblem(title: string | null, subtitle: string | null, description: string | null): string | null {
+  for (const [where, text] of [["title", title], ["subtitle", subtitle], ["description", description]] as const) {
+    if (text != null && excludesRights(text)) return LISTING_WORDS.rights(where);
+  }
+  return null;
+}
+
+/** What's wrong with a title, subtitle and description by these rules (null when nothing is): the subtitle's length,
+ *  then a long word in the title or subtitle, the subtitle's marks, and for a business anything taking away its buyers'
+ *  rights. A part left null isn't checked (the database checks only what changed: listing_words_problem()). */
+export function listingWordsProblem(title: string | null, subtitle: string | null, description: string | null, business: boolean): string | null {
+  if (subtitle != null && subtitle.length > SUBTITLE_MAX) return LISTING_WORDS.subtitleLong;
+  if (title != null && hasLongWord(title)) return LISTING_WORDS.titleWord;
+  if (subtitle != null && hasLongWord(subtitle)) return LISTING_WORDS.subtitleWord;
+  if (subtitle != null && hasSubtitleMarks(subtitle)) return LISTING_WORDS.subtitleMarks;
+  return business ? rightsProblem(title, subtitle, description) : null;
+}

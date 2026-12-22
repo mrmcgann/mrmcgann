@@ -119,8 +119,8 @@ struct PlanPickerView: View {
                 }
             }
             if showSub {
-                FieldBox(label: w?.plan["subtitle"] ?? "", text: $subtitle, hint: Words.planSubtitleHint(w?.subtitleMax ?? 70), placeholder: w?.plan["subtitleExample"] ?? "")
-                    .onChange(of: subtitle) { _, now in if now.count > (w?.subtitleMax ?? 70) { subtitle = String(now.prefix(w?.subtitleMax ?? 70)) } }
+                FieldBox(label: w?.plan["subtitle"] ?? "", text: $subtitle, hint: Words.planSubtitleHint(w?.subtitleMax ?? 50), placeholder: w?.plan["subtitleExample"] ?? "")
+                    .onChange(of: subtitle) { _, now in if now.count > (w?.subtitleMax ?? 50) { subtitle = String(now.prefix(w?.subtitleMax ?? 50)) } }
             }
             Text(w?.plan["noPromise"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             VStack(alignment: .leading, spacing: 6) {

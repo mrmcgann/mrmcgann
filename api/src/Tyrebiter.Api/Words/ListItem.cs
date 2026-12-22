@@ -17,7 +17,10 @@ public static partial class ListItem
     private sealed record Category(string One, string Usage, string[] Extras, string Silhouette, string Backdrop, string[] Kinds, bool Road);
 
     private sealed record Lists(Dictionary<string, Category> Categories, JsonObject Blank, string[] Steps, string[] States, string[] PayMethods, string[] Pickups,
-        string[] SellerAcks, string TermsVersion);
+        string[] SellerAcks, string TermsVersion, int SubtitleMax, int WordMax, Dictionary<string, string> ListingWords, ListingPatterns ListingRx);
+
+    /// <summary>The listing word rules' patterns (src/lib/listingWords.ts), run with JavaScript's meaning.</summary>
+    private sealed record ListingPatterns(string LongWord, string Marks, string Split, string[] Lawful, string Excluded);
 
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly Lists Shared = Load();
@@ -37,7 +40,54 @@ public static partial class ListItem
         return JsonNode.Parse(stream)!["appConfig"]!["marketCategories"]!.AsArray().Select((x) => (string)x!).ToArray();
     }
 
+    // what a seller writes, checked the way Trade Me checks it (migration 112; src/lib/listingWords.ts)
+    private static readonly Regex LongWordRx = JsRegex.Create(Shared.ListingRx.LongWord);
+    private static readonly Regex MarksRx = JsRegex.Create(Shared.ListingRx.Marks);
+    private static readonly Regex SplitRx = JsRegex.Create(Shared.ListingRx.Split);
+    private static readonly Regex[] LawfulRx = [.. Shared.ListingRx.Lawful.Select((x) => JsRegex.Create(x))];
+    private static readonly Regex ExcludedRx = JsRegex.Create(Shared.ListingRx.Excluded);
+
     public static IReadOnlyList<string> Steps => Shared.Steps;
+    /// <summary>A subtitle's most characters (Trade Me's 50).</summary>
+    public static int SubtitleMax => Shared.SubtitleMax;
+
+    /// <summary>LISTING_WORDS: a refusal in the seller's words (rights with its place: title, subtitle or description).</summary>
+    public static string ListingWord(string key, string? where = null) =>
+        Shared.ListingWords[key].Replace("{where}", where ?? "", StringComparison.Ordinal);
+
+    /// <summary>hasLongWord(): a word longer than 20 characters.</summary>
+    public static bool HasLongWord(string? s) => LongWordRx.IsMatch(s ?? "");
+
+    /// <summary>hasSubtitleMarks(): what a subtitle leaves out ("&lt;" and "&gt;").</summary>
+    public static bool HasSubtitleMarks(string? s) => MarksRx.IsMatch(s ?? "");
+
+    /// <summary>excludesRights(): words telling buyers they have no rights the consumer guarantees give them ("no refunds
+    /// for change of mind" is fine), as listing_text_excludes_rights() reads them.</summary>
+    public static bool ExcludesRights(string? s)
+    {
+        var t = " " + SplitRx.Replace(s ?? "", " ").ToLowerInvariant() + " ";
+        foreach (var lawful in LawfulRx) t = lawful.Replace(t, " |");
+        return ExcludedRx.IsMatch(t);
+    }
+
+    /// <summary>rightsProblem(): a business's title, subtitle or description taking away its buyers' rights, the first.</summary>
+    public static string? RightsProblem(string? title, string? subtitle, string? description)
+    {
+        foreach (var (where, text) in new[] { ("title", title), ("subtitle", subtitle), ("description", description) })
+            if (text is not null && ExcludesRights(text)) return ListingWord("rights", where);
+        return null;
+    }
+
+    /// <summary>listingWordsProblem(): the subtitle's length, a long word in the title or subtitle, the subtitle's marks,
+    /// and for a business its buyers' rights (a part left null isn't checked).</summary>
+    public static string? ListingWordsProblem(string? title, string? subtitle, string? description, bool business)
+    {
+        if (subtitle is not null && subtitle.Length > Shared.SubtitleMax) return ListingWord("subtitleLong");
+        if (title is not null && HasLongWord(title)) return ListingWord("titleWord");
+        if (subtitle is not null && HasLongWord(subtitle)) return ListingWord("subtitleWord");
+        if (subtitle is not null && HasSubtitleMarks(subtitle)) return ListingWord("subtitleMarks");
+        return business ? RightsProblem(title, subtitle, description) : null;
+    }
     public static IReadOnlyList<string> SellerAcks => Shared.SellerAcks;
     public static string TermsVersion => Shared.TermsVersion;
     public static IReadOnlyList<string> States => Shared.States;
@@ -139,8 +189,9 @@ public static partial class ListItem
 
     private static JsonValue? Number(double? d) => d is { } v ? Number(v) : null;
 
-    /// <summary>stepProblem(): what's wrong with a step, or null.</summary>
-    public static string? StepProblem(string step, Form f)
+    /// <summary>stepProblem(): what's wrong with a step, or null. A business seller's buyers keep their rights whatever its
+    /// listing says (migration 112: its membership, or a stock file's, which is always a business's).</summary>
+    public static string? StepProblem(string step, Form f, bool business = false)
     {
         var category = f.S("category");
         Shared.Categories.TryGetValue(category, out var cat);
@@ -156,11 +207,14 @@ public static partial class ListItem
                 var title = Js.Trim(f.S("title"));
                 if (title.Length is < 5 or > 80) return "The title is 5 to 80 characters.";
                 if (Words.HasContactDetails(title) || Words.HasContactDetails(f.S("subtitle"))) return "Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter.";
-                if (f.S("subtitle").Length > 70) return "The subtitle is up to 70 characters.";
+                // Trade Me's word rules (migration 112): the subtitle's length, no word over 20 characters, no "<" or ">" in a subtitle
+                if (ListingWordsProblem(title, f.S("subtitle"), null, false) is { } words) return words;
                 var description = f.S("description");
                 if (Js.Trim(description).Length < 20) return "Describe it in a sentence or two at least: its condition, what's included and anything a buyer should know.";
                 if (description.Length > 6000) return "The description is up to 6,000 characters.";
                 if (Words.HasContactDetails(description)) return "Leave phone numbers, emails and websites out of the description: buyers ask through Tyrebiter.";
+                // a business's buyers have the consumer guarantees whatever its listing says (a private seller may sell as is)
+                if (business && RightsProblem(title, f.S("subtitle"), description) is { } rights) return rights;
                 var fields = DetailFields(category);
                 if (fields.Contains("condition") && f.S("condition").Length == 0) return "Say whether it's new or used.";
                 if (!IsParts(category))

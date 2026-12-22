@@ -133,7 +133,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
         runDaysMax = c.or(.runDaysMax, 30)
         defaultRunDays = c.or(.defaultRunDays, 14)
         defaultEndHour = c.or(.defaultEndHour, 19)
-        subtitleMax = c.or(.subtitleMax, 70)
+        subtitleMax = c.or(.subtitleMax, 50)
         classifiedBand = c.or(.classifiedBand, 4)
         partsBand = c.or(.partsBand, 3)
         dayChips = c.or(.dayChips, [3, 5, 7, 10, 14, 21, 30])

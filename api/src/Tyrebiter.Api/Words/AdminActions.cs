@@ -538,7 +538,9 @@ public static partial class AdminActions
         var note = AskWords.CutText(Js.Trim(b["note"] is null ? "" : Js.String(b["note"])), 500);
         if (note.Length < 5) return (null, null, null, Word("correctNote"));
         var form = new ListItem.Form(after);
-        if (ListItem.StepProblem("details", form) is { } problem) return (null, null, null, problem);
+        // a business's listing keeps its buyers' rights (migration 112)
+        if (ListItem.StepProblem("details", form, lot["seller_type"] is JsonValue st && st.GetValueKind() == JsonValueKind.String && st.GetValue<string>() == "business") is { } problem)
+            return (null, null, null, problem);
         var full = ListItem.ListingRow(form);
         var row = new JsonObject();
         foreach (var k in changed)

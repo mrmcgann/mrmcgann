@@ -6,6 +6,7 @@ import { CAT, STATE_NAMES } from "./vehicles.ts";
 import { dealerName, isDealerTier } from "./dealers.ts";
 import { dateTime, money } from "./format.ts";
 import { enquiryWhen, tradeLines, type EnquiryKind, type TradeIn } from "./enquiries.ts";
+import { SUBTITLE_MAX } from "./listingWords.ts";
 
 /** The periods the dashboard reads: the last 7, 14, 30 or 90 days (the database's dealer_days rule). */
 export const DEALER_DAYS = [7, 14, 30, 90] as const;
@@ -773,8 +774,8 @@ export interface ListingText {
   /** its live listings, and how many of them have a subtitle of their own (which they keep) */
   listings: number; own_subtitles: number;
 }
-/** Their limits (store_listing_text_save(): a listing's own subtitle's, SUBTITLE_MAX; the text's). */
-export const LISTING_TEXT_MAX = { subtitle: 70, text: 1000 };
+/** Their limits (store_listing_text_save(): a listing's own subtitle's, SUBTITLE_MAX, 50 since migration 112; the text's). */
+export const LISTING_TEXT_MAX = { subtitle: SUBTITLE_MAX, text: 1000 };
 
 /** The dealer dashboard's Listing text page (/dealer/listing-text, migration 86): DealerBase's standard vehicle text and
  *  default subtitle, the business's own words for every listing at once. */
@@ -785,7 +786,7 @@ export const LISTING_TEXT_PAGE = {
   subtitleHint: "Shown under the title of each listing that doesn't have its own subtitle, and on its search card when its package includes a subtitle (every dealer package from Standard up). A listing's own subtitle always comes first.",
   text: "Standard text",
   textHint: "Added to the end of the description on every one of your listings. Most businesses say who they are and what every buyer gets: finance, delivery, trade-ins.",
-  rules: "No phone numbers, emails or websites (buyers contact you through Tyrebiter), and nothing that says buyers have no refunds, warranty or guarantees: their rights under the Australian Consumer Law apply whatever a listing says. Keep it true for every listing it shows on.",
+  rules: "No phone numbers, emails or websites (buyers contact you through Tyrebiter), and nothing saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: their rights under the Australian Consumer Law apply whatever a listing says (\"no refunds for change of mind\" is fine). The subtitle is up to 50 characters, its words up to 20 each, with no angle brackets. Keep it true for every listing it shows on.",
   count: (n: number, max: number) => `${n.toLocaleString("en-AU")} of ${max.toLocaleString("en-AU")}`,
   own: (n: number, all: number) => (n > 0 ? `${n} of your ${all} live listings ${n === 1 ? "has its own subtitle, which it keeps" : "have their own subtitles, which they keep"}.` : ""),
   preview: "How your listings show it",

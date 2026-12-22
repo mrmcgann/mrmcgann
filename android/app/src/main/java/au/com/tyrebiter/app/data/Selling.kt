@@ -83,7 +83,7 @@ data class SellWords(
     val runDaysMax: Int = 30,
     val defaultRunDays: Int = 14,
     val defaultEndHour: Int = 19,
-    val subtitleMax: Int = 70,
+    val subtitleMax: Int = 50,
     val classifiedBand: Int = 4,
     val partsBand: Int = 3,
     val dayChips: List<Int> = listOf(3, 5, 7, 10, 14, 21, 30),

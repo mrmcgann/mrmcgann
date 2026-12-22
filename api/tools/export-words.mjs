@@ -16,6 +16,7 @@ import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { watchNote, WATCH_NOTE_MAX } from '../../src/lib/reminders.ts';
 import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '../../src/lib/listingPlans.ts';
 import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping, editState, editLocks, editProblem } from '../../src/lib/listItem.ts';
+import { excludesRights, listingWordsProblem } from '../../src/lib/listingWords.ts';
 import { phoneShown, phoneTel } from '../../src/lib/buyWords.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
@@ -114,7 +115,10 @@ const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'su
   { package: 'PREMIUM' }, { package: 1 }, { extras: 'feature' }, { package: 'basic', extras: [1, null, 'feature', 'highlight', 'highlight'] }, { package: 'standard', extras: ['subtitle'] }];
 const options = [{}, { run_days: '7' }, { run_days: 7.5 }, { run_days: 1 }, { run_days: 31 }, { run_days: '' }, { run_days: null }, { end_hour: '23' }, { end_hour: 24 }, { end_hour: -1 },
   { end_hour: 'x' }, { subtitle: 'a'.repeat(70) }, { subtitle: 'a'.repeat(71) }, { subtitle: '  lots   of   space  ' }, { subtitle: 'call 0412 345 678' }, { subtitle: 'see example.com' },
-  { subtitle: 12345678 }, { run_days: true }, { run_days: [7] }, { end_hour: [] }, { run_days: '2', end_hour: '0', subtitle: 'One owner, logbooks' }];
+  { subtitle: 12345678 }, { run_days: true }, { run_days: [7] }, { end_hour: [] }, { run_days: '2', end_hour: '0', subtitle: 'One owner, logbooks' },
+  // Trade Me's word rules (migration 112): 50 characters, no word over 20, no "<" or ">"
+  { subtitle: 'abcd '.repeat(10) }, { subtitle: 'abcd '.repeat(10) + 'x' }, { subtitle: 'abcd '.repeat(10) + '   ' }, { subtitle: 'a'.repeat(20) + ' fine' },
+  { subtitle: 'a'.repeat(21) + ' too long' }, { subtitle: 'One owner <b>logbooks</b>' }, { subtitle: 'Fuel > 10L/100km' }, { subtitle: 'Low kms\u00a0' + 'x'.repeat(20) }];
 const sellings = [{}, { package_bands: [10000, 50000] }, { package_bands: ['', null] }, { package_bands: 'x' }, { package_bands: [7500.5, 30000] }];
 const metas = [null, '', 'not json', '{"package":"standard","extras":["highlight"]}', 'null', '[1]', '"premium"', '{"package":"premium","extras":["feature"]}'];
 
@@ -164,6 +168,20 @@ const forms = [car, part, boat, bike, registered,
   { ...car, sale: 'buynow', buy_now: '9000', quantity: '3' }, { ...part, sale: 'buynow', buy_now: '35', quantity: '4', run_days: '31' }, { ...part, sale: 'auction', quantity: '5' },
   { ...part, sale: 'buynow', buy_now: '35', quantity: 7 }, { ...part, sale: 'buynow', buy_now: '35', quantity: '3', end_hour: '' }];
 const steps = LIST_STEPS.map(([k]) => k);
+// what a seller writes (migration 112): Trade Me's word rules for everyone, and a business's buyers' rights, checked on the
+// details step by whether a business is selling (the form doesn't say: the member's membership does)
+const wordForms = [car, { ...car, subtitle: 'x'.repeat(50) }, { ...car, subtitle: 'abcd '.repeat(12) }, { ...car, title: 'Toyota Camry Ascent-Sport-Hybrid-Edition' },
+  { ...car, title: '2018 Toyota Camry Ascent Sport', subtitle: 'Hybrid, logbooks <new tyres>' }, { ...car, description: 'One owner, full service history. Sold as is, where is.' },
+  { ...car, description: 'Great car. No refunds for change of mind, though.' }, { ...car, subtitle: 'No warranty, no refunds' }, { ...car, title: 'Toyota Camry sold as is' },
+  { ...car, description: 'Change of mind: no refunds or exchanges. Everything else as the law says.' }, { ...car, description: 'NO REFUNDS!!! NO RETURNS!!!' },
+  { ...part, description: 'Straight, a few scratches. Sold as-is, no returns.' }, { ...part, description: 'Straight, a few scratches. No returns if you simply change your mind.' }];
+const rightsPhrases = ['Sold as is', 'SOLD AS-IS!', 'As is, where is.', 'No refunds', 'no refund on sale items', 'No refunds for change of mind.', 'No refunds or returns for a change of mind',
+  'no returns if you change your mind', 'Change of mind: no refunds.', 'No refunds (change of mind)', 'no refunds for change of mind no warranty', 'Sold without warranty',
+  'No warranty for change of mind', 'Great ute, runs as is perfect', 'no-refunds', 'Returns accepted within 30 days', '', 'Car is sold as inspected', 'refunds: no', 'NO WARRANTIES',
+  'No refunds for change of mind. No returns for change of mind.', 'Söld as is', 'no\u00a0refunds', 'no refunds\nfor change of mind', 'nothing about refunds at all'];
+const wordParts = [['2019 Toyota HiLux SR5', 'One owner, logbooks', 'Sold as is.', true], ['2019 Toyota HiLux SR5', 'One owner, logbooks', 'Sold as is.', false],
+  ['2019 Toyota HiLux SR5', 'x'.repeat(51), null, false], [null, null, 'No refunds for change of mind.', true], ['Supercalifragilisticexpialidocious ute', null, null, false],
+  [null, 'Logbooks <full>', null, false], ['No warranty on this one', null, null, true], [null, null, null, true]];
 // editing a live listing (migration 57): which state it's in, what stays, and what a change trips
 const EDIT_NOW = Date.parse('2026-12-17T06:00:00Z'), H = 3_600_000;
 const at = (h) => new Date(EDIT_NOW + h * H).toISOString();
@@ -776,6 +794,10 @@ const cases = [
   ...sellings.flatMap((selling) => [0, 1, 2, 3, 4, 5, 6, 7].map((band) => ({ fn: 'bandLabel', input: { band, selling }, expect: bandLabel(band, selling) }))),
   ...metas.map((input) => ({ fn: 'planFromMeta', input, expect: JSON.stringify(planFromMeta(input)) })),
   ...forms.flatMap((form) => steps.map((step) => ({ fn: 'stepProblem', input: { step, form }, expect: stepProblem(step, form) }))),
+  ...wordForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'details', form, business }, expect: stepProblem('details', form, { business }) }))),
+  ...rightsPhrases.map((input) => ({ fn: 'excludesRights', input, expect: String(excludesRights(input)) })),
+  ...wordParts.map(([title, subtitle, description, business]) => ({ fn: 'listingWordsProblem', input: { title, subtitle, description, business },
+    expect: listingWordsProblem(title, subtitle, description, business) })),
   ...forms.map((form) => ({ fn: 'listingRow', input: form, expect: listingRow(form) })),
   ...liveLots.flatMap((lot) => [EDIT_NOW, EDIT_NOW + 30 * 24 * H].map((now) => ({ fn: 'editState', input: { lot, now }, expect: editState(lot, now) }))),
   ...liveLots.map((lot) => ({ fn: 'editLocks', input: { lot, now: EDIT_NOW }, expect: editLocks(lot, EDIT_NOW) })),

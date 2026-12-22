@@ -6658,11 +6658,14 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('listing text: none to start with, and the store is on show', T.subtitle === null && T.text === null && T.store?.live === true && Number(T.listings) >= 1, JSON.stringify(r.error || T));
   // the listing's own rules, and nothing that takes away a buyer's rights
   for (const [sub, text, words] of [['Call 0412 345 678 today', null, 'phone numbers'], [null, 'See www.dealer.example for more', 'phone numbers'],
-    ['x'.repeat(71), null, 'up to 70'], [null, 'y'.repeat(1001), 'up to 1,000'], [null, 'All our cars are sold as is, where is.', 'no refunds'],
+    ['x'.repeat(51), null, 'up to 50'], ['Finance-available-trade-ins-welcome', null, 'words in the standard subtitle are up to 20'], ['Finance <today>', null, 'out of the standard subtitle'],
+    [null, 'y'.repeat(1001), 'up to 1,000'], [null, 'All our cars are sold as is, where is.', 'no refunds'],
     ['No refunds on clearance stock', null, 'no refunds'], [null, 'Every car is sold without warranty.', 'no refunds']]) {
     r = await as('DS', `select store_listing_text_save($1::jsonb)`, [JSON.stringify({ subtitle: sub, text })]);
     ok(`listing text: refused (${words})`, !!r.error && r.error.includes('listing_text:') && r.error.includes(words), r.error);
   }
+  r = await as('anon', `select listing_text_problem(null, 'No refunds for change of mind.') p`);
+  ok('listing text: "no refunds for change of mind" is fine', !r.error && r.rows?.[0]?.p === null, JSON.stringify(r.error || r.rows));
   // saved by its owner: its words on each of its listings, and in its team's activity
   const TEXT = 'Westside Trucks has sold work trucks from Wacol since 1998.\n\nFinance, delivery Australia-wide and trade-ins welcome.';
   r = await as('DS', `select store_listing_text_save($1::jsonb) t`, [JSON.stringify({ subtitle: '  Finance available,   trade-ins welcome ', text: TEXT + '\n\n\n\n' })]);
@@ -7442,6 +7445,122 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // put back as the later blocks expect
   await c.query(`delete from stores where id in (${Object.values(ST).join(', ')})`);
+}
+
+// ---------- listing words (migration 112): what a seller writes, checked the way Trade Me checks it ----------
+{
+  Object.assign(U, { LB: '6c6c6c6c-0000-4000-8000-00000000006c', LP: '6d6d6d6d-0000-4000-8000-00000000006d' });
+  await c.query(`insert into auth.users (id, email) values ('${U.LB}', 'lee@x.example'), ('${U.LP}', 'pat@x.example')`);
+  for (const [k, first] of [['LB', 'Lee'], ['LP', 'Pat']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Seller', mobile_verified = true where id = $1`, [U[k], first]);
+  }
+  await c.query(`update profiles set membership = 'business', business_since = now(), company_name = 'Lee Motors Pty Ltd' where id = '${U.LB}'`);
+  // numbered above every listing, leaving the listing numbers the later blocks take as they were
+  const TOP = Number((await c.query(`select max(id) m from lots`)).rows[0].m);
+  const [D1, B1, P1, X1, D2] = [1, 2, 3, 4, 5].map((n) => TOP + n);
+  const SUB60 = 'Dual cab 4x4, towbar, tub liner, full logbooks and new tyres', TAKE = 'One owner, logbooks, a towbar and new tyres last year.';
+
+  // the rules, anyone's to check, word for word with the website's (tests/unit/listingwords.test.mjs has them too)
+  const phrases = [['Sold as is', true], ['SOLD AS-IS!', true], ['As is, where is.', true], ['No refunds', true], ['no refund on sale items', true], ['Sold without warranty', true],
+    ['No warranty for change of mind', true], ['no refunds for change of mind no warranty', true], ['No refunds for change of mind.', false],
+    ['No refunds or returns for a change of mind', false], ['no returns if you change your mind', false], ['Change of mind: no refunds.', false],
+    ['No refunds (change of mind)', false], ['No refunds for change of mind. No returns for change of mind.', false], ['Great ute, runs as is perfect', false],
+    ['Returns accepted within 30 days', false], ['', false]];
+  let r = await as('anon', `select array_agg(listing_text_excludes_rights(p) order by n) v from unnest($1::text[]) with ordinality u(p, n)`, [phrases.map((x) => x[0])]);
+  ok('listing words: a business\'s buyers\' rights ("no refunds for change of mind" is fine)', JSON.stringify(r.rows?.[0]?.v) === JSON.stringify(phrases.map((x) => x[1])),
+    JSON.stringify(r.error || r.rows?.[0]?.v));
+  r = await as('anon', `select listing_long_word(repeat('a', 20)) a, listing_long_word(repeat('a', 21)) b, listing_long_word(repeat('a', 20) || chr(160) || repeat('b', 20)) c,
+    listing_words_problem(null, repeat('x', 51), null, false) d, listing_words_problem('Supercalifragilisticexpialidocious ute', null, null, false) e,
+    listing_words_problem(null, 'Logbooks <full>', null, false) f, listing_words_problem('2019 Toyota HiLux', 'One owner', 'Sold as is.', true) g,
+    listing_words_problem('2019 Toyota HiLux', 'One owner', 'Sold as is.', false) h, listing_words_problem(null, null, null, true) i`);
+  let W = r.rows?.[0] || {};
+  ok('listing words: no word over 20 characters, a subtitle up to 50 with no angle brackets, and a business\'s buyers\' rights, in order', W.a === false && W.b === true && W.c === false
+    && W.d === 'the subtitle is up to 50 characters' && W.e === 'words in the title are up to 20 characters each: put spaces between them'
+    && W.f === 'leave "<" and ">" out of the subtitle' && W.g?.startsWith('leave out of the description anything saying buyers have no refunds, returns, warranty or guarantees')
+    && W.g.endsWith('"No refunds for change of mind" is fine') && W.h === null && W.i === null, JSON.stringify(r.error || W));
+
+  // a draft is checked as it goes live, every part of it; a business can't sell as is, and says so in words
+  await c.query(`insert into lots (id, status, title, take, category, kind, state, suburb, postcode, start_price, method, seller_id) values
+    (${D1}, 'draft', '2019 Toyota HiLux SR5', 'One owner, logbooks. Sold as is, where is.', 'cars', 'ute', 'QLD', 'Rocklea', '4106', 1000, 'auction', '${U.LB}'),
+    (${D2}, 'draft', '2019 Toyota HiLux SR5', 'One owner, logbooks. Sold as is, where is.', 'cars', 'ute', 'QLD', 'Rocklea', '4106', 1000, 'auction', '${U.LP}')`);
+  let q = await c.query(`select id, seller_type from lots where id in (${D1}, ${D2}) order by id`);
+  ok('listing words: a draft is made as it is (checked as it goes live)', q.rows.map((x) => x.seller_type).join() === 'business,private', JSON.stringify(q.rows));
+  r = await as('service', `update lots set status = 'live' where id = ${D1}`);
+  ok('listing words: a business\'s listing saying it\'s sold as is doesn\'t go live', r.error?.includes('listing_words:leave out of the description anything saying buyers have no refunds'), r.error);
+  r = await as('service', `update lots set status = 'live' where id = ${D2}`);
+  ok('listing words: a private seller\'s can (it stops only for what every listing needs)', !!r.error && !r.error.includes('listing_words'), r.error);
+  r = await as('service', `update lots set take = 'One owner, logbooks. No refunds.' where id = ${D1}`);
+  ok('listing words: nor can its words change to it', r.error?.includes('listing_words:') && r.error.includes('out of the description'), r.error);
+  r = await as('service', `update lots set take = 'One owner, logbooks. No refunds for change of mind.' where id = ${D1}`);
+  ok('listing words: "no refunds for change of mind" is fine', !r.error, r.error);
+  r = await as('service', `update lots set status = 'live' where id = ${D1}`);
+  ok('listing words: then it stops only for what every listing needs', !!r.error && !r.error.includes('listing_words'), r.error);
+  r = await as('service', `update lots set title = 'Toyota HiLux sold as is' where id = ${D1}`);
+  ok('listing words: in the title too', r.error?.includes('out of the title'), r.error);
+  r = await as('service', `update lots set subtitle = 'No warranty' where id = ${D1}`);
+  ok('listing words: and the subtitle', r.error?.includes('out of the subtitle'), r.error);
+  // Trade Me's word rules, for everyone
+  for (const [who, set, words] of [['business', `subtitle = '${SUB60}'`, 'the subtitle is up to 50 characters'], ['private', `subtitle = '${SUB60}'`, 'the subtitle is up to 50 characters'],
+    ['private', `title = 'Toyota HiLux-SR5-Dual-Cab-4x4'`, 'words in the title are up to 20'], ['private', `subtitle = 'Towbar, tub-liner-and-logbooks-too'`, 'words in the subtitle are up to 20'],
+    ['private', `subtitle = 'Logbooks <full>'`, 'out of the subtitle']]) {
+    r = await as('service', `update lots set ${set} where id = ${who === 'business' ? D1 : D2}`);
+    ok(`listing words: refused for a ${who} seller (${words})`, r.error?.includes('listing_words:') && r.error.includes(words), r.error);
+  }
+  r = await as('service', `update lots set subtitle = 'Dual cab 4x4, towbar, tub liner, full logbooks ok', title = '2019 Toyota HiLux SR5 Dual Cab 4x4' where id = ${D2}`);
+  ok('listing words: 50 characters and words of 20 are fine', !r.error, r.error);
+
+  // the plan picker's subtitle: up to 50, and the listing's own rules
+  r = await as('LB', `select seller_listing_options(${D1}, null, null, $1)`, ['x '.repeat(26)]);
+  ok('listing words: the plan picker\'s subtitle is up to 50', r.error?.includes('subtitle_long:a subtitle is up to 50 characters'), r.error);
+  r = await as('LB', `select seller_listing_options(${D1}, null, null, 'Logbooks <full>')`);
+  ok('listing words: and follows a listing\'s rules', r.error?.includes('listing_words:') && r.error.includes('out of the subtitle'), r.error);
+  r = await as('LB', `select seller_listing_options(${D1}, null, null, 'One owner, full logbooks')`);
+  q = await c.query(`select subtitle from lots where id = ${D1}`);
+  ok('listing words: a subtitle that follows them is saved', !r.error && q.rows[0].subtitle === 'One owner, full logbooks', r.error || JSON.stringify(q.rows));
+
+  // a listing written before them: anything else about it still changes, its words only when they change
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`insert into lots (id, status, title, subtitle, take, category, kind, state, suburb, postcode, method, asking_price, start_price, seller_id, seller_type, fees,
+      starts_at, published_at, ends_at, bid_count, collect_from) values
+    (${B1}, 'live', '2019 Toyota HiLux SR5', '${SUB60}', 'One owner. Sold as is, where is.', 'cars', 'ute', 'QLD', 'Rocklea', '4106', 'classified', 25000, 25000, '${U.LB}', 'business',
+      '{"pay_mode":"direct"}', now(), now(), now() + interval '60 days', 0, 'seller'),
+    (${P1}, 'live', '2016 Mazda BT-50 XT', null, 'Two owners. Sold as is.', 'cars', 'ute', 'QLD', 'Rocklea', '4106', 'classified', 18000, 18000, '${U.LP}', 'private',
+      '{"pay_mode":"direct"}', now(), now(), now() + interval '60 days', 0, 'seller'),
+    (${X1}, 'passed', '2015 Ford Ranger XL', null, 'Sold as is, no refunds.', 'cars', 'ute', 'QLD', 'Rocklea', '4106', 'auction', null, 9000, '${U.LB}', 'business',
+      '{"pay_mode":"direct"}', now() - interval '20 days', now() - interval '20 days', now() - interval '6 days', 0, 'seller')`);
+  await c.query(`set session_replication_role = origin`);
+  r = await as('service', `update lots set asking_price = 24000 where id = ${B1}`);
+  ok('listing words: an older listing\'s price still changes (its words aren\'t checked again)', !r.error, r.error);
+  r = await as('service', `update lots set title = '2019 Toyota HiLux SR5 ute' where id = ${B1}`);
+  ok('listing words: nor its title, when only that changes', !r.error, r.error);
+  r = await as('service', `update lots set subtitle = '${SUB60} too' where id = ${B1}`);
+  ok('listing words: but a new subtitle follows them', r.error?.includes('the subtitle is up to 50 characters'), r.error);
+  r = await as('service', `select seller_edit_listing(${B1}, '${U.LB}', $1::jsonb, null)`, [JSON.stringify({ take: 'One owner, logbooks. No refunds.' })]);
+  ok('listing words: a business\'s own change goes through them too', r.error?.includes('listing_words:') && r.error.includes('out of the description'), r.error);
+  r = await as('service', `select seller_edit_listing(${B1}, '${U.LB}', $1::jsonb, null)`, [JSON.stringify({ take: 'One owner, logbooks. No refunds for change of mind.' })]);
+  q = await c.query(`select take from lots where id = ${B1}`);
+  ok('listing words: and a change that follows them is made', !r.error && q.rows[0].take === 'One owner, logbooks. No refunds for change of mind.', r.error || JSON.stringify(q.rows));
+  r = await as('service', `update lots set take = 'Two owners. Sold as is, no warranty, no refunds.' where id = ${P1}`);
+  ok('listing words: a private seller can sell as is', !r.error, r.error);
+  r = await as('service', `update lots set status = 'cancelled' where id = ${P1}`);
+  ok('listing words: closing checks nothing', !r.error, r.error);
+  // an older listing copied as a draft (as a relist copies it) is made as it is, and changed before it goes live
+  await c.query(`insert into lots (id, status, title, take, category, kind, state, suburb, postcode, start_price, method, seller_id, relisted_from)
+    select ${X1} + 1000, 'draft', title, take, category, kind, state, suburb, postcode, start_price, method, seller_id, id from lots where id = ${X1}`);
+  r = await as('service', `update lots set status = 'live' where id = ${X1} + 1000`);
+  ok('listing words: an older listing copied as a draft says what to change as it goes live', r.error?.includes('listing_words:') && r.error.includes('out of the description'), r.error);
+
+  // only in the marketplace: the agent model's listings are our own words
+  const SELLING = (await c.query(`select value from settings where key = 'selling'`)).rows[0]?.value;
+  await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
+  r = await as('service', `update lots set subtitle = '${SUB60}' where id = ${D2}`);
+  ok('listing words: nothing outside the marketplace', !r.error, r.error);
+  await c.query(`update settings set value = $1 where key = 'selling'`, [SELLING]);
+
+  // put back as the later blocks expect
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lots set status = 'cancelled' where id in (${D1}, ${D2}, ${B1}, ${P1}, ${X1} + 1000)`);
+  await c.query(`set session_replication_role = origin`);
 }
 
 // ---------- personal and business memberships (migration 87): Trade Me's two kinds, chosen at sign-up; business for good ----------
@@ -10444,6 +10563,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await sc.query(fs.readFileSync(M + 'seed.sql', 'utf8'));
   let q = await sc.query(`select slug, weekly, mode from sales`);
   ok('seed: no weekly auctions or auction events (each listing closes when its owner chose)', q.rows.length === 0, JSON.stringify(q.rows));
+  q = await sc.query(`select id from lots where listing_words_problem(title, subtitle, take, seller_type = 'business') is not null`);
+  ok('seed: every sample listing follows the listing word rules (migration 112)', q.rows.length === 0, JSON.stringify(q.rows));
   q = await sc.query(`select l.id, l.live_state, l.method, l.buy_now_price, l.estimate_low::int lo, l.estimate_high::int hi, p.reserve_price, char_length(coalesce(p.estimate_basis, '')) basis,
     l.registration, l.roadworthy_issued_on, roadworthy_needed(coalesce(l.rego_state, l.state), l.year, l.category, l.gvm_kg) cert, l.ends_at > now() future,
     l.category, l.state, l.collect_from, l.depot_id, l.transport_fee, l.in_person_viewing, l.sale_id, l.sale_order, l.fees->>'premium_rate' rate, l.fees->>'transport' tow, l.plates_note, p.seller_address,

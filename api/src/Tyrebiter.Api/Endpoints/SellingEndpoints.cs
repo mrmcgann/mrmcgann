@@ -163,11 +163,12 @@ public static class SellingEndpoints
             if (m.Contains("already_listed", StringComparison.Ordinal)) return Members.Fail("It's live now, so how long it runs stays as it is.");
             if (!fromPay && m.Contains("no_contact_details", StringComparison.Ordinal))
                 return Members.Fail("A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter.");
-            if (fromPay && (m.Contains("no_contact_details", StringComparison.Ordinal) || m.Contains("subtitle_long", StringComparison.Ordinal)
-                || m.Contains("bad_days", StringComparison.Ordinal) || m.Contains("bad_hour", StringComparison.Ordinal)))
+            // the subtitle's words (migration 112) say what's wrong either way
+            if ((fromPay && (m.Contains("no_contact_details", StringComparison.Ordinal) || m.Contains("bad_days", StringComparison.Ordinal) || m.Contains("bad_hour", StringComparison.Ordinal)))
+                || m.Contains("subtitle_long", StringComparison.Ordinal) || m.Contains("listing_words", StringComparison.Ordinal))
             {
                 var words = string.Join(':', m.Split(':').Skip(1)).Trim();
-                return Members.Fail(words.Length > 0 ? $"{char.ToUpperInvariant(words[0])}{words[1..]}." : "Check what you chose.");
+                return Members.Fail(words.Length > 0 ? $"{char.ToUpperInvariant(words[0])}{words[1..]}{(words[^1] is '.' or '!' or '?' ? "" : ".")}" : "Check what you chose.");
             }
             return Members.Fail("We couldn't find that listing in your account.", 404);
         }

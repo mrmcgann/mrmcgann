@@ -96,7 +96,12 @@ public sealed class ListingTextApiTests(ApiFactory api)
         Assert.StartsWith("Leave phone numbers, emails and websites out of it", (string?)(await Json(res))["error"], StringComparison.Ordinal);
         res = await owner.PostAsJsonAsync(At("/api/dealer/listing-text"), new { subtitle = "", text = "Every car is sold as is, where is." });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        Assert.StartsWith("Leave out anything that says buyers have no refunds, warranty or guarantees", (string?)(await Json(res))["error"], StringComparison.Ordinal);
+        Assert.StartsWith("Leave out anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is", (string?)(await Json(res))["error"], StringComparison.Ordinal);
+        // a subtitle by a listing's own rules (migration 112): up to 50 characters, its words up to 20; "no refunds for change of mind" is fine
+        res = await owner.PostAsJsonAsync(At("/api/dealer/listing-text"), new { subtitle = "Finance-available-trade-ins-welcome", text = "" });
+        Assert.Equal("Words in the standard subtitle are up to 20 characters each: put spaces between them.", (string?)(await Json(res))["error"]);
+        res = await owner.PostAsJsonAsync(At("/api/dealer/listing-text"), new { subtitle = "", text = "No refunds for change of mind." });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
 
         // saved: each listing without its own subtitle shows the standard one, every listing's description ends with the text
         const string Text = "Stella Motors has sold utes from Wacol since 1998.\n\nFinance, delivery and trade-ins welcome.";

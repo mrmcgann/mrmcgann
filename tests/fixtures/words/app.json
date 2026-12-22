@@ -7834,6 +7834,10 @@
         "a": "As soon as you list it. We don't check listings first, so describe it honestly, including its faults."
       },
       {
+        "q": "What can't I say in my listing?",
+        "a": "Phone numbers, emails and websites: buyers contact you through Tyrebiter. Words in a title or subtitle are up to 20 characters each, and a subtitle is up to 50 characters, with no angle brackets, the way Trade Me's are. Selling as a business, you can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: their rights under the Australian Consumer Law apply whatever a listing says, and List an item tells you what to change. \"No refunds for change of mind\" is fine. A private seller can sell as is, and still tells buyers the faults they know about."
+      },
+      {
         "q": "Can I change my listing once it's live?",
         "a": "Yes, until the first bid: open it from My listings and choose Edit listing. Its category, its state and when it closes stay as they are, and after 7 days a vehicle's make, model, year and kind do too. A Buy Now price can be changed or taken off, but not added. Changes to its details show on the listing and go to everyone watching it, and with less than a day to go it stays open 24 hours after a change. Raising the reserve into a higher price band costs the difference to list. Once there's a bid, you can still lower the reserve, change the photos and answer questions: tell us if anything else needs correcting."
       },
@@ -7983,7 +7987,7 @@
       },
       {
         "q": "Can I add the same words to all my listings?",
-        "a": "Yes, while your store is on show: on the dealer dashboard's Listing text page, you (or a manager) set a standard subtitle and standard text, as Trade Me's DealerBase does. The subtitle shows on each of your listings that doesn't have its own (on its search card too, when its package shows a subtitle), and the text at the end of every listing's description. Change them any time: your listings show the change within a minute. Keep them true for every listing, with no phone numbers, emails or websites, and nothing that says buyers have no refunds, warranty or guarantees."
+        "a": "Yes, while your store is on show: on the dealer dashboard's Listing text page, you (or a manager) set a standard subtitle and standard text, as Trade Me's DealerBase does. The subtitle shows on each of your listings that doesn't have its own (on its search card too, when its package shows a subtitle), and the text at the end of every listing's description. Change them any time: your listings show the change within a minute. Keep them true for every listing, with no phone numbers, emails or websites, and nothing saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is (\"no refunds for change of mind\" is fine)."
       },
       {
         "q": "What's the dealer dashboard?",
@@ -8063,8 +8067,8 @@
           1,
           17,
           19,
-          35,
-          75
+          36,
+          76
         ]
       },
       {
@@ -8076,8 +8080,8 @@
           1,
           17,
           19,
-          35,
-          75
+          36,
+          76
         ]
       },
       {
@@ -8090,14 +8094,14 @@
           1,
           18,
           19,
-          34,
-          46,
-          54,
-          64,
-          69,
-          73,
+          35,
+          47,
+          55,
+          65,
+          70,
           74,
-          78
+          75,
+          79
         ]
       },
       {
@@ -8121,9 +8125,9 @@
           9,
           23,
           24,
-          40,
-          51,
-          68
+          41,
+          52,
+          69
         ]
       },
       {
@@ -8135,7 +8139,7 @@
         "hits": [
           19,
           25,
-          56
+          57
         ]
       },
       {
@@ -8168,8 +8172,7 @@
         "hits": [
           19,
           22,
-          41,
-          51,
+          42,
           52,
           53,
           54,
@@ -8177,7 +8180,8 @@
           56,
           57,
           58,
-          59
+          59,
+          60
         ]
       },
       {
@@ -8187,7 +8191,7 @@
           "reply"
         ],
         "hits": [
-          48
+          49
         ]
       },
       {
@@ -8882,14 +8886,14 @@
       ]
     },
     {
-      "html": "<b>Listing text.</b> While your store is on show, you (or a manager on your team) can set a standard subtitle and standard text for your listings, the way Trade Me’s DealerBase does: the subtitle shows on each of your listings that doesn’t have its own (on its search card too, when its package shows a subtitle), and the text at the end of every listing’s description. They’re part of each listing they show on, so the listing rules apply to them: keep them true for every listing, leave phone numbers, emails and websites out (buyers contact you through Tyrebiter), and never say buyers have no refunds, warranty or guarantees: their rights under the Australian Consumer Law apply whatever a listing says.",
+      "html": "<b>Listing text.</b> While your store is on show, you (or a manager on your team) can set a standard subtitle and standard text for your listings, the way Trade Me’s DealerBase does: the subtitle shows on each of your listings that doesn’t have its own (on its search card too, when its package shows a subtitle), and the text at the end of every listing’s description. They’re part of each listing they show on, so the listing rules apply to them: keep them true for every listing, leave phone numbers, emails and websites out (buyers contact you through Tyrebiter), keep the subtitle to 50 characters (section 3), and never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is: their rights under the Australian Consumer Law apply whatever a listing says.",
       "runs": [
         {
           "text": "Listing text.",
           "bold": true
         },
         {
-          "text": " While your store is on show, you (or a manager on your team) can set a standard subtitle and standard text for your listings, the way Trade Me’s DealerBase does: the subtitle shows on each of your listings that doesn’t have its own (on its search card too, when its package shows a subtitle), and the text at the end of every listing’s description. They’re part of each listing they show on, so the listing rules apply to them: keep them true for every listing, leave phone numbers, emails and websites out (buyers contact you through Tyrebiter), and never say buyers have no refunds, warranty or guarantees: their rights under the Australian Consumer Law apply whatever a listing says."
+          "text": " While your store is on show, you (or a manager on your team) can set a standard subtitle and standard text for your listings, the way Trade Me’s DealerBase does: the subtitle shows on each of your listings that doesn’t have its own (on its search card too, when its package shows a subtitle), and the text at the end of every listing’s description. They’re part of each listing they show on, so the listing rules apply to them: keep them true for every listing, leave phone numbers, emails and websites out (buyers contact you through Tyrebiter), keep the subtitle to 50 characters (section 3), and never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is: their rights under the Australian Consumer Law apply whatever a listing says."
         }
       ]
     },

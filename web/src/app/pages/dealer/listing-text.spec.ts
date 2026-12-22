@@ -38,7 +38,7 @@ describe('listing text', () => {
     type('lt-text', 'Family owned since 1998.\r\n\n\n\nFinance and trade-ins welcome.  ');
     expect(q('lt-preview-subtitle')!.textContent).toBe('Finance available');
     expect(q('lt-preview-text')!.textContent).toBe('Family owned since 1998.\n\nFinance and trade-ins welcome.');
-    expect(el.textContent).toContain('22 of 70');
+    expect(el.textContent).toContain('22 of 50');
     await submit();
     // sent as typed (a text box keeps its lines as \n); the server tidies them as the preview shows
     expect(sent).toEqual([{ subtitle: '  Finance   available ', text: 'Family owned since 1998.\n\n\n\nFinance and trade-ins welcome.  ' }]);

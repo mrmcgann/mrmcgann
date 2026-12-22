@@ -30,6 +30,7 @@ import { ALL_CATEGORIES, DISCOVER_ORDER, HEADER_WORDS, HOME_TILES, MARKET_CATEGO
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
 import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle } from '../../src/lib/listItem.ts';
+import { LISTING_WORDS, LONG_WORD, RIGHTS_EXCLUDED, RIGHTS_LAWFUL, RIGHTS_SPLIT, SUBTITLE_MARKS, WORD_MAX } from '../../src/lib/listingWords.ts';
 import { MARKET_SELLER_ACKS } from '../../src/lib/marketplace.ts';
 import { MARKET_TERMS_VERSION, LEGAL_DOCS, legalDoc } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
@@ -989,6 +990,11 @@ const out = {
       kinds: c.kinds.map(([kind]) => kind), road: isRoadVehicle(k) }])),
     blank: BLANK_LISTING, steps: LIST_STEPS.map(([k]) => k), states: LIST_STATES, payMethods: PAY_METHODS.map(([k]) => k), pickups: PICKUP.map(([k]) => k),
     sellerAcks: MARKET_SELLER_ACKS.map(([k]) => k), termsVersion: MARKET_TERMS_VERSION,
+    // what a seller writes, checked the way Trade Me checks it (src/lib/listingWords.ts; migration 112): the subtitle's
+    // length, a word's, a subtitle's marks, and a business's buyers' rights, each refusal with "{where}" for its place
+    subtitleMax: SUBTITLE_MAX, wordMax: WORD_MAX,
+    listingWords: { ...Object.fromEntries(Object.entries(LISTING_WORDS).filter(([, v]) => typeof v === 'string')), rights: LISTING_WORDS.rights('{where}') },
+    listingRx: { longWord: LONG_WORD, marks: SUBTITLE_MARKS, split: RIGHTS_SPLIT, lawful: RIGHTS_LAWFUL, excluded: RIGHTS_EXCLUDED },
   },
   // the listing packages and extras (src/lib/listingPlans.ts; Plans.cs)
   plans: {

@@ -8,6 +8,10 @@
 // Never a number of extra views: each package and extra says what it does, not how many more people will see it.
 
 import { money, moneyAuto } from "./format.ts";
+import { LISTING_WORDS, SUBTITLE_MAX, hasLongWord, hasSubtitleMarks } from "./listingWords.ts";
+
+// a subtitle's most characters (Trade Me's 50: migration 112), with List an item's other word rules in listingWords.ts
+export { SUBTITLE_MAX };
 
 export type PackageKey = "basic" | "standard" | "premium";
 export type ExtraKey = "subtitle" | "highlight" | "feature";
@@ -28,7 +32,7 @@ export const PACKAGES: Record<PackageKey, { name: string; does: string[] }> = {
 
 /** The extras, one by one. */
 export const EXTRAS: Record<ExtraKey, { name: string; does: string }> = {
-  subtitle: { name: "Subtitle", does: "A second line under the title on the search card (up to 70 characters)." },
+  subtitle: { name: "Subtitle", does: `A second line under the title on the search card (up to ${SUBTITLE_MAX} characters).` },
   highlight: { name: "Highlight", does: "A coloured card with a bold title in search results." },
   feature: { name: "Home page", does: "A spot in the Featured row on the home page, taking turns with other featured listings." },
 };
@@ -64,7 +68,6 @@ export const RUN_DAYS_MIN = 2;
 export const RUN_DAYS_MAX = 30;
 export const DEFAULT_RUN_DAYS = 14;
 export const DEFAULT_END_HOUR = 19;
-export const SUBTITLE_MAX = 70;
 /** The run lengths and closing hours the apps offer as chips (the websites list every one; the seller's own stays offered too). */
 export const RUN_DAY_CHIPS = [3, 5, 7, 10, 14, 21, 30];
 export const END_HOUR_CHIPS = [9, 12, 17, 18, 19, 20, 21];
@@ -278,6 +281,9 @@ export function optionsProblem(o: { run_days?: unknown; end_hour?: unknown; subt
   if (/(@|https?:\/\/|www\.|\.com\b|\.au\b)/i.test(sub) || /\d{8,}/.test(sub.replace(/[\s().+-]/g, ""))) {
     return "A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter.";
   }
+  // Trade Me's word rules (migration 112): no word over 20 characters, no "<" or ">"
+  if (hasLongWord(sub)) return LISTING_WORDS.subtitleWord;
+  if (hasSubtitleMarks(sub)) return LISTING_WORDS.subtitleMarks;
   return null;
 }
 

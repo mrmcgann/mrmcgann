@@ -406,8 +406,9 @@ public static partial class Stock
             if (r.Cells.TryGetValue("asking_price", out var price) && BankStatement.Money(price) is { } d && d != decimal.Truncate(d)) return Words("wholeDollars");
             if (template is null && r.Cells.TryGetValue("shipping", out var ship) && Shipping(ship) is null) return Words("badShipping");
         }
+        // a stock file is a business's (its store's), so its buyers' rights are checked too (migration 112)
         foreach (var step in new[] { "category", "details", "price", "delivery" })
-            if (ListItem.StepProblem(step, f) is { } p) return p;
+            if (ListItem.StepProblem(step, f, business: true) is { } p) return p;
         return null;
     }
 

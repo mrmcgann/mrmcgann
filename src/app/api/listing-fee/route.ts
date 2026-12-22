@@ -64,9 +64,9 @@ export async function POST(req: Request) {
     const { error } = await db.rpc("seller_listing_options", { p_lot: lotId, p_days: days, p_hour: hour, p_subtitle: o.subtitle == null ? null : String(o.subtitle) });
     if (error) {
       if (/already_listed/.test(error.message)) return fail("It's live now, so how long it runs stays as it is.");
-      if (/no_contact_details|subtitle_long|bad_days|bad_hour/.test(error.message)) {
+      if (/no_contact_details|subtitle_long|listing_words|bad_days|bad_hour/.test(error.message)) {
         const m = error.message.split(":").slice(1).join(":").trim();
-        return fail(m ? `${m.charAt(0).toUpperCase()}${m.slice(1)}.` : "Check what you chose.");
+        return fail(m ? `${m.charAt(0).toUpperCase()}${m.slice(1)}${/[.!?]$/.test(m) ? "" : "."}` : "Check what you chose.");
       }
       return fail("We couldn't find that listing in your account.", 404);
     }

@@ -63,12 +63,14 @@ export async function POST(req: Request) {
   if (!me?.details_done || !me?.mobile_verified) return fail("Add your details and check your mobile number first.");
   if (me.suspended) return fail("Your account is suspended. Contact us.");
   const admin = supabaseAdmin();
+  // who's selling: a business's buyers keep their rights whatever its listing says (migration 112)
+  const seller = { business: me.membership === "business" };
 
   if (b.op === "save") {
     const form: ListingForm = { ...BLANK_LISTING, ...(b.form || {}) };
     const step: Step = ORDER.includes(b.step) ? b.step : "category";
     for (const s of ORDER.slice(0, ORDER.indexOf(step) + 1)) {
-      const p = stepProblem(s, form);
+      const p = stepProblem(s, form, seller);
       if (p) return fail(p);
     }
     const row = listingRow(form);
@@ -100,7 +102,7 @@ export async function POST(req: Request) {
     if (lot.status !== "draft") return fail("It's listed already.");
     const form = formFromRow(lot);
     for (const s of ORDER.slice(0, ORDER.indexOf("delivery") + 1)) {
-      const p = stepProblem(s, form);
+      const p = stepProblem(s, form, seller);
       if (p) return fail(p);
     }
     const acks = MARKET_SELLER_ACKS.map(([k]) => k).filter((k) => Array.isArray(b.acknowledgements) && b.acknowledgements.includes(k));
@@ -155,7 +157,7 @@ export async function POST(req: Request) {
     if (state !== "open") return fail(EDIT_WORDS[state === "bids" ? "edit_bids" : "edit_closed"]);
     // checked as a draft is at every step, then against what stays once it's live
     const form: ListingForm = { ...BLANK_LISTING, ...(b.form || {}) };
-    const problem = listingProblem(form);
+    const problem = listingProblem(form, seller);
     if (problem) return fail(problem.problem);
     const { data: priv } = await admin.from("lot_private").select("reserve_price").eq("lot_id", id).maybeSingle();
     const locked = editProblem(formFromRow(lot, priv?.reserve_price == null ? null : Number(priv.reserve_price)), form, editLocks(lot));

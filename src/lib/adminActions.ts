@@ -467,7 +467,8 @@ export function correctionInput(lot: Record<string, unknown>, raw: unknown): { e
   if (!changed.length) return { error: ACTION_WORDS.correctNothing };
   const note = cutText(String(b.note ?? "").trim(), 500);
   if (note.length < 5) return { error: ACTION_WORDS.correctNote };
-  const problem = stepProblem("details", after as unknown as ListingForm);
+  // a business's listing keeps its buyers' rights (migration 112)
+  const problem = stepProblem("details", after as unknown as ListingForm, { business: lot.seller_type === "business" });
   if (problem) return { error: problem };
   const full = listingRow(after as unknown as ListingForm) as Record<string, unknown>;
   const row: Record<string, unknown> = {};
