@@ -8,7 +8,10 @@
 //
 // Pure, with no imports: List an item and the plan picker on both websites, the API (ListItem.cs, Plans.cs, Stock.cs,
 // through shared.json "listItem", with JavaScript's meaning) and the database (migration 112: listing_long_word(),
-// listing_text_excludes_rights(), listing_words_problem(), each pattern word for word) say the same.
+// listing_text_excludes_rights(), listing_words_problem(), each pattern word for word) say the same. A business's answers
+// to buyers' questions follow the same rights rule, since everyone sees them on the listing (migration 113:
+// answer_words_problem(), LISTING_WORDS.rights("answer"), whoever writes the answer: the seller, their team or their
+// dealer software).
 
 /** A subtitle's most characters (Trade Me's 50). */
 export const SUBTITLE_MAX = 50;
@@ -34,8 +37,8 @@ export const RIGHTS_LAWFUL = [
 /** What a business can't say: no refunds, returns, warranty or guarantees, as is where is, sold as is. */
 export const RIGHTS_EXCLUDED = " (no|without) (refund|refunds|return|returns|warranty|warranties|guarantee|guarantees) | as is where is | sold as is ";
 
-/** Where in a listing the words are. */
-export type ListingPart = "title" | "subtitle" | "description";
+/** Where in a listing the words are (an answer to a buyer's question shows on the listing too: migration 113). */
+export type ListingPart = "title" | "subtitle" | "description" | "answer";
 
 /** Each refusal, in the database's words too. */
 export const LISTING_WORDS = {

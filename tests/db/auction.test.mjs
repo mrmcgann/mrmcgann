@@ -7550,11 +7550,46 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `update lots set status = 'live' where id = ${X1} + 1000`);
   ok('listing words: an older listing copied as a draft says what to change as it goes live', r.error?.includes('listing_words:') && r.error.includes('out of the description'), r.error);
 
+  // a business's answers to buyers' questions follow the same rule (migration 113); a private seller's don't
+  const QA = (n) => `a113a113-0000-4000-8000-00000000000${n}`;
+  await c.query(`insert into lot_questions (id, lot_id, user_id, question) values ('${QA(1)}', ${B1}, '${U.LP}', 'Any warranty with it?'),
+    ('${QA(2)}', ${B1}, '${U.LP}', 'Can I return it if I change my mind?'), ('${QA(3)}', ${P1}, '${U.LB}', 'Any warranty with it?'),
+    ('${QA(4)}', ${B1}, '${U.LP}', 'Service history?'), ('${QA(5)}', ${B1}, '${U.LP}', 'Tow bar rating?')`);
+  const ANSWER_WORDS = 'listing_words:leave out of the answer anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  r = await as('LB', `select seller_answer_question('${QA(1)}', 'Sorry, no warranty: it''s sold as is.')`);
+  q = await c.query(`select status, answer, public from lot_questions where id = '${QA(1)}'`);
+  ok('answer words: a business\'s answer saying it\'s sold as is is refused, in words, and nothing is answered',
+    r.error?.includes(ANSWER_WORDS) && q.rows[0].status === 'open' && q.rows[0].answer === null && q.rows[0].public === false, r.error || JSON.stringify(q.rows));
+  r = await as('LB', `select seller_answer_question('${QA(1)}', 'Sold as is. Call me on 0491 570 006.')`);
+  ok('answer words: contact details are said first', r.error?.includes('no_contact_details:'), r.error);
+  r = await as('LB', `select seller_answer_question('${QA(2)}', 'No refunds for change of mind, but your consumer guarantees always apply.')`);
+  ok('answer words: "no refunds for change of mind" is fine', !r.error, r.error);
+  r = await as('LB', `select seller_answer_question('${QA(1)}', 'It has the rest of its factory warranty, to March 2027.')`);
+  q = await c.query(`select status, answer from lot_questions where id = '${QA(1)}'`);
+  ok('answer words: an answer that follows it is answered', !r.error && q.rows[0].status === 'answered' && q.rows[0].answer.startsWith('It has the rest'), r.error || JSON.stringify(q.rows));
+  r = await as('LP', `select seller_answer_question('${QA(3)}', 'No warranty, sold as is, where is.')`);
+  ok('answer words: a private seller can sell as is', !r.error, r.error);
+  r = await as('service', `update lot_questions set answer = 'No returns.', status = 'answered', public = true, answered_at = now() where id = '${QA(4)}'`);
+  ok('answer words: whoever writes it', r.error?.includes(ANSWER_WORDS), r.error);
+  // anyone's rule, word for word with LISTING_WORDS.rights("answer") (tests/unit/listingwords.test.mjs)
+  r = await as('anon', `select answer_words_problem('Sold as is.', true) a, answer_words_problem('Sold as is.', false) b, answer_words_problem(null, true) c,
+    answer_words_problem('No refunds for change of mind.', true) d`);
+  W = r.rows?.[0] || {};
+  ok('answer words: the rule, anyone\'s to check', W.a?.startsWith(ANSWER_WORDS.slice('listing_words:'.length)) && W.b === null && W.c === null && W.d === null, JSON.stringify(r.error || W));
+  // an answer written before them stays as it is: hiding it, or anything else about the question, checks nothing
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lot_questions set answer = 'Sold as is.', status = 'answered', public = true, answered_at = now() where id = '${QA(5)}'`);
+  await c.query(`set session_replication_role = origin`);
+  r = await as('service', `update lot_questions set status = 'hidden', answer = answer where id = '${QA(5)}'`);
+  ok('answer words: an older answer is only checked when it changes', !r.error, r.error);
+
   // only in the marketplace: the agent model's listings are our own words
   const SELLING = (await c.query(`select value from settings where key = 'selling'`)).rows[0]?.value;
   await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
   r = await as('service', `update lots set subtitle = '${SUB60}' where id = ${D2}`);
   ok('listing words: nothing outside the marketplace', !r.error, r.error);
+  r = await as('service', `update lot_questions set answer = 'Sold as is.' where id = '${QA(4)}'`);
+  ok('answer words: nothing outside the marketplace', !r.error, r.error);
   await c.query(`update settings set value = $1 where key = 'selling'`, [SELLING]);
 
   // put back as the later blocks expect

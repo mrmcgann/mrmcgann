@@ -153,6 +153,9 @@ public sealed class TeamApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.Forbidden, (await kim.Client.GetAsync(At("/api/dealer/questions"))).StatusCode);
         res = await kim.Client.PostAsJsonAsync(At("/api/dealer/questions"), new { id = (string?)question["id"], answer = "Yes, at 100,000 km." });
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        // the business's answer never says its buyers have no refunds or warranty, or that it's sold as is (migration 113)
+        res = await sue.Client.PostAsJsonAsync(At("/api/dealer/questions"), new { id = (string?)question["id"], answer = "No warranty, sorry. It's sold as is." });
+        Assert.Equal((HttpStatusCode.BadRequest, ListItem.ListingWord("rights", "answer")), (res.StatusCode, (string?)(await Json(res))["error"]));
         res = await sue.Client.PostAsJsonAsync(At("/api/dealer/questions"), new { id = (string?)question["id"], answer = "Yes, at 100,000 km." });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Equal("answered", (string?)await api.Database.RunAsync("select status from lot_questions where id = $1::uuid", (string)question["id"]!));

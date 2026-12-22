@@ -447,8 +447,8 @@ subtitle and description never say buyers have no refunds, returns, warranty or 
 plan picker say what to change, in words, on both websites and in both apps (through the API), as do stock files and
 dealer software; the database holds every listing to the same as its words change and as it goes live, so an older
 listing never stops anything else about it changing. A business's standard subtitle follows the same rules. The seller
-terms (section 3) and Help ("What can't I say in my listing?") say so. Not yet: Trade Me's 2,500-character descriptions,
-and the same check on a business's answers to questions.
+terms (section 3) and Help ("What can't I say in my listing?") say so. Not yet: Trade Me's 2,500-character descriptions
+(a business's answers to questions are part 28).
 
 ## Stage 2, part 27: top picks from dealer software (built)
 
@@ -460,6 +460,16 @@ itself. Every refusal is in words, the team's activity names the software, and t
 software can choose them too. The developers page shows how, and the seller terms (section 11) and Help say so. Authorised
 makes stay off the API: we found no Trade Me software link that sets a dealer's makes, and ours are checked one by one by
 our team before they show (part 25).
+
+## Stage 2, part 28: answer words (built)
+
+Migration 113. On Trade Me, once a seller answers a buyer's question everyone sees it on the listing, so a business's
+answers follow its listing's rule (part 26): an answer never says buyers have no refunds, returns, warranty or
+guarantees, or that it's sold as is ("no refunds for change of mind" is fine). The database checks every answer as it's
+written, whoever writes it: the seller on My listings or in the apps, their team in the leads inbox, or their dealer
+software; each hears what to change, in words, after the contact-details check answers already had. A private seller's
+answers aren't checked, and answers written before stay as they are. Help ("What can't I say in my listing?") says so.
+Not yet: the same check on a business's store page and its automatic reply.
 
 ## Stage 4, part 1: the queue (built)
 

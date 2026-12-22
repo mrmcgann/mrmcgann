@@ -118,6 +118,17 @@ ok('API: the limits, patterns and words, as the website has them', shared.subtit
   && shared.listingRx.marks === L.SUBTITLE_MARKS && shared.listingRx.split === L.RIGHTS_SPLIT && text(shared.listingRx.lawful) === text(L.RIGHTS_LAWFUL)
   && shared.listingRx.excluded === L.RIGHTS_EXCLUDED && shared.listingWords.titleWord === L.LISTING_WORDS.titleWord
   && shared.listingWords.rights.replace('{where}', 'subtitle') === L.LISTING_WORDS.rights('subtitle'));
+// a business's answers to buyers' questions (migration 113): the same rule, in LISTING_WORDS' words, whoever writes them
+const m113 = read('supabase/migrations/20261231000113_answer_words.sql');
+const answerRule = fnOf(m113, 'answer_words_problem'), answerTrig = fnOf(m113, 'lot_questions_answer_words');
+ok('answers: a business\'s answer follows the rights rule, in LISTING_WORDS.rights("answer")\'s words',
+  answerRule.includes('p_business and public.listing_text_excludes_rights(p_answer)') && answerRule.includes(`'${said(L.LISTING_WORDS.rights('answer'))}'`)
+  && errorWords(`listing_words:${said(L.LISTING_WORDS.rights('answer')).replaceAll("''", "'")}`).text === L.LISTING_WORDS.rights('answer'));
+ok('answers: checked as one is written or changed, in the marketplace, by the seller\'s membership, whoever writes it',
+  answerTrig.includes('new.answer is not distinct from old.answer') && answerTrig.includes('if not platform_mode() then return new')
+  && answerTrig.includes("p.membership = 'business'") && answerTrig.includes("raise exception 'listing_words:%'")
+  && /create trigger aa_lot_questions_answer_words before insert or update of answer on public\.lot_questions/.test(m113)
+  && ['seller_answer_question', 'dealer_answer_question'].every((f) => !m113.includes(`function public.${f}`)));
 const listCs = read('api/src/Tyrebiter.Api/Words/ListItem.cs'), stockCs = read('api/src/Tyrebiter.Api/Words/Stock.cs'), endpoints = read('api/src/Tyrebiter.Api/Endpoints/ListingsEndpoints.cs');
 ok('API: a stock file is a business\'s, and List an item is checked by the member\'s membership', stockCs.includes('ListItem.StepProblem(step, f, business: true)')
   && endpoints.includes('ListItem.StepProblem(each, form, business)') && /var business = me\["membership"\]/.test(endpoints)
@@ -130,6 +141,7 @@ const seller = text(LEGAL_DOCS);
 ok('legal: the seller terms and Help say the rules', seller.includes('Words in a title or subtitle are up to 20 characters each, and a subtitle up to 50 characters')
   && seller.includes('Selling as a business, never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is')
   && seller.includes('A private seller can sell as is, and still tells buyers the faults they know about') && seller.includes("What can't I say in my listing?")
+  && seller.includes("or that it's sold as is, in your listing or your answers:") && seller.includes('List an item and the answer box tell you what to change')
   && !seller.includes('up to 70 characters'));
 
 console.log(`listing words: ${pass} passed, ${fail} failed`);

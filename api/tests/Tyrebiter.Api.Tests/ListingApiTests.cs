@@ -587,8 +587,9 @@ public sealed class ListingApiTests(ApiFactory api)
     /// <summary>
     /// What a seller writes (migration 112), the way Trade Me checks it: no word over 20 characters in a title or subtitle,
     /// a subtitle up to 50 characters without angle brackets, and a business never saying its buyers have no refunds,
-    /// returns, warranty or guarantees, or that it's sold as is ("no refunds for change of mind" is fine). Who's selling is
-    /// the member's membership, never the form; the database holds every listing to the same.
+    /// returns, warranty or guarantees, or that it's sold as is ("no refunds for change of mind" is fine), nor in its answers
+    /// to buyers' questions (migration 113). Who's selling is the member's membership, never the form; the database holds
+    /// every listing and answer to the same.
     /// </summary>
     [Fact]
     public async Task ABusinessNeverSaysItsBuyersHaveNoRightsAndEveryListingFollowsTradeMesWordRules()
@@ -606,7 +607,9 @@ public sealed class ListingApiTests(ApiFactory api)
         var asIs = Details("One owner, logbooks, towbar and canopy. Sold as is, where is.");
         Assert.Equal(Rights, await ErrorOf(await Post(shop, new { op = "save", step = "details", form = asIs })));
         Assert.Equal(Rights, await ErrorOf(await Post(shop, new { op = "save", step = "details", form = new Dictionary<string, object>(asIs) { ["business"] = false } })));
-        Assert.Equal(HttpStatusCode.OK, (await Post(person, new { op = "save", step = "details", form = asIs })).StatusCode);
+        var theirs = await Post(person, new { op = "save", step = "details", form = asIs });
+        Assert.Equal(HttpStatusCode.OK, theirs.StatusCode);
+        var theirsId = (long)(await Json(theirs))["id"]!;
         Assert.Equal(Rights.Replace("of the description", "of the subtitle", StringComparison.Ordinal),
             await ErrorOf(await Post(shop, new { op = "save", step = "details", form = Details("One owner, logbooks, towbar and canopy.", subtitle: "No warranty, no refunds") })));
         var made = await Post(shop, new { op = "save", step = "details", form = Details("One owner, logbooks, towbar and canopy. No refunds for change of mind.") });
@@ -631,6 +634,18 @@ public sealed class ListingApiTests(ApiFactory api)
         // the database holds every listing to the same, whoever writes it
         var refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => api.Database.RunAsync("update lots set take = 'One owner. No refunds.' where id = $1", id));
         Assert.StartsWith("listing_words:leave out of the description anything saying", refused.MessageText, StringComparison.Ordinal);
+
+        // and a business's answers to buyers' questions, which everyone sees on the listing (migration 113); a private seller's can say it's sold as is
+        var buyer = await MemberAsync("words-buyer@example.com");
+        const string Ask = "insert into lot_questions (lot_id, user_id, question) values ($1, $2, 'Any warranty with it?') returning id::text";
+        var asked = (string)(await api.Database.RunAsync(Ask, id, buyer))!;
+        var answers = new Uri("/api/seller/questions", UriKind.Relative);
+        Assert.Equal(Rights.Replace("of the description", "of the answer", StringComparison.Ordinal),
+            await ErrorOf(await shop.PostAsJsonAsync(answers, new { id = asked, answer = "No warranty, sorry: it's sold as is." })));
+        Assert.Equal("open", (string?)await api.Database.RunAsync("select status from lot_questions where id = $1::uuid", asked));
+        Assert.Equal(HttpStatusCode.OK, (await shop.PostAsJsonAsync(answers, new { id = asked, answer = "No refunds for change of mind, and your consumer guarantees always apply." })).StatusCode);
+        var theirsAsked = (string)(await api.Database.RunAsync(Ask, theirsId, buyer))!;
+        Assert.Equal(HttpStatusCode.OK, (await person.PostAsJsonAsync(answers, new { id = theirsAsked, answer = "No warranty, it's sold as is." })).StatusCode);
     }
 
     [Fact]

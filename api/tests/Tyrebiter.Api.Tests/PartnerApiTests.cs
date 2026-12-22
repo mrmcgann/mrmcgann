@@ -560,6 +560,10 @@ public sealed class PartnerApiTests(ApiFactory api)
         var q = (string)question["id"]!;
         res = await software.PostAsJsonAsync(At($"/api/partner/v1/questions/{q}/answer"), new { answer = "Call 0400 000 000 and ask" });
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "problem"), (res.StatusCode, (string?)(await Json(res))["code"]));
+        // nor anything saying its buyers have no refunds or warranty, or that it's sold as is (migration 113)
+        res = await software.PostAsJsonAsync(At($"/api/partner/v1/questions/{q}/answer"), new { answer = "Sold as is, where is. No refunds." });
+        var refused = await Json(res);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "problem", ListItem.ListingWord("rights", "answer")), (res.StatusCode, (string?)refused["code"], (string?)refused["error"]));
         Assert.Equal((HttpStatusCode.BadRequest, Partner.Words("badAnswer")), await Pair(await software.PostAsJsonAsync(At($"/api/partner/v1/questions/{q}/answer"), new { answer = 5 })));
         res = await software.PostAsJsonAsync(At($"/api/partner/v1/questions/{q}/answer"), new { answer = "Yes, new bearings in March." });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
