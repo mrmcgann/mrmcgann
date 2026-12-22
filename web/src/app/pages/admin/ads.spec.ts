@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { brisbaneToday, campaignDays } from '@/lib/adCampaigns';
+import { ADS_PAGE } from '@/lib/staffWords';
+import { Api } from '../../core/api';
+import { AdminAdsPage } from './ads';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+const today = brisbaneToday();
+const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+const campaign = (more: Record<string, unknown> = {}) => ({
+  id: 12, ref: 'AD-00012', name: 'Boats summer', advertiser: 'Bayside Boats', contact: 'ads@bayside.example', spot: 'lot', buy: 'views', starts_on: day(-2), ends_on: day(7),
+  views: 10000, rate: 25, categories: ['boats'], states: ['QLD'], price_min: null, price_max: null, status: 'booked', note: null, cancelled_why: null, price: 250,
+  banners: 1, running: 1, shown: 2400, clicks: 9, today: 310, ...more,
+});
+const view = { ...campaign(), creatives: [{ id: 40, name: 'Boats 1', alt: 'Boats on sale', active: true, checked: true, views: 2400, clicks: 9 }],
+  days: [{ day: day(-2), views: 1000, clicks: 4 }, { day: day(-1), views: 1090, clicks: 5 }, { day: today, views: 310, clicks: 0 }], taken: null };
+const data = {
+  settings: { spots: { home: true, search: true, rail: true, lot: true, watch: true }, placeholder: {}, contact: '' }, totals: {},
+  banners: [{ id: 40, kind: 'paid', alt: 'Boats on sale', spots: ['lot'], images: {}, external: true, starts_at: `${day(-2)}T00:00:00+10:00`, ends_at: `${day(8)}T00:00:00+10:00`,
+    active: true, created_at: '2026-12-20T00:00:00Z', campaign_id: 12, ad_banner_private: { name: 'Boats 1', advertiser: 'Bayside Boats', link: 'https://bayside.example/', deal: null, note: null, checks: [], checked_at: '2026-12-20T00:00:00Z' } }],
+  campaigns: [campaign()],
+};
+
+async function open(url = '/', answers: Record<string, unknown> = {}) {
+  const posted: { path: string; body: Record<string, unknown> }[] = [];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: Api, useValue: {
+        get: (path: string) => of(path.includes('/campaigns/') ? view : data),
+        post: (path: string, body: Record<string, unknown>) => { posted.push({ path, body }); return of(answers[path] ?? { ok: true }); },
+      } },
+    ],
+  });
+  await TestBed.inject(Router).navigateByUrl(url);
+  const f = TestBed.createComponent(AdminAdsPage);
+  f.detectChanges();
+  const settle = async () => { for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); } };
+  await settle();
+  const el = f.nativeElement as HTMLElement;
+  const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const set = (id: string, value: string) => { const i = q(id) as HTMLInputElement; i.value = value; i.dispatchEvent(new Event('input')); };
+  return { el, q, posted, settle, set };
+}
+
+describe('Ads: campaigns (migration 118)', () => {
+  it('lists each campaign: who, how it was bought and aimed, how it is going and its price', async () => {
+    const r = await open();
+    const row = r.q('campaign-12')!;
+    expect(row.textContent).toContain('AD-00012: Bayside Boats');
+    expect(row.textContent).toContain('By the thousand views, Listing pages');
+    expect(row.textContent).toContain('Boats & marine · Queensland');
+    expect(row.textContent).toContain('2,400 of 10,000 views (24%) · 9 clicks (0.38%)');
+    expect(row.textContent).toContain('$250.00 + GST ($25.00 a thousand views)');
+    expect(r.q('campaign-status-12')!.textContent).toBe('On track');
+    // a banner in it names its booking
+    expect(r.q('banner-40')!.textContent).toContain('Bayside Boats · AD-00012');
+  });
+
+  it('books one: checked on the page in the database\'s own words first, then sent', async () => {
+    const r = await open('/?c=new', { '/api/admin/ad-campaign-save': { ok: true, id: 15 } });
+    expect(r.q('campaign-form')).not.toBeNull();
+    r.set('campaign-advertiser', 'Coast Caravans');
+    r.set('campaign-name', 'x');
+    r.q('campaign-save')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([]);
+    expect(r.q('campaign-said')!.textContent).toBe('Give the campaign a name (only staff see it).');
+    r.set('campaign-name', 'Caravans, summer');
+    r.set('campaign-ends', day(9));
+    r.set('campaign-views', '20000');
+    r.set('campaign-rate', '18.5');
+    (r.q('campaign-cat-caravans') as HTMLInputElement).click();
+    await r.settle();
+    expect(r.q('campaign-total')!.textContent).toBe('$370.00 + GST $37.00 = $407.00');
+    r.q('campaign-save')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/ad-campaign-save', body: {
+      campaignId: null, name: 'Caravans, summer', advertiser: 'Coast Caravans', contact: '', spot: 'search', buy: 'views', starts: today, ends: day(9),
+      views: 20000, rate: 18.5, categories: ['caravans'], states: [], priceMin: null, priceMax: null, note: '' } }]);
+    expect(r.q('ads-notice')!.textContent).toBe(ADS_PAGE.campaignForm.booked);
+    expect(campaignDays(today, day(9))).toBe(10);
+  });
+
+  it('a campaign by the day on the home page is never aimed', async () => {
+    const r = await open('/?c=new');
+    r.q('campaign-buy-day')!.click();
+    await r.settle();
+    expect(r.q('campaign-aim')).toBeNull();
+    r.q('campaign-buy-views')!.click();
+    await r.settle();
+    (r.q('campaign-spot') as HTMLSelectElement).value = 'home';
+    r.q('campaign-spot')!.dispatchEvent(new Event('change'));
+    await r.settle();
+    expect(r.q('campaign-aim-off')!.textContent).toBe(ADS_PAGE.campaignForm.aimOff);
+  });
+
+  it('opens one: how it is going, each day, its banners, and pausing asked on the page first', async () => {
+    const r = await open('/?c=12', { '/api/admin/ad-campaign': { ok: true, status: 'paused' } });
+    expect(r.q('campaign-heading')!.textContent).toBe('AD-00012: Bayside Boats');
+    expect(r.q('campaign-state')!.textContent).toBe('On track');
+    expect(r.q('campaign-delivery')!.textContent).toBe('2,400 of 10,000 views (24%) · 9 clicks (0.38%)');
+    expect(r.q('campaign-aimed')!.textContent).toBe('Boats & marine · Queensland');
+    expect(r.q('campaign-days')!.querySelectorAll('tbody tr').length).toBe(3);
+    expect(r.q('campaign-banner-40')!.textContent).toContain('On · 2,400 views · 9 clicks');
+    expect(r.q('campaign-report')!.getAttribute('href')).toBe('/api/admin-export/ad-campaign?id=12');
+    r.q('campaign-pause')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([]);
+    r.q('campaign-pause-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/ad-campaign', body: { campaignId: 12, do: 'pause' } }]);
+  });
+
+  it('a paid banner goes in its campaign: the spot and advertiser come with it', async () => {
+    const r = await open('/?bc=12', { '/api/admin/ad-save': { ok: true, id: 41 } });
+    expect((r.q('banner-campaign') as HTMLSelectElement).value).toBe('12');
+    expect(r.q('banner-campaign-line')!.textContent).toContain('By the thousand views, Listing pages');
+    expect(r.q('banner-spot-lot')).toBeNull();
+    expect((r.q('banner-advertiser') as HTMLInputElement).value).toBe('Bayside Boats');
+  });
+});

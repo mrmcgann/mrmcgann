@@ -1,0 +1,132 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { aimLine, boughtLine, campaignState, clickRate, deliveryLine, priceLine, type CampaignRow } from '@/lib/adCampaigns';
+import { ADS_PAGE, staffDay } from '@/lib/staffWords';
+import { Api } from '../../core/api';
+import { staffData } from '../../core/staff';
+import { StaffAction } from '../../shared/staff-action';
+import { StaffState } from '../../shared/staff-state';
+
+/** One campaign as Admin → Ads shows it (GET /api/admin/ads/campaigns/{id}). */
+export interface CampaignView extends CampaignRow {
+  creatives: { id: number; name: string | null; alt: string; active: boolean; checked: boolean; views: number; clicks: number }[];
+  days: { day: string; views: number; clicks: number }[];
+  taken: string | null;
+}
+
+/**
+ * A campaign (/admin/ads?c=<id>; migration 118): its booking, how it's going against what was booked (an even spread for
+ * one bought by the thousand views), each day's views and clicks, its banners, and what staff do with it: change it,
+ * pause it or let it go again, cancel it (saying why: its banners come down), add a banner, and download its report for
+ * the advertiser (each day and banner: totals only, never who).
+ */
+@Component({
+  selector: 'tb-ad-campaign',
+  imports: [RouterLink, StaffAction, StaffState],
+  host: { style: 'display:contents' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="admin-card" style="display:flex;flex-direction:column;gap:14px" data-testid="campaign-panel">
+      <a class="blue" [routerLink]="[]" [queryParams]="{}" style="font-size:14px;font-weight:700" data-testid="campaign-back">{{ w.back }}</a>
+      <tb-staff-state [loading]="!page.data() && !page.failed()" [failed]="page.failed()" (again)="page.load()" />
+      @if (page.data(); as c) {
+        <span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <h2 style="font-size:22px;font-weight:800;margin:0" data-testid="campaign-heading">{{ w.heading(c.ref, c.advertiser) }}</h2>
+          <span class="status-pill" [style.background]="pill(state().tone)" data-testid="campaign-state">{{ state().label }}</span>
+        </span>
+        <dl class="facts" style="margin:0">
+          <dt>{{ w.facts.name }}</dt><dd>{{ c.name }}</dd>
+          <dt>{{ w.facts.bought }}</dt><dd data-testid="campaign-bought">{{ bought(c) }}</dd>
+          <dt>{{ w.facts.dates }}</dt><dd>{{ day(c.starts_on) }} to {{ day(c.ends_on) }}</dd>
+          @if (c.buy === 'views') { <dt>{{ w.facts.aim }}</dt><dd data-testid="campaign-aimed">{{ aim(c) }}</dd> }
+          <dt>{{ w.facts.price }}</dt><dd data-testid="campaign-price">{{ price(c) }}</dd>
+          @if (c.contact) { <dt>{{ w.facts.contact }}</dt><dd>{{ c.contact }}</dd> }
+          @if (c.note) { <dt>{{ w.facts.note }}</dt><dd>{{ c.note }}</dd> }
+        </dl>
+        <p style="margin:0"><b>{{ w.soFar }}:</b> <span data-testid="campaign-delivery">{{ delivery(c) }}</span>@if (state().tone === 'run') {<span class="muted"> · {{ w.today(c.today) }}</span>}</p>
+        @if (c.taken) { <p class="notice" style="margin:0" data-testid="campaign-taken">{{ w.taken(c.taken) }}</p> }
+        @if (c.status === 'cancelled') { <p class="notice bad" style="margin:0" data-testid="campaign-cancelled">{{ w.cancelledLine(c.cancelled_why || '') }}</p> }
+        <span class="pill-row" style="align-items:center">
+          @if (c.status !== 'cancelled') {
+            <button type="button" class="btn btn-soft" style="height:38px;font-size:13px;padding:0 14px" (click)="edit.emit(c)" data-testid="campaign-edit">{{ w.edit }}</button>
+            @if (c.status === 'booked' && state().label !== 'Finished' && state().label !== 'Finished short' && state().label !== 'Delivered') {
+              <tb-staff-action action="ad-campaign" [payload]="{ campaignId: c.id, do: 'pause' }" [label]="w.pause" tone="soft" [confirmText]="w.pauseConfirm" testid="campaign-pause" (done)="after(w.paused)" />
+            }
+            @if (c.status === 'paused') {
+              <tb-staff-action action="ad-campaign" [payload]="{ campaignId: c.id, do: 'resume' }" [label]="w.resume" tone="blue" testid="campaign-resume" (done)="after(w.resumed)" />
+            }
+            <tb-staff-action action="ad-campaign" [payload]="{ campaignId: c.id, do: 'cancel' }" [label]="w.cancel" tone="bad" [confirmText]="w.cancelConfirm"
+              [field]="{ name: 'why', placeholder: w.cancelWhy }" testid="campaign-cancel" (done)="after(w.cancelled)" />
+          }
+          <a class="pill pill-soft" [href]="'/api/admin-export/ad-campaign?id=' + c.id" data-testid="campaign-report">{{ w.report }}</a>
+        </span>
+        <p class="hint" style="margin:0">{{ w.reportNote }}</p>
+
+        <h3 style="font-size:18px;font-weight:800;margin:8px 0 0">{{ w.bannersTitle }}</h3>
+        <p class="hint" style="margin:0">{{ w.bannersNote }}</p>
+        @if (c.creatives.length) {
+          <ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px" data-testid="campaign-banners">
+            @for (b of c.creatives; track b.id) {
+              <li [attr.data-testid]="'campaign-banner-' + b.id">
+                <a class="blue" [routerLink]="[]" [queryParams]="{ b: b.id }" fragment="banner">{{ b.name || b.alt }}</a>
+                <span class="muted"> · {{ w.bannerLine(b.active, b.checked, b.views, b.clicks) }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted" style="margin:0" data-testid="campaign-no-banners">{{ w.noBanners }}</p>
+        }
+        @if (c.status !== 'cancelled') {
+          <a class="btn btn-soft" style="height:40px;font-size:14px;align-self:flex-start" [routerLink]="[]" [queryParams]="{ c: c.id, bc: c.id }" fragment="banner" data-testid="campaign-add-banner">{{ w.addBanner }}</a>
+        }
+
+        <h3 style="font-size:18px;font-weight:800;margin:8px 0 0">{{ w.daysTitle }}</h3>
+        @if (c.days.length) {
+          <div style="overflow-x:auto">
+            <table class="table" data-testid="campaign-days">
+              <thead><tr>@for (h of w.daysColumns; track h) { <th>{{ h }}</th> }</tr></thead>
+              <tbody>
+                @for (d of c.days; track d.day) {
+                  <tr><td>{{ day(d.day) }}</td><td>{{ count(d.views) }}</td><td>{{ count(d.clicks) }}</td><td>{{ rate(d.views, d.clicks) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted" style="margin:0">{{ w.noDays }}</p>
+        }
+      }
+    </div>
+  `,
+})
+export class AdCampaignPanel {
+  private readonly api = inject(Api);
+  readonly w = ADS_PAGE.campaign;
+  readonly id = input.required<number>();
+  /** changed: the page asks for its campaigns again */
+  readonly changed = output<string>();
+  /** "Change it": the page opens the form with it */
+  readonly edit = output<CampaignView>();
+  readonly page = staffData(() => firstValueFrom(this.api.get<CampaignView>(`/api/admin/ads/campaigns/${this.id()}`)));
+  readonly state = computed(() => { const c = this.page.data(); return c ? campaignState(c) : { label: '', tone: 'off' as const }; });
+  readonly day = (d: string) => staffDay(`${d}T00:00:00+10:00`);
+  readonly bought = boughtLine;
+  readonly aim = aimLine;
+  readonly price = priceLine;
+  readonly delivery = deliveryLine;
+  readonly rate = clickRate;
+
+  constructor() {
+    // a different campaign: ask for it
+    effect(() => { this.id(); untracked(() => void this.page.load()); });
+  }
+
+  count(n: number): string { return Number(n || 0).toLocaleString('en-AU'); }
+  pill(tone: string): string | null { return tone === 'run' ? 'var(--mint)' : tone === 'booked' ? 'var(--sky)' : tone === 'warn' ? 'var(--sun)' : null; }
+
+  after(said: string): void {
+    void this.page.load();
+    this.changed.emit(said);
+  }
+}

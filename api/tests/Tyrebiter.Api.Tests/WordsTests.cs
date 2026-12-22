@@ -36,7 +36,7 @@ public sealed class WordsTests
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
-                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -143,6 +143,7 @@ public sealed class WordsTests
                 "creatorPaidNotice" => AdminActions.CreatorPaidNotice(input) is var (pt, pb, pd) ? Canon(new JsonObject { ["title"] = pt, ["body"] = pb, ["dedupe"] = pd }) : null,
                 "banner" => AdminActions.BannerInput(input) is var bi
                     ? Canon(new JsonObject { ["input"] = bi.ToJson(), ["problem"] = AdminActions.BannerProblem(bi), ["save"] = AdminActions.BannerSave(input, bi) }) : null,
+                "campaignInput" => Canon(AdminActions.CampaignInput(input)),
                 "adImageProblem" => AdminActions.AdImageProblem((string?)input!["size"], input["bytes"] is null ? null : (long)input["bytes"]!,
                     input["info"] is JsonObject pic ? new Stores.Picture((string)pic["kind"]!, (long)pic["width"]!, (long)pic["height"]!) : null,
                     read: input["info"] is not JsonValue unread || (string?)unread != "unread"),

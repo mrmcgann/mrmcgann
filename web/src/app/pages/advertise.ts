@@ -7,8 +7,9 @@ import { CarArt } from '../shared/car-art';
 
 /**
  * Advertise with us (the first website's /advertise): our five spots, each drawn on a little page so an advertiser sees
- * where it sits, what we need, what we don't run, how a booking works, and who to ask (the email staff set in Admin, Ads,
- * else our help address). Private placements only: booked direct with us, no ad networks and no cookies.
+ * where it sits, how it's bought (by the day, the week or the thousand views: migration 118), what we need, what we
+ * don't run, how a booking works, and who to ask (the email staff set in Admin, Ads, else our help address). Private
+ * placements only: booked direct with us, no ad networks and no cookies.
  */
 @Component({
   selector: 'tb-advertise-page',
@@ -38,6 +39,16 @@ import { CarArt } from '../shared/car-art';
             </div>
           }
         </div>
+      </section>
+
+      <section style="display:flex;flex-direction:column;gap:20px" data-testid="adv-buys">
+        <h2 class="d3">{{ w.buysTitle }}</h2>
+        <div class="adv-two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))">
+          @for (b of w.buys; track b[0]) {
+            <div class="adv-panel" style="gap:10px"><b style="font-size:22px;font-weight:800">{{ b[0] }}</b><span style="font-size:16px;line-height:1.55">{{ b[1] }}</span></div>
+          }
+        </div>
+        <p class="muted" style="margin:0;font-size:15px">{{ w.buysNote }}</p>
       </section>
 
       <section class="adv-two">

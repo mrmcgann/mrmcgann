@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, boxFor, type AdSpot } from '@/lib/ads';
+import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, boxFor, type AdContext, type AdSpot } from '@/lib/ads';
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
@@ -17,8 +17,11 @@ const optedOut = () => {
 };
 
 /**
- * One of our ad spots (src/lib/ads.ts; the first website's AdSlot): a paid banner, else one of our own, else (where staff
- * have chosen it) the "Ad space" card that links to /advertise; else nothing. The space is set by CSS before anything
+ * One of our ad spots (src/lib/ads.ts; the first website's AdSlot): a paid banner (a campaign that has the spot to
+ * itself, else one bought by the thousand views that's aimed at this page, `ctx`, picked by how far behind it is), else
+ * one of our own, else (where staff have chosen it) the "Ad space" card that links to /advertise; else nothing. The
+ * page tells it only what it's about (its category, state and price range), never anything about the person looking.
+ * The space is set by CSS before anything
  * loads (container queries on .ad), so nothing on the page moves when the banner arrives. The picture is chosen in the
  * browser, from the space the spot actually has; a view is counted once half of it has been on screen for a second
  * (totals only: /api/ads/seen), and a click goes through /go/ad/[id], which counts it and sends people on.
@@ -68,6 +71,8 @@ export class AdSlot {
   readonly only = input<AdScreen | null>(null);
   /** a class of the page's own (the home page's band) */
   readonly extra = input('');
+  /** what the page is about, as a campaign can be aimed at it (searchContext(), listingContext()); none: every page */
+  readonly ctx = input<AdContext | null>(null);
   private readonly ads = inject(Ads);
   private readonly site = inject(Site);
   private readonly path = inject(Router).url.split(/[?#]/)[0];
@@ -84,7 +89,7 @@ export class AdSlot {
   readonly pick = computed(() => {
     const d = this.ads.data();
     if (!d || adFreePath(this.path) || !this.fits()) return null;
-    return adFor(this.spot(), d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll());
+    return adFor(this.spot(), d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {});
   });
   readonly label = computed(() => { const p = this.pick(); return !p ? '' : p.show === 'ask' ? AD_LABEL.ask : AD_LABEL[p.banner.kind]; });
   readonly shape = computed(() => `${SHAPE[this.spot()]}${this.only() ? ` ad-only-${this.only()}` : ''}${this.extra() ? ` ${this.extra()}` : ''}`);
@@ -155,12 +160,12 @@ export class AdSlot {
   host: { style: 'display:contents' },
   template: `
     @if (list()) {
-      @if (i() === 3 && count() > 4) { <tb-ad-slot spot="search" /> }
-      @if (i() === 9 && count() > 10) { <tb-ad-slot spot="search" [n]="1" /> }
+      @if (i() === 3 && count() > 4) { <tb-ad-slot spot="search" [ctx]="ctx()" /> }
+      @if (i() === 9 && count() > 10) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
     } @else {
-      @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" /> }
-      @if (i() === 5 && count() > 6) { <tb-ad-slot spot="search" only="wide" /> }
-      @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" /> }
+      @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" [ctx]="ctx()" /> }
+      @if (i() === 5 && count() > 6) { <tb-ad-slot spot="search" only="wide" [ctx]="ctx()" /> }
+      @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
     }
   `,
 })
@@ -169,4 +174,6 @@ export class FeedAd {
   readonly count = input.required<number>();
   /** one column of listings (search results): after the 4th and the 10th, as Trade Me's */
   readonly list = input(false);
+  /** what the page is about (the search, the category page), as a campaign can be aimed at it */
+  readonly ctx = input<AdContext | null>(null);
 }

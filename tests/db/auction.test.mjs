@@ -1385,7 +1385,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`);
   const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots',
-    'member_profile', 'lot_seller_card', 'store_page', 'status_page']);
+    'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served']);
   const extra = r.rows.map((x) => x.proname).filter((n) => !ANON_OK.has(n));
   ok('functions open to the public are only the reviewed ones', extra.length === 0, 'review and add to ANON_OK if safe: ' + [...new Set(extra)].join(', '));
   r = await c.query(`select public_function_allowlist() l`);
@@ -3143,9 +3143,10 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await save('ADM', { name: 'Next week', starts: `now() + interval '7 days'` });
   const LATER = r.rows?.[0]?.id;
 
-  // what everyone sees: running banners only, without the link, advertiser or deal
-  r = await as('anon', `select id from ad_banners order by id`);
-  const seen = (r.rows || []).map((x) => x.id);
+  // what everyone sees: running banners only, without the link, advertiser or deal (since migration 118 the site reads
+  // them through ad_served(); the rows themselves are for staff)
+  r = await as('anon', `select coalesce(jsonb_agg((x->>'id')::bigint), '[]') ids from jsonb_array_elements(ad_served()) x`);
+  const seen = (r.rows?.[0]?.ids || []).map(String);
   ok('ads: visitors see the running banners, not the one switched off or the one booked for next week', seen.includes(PAID) && seen.includes(OURS) && !seen.includes(OFF) && !seen.includes(LATER), JSON.stringify(seen));
   r = await as('anon', `select * from ad_banner_private`); ok("ads: visitors never see the link, advertiser or deal", (r.rows || []).length === 0 || !!r.error, JSON.stringify(r));
   r = await as('A', `select * from ad_banner_private`); ok("ads: nor do members", (r.rows || []).length === 0 || !!r.error, JSON.stringify(r));
@@ -3168,7 +3169,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('ads: a change with every check made is saved', !r.error && r.rows?.[0]?.id === PAID, JSON.stringify(r));
   r = await as('A', `select admin_ad_stop(${PAID})`); ok("ads: a member can't take an ad down", !!r.error, JSON.stringify(r));
   r = await as('ADM', `select admin_ad_stop(${PAID})`); ok('ads: staff take one down', !r.error, JSON.stringify(r));
-  r = await as('anon', `select id from ad_banners where id = ${PAID}`); ok('ads: and it disappears from the site', r.rows?.length === 0, JSON.stringify(r));
+  r = await as('anon', `select ad_served() s`); ok('ads: and it disappears from the site', !(r.rows?.[0]?.s || []).some((x) => String(x.id) === String(PAID)) && (r.rows?.[0]?.s || []).length > 0, JSON.stringify(r));
   r = await c.query(`select count(*)::int n from admin_audit where target like 'ad_banners:%' or target like 'ad_banner_private:%'`);
   ok('ads: every staff change is in the admin log', r.rows[0].n >= 4, JSON.stringify(r.rows));
   r = await c.query(`select public, file_size_limit from storage.buckets where id = 'ad-banners'`);
@@ -10786,6 +10787,163 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     }
   }
   await c.query(`delete from health_checks; delete from incidents; delete from oncall_shifts; delete from oncall_replies; delete from health_marks where key in ('oncall_reply', 'watcher', 'oncall')`);
+}
+
+// ---------- ad campaigns (migration 118): a spot by the day, the week or the thousand views, aimed at the page, spread evenly ----------
+{
+  r = await c.query(`select platform_mode() p`); ok('campaigns: in the marketplace', r.rows[0].p === true, JSON.stringify(r.rows));
+  const IMG = (n) => `banners/0b0e8f0e-2222-4333-8444-95556666${String(n).padStart(4, '0')}.png`;
+  const CHECKS = `array['plain', 'true', 'allowed', 'rights', 'link', 'licensed']`;
+  const dayPlus = async (n) => (await c.query(`select ((now() at time zone 'Australia/Brisbane')::date + $1::int)::text d`, [n])).rows[0].d;
+  const today = await dayPlus(0);
+  // paid banners from before campaigns (the block for migration 43 left some running) stop, so the spots are free
+  await c.query(`update ad_banners set active = false where campaign_id is null and kind = 'paid'`);
+  const save = (who, p) => as(who, `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify(p)]);
+  const refused = (r, words) => !!r.error && r.error.includes(`ad_campaign:${words}`);
+  const ref = (id) => `AD-${String(id).padStart(5, '0')}`;
+  const base = { name: 'Boats summer', advertiser: 'Bayside Boats', contact: 'ads@bayside.example', spot: 'lot', buy: 'views', starts_on: today, ends_on: await dayPlus(9),
+    views: 10000, rate: 25, categories: ['boats'], states: ['QLD'], price_min: null, price_max: null, note: 'Booked by email' };
+
+  // only staff with two-step book, and only staff read them
+  r = await save('A', base); ok("campaigns: a member can't book one", r.error?.includes('not_admin') || r.error?.includes('permission denied'), JSON.stringify(r));
+  r = await save('ADM_PW', base); ok("campaigns: nor an admin without two-step", r.error?.includes('not_admin'), JSON.stringify(r));
+  r = await as('anon', `select * from ad_campaigns`); ok("campaigns: visitors can't read them", !!r.error || r.rows.length === 0, JSON.stringify(r));
+  r = await as('A', `select * from ad_campaigns`); ok('campaigns: nor members', !!r.error || r.rows.length === 0, JSON.stringify(r));
+
+  // each part checked, in words
+  for (const [p, words, what] of [
+    [{ name: 'x' }, 'give the campaign a name (only staff see it)', 'a name'],
+    [{ advertiser: ' ' }, "enter the advertiser's name", 'the advertiser'],
+    [{ contact: 'nope' }, "check the advertiser's email address", 'an email address'],
+    [{ spot: 'sidebar' }, 'choose one of our five spots', 'one of our spots'],
+    [{ buy: 'month' }, "choose how it's bought: by the day, the week or the thousand views", "how it's bought"],
+    [{ ends_on: await dayPlus(-1) }, 'choose its first and last day, the last on or after the first', 'its days the right way round'],
+    [{ ends_on: await dayPlus(400) }, 'a campaign runs for a year at most', 'a year at most'],
+    [{ starts_on: await dayPlus(-1) }, 'a new campaign starts today or later', 'never starting in the past'],
+    [{ buy: 'week', categories: [], states: [], views: null }, 'a weekly booking is whole weeks: 7, 14 or 21 days, and so on', 'whole weeks'],
+    [{ views: 10500 }, 'book views in whole thousands, from 1,000 to 10,000,000', 'views in whole thousands'],
+    [{ views: '10000' }, 'book views in whole thousands, from 1,000 to 10,000,000', 'views as a number'],
+    [{ rate: 0 }, 'enter the price agreed, before GST', 'a price'],
+    [{ rate: 10.005 }, 'enter the price agreed, before GST', 'a price to the cent'],
+    [{ categories: ['spaceships'] }, 'aim it at categories we sell', 'categories we sell'],
+    [{ states: ['NZ'] }, 'aim it at Australian states and territories', 'Australian states'],
+    [{ price_min: 50000, price_max: 10000 }, 'the price range is in whole dollars, the lower amount first', 'a price range the right way round'],
+    [{ buy: 'day', views: null }, 'only a campaign bought by the thousand views can be aimed', 'aimed only when bought by the thousand views'],
+    [{ spot: 'home' }, "the home page and watchlists show every kind of listing, so a campaign there can't be aimed", 'never aimed on the home page'],
+  ]) {
+    r = await save('ADM', { ...base, ...p });
+    ok(`campaigns: ${what}`, refused(r, words), JSON.stringify(r));
+  }
+
+  // bought by the thousand views, aimed at boats in Queensland on listing pages; the home page by the day, then a week
+  r = await save('ADM', base); const VIEWS = Number(r.rows?.[0]?.id);
+  ok('campaigns: one bought by the thousand views, aimed', !r.error && VIEWS > 0, JSON.stringify(r));
+  const home = { ...base, spot: 'home', views: null, categories: [], states: [] };
+  r = await save('ADM', { ...home, name: 'Bank, Christmas', advertiser: 'Big Bank', buy: 'day', ends_on: await dayPlus(1), rate: 900 }); const DAY = Number(r.rows?.[0]?.id);
+  ok('campaigns: one bought by the day', !r.error && DAY > 0, JSON.stringify(r));
+  r = await save('ADM', { ...home, name: 'Rival', advertiser: 'Other Bank', buy: 'week', starts_on: await dayPlus(1), ends_on: await dayPlus(7), rate: 4000 });
+  ok("campaigns: a spot is never two advertisers' on one day", refused(r, `that spot is already booked by the day or week on some of those days (${ref(DAY)})`), JSON.stringify(r));
+  r = await save('ADM', { ...home, name: 'Rival', advertiser: 'Other Bank', buy: 'week', starts_on: await dayPlus(2), ends_on: await dayPlus(8), rate: 4000 }); const WEEK = Number(r.rows?.[0]?.id);
+  ok('campaigns: the days after it are free', !r.error && WEEK > 0, JSON.stringify(r));
+  r = await c.query(`select ad_campaign_price(buy, rate, starts_on, ends_on, views)::float p from ad_campaigns where id in ($1, $2, $3) order by id`, [VIEWS, DAY, WEEK]);
+  ok('campaigns: what each costs before GST (each thousand views, each day, each week)', r.rows.map((x) => x.p).join() === '250,1800,4000', JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_ad_save(null, 'paid', 'Old deal', 'Old Co', $1, 'Old deal', array['home'], $2::jsonb, null, null, true, ${CHECKS}, '$400 a week', null) id`,
+    ['https://old.example/', JSON.stringify({ '970x250': IMG(1), '728x90': IMG(2), '300x250': IMG(3) })]);
+  ok("campaigns: a paid banner from before campaigns can't take a spot someone has to themselves", refused(r, 'that spot is already booked by the day or week on some of those days'), JSON.stringify(r));
+
+  // its banners: in its spot, on its dates, three running at most
+  const banner = (campaign, x = {}) => as('ADM', `select admin_ad_save($1::bigint, 'paid', $2::text, $3::text, 'https://bayside.example/boats', 'Boats on sale', $4::text[], $5::jsonb, null, null, $6::boolean, ${CHECKS}, null, null, $7::bigint) id`,
+    [x.id ?? null, x.name ?? 'Banner', x.advertiser ?? '', x.spots ?? ['home'], JSON.stringify(x.images ?? { '728x90': IMG(4), '300x250': IMG(5) }), x.active ?? true, campaign]);
+  r = await banner(VIEWS, { name: 'Boats 1', spots: ['home', 'watch'] }); const B1 = Number(r.rows?.[0]?.id);
+  r = await c.query(`select b.spots, b.starts_at = ad_campaign_from(c.starts_on) s, b.ends_at = ad_campaign_from(c.ends_on + 1) e, p.advertiser
+    from ad_banners b join ad_campaigns c on c.id = b.campaign_id join ad_banner_private p on p.banner_id = b.id where b.id = $1`, [B1]);
+  ok("campaigns: a banner takes its campaign's spot, dates and advertiser", r.rows[0]?.spots.join() === 'lot' && r.rows[0].s && r.rows[0].e && r.rows[0].advertiser === 'Bayside Boats', JSON.stringify(r.rows));
+  const B2 = Number((await banner(VIEWS, { name: 'Boats 2' })).rows?.[0]?.id);
+  const B3 = Number((await banner(VIEWS, { name: 'Boats 3' })).rows?.[0]?.id);
+  r = await banner(VIEWS, { name: 'Boats 4' }); ok('campaigns: three banners running at most', refused(r, 'a campaign has three banners at most: stop one first'), JSON.stringify(r));
+  r = await banner(VIEWS, { name: 'Boats 4', active: false }); ok('campaigns: a fourth can wait, switched off', !r.error, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_save(null, 'ours', 'Ours', null, '/sell', 'Sell with us', array['lot'], $1::jsonb, null, null, true, ${CHECKS}, null, null, $2::bigint) id`,
+    [JSON.stringify({ '728x90': IMG(6), '300x250': IMG(7) }), VIEWS]);
+  ok("campaigns: our own banners aren't part of one", refused(r, "our own banners aren't part of a campaign"), JSON.stringify(r));
+  r = await banner(DAY, { id: B1, name: 'Moved' }); ok('campaigns: a banner stays with its campaign', refused(r, 'a banner stays with its campaign'), JSON.stringify(r));
+  const D1 = Number((await banner(DAY, { name: 'Bank', images: { '970x250': IMG(8), '728x90': IMG(9), '300x250': IMG(10) } })).rows?.[0]?.id);
+  r = await save('ADM', { ...home, id: DAY, name: 'Bank, Christmas', advertiser: 'Big Bank', buy: 'day', spot: 'watch', ends_on: await dayPlus(1), rate: 900 });
+  ok("campaigns: its spot and how it's bought stay the same once it has a banner", refused(r, "a campaign's spot and how it's bought stay the same once it has a banner"), JSON.stringify(r));
+
+  // what the site gets
+  const served = async () => (await as('anon', `select ad_served() s`)).rows?.[0]?.s || [];
+  let s = await served();
+  const byId = (id) => s.find((b) => b.id === id);
+  ok("served: a day buy's banner, marked so, with no weight", byId(D1)?.buy === 'day' && byId(D1).weight === undefined && byId(D1).aim === undefined, JSON.stringify(byId(D1)));
+  ok("served: the views campaign's three running banners, each with its weight and aim", [B1, B2, B3].every((id) => byId(id)?.buy === 'views' && byId(id).aim?.cats?.join() === 'boats'
+    && byId(id).aim.states.join() === 'QLD' && byId(id).aim.min === null && byId(id).aim.max === null), JSON.stringify(s.filter((b) => b.buy === 'views')));
+  ok("served: the weight is today's share still to show (10,000 over 10 days), shared by its banners", Math.abs(Number(byId(B1)?.weight) - 333.333) < 0.001, JSON.stringify(byId(B1)));
+  const keys = new Set(['id', 'kind', 'alt', 'spots', 'images', 'external', 'starts_at', 'ends_at', 'buy', 'weight', 'aim']);
+  ok('served: never the link, the advertiser or the price', s.every((b) => Object.keys(b).every((k) => keys.has(k))) && !JSON.stringify(s).includes('bayside.example'), JSON.stringify(s[0]));
+  await c.query(`insert into ad_stats (day, banner_id, spot, views, clicks) values ((now() at time zone 'Australia/Brisbane')::date, $1, 'lot', 1000, 7)`, [B1]);
+  s = await served();
+  ok("served: once it's shown today's share, it rests until tomorrow", !byId(B1) && !byId(B2) && !!byId(D1), JSON.stringify(s.map((b) => b.id)));
+  await c.query(`update ad_stats set day = day - 1 where banner_id = $1`, [B1]);
+  await c.query(`update ad_campaigns set starts_on = starts_on - 1 where id = $1`, [VIEWS]);
+  s = await served();
+  ok("served: the next day's share is what's left over the days left (9,000 over 10)", Math.abs(Number(byId(B1)?.weight) - 300) < 0.001, JSON.stringify(byId(B1)));
+  await c.query(`update ad_stats set views = 10000 where banner_id = $1`, [B1]);
+  s = await served();
+  ok('served: every view booked shown, it stops', !byId(B1) && !byId(B2), JSON.stringify(s.map((b) => b.id)));
+  await c.query(`update ad_stats set views = 2000 where banner_id = $1`, [B1]);
+
+  // pausing, going again, cancelling
+  r = await as('A', `select admin_ad_campaign(${VIEWS}, 'pause', null)`); ok("campaigns: a member can't pause one", !!r.error, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign(${VIEWS}, 'pause', null) s`); ok('campaigns: paused', r.rows?.[0]?.s === 'paused', JSON.stringify(r));
+  s = await served(); ok("served: a paused campaign's banners aren't", !byId(B2) && !byId(B3), JSON.stringify(s.map((b) => b.id)));
+  r = await as('service', `select ad_banner_runs(${B2}) r, ad_banner_runs(${D1}) d`); ok("runs: nor are a paused campaign's clicks sent on", r.rows?.[0]?.r === false && r.rows[0].d === true, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign(${VIEWS}, 'pause', null)`); ok('campaigns: only a booked one pauses', refused(r, "only a booked campaign that hasn't finished can be paused"), JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign(${VIEWS}, 'resume', null) s`); ok('campaigns: going again', r.rows?.[0]?.s === 'booked', JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign(${VIEWS}, 'stop', null)`); ok('campaigns: pause, go again or cancel', refused(r, 'choose pause, go again or cancel'), JSON.stringify(r));
+  const W1 = Number((await banner(WEEK, { name: 'Rival', images: { '970x250': IMG(11), '728x90': IMG(12), '300x250': IMG(13) } })).rows?.[0]?.id);
+  r = await as('ADM', `select admin_ad_campaign(${WEEK}, 'cancel', 'no')`); ok('campaigns: cancelling one says why', r.error?.includes('reason_needed'), JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign(${WEEK}, 'cancel', 'The advertiser pulled out') s`); ok('campaigns: cancelled', r.rows?.[0]?.s === 'cancelled', JSON.stringify(r));
+  r = await c.query(`select active from ad_banners where id = $1`, [W1]); ok('campaigns: its banners come down', r.rows[0]?.active === false, JSON.stringify(r.rows));
+  r = await save('ADM', { ...home, id: WEEK, name: 'Back', advertiser: 'Other Bank', buy: 'week', starts_on: await dayPlus(2), ends_on: await dayPlus(8), rate: 4000 });
+  ok("campaigns: a cancelled one can't be changed", refused(r, 'that campaign has been cancelled'), JSON.stringify(r));
+  r = await save('ADM', { ...home, name: 'Rival again', advertiser: 'Other Bank', buy: 'week', starts_on: await dayPlus(2), ends_on: await dayPlus(8), rate: 4000 });
+  ok('campaigns: its days are free again', !r.error, JSON.stringify(r));
+
+  // changing one that's started: its first day stays, never fewer views than it's had, and its banners follow its dates
+  const was = { ...base, id: VIEWS, starts_on: await dayPlus(-1) };
+  r = await save('ADM', { ...was, starts_on: today }); ok("campaigns: a started one's first day stays", refused(r, "a campaign's first day stays the same once it's started"), JSON.stringify(r));
+  r = await save('ADM', { ...was, views: 1000 }); ok("campaigns: never fewer views than it's had", refused(r, "a campaign can't book fewer views than it's had already"), JSON.stringify(r));
+  r = await save('ADM', { ...was, ends_on: await dayPlus(12), views: 12000 }); ok('campaigns: a longer, bigger campaign', !r.error && Number(r.rows?.[0]?.id) === VIEWS, JSON.stringify(r));
+  r = await c.query(`select bool_and(b.ends_at = ad_campaign_from(c.ends_on + 1) and b.starts_at = ad_campaign_from(c.starts_on)) f from ad_banners b join ad_campaigns c on c.id = b.campaign_id where c.id = $1`, [VIEWS]);
+  ok('campaigns: its banners follow its dates', r.rows[0]?.f === true, JSON.stringify(r.rows));
+  r = await save('ADM', { ...was, ends_on: await dayPlus(-1) }); ok("campaigns: its last day isn't moved into the past", refused(r, "a campaign's last day can't be before today"), JSON.stringify(r));
+  // a day bought on its spot: it shows nothing that day, and staff are told
+  r = await save('ADM', { ...base, name: 'Caravans, one day', advertiser: 'Coast Caravans', buy: 'day', views: null, categories: [], states: [], starts_on: await dayPlus(5), ends_on: await dayPlus(5), rate: 300 });
+  const LOTDAY = Number(r.rows?.[0]?.id);
+
+  // staff's pages: every campaign, one of them, and its report
+  r = await as('ADM', `select admin_ad_campaigns() l`); const v = (r.rows?.[0]?.l || []).find((x) => x.id === VIEWS);
+  ok('staff: every campaign, with its booking number, price, banners and what it has shown', v?.ref === ref(VIEWS) && Number(v.price) === 300 && v.banners === 4 && v.running === 3
+    && v.shown === 2000 && v.clicks === 7 && v.today === 0, JSON.stringify(v));
+  r = await as('ADM', `select admin_ad_campaign_view(${VIEWS}) v`); const view = r.rows?.[0]?.v;
+  ok('staff: one campaign, its banners and each day so far', view?.creatives?.length === 4 && view.creatives.every((b) => b.link === 'https://bayside.example/boats') && view.days.length === 2
+    && view.days[0].views === 2000 && view.days[1].views === 0, JSON.stringify(view?.days));
+  ok("staff: the days another booking has its spot to itself", view?.taken === ref(LOTDAY), JSON.stringify(view?.taken));
+  r = await as('ADM', `select admin_ad_campaign_view(999999) v`); ok("staff: one that isn't there", r.rows?.[0]?.v === null, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_ad_campaign_csv(${VIEWS}) s`); const sheet = r.rows?.[0]?.s;
+  ok('staff: its report for the advertiser, each day and banner (totals only)', sheet?.head?.join() === 'Day,Booking,Banner,Views,Clicks,Click-through rate' && sheet.rows.length === 1
+    && sheet.rows[0][1] === ref(VIEWS) && sheet.rows[0][2] === 'Boats 1' && sheet.rows[0][3] === 2000 && sheet.rows[0][4] === 7 && sheet.rows[0][5] === '0.35%' && /^tyrebiter-ad-\d+-\d{4}-\d\d-\d\d\.csv$/.test(sheet.name), JSON.stringify(sheet));
+  for (const f of [`admin_ad_campaigns()`, `admin_ad_campaign_view(${VIEWS})`, `admin_ad_campaign_csv(${VIEWS})`]) {
+    r = await as('A', `select ${f}`); ok(`campaigns: staff only (${f.split('(')[0]})`, !!r.error, JSON.stringify(r));
+    r = await as('ADM_PW', `select ${f}`); ok(`campaigns: with two-step (${f.split('(')[0]})`, r.error?.includes('not_admin'), JSON.stringify(r));
+  }
+  for (const f of [`ad_banner_runs(${B1})`, `ad_spot_taken('lot', current_date, current_date, null, null)`]) {
+    r = await as('ADM', `select ${f}`); ok(`campaigns: the server's own (${f.split('(')[0]})`, r.error?.includes('permission denied'), JSON.stringify(r));
+  }
+  r = await as('anon', `select id from ad_banners`); ok('banners: the rows are for staff (the site reads ad_served())', !!r.error || r.rows.length === 0, JSON.stringify(r));
+  r = await c.query(`select count(*)::int n from admin_audit where target like 'ad_campaigns:%'`); ok('campaigns: every change in the admin log', r.rows[0].n >= 8, JSON.stringify(r.rows));
+  // their banners stop, so later blocks see the spots as before
+  await c.query(`update ad_banners set active = false where campaign_id is not null`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

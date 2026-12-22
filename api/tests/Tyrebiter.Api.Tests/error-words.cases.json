@@ -253,6 +253,90 @@
  },
  {
   "fn": "friendly",
+  "input": "ad_campaign",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_campaign",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_campaign",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_campaign",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_campaign:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_campaign:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_campaign:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_campaign:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_campaign:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_campaign:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_campaign:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_campaign:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_campaign:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_campaign:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_campaign:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_campaign:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "ad_checks",
   "expect": "Make every check before it runs (or save it switched off).",
   "unexpected": false

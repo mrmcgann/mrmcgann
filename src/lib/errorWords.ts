@@ -221,7 +221,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
     "risk",
     // on call and the status page (migration 101): the rota, "I'm on it", posts, and moving auctions' closes later
-    "oncall", "site_status", "extend_closing"]) {
+    "oncall", "site_status", "extend_closing",
+    // ad campaigns (migration 118): booking, changing, pausing and cancelling one, and its banners
+    "ad_campaign"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

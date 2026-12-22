@@ -16,6 +16,7 @@ import { lotFees, priceBreakdown } from '@/lib/fees';
 import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, seeAllLine, watchedLine } from '@/lib/buyWords';
 import { storePromoHref, textOn, type StorePromo } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
+import { listingContext } from '@/lib/ads';
 import { DEALER_SERVICES, SERVICE_WORDS, type DealerServiceKey } from '@/lib/dealerServices';
 import { money } from '@/lib/format';
 import { Api, type LotBundle } from '../core/api';
@@ -192,7 +193,7 @@ function details(lot: Lot): [string, string][] {
                 </div>
               }
             } @else {
-              <tb-ad-slot spot="lot" />
+              <tb-ad-slot spot="lot" [ctx]="adCtx()" />
             }
           </div>
 
@@ -317,6 +318,8 @@ export class LotPage {
   readonly bundle = computed(() => this.fresh() ?? this.loaded());
   readonly lot = computed(() => this.bundle()?.lot as Lot);
   readonly category = computed(() => CAT[this.lot()?.category as CategoryKey] || null);
+  /** what this listing is, as a campaign can be aimed at it: its category, state and price now */
+  readonly adCtx = computed(() => (this.lot() ? listingContext(this.lot()) : null));
   readonly open = computed(() => ['live', 'scheduled', 'referred', 'offers'].includes(this.lot()?.status));
   readonly where = computed(() => [this.lot()?.suburb, this.lot()?.state].filter(Boolean).join(', '));
   readonly closes = computed(() => (this.lot()?.ends_at ? closesLine(this.lot().ends_at!, this.lot().state) : ''));

@@ -14,6 +14,7 @@ import { LotCard } from '../shared/lot-card';
 import { routeOf } from '../shared/links';
 import { NotFoundBody } from './not-found';
 import { FeedAd } from '../shared/ad-slot';
+import type { AdContext } from '@/lib/ads';
 
 interface Page { cat: CategoryKey; state: string | null; live: SearchResult | null; sold: SearchResult | null }
 
@@ -47,7 +48,7 @@ interface Page { cat: CategoryKey; state: string | null; live: SearchResult | nu
             }
           </div>
           @if (live().length) {
-            <div class="grid" data-testid="forsale-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" /> }</div>
+            <div class="grid" data-testid="forsale-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" [ctx]="adCtx()" /> }</div>
           }
           <a class="btn btn-dark" style="align-self:center" [routerLink]="search().path" [queryParams]="search().query">{{ live().length ? words.searchAll(c.label.toLowerCase()) : words.searchSave }}</a>
           @if (sold().length) {
@@ -123,6 +124,8 @@ export class ForSalePage {
     return Object.keys(counts).length ? Object.keys(STATE_NAMES).map((code) => ({ code, name: STATE_NAMES[code], n: counts[code] || 0 })) : [];
   });
   readonly search = computed(() => { const p = this.page()!; return routeOf(searchHref({ cat: p.cat, ...(p.state ? { state: p.state } : {}) })); });
+  /** what this page is about, as a campaign can be aimed at it: its category, and its state when it has one */
+  readonly adCtx = computed((): AdContext => ({ cat: this.page()?.cat ?? null, state: this.page()?.state ?? null }));
 
   day(iso: string): string {
     return new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Brisbane' });

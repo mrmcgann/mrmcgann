@@ -5,7 +5,7 @@ import { auditDetail } from '../../src/lib/redact.ts';
 import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { askMessages, askSystem, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { asData, checkFacts, errorFacts, fillWords, issueBody, issueTitle, readablePath, replyBody, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
-import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, bidsRemovedNote, extendedNote, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
+import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, campaignInput, bidsRemovedNote, extendedNote, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
   givePlan, givenNote, leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, reportNotice, staffReason, topupNote, topupProblem,
   topupReceived, withdrawalProblem, withdrawnNote } from '../../src/lib/adminActions.ts';
 import { bannerProblem, stripGif } from '../../src/lib/ads.ts';
@@ -165,6 +165,21 @@ const banners = [
     checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed'], bannerId: 7.5, deal: 'x'.repeat(600), note: car.repeat(600) },
   { kind: 'ours', name: car.repeat(70), link: '/', alt: 'abc', spots: 'home', images: [1], starts: 20261220, checks: 'plain', active: 0, bannerId: 9007199254740993 },
   { kind: 'ours', name: 'Promo', link: '/stores', alt: 'Stores', spots: [null, 7], images: null, bannerId: -3 },
+  // in a campaign (migration 118): its id, as a number or its digits, or none
+  { kind: 'paid', name: 'Boats summer', advertiser: 'Bayside Boats', link: 'https://bayside.example/', alt: 'Boats on sale', spots: ['lot'], campaignId: 12 },
+  { kind: 'paid', name: 'Boats summer', campaignId: '12', bannerId: 3 }, { kind: 'paid', campaignId: 0 }, { kind: 'paid', campaignId: 'x' }, { kind: 'paid', campaignId: 1.5 },
+  { kind: 'paid', campaignId: null }, { kind: 'paid', campaignId: 9007199254740993 },
+];
+
+// a campaign as staff send it (ad-campaign-save, migration 118): the database checks every part, so only the types are tidied
+const campaigns = [
+  {}, null, 'x', [1],
+  { campaignId: 7, name: ' Boats ', advertiser: 'Bayside', contact: '', spot: 'lot', buy: 'views', starts: '2027-01-04', ends: '2027-01-31', views: '50,000', rate: '$25.50',
+    categories: ['boats', 7, null], states: 'QLD', priceMin: '', priceMax: 90000, note: '' },
+  { name: car.repeat(80), advertiser: 7, contact: ' Ads@Example.com ', spot: 3, buy: true, starts: 20270104, ends: null, views: 1e21, rate: '1e3', categories: null, states: ['QLD', 'nsw'],
+    priceMin: ' 10,000 ', priceMax: '0x10', note: car.repeat(400) },
+  { campaignId: '12', views: Infinity, rate: 'abc', priceMin: '$', priceMax: '-5', note: ' kept ' },
+  { campaignId: -1, views: true, rate: [25], priceMin: { a: 1 }, priceMax: '  ' },
 ];
 
 export function adminCases() {
@@ -220,6 +235,7 @@ export function adminCases() {
     ...[{ number: 'CP-00012', paid: 1234.5, withheld: 0 }, { number: 'CP-00013', paid: 100, withheld: 47.01 }, {}, null, { number: 7, paid: '12.3', withheld: '-1' }]
       .map((p) => ({ fn: 'creatorPaidNotice', input: p, expect: creatorPaidNotice(p) })),
     ...banners.map((b) => { const input = bannerInput(b); return { fn: 'banner', input: b, expect: { input, problem: bannerProblem(input), save: bannerSave(b, input) } }; }),
+    ...campaigns.map((b) => ({ fn: 'campaignInput', input: b, expect: campaignInput(b) })),
     ...[['300x250', 1000, { kind: 'png', width: 300, height: 250 }], ['300x250', 1000, { kind: 'png', width: 600, height: 500 }], ['300x250', 1000, { kind: 'png', width: 601, height: 500 }],
       ['970x250', 307200, { kind: 'jpeg', width: 970, height: 250 }], ['970x250', 307201, { kind: 'jpeg', width: 970, height: 250 }], ['728x90', 5000, null], ['moon', 5, null], ['300x600', null, null],
       ['300x600', 2048, undefined], ['728x90', 999999, undefined], ['constructor', 10, undefined], ['728x90', 0, { kind: 'gif', width: 0, height: 0 }]]

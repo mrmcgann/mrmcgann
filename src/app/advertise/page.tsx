@@ -47,6 +47,16 @@ export default async function Advertise() {
         </div>
       </section>
 
+      <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <h2 className="d3">{W.buysTitle}</h2>
+        <div className="adv-two" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,280px),1fr))" }}>
+          {W.buys.map(([h, t]) => (
+            <div key={h} className="adv-panel" style={{ gap: 10 }}><b style={{ fontSize: 22, fontWeight: 800 }}>{h}</b><span style={{ fontSize: 16, lineHeight: 1.55 }}>{t}</span></div>
+          ))}
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: 15 }}>{W.buysNote}</p>
+      </section>
+
       <section className="adv-two">
         <div className="adv-panel">
           <h2 className="d3" style={{ fontSize: 34 }}>{W.needTitle}</h2>

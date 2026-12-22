@@ -218,6 +218,12 @@
    "xero_code": "A Xero account code is up to 10 letters and numbers."
   },
   "passthrough": {
+   "ad_campaign": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "after_agreed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

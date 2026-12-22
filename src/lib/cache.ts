@@ -28,12 +28,15 @@ export const getSettingsCached = unstable_cache(async () => {
   return marketplaceSettings(Object.fromEntries((data || []).map((r: { key: string; value: unknown }) => [r.key, r.value])) as Record<string, Record<string, unknown>>);
 }, ["settings"], { revalidate: 300, tags: ["settings"] });
 
-// The banners running in our ad spots (migration 43): the database hands out only those running now, and only the
-// public part (no link, advertiser or deal). A minute's cache, so a booking starts on time.
+// The banners running in our ad spots (migration 43), from the database's ad server (ad_served(), migration 118): only
+// those running now, and only the public part (no link, advertiser or price), a campaign's with how it was bought and
+// one bought by the thousand views with its weight and aim. A minute's cache, so a booking starts on time and a
+// campaign keeps its pace. (This website's spots aren't told what page they're on, so they show campaigns aimed at
+// every page, never one aimed at a category, state or price.)
 export const getAdBannersCached = unstable_cache(async (): Promise<Banner[]> => {
-  const { data, error } = await supabasePublic().from("ad_banners").select("id, kind, alt, spots, images, external, starts_at, ends_at").order("id");
-  if (error) return [];
-  return (data || []) as Banner[];
+  const { data, error } = await supabasePublic().rpc("ad_served");
+  if (error || !Array.isArray(data)) return [];
+  return data as Banner[];
 }, ["ad-banners"], { revalidate: 60, tags: ["ads"] });
 
 export interface LotBundle {

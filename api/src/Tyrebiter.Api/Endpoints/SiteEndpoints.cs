@@ -48,18 +48,16 @@ public static class SiteEndpoints
 
     /// <summary>
     /// GET /api/ads: our ad spots' settings (the public settings key 'ads', as stored: adSettings() in src/lib/ads.ts cleans
-    /// it) and the banners running now (ad_banners as the public reads it: never the link or the advertiser), for the
-    /// website's spots to pick from (adFor()). The same for everyone: kept here for a minute (forgotten when staff save
-    /// or stop a banner) and at the edge.
+    /// it) and the banners running now (ad_served(), migration 118: never the link, the advertiser or the price; a
+    /// campaign's banners with how it was bought, and one bought by the thousand views with its weight and aim, while it
+    /// has views to show today), for the website's spots to pick from (adFor()). The same for everyone: kept here for a
+    /// minute (forgotten when staff change a banner or a campaign) and at the edge, so a campaign's pace is a minute old.
     /// </summary>
     internal static async Task<IResult> Ads(HttpContext ctx, Db db, Settings settings, PublicCache cache)
     {
         var json = await cache.GetAsync("ads", TimeSpan.FromSeconds(60), async () =>
         {
-            var banners = await db.ScalarAsync(Caller.Anon, """
-                select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'alt', alt, 'spots', spots, 'images', images, 'external', external,
-                  'starts_at', starts_at, 'ends_at', ends_at) order by id), '[]')::text from ad_banners
-                """);
+            var banners = await db.ScalarAsync(Caller.Anon, "select ad_served()::text");
             return new JsonObject { ["settings"] = (await settings.AllAsync())["ads"]?.DeepClone(), ["banners"] = JsonNode.Parse(banners ?? "[]") }.ToJsonString();
         });
         Edge.Public(ctx, 60, 300);

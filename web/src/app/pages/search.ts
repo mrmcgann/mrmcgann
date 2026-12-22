@@ -12,6 +12,7 @@ import { SearchBox } from '../shared/search-box';
 import { SearchFilterPanel } from '../shared/search-filters';
 import { count } from '../shared/links';
 import { AdSlot, FeedAd } from '../shared/ad-slot';
+import { searchContext } from '@/lib/ads';
 import { Ads } from '../core/ads';
 import { Session } from '../core/session';
 import { Counters } from '../core/counters';
@@ -83,7 +84,7 @@ import { errorText } from '../core/errors';
           @if (saveError()) { <div class="notice bad" role="alert">{{ saveError() }}</div> }
           <div class="grid list" [attr.aria-busy]="!result()">
             @if (result(); as r) {
-              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" [wide]="true" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" /> }
+              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" [wide]="true" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" [ctx]="adCtx()" /> }
             } @else if (!failed()) {
               @for (i of skeleton; track i) { <div class="card" style="min-height:240px;background:var(--panel);border-radius:28px"></div> }
             }
@@ -101,7 +102,7 @@ import { errorText } from '../core/errors';
             }
           }
         </div>
-        @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="xwide" /></div> }
+        @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="xwide" [ctx]="adCtx()" /></div> }
       </div>
     </div>
   `,
@@ -129,7 +130,9 @@ export class SearchPage {
   readonly panel = signal<FilterGroup | 'all' | null>(null);
   /** the rail beside the results on wide screens: the page makes room only while the spot has something to show */
   private readonly ads = inject(Ads);
-  readonly rail = computed(() => this.ads.shows('rail'));
+  readonly rail = computed(() => this.ads.shows('rail', this.adCtx()));
+  /** what this search is about, as a campaign can be aimed at it: its category, state and price range */
+  readonly adCtx = computed(() => searchContext(this.filters()));
 
   /** the query as it is in the address bar (only the search's own keys, plus the page) */
   readonly query = toSignal(this.route.queryParamMap.pipe(map((m) => {

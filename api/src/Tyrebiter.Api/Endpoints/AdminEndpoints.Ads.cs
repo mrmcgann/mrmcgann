@@ -1,0 +1,66 @@
+using System.Text.Json.Nodes;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// Ad campaigns (migration 118; register section 66), the way Trade Me sells its display ads: a spot bought by the day or
+/// the week, or by the thousand views. GET /api/admin/ads/campaigns/{id} (admin_ad_campaign_view(): it, its banners with
+/// their views and clicks, each day it's run, and for one bought by the thousand views the days another booking had its
+/// spot to itself) and GET /api/admin-export/ad-campaign?id= (admin_ad_campaign_csv(): its report by day and banner, to
+/// send the advertiser), with the actions 'ad-campaign-save' { campaignId?, name, advertiser, contact, spot, buy, starts,
+/// ends, views, rate, categories, states, priceMin, priceMax, note } (campaignInput(), then admin_ad_campaign_save(),
+/// which checks every part in its own words) and 'ad-campaign' { campaignId, do: "pause" | "resume" | "cancel", why }
+/// (admin_ad_campaign()). As the admin, so the database checks too; the campaign is the admin log's target, and the
+/// site's list of banners (/api/ads) is forgotten after each change.
+/// </summary>
+public static partial class AdminEndpoints
+{
+    private static void MapAds(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/admin/ads/campaigns/{id:long}", CampaignPage);
+        app.MapGet("/api/admin-export/ad-campaign", CampaignExport);
+    }
+
+    /// <summary>GET /api/admin/ads/campaigns/{id}: one campaign, or 404.</summary>
+    internal static async Task<IResult> CampaignPage(long id, HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var json = await db.ScalarAsync(who!.Value, "select admin_ad_campaign_view($1::bigint)::text", [id], ctx.RequestAborted);
+        return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("campaignItem") }, statusCode: 404) : Edge.Json(json);
+    }
+
+    /// <summary>GET /api/admin-export/ad-campaign?id=: a campaign's report as a spreadsheet (each day and banner, its views and clicks), or 404.</summary>
+    internal static async Task<IResult> CampaignExport(HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var id = Js.Id(Js.StringToNumber(ctx.Request.Query["id"].ToString()));
+        await AuditAsync(ctx, db, who!.Value.UserId, "export ad campaign", id is > 0 ? $"campaignId:{id}" : null, new JsonObject { ["id"] = ctx.Request.Query["id"].ToString() }, "ok");
+        if (id is not > 0) return Results.Json(new JsonObject { ["error"] = AdminActions.Word("campaignItem") }, statusCode: 404);
+        var sheet = JsonNode.Parse(await db.ScalarAsync(who.Value, "select admin_ad_campaign_csv($1::bigint)::text", [id], ctx.RequestAborted) ?? "null") as JsonObject;
+        return sheet is null ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("campaignItem") }, statusCode: 404) : Sheets.File(ctx, sheet);
+    }
+
+    /// <summary>'ad-campaign-save' and 'ad-campaign': a campaign booked or changed, paused, going again or cancelled.</summary>
+    private static async Task<(int Status, JsonObject Answer)> CampaignActionAsync(HttpContext ctx, Db db, Caller who, string action, Body b)
+    {
+        var cancel = ctx.RequestAborted;
+        if (action == "ad-campaign-save")
+        {
+            var input = AdminActions.CampaignInput(b.Root);
+            var id = await db.ScalarAsync(who, "select admin_ad_campaign_save($1::jsonb)::text", [Db.Json(input.ToJsonString())], cancel);
+            Cache(ctx).Forget("ads");
+            return Done(new JsonObject { ["id"] = id is null ? null : long.Parse(id, System.Globalization.CultureInfo.InvariantCulture) });
+        }
+        if (Js.Id(Js.StringToNumber(Js.String(b["campaignId"]))) is not { } campaign || campaign <= 0) return Refuse(AdminActions.Word("campaignItem"), 404);
+        var step = b.Text("do");
+        if (step is not ("pause" or "resume" or "cancel")) return Refuse(AdminActions.Word("campaignDo"));
+        var status = await db.ScalarAsync(who, "select admin_ad_campaign($1::bigint, $2::text, $3::text)", [campaign, step, AskWords.CutText(Or(b, "why"), 300)], cancel);
+        Cache(ctx).Forget("ads");
+        return Done(new JsonObject { ["status"] = status });
+    }
+}

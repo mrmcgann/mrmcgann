@@ -53,6 +53,7 @@ public static partial class AdminEndpoints
         MapChecks(app);
         MapPatterns(app);
         MapOnCall(app);
+        MapAds(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -223,9 +224,10 @@ public static partial class AdminEndpoints
                     var v = AdminActions.BannerSave(b.Root, input);
                     static string[] List(JsonNode? a) => [.. (a as JsonArray ?? []).Select((x) => (string)x!)];
                     var id = await db.ScalarAsync(who, """
-                        select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text)::text
+                        select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text, $15::bigint)::text
                         """, [v["id"] is null ? null : (long)v["id"]!, (string)v["kind"]!, (string)v["name"]!, (string?)v["advertiser"], (string)v["link"]!, (string)v["alt"]!, List(v["spots"]),
-                        Db.Json(v["images"]!.ToJsonString()), (string?)v["starts"], (string?)v["ends"], (bool)v["active"]!, List(v["checks"]), (string?)v["deal"], (string?)v["note"]], cancel);
+                        Db.Json(v["images"]!.ToJsonString()), (string?)v["starts"], (string?)v["ends"], (bool)v["active"]!, List(v["checks"]), (string?)v["deal"], (string?)v["note"],
+                        v["campaign"] is null ? null : (long)v["campaign"]!], cancel);
                     Cache(ctx).Forget("ads");
                     return Done(new JsonObject { ["id"] = id is null ? null : long.Parse(id, CultureInfo.InvariantCulture) });
                 }
@@ -233,6 +235,10 @@ public static partial class AdminEndpoints
                     await db.ScalarAsync(who, "select admin_ad_stop($1::bigint)::text", [Js.Id(b.Number("bannerId"))], cancel);
                     Cache(ctx).Forget("ads");
                     return Done();
+
+                // ---- Ad campaigns: booked, changed, paused, going again or cancelled (migration 118; AdminEndpoints.Ads.cs) ----
+                case "ad-campaign-save" or "ad-campaign":
+                    return await CampaignActionAsync(ctx, db, who, action, b);
 
                 // ---- Creators (migration 42): their details, the members counted for them, corrections and payments ----
                 case "creator-save":
@@ -543,15 +549,25 @@ public static partial class AdminEndpoints
         'risk', (select jsonb_build_object('score', r.score, 'level', r.level, 'top', r.reasons->0->>'key') from member_risks r where r.user_id = m.id)
         """;
 
-    /// <summary>GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details, and each one's views and clicks over 30 days (Brisbane).</summary>
-    internal static Task<IResult> AdsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
-        select jsonb_build_object(
-          'settings', (select value from settings where key = 'ads'),
-          'banners', coalesce((select jsonb_agg(to_jsonb(b) || jsonb_build_object('ad_banner_private', (select to_jsonb(p) from ad_banner_private p where p.banner_id = b.id))
-              order by b.created_at desc, b.id desc) from (select * from ad_banners order by created_at desc, id desc limit 500) b), '[]'),
-          'totals', coalesce((select jsonb_object_agg(t.banner_id, jsonb_build_object('views', t.views, 'clicks', t.clicks)) from (
-              select banner_id, sum(views) views, sum(clicks) clicks from ad_stats where day >= (now() at time zone 'Australia/Brisbane')::date - 30 group by banner_id) t), '{}'))::text
-        """, []);
+    /// <summary>
+    /// GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details, each one's views and
+    /// clicks over 30 days (Brisbane), and every campaign (admin_ad_campaigns(), as the admin: migration 118).
+    /// </summary>
+    internal static async Task<IResult> AdsPage(HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var page = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+            select jsonb_build_object(
+              'settings', (select value from settings where key = 'ads'),
+              'banners', coalesce((select jsonb_agg(to_jsonb(b) || jsonb_build_object('ad_banner_private', (select to_jsonb(p) from ad_banner_private p where p.banner_id = b.id))
+                  order by b.created_at desc, b.id desc) from (select * from ad_banners order by created_at desc, id desc limit 500) b), '[]'),
+              'totals', coalesce((select jsonb_object_agg(t.banner_id, jsonb_build_object('views', t.views, 'clicks', t.clicks)) from (
+                  select banner_id, sum(views) views, sum(clicks) clicks from ad_stats where day >= (now() at time zone 'Australia/Brisbane')::date - 30 group by banner_id) t), '{}'))::text
+            """, [], ctx.RequestAborted) ?? "{}") as JsonObject ?? [];
+        page["campaigns"] = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_ad_campaigns()::text", [], ctx.RequestAborted) ?? "[]");
+        return Edge.Json(page.ToJsonString());
+    }
 
     /// <summary>GET /api/admin/creators: every creator (latest 2,000), what's owed for the months that have ended, each one's numbers, and the creator settings.</summary>
     internal static Task<IResult> CreatorsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """

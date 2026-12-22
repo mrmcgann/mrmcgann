@@ -2,6 +2,9 @@
 // spot with us and sends a banner, or we promote something of our own. No ad network, no outside scripts, no cookies.
 // The spots are where Trade Me puts its display ads: the home page under the search, between search results and beside
 // them on wide screens, on the listing (here, under the questions, away from the bid box) and on the watchlist.
+// Campaigns (migration 118; register section 66), the way Trade Me sells its display ads: a spot bought by the day or
+// the week is the advertiser's alone; one bought by the thousand views is shared, spread evenly over its dates and, in
+// search and on listings, aimed at the page it's on (never at the person looking). The staff side is adCampaigns.ts.
 // Pure: the server, the browser and the tests share it, and the app can when it gets ads.
 
 export type AdSpot = "home" | "search" | "rail" | "lot" | "watch";
@@ -82,7 +85,7 @@ export const AD_ASK = {
   heading: "Your brand,",
   headingSerif: "right here.",
   lede: "Reach the people who buy and sell cars, boats, caravans, trucks and more.",
-  points: ["The home page, search and listing pages", "Booked direct with us, by the week", "Your dates, your link"],
+  points: ["The home page, search and listing pages", "By the day, the week or the thousand views", "Booked direct with us"],
   go: "Advertise with us ›",
 };
 
@@ -106,26 +109,33 @@ export const ADVERTISE_PAGE = {
   headingSerif: "where people buy and sell.",
   lede: "Banner spots on Tyrebiter, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your banner, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
   spots: "Five spots.",
+  buysTitle: "How it’s bought.",
+  buys: [
+    ["By the day.", "The spot to yourself: every time it’s shown that day, it’s your banner."],
+    ["By the week.", "The same, a whole week at a time."],
+    ["By the thousand views.", "The number of views you book, spread evenly over your dates. Between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad."],
+  ] as [string, string][],
+  buysNote: "Up to three banners in each booking, taking turns. We tell you what’s free on your dates when you ask.",
   needTitle: "What we need.",
   need: [
     ["A banner for each size", "your spots use: exactly that size, or twice it for sharper screens."],
     ["JPEG, PNG, WebP or GIF,", "up to 300 KB each. Keep words and logos clear of the rounded corners."],
     ["Your link:", "a secure page (https) that matches the ad and works on a phone."],
     ["A line saying what it says,", "for people who use screen readers."],
-    ["Your dates,", "by the week."],
+    ["Your dates,", "and how you’d like to buy: by the day, the week or the thousand views."],
   ] as [string, string][],
   neverTitle: "What we don’t run.",
   neverNote: "Every ad is marked “Advertisement” and checked by us before it runs. An advertiser of credit, insurance or anything else that needs a licence shows it as the law requires.",
   stepsTitle: "How booking works.",
   steps: [
-    ["Tell us the spots and weeks you want.", "We check what’s free and send you the price."],
+    ["Tell us the spots and dates you want, and how you’d like to buy.", "We check what’s free and send you the price."],
     ["Confirm the booking.", "A one-page booking: spots, dates, price and the ad rules."],
     ["Send your banners and link.", "We check them against the rules and set them to start on your date."],
-    ["See how it went.", "We send you views and clicks: totals only, never who saw it."],
+    ["See how it went.", "We send you the views and clicks for each day: totals only, never who saw it."],
   ] as [string, string][],
   book: "Book a",
   bookSerif: "spot.",
-  bookLede: "Email us the spots and weeks you’d like, and your website. We’ll come back with the price and a booking.",
+  bookLede: "Email us the spots and dates you’d like, how you’d like to buy, and your website. We’ll come back with the price and a booking.",
   emailSubject: "Advertising on Tyrebiter",
   email: (to: string) => `Email ${to}`,
   call: (phone: string) => `or call ${phone}`,
@@ -169,30 +179,88 @@ export function cleanAdSettings(raw: unknown): { value: AdSettings } | { error: 
 // ---------------------------------------------------------------------------------------------------------------------
 // Banners: what the site gets (the public part of ad_banners), and which one a spot shows.
 // ---------------------------------------------------------------------------------------------------------------------
+/** How a paid banner's campaign was bought (ad_served(), migration 118): by the day or the week (the spot to itself), or
+ *  by the thousand views (shared, with a weight and an aim). None for ours, or a paid banner booked before campaigns
+ *  (which has its spots to itself, as it always did). */
+export type AdBuy = "day" | "week" | "views";
+/** What a campaign bought by the thousand views is aimed at: categories, states and a price range in whole dollars (each
+ *  empty or null for any). */
+export type AdAim = { cats: string[]; states: string[]; min: number | null; max: number | null };
 export type Banner = {
   id: number; kind: "paid" | "ours"; alt: string; spots: AdSpot[]; images: Partial<Record<AdSize, string>>;
   external: boolean; starts_at: string; ends_at: string | null;
+  buy?: AdBuy; weight?: number; aim?: AdAim;
 };
+
+/** The page a spot is on, as an ad can be aimed at it: the category and state being searched or listed, and the price
+ *  range (a search's, or a listing's own price as both ends). Nothing about the person looking. */
+export type AdContext = { cat?: string | null; state?: string | null; min?: number | null; max?: number | null };
+
+/** A search's page (its filters), as an ad can be aimed at it: the category, the state and the price range searched. */
+export function searchContext(f: { cat?: string; state?: string; min?: string; max?: string }): AdContext {
+  const n = (v?: string) => { const x = v ? Number(v) : NaN; return Number.isFinite(x) && x >= 0 ? x : null; };
+  return { cat: f.cat || null, state: f.state || null, min: n(f.min), max: n(f.max) };
+}
+/** A listing's page, as an ad can be aimed at it: its category and state, and its price now (the bid, else the price
+ *  it starts at: an asking price, or a Buy Now only price) as both ends of the range. */
+export function listingContext(l: { category?: string | null; state?: string | null; current_bid?: number | null; start_price?: number | null }): AdContext {
+  const bid = Number(l.current_bid), start = Number(l.start_price);
+  const price = bid > 0 ? bid : start > 0 ? start : null;
+  return { cat: l.category || null, state: l.state || null, min: price, max: price };
+}
 
 /** Running at this moment (the database only hands out banners that are, but a cached page can outlive one). */
 export const running = (b: Banner, now: number) => new Date(b.starts_at).getTime() <= now && (!b.ends_at || new Date(b.ends_at).getTime() > now);
 
-/** The banners a spot can show: paid ones while there are any, otherwise ours. */
-export function candidates(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null): Banner[] {
+/** Whether a campaign's aim fits the page: every part it's aimed by must be on the page (a page with no category never
+ *  shows one aimed at categories), and a price range must overlap the page's. */
+export function aimedAt(aim: AdAim | null | undefined, ctx: AdContext = {}): boolean {
+  if (!aim) return true;
+  const cats = Array.isArray(aim.cats) ? aim.cats : [];
+  const states = Array.isArray(aim.states) ? aim.states : [];
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  const [min, max, lo, hi] = [num(aim.min), num(aim.max), num(ctx.min), num(ctx.max)];
+  if (cats.length && !(ctx.cat && cats.includes(ctx.cat))) return false;
+  if (states.length && !(ctx.state && states.includes(ctx.state.toUpperCase()))) return false;
+  if (min !== null || max !== null) {
+    if (lo === null && hi === null) return false;
+    if (max !== null && lo !== null && lo > max) return false;
+    if (min !== null && hi !== null && hi < min) return false;
+  }
+  return true;
+}
+
+/** The banners a spot can show: those bought by the day or week (the spot is theirs alone), else those bought by the
+ *  thousand views that are aimed at this page and still have views to show, else ours. */
+export function candidates(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}): Banner[] {
   if (!s.spots[spot]) return [];
   const here = banners.filter((b) => b.spots.includes(spot) && sizesFor([spot]).every((size) => !!b.images[size]) && (now === null || running(b, now)));
-  const paid = here.filter((b) => b.kind === "paid");
-  return paid.length ? paid : here.filter((b) => b.kind === "ours");
+  const owned = here.filter((b) => b.kind === "paid" && b.buy !== "views");
+  if (owned.length) return owned;
+  const shared = here.filter((b) => b.kind === "paid" && b.buy === "views" && (b.weight ?? 0) > 0 && aimedAt(b.aim, ctx));
+  return shared.length ? shared : here.filter((b) => b.kind === "ours");
+}
+
+/** One of the banners shared by views, picked by weight: n (a different number for each spot and page) chooses where
+ *  along the weights it falls, so the campaign furthest behind shows most. */
+export function weighted(c: readonly Banner[], n: number): Banner {
+  const total = c.reduce((t, b) => t + (b.weight ?? 0), 0);
+  let at = ((((n * 0.6180339887498949) % 1) + 1) % 1) * total;
+  for (const b of c) {
+    at -= b.weight ?? 0;
+    if (at < 0) return b;
+  }
+  return c[c.length - 1];
 }
 
 export type AdPick = { show: "banner"; banner: Banner } | { show: "ask" } | null;
 
-/** What a spot shows: a banner (the n-th of those it can show, so two spots on a page can differ), else the "Ad space"
- *  card where staff have chosen it, else nothing. */
-export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, n = 0): AdPick {
+/** What a spot shows: a banner (the n-th of those it can show, so two spots on a page can differ; by weight when they're
+ *  shared by views), else the "Ad space" card where staff have chosen it, else nothing. */
+export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, n = 0, ctx: AdContext = {}): AdPick {
   if (!s.spots[spot]) return null;
-  const c = candidates(spot, s, banners, now);
-  if (c.length) return { show: "banner", banner: c[((n % c.length) + c.length) % c.length] };
+  const c = candidates(spot, s, banners, now, ctx);
+  if (c.length) return { show: "banner", banner: c[0].buy === "views" ? weighted(c, n) : c[((n % c.length) + c.length) % c.length] };
   return s.placeholder[spot] ? { show: "ask" } : null;
 }
 

@@ -10,6 +10,9 @@ import { INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
 import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listItem.ts";
 
 export const ACTION_WORDS = {
+  // ad campaigns (migration 118): booked, changed, paused, going again or cancelled
+  campaignItem: "We couldn't find that campaign.",
+  campaignDo: "Choose pause, go again or cancel.",
   // the queue (migration 97): an item is "kind:id", taken or let go
   queueItem: "That isn't in the queue.",
   queueDo: "Say whether you're taking it or letting it go.",
@@ -274,14 +277,39 @@ export function bannerInput(raw: unknown): BannerInput {
   };
 }
 
-/** admin_ad_save's arguments for a banner (its id when it's one already saved, its dates as Brisbane's whole days). */
+/** admin_ad_save's arguments for a banner (its id when it's one already saved, its dates as Brisbane's whole days, and
+ *  the campaign it's in: migration 118). */
 export function bannerSave(raw: unknown, input: BannerInput) {
   const b = body(raw);
   const id = Number(b.bannerId);
+  const campaign = Number(b.campaignId);
   return {
     id: Number.isSafeInteger(id) && id > 0 ? id : null, kind: input.kind, name: input.name, advertiser: input.advertiser || null, link: input.link, alt: input.alt.trim(),
     spots: input.spots, images: input.images, starts: brisbaneStart(input.starts), ends: brisbaneEnd(input.ends), active: input.active, checks: input.checks,
-    deal: text(b.deal, 500) || null, note: text(b.note, 1000) || null,
+    deal: text(b.deal, 500) || null, note: text(b.note, 1000) || null, campaign: Number.isSafeInteger(campaign) && campaign > 0 ? campaign : null,
+  };
+}
+
+/** An amount as staff typed it ("$1,250.50", 1250.5), or null: the database checks it's a price, a number of views or a
+ *  whole number of dollars. */
+const amount = (v: unknown): number | null => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  const t = v.trim().replace(/[$,]/g, "");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+};
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/** A campaign as staff sent it (ad-campaign-save), tidied for admin_ad_campaign_save, which checks every part of it. */
+export function campaignInput(raw: unknown) {
+  const b = body(raw);
+  const id = Number(b.campaignId);
+  return {
+    id: Number.isSafeInteger(id) && id > 0 ? id : null, name: text(b.name, 120), advertiser: text(b.advertiser, 120), contact: text(b.contact, 120) || null,
+    spot: String(b.spot || ""), buy: String(b.buy || ""), starts_on: String(b.starts || ""), ends_on: String(b.ends || ""), views: amount(b.views), rate: amount(b.rate),
+    categories: strings(b.categories), states: strings(b.states), price_min: amount(b.priceMin), price_max: amount(b.priceMax), note: text(b.note, 1000) || null,
   };
 }
 

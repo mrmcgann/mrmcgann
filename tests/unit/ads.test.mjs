@@ -22,7 +22,7 @@ for (const s of AD_SPOT_KEYS) {
 ok('database: the same five spots', sql.includes(`array['${AD_SPOT_KEYS.join("', '")}']`) && AD_SPOT_KEYS.join() === 'home,search,rail,lot,watch');
 ok('database: the same checks, in the same order', sql.includes(`select array['${AD_CHECK_KEYS.join("', '")}']`), AD_CHECK_KEYS.join());
 ok('database: images are 300 KB at most, in the public ad-banners bucket', /'ad-banners', 'ad-banners', true, 307200/.test(sql) && AD_IMAGE_MAX === 307200);
-ok('database: anyone reads only banners that are running; staff read the rest', /using \(\(active and starts_at <= now\(\) and \(ends_at is null or ends_at > now\(\)\)\) or \(select public\.is_admin\(\)\)\)/.test(sql));
+ok('database (migration 43): anyone read only banners that are running, staff the rest (since migration 118 the site reads them through ad_served(): adcampaigns.test.mjs)', /using \(\(active and starts_at <= now\(\) and \(ends_at is null or ends_at > now\(\)\)\) or \(select public\.is_admin\(\)\)\)/.test(sql));
 ok('database: the link, advertiser and deal are for staff only', /create policy ad_banner_private_read on public\.ad_banner_private for select using \(\(select public\.is_admin\(\)\)\)/.test(sql));
 ok('database: the settings are public (the site reads them)', /'business', 'app', 'ads'\)\)/.test(sql));
 ok('database: counting is for the server only', /revoke execute on function public\.ad_count\(bigint, text, text\) from public, anon, authenticated;/.test(sql)

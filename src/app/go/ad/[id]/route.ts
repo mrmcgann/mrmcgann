@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 // A click on one of our banners (migration 43): counted on the day's total for that banner and spot, then sent on to
 // the advertiser's page (tagged so they can see it came from us) or ours. The link is read here, on the server, so it
-// never needs to be in the page. A banner that has finished or been stopped goes to our home page instead.
+// never needs to be in the page. A banner that has finished or been stopped, or whose campaign is paused or cancelled
+// (ad_banner_runs(), migration 118), goes to our home page instead.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const n = Number(id);
@@ -17,12 +18,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const home = () => { const r = NextResponse.redirect(new URL("/", env.siteUrl), 302); r.headers.set("Cache-Control", "no-store"); return r; };
   if (!Number.isSafeInteger(n) || n <= 0) return home();
   const db = supabaseAdmin();
-  const { data } = await db.from("ad_banners").select("id, active, starts_at, ends_at, ad_banner_private(link)").eq("id", n).maybeSingle();
-  const now = Date.now();
+  const [{ data }, { data: runs }] = await Promise.all([
+    db.from("ad_banners").select("id, ad_banner_private(link)").eq("id", n).maybeSingle(),
+    db.rpc("ad_banner_runs", { p_banner: n }),
+  ]);
   const priv = data?.ad_banner_private as { link?: string } | { link?: string }[] | null | undefined;
   const link = (Array.isArray(priv) ? priv[0]?.link : priv?.link) || "";
-  const runs = !!data && data.active && new Date(data.starts_at).getTime() <= now && (!data.ends_at || new Date(data.ends_at).getTime() > now);
-  if (!runs || !adLinkOk(link)) return home();
+  if (runs !== true || !adLinkOk(link)) return home();
 
   const target = adTarget(link, spot, env.siteUrl);
   if (!target) return home();

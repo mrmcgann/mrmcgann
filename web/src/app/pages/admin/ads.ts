@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { AD_SPOTS, AD_SPOT_KEYS, adSettings, bannerStatus, isSpot, sizeText, sizesFor, type AdSettings, type AdSpot } from '@/lib/ads';
+import { aimLine, boughtLine, campaignRef, campaignState, deliveryLine, priceLine, type CampaignRow } from '@/lib/adCampaigns';
 import { ADS_PAGE, staffDay } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
@@ -10,19 +11,22 @@ import { privatePage } from '../../core/page';
 import { Site } from '../../core/site';
 import { staffData } from '../../core/staff';
 import { AdBannerForm, type StaffBanner } from '../../shared/ad-banner-form';
+import { AdCampaignForm } from '../../shared/ad-campaign-form';
+import { AdCampaignPanel } from './ad-campaign';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
-interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<string, { views: number; clicks: number }> }
+interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<string, { views: number; clicks: number }>; campaigns: CampaignRow[] }
 
 /**
- * Ads (/admin/ads = GET /api/admin/ads; migration 43): which spots are on and show the "Ad space" card (settings
- * "ads"), the banners in them with their last 30 days, editing one (?b=<id>), stopping one, and adding one. Private
+ * Ads (/admin/ads = GET /api/admin/ads; migrations 43 and 118): which spots are on and show the "Ad space" card (settings
+ * "ads"), the campaigns booked with advertisers (booking one: ?c=new; one of them: ?c=<id>), the banners in the spots
+ * with their last 30 days, editing one (?b=<id>), stopping one, and adding one (to a campaign: ?bc=<id>). Private
  * placements only: no ad network, no outside scripts, no cookies.
  */
 @Component({
   selector: 'tb-admin-ads',
-  imports: [RouterLink, AdBannerForm, StaffAction, StaffState],
+  imports: [RouterLink, AdBannerForm, AdCampaignForm, AdCampaignPanel, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -59,8 +63,49 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
         </span>
       </div>
 
+      <!-- a campaign: booking one, one of them, or changing it (one form each, so opening another starts from that one) -->
+      @if (campaignAsked() === 'new') {
+        <tb-ad-campaign-form (saved)="booked($event)" (closed)="closeCampaign()" />
+      } @else if (campaignId(); as cid) {
+        @if (changing(); as ch) {
+          @for (x of [ch]; track x.id) { <tb-ad-campaign-form [campaign]="x" (saved)="changed()" (closed)="changing.set(null)" /> }
+        } @else {
+          <tb-ad-campaign [id]="cid" (changed)="after($event)" (edit)="changing.set($event)" />
+        }
+      }
+
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="ad-campaigns">
+        <span style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+          <h2 style="font-size:22px;font-weight:800;margin:0">{{ c.title }}</h2>
+          <a class="btn btn-dark" style="height:40px;font-size:14px" [routerLink]="[]" [queryParams]="{ c: 'new' }" fragment="campaign" data-testid="campaign-book">{{ c.book }}</a>
+        </span>
+        <p class="hint" style="margin:0">{{ c.note }}</p>
+        @if (d.campaigns.length) {
+          <div style="overflow-x:auto">
+            <table class="table">
+              <thead><tr>@for (h of c.columns; track $index) { <th>{{ h }}</th> }</tr></thead>
+              <tbody>
+                @for (x of d.campaigns; track x.id) {
+                  <tr [attr.data-testid]="'campaign-' + x.id">
+                    <td style="min-width:200px"><b>{{ ref(x) }}: {{ x.advertiser }}</b><br /><span class="muted">{{ x.name }}</span></td>
+                    <td style="min-width:200px">{{ bought(x) }}@if (x.buy === 'views') {<br /><span class="muted">{{ aim(x) }}</span>}</td>
+                    <td style="white-space:nowrap">{{ w.dates(campaignDay(x.starts_on), campaignDay(x.ends_on)) }}</td>
+                    <td><span class="status-pill" [style.background]="campaignPill(x)" [attr.data-testid]="'campaign-status-' + x.id">{{ state(x).label }}</span></td>
+                    <td style="min-width:180px">{{ delivery(x) }}</td>
+                    <td style="min-width:160px">{{ price(x) }}</td>
+                    <td><a class="btn btn-soft" style="height:38px;font-size:13px;padding:0 14px" [routerLink]="[]" [queryParams]="{ c: x.id }" [attr.data-testid]="'campaign-open-' + x.id">{{ c.open }}</a></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <span class="muted" data-testid="campaigns-none">{{ c.none }}</span>
+        }
+      </div>
+
       <!-- one form per banner, so opening another starts from that one -->
-      @for (b of editingRow(); track b.id) { <tb-ad-banner-form [banner]="b" (saved)="edited()" (closed)="closeEdit()" /> }
+      @for (b of editingRow(); track b.id) { <tb-ad-banner-form [banner]="b" [campaigns]="d.campaigns" (saved)="edited()" (closed)="closeEdit()" /> }
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="ad-banners">
         <h2 style="font-size:22px;font-weight:800">{{ w.banners }}</h2>
@@ -96,7 +141,9 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
         }
       </div>
 
-      @if (!editing()) { <tb-ad-banner-form (saved)="page.load()" /> }
+      @if (!editing()) {
+        @for (x of [addTo()]; track x) { <tb-ad-banner-form [campaigns]="d.campaigns" [campaignId]="x" (saved)="page.load()" /> }
+      }
     }
   `,
 })
@@ -107,12 +154,27 @@ export class AdminAdsPage {
   readonly site = inject(Site);
   readonly w = ADS_PAGE;
   readonly s = ADS_PAGE.spots;
+  readonly c = ADS_PAGE.campaigns;
+  readonly bought = boughtLine;
+  readonly aim = aimLine;
+  readonly price = priceLine;
+  readonly delivery = deliveryLine;
+  readonly state = (x: CampaignRow) => campaignState(x);
+  readonly ref = (x: CampaignRow) => x.ref || campaignRef(x.id);
+  readonly campaignDay = (d: string) => staffDay(`${d}T00:00:00+10:00`);
   readonly spots = AD_SPOTS;
   readonly spotKeys = AD_SPOT_KEYS;
   readonly day = staffDay;
   readonly page = staffData(() => firstValueFrom(this.api.get<AdsData>('/api/admin/ads')));
   /** the banner being edited (?b=<id>) */
   private readonly asked = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('b'))), { initialValue: null });
+  /** a campaign: "new" to book one, or its id (?c=) */
+  readonly campaignAsked = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('c'))), { initialValue: null });
+  readonly campaignId = computed(() => { const n = Number(this.campaignAsked()); return Number.isSafeInteger(n) && n > 0 ? n : null; });
+  /** the campaign a new banner goes in (?bc=<id>, from its campaign's page) */
+  readonly addTo = toSignal(this.route.queryParamMap.pipe(map((q) => { const n = Number(q.get('bc')); return Number.isSafeInteger(n) && n > 0 ? n : null; })), { initialValue: null });
+  /** the campaign being changed, from its page */
+  readonly changing = signal<CampaignRow | null>(null);
   readonly editing = computed(() => {
     const b = this.asked();
     return b ? this.page.data()?.banners.find((x) => String(x.id) === b) ?? null : null;
@@ -144,10 +206,12 @@ export class AdminAdsPage {
   thumb(x: StaffBanner): string | null { return x.images[sizesFor(x.spots.filter(isSpot))[0]] ?? null; }
   status(x: StaffBanner, now = Date.now()): string { return bannerStatus({ ...x, checked: !!x.ad_banner_private?.checked_at }, now); }
   pill(status: string): string | null { return status === 'Running' ? 'var(--mint)' : status === 'Booked' ? 'var(--sky)' : null; }
+  campaignPill(x: CampaignRow): string | null { const t = campaignState(x).tone; return t === 'run' ? 'var(--mint)' : t === 'booked' ? 'var(--sky)' : t === 'warn' ? 'var(--sun)' : null; }
 
   who(x: StaffBanner): string {
     const p = x.ad_banner_private;
-    return `${x.kind === 'paid' ? p?.advertiser || this.w.paidAd : this.w.ours}${p?.deal ? ` · ${p.deal}` : ''}`;
+    const deal = x.campaign_id ? campaignRef(x.campaign_id) : p?.deal;
+    return `${x.kind === 'paid' ? p?.advertiser || this.w.paidAd : this.w.ours}${deal ? ` · ${deal}` : ''}`;
   }
 
   stats(d: AdsData, id: number): string {
@@ -188,4 +252,23 @@ export class AdminAdsPage {
   }
 
   closeEdit(): void { void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true }); }
+
+  /** a campaign booked: its page, ready for its banners */
+  booked(id: number): void {
+    this.notice.set(this.w.campaignForm.booked);
+    void this.page.load();
+    if (id > 0) void this.router.navigate([], { relativeTo: this.route, queryParams: { c: id }, replaceUrl: true });
+  }
+
+  /** a campaign's changes were saved: back to its page */
+  changed(): void {
+    this.notice.set(this.w.campaignForm.saved);
+    this.changing.set(null);
+    void this.page.load();
+  }
+
+  closeCampaign(): void {
+    this.changing.set(null);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
 }

@@ -514,6 +514,18 @@ Checked only where the business was the seller in that trade; a buyer's feedback
 never taken down for being negative. Help says so. That finishes the "no refunds" checks: everything a business writes
 to buyers on Tyrebiter follows the one rule.
 
+## Stage 3, part 1: campaigns (built)
+
+Migration 118 (register section 66). The ad server, the way Trade Me sells its display ads (its media kit's Daily, Weekly
+and CPM Buys). Staff book a campaign for an advertiser in one of our five spots, by the day or the week (the spot to them
+alone, never two advertisers' on one day) or by the thousand views (shared, spread evenly over its dates day by day,
+and in search, beside it and on listing pages aimed at the page's category, state and price range: never at the person
+looking). Up to three banners each, checked as any banner is. The site picks the banner itself from one list for
+everyone: a spot bought by the day or week, else the campaigns aimed at the page, by how far behind each is, else ours.
+Staff see each campaign's pace and each day's views and clicks, pause it, cancel it (saying why), and download its report
+for the advertiser. Privacy and Help say how ads are aimed. Still booked by email. On the new website (the first
+website's spots show only campaigns aimed at every page).
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,
@@ -633,4 +645,5 @@ just offline gets no banner (each screen says it couldn't reach Tyrebiter and to
 apps where the status page is and the phone keeps it; nothing about the member goes to it. Nothing to set up: the status
 page from part 6 is all it needs.
 
-Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.
+Next: the rest of stage 3, advertisers' own accounts with their reports, then booking and paying online. Orders and one
+refund flow, the money engine's last pieces, come with the products that need them.

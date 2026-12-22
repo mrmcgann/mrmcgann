@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
-import { AD_DEFAULTS, adSettings, candidates, type AdSettings, type AdSpot, type Banner } from '@/lib/ads';
+import { AD_DEFAULTS, adSettings, candidates, type AdContext, type AdSettings, type AdSpot, type Banner } from '@/lib/ads';
 import { Api } from './api';
 
 /** What our ad spots show (GET /api/ads): their settings and the banners running now. */
@@ -20,9 +20,10 @@ export class Ads {
     catchError(() => of<AdsData>({ settings: AD_DEFAULTS, banners: [] })),
   ), { initialValue: null });
 
-  /** Whether a spot shows anything (a banner, or the "Ad space" card): the search page makes room for the rail only then. */
-  shows(spot: AdSpot): boolean {
+  /** Whether a spot shows anything on this page (a banner, or the "Ad space" card): the search page makes room for the
+   *  rail only then. */
+  shows(spot: AdSpot, ctx: AdContext = {}): boolean {
     const d = this.data();
-    return !!d && d.settings.spots[spot] && (candidates(spot, d.settings, d.banners, null).length > 0 || d.settings.placeholder[spot]);
+    return !!d && d.settings.spots[spot] && (candidates(spot, d.settings, d.banners, null, ctx).length > 0 || d.settings.placeholder[spot]);
   }
 }

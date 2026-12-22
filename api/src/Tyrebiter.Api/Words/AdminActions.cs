@@ -234,17 +234,55 @@ public static partial class AdminActions
 
     public static string? BrisbaneEnd(string d) => IsoDay.IsMatch(d) ? $"{d}T23:59:59+10:00" : null;
 
-    /// <summary>bannerSave(): admin_ad_save's arguments.</summary>
+    /// <summary>bannerSave(): admin_ad_save's arguments, with the campaign it's in (migration 118).</summary>
     public static JsonObject BannerSave(JsonNode? raw, Banner input)
     {
         var b = raw as JsonObject ?? [];
         var id = Js.Id(Js.Number(b["bannerId"]));
+        var campaign = Js.Id(Js.Number(b["campaignId"]));
         string? Or(string s) => s.Length > 0 ? s : null;
         return new JsonObject
         {
             ["id"] = id is > 0 ? id : null, ["kind"] = input.Kind, ["name"] = input.Name, ["advertiser"] = Or(input.Advertiser), ["link"] = input.Link, ["alt"] = Js.Trim(input.Alt),
             ["spots"] = new JsonArray([.. input.Spots.Select((x) => (JsonNode)x)]), ["images"] = input.ImagesJson(), ["starts"] = BrisbaneStart(input.Starts), ["ends"] = BrisbaneEnd(input.Ends),
             ["active"] = input.Active, ["checks"] = new JsonArray([.. input.Checks.Select((x) => (JsonNode)x)]), ["deal"] = Or(Text(b["deal"], 500)), ["note"] = Or(Text(b["note"], 1000)),
+            ["campaign"] = campaign is > 0 ? campaign : null,
+        };
+    }
+
+    /// <summary>amount(): an amount as staff typed it ("$1,250.50", 1250.5), or null; the database checks the rest.</summary>
+    private static double? Amount(JsonNode? v)
+    {
+        if (v is not JsonValue j) return null;
+        if (j.GetValueKind() == JsonValueKind.Number)
+        {
+            var d = j.GetValue<double>();
+            return double.IsFinite(d) ? d : null;
+        }
+        if (j.GetValueKind() != JsonValueKind.String) return null;
+        var t = Js.Trim(j.GetValue<string>()).Replace("$", "", StringComparison.Ordinal).Replace(",", "", StringComparison.Ordinal);
+        if (t.Length == 0) return null;
+        var n = Js.StringToNumber(t);
+        return double.IsFinite(n) ? n : null;
+    }
+
+    /// <summary>strings() in campaignInput(): the strings in a list, in order (anything else in it left out).</summary>
+    private static JsonArray StringList(JsonNode? v) =>
+        new([.. (v as JsonArray ?? []).Where((x) => x is JsonValue s && s.GetValueKind() == JsonValueKind.String).Select((x) => (JsonNode)x!.GetValue<string>())]);
+
+    /// <summary>campaignInput(): a campaign as staff sent it ('ad-campaign-save'), tidied for admin_ad_campaign_save, which checks every part.</summary>
+    public static JsonObject CampaignInput(JsonNode? raw)
+    {
+        var b = raw as JsonObject ?? [];
+        var id = Js.Id(Js.Number(b["campaignId"]));
+        string? Or(string s) => s.Length > 0 ? s : null;
+        string Str(string key) => Js.Truthy(b[key]) ? Js.String(b[key]) : "";
+        return new JsonObject
+        {
+            ["id"] = id is > 0 ? id : null, ["name"] = Text(b["name"], 120), ["advertiser"] = Text(b["advertiser"], 120), ["contact"] = Or(Text(b["contact"], 120)),
+            ["spot"] = Str("spot"), ["buy"] = Str("buy"), ["starts_on"] = Str("starts"), ["ends_on"] = Str("ends"), ["views"] = Amount(b["views"]), ["rate"] = Amount(b["rate"]),
+            ["categories"] = StringList(b["categories"]), ["states"] = StringList(b["states"]), ["price_min"] = Amount(b["priceMin"]), ["price_max"] = Amount(b["priceMax"]),
+            ["note"] = Or(Text(b["note"], 1000)),
         };
     }
 
