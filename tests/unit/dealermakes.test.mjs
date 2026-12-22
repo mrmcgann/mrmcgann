@@ -12,7 +12,7 @@ import { STORE_PAGE } from '../../src/lib/pageWords.ts';
 import { STORES_ADMIN } from '../../src/lib/staffWords.ts';
 import { ACTION_WORDS } from '../../src/lib/adminActions.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
-import { QUEUE_DAYS, QUEUE_KINDS, queueTitle, queueDetail, queueLink } from '../../src/lib/queueWords.ts';
+import { QUEUE_DAYS, QUEUE_KINDS, QUEUE_PAGE, queueTitle, queueDetail, queueLink } from '../../src/lib/queueWords.ts';
 import { LEGAL_DOCS } from '../../src/content/marketplace.ts';
 import { MARKET_CATEGORIES } from '../../src/lib/marketplace.ts';
 
@@ -116,7 +116,8 @@ ok('queue: two business days', QUEUE_DAYS.make === 2 && m111.includes('"licence"
 const items = fnOf(m111, 'queue_items');
 ok('queue: asked, or a year since its last check', items.includes("m.status = 'asked'") && items.includes("interval '1 year'"));
 const item = { kind: 'make', item: '5', facts: { store: 12, name: 'Wacol Toyota', make: 'Toyota', kind: 'cars', link: 'https://www.toyota.example/dealers', again: false } };
-ok('queue: in words, opening the store', queueTitle(item) === 'Toyota (cars): Wacol Toyota' && queueDetail(item).includes('https://www.toyota.example/dealers')
+ok('queue: in words, opening the store', queueTitle(item) === 'Toyota (cars): Wacol Toyota'
+  && queueDetail(item) === `${QUEUE_PAGE.makeAsked} · ${QUEUE_PAGE.makeLink(item.facts.link)}`
   && queueDetail({ ...item, facts: { ...item.facts, again: true, link: null } }).startsWith('Back: a year since')
   && JSON.stringify(queueLink(item)) === JSON.stringify({ path: '/admin/stores', query: { id: '12' } }));
 
