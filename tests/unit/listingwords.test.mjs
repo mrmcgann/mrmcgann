@@ -5,7 +5,8 @@
 // patterns, limits and words, word for word; the trigger's place among the listing's own; List an item, the plan picker,
 // a business's standard subtitle and staff corrections by who's selling; the refusals in the seller's words; the API's
 // copy of every pattern; a business's answers (migration 113), store page and enquiry forms (migration 114), its note on
-// how to pay and its watchlist offers (migration 115), its shipping words (migration 116); and the legal copy.
+// how to pay and its watchlist offers (migration 115), its shipping words (migration 116), its feedback (migration 117);
+// and the legal copy.
 import fs from 'fs';
 import * as L from '../../src/lib/listingWords.ts';
 import { BLANK_LISTING, stepProblem, listingProblem } from '../../src/lib/listItem.ts';
@@ -16,6 +17,7 @@ import { correctionInput } from '../../src/lib/adminActions.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
 import { storeProblem } from '../../src/lib/stores.ts';
 import { templateProblem } from '../../src/lib/shipTemplates.ts';
+import { feedbackError } from '../../src/lib/feedback.ts';
 import { LEGAL_DOCS } from '../../src/content/marketplace.ts';
 
 let pass = 0, fail = 0;
@@ -249,6 +251,22 @@ ok('after the sale: the note with a shipping cost and the courier\'s name, as ea
 ok('shipping words: the rule is anyone\'s, the triggers their tables\' own',
   m116.includes('grant execute on function public.shipping_words_problem(jsonb, jsonb, boolean) to anon, authenticated, service_role;')
   && ['lots_shipping_words', 'shipping_templates_words', 'invoices_ship_words'].every((f) => m116.includes(`revoke all on function public.${f}() from public, anon, authenticated;`)));
+// a business's feedback words (migration 117): the feedback it leaves for its buyer and its reply to its buyer's feedback,
+// on its public page; a buyer's feedback never checked
+const m117 = read('supabase/migrations/20261231000117_feedback_words.sql');
+const feedbackTrig = fnOf(m117, 'member_feedback_words');
+ok('feedback: a business seller\'s feedback for its buyer and its reply to its buyer\'s, as each is written or changed, at STORE_WORDS_WHERE\'s places',
+  feedbackTrig.includes("v_comment := new.from_role = 'seller'") && feedbackTrig.includes("v_reply := new.from_role = 'buyer'")
+  && feedbackTrig.includes('new.comment is distinct from old.comment') && feedbackTrig.includes('new.reply is distinct from old.reply')
+  && feedbackTrig.includes("l.seller_type = 'business'") && feedbackTrig.includes('not platform_mode()')
+  && feedbackTrig.includes("store_rights_words('" + sql(W.feedback) + "')") && feedbackTrig.includes("store_rights_words('" + sql(W.feedbackReply) + "')")
+  && /create trigger aa_member_feedback_words before insert or update of comment, reply on public\.member_feedback/.test(m117)
+  && !['leave_feedback', 'reply_feedback', 'admin_feedback'].some((f) => m117.includes(`function public.${f}`))
+  && m117.includes('revoke all on function public.member_feedback_words() from public, anon, authenticated;'));
+ok('feedback: the refusals in the business\'s words, on the website and through the API', [W.feedback, W.feedbackReply].every((w) => {
+  const db = `listing_words:${said(S(w)).replaceAll("''", "'")}`;
+  return errorWords(db).text === S(w) && feedbackError(db) === S(w);
+}) && shared.storeWhere.feedback === W.feedback && shared.storeWhere.feedbackReply === W.feedbackReply);
 const listCs = read('api/src/Tyrebiter.Api/Words/ListItem.cs'), stockCs = read('api/src/Tyrebiter.Api/Words/Stock.cs'), endpoints = read('api/src/Tyrebiter.Api/Endpoints/ListingsEndpoints.cs');
 ok('API: a stock file is a business\'s, and List an item is checked by the member\'s membership', stockCs.includes('ListItem.StepProblem(step, f, business: true)')
   && endpoints.includes('ListItem.StepProblem(each, form, business)') && /var business = me\["membership"\]/.test(endpoints)
@@ -261,7 +279,8 @@ const seller = text(LEGAL_DOCS);
 ok('legal: the seller terms and Help say the rules', seller.includes('Words in a title or subtitle are up to 20 characters each, and a subtitle up to 50 characters')
   && seller.includes('Selling as a business, never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is')
   && seller.includes('A private seller can sell as is, and still tells buyers the faults they know about') && seller.includes("What can't I say in my listing?")
-  && seller.includes("or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your watchlist offers or the shipping details you send a buyer after a sale:")
+  && seller.includes("or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your watchlist offers, the shipping details you send a buyer after a sale, or your feedback and replies to feedback:")
+  && seller.includes("Selling as a business, your feedback and your replies can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is")
   && seller.includes('we tell you what to change when you save it')
   && seller.includes("keep phone numbers, emails and web addresses out of it (buyers contact you from the listing), and like your listings it can't say buyers have no refunds or that it's sold as is.")
   && seller.includes("it isn't a place for other offers, and like your listings it can't say buyers have no refunds or that it's sold as is.")

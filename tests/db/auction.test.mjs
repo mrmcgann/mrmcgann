@@ -7741,6 +7741,35 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select sent_courier, sent_number from invoices where id = $1`, [IB]);
   ok('after the sale: one that follows it is marked sent', !r.error && q.rows[0].sent_courier === 'Sendle' && q.rows[0].sent_number === 'TB123', r.error || JSON.stringify(q.rows));
 
+  // a business's feedback words (migration 117): the feedback it leaves for its buyer and its reply to its buyer's
+  // feedback, on its public page; a buyer's feedback is never checked, nor a private seller's
+  const FEEDBACK_WORDS = 'listing_words:leave out of your feedback anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  const REPLY_WORDS = 'listing_words:leave out of your reply anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  r = await as('LB', `select leave_feedback('${IB}', 'positive', 'Quick payer. Reminder: sold as is, no refunds.') id`);
+  ok('feedback: a business\'s feedback for its buyer saying it\'s sold as is is refused, in words', r.error?.includes(FEEDBACK_WORDS), r.error);
+  r = await as('LB', `select leave_feedback('${IB}', 'positive', 'Quick payer, easy to deal with. No refunds for change of mind, as agreed.') id`);
+  const FS = Number(r.rows?.[0]?.id);
+  ok('feedback: one that follows it is left', !r.error && FS > 0, r.error);
+  r = await as('LB', `select leave_feedback('${IB}', 'positive', 'Quick payer. No warranty, mind.') id`);
+  ok('feedback: nor can it change to it', r.error?.includes(FEEDBACK_WORDS), r.error);
+  r = await as('LP', `select leave_feedback('${IB}', 'negative', 'Faulty, and they said no refunds, sold as is.') id`);
+  const FB = Number(r.rows?.[0]?.id);
+  ok('feedback: a buyer\'s is never checked', !r.error && FB > 0, r.error);
+  r = await as('LB', `select reply_feedback(${FB}, 'It was sold as is, no refunds.')`);
+  ok('feedback: the business\'s reply saying it\'s sold as is is refused, in words', r.error?.includes(REPLY_WORDS), r.error);
+  r = await as('LB', `select reply_feedback(${FB}, 'Call 0491 570 006, sold as is.')`);
+  ok('feedback: the reply\'s own check (contact details) comes first', r.error?.includes('no_contact_details') && !r.error.includes('listing_words'), r.error);
+  r = await as('LB', `select reply_feedback(${FB}, 'Tested before it was sent. We offered to repair it, and still will.')`);
+  q = await c.query(`select reply from member_feedback where id = $1`, [FB]);
+  ok('feedback: a reply that follows it is posted', !r.error && q.rows[0]?.reply?.startsWith('Tested before'), r.error || JSON.stringify(q.rows));
+  r = await as('LP', `select leave_feedback('${IP}', 'positive', 'Good buyer. Sold as is, no refunds.') id`);
+  ok('feedback: a private seller\'s isn\'t checked', !r.error, r.error);
+  r = await as('LB', `select leave_feedback('${IP}', 'neutral', 'Took a while to arrive, no warranty given.') id`);
+  const FP = Number(r.rows?.[0]?.id);
+  ok('feedback: nor a business\'s when it was the buyer', !r.error && FP > 0, r.error);
+  r = await as('LP', `select reply_feedback(${FP}, 'Sold as is, as the listing said.')`);
+  ok('feedback: nor a private seller\'s reply', !r.error, r.error);
+
   // only in the marketplace: the agent model's listings are our own words
   const SELLING = (await c.query(`select value from settings where key = 'selling'`)).rows[0]?.value;
   await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
@@ -7756,12 +7785,15 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('shipping options: nothing outside the marketplace', !r.error, r.error);
   r = await as('service', `update invoices set ship_note = 'No returns', sent_courier = 'Sendle no returns' where id = '${IB}'`);
   ok('after the sale: nothing outside the marketplace', !r.error, r.error);
+  r = await as('service', `update member_feedback set comment = 'Quick payer. Sold as is, no refunds.' where id = ${FS}`);
+  ok('feedback: nothing outside the marketplace', !r.error, r.error);
   await c.query(`update settings set value = $1 where key = 'selling'`, [SELLING]);
 
   // put back as the later blocks expect (the store declined, so it waits on nobody)
   await c.query(`set session_replication_role = replica`);
   await c.query(`update lots set status = 'cancelled' where id in (${D1}, ${D2}, ${B1}, ${P1}, ${X1} + 1000)`);
   await c.query(`update stores set approval = 'declined', decided_at = now() where id = ${SHOP}`);
+  await c.query(`delete from member_feedback where invoice_id in ($1, $2)`, [IB, IP]);
   await c.query(`delete from invoices where id in ($1, $2)`, [IB, IP]);
   await c.query(`set session_replication_role = origin`);
 }

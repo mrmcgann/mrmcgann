@@ -503,7 +503,16 @@ have no refunds, returns, warranty or guarantees, or that it's sold as is ("no r
 an item, the templates page, stock files and dealer software say it before saving; the database checks options as their
 words change (every one as a draft goes live) and the sale's words as they're sent. A private seller's aren't checked, and
 a sale made privately stays private. Help says so.
-Not yet: a business's public replies to feedback.
+The same check on a business's feedback is part 32.
+
+## Stage 2, part 32: feedback words (built)
+
+Migration 117. A business's feedback (what it leaves for its buyer, and its reply to its buyer's feedback, both on its
+public page) follows the same rule as everything else it writes to buyers (parts 26 and 28 to 31): never saying buyers
+have no refunds, returns, warranty or guarantees, or that it's sold as is ("no refunds for change of mind" is fine).
+Checked only where the business was the seller in that trade; a buyer's feedback is never checked, and feedback is still
+never taken down for being negative. Help says so. That finishes the "no refunds" checks: everything a business writes
+to buyers on Tyrebiter follows the one rule.
 
 ## Stage 4, part 1: the queue (built)
 

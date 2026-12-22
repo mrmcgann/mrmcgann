@@ -190,6 +190,36 @@ public sealed class TradeApiTests(ApiFactory api)
         Assert.NotNull(await api.Database.RunAsync("select reported_at from member_feedback where id = $1", feedback));
     }
 
+    /// <summary>
+    /// A business's feedback words (migration 117): the feedback it leaves for its buyer and its reply to its buyer's
+    /// feedback show on its public page, so they never say buyers have no refunds, returns, warranty or guarantees, or that
+    /// it's sold as is ("no refunds for change of mind" is fine), in the database's words. A buyer's is never checked.
+    /// </summary>
+    [Fact]
+    public async Task ABusinessNeverSaysItsBuyersHaveNoRightsInItsFeedback()
+    {
+        var seller = await MemberAsync("tess.trades@example.com");
+        await api.Database.RunAsync("update profiles set company_name = 'Tess Aviation Pty Ltd' where id = $1", seller);
+        var lot = await ListingAsync("Test Cessna 152", 38000m, seller);
+        Assert.Equal("business", (string?)await api.Database.RunAsync("select seller_type from lots where id = $1", lot));
+        var buyer = await MemberAsync("ben.buys@example.com");
+        var ben = api.MemberClient(buyer);
+        var invoice = (string)(await Json(await Send(ben, HttpMethod.Post, "/api/buy-now", new { lotId = lot })))["invoiceId"]!;
+        var res = await Send(ben, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "negative", comment = "Radio faulty and they said no refunds, sold as is" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var feedback = (long)(await api.Database.RunAsync("select id from member_feedback where invoice_id = $1::uuid and from_id = $2", invoice, buyer))!;
+
+        var tess = api.MemberClient(seller);
+        Assert.Equal(ListItem.StoreRights("feedbackReply"), await ErrorOf(await Send(tess, HttpMethod.Post, "/api/feedback", new { id = feedback, reply = "It was sold as is, no refunds." })));
+        Assert.True((bool)(await api.Database.RunAsync("select reply is null from member_feedback where id = $1", feedback))!);
+        res = await Send(tess, HttpMethod.Post, "/api/feedback", new { id = feedback, reply = "We tested the radio before it went, and we've offered to repair it." });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(ListItem.StoreRights("feedback"),
+            await ErrorOf(await Send(tess, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "positive", comment = "Paid quickly. Sold as is, no warranty." })));
+        res = await Send(tess, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "positive", comment = "Paid quickly. No refunds for change of mind, as agreed." });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
     [Fact]
     public async Task TheWatchlistAPurchaseAndAMembersProfile()
     {

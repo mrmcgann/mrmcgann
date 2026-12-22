@@ -19,7 +19,8 @@
 // shipping words (migration 116): a listing's or a shipping template's shipping options (shipping_words_problem(),
 // stepProblem("delivery"), templateProblem(), LISTING_WORDS.rights("shipping options")), and what it tells its buyer after
 // a sale, the note with a shipping cost and the courier's name (invoices_ship_words(), at STORE_WORDS_WHERE.shipNote's
-// and .courier's places).
+// and .courier's places); and, last (migration 117), the feedback it leaves for its buyer and its reply to its buyer's
+// feedback, both on its public page (member_feedback_words(), at STORE_WORDS_WHERE.feedback's and .feedbackReply's).
 
 /** A subtitle's most characters (Trade Me's 50). */
 export const SUBTITLE_MAX = 50;
@@ -61,8 +62,8 @@ export const LISTING_WORDS = {
   storeRights: (where: string) => `Leave out of ${where} anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: your buyers' rights under the Australian Consumer Law apply whatever you write. "No refunds for change of mind" is fine.`,
 };
 
-/** Where on a business's store page, in its enquiry forms, in a watchlist offer or in what it tells its buyer after a sale
- *  the words are (migrations 114 to 116: store_rights_words()'s places), each named as its box is. */
+/** Where on a business's store page, in its enquiry forms, in a watchlist offer, in what it tells its buyer after a sale
+ *  or in its feedback the words are (migrations 114 to 117: store_rights_words()'s places), each named as its box is. */
 export const STORE_WORDS_WHERE = {
   tagline: "the tagline",
   about: "About your business",
@@ -75,6 +76,9 @@ export const STORE_WORDS_WHERE = {
   shipNote: "the note on how you'll send it",
   /** the courier's name as it marks it sent (migration 93) */
   courier: "the courier's name",
+  /** the feedback it leaves for its buyer, and its reply to its buyer's feedback (migrations 48 and 117) */
+  feedback: "your feedback",
+  feedbackReply: "your reply",
 };
 
 /** Whether the words have one longer than WORD_MAX. */
