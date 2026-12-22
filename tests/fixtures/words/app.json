@@ -6081,6 +6081,57 @@
       "out": "Nothing live right now"
     }
   ],
+  "storeAddress": [
+    {
+      "street": "12 Example Street",
+      "suburb": "Launceston",
+      "state": "TAS",
+      "postcode": "7250",
+      "out": "12 Example Street, Launceston TAS 7250"
+    },
+    {
+      "street": null,
+      "suburb": "Launceston",
+      "state": "TAS",
+      "postcode": null,
+      "out": "Launceston TAS"
+    },
+    {
+      "street": null,
+      "suburb": "Launceston",
+      "state": "TAS",
+      "postcode": "7250",
+      "out": "Launceston TAS 7250"
+    },
+    {
+      "street": null,
+      "suburb": null,
+      "state": "TAS",
+      "postcode": null,
+      "out": "TAS"
+    },
+    {
+      "street": " 12 Example Street ",
+      "suburb": null,
+      "state": null,
+      "postcode": null,
+      "out": "12 Example Street"
+    },
+    {
+      "street": "",
+      "suburb": "",
+      "state": "",
+      "postcode": "",
+      "out": ""
+    },
+    {
+      "street": null,
+      "suburb": null,
+      "state": null,
+      "postcode": null,
+      "out": ""
+    }
+  ],
   "storeSearch": {
     "lots": [
       {
@@ -7794,6 +7845,14 @@
         "a": "The services a business offers beside what it sells, the way Trade Me's Dealer Services show them: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. With an Enhanced, Premium or Ultimate dealer package, they show on the business's store page and every one of its listings: View opens its own page about one, or ask it about one in your email from its listing. They're the business's own services, not ours, so ask it about anything you'd like to know. For your business: choose yours on the dealer dashboard's Dealer services page (you or a manager), and show only what you really offer and are allowed to arrange: finance, insurance and some warranties need a licence."
       },
       {
+        "q": "How do I find a dealer near me?",
+        "a": "Use our dealer directory (in the footer, and on the Stores page): every business with a store on Tyrebiter, by state and suburb, with its address, phone number and how many listings it has live. Search it by name, suburb or postcode, or look at a kind of dealer, such as boat or truck dealers: those with that kind for sale now. They're listed by name, A to Z. Nobody pays to be higher, and being listed isn't our recommendation."
+      },
+      {
+        "q": "How does my business get into the dealer directory?",
+        "a": "It's in it while its store is on show, under the suburb and state on Your store, and among the kinds of dealer for what it has for sale. Add your street address and postcode there too if you'd like buyers to find you; leave the street address out if you work from home. It's listed by name, A to Z, whatever your package."
+      },
+      {
         "q": "What are a store's other locations?",
         "a": "Other stores on Tyrebiter that a business has linked with its own, such as its other yards, the way Trade Me shows a dealer group's other locations. Each one sells its own listings, and buying from it works as it does anywhere on Tyrebiter. For your business: if each of your locations has a store of its own, link them on the dealer dashboard's Other locations page (you or a manager): enter the other store's page address and ask, and its owner or a manager accepts it on theirs within 14 days. Each store's page then lists the others. Link only your own business's locations, or those of businesses in your group. A store is in one group at a time, of up to 20 locations, and can unlink whenever you like."
       },
@@ -7888,7 +7947,7 @@
           17,
           19,
           35,
-          71
+          73
         ]
       },
       {
@@ -7901,7 +7960,7 @@
           17,
           19,
           35,
-          71
+          73
         ]
       },
       {
@@ -7917,11 +7976,11 @@
           34,
           46,
           54,
-          60,
-          65,
-          69,
-          70,
-          74
+          62,
+          67,
+          71,
+          72,
+          76
         ]
       },
       {
@@ -7947,7 +8006,7 @@
           24,
           40,
           51,
-          64
+          66
         ]
       },
       {
@@ -8666,6 +8725,18 @@
         },
         {
           "text": " If your business has more than one location, each with a store of its own on Tyrebiter, you can link them, the way Trade Me shows a dealer group’s other locations: each store’s page then lists the others on show, with where each is and how many listings it has live. You (or a manager on your team) ask another store from the dealer dashboard by its page’s address, and its owner or a manager accepts it there within 14 days. Link only your own business’s locations, or those of businesses in the same group as yours: showing a store as one of your locations when it isn’t would mislead buyers. A store is in one group at a time, of up to 20 locations, and can unlink whenever you like. Each store is the seller of its own listings and answers for them. If a store is linked with locations that aren’t its business’s, we may take it out of its group, telling its owner why."
+        }
+      ]
+    },
+    {
+      "html": "<b>Dealer directory.</b> While your store is on show it’s listed in our dealer directory, the way Trade Me lists its dealers: by name, A to Z (nobody pays to be higher, whatever your package), under its state and suburb, with its logo, address, phone number and how many listings it has live, and among a kind of dealer while it has that kind for sale (a business with a boat live is among the boat dealers). Its address is the suburb and state on Your store, and the street address and postcode if you give them. Give the place where you do business and keep it up to date: a wrong address would mislead buyers. Leave the street address out if you work from home.",
+      "runs": [
+        {
+          "text": "Dealer directory.",
+          "bold": true
+        },
+        {
+          "text": " While your store is on show it’s listed in our dealer directory, the way Trade Me lists its dealers: by name, A to Z (nobody pays to be higher, whatever your package), under its state and suburb, with its logo, address, phone number and how many listings it has live, and among a kind of dealer while it has that kind for sale (a business with a boat live is among the boat dealers). Its address is the suburb and state on Your store, and the street address and postcode if you give them. Give the place where you do business and keep it up to date: a wrong address would mislead buyers. Leave the street address out if you work from home."
         }
       ]
     },

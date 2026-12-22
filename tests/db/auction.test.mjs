@@ -7058,6 +7058,180 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
+// ---------- the dealer directory (migration 110): Trade Me Motors' Dealer Directory, every store on show by state, suburb and kind ----------
+{
+  Object.assign(U, { DY1: 'dededede-0000-4000-8000-0000000000d1', DY2: 'dededede-0000-4000-8000-0000000000d2', DY3: 'dededede-0000-4000-8000-0000000000d3',
+    DY4: 'dededede-0000-4000-8000-0000000000d4', DY5: 'dededede-0000-4000-8000-0000000000d5' });
+  await c.query(`insert into auth.users (id, email) select id::uuid, 'dy' || n || '@x.example' from unnest($1::text[]) with ordinality u(id, n)`,
+    [[U.DY1, U.DY2, U.DY3, U.DY4, U.DY5]]);
+  for (const [k, company] of [['DY1', 'Dirt Road Motors Pty Ltd'], ['DY2', 'Apple Isle Boats Pty Ltd'], ['DY3', 'Top End Trailers Pty Ltd'], ['DY4', 'Gone Quiet Pty Ltd'],
+    ['DY5', 'Riverside Utes Pty Ltd']]) {
+    await c.query(`update profiles set details_done = true, first_name = 'Dee', last_name = $2, id_status = 'verified', company_name = $3, abn = '51824753556' where id = $1`,
+      [U[k], k, company]);
+  }
+  const save = (who, f) => as(who, `select store_save($1::jsonb) id`, [JSON.stringify({ slug: 'dirt-road-motors', name: 'Dirt Road Motors', ...f })]);
+  const row = async (owner) => (await c.query(`select suburb, state, street, postcode from stores where owner_id = $1`, [U[owner]])).rows[0] || {};
+
+  // where a store is: its suburb in words, its street address with its suburb and state, its postcode in its state, each checked
+  for (const [f, words] of [
+    [{ suburb: 'Unit 5 Yatala', state: 'QLD' }, 'bad_suburb:check the suburb'], [{ suburb: '-Yatala', state: 'QLD' }, 'bad_suburb:'],
+    [{ street: '12 Example Street' }, 'bad_street:add the suburb and state with the street address'],
+    [{ street: '12 Example Street', suburb: 'Yatala' }, 'add the suburb and state'], [{ street: '1', suburb: 'Yatala', state: 'QLD' }, 'bad_street:the street address is 3 to 100 characters'],
+    [{ street: 'x'.repeat(101), suburb: 'Yatala', state: 'QLD' }, 'is 3 to 100 characters'],
+    [{ street: 'Call 0412 345 678', suburb: 'Yatala', state: 'QLD' }, 'no_contact_details:put your phone number and website in their own boxes, not the street address'],
+    [{ street: 'www.dirtroad.example', suburb: 'Yatala', state: 'QLD' }, 'not the street address'],
+    [{ street: '12 Example St <b>', suburb: 'Yatala', state: 'QLD' }, 'bad_street:check the street address: letters, numbers, spaces and'],
+    [{ postcode: '42071', state: 'QLD' }, 'bad_postcode:the postcode is 4 numbers'], [{ postcode: '42O7', state: 'QLD' }, 'the postcode is 4 numbers'],
+    [{ postcode: '4207' }, 'bad_postcode:choose the state with the postcode'], [{ postcode: '2000', state: 'QLD' }, "bad_postcode:that postcode isn't in Queensland"],
+    [{ postcode: '4207', state: 'NT' }, "that postcode isn't in the Northern Territory"], [{ postcode: '0800', state: 'ACT' }, "isn't in the Australian Capital Territory"],
+  ]) {
+    const r = await save('DY1', f);
+    ok(`directory: an address refused (${words.slice(0, 40)})`, !!r.error && r.error.includes(words), r.error);
+  }
+  ok('directory: nothing kept from a refusal', !(await row('DY1')).state);
+  // saved tidied: the suburb as a name, the street's spaces, the postcode's; shown on its page
+  let r = await save('DY1', { suburb: '  launceston ', state: 'tas', street: ' 12  Example   Street ', postcode: ' 72 50 ', phone: '(03) 6123 4567' });
+  const S1 = Number(r.rows?.[0]?.id);
+  let w = await row('DY1');
+  ok('directory: an address saved, tidied', S1 > 0 && w.suburb === 'Launceston' && w.state === 'TAS' && w.street === '12 Example Street' && w.postcode === '7250', JSON.stringify(r.error || w));
+  for (const [suburb, as2] of [["o'connor", "O'Connor"], ['MOUNT GRAVATT EAST', 'Mount Gravatt East'], ['McGraths Hill', 'McGraths Hill'], ['St. Kilda', 'St. Kilda']]) {
+    r = await save('DY1', { suburb, state: 'TAS' }); w = await row('DY1');
+    ok(`directory: a suburb written as a name (${suburb})`, !r.error && w.suburb === as2, JSON.stringify(r.error || w));
+  }
+  r = await save('DY1', { suburb: 'Launceston', state: 'TAS', street: '12 Example Street', postcode: '7250' });
+  // a form that doesn't send them (the first website's) keeps them while the suburb and state stay, and drops them for new ones
+  r = await save('DY1', { suburb: 'launceston', state: 'TAS', tagline: 'Utes and 4WDs' }); w = await row('DY1');
+  ok('directory: kept by a form that doesn\'t send them', !r.error && w.street === '12 Example Street' && w.postcode === '7250', JSON.stringify(r.error || w));
+  r = await save('DY1', { suburb: 'Hobart', state: 'TAS' }); w = await row('DY1');
+  ok('directory: dropped for a new suburb', !r.error && w.street === null && w.postcode === null && w.suburb === 'Hobart', JSON.stringify(r.error || w));
+  r = await save('DY1', { suburb: 'Launceston', state: 'TAS', street: '12 Example Street', postcode: '7250', phone: '(03) 6123 4567' });
+  r = await save('DY1', { suburb: 'Launceston', state: 'TAS', street: '', postcode: '', phone: '(03) 6123 4567' }); w = await row('DY1');
+  ok('directory: taken away when sent empty', !r.error && w.street === null && w.postcode === null, JSON.stringify(r.error || w));
+  r = await save('DY1', { suburb: 'Launceston', state: 'TAS', street: "Unit 4/12 O'Brien's Road, Corner Smith & Co Lane", postcode: '7250', phone: '(03) 6123 4567' });
+  ok('directory: a street address with its usual marks', !r.error && (await row('DY1')).street === "Unit 4/12 O'Brien's Road, Corner Smith & Co Lane", r.error);
+  r = await save('DY1', { suburb: 'Launceston', state: 'TAS', street: '12 Example Street', postcode: '7250', phone: '(03) 6123 4567' });
+  r = await c.query(`update stores set street = '<b>' where id = ${S1}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('directory: the table holds a street address to its shape', !!r.error && r.error.includes('stores_street'), r.error);
+  r = await c.query(`update stores set postcode = '42' where id = ${S1}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('directory: and a postcode', !!r.error && r.error.includes('stores_postcode'), r.error);
+
+  // four more stores: two more in Launceston (one written in capitals), one in Darwin, one not on show; and 25 in Adelaide
+  const ST = { DY1: S1 };
+  for (const [k, slug, name, suburb, state, street, postcode] of [['DY2', 'apple-isle-boats', 'Apple Isle Boats', 'LAUNCESTON', 'TAS', null, null],
+    ['DY3', 'top-end-trailers', 'Top End Trailers', 'Darwin', 'NT', '3 Stuart Highway', '0800'], ['DY4', 'gone-quiet', 'Gone Quiet', 'Launceston', 'TAS', null, null],
+    ['DY5', 'riverside-utes', 'Riverside Utes', 'Launceston', 'TAS', null, null]]) {
+    ST[k] = Number((await c.query(`insert into stores (owner_id, slug, name, suburb, state, street, postcode, status, approval, decided_at, paid_until)
+      values ($1, $2, $3, $4, $5, $6, $7, 'active', 'approved', now(), now() + interval '20 days') returning id`, [U[k], slug, name, suburb, state, street, postcode])).rows[0].id);
+  }
+  await c.query(`update stores set status = 'active', approval = 'approved', decided_at = now(), paid_until = now() + interval '20 days' where id = ${S1}`);
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${ST.DY4}`);
+  const MANY = (await c.query(`insert into auth.users (id, email) select gen_random_uuid(), 'dir' || g || '@x.example' from generate_series(1, 25) g returning id`)).rows.map((x) => x.id);
+  await c.query(`insert into stores (owner_id, slug, name, suburb, state, status, approval, decided_at, paid_until)
+    select u, 'adelaide-dealer-' || lpad(n::text, 2, '0'), 'Adelaide Dealer ' || lpad(n::text, 2, '0'), 'Adelaide', 'SA', 'active', 'approved', now(), now() + interval '20 days'
+      from unnest($1::uuid[]) with ordinality m(u, n)`, [MANY]);
+  // what each has for sale (made as it stands, numbered past every other, gone at the end): only live marketplace listings count
+  await c.query(`set session_replication_role = replica`);
+  const LOTS = (await c.query(`insert into lots (id, status, title, category, kind, seller_id, gst_status, method, asking_price, start_price, fees, state, suburb, ends_at, collect_from)
+    select (select max(id) from lots) + n, s, t, cat, kind, seller::uuid, 'inc', 'classified', 20000, 20000, jsonb_build_object('pay_mode', pm), st, sub, now() + interval '30 days', 'seller'
+      from (values (1, 'live', '2019 Toyota HiLux SR5', 'cars', 'ute', '${U.DY1}', 'direct', 'TAS', 'Launceston'),
+                   (2, 'live', '2020 Ford Ranger XLT', 'cars', 'ute', '${U.DY1}', 'direct', 'TAS', 'Launceston'),
+                   (3, 'draft', '2018 Isuzu D-Max', 'cars', 'ute', '${U.DY1}', 'direct', 'TAS', 'Launceston'),
+                   (4, 'live', '2015 Hino 500', 'trucks', 'rigid', '${U.DY1}', 'card', 'TAS', 'Launceston'),
+                   (5, 'live', '2017 Quintrex 481', 'boats', 'motorboat', '${U.DY2}', 'direct', 'TAS', 'Launceston'),
+                   (6, 'live', '2022 Box trailer 8x5', 'trailers', 'box', '${U.DY3}', 'direct', 'NT', 'Darwin'),
+                   (7, 'live', '2016 Quintrex 420', 'boats', 'motorboat', '${U.DY4}', 'direct', 'TAS', 'Launceston')) v(n, s, t, cat, kind, seller, pm, st, sub)
+    returning id`)).rows.map((x) => Number(x.id));
+  await c.query(`set session_replication_role = origin`);
+  const dir = async (who, ...args) => { const q = await as(who, `select dealer_directory($1, $2, $3, $4, $5) d`, [args[0] ?? null, args[1] ?? null, args[2] ?? null, args[3] ?? null, args[4] ?? 1]);
+    return q.error ? { error: q.error } : q.rows[0].d; };
+  const names = (D) => (D?.dealers || []).map((x) => x.name).join();
+
+  // a state's dealers, A to Z, each with its address, phone and how many listings it has live; only stores on show
+  let D = await dir('anon', 'tas');
+  ok('directory: a state\'s dealers, by name, only stores on show', D?.total === 3 && names(D) === 'Apple Isle Boats,Dirt Road Motors,Riverside Utes' && D.page === 1 && D.pages === 1
+    && D.per === 24, JSON.stringify(D));
+  const DR = D?.dealers?.find((x) => x.slug === 'dirt-road-motors') || {};
+  ok('directory: a dealer\'s name, logo, colour, address and phone, and its live marketplace listings', DR.name === 'Dirt Road Motors' && DR.street === '12 Example Street'
+    && DR.suburb === 'Launceston' && DR.state === 'TAS' && DR.postcode === '7250' && DR.phone === '(03) 6123 4567' && DR.listings === 2 && 'logo_path' in DR && 'colour' in DR
+    && !('owner_id' in DR) && !('id' in DR) && !('abn' in DR), JSON.stringify(DR));
+  ok('directory: the suburbs in the state, one page each however they\'re written, named as most write them',
+    JSON.stringify(D?.towns) === JSON.stringify([{ name: 'Launceston', slug: 'launceston', dealers: 3 }]), JSON.stringify(D?.towns));
+  ok('directory: the kinds there, by what they have for sale', JSON.stringify(D?.types) === JSON.stringify([{ type: 'boats', dealers: 1 }, { type: 'cars', dealers: 1 }]), JSON.stringify(D?.types));
+  ok('directory: each state with how many', D?.states?.find((x) => x.state === 'TAS')?.dealers === 3 && D.states.find((x) => x.state === 'NT')?.dealers >= 1
+    && D.states.find((x) => x.state === 'SA')?.dealers >= 25 && D.states.map((x) => x.state).join() === [...D.states.map((x) => x.state)].sort().join(), JSON.stringify(D?.states));
+  // a suburb's page, by its name in the address
+  D = await dir('anon', 'TAS', 'LAUNCESTON');
+  ok('directory: a suburb\'s dealers', D?.total === 3 && JSON.stringify(D.town) === JSON.stringify({ name: 'Launceston', slug: 'launceston', dealers: 3 }), JSON.stringify(D));
+  D = await dir('anon', 'TAS', 'hobart');
+  ok('directory: a suburb with no store on show isn\'t one', D?.total === 0 && D.town === null, JSON.stringify(D));
+  D = await dir('anon', 'NT', 'launceston'); ok('directory: a suburb in another state isn\'t this one', D?.total === 0 && D.town === null, JSON.stringify(D));
+  // a kind: the dealers with one for sale now, in Australia or a state
+  D = await dir('anon', null, null, 'boats');
+  ok('directory: a kind\'s dealers, those with one for sale now', D?.dealers?.some((x) => x.slug === 'apple-isle-boats') && !D.dealers.some((x) => x.slug === 'dirt-road-motors')
+    && !D.dealers.some((x) => x.slug === 'gone-quiet') && D.states.find((x) => x.state === 'TAS')?.dealers === 1, JSON.stringify(D));
+  D = await dir('anon', 'TAS', null, 'trucks'); ok('directory: not by a listing that isn\'t the marketplace\'s', D?.total === 0, JSON.stringify(D));
+  D = await dir('anon', 'NT', null, 'TRAILERS'); ok('directory: a kind in a state', names(D) === 'Top End Trailers', JSON.stringify(D));
+  // searched by its name or where it is
+  for (const [q, want] of [['top end', 'Top End Trailers'], ['  TOP   end ', 'Top End Trailers'], ['stuart highway', 'Top End Trailers'], ['0800', 'Top End Trailers'],
+    ['darwin', 'Top End Trailers'], ['example street', 'Dirt Road Motors'], ['%', ''], ['_', '']]) {
+    D = await dir('anon', null, null, null, q);
+    ok(`directory: searched (${q})`, names(D) === want, JSON.stringify(D?.dealers?.map((x) => x.name)));
+  }
+  D = await dir('anon', 'TAS', null, null, 'top end'); ok('directory: searched in a state', D?.total === 0, JSON.stringify(D));
+  // 24 a page
+  D = await dir('anon', 'SA');
+  ok('directory: 24 a page', D?.total === 25 && D.pages === 2 && D.dealers.length === 24 && D.dealers[0].name === 'Adelaide Dealer 01' && D.dealers[23].name === 'Adelaide Dealer 24',
+    JSON.stringify(D && { total: D.total, pages: D.pages, n: D.dealers.length }));
+  D = await dir('anon', 'SA', null, null, null, 2); ok('directory: the next page', D?.page === 2 && names(D) === 'Adelaide Dealer 25', JSON.stringify(D));
+  D = await dir('anon', 'SA', null, null, null, 3); ok('directory: a page past the end has none', D?.page === 3 && D.dealers.length === 0 && D.pages === 2, JSON.stringify(D));
+  D = await dir('anon', 'SA', null, null, null, -4); ok('directory: a page before the first is the first', D?.page === 1, JSON.stringify(D?.page));
+  // a state, suburb or kind there isn't
+  for (const args of [['XX'], ['Queensland'], [null, 'launceston'], [null, null, 'planes'], [null, null, 'utes']]) {
+    D = await dir('anon', ...args); ok(`directory: nothing for ${JSON.stringify(args)}`, D === null, JSON.stringify(D));
+  }
+  // anyone reads it with their own rights: a store's owner doesn't see their own that isn't on show
+  D = await dir('DY4', 'TAS'); ok('directory: its owner doesn\'t see a store that isn\'t on show', D?.total === 3 && !D.dealers.some((x) => x.slug === 'gone-quiet'), JSON.stringify(D));
+  D = await dir('service', 'TAS'); ok('directory: nor the server', D?.total === 3, JSON.stringify(D?.total));
+  await c.query(`update stores set status = 'suspended' where id = ${ST.DY5}`);
+  D = await dir('anon', 'TAS'); ok('directory: not a suspended store', D?.total === 2 && !D.dealers.some((x) => x.slug === 'riverside-utes'), JSON.stringify(D?.total));
+  await c.query(`update stores set status = 'active' where id = ${ST.DY5}`);
+
+  // the whole directory in one, for its "All dealer categories" page and the sitemap
+  r = await as('anon', `select dealer_directory_index() i, sitemap_rows(548)->'directory' s`);
+  const I = r.rows?.[0]?.i || {};
+  ok('directory: the whole of it in one', I.total >= 29 && I.states?.find((x) => x.state === 'TAS')?.dealers === 3
+    && JSON.stringify(I.towns?.filter((x) => x.state === 'TAS')) === JSON.stringify([{ name: 'Launceston', slug: 'launceston', state: 'TAS', dealers: 3 }])
+    && I.towns.some((x) => x.state === 'NT' && x.slug === 'darwin' && x.name === 'Darwin') && I.types?.find((x) => x.type === 'trailers')?.dealers >= 1
+    && JSON.stringify(I.state_types?.filter((x) => x.state === 'TAS')) === JSON.stringify([{ type: 'boats', state: 'TAS', dealers: 1 }, { type: 'cars', state: 'TAS', dealers: 1 }]),
+    JSON.stringify(r.error || I));
+  ok('directory: the sitemap has it', JSON.stringify(r.rows?.[0]?.s) === JSON.stringify(I), JSON.stringify(r.error));
+  // a store's page has its street address and postcode
+  r = await as('anon', `select store_page('dirt-road-motors') p`);
+  const P = r.rows?.[0]?.p?.store || {};
+  ok('directory: a store\'s page has its address', P.street === '12 Example Street' && P.postcode === '7250' && P.suburb === 'Launceston' && P.state === 'TAS', JSON.stringify(r.error || P));
+  // the helpers, said the same way as the website's (tests/unit/directory.test.mjs has the same)
+  r = await as('anon', `select dealer_directory_per() n`); ok('directory: 24 a page, anyone\'s to check', r.rows?.[0]?.n === 24, JSON.stringify(r.error || r.rows));
+  const fits = [['4207', 'QLD', true], ['9726', 'QLD', true], ['3999', 'QLD', false], ['2000', 'NSW', true], ['2600', 'NSW', false], ['2620', 'NSW', true], ['2620', 'ACT', true],
+    ['2600', 'ACT', true], ['2913', 'ACT', true], ['0200', 'ACT', true], ['2921', 'NSW', true], ['3000', 'VIC', true], ['8001', 'VIC', true], ['5000', 'SA', true],
+    ['6000', 'WA', true], ['7250', 'TAS', true], ['0800', 'NT', true], ['0870', 'NT', true], ['0800', 'ACT', false], ['800', 'NT', false], ['08000', 'NT', false],
+    ['abcd', 'QLD', false], ['4207', null, false], [null, 'QLD', false], ['4207', 'qld', true], ['4207', 'XX', false],
+    ['3644', 'NSW', true], ['3644', 'VIC', true], ['3644', 'QLD', false], ['4825', 'NT', true], ['4825', 'QLD', true], ['0872', 'SA', true], ['0872', 'TAS', false],
+    ['2618', 'NSW', true], ['2618', 'ACT', true], ['2619', 'NSW', true], ['2619', 'ACT', false], ['2611', 'NSW', true], ['4380', 'NSW', true], ['6743', 'NT', true], ['6743', 'WA', true]];
+  r = await as('anon', `select array_agg(postcode_state_ok(a, b) order by n) v from unnest($1::text[], $2::text[]) with ordinality u(a, b, n)`, [fits.map((x) => x[0]), fits.map((x) => x[1])]);
+  ok('directory: which postcodes are in which state', JSON.stringify(r.rows?.[0]?.v) === JSON.stringify(fits.map((x) => x[2])), JSON.stringify(r.error || r.rows?.[0]?.v));
+  const slugsOf = [['Launceston', 'launceston'], ['Mount Gravatt East', 'mount-gravatt-east'], ["O'Connor", 'oconnor'], ['O’Connor', 'oconnor'], ['St. Kilda', 'st-kilda'],
+    ['  Bondi  Beach ', 'bondi-beach'], ['---', null], ['', null], [null, null]];
+  r = await as('anon', `select array_agg(coalesce(dealer_town_slug(a), '~') order by n) v from unnest($1::text[]) with ordinality u(a, n)`, [slugsOf.map((x) => x[0])]);
+  ok('directory: a suburb\'s place in the address', JSON.stringify(r.rows?.[0]?.v) === JSON.stringify(slugsOf.map((x) => x[1] ?? '~')), JSON.stringify(r.error || r.rows?.[0]?.v));
+
+  // put back as the later blocks expect
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`delete from lots where id = any($1::bigint[])`, [LOTS]);
+  await c.query(`set session_replication_role = origin`);
+  await c.query(`delete from stores where id in (${Object.values(ST).join(', ')}) or owner_id = any($1::uuid[])`, [MANY]);
+  await c.query(`delete from auth.users where id = any($1::uuid[])`, [MANY]);
+}
+
 // ---------- personal and business memberships (migration 87): Trade Me's two kinds, chosen at sign-up; business for good ----------
 {
   Object.assign(U, { MP: 'f1f1f1f1-0000-4000-8000-0000000000f1', MQ: 'f2f2f2f2-0000-4000-8000-0000000000f2' });

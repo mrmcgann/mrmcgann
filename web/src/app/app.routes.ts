@@ -42,6 +42,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/dealer/shell').then((m) => m.DealerShell),
     loadChildren: () => import('./pages/dealer/routes').then((m) => m.DEALER_ROUTES),
   },
+  // the dealer directory (migration 110): every store on show by state, suburb and kind, the way Trade Me Motors' is
+  { path: 'dealers', loadComponent: () => import('./pages/dealers').then((m) => m.DealersPage) },
+  { path: 'dealers/all-categories', loadComponent: () => import('./pages/dealer-categories').then((m) => m.DealerCategoriesPage) },
+  { path: 'dealers/:a', loadComponent: () => import('./pages/dealers').then((m) => m.DealersPage) },
+  { path: 'dealers/:a/:b', loadComponent: () => import('./pages/dealers').then((m) => m.DealersPage) },
   { path: 'for-sale/:cat', loadComponent: () => import('./pages/for-sale').then((m) => m.ForSalePage) },
   { path: 'for-sale/:cat/:state', loadComponent: () => import('./pages/for-sale').then((m) => m.ForSalePage) },
   { path: 'help', loadComponent: () => import('./pages/help').then((m) => m.HelpPage) },

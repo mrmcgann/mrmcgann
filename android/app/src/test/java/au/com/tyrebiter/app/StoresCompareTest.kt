@@ -67,6 +67,11 @@ class StoresCompareTest {
         for (c in list("storeLocationLine")) {
             assertEquals("$c", c.str("out"), words.locationLine(c.str("suburb"), c.str("state"), c.getValue("listings").jsonPrimitive.doubleOrNull!!.toInt()))
         }
+        // a store's address on its page (migration 110): its street, suburb, state and postcode
+        assertEquals(7, list("storeAddress").size)
+        for (c in list("storeAddress")) {
+            assertEquals("$c", c.str("out"), StoreLines.address(c.str("street"), c.str("suburb"), c.str("state"), c.str("postcode")))
+        }
     }
 
     @Test fun searchingAStore() {
@@ -153,6 +158,8 @@ class StoresCompareTest {
         assertTrue(page.locations[0].logoUrl != null && page.locations[1].logoUrl == null && page.locations[0].colour == "#0E7490")
         assertEquals(listOf("Toowoomba QLD · 4 listings", "Yatala QLD · 12 listings"), page.locations.map { words.locationLine(it) })
         assertEquals("Explore our ranges at other locations.", words["locations"])
+        // its street address and postcode (migration 110)
+        assertEquals("28 Example Road, Wacol QLD 4076", StoreLines.address(page.store.street, page.store.suburb, page.store.state, page.store.postcode))
         // a store that isn't on show
         assertTrue(runCatching { api.store("nobody-here") }.exceptionOrNull() is NotFound)
 

@@ -43,6 +43,12 @@ struct StoresCompareTests {
             func v(_ k: String) -> String? { c[k].flatMap { $0.isNull ? nil : $0.jsString } }
             #expect(words.locationLine(suburb: v("suburb"), state: v("state"), listings: Int(c["listings"]?.number ?? 0)) == c["out"]?.string, "\(c)")
         }
+        // a store's address on its page (migration 110): its street, suburb, state and postcode
+        #expect(Self.list("storeAddress").count == 7)
+        for c in Self.list("storeAddress") {
+            func v(_ k: String) -> String? { c[k].flatMap { $0.isNull ? nil : $0.jsString } }
+            #expect(StoreLines.address(street: v("street"), suburb: v("suburb"), state: v("state"), postcode: v("postcode")) == c["out"]?.string, "\(c)")
+        }
     }
 
     @Test func searchingAStore() throws {
@@ -140,6 +146,8 @@ struct StoresCompareTests {
         #expect(page.locations.map(\.slug) == ["westside-trucks-toowoomba", "westside-trucks-yatala"] && page.locations[0].logoURL != nil && page.locations[1].logoURL == nil)
         #expect(page.locations.map { words.locationLine($0) } == ["Toowoomba QLD · 4 listings", "Yatala QLD · 12 listings"] && page.locations[0].colour == "#0E7490")
         #expect(words["locations"] == "Explore our ranges at other locations.")
+        // its street address and postcode (migration 110)
+        #expect(StoreLines.address(street: page.store.street, suburb: page.store.suburb, state: page.store.state, postcode: page.store.postcode) == "28 Example Road, Wacol QLD 4076")
         // a store that isn't on show
         await #expect(throws: APIError.notFound) { try await api.store("nobody-here") }
 

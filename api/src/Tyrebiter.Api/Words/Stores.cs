@@ -13,7 +13,7 @@ namespace Tyrebiter.Api.Wording;
 public static partial class Stores
 {
     private sealed record Lists(string[] States, Dictionary<string, string> ImageExt, Dictionary<string, string> ImageMime, string[] Categories, PromoSize Promo,
-        Dictionary<string, string> Words);
+        Dictionary<string, string> Words, Dictionary<string, int[][]> Postcodes, Dictionary<string, string[]> PostcodeAlso, Dictionary<string, string> Places);
 
     /// <summary>STORE_PROMO_SIZE: a banner's picture, at least this wide and between these many times as wide as it is tall.</summary>
     private sealed record PromoSize(long MinWidth, long MinRatio, long MaxRatio);
@@ -122,9 +122,43 @@ public static partial class Stores
         if (Js.Truthy(f["phone"]) && !Phone().IsMatch(Js.String(f["phone"]))) return "Check the phone number.";
         if (Js.Truthy(f["website"]) && !Website().IsMatch(Js.String(f["website"]))) return "The website starts with https://.";
         if (Js.Truthy(f["state"]) && !Shared.States.Contains(Js.String(f["state"]).ToUpperInvariant())) return "Choose the state.";
+        // where it is (migration 110): the suburb in words, the street with its suburb and state, the postcode in its state
+        var suburb = Spaced(f["suburb"]);
+        var street = Spaced(f["street"]);
+        var postcode = Words.JsSpaces(f["postcode"] is null ? "" : Js.String(f["postcode"])).Replace(" ", "", StringComparison.Ordinal);
+        var hasState = Js.Truthy(f["state"]);
+        if (suburb.Length > 0 && !Suburb().IsMatch(suburb)) return "Check the suburb: letters, spaces, apostrophes and dashes only.";
+        if (street.Length > 0)
+        {
+            if (street.Length is < 3 or > 100) return "The street address is 3 to 100 characters.";
+            if (Words.HasContactDetails(street)) return "Put your phone number and website in their own boxes, not the street address.";
+            if (!Street().IsMatch(street)) return "Check the street address: letters, numbers, spaces and , . ' / & # - only.";
+            if (suburb.Length == 0 || !hasState) return "Add the suburb and state with the street address.";
+        }
+        if (postcode.Length > 0)
+        {
+            if (!Postcode().IsMatch(postcode)) return "The postcode is 4 numbers.";
+            if (!hasState) return "Choose the state with the postcode.";
+            var state = Js.String(f["state"]).ToUpperInvariant();
+            if (!PostcodeFits(postcode, state)) return $"That postcode isn't in {Shared.Places[state]}.";
+        }
         if (Js.Trim(Or(f["dealer_licence"])).Length > 0 != Js.Trim(Or(f["dealer_licence_state"])).Length > 0)
             return "Give the licence number and the state that issued it, or neither.";
         return null;
+    }
+
+    /// <summary>A suburb, street address or postcode as store_save() takes it: JavaScript's spaces made single, then trimmed.</summary>
+    private static string Spaced(JsonNode? v) => Js.Trim(Words.JsSpaces(v is null ? "" : Js.String(v)));
+
+    /// <summary>postcodeFits() = postcode_state_ok(): four numbers, in the state's ranges (Australia Post's) or one of the
+    /// border postcodes it shares across a state line.</summary>
+    public static bool PostcodeFits(string? postcode, string? state)
+    {
+        if (postcode is null || !Postcode().IsMatch(postcode)) return false;
+        var st = Js.Trim(state ?? "").ToUpperInvariant();
+        if (Shared.PostcodeAlso.TryGetValue(postcode, out var also) && also.Contains(st)) return true;
+        var v = int.Parse(postcode, System.Globalization.CultureInfo.InvariantCulture);
+        return Shared.Postcodes.TryGetValue(st, out var ranges) && ranges.Any((r) => v >= r[0] && v <= r[1]);
     }
 
     private static readonly Dictionary<string, string> ErrorWordsByCode = new()
@@ -211,5 +245,8 @@ public static partial class Stores
     [GeneratedRegex(@"^#[0-9A-Fa-f]{6}\z")] private static partial Regex Colour();
     [GeneratedRegex(@"^[^/]+/promo-[0-9a-f-]{36}\.(jpg|png|webp)\z")] private static partial Regex PromoPath();
     [GeneratedRegex(@"^[0-9 +()]{8,20}\z")] private static partial Regex Phone();
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z '\u2019.-]{1,59}\z")] private static partial Regex Suburb();
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 ,.'\u2019/&#-]*\z")] private static partial Regex Street();
+    [GeneratedRegex(@"^[0-9]{4}\z")] private static partial Regex Postcode();
     [GeneratedRegex("^https://[^" + Words.JsSpace + "]{4,200}\\z")] private static partial Regex Website();
 }

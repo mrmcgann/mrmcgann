@@ -35,7 +35,7 @@ interface Mine {
 }
 
 const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0], pages: [] };
-const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path', 'pages', 'promos', 'stats_email'];
+const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'street', 'postcode', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path', 'pages', 'promos', 'stats_email'];
 
 /**
  * Your store (the first website's /account/store), for a business: its business details and ID first, then the store's
@@ -179,6 +179,11 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <label class="field"><span>{{ w.state }}</span>
                     <select class="input" [value]="f.state || ''" (change)="set('state', $event)" data-testid="store-state"><option value="">{{ w.choose }}</option>@for (s of states; track s) { <option [value]="s" [selected]="f.state === s">{{ s }}</option> }</select></label>
                 </div>
+                <div class="grid2">
+                  <label class="field"><span>{{ w.street }}</span><input class="input" autocomplete="street-address" [value]="f.street || ''" maxlength="100" (input)="set('street', $event)" data-testid="store-street" /></label>
+                  <label class="field"><span>{{ w.postcode }}</span><input class="input" inputmode="numeric" autocomplete="postal-code" [value]="f.postcode || ''" maxlength="4" (input)="set('postcode', $event)" data-testid="store-postcode" /></label>
+                </div>
+                <span class="hint" style="margin-top:-8px">{{ w.addressHint }}</span>
                 <div class="grid2">
                   <label class="field"><span>{{ w.licence }}</span><input class="input" [value]="f.dealer_licence || ''" maxlength="40" (input)="set('dealer_licence', $event)" /></label>
                   <label class="field"><span>{{ w.licenceState }}</span>

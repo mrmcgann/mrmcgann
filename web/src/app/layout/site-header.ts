@@ -107,6 +107,7 @@ import { Session } from '../core/session';
           }
           <a routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon</a>
           <a routerLink="/stores">Stores</a>
+          <a routerLink="/dealers">Dealer directory</a>
           <a routerLink="/sell/new">{{ words.list }}</a>
           <a routerLink="/watchlist">{{ words.watchlist }}</a>
           <a routerLink="/watchlist" fragment="searches">{{ words.favourites }}</a>

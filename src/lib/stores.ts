@@ -5,6 +5,8 @@ import { MARKET_CATEGORIES } from "./marketplace.ts";
 export interface StoreForm {
   slug: string; name: string; tagline?: string | null; about?: string | null; colour?: string | null; phone?: string | null; website?: string | null;
   suburb?: string | null; state?: string | null; dealer_licence?: string | null; dealer_licence_state?: string | null; logo_path?: string | null; banner_path?: string | null;
+  /** its street address and postcode (migration 110), both optional: on its page and in the dealer directory */
+  street?: string | null; postcode?: string | null;
   pages?: StoreInfoPage[] | null; promos?: StorePromo[] | null;
   /** the monthly stats email (migration 67): on unless the store turns it off */
   stats_email?: boolean | null;
@@ -87,6 +89,30 @@ export interface StoreLocation {
 }
 
 export const STORE_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
+/** A state as a sentence says it, the way ship_place() does: "in Queensland", "in the Northern Territory". */
+export const STATE_PLACES: Record<string, string> = { ACT: "the Australian Capital Territory", NSW: "New South Wales", NT: "the Northern Territory", QLD: "Queensland",
+  SA: "South Australia", TAS: "Tasmania", VIC: "Victoria", WA: "Western Australia" };
+/** Which postcodes are in which state (migration 110's postcode_state_ok(): Australia Post's prescribed ranges, post
+ *  office boxes and large users included), and the border postcodes it shares across a state line (a locality sent
+ *  through a post office over the border: Barooga NSW is 3644, Alpurrurulam NT 4825, Tharwa ACT 2620). */
+export const POSTCODE_RANGES: Record<string, [number, number][]> = {
+  NSW: [[1000, 2599], [2619, 2899], [2921, 2999]], ACT: [[200, 299], [2600, 2618], [2900, 2920]], VIC: [[3000, 3999], [8000, 8999]],
+  QLD: [[4000, 4999], [9000, 9999]], SA: [[5000, 5999]], WA: [[6000, 6999]], TAS: [[7000, 7999]], NT: [[800, 999]],
+};
+export const POSTCODE_ALSO: Record<string, string[]> = {
+  "0872": ["SA", "WA"], "2406": ["QLD"], "2611": ["NSW"], "2618": ["NSW"], "2620": ["ACT"], "3500": ["NSW"], "3585": ["NSW"], "3586": ["NSW"], "3644": ["NSW"],
+  "3691": ["NSW"], "3707": ["NSW"], "4377": ["NSW"], "4380": ["NSW"], "4383": ["NSW"], "4385": ["NSW"], "4825": ["NT"], "6743": ["NT"],
+};
+/** postcode_state_ok(): four numbers, in the state's ranges or one of its border postcodes. */
+export function postcodeFits(postcode: string | null | undefined, state: string | null | undefined): boolean {
+  const p = String(postcode ?? ""), st = String(state ?? "").trim().toUpperCase();
+  if (!/^[0-9]{4}$/.test(p)) return false;
+  if (Object.hasOwn(POSTCODE_ALSO, p) && POSTCODE_ALSO[p].includes(st)) return true;
+  const v = Number(p);
+  return (POSTCODE_RANGES[st] || []).some(([a, b]) => v >= a && v <= b);
+}
+/** A suburb, a street address and a postcode as store_save() takes them: spaces made single, then trimmed. */
+const spaced = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 /** The brand colours a store can pick (each readable with white or dark text). */
 export const STORE_COLOURS: [string, string][] = [["#1D1D1F", "Charcoal"], ["#2F5BFF", "Blue"], ["#0B6E4F", "Green"], ["#B42318", "Red"], ["#C2410C", "Orange"],
   ["#7A42E0", "Purple"], ["#0E7490", "Teal"], ["#854D0E", "Brown"], ["#FFC93C", "Yellow"], ["#3DDC97", "Mint"]];
@@ -104,6 +130,7 @@ export const STORE_PERKS: string[] = [
   "Every listing you have live, in one place, with your name and logo beside each one",
   "Your name and logo with each of your listings in search results, and wherever else they're listed",
   "Your phone number, website and where you are, for buyers who want to deal with a business",
+  "Your business in our dealer directory, under your state and suburb, with your address and phone number",
   "Up to 5 pages of your own, such as your opening hours, payment and pick-up, delivery, and warranty and returns",
   "A search box on your store, so buyers find what they're after among your listings",
   "Up to 5 banners of your own above your listings, each taking buyers to a category or a search of what you sell",
@@ -155,6 +182,10 @@ export const STORE_WORDS = {
   website: "Website",
   suburb: "Suburb",
   state: "State",
+  // its street address and postcode (migration 110): on its page and in the dealer directory
+  street: "Street address (optional)",
+  postcode: "Postcode (optional)",
+  addressHint: "Shown on your store and in our dealer directory, so buyers can find you. Leave the street address out if you work from home.",
   choose: "Choose…",
   licence: "Motor dealer licence number (if you hold one)",
   licenceState: "Licensed in",
@@ -310,6 +341,20 @@ export function storeProblem(f: StoreForm): string | null {
   if (f.phone && !/^[0-9 +()]{8,20}$/.test(f.phone)) return "Check the phone number.";
   if (f.website && !/^https:\/\/\S{4,200}$/.test(f.website)) return "The website starts with https://.";
   if (f.state && !STORE_STATES.includes(String(f.state).toUpperCase())) return "Choose the state.";
+  // where it is (migration 110): the suburb in words, the street with its suburb and state, the postcode in its state
+  const suburb = spaced(f.suburb), street = spaced(f.street), postcode = String(f.postcode ?? "").replace(/\s/g, "");
+  if (suburb && !/^[A-Za-z][A-Za-z '’.-]{1,59}$/.test(suburb)) return "Check the suburb: letters, spaces, apostrophes and dashes only.";
+  if (street) {
+    if (street.length < 3 || street.length > 100) return "The street address is 3 to 100 characters.";
+    if (hasContact(street)) return "Put your phone number and website in their own boxes, not the street address.";
+    if (!/^[A-Za-z0-9][A-Za-z0-9 ,.'’/&#-]*$/.test(street)) return "Check the street address: letters, numbers, spaces and , . ' / & # - only.";
+    if (!suburb || !f.state) return "Add the suburb and state with the street address.";
+  }
+  if (postcode) {
+    if (!/^[0-9]{4}$/.test(postcode)) return "The postcode is 4 numbers.";
+    if (!f.state) return "Choose the state with the postcode.";
+    if (!postcodeFits(postcode, String(f.state))) return `That postcode isn't in ${STATE_PLACES[String(f.state).toUpperCase()]}.`;
+  }
   if (!!String(f.dealer_licence || "").trim() !== !!String(f.dealer_licence_state || "").trim()) return "Give the licence number and the state that issued it, or neither.";
   return null;
 }

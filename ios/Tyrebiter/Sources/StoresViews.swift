@@ -130,6 +130,11 @@ struct StoresView: View {
                         Text(w?.list["open"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(.plain)
+                    // the dealer directory (migration 110), on the website: every store on show by state and suburb
+                    Button { openURL(app.web("/dealers")) } label: {
+                        Text(w?.list["directory"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
                 }
                 switch model.state {
                 case .loading:
@@ -325,8 +330,13 @@ struct StoreView: View {
         let site = s.website ?? ""
         let siteLabel = site.hasPrefix("https://") ? String(site.dropFirst(8)) : site
         let record: String = w.map { StoreLines.record(idVerified: page.idVerified, since: page.since, words: $0) } ?? ""
+        // its address (migration 110): the street address and postcode the business gives, with its suburb and state
+        let address = StoreLines.address(street: s.street, suburb: s.suburb, state: s.state, postcode: s.postcode)
         return Panel(fill: Palette.panel) {
             Text(w?["contact"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            if !address.isEmpty {
+                Text(address).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
+            }
             if !phone.isEmpty {
                 HStack(spacing: 4) {
                     Text(w?["phone"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)

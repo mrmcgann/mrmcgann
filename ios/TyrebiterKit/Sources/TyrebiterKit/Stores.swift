@@ -58,6 +58,9 @@ public struct StorePage: Decodable, Sendable {
         public var website: String?
         public var suburb: String?
         public var state: String?
+        /// Its street address and postcode (migration 110), when the business gives them.
+        public var street: String?
+        public var postcode: String?
         public var about: String?
         public var logoURL: String?
         public var bannerURL: String?
@@ -72,7 +75,7 @@ public struct StorePage: Decodable, Sendable {
         public var services: [DealerService]
 
         enum CodingKeys: String, CodingKey {
-            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, about, pages, promos, hours, services
+            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, street, postcode, about, pages, promos, hours, services
             case logoURL = "logo_url", bannerURL = "banner_url", tradeIns = "trade_ins"
         }
 
@@ -88,6 +91,8 @@ public struct StorePage: Decodable, Sendable {
             website = c.maybe(.website)
             suburb = c.maybe(.suburb)
             state = c.maybe(.state)
+            street = c.maybe(.street)
+            postcode = c.maybe(.postcode)
             about = c.maybe(.about)
             logoURL = c.maybe(.logoURL)
             bannerURL = c.maybe(.bannerURL)
@@ -225,6 +230,13 @@ public enum StoreLines {
     /// The line under a store's name: where it is, its licence and its ABN (storeMeta()).
     public static func meta(suburb: String?, state: String?, licence: String?, abn: String?) -> String {
         join([join([suburb, state], " "), licence, (abn ?? "").isEmpty ? nil : "ABN \(formatAbn(abn))"], " · ")
+    }
+
+    /// A store's address on its page (storeAddress(), migration 110): "12 Example Street, Launceston TAS 7250", or
+    /// "Launceston TAS" without a street address; nothing without a place.
+    public static func address(street: String?, suburb: String?, state: String?, postcode: String?) -> String {
+        let trimmed = { (v: String?) in (v ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        return join([trimmed(street), join([trimmed(suburb), trimmed(state), trimmed(postcode)], " ")], ", ")
     }
 
     /// A store in the list: where it is and its licence (storePlace()).

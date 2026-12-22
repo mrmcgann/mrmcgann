@@ -1314,6 +1314,23 @@ Migration 109.
 | Privacy: which stores are linked, the asks to link them and who on each team asked or answered (mostly business information), an ask kept 12 months after it's answered or runs out, and why our team took a store out, shown to its owner for 90 days. Privacy says so ("What we collect", "How long we keep it"). | `store_locations_prune()` (the API's clock, step "other locations tidy-up"), `store_locations()`'s `removed` | Privacy Act 1988, APPs 1 and 11.2 |
 | Not yet: a group's own name or page (a Trade Me Micro-Site shows none), linking through the partner API, and the first website's and the Expo app's pages. | | |
 
+## 63. The dealer directory (22 December 2026)
+
+Rory (22 December 2026, "Okay next" after other locations): Trade Me Motors' Dealer Directory ("Vehicle Dealer
+Directory"). Every dealer listed A to Z, 24 a page, each with its name (a link to its dealer page), its address, its phone
+numbers and how many it has in stock ("Car Dealers in Te Rapa: 18 Dealers found"), searched by region and by name; a page
+for each region and town ("Car Dealers in Auckland", "Car Dealers in Te Rapa", with the region's other towns), "Dealer
+Types" (boat and motorcycle dealers) and "Dealers by Make", gathered on "All Vehicle Dealer Categories". Migration 110.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Who's in it: every business with a store on show, while it's on show, whatever its package; listed by name, A to Z (nobody pays to be higher, unlike search's promoted placement), 24 a page; under its state and suburb (a suburb written the same way, whatever its capitals, is one page), and among a kind of dealer while it has that kind for sale (a business with a boat live is among the boat dealers, the page saying so). Each entry is the business's name, logo, address, phone and how many listings it has live (Trade Me's "in stock", counted as listings, so a parts business with many of one item isn't overstated). Read as the public: nothing about any buyer, nothing ranked by us. | `dealer_directory()`, `dealer_directory_index()` (invoker: only stores on show), `dealer_town_slug()`, `dealer_directory_per()`; `GET /api/dealers`, `/api/dealers/index`; the new website's `/dealers` pages and "All dealer categories" | Trade Me's Vehicle Dealer Directory, its region and town pages ("Car Dealers in Auckland", "in Te Rapa"), "Dealer Types" ("Motorcycle Dealers in NZ") and "All Vehicle Dealer Categories"; Trade Me's buying guide on its dealer directory |
+| Not misleading: a kind of dealer is what a business has for sale now, and the page says so ("Businesses in Queensland with boats & marine for sale on Tyrebiter now"); being listed isn't our recommendation (the buyer terms, s 14, and Help say so). Trade Me's "Dealers by Make" is left out: calling a business a "Toyota dealer" says it's authorised by the maker, which we don't check, so it waits until a business can say which makes it's authorised for, with our checks. | the kinds from live listings (`types`); terms s 14, Help "How do I find a dealer near me?" | Australian Consumer Law ss 18, 29(1)(h) (no false or misleading representation of an affiliation or approval) |
+| Its address: the suburb and state the store already had, and now, if the business gives them, its street address (3 to 100 characters, no contact details) and postcode (4 numbers in its state's ranges, or one of the border postcodes Australia Post shares across a state line: Barooga NSW is 3644, Alpurrurulam NT 4825, Tharwa ACT 2620); a suburb in letters (written as a name: "yatala" is Yatala). A form that doesn't send them (the first website's) keeps them while the suburb and state stay the same, and drops them for a new suburb or state rather than show a wrong address. The seller terms (s 11) ask for the place where the business trades, kept up to date. | `stores.street`, `stores.postcode` (checks `stores_street`, `stores_postcode`), `postcode_state_ok()`, `store_save()`; `storeProblem()` = `Stores.StoreProblem` (exported cases), `POSTCODE_RANGES`, `POSTCODE_ALSO`; Your store's two fields; the store page (website and both apps: `storeAddress()`, held by app.json) and its structured data | Australia Post's prescribed postcode ranges and the border localities sent across a state line (Wikipedia, "Postcodes in Australia"; the ABS's postal areas that cross state borders); Australian Consumer Law s 18 |
+| Privacy: a business's address may be a sole trader's home, so the street address is optional, its own words say to leave it out if they work from home, and it's shown only as given, on the store page and in the directory. Privacy says so ("What we collect"). | Your store's hint (`STORE_WORDS.addressHint`); Privacy | Privacy Act 1988, APPs 1, 3, 5 and 6 |
+| For search engines: each state, suburb and kind with a dealer is in the new website's sitemap, each page with its title, a description of 70 to 160 characters and the businesses on it as structured data (each a LocalBusiness with its address); a search, or a page with nobody on it, is kept out. robots.txt keeps the dealer dashboard (/dealer) out without the directory (/dealers). | `directorySitemap()`, `directoryPaths()`, `businessJsonLd()`, `businessListJsonLd()`, `ROBOTS_DISALLOW` ("/dealer$", "/dealer/") | Google Search Central (structured data, robots.txt rules) |
+| Not yet: Trade Me's "Dealers by Make" (a business's authorised makes, checked), a map of where each one is (no outside scripts), and the first website's and the apps' pages (Trade Me's app has no dealer directory: links to it open the website). | | |
+
 ## Sources
 
 - Trade Me, "Your new Micro-Site" (Top picks): https://www.trademe.co.nz/c/promo/motors-micro-site
@@ -1322,6 +1339,16 @@ Migration 109.
 - Motorcentral, Trade Me integration guide (Top Pick vehicles; each dealership linked to a DealerBase account of its own): https://dzportalpublic.blob.core.windows.net/supportresources/docs/360000865335.pdf
 - Trade Me, a dealer group's dealer pages ("Explore our ranges at other locations"): Industry Motor Group Penrose, https://www.trademe.co.nz/a/motors/dealer/industry-motor-group; Industry Motor Group - Takanini, https://www.trademe.co.nz/a/motors/dealer/industry-motor-group-takanini
 - Trade Me, a dealership on its own (no other locations): https://www.trademe.co.nz/a/motors/dealer/trust-motors-limited
+- Trade Me, "Vehicle Dealer Directory": https://www.trademe.co.nz/a/motors/dealerships
+- Trade Me, "Car Dealers in Te Rapa" (a town's page): https://www.trademe.co.nz/a/motors/dealerships/waikato/te-rapa
+- Trade Me, "Car Dealers in Auckland" (a region's page): https://www.trademe.co.nz/a/motors/dealerships/auckland?page=2
+- Trade Me, "All Vehicle Dealer Categories": https://www.trademe.co.nz/a/motors/dealerships/all-categories
+- Trade Me, "Motorcycle Dealers in NZ" (a dealer type): https://www.trademe.co.nz/a/motors/dealerships/nz/motorcycles
+- Trade Me, "Mitsubishi Dealers in NZ" (dealers by make): https://www.trademe.co.nz/a/motors/dealerships/nz/mitsubishi
+- Trade Me, "Trade Me dealer directory – find a car dealer" (buying guide): https://www.trademe.co.nz/c/motors/article/trade-me-dealer-directory-find-a-car-dealer
+- Wikipedia, "Postcodes in Australia" (Australia Post's ranges, and the border localities): https://Www.Wikipedia.org/wiki/Postcodes_in_Australia
+- Australian Bureau of Statistics, postal areas that cross state or territory borders: https://www.abs.gov.au/websitedbs/censushome.nsf/home/factsheetspoa
+- Australia Post, "Find a postcode" (Barooga, NSW: 3644): https://auspost.com.au/postcode/barooga
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
 - PagerDuty, "Status page guide: best practices for communicating system status during incidents": https://www.pagerduty.com/resources/outages/learn/status-page-best-practices/
 - Better Stack, "Why are status pages important": https://betterstack.com/community/guides/incident-management/why-are-status-pages-important

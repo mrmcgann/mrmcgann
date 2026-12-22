@@ -122,6 +122,23 @@ export function breadcrumbJsonLd(items: [string, string][], siteUrl: string) {
   };
 }
 
+/** A business with a store, as search engines read it (migration 110): its name, page, logo, phone and address. */
+export interface BusinessForSeo { slug: string; name: string; phone?: string | null; logo_url?: string | null; street?: string | null; suburb?: string | null;
+  state?: string | null; postcode?: string | null }
+function businessItem(b: BusinessForSeo, siteUrl: string) {
+  const address = b.suburb || b.state ? { "@type": "PostalAddress", ...(b.street ? { streetAddress: b.street } : {}), ...(b.suburb ? { addressLocality: b.suburb } : {}),
+    ...(b.state ? { addressRegion: b.state } : {}), ...(b.postcode ? { postalCode: b.postcode } : {}), addressCountry: "AU" } : null;
+  return {
+    "@type": "LocalBusiness", name: b.name, url: `${siteUrl}/stores/${b.slug}`,
+    ...(b.logo_url ? { image: b.logo_url } : {}), ...(b.phone ? { telephone: b.phone } : {}), ...(address ? { address } : {}),
+  };
+}
+export const businessJsonLd = (b: BusinessForSeo, siteUrl: string) => ({ "@context": "https://schema.org", ...businessItem(b, siteUrl) });
+/** A page of the dealer directory: the businesses on it, in order. */
+export function businessListJsonLd(list: BusinessForSeo[], siteUrl: string) {
+  return { "@context": "https://schema.org", "@type": "ItemList", itemListElement: list.map((b, i) => ({ "@type": "ListItem", position: i + 1, item: businessItem(b, siteUrl) })) };
+}
+
 export function itemListJsonLd(lots: Pick<Lot, "id" | "title">[], siteUrl: string) {
   return {
     "@context": "https://schema.org", "@type": "ItemList",

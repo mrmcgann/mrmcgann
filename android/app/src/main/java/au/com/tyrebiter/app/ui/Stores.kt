@@ -90,6 +90,8 @@ fun StoresContent(state: Load<List<StoreCard>>, shared: Shared, nav: Nav, retry:
                     Text(w["heading"] ?: "", style = T.d2, modifier = Modifier.semantics { heading() })
                     Text(w["lede"] ?: "", style = T.muted)
                     TextLink(w["open"] ?: "", { nav.web("/account/store") })
+                    // the dealer directory (migration 110), on the website: every store on show by state and suburb
+                    TextLink(w["directory"] ?: "", { nav.web("/dealers") })
                 }
             }
             when (state) {
@@ -211,6 +213,8 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     Panel(pad, fill = C.panel) {
                         Text(w["contact"], style = T.strong)
+                        // its address (migration 110): the street address and postcode the business gives, with its suburb and state
+                        StoreLines.address(s.street, s.suburb, s.state, s.postcode).takeIf { it.isNotEmpty() }?.let { SelectionContainer { Text(it, style = T.body) } }
                         s.phone?.takeIf { it.isNotEmpty() }?.let { phone ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("${w["phone"]} ", style = T.body)

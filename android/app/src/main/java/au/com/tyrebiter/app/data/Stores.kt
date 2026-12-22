@@ -68,6 +68,9 @@ data class StorePage(
         val website: String? = null,
         val suburb: String? = null,
         val state: String? = null,
+        /** Its street address and postcode (migration 110), when the business gives them. */
+        val street: String? = null,
+        val postcode: String? = null,
         val about: String? = null,
         @SerialName("logo_url") val logoUrl: String? = null,
         @SerialName("banner_url") val bannerUrl: String? = null,
@@ -134,6 +137,11 @@ object StoreLines {
     /** The line under a store's name: where it is, its licence and its ABN (storeMeta()). */
     fun meta(suburb: String?, state: String?, licence: String?, abn: String?): String =
         join(listOf(join(listOf(suburb, state), " "), licence, if (abn.isNullOrEmpty()) null else "ABN ${formatAbn(abn)}"), " · ")
+
+    /** A store's address on its page (storeAddress(), migration 110): "12 Example Street, Launceston TAS 7250", or
+     *  "Launceston TAS" without a street address; nothing without a place. */
+    fun address(street: String?, suburb: String?, state: String?, postcode: String?): String =
+        join(listOf(street?.trim(), join(listOf(suburb?.trim(), state?.trim(), postcode?.trim()), " ")), ", ")
 
     /** A store in the list: where it is and its licence (storePlace()). */
     fun place(suburb: String?, state: String?, licence: String?): String = join(listOf(join(listOf(suburb, state), " "), licence), " · ")

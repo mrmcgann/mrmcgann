@@ -4,7 +4,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
-import { marketSitemap, robotsTxt, sitemapXml, type SitemapRows } from '@/lib/sitemap';
+import { directorySitemap, marketSitemap, robotsTxt, sitemapXml, type SitemapRows } from '@/lib/sitemap';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
 
@@ -71,7 +71,7 @@ app.get('/sitemap.xml', async (_req, res) => {
   try {
     const rows = (await (await fromApi('/api/sitemap')).json()) as SitemapRows;
     edgeFor(res, 600);
-    res.type('application/xml; charset=utf-8').send(sitemapXml(marketSitemap(rows, publicOrigin, photo)));
+    res.type('application/xml; charset=utf-8').send(sitemapXml([...marketSitemap(rows, publicOrigin, photo), ...directorySitemap(rows, publicOrigin)]));
   } catch {
     res.status(503).setHeader('Cache-Control', 'no-store');
     res.end();

@@ -5,9 +5,12 @@
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { STATE_NAMES } from "./vehicles.ts";
 import { makeSitemapPaths } from "./makes.ts";
+import { directoryPaths, type DirectoryIndex } from "./dealerDirectory.ts";
 
-/** Where crawlers aren't sent: members' own pages, staff pages, the API, links that only redirect. */
-export const ROBOTS_DISALLOW = ["/admin", "/account", "/api/", "/u/", "/handover/", "/sell/agreement/", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/watchlist", "/dealer", "/go/", "/c/"];
+/** Where crawlers aren't sent: members' own pages, staff pages, the API, links that only redirect. A business's dealer
+ *  dashboard is /dealer and below, written so the dealer directory (/dealers) stays open to them. */
+export const ROBOTS_DISALLOW = ["/admin", "/account", "/api/", "/u/", "/handover/", "/sell/agreement/", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/watchlist",
+  "/dealer$", "/dealer/", "/go/", "/c/"];
 
 /** robots.txt, pointing at the sitemap. */
 export function robotsTxt(siteUrl: string): string {
@@ -23,6 +26,8 @@ export interface SitemapEntry { url: string; lastModified?: string; changeFreque
 export interface SitemapRows {
   listings: { id: number; updated_at: string; status: string; category: string; state: string | null; cover_path: string | null; make?: string | null; model?: string | null; sold_price?: number | null }[];
   stores: { slug: string; updated_at: string }[];
+  /** the dealer directory's places and kinds (migration 110: dealer_directory_index()) */
+  directory?: DirectoryIndex;
 }
 
 /**
@@ -52,6 +57,13 @@ export function marketSitemap(rows: SitemapRows, siteUrl: string, photoUrl: (pat
       ...(l.cover_path ? { images: [abs(photoUrl(l.cover_path))] } : {}),
     })),
   ];
+}
+
+/** The dealer directory's pages (migration 110), the new website's: the directory and its categories, and each state,
+ *  suburb and kind of dealer with a store on show there. */
+export function directorySitemap(rows: SitemapRows, siteUrl: string): SitemapEntry[] {
+  return ["/dealers", "/dealers/all-categories", ...directoryPaths(rows?.directory)]
+    .map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: p === "/dealers" ? 0.6 : 0.5 }));
 }
 
 const xml = (s: string) => s.replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&apos;", '"': "&quot;" })[c] as string);

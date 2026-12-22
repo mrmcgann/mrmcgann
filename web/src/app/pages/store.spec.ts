@@ -55,6 +55,19 @@ const promoted = {
 };
 
 describe('StorePage', () => {
+  it("shows its address and the dealer directory's page for its suburb (migration 110); without a place, neither", async () => {
+    const f = await page({}, { ...served, store: { ...served.store, street: '12 Example Street', postcode: '4106', suburb: 'Mount Gravatt East' } });
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="store-address"]')!.textContent).toBe('12 Example Street, Mount Gravatt East QLD 4106');
+    const more = el.querySelector('[data-testid="store-more-dealers"]')!;
+    expect(more.textContent).toBe('More dealers in Mount Gravatt East ›');
+    expect(more.getAttribute('href')).toBe('/dealers/qld/mount-gravatt-east');
+    TestBed.resetTestingModule();
+    const g = await page({}, { ...served, store: { ...served.store, suburb: null, state: null } });
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-address"]')).toBeNull();
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-more-dealers"]')).toBeNull();
+  });
+
   it('shows its top picks first, in its own order, side by side, each still under Selling now (migration 108); none, none shown', async () => {
     const f = await page({}, { ...served, top_picks: [5, 2], picks: [served.lots[4], served.lots[1]] });
     const el = f.nativeElement as HTMLElement;

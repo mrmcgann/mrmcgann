@@ -299,7 +299,28 @@ const stores = [{}, { slug: 'ab' }, store, { slug: '  Tia-Trades  ', name: '  Ti
   { ...store, pages: [[]] }, { ...store, pages: [{ title: ch(0x130) + 'stanbul', body: 'x' }, { title: 'i' + ch(0x307) + 'stanbul', body: 'y' }] },
   { ...store, pages: [{ title: ch(0xa0) + 'Hours' + ch(0xfeff), body: ch(0x2003) + 'x' }] },
   // its banners (migration 66): a picture from its own upload, what it says, and a category or a search (or neither)
-  ...promoCases.map((promos) => ({ ...store, promos }))];
+  ...promoCases.map((promos) => ({ ...store, promos })),
+  // where it is (migration 110): the suburb in words, the street address with its suburb and state, the postcode in its state
+  ...[{ suburb: 'Unit 5 Yatala', state: 'QLD' }, { suburb: '-Yatala', state: 'QLD' }, { suburb: "o'connor", state: 'ACT' }, { suburb: 'O’Connor', state: 'ACT' },
+    { suburb: 'St. Kilda', state: 'VIC' }, { suburb: '  Mount   Gravatt East ', state: 'QLD' }, { suburb: 'Y', state: 'QLD' }, { suburb: 'Y'.repeat(60), state: 'QLD' },
+    { suburb: 'Y'.repeat(61), state: 'QLD' }, { suburb: 'Yatala' + ch(0xa0) + 'East', state: 'QLD' }, { suburb: 'Ÿatala', state: 'QLD' }, { suburb: 7, state: 'QLD' },
+    { street: '12 Example Street' }, { street: '12 Example Street', suburb: 'Yatala' }, { street: '12 Example Street', state: 'QLD' },
+    { street: '12 Example Street', suburb: 'Yatala', state: 'QLD' }, { street: '1', suburb: 'Yatala', state: 'QLD' }, { street: '  1 2  ', suburb: 'Yatala', state: 'QLD' },
+    { street: 'x'.repeat(100), suburb: 'Yatala', state: 'QLD' }, { street: 'x'.repeat(101), suburb: 'Yatala', state: 'QLD' },
+    { street: 'Call 0412 345 678', suburb: 'Yatala', state: 'QLD' }, { street: 'www.dirtroad.example', suburb: 'Yatala', state: 'QLD' },
+    { street: 'sales@dirtroad.example', suburb: 'Yatala', state: 'QLD' }, { street: '12 Example St <b>', suburb: 'Yatala', state: 'QLD' },
+    { street: "Unit 4/12 O'Brien's Road, Corner Smith & Co Lane #2", suburb: 'Yatala', state: 'QLD' }, { street: '-12 Example Street', suburb: 'Yatala', state: 'QLD' },
+    { street: '12 Exampl' + ch(0xe9) + ' Street', suburb: 'Yatala', state: 'QLD' }, { street: '12' + ch(0x2003) + 'Example' + ch(0x0a) + 'Street', suburb: 'Yatala', state: 'QLD' },
+    { street: 12, suburb: 'Yatala', state: 'QLD' }, { street: '', suburb: '', state: '' },
+    { postcode: '42071', state: 'QLD' }, { postcode: '42O7', state: 'QLD' }, { postcode: '4207' }, { postcode: '4207', state: 'QLD' }, { postcode: ' 42 07 ', state: 'qld' },
+    { postcode: '2000', state: 'QLD' }, { postcode: '0800', state: 'ACT' }, { postcode: '0800', state: 'NT' }, { postcode: '2620', state: 'ACT' }, { postcode: '2620', state: 'NSW' },
+    { postcode: '2600', state: 'NSW' }, { postcode: '9726', state: 'QLD' }, { postcode: '8001', state: 'VIC' }, { postcode: '7250', state: 'TAS' }, { postcode: '6000', state: 'WA' },
+    { postcode: '5000', state: 'SA' }, { postcode: '0200', state: 'ACT' }, { postcode: 4207, state: 'QLD' }, { postcode: '4207', state: 'XX' }, { postcode: '', state: '' },
+    { postcode: '4' + ch(0x0663) + '07', state: 'QLD' }, { postcode: '4207' + ch(0xa0), state: 'QLD' },
+    // the border postcodes Australia Post shares across a state line
+    { postcode: '3644', state: 'NSW' }, { postcode: '3644', state: 'VIC' }, { postcode: '3644', state: 'QLD' }, { postcode: '2619', state: 'ACT' }, { postcode: '2618', state: 'NSW' },
+    { postcode: '4825', state: 'NT' }, { postcode: '0872', state: 'WA' }, { postcode: '0872', state: 'TAS' }, { postcode: '6743', state: 'nt' },
+  ].map((f) => ({ ...store, ...f }))];
 const storeMessages = ['not_signed_in', 'account_suspended', 'slug_taken:that web address is taken', 'slug_fixed:the web address can\'t change once the store has gone live',
   'store_suspended', 'bad_name:the store\'s name is 2 to 60 characters', 'not_business:a store is for a business: add its name and ABN to your account first',
   'not_verified:verify your ID first', 'reserved_slug:that web address is kept for Tyrebiter', ' slug_taken : spaced ', 'code:', 'code: padded reason  ', 'a:b:c', 'weird', '', null,

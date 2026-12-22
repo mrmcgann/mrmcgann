@@ -10,7 +10,7 @@ import {
   filterModels, filterYears,
 } from '../../src/lib/search.ts';
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
-import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeLocationLine, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
+import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeAddress, storeLocationLine, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
 import { HELP_PAGE, HELP_TILES, LEGAL_PAGES, helpSearch, legalRuns } from '../../src/lib/pageWords.ts';
 import { FINANCE_PAGE, INSURANCE_PAGE, financeLink, financeStartPrice, insuranceFeature, insuranceFor, insuranceLink, listingFor, partnerAbout, partnerFees, partnerFits, partnerRange } from '../../src/lib/pageWords.ts';
 import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_BOX, FINANCE_FREQS, FINANCE_TERMS, FREQ_LABEL, PERIODS, loan } from '../../src/lib/finance.ts';
@@ -39,7 +39,7 @@ import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.
 import { AUTH_FREE } from '../../src/lib/balance.ts';
 import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
-import { STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../../src/lib/stores.ts';
+import { POSTCODE_ALSO, POSTCODE_RANGES, STATE_PLACES, STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../../src/lib/stores.ts';
 import { DEALER_TIERS, DEALER_LEVELS, DEALER_SERVER_WORDS, DEALER_DEFAULT_PRICES, DEALER_DEFAULT_LIMITS } from '../../src/lib/dealers.ts';
 import { STOCK_LIMITS, STOCK_COLUMNS, STOCK_PHOTO_COLUMN, STOCK_VALUES, STOCK_CATEGORY_WORDS, DEALER_STOCK_ACKS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
 import { PARTNER_LIMITS, PARTNER_SCOPES, PARTNER_WORDS, partnerMetadata } from '../../src/lib/partnerApi.ts';
@@ -453,6 +453,12 @@ const appCases = {
     { suburb: 'Yatala', state: 'QLD', listings: 12 }, { suburb: null, state: 'QLD', listings: 1 }, { suburb: 'Dalby', state: null, listings: 0 },
     { suburb: '', state: '', listings: 3 }, { suburb: null, state: null, listings: 0 },
   ].map((o) => ({ ...o, out: storeLocationLine(o) })),
+  // a store's address on its page (migration 110): its street, suburb, state and postcode
+  storeAddress: [
+    { street: '12 Example Street', suburb: 'Launceston', state: 'TAS', postcode: '7250' }, { street: null, suburb: 'Launceston', state: 'TAS', postcode: null },
+    { street: null, suburb: 'Launceston', state: 'TAS', postcode: '7250' }, { street: null, suburb: null, state: 'TAS', postcode: null },
+    { street: ' 12 Example Street ', suburb: null, state: null, postcode: null }, { street: '', suburb: '', state: '', postcode: '' }, { street: null, suburb: null, state: null, postcode: null },
+  ].map((o) => ({ ...o, out: storeAddress(o) })),
   storeSearch: (() => {
     const lots = [
       { id: 1, title: 'Isuzu NPR 300 tipper', make: 'Isuzu', model: 'NPR', year: 2016, subtitle: 'One owner', category: 'trucks' },
@@ -1016,7 +1022,8 @@ const out = {
   statusSite: { times: { ...STATUS_SITE_TIMES } },
   watch: { limits: { ...WATCH_LIMITS } },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
-  stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS },
+  stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS,
+    postcodes: POSTCODE_RANGES, postcodeAlso: POSTCODE_ALSO, places: STATE_PLACES },
   // dealer packages (src/lib/dealers.ts; Dealers.cs): the levels, their names, and Stripe's lines for a plan by the month
   dealers: { tiers: DEALER_TIERS, names: Object.fromEntries(DEALER_TIERS.map((t) => [t, DEALER_LEVELS[t].name])), words: DEALER_SERVER_WORDS,
     prices: DEALER_DEFAULT_PRICES, limits: DEALER_DEFAULT_LIMITS },

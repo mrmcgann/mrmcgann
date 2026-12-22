@@ -179,8 +179,11 @@ public static partial class StoreEndpoints
     {
         cache.Forget("stores");
         cache.Forget("store-names");
+        cache.Forget("dealers-index");
         if (await db.ScalarAsync(Caller.Service, "select slug from stores where owner_id = $1", [owner]) is { } slug) cache.Forget($"store:{slug}");
     }
+
+    private static readonly string[] AddressFields = ["street", "postcode"];
 
     internal static async Task<IResult> Save(HttpContext ctx, Db db, Limits limits, PublicCache cache)
     {
@@ -196,6 +199,8 @@ public static partial class StoreEndpoints
             ["phone"] = b["phone"]?.DeepClone(), ["website"] = b["website"]?.DeepClone(), ["suburb"] = b["suburb"]?.DeepClone(), ["state"] = b["state"]?.DeepClone(),
             ["dealer_licence"] = b["dealer_licence"]?.DeepClone(), ["dealer_licence_state"] = b["dealer_licence_state"]?.DeepClone(),
         };
+        // its street address and postcode (migration 110), when they're sent: a form that doesn't send them keeps them
+        foreach (var k in AddressFields) if (b.Has(k)) clean[k] = b[k]?.DeepClone();
         // the store's own pages and banners, when they come as lists (store_save() keeps them as they are otherwise, and
         // takes only banners from the owner's own uploads)
         if (b["pages"] is JsonArray pages) clean["pages"] = pages.DeepClone();

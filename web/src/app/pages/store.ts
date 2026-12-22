@@ -3,7 +3,9 @@ import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
-import { STORE_PAGE, storeLocationLine, storeMeta, storeRecord } from '@/lib/pageWords';
+import { STORE_PAGE, storeAddress, storeLocationLine, storeMeta, storeRecord } from '@/lib/pageWords';
+import { DIRECTORY_WORDS, directoryHref, townSlug } from '@/lib/dealerDirectory';
+import { businessJsonLd } from '@/lib/seo';
 import { HOURS_DAYS, hasHours, hoursLine, zoneCity } from '@/lib/enquiries';
 import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, textOn, type StoreLocation, type StorePage as StoreData, type StorePromo } from '@/lib/stores';
 import { CAT } from '@/lib/vehicles';
@@ -11,6 +13,7 @@ import { summaryLine } from '@/lib/feedback';
 import { SERVICE_WORDS } from '@/lib/dealerServices';
 import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
+import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
 import { StorePromos } from '../shared/store-promos';
 import { DealerServices } from '../shared/dealer-services';
@@ -58,6 +61,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             </div>
             <div class="soft" style="gap:8px" data-testid="store-contact">
               <b>{{ w.contact }}</b>
+              @if (address()) { <span data-testid="store-address">{{ address() }}</span> }
               @if (s.phone) { <span>{{ w.phone }}&nbsp;<b style="user-select:all">{{ s.phone }}</b></span> }
               @if (s.website) { <a class="blue" [href]="s.website" target="_blank" rel="noopener noreferrer nofollow">{{ site() }}</a> }
               <span>{{ summary() }}@if (p.member) {<span> · <a class="blue" [routerLink]="['/members', p.member]">{{ w.feedback }}</a></span>}</span>
@@ -76,6 +80,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
                   @for (pg of s.pages; track pg.title) { <details><summary>{{ pg.title }}</summary><p>{{ pg.body }}</p></details> }
                 </div>
               }
+              @if (moreDealers(); as m) { <a class="blue" [routerLink]="m.href" data-testid="store-more-dealers">{{ m.label }}</a> }
               <span class="hint" style="margin:0">{{ w.own }}</span>
             </div>
           </div>
@@ -157,6 +162,7 @@ export class StorePage {
   readonly hasHours = hasHours;
   readonly hoursLine = hoursLine;
   private readonly api = inject(Api);
+  private readonly origin = inject(Site).config.publicOrigin;
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly setMeta = pageMeta();
   /** the store isn't there, or isn't on show */
@@ -167,7 +173,8 @@ export class StorePage {
     switchMap((slug) => this.api.get<Served>(`/api/stores/${encodeURIComponent(slug)}`).pipe(
       tap((p) => {
         this.missing.set(false);
-        this.setMeta({ title: p.store.name, description: p.store.tagline || `${p.store.name} on Tyrebiter.`, path: `/stores/${p.store.slug}` });
+        this.setMeta({ title: p.store.name, description: p.store.tagline || `${p.store.name} on Tyrebiter.`, path: `/stores/${p.store.slug}`,
+          data: [businessJsonLd(p.store, this.origin)] });
       }),
       catchError(() => {
         this.missing.set(true);
@@ -180,6 +187,12 @@ export class StorePage {
   readonly ink = computed(() => textOn(this.data()?.store.colour));
   readonly banner = computed(() => { const s = this.data()?.store; return s?.banner_url ? `center/cover url("${s.banner_url}")` : s?.colour || 'var(--ink)'; });
   readonly meta = computed(() => { const s = this.data()?.store; return s ? storeMeta(s) : ''; });
+  /** its address (migration 110), and the dealer directory's page for its suburb */
+  readonly address = computed(() => { const s = this.data()?.store; return s ? storeAddress(s) : ''; });
+  readonly moreDealers = computed(() => {
+    const s = this.data()?.store, town = townSlug(s?.suburb);
+    return s?.state && town ? { label: DIRECTORY_WORDS.moreIn(s.suburb!), href: directoryHref({ state: s.state, town }) } : null;
+  });
   readonly site = computed(() => (this.data()?.store.website || '').replace(/^https:\/\//, ''));
   /** searching the store (with more than 6 live): the words typed and the category picked, on this page only; a banner's
    *  address starts there (?cat= or ?q=) */

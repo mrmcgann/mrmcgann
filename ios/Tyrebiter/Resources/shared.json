@@ -6025,7 +6025,8 @@
         "lede": "Businesses selling on Tyrebiter, each with its own page.",
         "open": "Open a store for your business ›",
         "empty": "No stores yet.",
-        "openFirst": "Open the first one"
+        "openFirst": "Open the first one",
+        "directory": "Find one near you in the dealer directory ›"
       },
       "page": {
         "about": "About",

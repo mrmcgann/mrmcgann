@@ -413,6 +413,18 @@ likes. Each store's page then lists the group's others on show, in their own col
 listings it has live, after its top picks. Our team can take a store out of a group, saying why. On the new website and
 in both apps. Not yet: a group's own name or page, and linking through the partner API.
 
+## Stage 2, part 24: the dealer directory (built)
+
+Migration 110. Trade Me Motors' Dealer Directory: every dealer A to Z, 24 a page, with its address, phone and how many it
+has in stock, by region and town, and by kind ("Dealer Types"). Ours: every business with a store on show, by name (nobody
+pays to be higher), under its state and suburb (/dealers, /dealers/qld, /dealers/qld/yatala), and among a kind of dealer
+while it has that kind for sale (/dealers/boats, /dealers/qld/boats), each with its logo, address, phone and how many
+listings it has live; searched by state and by name, suburb or postcode; "All dealer categories" gathers every place and
+kind. A business adds its street address and postcode on Your store (optional, checked: a postcode in its state's
+ranges, or a border one Australia Post shares across a state line); its store page shows the address (on the new website
+and in both apps) and links to the dealers in its suburb. In the new website's sitemap with structured data. Not yet:
+Trade Me's dealers by make (a business's authorised makes, checked), and a map.
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,

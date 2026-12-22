@@ -151,7 +151,7 @@ ok('new website: the routes, the footer and the creator link through to the API'
 const PRIVATE = new RegExp(read('web/src/server.ts').match(/PRIVATE_PAGES = \/(.*)\/;/)[1]);
 ok('new website: an alert link is never kept anywhere', PRIVATE.test('/u/abc.def') && !PRIVATE.test('/users'));
 ok("new website: a business's dealer dashboard is never kept anywhere, nor searched", PRIVATE.test('/dealer') && PRIVATE.test('/dealer/stock') && !PRIVATE.test('/dealers')
-  && ROBOTS_DISALLOW.includes('/dealer'));
+  && ROBOTS_DISALLOW.includes('/dealer/') && ROBOTS_DISALLOW.includes('/dealer$'));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -20,6 +20,7 @@ interface StoreCard { slug: string; name: string; tagline: string | null; logo_u
       <div class="center" style="gap:10px">
         <h1 class="d2">{{ w.heading }}</h1>
         <p class="lede">{{ w.lede }} <a class="blue" routerLink="/account/store">{{ w.open }}</a></p>
+        <a class="pill pill-soft" routerLink="/dealers" data-testid="stores-directory">{{ w.directory }}</a>
       </div>
       @if (stores(); as list) {
         <div class="grid" data-testid="stores">

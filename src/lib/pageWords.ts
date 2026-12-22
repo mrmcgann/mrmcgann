@@ -143,6 +143,8 @@ export const STORES_PAGE = {
   open: "Open a store for your business ›",
   empty: "No stores yet.",
   openFirst: "Open the first one",
+  // the dealer directory (migration 110): every store on show by state and suburb, with its address and phone
+  directory: "Find one near you in the dealer directory ›",
 };
 export const STORE_PAGE = {
   about: "About",
@@ -189,6 +191,12 @@ export function storeRecord(p: { id_verified?: boolean | null; since?: string | 
 /** One of a store's other locations (migration 109): where it is and how many it has live ("Yatala QLD · 12 listings"). */
 export function storeLocationLine(o: { suburb?: string | null; state?: string | null; listings: number }): string {
   return [[o.suburb, o.state].filter(Boolean).join(" "), STORE_PAGE.locationCount(o.listings)].filter(Boolean).join(" · ");
+}
+/** A store's address as its page and the dealer directory show it (migration 110): "12 Example Street, Launceston TAS
+ *  7250", "Launceston TAS" without a street address; nothing without a place. */
+export function storeAddress(s: { street?: string | null; suburb?: string | null; state?: string | null; postcode?: string | null }): string {
+  const place = [s.suburb, s.state, s.postcode].map((x) => String(x ?? "").trim()).filter(Boolean).join(" ");
+  return [String(s.street ?? "").trim(), place].filter(Boolean).join(", ");
 }
 /** A store in the list: where it is and its licence. */
 export function storePlace(s: { suburb?: string | null; state?: string | null; licence?: string | null }): string {
