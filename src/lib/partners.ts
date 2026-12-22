@@ -1,6 +1,7 @@
 // Wording shared by the website, the app and the server for partner referrals (finance, insurance,
 // mechanical inspections, transport, warranties). The exact consent text is saved with each lead.
 import type { Partner, PartnerKind } from "./types";
+import { WARRANTY_RIGHTS } from "./listing.ts";
 
 /** The kinds of enquiry a member can send a partner (/api/leads), and what each may carry to the partner: the consent
  *  text below lists the same things. */
@@ -38,7 +39,7 @@ export const REFERRER_NOTE = {
   insurance: "Any advice here is general and doesn't take into account your objectives, financial situation or needs, so consider whether it's right for you. Tyrebiter isn't an insurer and doesn't recommend any policy. Read the Product Disclosure Statement (PDS) and Target Market Determination (TMD) before you buy. We don't compare every insurer, and may receive a commission from those shown.",
   inspection: "Inspections are done by an independent provider, not by Tyrebiter. Their report is their opinion of the vehicle's condition on the day.",
   transport: "Transport is arranged and carried out by an independent carrier, not by Tyrebiter. Their quote, terms and transit insurance apply. We may receive a referral fee from them, as stated.",
-  warranty: "Any advice here is general and doesn't take into account your objectives, financial situation or needs. Tyrebiter doesn't sell or recommend any warranty and may receive a commission from those shown. Read the Product Disclosure Statement (PDS) or terms before you buy. You don't need a warranty to keep any consumer guarantee rights you have: where they apply, they're free.",
+  warranty: `Any advice here is general and doesn't take into account your objectives, financial situation or needs. Tyrebiter doesn't sell or recommend any warranty and may receive a commission from those shown. Read the Product Disclosure Statement (PDS) or terms before you buy. ${WARRANTY_RIGHTS}`,
 } as const;
 
 /** "Ask them to call me": the form that sends a partner the member's verified details, with their permission, both

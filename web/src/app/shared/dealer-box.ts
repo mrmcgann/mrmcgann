@@ -1,18 +1,22 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { StoreCard } from '@/lib/stores';
 import { textOn } from '@/lib/stores';
 import { LOT_WORDS, todayLine } from '@/lib/buyWords';
+import { SERVICE_WORDS, type DealerServiceKey } from '@/lib/dealerServices';
+import { DealerServices } from './dealer-services';
 
 /**
  * Trade Me's "about the dealer" section on a dealer's Premium Listing Page (migration 85): with an Enhanced, Premium or
  * Ultimate dealer package, each of the business's listings shows its store's banner, logo, name and tagline, its words,
  * where it is, its hours today on its own clock (worked out in the browser, so a page kept at the edge is never a day
- * out), its licence and feedback, and links to its store and its own website. Its phone stays in the asking box.
+ * out), its licence and feedback, its dealer services (migration 107: Trade Me's Dealer Services, each one's own page or,
+ * where the listing's email can be filled in, "Ask about …"), and links to its store and its own website. Its phone
+ * stays in the asking box.
  */
 @Component({
   selector: 'tb-dealer-box',
-  imports: [RouterLink],
+  imports: [RouterLink, DealerServices],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -34,6 +38,12 @@ import { LOT_WORDS, todayLine } from '@/lib/buyWords';
           @if (st.licence) { <li>{{ st.licence }}</li> }
           <li>{{ summary() }}</li>
         </ul>
+        @if (st.services?.length) {
+          <div class="ldb-svc" data-testid="dealer-box-services">
+            <b>{{ sw.title }}</b>
+            <tb-dealer-services [services]="st.services" [ask]="ask()" (asked)="asked.emit($event)" />
+          </div>
+        }
         <div class="ldb-links">
           <a class="blue" [routerLink]="['/stores', st.slug]" data-testid="dealer-store">{{ w.dealerOther }}</a>
           @if (st.website) { <a class="blue" [href]="st.website" target="_blank" rel="noopener noreferrer nofollow" data-testid="dealer-website">{{ w.website }}</a> }
@@ -53,13 +63,19 @@ import { LOT_WORDS, todayLine } from '@/lib/buyWords';
     .ldb-about{margin:0;white-space:pre-line;font-size:15px;line-height:1.55}
     .ldb-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--ink2)}
     .ldb-links{display:flex;flex-wrap:wrap;gap:8px 20px;font-weight:700;font-size:15px}
+    .ldb-svc{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+    .ldb-svc>b{font-size:16px}
   `,
 })
 export class DealerBox {
   readonly store = input.required<StoreCard>();
   /** the business's feedback in words ("98% positive feedback (52)") */
   readonly summary = input.required<string>();
+  /** its services' "Ask about …" fill in the listing's email to the business (an asking price it can be emailed about) */
+  readonly ask = input(false);
+  readonly asked = output<DealerServiceKey>();
   readonly w = LOT_WORDS;
+  readonly sw = SERVICE_WORDS;
   readonly ink = computed(() => textOn(this.store().colour));
   readonly place = computed(() => [this.store().suburb, this.store().state].filter(Boolean).join(', '));
   /** in the browser only: today's day on the business's clock */

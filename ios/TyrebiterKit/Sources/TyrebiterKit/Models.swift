@@ -328,9 +328,11 @@ public struct SellerStore: Decodable, Sendable, Hashable {
     public var listings: Int
     /// Its standard text, at the end of every one of its listings' descriptions (migration 86).
     public var standardText: String?
+    /// What else it offers, while it's branded (migration 107; Trade Me's Dealer Services), as it keeps them.
+    public var services: [DealerService]
 
     enum CodingKeys: String, CodingKey {
-        case slug, name, colour, licence, forms, branded, tagline, about, website, suburb, state, hours, promos, listings
+        case slug, name, colour, licence, forms, branded, tagline, about, website, suburb, state, hours, promos, listings, services
         case logoURL = "logo_url", bannerURL = "banner_url", standardText = "standard_text"
     }
 
@@ -353,6 +355,7 @@ public struct SellerStore: Decodable, Sendable, Hashable {
         promos = c.or(.promos, [])
         listings = c.or(.listings, 0)
         standardText = c.maybe(.standardText)
+        services = c.or(.services, [])
     }
 
     /// Where it is: "Wacol, QLD".

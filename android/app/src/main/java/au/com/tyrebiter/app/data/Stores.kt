@@ -57,6 +57,8 @@ data class StorePage(
         val hours: Map<String, List<String>?> = emptyMap(),
         /** Whether it takes trade-ins (its listings' trade-in form, migration 79). */
         @SerialName("trade_ins") val tradeIns: Boolean = false,
+        /** What else it offers (migration 107; Trade Me's Dealer Services), while its package includes them: none otherwise. */
+        val services: List<DealerService> = emptyList(),
     )
 }
 
@@ -74,6 +76,8 @@ data class StoreWords(
     val promoSeconds: Int = 6,
     /** The days of the week, Monday first, as a store's opening hours list them (HOURS_DAYS). */
     val days: List<Choice> = emptyList(),
+    /** Its dealer services' tiles (migration 107). */
+    val services: ServiceWords = ServiceWords(),
 ) {
     operator fun get(key: String): String = page[key] ?: ""
     fun aboutDefault(name: String) = "$name sells on Tyrebiter."

@@ -138,8 +138,9 @@ fun StoreScreen(route: Route.Store, api: TyrebiterApi, shared: Shared, nav: Nav)
 
 /**
  * A store's page as it's drawn (the screenshots draw it from the API's own answer): its banner, logo and colours, what it
- * says about itself, how to reach it, its own pages and its record, then its banners taking turns and every listing it
- * has live, with a search box and its categories once it has more than 6 (or a banner's search).
+ * says about itself, how to reach it, its own pages and its record, its dealer services (migration 107), then its banners
+ * taking turns and every listing it has live, with a search box and its categories once it has more than 6 (or a
+ * banner's search).
  */
 @Composable
 fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, still: Boolean = false) {
@@ -187,38 +188,47 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                 }
             }
             item {
-                Panel(pad, fill = C.panel) {
-                    Text(w["contact"], style = T.strong)
-                    s.phone?.takeIf { it.isNotEmpty() }?.let { phone ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${w["phone"]} ", style = T.body)
-                            TextLink(phone, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${phone.filter { it.isDigit() || it == '+' }}".toUri())) } })
-                        }
-                    }
-                    s.website?.takeIf { it.isNotEmpty() }?.let { site -> TextLink(site.removePrefix("https://"), { Browser.open(context, site) }) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Words.feedbackLine(page.summary), style = T.body)
-                        page.member?.let { m -> Text(" · ", style = T.body); TextLink(w["feedback"], { nav.go(Route.Member(m)) }) }
-                    }
-                    StoreLines.record(page.idVerified, page.since, w).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
-                    // that it takes trade-ins, and its opening hours on its own clock (migration 79)
-                    if (s.tradeIns) Text(w["tradeIns"], style = T.strong)
-                    if (s.hours.values.any { it != null && it.size == 2 }) {
-                        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // how to reach it, then its dealer services while its package includes them (migration 107; the API sends
+                // none otherwise), one item so the listings' place stays the same
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Panel(pad, fill = C.panel) {
+                        Text(w["contact"], style = T.strong)
+                        s.phone?.takeIf { it.isNotEmpty() }?.let { phone ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(w["hours"], style = T.strong)
-                                Text(" · ${w["hoursZone"].replace("{city}", shared.zone(s.state).name)}", style = T.muted)
+                                Text("${w["phone"]} ", style = T.body)
+                                TextLink(phone, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${phone.filter { it.isDigit() || it == '+' }}".toUri())) } })
                             }
-                            w.days.forEach { d ->
-                                Row {
-                                    Text(d.label, style = T.label, modifier = Modifier.width(110.dp))
-                                    Text(StoreLines.hoursLine(s.hours, d.id), style = T.body)
+                        }
+                        s.website?.takeIf { it.isNotEmpty() }?.let { site -> TextLink(site.removePrefix("https://"), { Browser.open(context, site) }) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(Words.feedbackLine(page.summary), style = T.body)
+                            page.member?.let { m -> Text(" · ", style = T.body); TextLink(w["feedback"], { nav.go(Route.Member(m)) }) }
+                        }
+                        StoreLines.record(page.idVerified, page.since, w).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
+                        // that it takes trade-ins, and its opening hours on its own clock (migration 79)
+                        if (s.tradeIns) Text(w["tradeIns"], style = T.strong)
+                        if (s.hours.values.any { it != null && it.size == 2 }) {
+                            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(w["hours"], style = T.strong)
+                                    Text(" · ${w["hoursZone"].replace("{city}", shared.zone(s.state).name)}", style = T.muted)
+                                }
+                                w.days.forEach { d ->
+                                    Row {
+                                        Text(d.label, style = T.label, modifier = Modifier.width(110.dp))
+                                        Text(StoreLines.hoursLine(s.hours, d.id), style = T.body)
+                                    }
                                 }
                             }
                         }
+                        s.pages.forEach { p -> InfoPageRow(p) }
+                        Text(w["own"], style = T.small)
                     }
-                    s.pages.forEach { p -> InfoPageRow(p) }
-                    Text(w["own"], style = T.small)
+                    val tiles = w.services.tiles(s.services)
+                    if (tiles.isNotEmpty()) Panel(pad, fill = C.panel) {
+                        Text(w.services.title, style = T.strong)
+                        DealerServices(tiles, w.services)
+                    }
                 }
             }
             item {

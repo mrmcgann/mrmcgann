@@ -40,6 +40,12 @@ const unbranded = {
   seller: { ...branded.seller!, store: { slug: 'westside-trucks', name: 'Westside Trucks', colour: '#0B6E4F', licence: null, logo_path: null, logo_url: null, forms: null, branded: false } },
 } as unknown as LotBundle;
 const privately = { ...branded, more: [], seller: { ...branded.seller!, business: false, store: null } } as unknown as LotBundle;
+/** Its dealer services (migration 107): its workshop's page, and finance, trade-ins and warranties to ask about; it takes trade-ins. */
+const serviced = (status = 'live') => ({
+  ...branded, lot: { ...branded.lot, status },
+  seller: { ...branded.seller!, store: { ...branded.seller!.store!, forms: status === 'live' ? { viewing: false, note: null, trade_in: true, state: 'QLD', days: [] } : null,
+    services: [{ kind: 'workshop', link: 'https://westsidetrucks.example/service' }, { kind: 'trade_ins', link: null }, { kind: 'finance', link: null }, { kind: 'warranties', link: null }] } },
+}) as unknown as LotBundle;
 
 async function page(bundle: LotBundle) {
   TestBed.configureTestingModule({
@@ -61,7 +67,7 @@ async function page(bundle: LotBundle) {
   await f.whenStable();
   f.detectChanges();
   const el = f.nativeElement as HTMLElement;
-  return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null };
+  return { el, f, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null };
 }
 
 describe('LotPage: a business listing (migration 85)', () => {
@@ -113,6 +119,37 @@ describe('LotPage: a business listing (migration 85)', () => {
     expect(q('dealer-promos')).toBeNull();
     const all = q('lot-more')!.querySelector('a.more') as HTMLAnchorElement;
     expect([all.getAttribute('href'), all.textContent]).toEqual(['/stores/westside-trucks', "View seller's other listings ›"]);
+  });
+
+  it("its dealer services (migration 107): each one's own page, or asked about in the email to the business", async () => {
+    const { f, q } = await page(serviced());
+    const box = q('dealer-box-services')!;
+    expect(box.querySelector('b')!.textContent).toBe('Dealer services');
+    expect([...box.querySelectorAll('.dsv-tile b')].map((b) => b.textContent)).toEqual(['Workshop & servicing', 'Trade-ins', 'Finance', 'Warranties']);
+    const view = q('service-view-workshop') as HTMLAnchorElement;
+    expect([view.getAttribute('href'), view.getAttribute('rel'), view.getAttribute('target')]).toEqual(['https://westsidetrucks.example/service', 'noopener noreferrer nofollow', '_blank']);
+    expect(q('services-warranty')!.textContent).toBe("You don't need a warranty to keep any consumer guarantee rights you have: where they apply, they're free.");
+    // "Ask about finance": the email to the business, about it, ready to send
+    (q('service-ask-finance') as HTMLButtonElement).click();
+    f.detectChanges();
+    const message = q('asking-message') as HTMLTextAreaElement;
+    expect(message.value).toBe("Hi, I'd like to ask about finance.");
+    expect(document.activeElement).toBe(message);
+    // trade-ins, for a business that takes them: its trade-in form
+    (q('service-ask-trade_ins') as HTMLButtonElement).click();
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(q('enquiry-trade_in')!.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(q('trade-year'));
+  });
+
+  it('its dealer services once it has closed: nothing to press, ask them', async () => {
+    const { q } = await page(serviced('sold'));
+    expect(q('dealer-box-services')).not.toBeNull();
+    expect(q('service-ask-finance')).toBeNull();
+    expect(q('service-finance')!.textContent).toContain('Ask them about it');
+    expect(q('service-view-workshop')).not.toBeNull();
   });
 
   it('a private seller: no store, and nothing more', async () => {

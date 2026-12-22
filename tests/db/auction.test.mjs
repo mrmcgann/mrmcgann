@@ -6703,6 +6703,92 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
+// ---------- dealer services (migration 107): Trade Me's Dealer Services, on a branded store's page and every one of its listings ----------
+{
+  await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const WAS = (await c.query(`select s.slug, s.paid_until, p.plan, p.listing_limit from stores s join store_private p on p.store_id = s.id where s.id = ${STD}`)).rows[0] || {};
+  ok('services: a business\'s live listing and store page to show them on', STD > 0 && LU1 > 0 && !!WAS.slug, JSON.stringify([STD, LU1, WAS]));
+  for (const k of ['W1', 'WS', 'WK']) await c.query(`update profiles set suspended = false, deleted_at = null where id = '${U[k]}'`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'w1@x.example', '${U.W1}', 'manager', 'active', now()),
+    (${STD}, 'wk@x.example', '${U.WK}', 'stock', 'active', now()) on conflict do nothing`);
+  const plan = (p) => c.query(p === 'store' ? `update store_private set plan = 'store', listing_limit = null where store_id = ${STD}`
+    : `update store_private set plan = '${p}', listing_limit = coalesce(listing_limit, 10) where store_id = ${STD}`);
+  const card = async () => (await as('anon', `select lot_seller_card(${LU1}) c`)).rows?.[0]?.c?.store || null;
+  const page = async () => (await as('anon', `select store_page($1) p`, [WAS.slug])).rows?.[0]?.p?.store || null;
+  const count = async () => Number((await c.query(`select count(*) n from store_activity where store_id = ${STD} and action = 'services'`)).rows[0].n);
+
+  let r = await as('DS', `select store_services() s`); let S = r.rows?.[0]?.s || {};
+  ok('services: none to start with, and which packages show them', Array.isArray(S.services) && S.services.length === 0 && S.store?.live === true
+    && JSON.stringify(S.levels) === '["enhanced","premium","ultimate"]' && typeof S.branded === 'boolean' && !!S.plan, JSON.stringify(r.error || S));
+  // refused in words: Trade Me's six only, each once, each link its own page on the business's website
+  for (const [list, words] of [[{ x: 1 }, "didn't come through"], [['finance'], "didn't come through"], [[{ kind: 'detailing' }], 'choose from the services listed'],
+    [[{ kind: 'finance' }, { kind: 'finance', link: '' }], 'each service is listed once'],
+    [[{ kind: 'parts', link: 'http://parts.example.com.au' }], 'start each link with https://'],
+    [[{ kind: 'parts', link: 'https://user@parts.example.com.au/x' }], 'start each link with https://'],
+    [[{ kind: 'parts', link: 'https://parts.example.com.au:8443/x' }], 'start each link with https://'],
+    [[{ kind: 'parts', link: 'https://localhost/parts' }], 'start each link with https://'],
+    [[{ kind: 'parts', link: 'javascript:alert(1)//https://x.example.com' }], 'start each link with https://'],
+    [[{ kind: 'parts', link: 'https://parts.example.com.au/a b' }], 'start each link with https://'],
+    [[{ kind: 'parts', link: 'https://parts.example.com.au/<b>' }], 'start each link with https://'],
+    [[{ kind: 'parts', link: `https://parts.example.com.au/${'x'.repeat(200)}` }], 'each link is up to 200 characters']]) {
+    r = await as('DS', `select store_services_save($1::jsonb)`, [JSON.stringify({ services: list })]);
+    ok(`services: refused (${words})`, !!r.error && r.error.includes('dealer_services:') && r.error.includes(words), r.error);
+  }
+  // saved by its owner: Trade Me's order whatever order they came in, links tidied, an empty one none, in the team's activity
+  const SAVED = [{ kind: 'workshop', link: 'https://westside.example.com.au/service' }, { kind: 'parts', link: "https://westside.example.com.au/parts?brand=isuzu&o=a,b;c=(1)#top" },
+    { kind: 'finance', link: null }, { kind: 'insurance', link: null }];
+  r = await as('DS', `select store_services_save($1::jsonb) s`, [JSON.stringify({ services: [{ kind: 'insurance' }, { kind: 'workshop', link: '  https://westside.example.com.au/service ' },
+    { kind: 'finance', link: '' }, { kind: 'parts', link: SAVED[1].link }] })]);
+  S = r.rows?.[0]?.s || {};
+  ok('services: saved in Trade Me\'s order, each with its own page or none', JSON.stringify(S.services) === JSON.stringify(SAVED), JSON.stringify(r.error || S));
+  let q = await c.query(`select detail from store_activity where store_id = ${STD} and action = 'services' order by id desc limit 1`);
+  ok('services: in the team\'s activity, with how many', (await count()) === 1 && Number(q.rows[0]?.detail?.count) === 4, JSON.stringify(q.rows));
+  r = await as('DS', `select store_services_save($1::jsonb)`, [JSON.stringify({ services: SAVED })]);
+  ok('services: saving the same again changes nothing', !r.error && (await count()) === 1, r.error);
+
+  // shown on its listings and its store page only with a package that includes them
+  for (const p of ['store', 'lite', 'standard']) {
+    await plan(p);
+    const st = await card(); const pg = await page();
+    ok(`services: not with ${p === 'store' ? 'the store on its own' : `a ${p} package`}`, st?.branded === false && !('services' in st)
+      && Array.isArray(pg?.services) && pg.services.length === 0, JSON.stringify([st, pg?.services]));
+  }
+  for (const p of ['enhanced', 'premium', 'ultimate']) {
+    await plan(p);
+    const st = await card(); const pg = await page();
+    ok(`services: with a ${p} package, on every listing and its store page`, st?.branded === true && JSON.stringify(st.services) === JSON.stringify(SAVED)
+      && JSON.stringify(pg?.services) === JSON.stringify(SAVED), JSON.stringify([st?.services, pg?.services]));
+  }
+  r = await as('DS', `select store_services() s`);
+  ok('services: the page says they show now', r.rows?.[0]?.s?.branded === true && r.rows[0].s.plan === 'ultimate', JSON.stringify(r.error || r.rows));
+  // a store that isn't on show shows nothing
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${STD}`);
+  ok('services: nothing while the store isn\'t on show', (await card()) === null && (await page()) === null);
+  await c.query(`update stores set paid_until = $1 where id = ${STD}`, [WAS.paid_until]);
+  // a manager can change them; someone with stock only can't; nobody signed out
+  r = await as('W1', `select store_services_save($1::jsonb) s`, [JSON.stringify({ services: [...SAVED, { kind: 'warranties' }] })]);
+  ok('services: a manager on its team changes them', r.rows?.[0]?.s?.services?.map((x) => x.kind).join() === 'workshop,parts,finance,warranties,insurance' && (await count()) === 2, r.error);
+  r = await as('WK', `select store_services()`); ok('services: not someone with stock only', !!r.error && r.error.includes('dealer_right'), r.error);
+  r = await as('WK', `select store_services_save('{"services":[]}'::jsonb)`); ok('services: nor changed by them', !!r.error && r.error.includes('dealer_right'), r.error);
+  r = await as('anon', `select store_services()`); ok('services: not signed out', !!r.error, r.error);
+  r = await as('anon', `select dealer_service_kinds() k, dealer_service_link_ok('https://westside.example.com.au/service') a, dealer_service_link_ok('https://westside') b,
+    dealer_service_link_ok(null) n`);
+  ok('services: the six, in Trade Me\'s order, and the link rule, anyone\'s to check', JSON.stringify(r.rows?.[0]?.k) === '["workshop","parts","trade_ins","finance","warranties","insurance"]'
+    && r.rows[0].a === true && r.rows[0].b === false && r.rows[0].n === false, JSON.stringify(r.error || r.rows));
+  r = await c.query(`update stores set services = '[1,2,3,4,5,6,7]'::jsonb where id = ${STD}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('services: a store holds six at most', !!r.error && r.error.includes('stores_services'), r.error);
+  // none takes them all away
+  r = await as('DS', `select store_services_save('{"services":[]}'::jsonb) s`);
+  ok('services: none, and they\'re gone', r.rows?.[0]?.s?.services?.length === 0 && (await card())?.services?.length === 0 && (await page())?.services?.length === 0, JSON.stringify(r.error || r.rows));
+
+  // put back as the later blocks expect
+  await c.query(`update store_private set plan = $1, listing_limit = $2 where store_id = ${STD}`, [WAS.plan, WAS.listing_limit]);
+  await c.query(`delete from store_team where store_id = ${STD} and user_id in ('${U.W1}', '${U.WK}')`);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+}
+
 // ---------- personal and business memberships (migration 87): Trade Me's two kinds, chosen at sign-up; business for good ----------
 {
   Object.assign(U, { MP: 'f1f1f1f1-0000-4000-8000-0000000000f1', MQ: 'f2f2f2f2-0000-4000-8000-0000000000f2' });

@@ -356,6 +356,12 @@
     "punct": true,
     "trim": true
    },
+   "dealer_services": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "delivery_pick": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

@@ -1,6 +1,14 @@
 import SwiftUI
 import TyrebiterKit
 
+/// What a business's service tile on its listing asks (migration 107): an email about it ("Hi, I'd like to ask about
+/// finance."), or its trade-in form. Each is new (`id`), so asking about the same thing twice still takes the member there.
+struct AskRequest: Equatable {
+    let id = UUID()
+    let kind: String
+    let text: String
+}
+
 /// An asking-price listing's box (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of a
 /// bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message, the
 /// member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests
@@ -17,6 +25,8 @@ struct AskingBox: View {
     /// The member's own side of it (whether it's theirs), once it's read.
     let me: LotMe?
     let now: Date
+    /// A business's service tile asking about it (migration 107): the email, or its trade-in form, ready to write.
+    var ask: AskRequest?
     @State private var phone: (phone: String, tel: String)?
     @State private var phoneBusy = false
     @State private var phoneError: String?
@@ -102,6 +112,20 @@ struct AskingBox: View {
         }
         .padding(20)
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
+        .onChange(of: ask) { _, next in if let next { asked(next) } }
+    }
+
+    /// A business's service on its listing (migration 107): its trade-in form when it takes them, else an email asking
+    /// about it, ready to send.
+    private func asked(_ a: AskRequest) {
+        msg = nil
+        if a.kind == "trade_in", kinds.contains(where: { $0.value == "trade_in" }) {
+            kind = "trade_in"
+            return
+        }
+        kind = "general"
+        text = a.text
+        writing = true
     }
 
     @ViewBuilder

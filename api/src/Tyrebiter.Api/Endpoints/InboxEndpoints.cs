@@ -29,6 +29,9 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - GET /api/dealer/listing-text and POST /api/dealer/listing-text { subtitle, text }: the business's standard subtitle
 ///    and text for every listing (migration 86, DealerBase's standard vehicle text): store_listing_text(),
 ///    store_listing_text_save(). The owner's and managers'.
+///  - GET /api/dealer/services and POST /api/dealer/services { services: [{ kind, link }] }: the business's dealer services
+///    (migration 107, Trade Me's Dealer Services): store_services(), store_services_save(). Its store page and listings show
+///    them while it's on show with an Enhanced, Premium or Ultimate package. The owner's and managers'.
 ///  - GET /api/dealer/questions and POST /api/dealer/questions { id, answer }: the questions on the business's listings,
 ///    answered for it (dealer_questions(), dealer_answer_question(): migration 80, for its owner and its team's inbox).
 /// A role that doesn't include it is 403, in words.
@@ -48,6 +51,8 @@ public static class InboxEndpoints
         app.MapPost("/api/dealer/forms", SaveForms).RequireRateLimiting("member");
         app.MapGet("/api/dealer/listing-text", ListingText).RequireRateLimiting("member");
         app.MapPost("/api/dealer/listing-text", SaveListingText).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/services", Services).RequireRateLimiting("member");
+        app.MapPost("/api/dealer/services", SaveServices).RequireRateLimiting("member");
         app.MapGet("/api/dealer/questions", Questions).RequireRateLimiting("member");
         app.MapPost("/api/dealer/questions", Answer).RequireRateLimiting("member");
     }
@@ -187,6 +192,41 @@ public static class InboxEndpoints
         {
             var saved = await db.ScalarAsync(who, "select store_listing_text_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted);
             cache.Forget("home");
+            if (await db.ScalarAsync(who, "select dealer_access()->>'slug'", [], ctx.RequestAborted) is { } slug) cache.Forget($"store:{slug}");
+            return Edge.Json(saved);
+        }
+        catch (PostgresException e)
+        {
+            return Refused(ctx, e);
+        }
+    }
+
+    /// <summary>GET: store_services(), the business's dealer services (migration 107), whether they show now and its package.</summary>
+    internal static Task<IResult> Services(HttpContext ctx, Db db) => Read(ctx, db, "select store_services()::text", []);
+
+    /// <summary>
+    /// POST { services: [{ kind, link }] }: store_services_save(), which keeps Trade Me's six, each once, each link its own
+    /// page on the business's website (https), in Trade Me's order, and refuses anything else in its words (anything that
+    /// isn't a list of services is refused as one that didn't come through). Its store page shows them, so this server's
+    /// copy of it forgets what it had (its listings catch up within their few seconds).
+    /// </summary>
+    internal static async Task<IResult> SaveServices(HttpContext ctx, Db db, PublicCache cache)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
+        static JsonNode? Text(JsonNode? n, int max) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? Js.Slice(v.GetValue<string>(), max) : null;
+        JsonNode list = new JsonObject();
+        if (b["services"] is JsonArray given)
+        {
+            var shaped = new JsonArray();
+            foreach (var e in given.Take(12))
+                shaped.Add(e is JsonObject o ? new JsonObject { ["kind"] = Text(o["kind"], 40), ["link"] = Text(o["link"], 300) } : null);
+            list = shaped;
+        }
+        try
+        {
+            var saved = await db.ScalarAsync(who, "select store_services_save($1::jsonb)::text", [new JsonObject { ["services"] = list }.ToJsonString()], ctx.RequestAborted);
             if (await db.ScalarAsync(who, "select dealer_access()->>'slug'", [], ctx.RequestAborted) is { } slug) cache.Forget($"store:{slug}");
             return Edge.Json(saved);
         }

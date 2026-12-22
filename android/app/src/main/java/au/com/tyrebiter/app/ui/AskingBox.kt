@@ -14,6 +14,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,12 +49,12 @@ import kotlinx.coroutines.launch
  * member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests at
  * a day and time it offers, and trade-ins (migration 79): the email is then about one of those ([startKind] for a
  * screenshot), with the member's checked mobile and a copy if they choose. A member who got the business's offer to the
- * members watching it (migration 84) sees it here while it runs, and "Ask about this offer" starts the email about it. The
- * words are the website's (ASKING_WORDS, ENQUIRY_WORDS, WATCH_OFFER). It only draws until something is pressed, so the
- * screenshots never call the API.
+ * members watching it (migration 84) sees it here while it runs, and "Ask about this offer" starts the email about it, as
+ * a business's service tile does ([ask], migration 107). The words are the website's (ASKING_WORDS, ENQUIRY_WORDS,
+ * WATCH_OFFER). It only draws until something is pressed, so the screenshots never call the API.
  */
 @Composable
-fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier = Modifier, startKind: String = "general") {
+fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier = Modifier, startKind: String = "general", ask: AskRequest? = null) {
     val member = LocalMember.current
     val now = LocalNow.current
     val context = LocalContext.current
@@ -80,6 +81,25 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
     // the email's box, so "Ask about this offer" can take the member there
     val writeFocus = remember { FocusRequester() }
     val writeView = remember { BringIntoViewRequester() }
+    // a business's service tile on its listing (migration 107): its trade-in form when it takes them, else an email asking
+    // about it, ready to send
+    LaunchedEffect(ask) {
+        val a = ask ?: return@LaunchedEffect
+        msg = null
+        val trade = a.kind == "trade_in" && kinds.any { it.id == "trade_in" }
+        if (trade) {
+            kind = "trade_in"
+        } else {
+            kind = "general"
+            text = a.text
+        }
+        try {
+            if (!trade) writeFocus.requestFocus()
+            writeView.bringIntoView()
+        } catch (_: IllegalStateException) {
+            // the email's box isn't on the screen (it always is while the listing can be asked about)
+        }
+    }
     // the business's offer to the members watching it, for a member who got it, while the listing's live (migration 84)
     val offer = me?.takeIf { lot.status == "live" && !it.isSeller }?.watchOffer
         ?.let { BuyLines.watchOfferLines(it, shared.zone(it.state).name, shared.words.buy.watchOffer) }

@@ -75,6 +75,8 @@ struct ListingBody: View {
     /// It closed or changed state: the listing read again.
     var reload: () async -> Void = {}
     @State private var bid: BidModel
+    /// a business's service tile asking about it (migration 107), for the asking box
+    @State private var ask: AskRequest?
 
     init(listing: Listing, now: Date, reload: @escaping () async -> Void = {}) {
         self.listing = listing
@@ -89,81 +91,88 @@ struct ListingBody: View {
     private var open: Bool { ["live", "scheduled", "referred", "offers"].contains(lot.status) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                gallery
-                VStack(alignment: .leading, spacing: 6) {
-                    // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
-                    Text(Words.locatedLine(lot.place, views: listing.facts.views, lot: buy?.lot ?? WordSet())).font(Txt.small).foregroundStyle(Palette.muted)
-                    let others = Words.watchedLine(listing.watchers, mine: member.watched.contains(lot.id), lot: buy?.lot ?? WordSet())
-                    if !others.isEmpty { Text(others).font(Txt.small).foregroundStyle(Palette.muted) }
-                    Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                    if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
-                    // ticked to compare (parts aren't compared)
-                    if app.shared.category(lot.category)?.parts != true { CompareTick(id: lot.id, title: lot.title).padding(.top, 6) }
-                }
-                if lot.isAsking {
-                    // an asking price (migration 64): contacted, not bid on
-                    AskingBox(listing: listing, me: bid.me, now: app.now())
-                } else if lot.isBuyOnly {
-                    // Buy Now only (migration 89): bought at its price, as many as are left
-                    BuyBox(listing: listing, model: bid)
-                } else {
-                    BidPanel(listing: listing, model: bid)
-                    BidHistoryView(rows: bid.history)
-                }
-                // finance and insurance while it's for sale (parts aren't financed)
-                if open && app.shared.category(lot.category)?.parts != true { FinanceBox(listing: listing) }
-                Group {
-                    details
-                    if let take = listing.facts.take, !take.isEmpty {
-                        section(buy?.lot["description"] ?? "") {
-                            Text(take).font(Txt.body).foregroundStyle(Palette.ink)
-                            // its business's standard text at the end of every listing's description (migration 86)
-                            if let standard = listing.seller?.store?.standardText, !standard.isEmpty {
-                                Divider().padding(.vertical, 4)
-                                Text(standard).font(Txt.body).foregroundStyle(Palette.ink)
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    gallery
+                    VStack(alignment: .leading, spacing: 6) {
+                        // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
+                        Text(Words.locatedLine(lot.place, views: listing.facts.views, lot: buy?.lot ?? WordSet())).font(Txt.small).foregroundStyle(Palette.muted)
+                        let others = Words.watchedLine(listing.watchers, mine: member.watched.contains(lot.id), lot: buy?.lot ?? WordSet())
+                        if !others.isEmpty { Text(others).font(Txt.small).foregroundStyle(Palette.muted) }
+                        Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
+                        // ticked to compare (parts aren't compared)
+                        if app.shared.category(lot.category)?.parts != true { CompareTick(id: lot.id, title: lot.title).padding(.top, 6) }
+                    }
+                    if lot.isAsking {
+                        // an asking price (migration 64): contacted, not bid on
+                        AskingBox(listing: listing, me: bid.me, now: app.now(), ask: ask)
+                        .id("asking")
+                    } else if lot.isBuyOnly {
+                        // Buy Now only (migration 89): bought at its price, as many as are left
+                        BuyBox(listing: listing, model: bid)
+                    } else {
+                        BidPanel(listing: listing, model: bid)
+                        BidHistoryView(rows: bid.history)
+                    }
+                    // finance and insurance while it's for sale (parts aren't financed)
+                    if open && app.shared.category(lot.category)?.parts != true { FinanceBox(listing: listing) }
+                    Group {
+                        details
+                        if let take = listing.facts.take, !take.isEmpty {
+                            section(buy?.lot["description"] ?? "") {
+                                Text(take).font(Txt.body).foregroundStyle(Palette.ink)
+                                // its business's standard text at the end of every listing's description (migration 86)
+                                if let standard = listing.seller?.store?.standardText, !standard.isEmpty {
+                                    Divider().padding(.vertical, 4)
+                                    Text(standard).font(Txt.body).foregroundStyle(Palette.ink)
+                                }
                             }
                         }
+                        shipping
+                        payment
+                        if let seller = listing.seller { sellerBox(seller) }
                     }
-                    shipping
-                    payment
-                    if let seller = listing.seller { sellerBox(seller) }
-                }
-                section(buy?.lot["questions"] ?? "") {
-                    if listing.questions.isEmpty { Text(buy?.question[lot.isAsking ? "noneAsking" : "none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted) }
-                    ForEach(Array(listing.questions.enumerated()), id: \.offset) { _, q in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
-                            Text(q.answer ?? "").font(Txt.body).foregroundStyle(Palette.ink2)
+                    section(buy?.lot["questions"] ?? "") {
+                        if listing.questions.isEmpty { Text(buy?.question[lot.isAsking ? "noneAsking" : "none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted) }
+                        ForEach(Array(listing.questions.enumerated()), id: \.offset) { _, q in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+                                Text(q.answer ?? "").font(Txt.body).foregroundStyle(Palette.ink2)
+                            }
+                            .padding(.vertical, 6)
+                            .overlay(alignment: .bottom) { Divider() }
                         }
-                        .padding(.vertical, 6)
-                        .overlay(alignment: .bottom) { Divider() }
-                    }
-                    QuestionBox(lotId: lot.id, open: open, mine: bid.me?.questions ?? []) {
-                        await bid.loadMe(app.api, signedIn: member.signedIn)
-                    }
-                }
-                if lot.isAsking {
-                    AskingSafe(lotId: lot.id)
-                } else {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                        NavigationLink(value: Route.help(anchor: "h-scams")) {
-                            Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                        QuestionBox(lotId: lot.id, open: open, mine: bid.me?.questions ?? []) {
+                            await bid.loadMe(app.api, signedIn: member.signedIn)
                         }
-                        .buttonStyle(.plain)
-                        ReportButton(lotId: lot.id)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(18)
-                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+                    if lot.isAsking {
+                        AskingSafe(lotId: lot.id)
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                            NavigationLink(value: Route.help(anchor: "h-scams")) {
+                                Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                            }
+                            .buttonStyle(.plain)
+                            ReportButton(lotId: lot.id)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(18)
+                        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+                    }
+                    if let store = listing.seller?.store, !listing.more.isEmpty { more(store) }
+                    if !listing.similar.isEmpty { similar }
                 }
-                if let store = listing.seller?.store, !listing.more.isEmpty { more(store) }
-                if !listing.similar.isEmpty { similar }
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.bottom, 32)
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, 32)
+            // a business's service tile asking about it (migration 107): up to the asking box, its email ready to write
+            .onChange(of: ask) { _, next in
+                if next != nil { withAnimation { reader.scrollTo("asking", anchor: .top) } }
+            }
         }
         .task(id: lot.id) { if !lot.isAsking { await bid.run(app.api, clock: app.now) } }
         .task(id: member.signedIn) { await bid.loadMe(app.api, signedIn: member.signedIn) }
@@ -257,11 +266,19 @@ struct ListingBody: View {
         }
     }
 
+    /// A business's services' "Ask about …" (migration 107): the email to it, on an asking price that's live, to a member
+    /// who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else.
+    private var askService: ((ServiceTile) -> Void)? {
+        guard lot.isAsking, lot.status == "live", bid.me?.isSeller != true else { return nil }
+        let words = app.words.stores?.services
+        return { t in ask = AskRequest(kind: t.key == "trade_ins" ? "trade_in" : "general", text: words?.askText(t.about) ?? "") }
+    }
+
     private func sellerBox(_ seller: SellerCard) -> some View {
         section(buy?.lot[seller.store?.branded == true ? "dealer" : "seller"] ?? "") {
             if let store = seller.store, store.branded {
                 // a dealer's branded listing (migration 85): Trade Me's "about the dealer" section
-                DealerBox(store: store, summary: Words.feedbackLine(seller.summary), now: app.now())
+                DealerBox(store: store, summary: Words.feedbackLine(seller.summary), now: app.now(), onAsk: askService)
             } else if let store = seller.store {
                 // a business that sells through its store: its page
                 let fill = Words.rgb(store.colour).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink

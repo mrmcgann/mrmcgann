@@ -133,4 +133,7 @@ export function warrantySign(v: boolean | null | undefined): string | null {
 export type Correction = { field: string; label: string; before: string | null; after: string | null; created_at: string };
 
 /** A listing is an EV or hybrid when the fuel says so: show battery health. */
+/** Beside a warranty a business offers (its dealer services, a partner's warranty): what a buyer has without one. */
+export const WARRANTY_RIGHTS = "You don't need a warranty to keep any consumer guarantee rights you have: where they apply, they're free.";
+
 export const isElectrified = (fuel?: string | null) => /electric|hybrid|ev\b|phev/i.test(fuel || "");

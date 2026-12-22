@@ -37,11 +37,13 @@ describe('DealerPackage', () => {
     const { el, q, sent, click, type, saved } = await open(facts());
     expect(el.textContent).toContain('Lite');
     expect(q('dealer-premium')!.closest('label')!.textContent).toContain('$148 + GST each listing a month');
-    // what each includes beyond placement: branded listing pages from Enhanced (migration 85), offers from Premium (migration 84)
+    // what each includes beyond placement: branded listing pages from Enhanced (migration 85) with their dealer services
+    // (migration 107), offers from Premium (migration 84)
     expect(q('dealer-extras-lite')).toBeNull();
     expect(q('dealer-extras-standard')).toBeNull();
     expect(q('dealer-extras-enhanced')!.textContent).toMatch(/^Branded listing pages: your store's banner, logo and words on each listing/);
-    expect(q('dealer-extras-premium')!.textContent).toBe('Branded listing pages, and offers to the members watching your listings');
+    expect(q('dealer-extras-enhanced')!.textContent).toContain('your dealer services');
+    expect(q('dealer-extras-premium')!.textContent).toBe('Branded listing pages with your dealer services, and offers to the members watching your listings');
     expect(q('dealer-month')!.textContent).toBe('$65 + GST a month ($71.50)');
     expect((q('dealer-save') as HTMLButtonElement).disabled).toBe(true);
     await click('dealer-premium');

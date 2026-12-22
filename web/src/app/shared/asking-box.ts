@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
@@ -109,7 +109,7 @@ import type { LotMe } from './bid-panel';
             } @else if (kind() === 'trade_in') {
               <span class="hint" style="margin:0">{{ e.tradeLead }}</span>
               <div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px">
-                <label class="field"><span>{{ e.year }}</span><input class="input" inputmode="numeric" maxlength="4" autocomplete="off" [value]="trade().year" (input)="setTrade('year', $any($event.target).value)" data-testid="trade-year" /></label>
+                <label class="field"><span>{{ e.year }}</span><input #tradeYear class="input" inputmode="numeric" maxlength="4" autocomplete="off" [value]="trade().year" (input)="setTrade('year', $any($event.target).value)" data-testid="trade-year" /></label>
                 <label class="field"><span>{{ e.make }}</span><input class="input" maxlength="40" autocomplete="off" [value]="trade().make" (input)="setTrade('make', $any($event.target).value)" data-testid="trade-make" /></label>
               </div>
               <label class="field"><span>{{ e.model }}</span><input class="input" maxlength="60" autocomplete="off" [value]="trade().model" (input)="setTrade('model', $any($event.target).value)" data-testid="trade-model" /></label>
@@ -167,6 +167,8 @@ export class AskingBox {
     return o && this.lot().status === 'live' && !this.me()?.is_seller ? watchOfferLines(o) : null;
   });
   private readonly message = viewChild<ElementRef<HTMLTextAreaElement>>('message');
+  private readonly tradeYear = viewChild<ElementRef<HTMLInputElement>>('tradeYear');
+  private readonly injector = inject(Injector);
   readonly money = money;
   readonly dayLabel = enquiryDay;
   readonly timeLabel = enquiryTime;
@@ -212,7 +214,22 @@ export class AskingBox {
   askAbout(text: string) {
     this.pick('general');
     this.text.set(text);
-    const el = this.message()?.nativeElement;
+    this.bring(this.message()?.nativeElement);
+  }
+
+  /** A business's service on its listing (migration 107): its trade-in form when it takes them, else an email asking
+   *  about it, ready to send. */
+  askService(key: string, text: string) {
+    if (key === 'trade_ins' && this.kinds().some(([k]) => k === 'trade_in')) {
+      this.pick('trade_in');
+      afterNextRender(() => this.bring(this.tradeYear()?.nativeElement), { injector: this.injector });
+      return;
+    }
+    this.askAbout(text);
+  }
+
+  /** The member taken to where they write, without a jump for anyone whose device asks for less motion. */
+  private bring(el: HTMLElement | undefined) {
     if (!el) return;
     el.focus({ preventScroll: true });
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

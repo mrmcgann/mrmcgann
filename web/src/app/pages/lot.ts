@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
@@ -16,6 +16,7 @@ import { lotFees, priceBreakdown } from '@/lib/fees';
 import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, seeAllLine, watchedLine } from '@/lib/buyWords';
 import { storePromoHref, textOn, type StorePromo } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
+import { DEALER_SERVICES, SERVICE_WORDS, type DealerServiceKey } from '@/lib/dealerServices';
 import { money } from '@/lib/format';
 import { Api, type LotBundle } from '../core/api';
 import { Site } from '../core/site';
@@ -153,7 +154,7 @@ function details(lot: Lot): [string, string][] {
               <div class="lotsec mlot-sec" id="seller" data-testid="lot-seller">
                 <h2 class="mlot-h">{{ s.store?.branded ? lotWords.dealer : lotWords.seller }}</h2>
                 @if (s.store?.branded && s.store; as st) {
-                  <tb-dealer-box [store]="st" [summary]="summary(s.summary)" />
+                  <tb-dealer-box [store]="st" [summary]="summary(s.summary)" [ask]="canAsk()" (asked)="askService($event)" />
                 } @else if (s.store; as st) {
                   <a [routerLink]="['/stores', st.slug]" class="stat-row" data-testid="seller-store"
                      style="border-radius:22px;padding:10px 16px;flex-wrap:wrap;justify-content:center;gap:12px" [style.background]="st.colour" [style.color]="textOn(st.colour)">
@@ -330,6 +331,15 @@ export class LotPage {
   readonly asking = computed(() => this.lot()?.method === 'classified');
   /** Buy Now only, one or several the same (migration 89): bought, not bid on */
   readonly buyOnly = computed(() => this.lot()?.method === 'buynow');
+  /** the asking box, so a business's services can fill in the email to it (migration 107) */
+  private readonly askingBox = viewChild(AskingBox);
+  /** a business's services can be asked about here: an asking price that's live, to a member who isn't its seller */
+  readonly canAsk = computed(() => this.asking() && this.lot()?.status === 'live' && !this.me()?.is_seller);
+  /** "Ask about finance": the email to the business, about it (its trade-in form for trade-ins, when it takes them) */
+  askService(key: DealerServiceKey) {
+    const s = DEALER_SERVICES.find((x) => x.key === key);
+    if (s) this.askingBox()?.askService(key, SERVICE_WORDS.askText(s.about));
+  }
   readonly listed = computed(() => (this.asking() ? listedAgo(this.lot()?.starts_at) : ''));
   readonly fin = FINANCE_BOX;
   readonly money = money;

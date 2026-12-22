@@ -1,0 +1,50 @@
+import SwiftUI
+import TyrebiterKit
+
+/// Trade Me Motors' Dealer Services (migration 107): a business's services as tiles, in Trade Me's order (the website's
+/// DealerServices). A tile with a link opens the business's own page about it in the phone's browser ("View"); one
+/// without, on a listing whose email it can fill in, asks about it there ("Ask about finance"), and anywhere else says to
+/// ask them. Beside its warranties, what a buyer has without one. The words are the website's (SERVICE_WORDS).
+struct DealerServicesView: View {
+    @Environment(\.openURL) private var openURL
+    let tiles: [ServiceTile]
+    let words: ServiceWords
+    /// "Ask about …" fills in the listing's email to the business; nil where there's none to fill in.
+    var onAsk: ((ServiceTile) -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .top)], alignment: .leading, spacing: 10) {
+                ForEach(tiles) { t in tile(t) }
+            }
+            if tiles.contains(where: { $0.key == "warranties" }) {
+                Text(words.warranty).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(words.title)
+        .accessibilityIdentifier("dealer-services")
+    }
+
+    private func tile(_ t: ServiceTile) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(t.name).font(Txt.strong).foregroundStyle(Palette.ink)
+            if let link = t.link, let url = URL(string: link) {
+                Button { openURL(url) } label: { Text(words.view + " ›").font(Txt.strong).foregroundStyle(Palette.blue) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t.name + ": " + words.view)
+                    .accessibilityIdentifier("service-view-" + t.key)
+            } else if let onAsk {
+                Button { onAsk(t) } label: { Text(words.ask(t.about) + " ›").font(Txt.strong).foregroundStyle(Palette.blue) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("service-ask-" + t.key)
+            } else {
+                Text(words.askThem).font(Txt.muted).foregroundStyle(Palette.muted)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
+        .padding(14)
+        .background(Palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line, lineWidth: 1))
+    }
+}

@@ -68,9 +68,11 @@ public struct StorePage: Decodable, Sendable {
         public var hours: [String: [String]]
         /// Whether it takes trade-ins (its listings' trade-in form, migration 79).
         public var tradeIns: Bool
+        /// What else it offers (migration 107; Trade Me's Dealer Services), while its package includes them: none otherwise.
+        public var services: [DealerService]
 
         enum CodingKeys: String, CodingKey {
-            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, about, pages, promos, hours
+            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, about, pages, promos, hours, services
             case logoURL = "logo_url", bannerURL = "banner_url", tradeIns = "trade_ins"
         }
 
@@ -93,6 +95,7 @@ public struct StorePage: Decodable, Sendable {
             promos = c.or(.promos, [])
             hours = ((try? c.decodeIfPresent([String: [String]?].self, forKey: .hours)) ?? nil)?.compactMapValues { $0 }.filter { $0.value.count == 2 } ?? [:]
             tradeIns = c.or(.tradeIns, false)
+            services = c.or(.services, [])
         }
     }
 
@@ -128,8 +131,10 @@ public struct StoreWords: Decodable, Sendable, Hashable {
 
     /// The days of the week, Monday first, as a store's opening hours list them (HOURS_DAYS).
     public var days: [Choice<String>]
+    /// Its dealer services' tiles (migration 107).
+    public var services: ServiceWords?
 
-    enum CodingKeys: String, CodingKey { case list, page, searchFrom, promoSeconds, days }
+    enum CodingKeys: String, CodingKey { case list, page, searchFrom, promoSeconds, days, services }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -138,6 +143,7 @@ public struct StoreWords: Decodable, Sendable, Hashable {
         searchFrom = c.or(.searchFrom, 7)
         promoSeconds = c.or(.promoSeconds, 6)
         days = c.or(.days, [])
+        services = c.maybe(.services)
     }
 
     public subscript(_ key: String) -> String { page[key] ?? "" }

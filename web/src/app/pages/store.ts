@@ -8,23 +8,26 @@ import { HOURS_DAYS, hasHours, hoursLine, zoneCity } from '@/lib/enquiries';
 import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, textOn, type StorePage as StoreData, type StorePromo } from '@/lib/stores';
 import { CAT } from '@/lib/vehicles';
 import { summaryLine } from '@/lib/feedback';
+import { SERVICE_WORDS } from '@/lib/dealerServices';
 import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { LotCard } from '../shared/lot-card';
 import { StorePromos } from '../shared/store-promos';
+import { DealerServices } from '../shared/dealer-services';
 
 /** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses and what it has live. */
 type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: CardLot[] };
 
 /**
  * A business's store (the first website's /stores/[slug]): its banner, logo and colours, what it says about itself, how
- * to reach it, its own pages (migration 65) and its record, then its banners taking turns (migration 66) and every listing
- * it has live, with a search box and its categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
+ * to reach it, its own pages (migration 65) and its record, its dealer services (migration 107, with an Enhanced, Premium
+ * or Ultimate dealer package), then its banners taking turns (migration 66) and every listing it has live, with a search
+ * box and its categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
  * What the store says is the business's own; buying works as it does everywhere else.
  */
 @Component({
   selector: 'tb-store-page',
-  imports: [RouterLink, LotCard, StorePromos],
+  imports: [RouterLink, LotCard, StorePromos, DealerServices],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (missing()) {
@@ -72,6 +75,13 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               <span class="hint" style="margin:0">{{ w.own }}</span>
             </div>
           </div>
+          @if (s.services?.length) {
+            <!-- Trade Me's Dealer Services (migration 107): what else the business offers, with its package -->
+            <div class="soft" style="gap:14px" data-testid="store-services">
+              <b>{{ sw.title }}</b>
+              <tb-dealer-services [services]="s.services" />
+            </div>
+          }
           <tb-store-promos [promos]="s.promos || []" [slug]="s.slug" (picked)="pick($event)" />
           <h2 class="d3" id="listings">{{ w.selling(p.lots.length) }}</h2>
           @if (p.lots.length >= searchFrom || text() || cat()) {
@@ -108,6 +118,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
 })
 export class StorePage {
   readonly w = STORE_PAGE;
+  readonly sw = SERVICE_WORDS;
   readonly week = HOURS_DAYS;
   readonly hasHours = hasHours;
   readonly hoursLine = hoursLine;

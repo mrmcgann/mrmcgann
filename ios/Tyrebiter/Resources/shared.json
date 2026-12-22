@@ -6080,7 +6080,49 @@
           "key": "sun",
           "label": "Sunday"
         }
-      ]
+      ],
+      "services": {
+        "kinds": [
+          {
+            "key": "workshop",
+            "name": "Workshop & servicing",
+            "about": "servicing"
+          },
+          {
+            "key": "parts",
+            "name": "Parts & accessories",
+            "about": "parts and accessories"
+          },
+          {
+            "key": "trade_ins",
+            "name": "Trade-ins",
+            "about": "trade-ins"
+          },
+          {
+            "key": "finance",
+            "name": "Finance",
+            "about": "finance"
+          },
+          {
+            "key": "warranties",
+            "name": "Warranties",
+            "about": "warranties"
+          },
+          {
+            "key": "insurance",
+            "name": "Insurance",
+            "about": "insurance"
+          }
+        ],
+        "title": "Dealer services",
+        "view": "View",
+        "ask": "Ask about {about}",
+        "askText": "Hi, I'd like to ask about {about}.",
+        "askThem": "Ask them about it",
+        "warranty": "You don't need a warranty to keep any consumer guarantee rights you have: where they apply, they're free.",
+        "link": "^https://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}([/?#][A-Za-z0-9._~:/?#@!$&'()*+,;=%-]*)?$",
+        "linkMax": 200
+      }
     },
     "compare": {
       "tick": "Compare",

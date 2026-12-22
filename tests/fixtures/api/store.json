@@ -1484,7 +1484,25 @@
   },
   "viewings": true,
   "viewing_note": "Test drives welcome Monday to Saturday. Ask us about finance.",
-  "trade_ins": true
+  "trade_ins": true,
+  "services": [
+   {
+    "kind": "workshop",
+    "link": "https://westsidetrucks.example/service"
+   },
+   {
+    "kind": "parts",
+    "link": "https://westsidetrucks.example/parts"
+   },
+   {
+    "kind": "trade_ins",
+    "link": null
+   },
+   {
+    "kind": "finance",
+    "link": null
+   }
+  ]
  },
  "member": "westsidetrucks",
  "summary": {

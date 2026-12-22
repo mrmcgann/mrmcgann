@@ -59,7 +59,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -556,6 +556,38 @@ export const FORMS_PAGE = {
   notLive: "Your store isn't on show yet, so buyers won't see these until it is.",
   loading: "Getting your settings…",
   failed: "Your settings didn't load.",
+  again: "Try again",
+};
+
+/** A business's services, as GET /api/dealer/services gives them (store_services(), migration 107): its store, whether
+ *  they show now (on show, with a package that includes them), its package and the ones that do, and the services. */
+export interface ServicesData {
+  store: { name: string; slug: string; live: boolean; colour: string };
+  branded: boolean; plan: string; levels: string[];
+  services: import("./dealerServices").DealerService[];
+}
+
+/** The dealer dashboard's Dealer services page (/dealer/services, migration 107): Trade Me's Dealer Services, the services
+ *  the business offers, on its store's page and every one of its listings. */
+export const SERVICES_PAGE = {
+  title: "Dealer services",
+  lede: "Show buyers what else your business does, the way Trade Me's Dealer Services do: your workshop, parts, trade-ins, finance, warranties and insurance, on your store's page and every one of your listings.",
+  pick: "What your business offers",
+  pickHint: "Tick each one you offer. They show in this order on every listing.",
+  link: "Its page on your website (optional)",
+  linkHint: "Buyers tap View to open it. Without one, buyers on your asking-price listings tap to ask you about it, in their email to you.",
+  rules: "Show only what your business really offers. Finance, insurance and some warranties need a licence, or to act for a licensed lender or insurer: show them only if you're allowed to arrange them. Each link goes to its page on your own website.",
+  preview: "How buyers see them",
+  previewNone: "Tick what your business offers and it shows here.",
+  save: "Save dealer services",
+  saving: "Saving…",
+  saved: "Saved. Your store's page and listings show them now.",
+  savedLater: "Saved. They show once your store is on show with an Enhanced, Premium or Ultimate dealer package.",
+  notBranded: "Your store's page and listings show these with an Enhanced, Premium or Ultimate dealer package.",
+  changePackage: "Change your package",
+  notLive: "Your store isn't on show yet, so buyers won't see these until it is.",
+  loading: "Getting your dealer services…",
+  failed: "Your dealer services didn't load.",
   again: "Try again",
 };
 

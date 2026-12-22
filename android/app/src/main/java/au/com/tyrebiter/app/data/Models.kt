@@ -499,6 +499,8 @@ data class SellerStore(
     val listings: Int = 0,
     /** Its standard text, at the end of every one of its listings' descriptions (migration 86). */
     @SerialName("standard_text") val standardText: String? = null,
+    /** What else it offers, while it's branded (migration 107; Trade Me's Dealer Services), as it keeps them. */
+    val services: List<DealerService> = emptyList(),
 ) {
     /** Where it is: "Wacol, QLD". */
     val place: String get() = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")

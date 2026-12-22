@@ -379,6 +379,19 @@ ourselves. A report's pictures stay in the database, seen only by the two member
 after 2 years. On the new website; the apps cancel and record the refund in place and open the reports on the website.
 Not yet: Trade Me's Buyer Protection (refunds through its own payments) and a seller's on-time record.
 
+## Stage 2, part 21: dealer services (built)
+
+Migration 107. Trade Me Motors' Dealer Services: the services a dealer offers beside its stock (workshop and servicing,
+parts and accessories, trade-ins, finance, warranties and insurance), shown as tiles on its Micro-Site and every one of
+its listings, with its top packages. Ours: with an Enhanced, Premium or Ultimate package, while its store is on show, a
+business's store page and every one of its listings ("About the dealer") show the ones it ticks on the dealer dashboard's
+Dealer services page (its owner or a manager), in Trade Me's order, each opening its own page on the business's website
+("View") or, on an asking-price listing, asking about it in the buyer's email to the business ("Ask about finance"; its
+trade-in form for trade-ins). Beside a business's warranties, its tiles say a buyer doesn't need one to keep their
+consumer guarantee rights. Finance, insurance and some warranties need a licence: the seller terms say to show them only
+if the business is allowed to arrange them. On the new website and in both apps. Not yet: Trade Me's "Top picks" and a
+dealer's other branches.
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,

@@ -6247,6 +6247,155 @@
       "out": "Closed"
     }
   ],
+  "serviceTiles": [
+    {
+      "list": [
+        {
+          "kind": "insurance",
+          "link": null
+        },
+        {
+          "kind": "workshop",
+          "link": " https://westside.example.com.au/service "
+        },
+        {
+          "kind": "parts",
+          "link": "https://westside.example.com.au/parts?b=isuzu&o=1#top"
+        }
+      ],
+      "out": [
+        {
+          "key": "workshop",
+          "link": "https://westside.example.com.au/service"
+        },
+        {
+          "key": "parts",
+          "link": "https://westside.example.com.au/parts?b=isuzu&o=1#top"
+        },
+        {
+          "key": "insurance",
+          "link": null
+        }
+      ]
+    },
+    {
+      "list": [
+        {
+          "kind": "detailing",
+          "link": "https://westside.example.com.au"
+        },
+        {
+          "kind": "finance",
+          "link": ""
+        },
+        {
+          "kind": "trade_ins"
+        }
+      ],
+      "out": [
+        {
+          "key": "trade_ins",
+          "link": null
+        },
+        {
+          "key": "finance",
+          "link": null
+        }
+      ]
+    },
+    {
+      "list": [
+        {
+          "kind": "parts",
+          "link": "javascript:alert(1)"
+        },
+        {
+          "kind": "warranties",
+          "link": "http://westside.example.com.au/w"
+        },
+        {
+          "kind": "finance",
+          "link": "https://localhost/x"
+        },
+        {
+          "kind": "workshop",
+          "link": "https://user@westside.example.com.au/x"
+        },
+        {
+          "kind": "insurance",
+          "link": "https://westside.example.com.au/x\n"
+        }
+      ],
+      "out": [
+        {
+          "key": "workshop",
+          "link": null
+        },
+        {
+          "key": "parts",
+          "link": null
+        },
+        {
+          "key": "finance",
+          "link": null
+        },
+        {
+          "key": "warranties",
+          "link": null
+        },
+        {
+          "key": "insurance",
+          "link": "https://westside.example.com.au/x"
+        }
+      ]
+    },
+    {
+      "list": [
+        {
+          "kind": "workshop",
+          "link": "https://westside.example.com.au/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "kind": "parts",
+          "link": "https://westside.example.com.au/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "kind": "finance",
+          "link": "https://westside.example.com.au:8443/f"
+        },
+        {
+          "kind": "insurance",
+          "link": "https://westside.example.com.au/a b"
+        }
+      ],
+      "out": [
+        {
+          "key": "workshop",
+          "link": "https://westside.example.com.au/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "key": "parts",
+          "link": null
+        },
+        {
+          "key": "finance",
+          "link": null
+        },
+        {
+          "key": "insurance",
+          "link": null
+        }
+      ]
+    },
+    {
+      "list": [],
+      "out": []
+    },
+    {
+      "list": null,
+      "out": []
+    }
+  ],
   "storeStart": [
     {
       "params": {},
@@ -7606,6 +7755,10 @@
         "a": "With an Enhanced, Premium or Ultimate dealer package, while your store is on show, each of your listings has an \"About the dealer\" section in place of the usual seller box, as Trade Me's Premium Listing Page does: your store's banner, logo, name and tagline, its words (the first 450 characters), where you are, your hours for the day, your licence, and links to your store and your website. Your store's own banners take the place of our ad spot on your listings, so no one else's ads show there. It all comes from your store page: change it there. Every store's listings also show more of its listings."
       },
       {
+        "q": "What are dealer services?",
+        "a": "The services a business offers beside what it sells, the way Trade Me's Dealer Services show them: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. With an Enhanced, Premium or Ultimate dealer package, they show on the business's store page and every one of its listings: View opens its own page about one, or ask it about one in your email from its listing. They're the business's own services, not ours, so ask it about anything you'd like to know. For your business: choose yours on the dealer dashboard's Dealer services page (you or a manager), and show only what you really offer and are allowed to arrange: finance, insurance and some warranties need a licence."
+      },
+      {
         "q": "How do I add a 360° spin?",
         "a": "With a dealer package, on the dealer dashboard's 360° spins page: choose a listing, then film one slow walk all the way round it with your phone (about 45 seconds to a minute, 2 to 3 metres away, ending where you started) or choose 12 to 72 photos taken all the way round. Line up where it starts and finishes, check it turns the way you drag it, and save it. The video stays on your phone: only the still pictures are sent. It shows second in the listing's photos with a 360° tag, and anyone on your team can make one."
       },
@@ -7692,7 +7845,7 @@
           17,
           19,
           35,
-          68
+          69
         ]
       },
       {
@@ -7705,7 +7858,7 @@
           17,
           19,
           35,
-          68
+          69
         ]
       },
       {
@@ -7721,9 +7874,9 @@
           34,
           46,
           54,
-          62,
-          66,
-          71
+          63,
+          67,
+          72
         ]
       },
       {
@@ -7749,7 +7902,7 @@
           24,
           40,
           51,
-          61
+          62
         ]
       },
       {
@@ -7802,7 +7955,7 @@
           55,
           56,
           57,
-          59,
+          58,
           60
         ]
       },
@@ -8432,6 +8585,18 @@
         },
         {
           "text": " With an Enhanced, Premium or Ultimate dealer package, while your store is on show, each of your listings shows your store’s branding, the way Trade Me’s Premium Listing Page does: your banner, logo, name and tagline, your store’s words (the first 450 characters), where you are, your opening hours for the day, your licence and a link to your website. Your own banners take the place of our ad spot on those listings, so no one else’s ads show there. It all comes from your store page, so what we say above about your store applies to it: keep it true, and keep a banner’s offer true for as long as it shows. Every store’s listings also name it and show more of its listings."
+        }
+      ]
+    },
+    {
+      "html": "<b>Dealer services.</b> With an Enhanced, Premium or Ultimate dealer package, while your store is on show, your store page and every one of your listings can show the services your business offers beside what it sells, the way Trade Me’s Dealer Services do: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. You (or a manager on your team) choose them on the dealer dashboard, each with a link to its own page on your website, or for buyers to ask you about it in their email from your listing. Show only what your business really offers. Finance, insurance and some warranties need a licence, or to act for a licensed lender or insurer: show them only if you’re allowed to arrange them, and follow the rules that come with them. We may take a service or its link down if it isn’t true, or if a link goes anywhere but your own page about it.",
+      "runs": [
+        {
+          "text": "Dealer services.",
+          "bold": true
+        },
+        {
+          "text": " With an Enhanced, Premium or Ultimate dealer package, while your store is on show, your store page and every one of your listings can show the services your business offers beside what it sells, the way Trade Me’s Dealer Services do: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. You (or a manager on your team) choose them on the dealer dashboard, each with a link to its own page on your website, or for buyers to ask you about it in their email from your listing. Show only what your business really offers. Finance, insurance and some warranties need a licence, or to act for a licensed lender or insurer: show them only if you’re allowed to arrange them, and follow the rules that come with them. We may take a service or its link down if it isn’t true, or if a link goes anywhere but your own page about it."
         }
       ]
     },

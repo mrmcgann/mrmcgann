@@ -306,6 +306,24 @@
     }
    ],
    "listings": 8,
+   "services": [
+    {
+     "kind": "workshop",
+     "link": "https://westsidetrucks.example/service"
+    },
+    {
+     "kind": "parts",
+     "link": "https://westsidetrucks.example/parts"
+    },
+    {
+     "kind": "trade_ins",
+     "link": null
+    },
+    {
+     "kind": "finance",
+     "link": null
+    }
+   ],
    "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png",
    "banner_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png"
   },

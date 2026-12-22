@@ -199,6 +199,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "watch_offer_soon",
     // a business's standard subtitle and text for every listing (migration 86)
     "listing_text",
+    // a business's dealer services (migration 107)
+    "dealer_services",
     // personal and business memberships (migration 87): a business's details, switching, and our team's changes
     "membership",
     // 360° spins (migration 88): who can make one, of which listing, and its pictures

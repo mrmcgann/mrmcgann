@@ -62,13 +62,17 @@ export interface StoreCard { slug: string; name: string; logo_path: string | nul
   tagline?: string | null; about?: string | null; banner_path?: string | null; banner_url?: string | null; website?: string | null;
   suburb?: string | null; state?: string | null; hours?: import("./enquiries").StoreHours; promos?: StorePromo[]; listings?: number;
   /** its standard text, at the end of every one of its listings' descriptions (migration 86) */
-  standard_text?: string | null }
+  standard_text?: string | null;
+  /** Trade Me's Dealer Services (migration 107): what else it offers, in About the dealer while it's branded */
+  services?: import("./dealerServices").DealerService[] }
 /** A store on show, by name, with how many listings it has live (store_names(), migration 66: the search bar's suggestions). */
 export interface StoreName { slug: string; name: string; n: number }
 export interface StorePage {
   store: StoreForm & { id: number; abn: string | null; licence: string | null; colour: string;
     /** its opening hours and whether it takes trade-ins (migration 79) */
-    hours?: import("./enquiries").StoreHours; trade_ins?: boolean };
+    hours?: import("./enquiries").StoreHours; trade_ins?: boolean;
+    /** what else it offers (migration 107; Trade Me's Dealer Services), while its package includes them: none otherwise */
+    services?: import("./dealerServices").DealerService[] };
   member: string | null; id_verified: boolean; since: string; summary: import("./feedback").FeedbackSummary; listings: number[];
 }
 

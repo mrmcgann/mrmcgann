@@ -25,7 +25,8 @@ private struct Picture: View {
 
 /// Trade Me's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
 /// package, its store's banner, logo, name and tagline, its words, where it is, its hours today on its own clock, its
-/// licence and feedback, and links to its store and its own website. Its phone stays in the asking box (calls counted).
+/// licence and feedback, its dealer services (migration 107), and links to its store and its own website. Its phone stays
+/// in the asking box (calls counted).
 struct DealerBox: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
@@ -33,12 +34,16 @@ struct DealerBox: View {
     /// its feedback in words ("98% positive feedback (52)")
     let summary: String
     let now: Date
+    /// its services' "Ask about …" fill in the listing's email to the business (migration 107); nil where there's none
+    var onAsk: ((ServiceTile) -> Void)?
 
     var body: some View {
         let lot = app.words.buy?.lot ?? WordSet()
         let ink = storeInk(store.colour)
         let today = Words.todayLine(store.hours, zone: app.shared.zone(store.state), now: now, lot: lot)
         let site = store.website ?? ""
+        let services = app.words.stores?.services
+        let tiles = services?.tiles(store.services) ?? []
         VStack(alignment: .leading, spacing: 0) {
             if store.bannerURL != nil {
                 Picture(url: store.bannerURL, colour: storeFill(store.colour)).frame(height: 64).frame(maxWidth: .infinity)
@@ -67,6 +72,14 @@ struct DealerBox: View {
                     Text(summary)
                 }
                 .font(Txt.muted).foregroundStyle(Palette.ink2)
+                // its dealer services (migration 107): Trade Me's Dealer Services
+                if let services, !tiles.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(services.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                        DealerServicesView(tiles: tiles, words: services, onAsk: onAsk)
+                    }
+                    .padding(.top, 4)
+                }
                 NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                     Text(lot["dealerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
                 }
@@ -239,6 +252,13 @@ struct StoreView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         about(page.store, w)
                         contact(page, w)
+                        // its dealer services, while its package includes them (migration 107; the API sends none otherwise)
+                        if let services = w?.services, !services.tiles(page.store.services).isEmpty {
+                            Panel(fill: Palette.panel) {
+                                Text(services.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                                DealerServicesView(tiles: services.tiles(page.store.services), words: services)
+                            }
+                        }
                         if !page.store.promos.isEmpty, let w {
                             StorePromosView(promos: page.store.promos, words: w) { p in
                                 narrow(p)

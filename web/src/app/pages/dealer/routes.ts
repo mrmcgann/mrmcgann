@@ -7,6 +7,7 @@ export const DEALER_ROUTES: Routes = [
   { path: 'offers', loadComponent: () => import('./offers').then((m) => m.DealerOffersPage) },
   { path: 'enquiry-forms', loadComponent: () => import('./forms').then((m) => m.DealerFormsPage) },
   { path: 'listing-text', loadComponent: () => import('./listing-text').then((m) => m.DealerListingTextPage) },
+  { path: 'services', loadComponent: () => import('./services').then((m) => m.DealerServicesPage) },
   { path: 'stock', loadComponent: () => import('./stock').then((m) => m.DealerStockPage) },
   { path: 'upload', loadComponent: () => import('./upload').then((m) => m.DealerUploadPage) },
   { path: 'spins', loadComponent: () => import('./spins').then((m) => m.DealerSpinsPage) },

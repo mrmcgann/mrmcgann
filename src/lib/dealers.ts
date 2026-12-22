@@ -65,10 +65,10 @@ const DEALER_LEVEL_NAMES: Record<DealerTier, string> = { lite: "Lite", standard:
 
 /** Each level: its name, where its listings are placed and how they're shown. In order, Lite to Ultimate. */
 /** Each level: its name, where its listings are placed, how they're shown, and what else it includes (Trade Me's: the
- *  Premium Listing Page's branding and ad-free spots from Enhanced (migration 85), the Watchlist Activator from Premium
- *  (migration 84)). */
-const BRANDED = "Branded listing pages: your store's banner, logo and words on each listing, and your own banners in place of ads";
-const BRANDED_OFFERS = "Branded listing pages, and offers to the members watching your listings";
+ *  Premium Listing Page's branding and ad-free spots from Enhanced (migration 85), with its Dealer Services (migration
+ *  107), the Watchlist Activator from Premium (migration 84)). */
+const BRANDED = "Branded listing pages: your store's banner, logo and words on each listing, your dealer services, and your own banners in place of ads";
+const BRANDED_OFFERS = "Branded listing pages with your dealer services, and offers to the members watching your listings";
 export const DEALER_LEVELS: Record<DealerTier, { name: string; place: string; shown: string; extras: string }> = {
   lite: { name: DEALER_LEVEL_NAMES.lite, place: "Placed above private sellers' Basic listings in the default search order", shown: "Each listing on Basic", extras: "" },
   standard: { name: DEALER_LEVEL_NAMES.standard, place: "Placed above Lite, with Standard listings", shown: "Each listing on Standard: up to 20 photos and videos, and a subtitle on the search card", extras: "" },

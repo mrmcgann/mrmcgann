@@ -55,6 +55,25 @@ const promoted = {
 };
 
 describe('StorePage', () => {
+  it("shows its dealer services (migration 107): each one's own page, or ask them; none, none shown", async () => {
+    const services = [{ kind: 'parts', link: 'https://beatrucks.example/parts' }, { kind: 'workshop', link: null }, { kind: 'insurance', link: null }];
+    const f = await page({}, { ...served, store: { ...served.store, services } });
+    const el = f.nativeElement as HTMLElement;
+    const box = el.querySelector('[data-testid="store-services"]') as HTMLElement;
+    expect(box.querySelector('b')!.textContent).toBe('Dealer services');
+    // Trade Me's order, whatever order they came in
+    expect([...box.querySelectorAll('.dsv-tile b')].map((b) => b.textContent)).toEqual(['Workshop & servicing', 'Parts & accessories', 'Insurance']);
+    const view = box.querySelector('[data-testid="service-view-parts"]') as HTMLAnchorElement;
+    expect([view.getAttribute('href'), view.getAttribute('rel')]).toEqual(['https://beatrucks.example/parts', 'noopener noreferrer nofollow']);
+    // nothing to email from here: ask them, with their contact details beside
+    expect(box.querySelector('button')).toBeNull();
+    expect(box.querySelector('[data-testid="service-workshop"]')!.textContent).toContain('Ask them about it');
+    expect(box.querySelector('[data-testid="services-warranty"]')).toBeNull();
+    TestBed.resetTestingModule();
+    const g = await page({}, { ...served, store: { ...served.store, services: [] } });
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-services"]')).toBeNull();
+  });
+
   it('shows its opening hours on its own clock, and that it takes trade-ins (migration 79)', async () => {
     const hours = { mon: ['08:30', '17:30'], tue: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null };
     const f = await page({}, { ...served, store: { ...served.store, state: 'VIC', hours, trade_ins: true } });

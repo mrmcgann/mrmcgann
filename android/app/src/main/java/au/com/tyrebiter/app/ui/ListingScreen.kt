@@ -60,6 +60,7 @@ import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.SellerCard
 import au.com.tyrebiter.app.data.SellerStore
+import au.com.tyrebiter.app.data.ServiceTile
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
@@ -132,6 +133,14 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
     val buy = shared.words.buy
     val photos = listing.bundle.photos.mapNotNull { it.url }
     val pad = Modifier.padding(horizontal = Shape.gutter)
+    // a business's service tile asking about it (migration 107), for the asking box: on an asking price that's live, to a
+    // member who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else
+    var ask by remember(lot.id) { mutableStateOf<AskRequest?>(null) }
+    val askService: ((ServiceTile) -> Unit)? = if (lot.isAsking && lot.status == "live" && bid.me?.isSeller != true) {
+        { t -> ask = AskRequest(if (t.key == "trade_ins") "trade_in" else "general", shared.words.stores.services.askText(t.about)) }
+    } else {
+        null
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         // photos, or the silhouette on its colour
@@ -168,7 +177,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
 
         if (lot.isAsking) {
             // an asking price (migration 64): contacted, not bid on
-            AskingBox(listing, bid.me, shared, nav, pad, enquiry)
+            AskingBox(listing, bid.me, shared, nav, pad, enquiry, ask)
         } else if (lot.isBuyOnly) {
             // Buy Now only (migration 89): bought at its price, as many as are left
             BuyBox(listing, bid, shared, nav, pad)
@@ -224,7 +233,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.open("/terms#m-rights") }, style = T.small)
         }
 
-        listing.bundle.seller?.let { seller -> SellerBox(seller, bid.me, shared, nav, pad) }
+        listing.bundle.seller?.let { seller -> SellerBox(seller, bid.me, shared, nav, pad, askService) }
 
         Section(buy.lot["questions"], pad) {
             if (listing.bundle.questions.isEmpty()) Text(buy.question[if (lot.isAsking) "noneAsking" else "none"], style = T.muted)
@@ -275,12 +284,12 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
 /** About the seller: their store (its page), or their member name (their page), feedback and favourite; a dealer's
  *  branded listing (migration 85) has Trade Me's "about the dealer" section instead of the store's band. */
 @Composable
-private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier) {
+private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier, onAsk: ((ServiceTile) -> Unit)?) {
     val buy = shared.words.buy
     Section(buy.lot[if (seller.store?.branded == true) "dealer" else "seller"], modifier) {
         val store = seller.store
         if (store != null && store.branded) {
-            DealerBox(store, Words.feedbackLine(seller.summary), shared, nav)
+            DealerBox(store, Words.feedbackLine(seller.summary), shared, nav, onAsk)
         } else if (store != null) {
             val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
             val ink = if (BuyLines.textOn(store.colour) == "#FFFFFF") Color.White else C.ink
@@ -322,10 +331,11 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
 /**
  * Trade Me's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
  * package, its store's banner, logo, name and tagline, its words, where it is, its hours today on its own clock, its
- * licence and feedback, and links to its store and its own website. Its phone stays in the asking box (calls counted).
+ * licence and feedback, its dealer services (migration 107; "Ask about …" fills in the asking box's email where there's
+ * one), and links to its store and its own website. Its phone stays in the asking box (calls counted).
  */
 @Composable
-private fun DealerBox(store: SellerStore, summary: String, shared: Shared, nav: Nav) {
+private fun DealerBox(store: SellerStore, summary: String, shared: Shared, nav: Nav, onAsk: ((ServiceTile) -> Unit)?) {
     val lot = shared.words.buy.lot
     val context = LocalContext.current
     val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
@@ -346,6 +356,13 @@ private fun DealerBox(store: SellerStore, summary: String, shared: Shared, nav: 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOfNotNull(store.place.takeIf { it.isNotEmpty() }, today.takeIf { it.isNotEmpty() }, store.licence?.takeIf { it.isNotEmpty() }, summary)
                     .forEach { Text(it, style = T.muted.copy(color = C.ink2)) }
+            }
+            // its dealer services (migration 107): Trade Me's Dealer Services
+            val services = shared.words.stores.services
+            val tiles = services.tiles(store.services)
+            if (tiles.isNotEmpty()) Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(services.title, style = T.strong)
+                DealerServices(tiles, services, onAsk = onAsk)
             }
             TextLink(lot["dealerOther"], { nav.go(Route.Store(store.slug)) })
             store.website?.takeIf { it.startsWith("https://") }?.let { site -> TextLink(lot["website"], { Browser.open(context, site) }) }

@@ -16,6 +16,7 @@ import { FINANCE_PAGE, INSURANCE_PAGE, financeLink, financeStartPrice, insurance
 import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_BOX, FINANCE_FREQS, FINANCE_TERMS, FREQ_LABEL, PERIODS, loan } from '../../src/lib/finance.ts';
 import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode } from '../../src/lib/partners.ts';
 import { STORE_PROMO_SECONDS, STORE_SEARCH_FROM, storeCategories, storeSearch, storeStart } from '../../src/lib/stores.ts';
+import { DEALER_SERVICES, SERVICE_LINK, SERVICE_LINK_MAX, SERVICE_WORDS, serviceTiles } from '../../src/lib/dealerServices.ts';
 import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
@@ -304,7 +305,14 @@ const apps = {
     // apps' own, held by app.json (storeMeta(), storeRecord(), storePlace(), STORE_PAGE's sentences, storeSearch())
     stores: { list: statics(STORES_PAGE), page: statics(STORE_PAGE), searchFrom: STORE_SEARCH_FROM, promoSeconds: STORE_PROMO_SECONDS,
       // a store's opening hours, a day a line (migration 79; enquiries.ts HOURS_DAYS, hoursLine() held by app.json)
-      days: HOURS_DAYS.map(([key, label]) => ({ key, label })) },
+      days: HOURS_DAYS.map(([key, label]) => ({ key, label })),
+      // its dealer services (migration 107; dealerServices.ts): the six in Trade Me's order, the tiles' words (each
+      // sentence with its blank, {about}), and the rule a link is kept by (the database's), held by app.json's serviceTiles
+      services: {
+        kinds: DEALER_SERVICES.map(({ key, name, about }) => ({ key, name, about })),
+        title: SERVICE_WORDS.title, view: SERVICE_WORDS.view, ask: SERVICE_WORDS.ask('{about}'), askText: SERVICE_WORDS.askText('{about}'),
+        askThem: SERVICE_WORDS.askThem, warranty: SERVICE_WORDS.warranty, link: SERVICE_LINK.source.replace(/\\\//g, '/'), linkMax: SERVICE_LINK_MAX,
+      } },
     // compare (compare.ts, compareRows.ts, pageWords.ts): up to four listings side by side, the rows the apps write
     // their own way (marketCompareRows(), held by app.json), every category's name and each kind of seller
     compare: {
@@ -455,6 +463,17 @@ const appCases = {
   // a store's opening hours, a day at a time (hoursLine(); migration 79): "8:30 am to 5:30 pm", or "Closed"
   hoursLine: [[{ mon: ['08:30', '17:30'], sun: null }, 'mon'], [{ mon: ['08:30', '17:30'], sun: null }, 'sun'], [{ sat: ['00:00', '12:00'] }, 'sat'],
     [{ fri: ['12:30', '23:30'] }, 'fri'], [{}, 'tue'], [null, 'wed']].map(([hours, day]) => ({ hours, day, out: hoursLine(hours, day) })),
+  // a business's dealer services as its tiles show them (serviceTiles(); migration 107): Trade Me's order, unknown ones
+  // left out, a link only while it's one the database would keep
+  serviceTiles: [
+    [{ kind: 'insurance', link: null }, { kind: 'workshop', link: ' https://westside.example.com.au/service ' }, { kind: 'parts', link: 'https://westside.example.com.au/parts?b=isuzu&o=1#top' }],
+    [{ kind: 'detailing', link: 'https://westside.example.com.au' }, { kind: 'finance', link: '' }, { kind: 'trade_ins' }],
+    [{ kind: 'parts', link: 'javascript:alert(1)' }, { kind: 'warranties', link: 'http://westside.example.com.au/w' }, { kind: 'finance', link: 'https://localhost/x' },
+      { kind: 'workshop', link: 'https://user@westside.example.com.au/x' }, { kind: 'insurance', link: 'https://westside.example.com.au/x\n' }],
+    [{ kind: 'workshop', link: `https://westside.example.com.au/${'x'.repeat(168)}` }, { kind: 'parts', link: `https://westside.example.com.au/${'x'.repeat(169)}` },
+      { kind: 'finance', link: 'https://westside.example.com.au:8443/f' }, { kind: 'insurance', link: 'https://westside.example.com.au/a b' }],
+    [], null,
+  ].map((list) => ({ list, out: serviceTiles(list).map(({ key, link }) => ({ key, link })) })),
   storeStart: [{}, { cat: 'trailers' }, { cat: 'utes' }, { q: 'x'.repeat(50) }, { cat: 'boats', q: 'tinny' }, { cat: '', q: '' }]
     .map((p) => ({ params: p, out: storeStart({ get: (k) => (k in p ? p[k] : null) }) })),
   // compare (compare.ts, compareRows.ts): the picks kept on the phone, the listings from a link, and the rows, with each
