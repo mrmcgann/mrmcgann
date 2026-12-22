@@ -5,7 +5,7 @@
 // patterns, limits and words, word for word; the trigger's place among the listing's own; List an item, the plan picker,
 // a business's standard subtitle and staff corrections by who's selling; the refusals in the seller's words; the API's
 // copy of every pattern; a business's answers (migration 113), store page and enquiry forms (migration 114), its note on
-// how to pay and its watchlist offers (migration 115); and the legal copy.
+// how to pay and its watchlist offers (migration 115), its shipping words (migration 116); and the legal copy.
 import fs from 'fs';
 import * as L from '../../src/lib/listingWords.ts';
 import { BLANK_LISTING, stepProblem, listingProblem } from '../../src/lib/listItem.ts';
@@ -15,6 +15,7 @@ import { STOCK_COLUMNS } from '../../src/lib/stockFile.ts';
 import { correctionInput } from '../../src/lib/adminActions.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
 import { storeProblem } from '../../src/lib/stores.ts';
+import { templateProblem } from '../../src/lib/shipTemplates.ts';
 import { LEGAL_DOCS } from '../../src/content/marketplace.ts';
 
 let pass = 0, fail = 0;
@@ -201,6 +202,53 @@ ok('offers: the something extra is checked first, checked or sent, in LISTING_WO
   && errorWords(`listing_words:${said(S(W.offer)).replaceAll("''", "'")}`).text === S(W.offer) && shared.storeWhere.offer === W.offer
   && m115.includes('revoke all on function public.watch_offer_send_core(bigint, text, numeric, text, int, boolean) from public, anon, authenticated;')
   && m115.includes('grant execute on function public.watch_offer_send(bigint, text, numeric, text, int, boolean) to authenticated, service_role;'));
+// a business's shipping words (migration 116): its shipping options (a listing's and a template's), and what it tells its
+// buyer after a sale (the note with a shipping cost, the courier's name)
+const m116 = read('supabase/migrations/20261231000116_shipping_words.sql');
+const shipRule = fnOf(m116, 'shipping_words_problem'), shipTrig = fnOf(m116, 'lots_shipping_words'), tplTrig = fnOf(m116, 'shipping_templates_words'),
+  saleTrig = fnOf(m116, 'invoices_ship_words');
+const SHIP = L.LISTING_WORDS.rights('shipping options');
+ok('shipping options: a business\'s follow the rights rule, each one\'s words, in LISTING_WORDS.rights("shipping options")\'s words; only the new ones when there were some',
+  shipRule.includes("p_business and exists") && shipRule.includes("public.listing_text_excludes_rights(e->>'label')")
+  && shipRule.includes("btrim(coalesce(o->>'label', '')) = btrim(coalesce(e->>'label', ''))") && shipRule.includes(`'${said(SHIP)}'`)
+  && errorWords(`listing_words:${said(SHIP).replaceAll("''", "'")}`).text === SHIP);
+ok('shipping options: every option as a listing goes live, the new ones as they change, in the marketplace, by the seller\'s membership, after a template\'s are taken',
+  shipTrig.includes("elsif new.status in ('scheduled', 'live') and old.status = 'draft' then") && shipTrig.includes('elsif new.shipping is distinct from old.shipping then')
+  && shipTrig.includes('v_old := old.shipping;') && shipTrig.includes('if not platform_mode() then return new') && shipTrig.includes("p.membership = 'business'")
+  && shipTrig.includes("raise exception 'listing_words:%'")
+  && /create trigger lot_00_ship_words before insert or update of shipping, ship_template, status on public\.lots/.test(m116)
+  && ['lot_000_listing_words', 'lot_000_pay_note_words', 'lot_00_market_rules', 'lot_00_ship_template', 'lot_00_ship_words', 'lot_01_market_listing', 'lot_publish_check']
+    .every((t, i, a) => i === 0 || a[i - 1] < t));
+ok('shipping options: a business member\'s template as it\'s made (every option) or changed (the new ones)',
+  tplTrig.includes('if new.shipping is not distinct from old.shipping then return new') && tplTrig.includes('v_old := old.shipping;')
+  && tplTrig.includes("p.membership = 'business'") && tplTrig.includes('if not platform_mode() then return new')
+  && /create trigger aa_shipping_templates_words before insert or update of shipping on public\.shipping_templates/.test(m116)
+  && !m116.includes('function public.shipping_template_save'));
+const parts = { ...BLANK_LISTING, category: 'car-parts', kind: 'exterior', pickup: 'allowed', shipping: [{ label: 'Brisbane metro', cost: 8 }, { label: 'Courier, no returns', cost: 15 }] };
+ok('shipping options: List an item says it for a business, after the shipping\'s own rules and before how to pay, and the templates page the same',
+  stepProblem('delivery', parts, { business: true }) === SHIP && stepProblem('delivery', parts) === null && stepProblem('delivery', parts, { business: false }) === null
+  && stepProblem('delivery', { ...parts, pickup: 'must' }, { business: true }) === null
+  && stepProblem('delivery', { ...parts, shipping: [{ label: 'Courier (no returns for change of mind)', cost: 15 }] }, { business: true }) === null
+  && stepProblem('delivery', { ...parts, ship_free: true }, { business: true })?.startsWith('Choose one')
+  && stepProblem('delivery', { ...parts, pay_methods: ['other'], pay_note: 'Cash, no refunds' }, { business: true }) === SHIP
+  && templateProblem({ name: 'Parts', ...parts, handling: 1, cutoff: '12:00', times: ['1-3', '2-5'] }, { business: true }) === SHIP
+  && templateProblem({ name: 'Parts', ...parts }, { business: false }) !== SHIP && templateProblem({ name: 'Parts', ...parts }) !== SHIP
+  && read('web/src/app/pages/sell/shipping-templates.ts').includes('templateProblem(d, this.seller())'));
+ok('shipping options: the API says the same, a template by its member\'s membership', read('api/src/Tyrebiter.Api/Words/ListItem.cs')
+  .includes('if (business && ship.OfType<JsonObject>().Any((o) => ExcludesRights(Js.String(o["label"])))) return ListingWord("rights", "shipping options");')
+  && read('api/src/Tyrebiter.Api/Endpoints/ShipTemplateEndpoints.cs').includes('ListItem.StepProblem("delivery", form, business)'));
+ok('after the sale: the note with a shipping cost and the courier\'s name, as each changes, when the listing was a business\'s, at STORE_WORDS_WHERE\'s places',
+  saleTrig.includes("store_rights_words('" + sql(W.shipNote) + "')") && saleTrig.includes("store_rights_words('" + sql(W.courier) + "')")
+  && saleTrig.indexOf(sql(W.shipNote)) < saleTrig.indexOf(sql(W.courier))
+  && saleTrig.includes('new.ship_note is distinct from old.ship_note') && saleTrig.includes('new.sent_courier is distinct from old.sent_courier')
+  && saleTrig.includes("l.seller_type = 'business'") && saleTrig.includes('not platform_mode()')
+  && /create trigger aa_invoices_ship_words before insert or update of ship_note, sent_courier on public\.invoices/.test(m116)
+  && [W.shipNote, W.courier].every((w) => errorWords(`listing_words:${said(S(w)).replaceAll("''", "'")}`).text === S(w))
+  && shared.storeWhere.shipNote === W.shipNote && shared.storeWhere.courier === W.courier
+  && !['seller_send_shipping', 'seller_mark_sent'].some((f) => m116.includes(`function public.${f}`)));
+ok('shipping words: the rule is anyone\'s, the triggers their tables\' own',
+  m116.includes('grant execute on function public.shipping_words_problem(jsonb, jsonb, boolean) to anon, authenticated, service_role;')
+  && ['lots_shipping_words', 'shipping_templates_words', 'invoices_ship_words'].every((f) => m116.includes(`revoke all on function public.${f}() from public, anon, authenticated;`)));
 const listCs = read('api/src/Tyrebiter.Api/Words/ListItem.cs'), stockCs = read('api/src/Tyrebiter.Api/Words/Stock.cs'), endpoints = read('api/src/Tyrebiter.Api/Endpoints/ListingsEndpoints.cs');
 ok('API: a stock file is a business\'s, and List an item is checked by the member\'s membership', stockCs.includes('ListItem.StepProblem(step, f, business: true)')
   && endpoints.includes('ListItem.StepProblem(each, form, business)') && /var business = me\["membership"\]/.test(endpoints)
@@ -213,7 +261,7 @@ const seller = text(LEGAL_DOCS);
 ok('legal: the seller terms and Help say the rules', seller.includes('Words in a title or subtitle are up to 20 characters each, and a subtitle up to 50 characters')
   && seller.includes('Selling as a business, never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is')
   && seller.includes('A private seller can sell as is, and still tells buyers the faults they know about') && seller.includes("What can't I say in my listing?")
-  && seller.includes("or that it's sold as is, in your listing (its note on how to pay too), your answers, your store page, your automatic reply or your watchlist offers:")
+  && seller.includes("or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your watchlist offers or the shipping details you send a buyer after a sale:")
   && seller.includes('we tell you what to change when you save it')
   && seller.includes("keep phone numbers, emails and web addresses out of it (buyers contact you from the listing), and like your listings it can't say buyers have no refunds or that it's sold as is.")
   && seller.includes("it isn't a place for other offers, and like your listings it can't say buyers have no refunds or that it's sold as is.")

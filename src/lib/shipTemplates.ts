@@ -5,7 +5,7 @@
 // website and the API's checks use these rules and words, and the database refuses with the same words
 // (shipping_template_save(), shipping_template_delete(), shipping_template_apply()).
 
-import { BLANK_LISTING, cleanShipping, deliveryLines, stepProblem, type ListingForm, type Pickup, type ShipOption } from "./listItem.ts";
+import { BLANK_LISTING, cleanShipping, deliveryLines, stepProblem, type ListingForm, type ListingSeller, type Pickup, type ShipOption } from "./listItem.ts";
 import { SHIP_DESTS, SHIP_TIMES, type ShipPer } from "./shipping.ts";
 
 /** Templates a seller can have, the longest name, and the most combined shipping can cost. */
@@ -57,10 +57,11 @@ export function templateForm(t: Partial<TemplateDraft>): ListingForm {
 }
 
 /** What's wrong with a template before it's sent (null when it can go): its name, then its pick-up and shipping as List
- *  an item's Shipping step checks a listing's, then combined shipping. */
-export function templateProblem(t: Partial<TemplateDraft>): string | null {
+ *  an item's Shipping step checks a listing's (a business's shipping options say nothing taking away its buyers' rights,
+ *  since its listings show them: migration 116), then combined shipping. */
+export function templateProblem(t: Partial<TemplateDraft>, seller?: ListingSeller): string | null {
   if (!/^[A-Za-z0-9 ]{2,40}$/.test(templateName(t.name))) return TEMPLATE_ERRORS.name;
-  const shipping = stepProblem("delivery", templateForm(t));
+  const shipping = stepProblem("delivery", templateForm(t), seller);
   if (shipping) return shipping;
   if (t.combine != null) {
     const n = Number(t.combine);

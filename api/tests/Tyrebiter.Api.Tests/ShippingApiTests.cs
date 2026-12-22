@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Tests;
 
@@ -181,5 +182,39 @@ public sealed class ShippingApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, (await Post(pat, "/api/seller/sale", new { action = "sent", invoiceId = invoice, courier = "Australia Post" })).StatusCode);
         Assert.Equal("sent", (string?)Mine(await Get(pat, "/api/seller/listings"))["send_state"]);
         Assert.Equal("sent", (string?)(await Get(ned, $"/api/purchases/{invoice}"))["contacts"]!["send_state"]);
+    }
+
+    /// <summary>
+    /// What a business tells its buyer after a sale (migration 116): the note with a shipping cost it arranged, and the
+    /// courier's name as it marks it sent, never saying buyers have no refunds, returns, warranty or guarantees, or that it's
+    /// sold as is ("no returns for change of mind" is fine), in the database's words.
+    /// </summary>
+    [Fact]
+    public async Task ABusinessNeverTellsItsBuyerTheyHaveNoRightsAfterTheSale()
+    {
+        var seller = await MemberAsync("ivy.ships@example.com");
+        await api.Database.RunAsync("update profiles set company_name = 'Ivy Parts Pty Ltd' where id = $1", seller);
+        var buyer = await MemberAsync("rob.buys@example.com");
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, suburb, postcode, condition, method, buy_now_price, quantity, starts_at, ends_at, seller_id, run_days, end_hour,
+              pickup, ship_arrange)
+            values ('live', 'Test tow bar tongue', 'car-parts', 'QLD', 'Eagle Farm', '4009', 'used', 'buynow', 90, 3, now() - interval '1 hour', now() + interval '7 days', $1, 7, 19,
+              'allowed', true)
+            returning id
+            """, seller))!;
+        Assert.Equal("business", (string?)await api.Database.RunAsync("select seller_type from lots where id = $1", lot));
+        var invoice = (string)(await Json(await Post(api.MemberClient(buyer), "/api/buy-now", new { lotId = lot, quantity = 1, delivery = "later", shipTo = Address })))["invoiceId"]!;
+        var ivy = api.MemberClient(seller);
+        Assert.Equal(ListItem.StoreRights("shipNote"),
+            await ErrorOf(await Post(ivy, "/api/seller/sale", new { action = "shipping", invoiceId = invoice, amount = 20, note = "Courier, no returns" })));
+        Assert.True((bool)(await api.Database.RunAsync("select shipping is null and ship_note is null from invoices where id = $1::uuid", invoice))!);
+        Assert.Equal(HttpStatusCode.OK,
+            (await Post(ivy, "/api/seller/sale", new { action = "shipping", invoiceId = invoice, amount = 20, note = "Courier. No returns for change of mind." })).StatusCode);
+        await api.Database.RunAsync("update invoices set status = 'deposit_paid' where id = $1::uuid and status <> 'paid'", invoice);
+        Assert.Equal(HttpStatusCode.OK, (await Post(ivy, "/api/seller/sale", new { action = "confirm_paid", invoiceId = invoice })).StatusCode);
+        Assert.Equal(ListItem.StoreRights("courier"),
+            await ErrorOf(await Post(ivy, "/api/seller/sale", new { action = "sent", invoiceId = invoice, courier = "Sendle no returns" })));
+        Assert.Equal(HttpStatusCode.OK, (await Post(ivy, "/api/seller/sale", new { action = "sent", invoiceId = invoice, courier = "Sendle" })).StatusCode);
+        Assert.Equal("Sendle", (string?)await api.Database.RunAsync("select sent_courier from invoices where id = $1::uuid", invoice));
     }
 }

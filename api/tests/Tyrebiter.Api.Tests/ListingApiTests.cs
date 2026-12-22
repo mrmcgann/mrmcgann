@@ -588,8 +588,8 @@ public sealed class ListingApiTests(ApiFactory api)
     /// What a seller writes (migration 112), the way Trade Me checks it: no word over 20 characters in a title or subtitle,
     /// a subtitle up to 50 characters without angle brackets, and a business never saying its buyers have no refunds,
     /// returns, warranty or guarantees, or that it's sold as is ("no refunds for change of mind" is fine), nor in its answers
-    /// to buyers' questions (migration 113). Who's selling is the member's membership, never the form; the database holds
-    /// every listing and answer to the same.
+    /// to buyers' questions (migration 113), its note on how to pay (migration 115) or its shipping options (migration 116).
+    /// Who's selling is the member's membership, never the form; the database holds every listing and answer to the same.
     /// </summary>
     [Fact]
     public async Task ABusinessNeverSaysItsBuyersHaveNoRightsAndEveryListingFollowsTradeMesWordRules()
@@ -653,6 +653,16 @@ public sealed class ListingApiTests(ApiFactory api)
             await ErrorOf(await Post(shop, new { op = "save", step = "delivery", form = Pay("Cash on pick-up, no refunds") })));
         Assert.Equal(HttpStatusCode.OK, (await Post(shop, new { op = "save", step = "delivery", form = Pay("Cash on pick-up. No refunds for change of mind.") })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post(person, new { op = "save", step = "delivery", form = Pay("Cash, sold as is, no refunds") })).StatusCode);
+
+        // and its shipping options, which show on it and as a buyer chooses (migration 116); a private seller's can say it's sold as is
+        Dictionary<string, object> Ship(string label) => new(Form("delivery")) { ["pickup"] = "allowed", ["shipping"] = new[] { new { label = "Brisbane metro", cost = 8 }, new { label, cost = 15 } } };
+        Assert.Equal(Rights.Replace("of the description", "of the shipping options", StringComparison.Ordinal),
+            await ErrorOf(await Post(shop, new { op = "save", step = "delivery", form = Ship("Courier, no returns") })));
+        Assert.Equal(HttpStatusCode.OK, (await Post(shop, new { op = "save", step = "delivery", form = Ship("Courier (no returns for change of mind)") })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post(person, new { op = "save", step = "delivery", form = Ship("Courier, sold as is") })).StatusCode);
+        refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => api.Database.RunAsync(
+            "update lots set shipping = '[{\"label\": \"Courier, no warranty\", \"cost\": 15}]' where id = $1", id));
+        Assert.StartsWith("listing_words:leave out of the shipping options anything saying", refused.MessageText, StringComparison.Ordinal);
     }
 
     [Fact]

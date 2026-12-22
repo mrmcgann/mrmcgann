@@ -127,6 +127,24 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         Assert.Equal("|t", (string?)await api.Database.RunAsync("select coalesce(ship_template::text, '') || '|' || case when ship_free then 't' else 'f' end from lots where id = $1", id));
     }
 
+    /// <summary>
+    /// A business member's shipping options follow its listings' rule (migration 116): never saying buyers have no refunds,
+    /// returns, warranty or guarantees, or that it's sold as is ("no returns for change of mind" is fine); a private seller's
+    /// template isn't checked.
+    /// </summary>
+    [Fact]
+    public async Task ABusinesssTemplateNeverSaysItsBuyersHaveNoRights()
+    {
+        var owner = await MemberAsync("tia.words@example.com", business: true);
+        var shop = Signed(api.CreateClient(), owner, "tia.words@example.com");
+        var person = Signed(api.CreateClient(), await MemberAsync("pat.words@example.com"), "pat.words@example.com");
+        object Parcels(string label) => new { op = "save", template = new { name = "Parcels", shipping = new[] { new { label = "Brisbane metro", cost = 8 }, new { label, cost = 15 } } } };
+        Assert.Equal(ListItem.ListingWord("rights", "shipping options"), await ErrorOf(await Post(shop, "/api/seller/shipping-templates", Parcels("Courier, no returns"))));
+        Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from shipping_templates where seller_id = $1", owner))!);
+        Assert.Equal(HttpStatusCode.OK, (await Post(shop, "/api/seller/shipping-templates", Parcels("Courier (no returns for change of mind)"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post(person, "/api/seller/shipping-templates", Parcels("Courier, sold as is"))).StatusCode);
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
     // A stock file's row naming one, combined shipping as a buyer buys, and a business's success fee on the shipping
     // -----------------------------------------------------------------------------------------------------------------

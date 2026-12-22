@@ -227,7 +227,10 @@ export class ShippingTemplatesPage {
   /** how it's shipped, one of List an item's: no shipping only while it can be picked up */
   readonly modes = computed(() => LIST_WORDS.shipModes.filter(([k]) => k !== 'none' || this.editing()?.pickup !== 'none'));
   readonly mode = computed<Mode>(() => { const d = this.editing(); return !d ? 'none' : d.ship_free ? 'free' : d.shipping.length ? 'costs' : d.ship_arrange ? 'later' : 'none'; });
-  readonly problem = computed(() => { const d = this.editing(); return d ? templateProblem(d) : null; });
+  /** a business member's shipping options say nothing taking away its buyers' rights (migration 116; its membership,
+   *  migration 87) */
+  readonly seller = computed(() => ({ business: this.session.me()?.profile?.membership === 'business' }));
+  readonly problem = computed(() => { const d = this.editing(); return d ? templateProblem(d, this.seller()) : null; });
   /** a template that ships has delivery times (migration 93) */
   readonly ships = computed(() => { const d = this.editing(); return !!d && templateShips(d); });
   readonly shipTimes = SHIP_TIMES;
@@ -308,7 +311,7 @@ export class ShippingTemplatesPage {
     e.preventDefault();
     const d = this.editing();
     if (!d) return;
-    const problem = templateProblem(d);
+    const problem = templateProblem(d, this.seller());
     if (problem) { this.error.set(problem); return; }
     this.busy.set(true);
     this.error.set(null);

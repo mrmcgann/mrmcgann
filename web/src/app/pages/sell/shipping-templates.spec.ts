@@ -18,12 +18,12 @@ const LISTINGS = [
   { id: 13, title: 'Roof racks, pair', status: 'live', method: 'auction', category: 'car-parts', stock_ref: null, template: null, can: false },
 ];
 
-async function open(o: { templates?: ShippingTemplate[]; post?: (body: Record<string, unknown>) => unknown } = {}) {
+async function open(o: { templates?: ShippingTemplate[]; post?: (body: Record<string, unknown>) => unknown; business?: boolean } = {}) {
   const sent: Record<string, unknown>[] = [];
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Session, useValue: { me: signal(null), member: async () => true, load: async () => null } },
+      { provide: Session, useValue: { me: signal(o.business ? { profile: { membership: 'business' } } : null), member: async () => true, load: async () => null } },
       {
         provide: Api,
         useValue: {
@@ -110,6 +110,38 @@ describe('Shipping templates (migration 92)', () => {
       ship_per: 'item', combine: 20, handling: 2, cutoff: '14:30', times: ['5-10'] } });
     expect(q('st-said')!.textContent).toBe('Saved.');
     expect(q('st-8')).not.toBeNull();
+  });
+
+  it('a business member\'s shipping options never say its buyers have no refunds, as its listings\' don\'t (migration 116)', async () => {
+    const rights = "Leave out of the shipping options anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: "
+      + "when you sell as a business, your buyers' rights under the Australian Consumer Law apply whatever the listing says. \"No refunds for change of mind\" is fine.";
+    for (const business of [true, false]) {
+      TestBed.resetTestingModule();
+      const { q, sent, settle, type } = await open({ templates: [], business, post: () => ({ id: 8, changed: 0, kept: 0, templates: [] }) });
+      q('st-make')!.click();
+      await settle();
+      type('st-name', 'Parcels');
+      q('st-ship-costs')!.click();
+      await settle();
+      type('st-ship-label-0', 'Courier, no returns');
+      type('st-ship-cost-0', '15');
+      await settle();
+      type('st-handling', '1');
+      type('st-time-0', '2-5');
+      type('st-to-0', 'AU');
+      await settle();
+      q('st-save')!.click();
+      await settle();
+      if (business) {
+        expect(q('st-error')!.textContent).toBe(rights);
+        expect(sent.length).toBe(0);
+        type('st-ship-label-0', 'Courier (no returns for change of mind)');
+        await settle();
+        q('st-save')!.click();
+        await settle();
+      }
+      expect(sent.length).toBe(1);
+    }
   });
 
   it('changes one: the listings on it change, those with a bid or a sale keep theirs', async () => {

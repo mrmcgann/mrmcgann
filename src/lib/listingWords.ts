@@ -13,9 +13,13 @@
 // answer_words_problem(), LISTING_WORDS.rights("answer"), whoever writes the answer: the seller, their team or their
 // dealer software), and so does what else a business writes to buyers (migration 114: store_rights_words(),
 // LISTING_WORDS.storeRights() at STORE_WORDS_WHERE's place): its store page, checked by storeProblem() in stores.ts, and
-// its enquiry forms (the viewing form's line and its automatic reply), by formsRightsProblem(); and, last (migration 115),
-// a business's listing note on how to pay (pay_note_words_problem(), stepProblem("delivery"), LISTING_WORDS.rights("other
-// way to pay")) and a watchlist offer's something extra (watch_offer_send(), at STORE_WORDS_WHERE.offer's place).
+// its enquiry forms (the viewing form's line and its automatic reply), by formsRightsProblem(); a business's listing note
+// on how to pay (migration 115: pay_note_words_problem(), stepProblem("delivery"), LISTING_WORDS.rights("other way to
+// pay")) and a watchlist offer's something extra (watch_offer_send(), at STORE_WORDS_WHERE.offer's place); and its
+// shipping words (migration 116): a listing's or a shipping template's shipping options (shipping_words_problem(),
+// stepProblem("delivery"), templateProblem(), LISTING_WORDS.rights("shipping options")), and what it tells its buyer after
+// a sale, the note with a shipping cost and the courier's name (invoices_ship_words(), at STORE_WORDS_WHERE.shipNote's
+// and .courier's places).
 
 /** A subtitle's most characters (Trade Me's 50). */
 export const SUBTITLE_MAX = 50;
@@ -42,8 +46,9 @@ export const RIGHTS_LAWFUL = [
 export const RIGHTS_EXCLUDED = " (no|without) (refund|refunds|return|returns|warranty|warranties|guarantee|guarantees) | as is where is | sold as is ";
 
 /** Where in a listing the words are (an answer to a buyer's question shows on the listing too: migration 113; its note on
- *  how to pay, "Other (say how)", shows under Payment options: migration 115). */
-export type ListingPart = "title" | "subtitle" | "description" | "answer" | "other way to pay";
+ *  how to pay, "Other (say how)", shows under Payment options: migration 115; its shipping options' words show under
+ *  Shipping & pick-up options and as the buyer chooses: migration 116). */
+export type ListingPart = "title" | "subtitle" | "description" | "answer" | "other way to pay" | "shipping options";
 
 /** Each refusal, in the database's words too. */
 export const LISTING_WORDS = {
@@ -56,8 +61,8 @@ export const LISTING_WORDS = {
   storeRights: (where: string) => `Leave out of ${where} anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: your buyers' rights under the Australian Consumer Law apply whatever you write. "No refunds for change of mind" is fine.`,
 };
 
-/** Where on a business's store page, in its enquiry forms or in a watchlist offer the words are (migrations 114 and 115:
- *  store_rights_words()'s places), each named as its box is. */
+/** Where on a business's store page, in its enquiry forms, in a watchlist offer or in what it tells its buyer after a sale
+ *  the words are (migrations 114 to 116: store_rights_words()'s places), each named as its box is. */
 export const STORE_WORDS_WHERE = {
   tagline: "the tagline",
   about: "About your business",
@@ -66,6 +71,10 @@ export const STORE_WORDS_WHERE = {
   viewing: "what buyers see on the viewing form",
   reply: "your automatic reply",
   offer: "the offer",
+  /** the note with a shipping cost it arranged after the sale ("How you'll send it", migration 90) */
+  shipNote: "the note on how you'll send it",
+  /** the courier's name as it marks it sent (migration 93) */
+  courier: "the courier's name",
 };
 
 /** Whether the words have one longer than WORD_MAX. */

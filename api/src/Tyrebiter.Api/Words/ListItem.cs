@@ -298,6 +298,8 @@ public static partial class ListItem
                     if (free && (ship.Count > 0 || Js.Truthy(f["ship_arrange"]))) return "Choose one: free shipping, your shipping costs, or shipping you'll arrange later.";
                     if (f.S("pickup") == "none" && ship.Count == 0 && !Js.Truthy(f["ship_arrange"]) && !free)
                         return "With no pick-ups, offer shipping: free, your shipping costs, or shipping you'll arrange later.";
+                    // a business's shipping options show on its listing, so its buyers' rights stand there too (migration 116)
+                    if (business && ship.OfType<JsonObject>().Any((o) => ExcludesRights(Js.String(o["label"])))) return ListingWord("rights", "shipping options");
                 }
                 if (f.PayMethods.Count == 0) return "Choose at least one way the buyer can pay you.";
                 if (f.PayMethods.Contains("other") && Js.Trim(f.S("pay_note")).Length < 3) return "Say what the other way to pay is.";

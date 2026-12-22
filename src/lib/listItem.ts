@@ -206,6 +206,8 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
       if (ship.length !== sent.length) return "Each shipping option needs a description (like \"Sydney metro\") and a price ($0 for free).";
       if (f.ship_free && (ship.length || f.ship_arrange)) return "Choose one: free shipping, your shipping costs, or shipping you'll arrange later.";
       if (f.pickup === "none" && !ship.length && !f.ship_arrange && !f.ship_free) return "With no pick-ups, offer shipping: free, your shipping costs, or shipping you'll arrange later.";
+      // a business's shipping options show on its listing, so its buyers' rights stand there too (migration 116)
+      if (seller?.business && ship.some((o) => excludesRights(o.label))) return LISTING_WORDS.rights("shipping options");
     }
     if (!f.pay_methods.length) return "Choose at least one way the buyer can pay you.";
     if (f.pay_methods.includes("other") && f.pay_note.trim().length < 3) return "Say what the other way to pay is.";

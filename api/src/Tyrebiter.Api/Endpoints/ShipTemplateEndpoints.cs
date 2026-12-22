@@ -12,8 +12,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// with combined shipping, used on as many of their listings as they like.
 ///  - GET /api/seller/shipping-templates (?listings=1 adds their open listings a template can go on): my_shipping_templates().
 ///  - POST /api/seller/shipping-templates { op: "save", template } (its pick-up and shipping checked with List an item's
-///    own words, then shipping_template_save() with its delivery times (migration 93): every listing on it that can still
-///    change changes with it), { op: "delete",
+///    own words, a business member's options as its listings' are (migration 116), then shipping_template_save() with its
+///    delivery times (migration 93): every listing on it that can still change changes with it), { op: "delete",
 ///    id } (its listings keep their shipping), { op: "apply", id, lots } (shipping_template_apply()).
 /// Any member's own, as the member; refusals in the database's words.
 /// </summary>
@@ -64,7 +64,10 @@ public static class ShipTemplateEndpoints
                         ["pickup"] = t["pickup"]?.DeepClone(), ["shipping"] = t["shipping"]?.DeepClone(), ["ship_free"] = t["ship_free"]?.DeepClone(),
                         ["ship_arrange"] = t["ship_arrange"]?.DeepClone(), ["ship_per"] = t["ship_per"]?.DeepClone(), ["pay_methods"] = new JsonArray("bank"),
                     });
-                    if (ListItem.StepProblem("delivery", form) is { } problem) return Members.Fail(problem);
+                    // a business member's shipping options say nothing taking away its buyers' rights, as its listings' don't
+                    // (migration 116; its membership, migration 87)
+                    var business = await db.ScalarAsync(who, "select (coalesce(me()->>'membership', '') = 'business')::text", null, ctx.RequestAborted) == "true";
+                    if (ListItem.StepProblem("delivery", form, business) is { } problem) return Members.Fail(problem);
                     var row = ListItem.ListingRow(form);
                     var body = new JsonObject
                     {

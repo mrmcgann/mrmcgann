@@ -180,6 +180,15 @@ const payForms = [{ ...car, pay_methods: ['other'], pay_note: 'Cash on pick-up, 
   { ...car, pay_methods: ['bank', 'other'], pay_note: 'Cash. No refunds for change of mind.' }, { ...car, pay_methods: ['other'], pay_note: 'Ring 0412 345 678, sold as is' },
   { ...car, pay_methods: ['other'], pay_note: 'no' }, { ...car, pay_methods: ['other'], pay_note: 'Cash or bank cheque, SOLD AS-IS' }, { ...car, pay_methods: [], pay_note: 'No warranty' },
   { ...part, pay_methods: ['cash', 'other'], pay_note: 'Bank cheque on pick-up. No warranty.' }];
+// a business's shipping options (migration 116): checked after the shipping's own rules, and only while it ships
+const shipForms = [{ ...part, pickup: 'allowed', shipping: [{ label: 'Courier, no returns', cost: 15 }] },
+  { ...part, pickup: 'allowed', shipping: [{ label: 'Brisbane metro', cost: 8 }, { label: 'Australia-wide, SOLD AS-IS', cost: 20, to: 'AU' }] },
+  { ...part, pickup: 'allowed', shipping: [{ label: 'Courier (no returns for change of mind)', cost: 15 }] },
+  { ...part, pickup: 'must', shipping: [{ label: 'Courier, no warranty', cost: 15 }] },
+  { ...part, pickup: 'allowed', ship_free: true, shipping: [{ label: 'No refunds', cost: 0 }] },
+  { ...part, pickup: 'allowed', shipping: [{ label: 'x', cost: 15 }, { label: 'No warranty', cost: 5 }] },
+  { ...part, pickup: 'allowed', shipping: [{ label: 'Courier Australia-wide', cost: 15 }], pay_methods: ['other'], pay_note: 'Cash, no refunds' },
+  { ...part, pickup: 'allowed', shipping: [{ label: 'Courier, no refunds', cost: 15 }], pay_methods: ['other'], pay_note: 'Cash, no refunds' }];
 const rightsPhrases = ['Sold as is', 'SOLD AS-IS!', 'As is, where is.', 'No refunds', 'no refund on sale items', 'No refunds for change of mind.', 'No refunds or returns for a change of mind',
   'no returns if you change your mind', 'Change of mind: no refunds.', 'No refunds (change of mind)', 'no refunds for change of mind no warranty', 'Sold without warranty',
   'No warranty for change of mind', 'Great ute, runs as is perfect', 'no-refunds', 'Returns accepted within 30 days', '', 'Car is sold as inspected', 'refunds: no', 'NO WARRANTIES',
@@ -814,6 +823,7 @@ const cases = [
   ...forms.flatMap((form) => steps.map((step) => ({ fn: 'stepProblem', input: { step, form }, expect: stepProblem(step, form) }))),
   ...wordForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'details', form, business }, expect: stepProblem('details', form, { business }) }))),
   ...payForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'delivery', form, business }, expect: stepProblem('delivery', form, { business }) }))),
+  ...shipForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'delivery', form, business }, expect: stepProblem('delivery', form, { business }) }))),
   ...rightsPhrases.map((input) => ({ fn: 'excludesRights', input, expect: String(excludesRights(input)) })),
   ...wordParts.map(([title, subtitle, description, business]) => ({ fn: 'listingWordsProblem', input: { title, subtitle, description, business },
     expect: listingWordsProblem(title, subtitle, description, business) })),

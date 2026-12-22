@@ -492,8 +492,18 @@ Migration 115. A business's note on how to pay ("Other (say how)", shown under a
 never saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is ("no refunds for change of
 mind" is fine). List an item says it for a business (a private seller's note isn't checked), the database checks the note
 as it changes or as a draft goes live, and an offer is checked first whether it's only checked or sent. Help says so.
-Not yet: the same check on the names a business gives its shipping options and the note it sends with a shipping cost
-after a sale.
+The same check on a business's shipping words is part 31.
+
+## Stage 2, part 31: shipping words (built)
+
+Migration 116. A business's shipping options (each one's words, like "Courier Australia-wide", on a listing or a shipping
+template) and what it tells its buyer after a sale (the note with a shipping cost it arranged, and the courier's name as it
+marks it sent) follow the same rule as the rest of what it writes to buyers (parts 26 and 28 to 30): never saying buyers
+have no refunds, returns, warranty or guarantees, or that it's sold as is ("no refunds for change of mind" is fine). List
+an item, the templates page, stock files and dealer software say it before saving; the database checks options as their
+words change (every one as a draft goes live) and the sale's words as they're sent. A private seller's aren't checked, and
+a sale made privately stays private. Help says so.
+Not yet: a business's public replies to feedback.
 
 ## Stage 4, part 1: the queue (built)
 

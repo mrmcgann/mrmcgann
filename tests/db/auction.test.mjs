@@ -7666,6 +7666,81 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('LB', `select watch_offer_send_core(${B1}, 'extra', null, 'Free rego', 3, true)`);
   ok('offers: the offer as it was is the server\'s alone', r.error?.includes('permission denied'), r.error);
 
+  // a business's shipping words (migration 116): its shipping options (a listing's and a template's) and what it tells
+  // its buyer after a sale (the note with a shipping cost, the courier's name); a private seller's aren't checked
+  const SHIP_WORDS = 'listing_words:leave out of the shipping options anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  const opts = (...labels) => JSON.stringify(labels.map((label, i) => ({ label, cost: 10 + i })));
+  const ship = (id, ...labels) => as('service', `update lots set pickup = 'allowed', ship_free = false, ship_arrange = false, shipping = $1::jsonb where id = ${id}`, [opts(...labels)]);
+  r = await ship(B1, 'Brisbane metro', 'Courier, no returns');
+  ok('shipping options: a business\'s saying no returns is refused, in words', r.error?.includes(SHIP_WORDS), r.error);
+  r = await ship(B1, 'Brisbane metro', 'Courier (no returns for change of mind)');
+  ok('shipping options: "no returns for change of mind" is fine', !r.error, r.error);
+  r = await ship(D2, 'Courier, sold as is');
+  ok('shipping options: a private seller\'s aren\'t checked', !r.error, r.error);
+  r = await as('anon', `select shipping_words_problem($1::jsonb, null, true) a, shipping_words_problem($1::jsonb, null, false) b, shipping_words_problem($1::jsonb, $2::jsonb, true) c,
+    shipping_words_problem('"x"'::jsonb, '{}'::jsonb, true) d`, [opts('No refunds'), JSON.stringify([{ label: ' No refunds ', cost: 3 }])]);
+  W = r.rows?.[0] || {};
+  ok('shipping options: the rule, anyone\'s, reading only the options whose words are new', W.a?.startsWith(SHIP_WORDS.slice('listing_words:'.length)) && W.b === null
+    && W.c === null && W.d === null, JSON.stringify(r.error || W));
+  // one written before this stays while the rest change, and every one is said as a draft with it goes live
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lots set shipping = $1::jsonb where id = ${B1}`, [opts('Courier, no warranty')]);
+  await c.query(`update lots set pay_methods = '{bank}', pay_note = null, shipping = $1::jsonb where id = ${D1}`, [opts('Courier, sold as is')]);
+  await c.query(`set session_replication_role = origin`);
+  r = await ship(B1, 'Courier, no warranty', 'Pick-up run to Rocklea');
+  ok('shipping options: an older listing\'s option stays while the rest change', !r.error, r.error);
+  r = await ship(B1, 'Courier, no warranty', 'Express, no refunds');
+  ok('shipping options: a new one follows the rule', r.error?.includes(SHIP_WORDS), r.error);
+  // (written straight to the database, so the marketplace's own publishing checks, which come first, stand aside)
+  r = await c.query(`update lots set status = 'live' where id = ${D1}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('shipping options: every one is said as a draft goes live', r.error?.includes(SHIP_WORDS), r.error);
+  // a business member's shipping template, as it's made or changed; a listing put on one takes its options by the listing's rule
+  const template = (who, t) => as(who, `select shipping_template_save($1::jsonb) t`, [JSON.stringify({ pickup: 'allowed', ...t })]);
+  r = await template('LB', { name: 'Parts', shipping: [{ label: 'Courier, no refunds', cost: 15 }] });
+  ok('shipping templates: a business\'s saying no refunds is refused, in words', r.error?.includes(SHIP_WORDS), r.error);
+  r = await template('LB', { name: 'Parts', shipping: [{ label: 'Courier Australia-wide', cost: 15 }] });
+  const TPL = Number(r.rows?.[0]?.t?.id);
+  ok('shipping templates: one that follows it is saved', TPL > 0, JSON.stringify(r.rows || r.error));
+  r = await template('LP', { name: 'Mine', shipping: [{ label: 'Courier, sold as is', cost: 15 }] });
+  ok('shipping templates: a private seller\'s isn\'t checked', !r.error && Number(r.rows?.[0]?.t?.id) > 0, JSON.stringify(r.rows || r.error));
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update shipping_templates set shipping = $1::jsonb where id = ${TPL}`, [opts('Courier, no warranty')]);
+  await c.query(`set session_replication_role = origin`);
+  r = await template('LB', { id: TPL, name: 'Parts', shipping: [{ label: 'Courier, no warranty', cost: 12 }] });
+  ok('shipping templates: an older one\'s option stays while its price changes', !r.error, r.error);
+  r = await as('service', `select shipping_template_link('${U.LB}', ${D1}, ${TPL})`);
+  ok('shipping templates: a listing put on one takes its options by the listing\'s rule', r.error?.includes(SHIP_WORDS), r.error);
+  // after the sale: the note with a shipping cost it arranged, and the courier's name, by the listing's own seller type
+  const [IB, IP] = await (async () => {
+    await c.query(`set session_replication_role = replica`);
+    try {
+      const sold = async (lotId, buyer) => (await c.query(`insert into invoices (lot_id, buyer_id, price, premium, gst, admin_fee, subtotal, card_amount, surcharge, balance_due,
+          total, sold_via, mode, pay_method, status, delivery) values ($1, $2, 900, 0, 0, 0, 900, 0, 0, 900, 900, 'auction', 'card', 'direct', 'pending_charge',
+          '{"key": "later", "kind": "later", "label": "Shipping arranged after the sale", "cost": 0}') returning id`, [lotId, buyer])).rows[0].id;
+      return [await sold(X1, U.LP), await sold(P1, U.LB)];
+    } finally { await c.query(`set session_replication_role = origin`); }
+  })();
+  const NOTE_WORDS = 'listing_words:leave out of the note on how you\'ll send it anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  r = await as('LB', `select seller_send_shipping('${IB}', 25, 'Courier, no returns')`);
+  ok('after the sale: a business\'s note with its shipping cost saying no returns is refused, in words', r.error?.includes(NOTE_WORDS), r.error);
+  r = await as('LB', `select seller_send_shipping('${IB}', 25, 'Call 0491 570 006, no returns')`);
+  ok('after the sale: the note\'s own check (contact details) comes first', r.error?.includes('ship_cost:') && !r.error.includes('listing_words'), r.error);
+  r = await as('LB', `select seller_send_shipping('${IB}', 25, 'Courier, tracked. No returns for change of mind.')`);
+  q = await c.query(`select shipping, ship_note from invoices where id = $1`, [IB]);
+  ok('after the sale: one that follows it is sent', !r.error && Number(q.rows[0].shipping) === 25 && q.rows[0].ship_note === 'Courier, tracked. No returns for change of mind.',
+    r.error || JSON.stringify(q.rows));
+  r = await as('LP', `select seller_send_shipping('${IP}', 15, 'Courier, sold as is')`);
+  ok('after the sale: a private seller\'s sale isn\'t checked', !r.error, r.error);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update invoices set status = 'paid' where id in ($1, $2)`, [IB, IP]);
+  await c.query(`set session_replication_role = origin`);
+  const COURIER_WORDS = 'listing_words:leave out of the courier\'s name anything saying buyers have no refunds, returns, warranty or guarantees, or that it\'s sold as is';
+  r = await as('LB', `select seller_mark_sent('${IB}', 'Sendle no returns', 'TB123')`);
+  ok('after the sale: nor the courier\'s name as it\'s marked sent', r.error?.includes(COURIER_WORDS), r.error);
+  r = await as('LB', `select seller_mark_sent('${IB}', 'Sendle', 'TB123')`);
+  q = await c.query(`select sent_courier, sent_number from invoices where id = $1`, [IB]);
+  ok('after the sale: one that follows it is marked sent', !r.error && q.rows[0].sent_courier === 'Sendle' && q.rows[0].sent_number === 'TB123', r.error || JSON.stringify(q.rows));
+
   // only in the marketplace: the agent model's listings are our own words
   const SELLING = (await c.query(`select value from settings where key = 'selling'`)).rows[0]?.value;
   await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
@@ -7677,12 +7752,17 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('store words: nothing outside the marketplace', !r.error, r.error);
   r = await as('service', `update lots set pay_note = 'Cash, no refunds' where id = ${B1}`);
   ok('pay note: nothing outside the marketplace', !r.error, r.error);
+  r = await ship(B1, 'Courier, no warranty', 'Express, no refunds');
+  ok('shipping options: nothing outside the marketplace', !r.error, r.error);
+  r = await as('service', `update invoices set ship_note = 'No returns', sent_courier = 'Sendle no returns' where id = '${IB}'`);
+  ok('after the sale: nothing outside the marketplace', !r.error, r.error);
   await c.query(`update settings set value = $1 where key = 'selling'`, [SELLING]);
 
   // put back as the later blocks expect (the store declined, so it waits on nobody)
   await c.query(`set session_replication_role = replica`);
   await c.query(`update lots set status = 'cancelled' where id in (${D1}, ${D2}, ${B1}, ${P1}, ${X1} + 1000)`);
   await c.query(`update stores set approval = 'declined', decided_at = now() where id = ${SHOP}`);
+  await c.query(`delete from invoices where id in ($1, $2)`, [IB, IP]);
   await c.query(`set session_replication_role = origin`);
 }
 
