@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -10,6 +10,9 @@ import { AdminAdsPage } from './ads';
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const today = brisbaneToday();
 const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+// Whether a campaign is on track depends on the time of day (campaignState()), so the clock is pinned at midday in Brisbane.
+beforeAll(() => { vi.setSystemTime(new Date(`${today}T02:00:00Z`)); });
+afterAll(() => { vi.useRealTimers(); });
 
 const campaign = (more: Record<string, unknown> = {}) => ({
   id: 12, ref: 'AD-00012', name: 'Boats summer', advertiser: 'Bayside Boats', contact: 'ads@bayside.example', spot: 'lot', buy: 'views', starts_on: day(-2), ends_on: day(7),
@@ -29,13 +32,13 @@ const data = {
   campaigns: [campaign()],
 };
 
-async function open(url = '/', answers: Record<string, unknown> = {}) {
+async function open(url = '/', answers: Record<string, unknown> = {}, more: Record<string, unknown> = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = [];
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: Api, useValue: {
-        get: (path: string) => of(path.includes('/campaigns/') ? view : data),
+        get: (path: string) => of(path.includes('/campaigns/') ? view : { ...data, ...more }),
         post: (path: string, body: Record<string, unknown>) => { posted.push({ path, body }); return of(answers[path] ?? { ok: true }); },
       } },
     ],
@@ -139,6 +142,59 @@ describe('Ads: campaigns (migration 118)', () => {
     noted.querySelector('button')!.click();
     await r.settle();
     expect(r.posted).toEqual([{ path: '/api/admin/ad-campaign', body: { campaignId: 12, do: 'noted', why: 'Extended it a week, by phone' } }]);
+  });
+
+  it('a native ad is bought by the thousand views: the other ways are off (migration 120)', async () => {
+    const r = await open('/?c=new');
+    r.q('campaign-buy-day')!.click();
+    await r.settle();
+    (r.q('campaign-spot') as HTMLSelectElement).value = 'native';
+    r.q('campaign-spot')!.dispatchEvent(new Event('change'));
+    await r.settle();
+    expect(r.q('campaign-native-buy')!.textContent).toBe(ADS_PAGE.campaignForm.nativeBuy);
+    expect((r.q('campaign-buy-views') as HTMLButtonElement).className).toBe('on');
+    expect((r.q('campaign-buy-day') as HTMLButtonElement).disabled).toBe(true);
+    expect((r.q('campaign-buy-week') as HTMLButtonElement).disabled).toBe(true);
+    // it can be aimed at the search's category, state and price range
+    expect(r.q('campaign-cat-boats')).not.toBeNull();
+  });
+
+  it('a native ad in its campaign: its words counted as they are typed, its own check, and how it looks among the listings (migration 120)', async () => {
+    const native = campaign({ id: 13, ref: 'AD-00013', spot: 'native', banners: 0, running: 0, shown: 0, clicks: 0, today: 0 });
+    const r = await open('/?bc=13', { '/api/admin/ad-save': { ok: true, id: 42 }, '/api/admin/ad-image': { ok: true, path: 'banners/0b0e8f0e-1111-4222-8333-944455556670.jpg' } }, { campaigns: [campaign(), native] });
+    expect(r.q('banner-native')).not.toBeNull();
+    expect(r.q('banner-alt')).toBeNull();
+    // the name it shows comes from the advertiser
+    expect((r.q('banner-native-name') as HTMLInputElement).value).toBe('Bayside Boats');
+    r.set('banner-name', 'Boats native');
+    r.set('banner-link', 'https://bayside.example/boats');
+    r.set('banner-native-headline', 'Summer sale on trailer boats');
+    r.set('banner-native-body', 'Ready to tow away from our Brisbane yard.');
+    r.set('banner-native-cta', 'Get a quote');
+    await r.settle();
+    expect(r.q('banner-native')!.textContent).toContain('28 of 30');
+    expect(r.q('banner-native-preview')!.textContent).toContain('Summer sale on trailer boats');
+    expect(r.q('banner-native-preview')!.textContent).toContain('Advertisement');
+    expect(r.q('banner-check-native')).not.toBeNull();
+    for (const size of ['702x367', '200x200']) {
+      const input = r.q(`banner-image-${size}`) as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await r.settle();
+    }
+    for (const k of ['plain', 'true', 'allowed', 'rights', 'link', 'licensed']) (r.q(`banner-check-${k}`) as HTMLInputElement).click();
+    r.q('banner-save')!.click();
+    await r.settle();
+    // its own check too, before it runs
+    expect(r.q('banner-said')!.textContent).toBe('Make every check before it runs (or save it switched off).');
+    (r.q('banner-check-native') as HTMLInputElement).click();
+    r.q('banner-save')!.click();
+    await r.settle();
+    const saved = r.posted.find((p) => p.path === '/api/admin/ad-save')!;
+    expect(saved.body['spots']).toEqual(['native']);
+    expect(saved.body['campaignId']).toBe(13);
+    expect(saved.body['native']).toEqual({ headline: 'Summer sale on trailer boats', body: 'Ready to tow away from our Brisbane yard.', cta: 'Get a quote', name: 'Bayside Boats' });
+    expect(saved.body['checks']).toEqual(['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'native']);
   });
 
   it('a paid banner goes in its campaign: the spot and advertiser come with it', async () => {

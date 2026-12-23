@@ -104,7 +104,7 @@ ok('makes: the title and description', MAKE_PAGE.title('Toyota HiLux') === 'Toyo
 // ----- advertising -----
 ok("advertise: the \"Ad space\" card speaks the marketplace (listing pages, never truck pages)", AD_ASK.points[0] === 'The home page, search and listing pages' && !/\btrucks? pages\b|tyres/i.test(text(AD_ASK)), text(AD_ASK));
 ok('advertise: a map of every spot, each with its spot marked', AD_SPOT_KEYS.every((s) => AD_SPOT_MAPS[s]?.some((b) => b[4] === 'ad')) && AD_SPOT_MAPS.lot.some((b) => b[4] === 'bid'));
-ok('advertise: the page, booked direct with us', ADVERTISE_PAGE.need.length === 5 && ADVERTISE_PAGE.steps.length === 4 && ADVERTISE_PAGE.email('ads@x.au') === 'Email ads@x.au' && /no ad networks/i.test(ADVERTISE_PAGE.lede));
+ok('advertise: the page, booked direct with us (with a native ad\'s needs: migration 120)', ADVERTISE_PAGE.need.length === 6 && ADVERTISE_PAGE.need[1][0] === 'For a native ad:' && ADVERTISE_PAGE.steps.length === 4 && ADVERTISE_PAGE.email('ads@x.au') === 'Email ads@x.au' && /no ad networks/i.test(ADVERTISE_PAGE.lede));
 
 // ----- a listing's finance box -----
 const est = { amount: 25000, months: 60, rate: 6.99, basis: 'a $30,000 secured loan over 5 years' };

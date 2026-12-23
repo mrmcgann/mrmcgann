@@ -943,7 +943,7 @@
    },
    "expect": {
     "doc": "website-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 23 December 2026",
     "html": true,
     "sections": [
      [
@@ -987,7 +987,8 @@
       [
        "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
        "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
-       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it."
+       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+       "Some ads sit among the listings in search results, laid out like a listing (a native ad). They’re still ads, not listings: what you buy from the advertiser is between you and them, and the marketplace terms (feedback, dispute reports and the rest) don’t cover it."
       ]
      ],
      [
@@ -1030,7 +1031,7 @@
        "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
        "Complaints: contact us on [1300 XXX XXX] or help@tyrebiter.com.au. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
        "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-       "This version: 18 December 2026."
+       "This version: 23 December 2026."
       ]
      ]
     ]
@@ -1068,7 +1069,7 @@
      ],
      [
       "Advertising",
-      "Some pages show ads, each marked \"Advertisement\": banners from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the banner's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+      "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
      ],
      [
       "Why we collect it",
@@ -1487,7 +1488,7 @@
        ],
        [
         "Can I advertise on Tyrebiter?",
-        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
        ]
       ]
      ],
@@ -2013,7 +2014,7 @@
    },
    "expect": {
     "doc": "website-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 23 December 2026",
     "html": true,
     "sections": [
      [
@@ -2057,7 +2058,8 @@
       [
        "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
        "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
-       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it."
+       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+       "Some ads sit among the listings in search results, laid out like a listing (a native ad). They’re still ads, not listings: what you buy from the advertiser is between you and them, and the marketplace terms (feedback, dispute reports and the rest) don’t cover it."
       ]
      ],
      [
@@ -2100,7 +2102,7 @@
        "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
        "Complaints: contact us on 1300 897 324 or help@tyrebiter.com.au. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
        "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-       "This version: 18 December 2026."
+       "This version: 23 December 2026."
       ]
      ]
     ]
@@ -2189,7 +2191,7 @@
      ],
      [
       "Advertising",
-      "Some pages show ads, each marked \"Advertisement\": banners from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the banner's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+      "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
      ],
      [
       "Why we collect it",
@@ -2659,7 +2661,7 @@
        ],
        [
         "Can I advertise on Tyrebiter?",
-        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
        ]
       ]
      ],
@@ -3173,7 +3175,7 @@
    },
    "expect": {
     "doc": "website-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 23 December 2026",
     "html": true,
     "sections": [
      [
@@ -3217,7 +3219,8 @@
       [
        "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
        "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
-       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it."
+       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+       "Some ads sit among the listings in search results, laid out like a listing (a native ad). They’re still ads, not listings: what you buy from the advertiser is between you and them, and the marketplace terms (feedback, dispute reports and the rest) don’t cover it."
       ]
      ],
      [
@@ -3260,7 +3263,7 @@
        "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
        "Complaints: contact us on [1300 XXX XXX] or help@example.com. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
        "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-       "This version: 18 December 2026."
+       "This version: 23 December 2026."
       ]
      ]
     ]
@@ -3345,7 +3348,7 @@
      ],
      [
       "Advertising",
-      "Some pages show ads, each marked \"Advertisement\": banners from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the banner's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+      "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
      ],
      [
       "Why we collect it",
@@ -3811,7 +3814,7 @@
        ],
        [
         "Can I advertise on Tyrebiter?",
-        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
        ]
       ]
      ],
@@ -4262,7 +4265,7 @@
    },
    "expect": {
     "doc": "website-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 23 December 2026",
     "html": true,
     "sections": [
      [
@@ -4306,7 +4309,8 @@
       [
        "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
        "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
-       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it."
+       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+       "Some ads sit among the listings in search results, laid out like a listing (a native ad). They’re still ads, not listings: what you buy from the advertiser is between you and them, and the marketplace terms (feedback, dispute reports and the rest) don’t cover it."
       ]
      ],
      [
@@ -4349,7 +4353,7 @@
        "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
        "Complaints: contact us on 07 3000 0000 or help@tyrebiter.com.au. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
        "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-       "This version: 18 December 2026."
+       "This version: 23 December 2026."
       ]
      ]
     ]
@@ -4413,7 +4417,7 @@
      ],
      [
       "Advertising",
-      "Some pages show ads, each marked \"Advertisement\": banners from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the banner's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+      "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
      ],
      [
       "Why we collect it",
@@ -4858,7 +4862,7 @@
        ],
        [
         "Can I advertise on Tyrebiter?",
-        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
        ]
       ]
      ],
@@ -5267,7 +5271,7 @@
    },
    "expect": {
     "doc": "website-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 23 December 2026",
     "html": true,
     "sections": [
      [
@@ -5311,7 +5315,8 @@
       [
        "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
        "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
-       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it."
+       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+       "Some ads sit among the listings in search results, laid out like a listing (a native ad). They’re still ads, not listings: what you buy from the advertiser is between you and them, and the marketplace terms (feedback, dispute reports and the rest) don’t cover it."
       ]
      ],
      [
@@ -5354,7 +5359,7 @@
        "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
        "Complaints: contact us on [1300 XXX XXX] or help@tyrebiter.com.au. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
        "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-       "This version: 18 December 2026."
+       "This version: 23 December 2026."
       ]
      ]
     ]
@@ -5404,7 +5409,7 @@
      ],
      [
       "Advertising",
-      "Some pages show ads, each marked \"Advertisement\": banners from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the banner's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+      "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
      ],
      [
       "Why we collect it",
@@ -5835,7 +5840,7 @@
        ],
        [
         "Can I advertise on Tyrebiter?",
-        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
        ]
       ]
      ],
@@ -6247,7 +6252,7 @@
    },
    "expect": {
     "doc": "website-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 23 December 2026",
     "html": true,
     "sections": [
      [
@@ -6291,7 +6296,8 @@
       [
        "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
        "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
-       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it."
+       "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+       "Some ads sit among the listings in search results, laid out like a listing (a native ad). They’re still ads, not listings: what you buy from the advertiser is between you and them, and the marketplace terms (feedback, dispute reports and the rest) don’t cover it."
       ]
      ],
      [
@@ -6334,7 +6340,7 @@
        "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
        "Complaints: contact us on [1300 XXX XXX] or help@tyrebiter.com.au. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
        "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-       "This version: 18 December 2026."
+       "This version: 23 December 2026."
       ]
      ]
     ]
@@ -6385,7 +6391,7 @@
      ],
      [
       "Advertising",
-      "Some pages show ads, each marked \"Advertisement\": banners from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the banner's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+      "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
      ],
      [
       "Why we collect it",
@@ -6817,7 +6823,7 @@
        ],
        [
         "Can I advertise on Tyrebiter?",
-        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+        "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
        ]
       ]
      ],
@@ -79342,6 +79348,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
     "spot": "home"
    },
@@ -79358,6 +79372,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=+q&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://advertiser.example/?utm_source=them",
     "spot": "home"
    },
@@ -79368,6 +79390,14 @@
    "input": {
     "link": "https://advertiser.example/?utm_source=them",
     "spot": "lot"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "native"
    },
    "expect": "https://advertiser.example/?utm_source=them"
   },
@@ -79390,6 +79420,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2&utm_source=tyrebiter&utm_medium=native&utm_campaign=native#frag"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://advertiser.example/p?=x&&y",
     "spot": "home"
    },
@@ -79402,6 +79440,14 @@
     "spot": "lot"
    },
    "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "withUtm",
@@ -79422,6 +79468,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/p?x=&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://ADVERTISER.example:443/a/../b",
     "spot": "home"
    },
@@ -79434,6 +79488,14 @@
     "spot": "lot"
    },
    "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "withUtm",
@@ -79454,6 +79516,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://advertiser.example/p?utm_campaign=old&x=1",
     "spot": "home"
    },
@@ -79466,6 +79536,14 @@
     "spot": "lot"
    },
    "expect": "https://advertiser.example/p?utm_campaign=lot&x=1&utm_source=tyrebiter&utm_medium=display"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=native&x=1&utm_source=tyrebiter&utm_medium=native"
   },
   {
    "fn": "withUtm",
@@ -79486,6 +79564,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://advertiser.example/p?q=1+1%2B1",
     "spot": "home"
    },
@@ -79498,6 +79584,14 @@
     "spot": "lot"
    },
    "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "withUtm",
@@ -79518,6 +79612,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/p?q=*-._%7E%21%27%28%29&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "/sell",
     "spot": "home"
    },
@@ -79528,6 +79630,14 @@
    "input": {
     "link": "/sell",
     "spot": "lot"
+   },
+   "expect": "/sell"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/sell",
+    "spot": "native"
    },
    "expect": "/sell"
   },
@@ -79544,6 +79654,14 @@
    "input": {
     "link": "/sell?x=1#top",
     "spot": "lot"
+   },
+   "expect": "/sell?x=1#top"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "native"
    },
    "expect": "/sell?x=1#top"
   },
@@ -79560,6 +79678,14 @@
    "input": {
     "link": "/é",
     "spot": "lot"
+   },
+   "expect": "/é"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/é",
+    "spot": "native"
    },
    "expect": "/é"
   },
@@ -79576,6 +79702,14 @@
    "input": {
     "link": "//evil.example/x",
     "spot": "lot"
+   },
+   "expect": "//evil.example/x"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "native"
    },
    "expect": "//evil.example/x"
   },
@@ -79592,6 +79726,14 @@
    "input": {
     "link": "/\\evil.example",
     "spot": "lot"
+   },
+   "expect": "/\\evil.example"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "native"
    },
    "expect": "/\\evil.example"
   },
@@ -79608,6 +79750,14 @@
    "input": {
     "link": "http://advertiser.example/",
     "spot": "lot"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "native"
    },
    "expect": "http://advertiser.example/"
   },
@@ -79630,6 +79780,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/%20x?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://advertiser.example/<x>",
     "spot": "home"
    },
@@ -79642,6 +79800,14 @@
     "spot": "lot"
    },
    "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "withUtm",
@@ -79662,6 +79828,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/%22x%22?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "https://advertiser.example/\\x",
     "spot": "home"
    },
@@ -79678,6 +79852,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example//x?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "javascript:alert(1)",
     "spot": "home"
    },
@@ -79688,6 +79870,14 @@
    "input": {
     "link": "javascript:alert(1)",
     "spot": "lot"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "native"
    },
    "expect": "javascript:alert(1)"
   },
@@ -79704,6 +79894,14 @@
    "input": {
     "link": "https://",
     "spot": "lot"
+   },
+   "expect": "https://"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://",
+    "spot": "native"
    },
    "expect": "https://"
   },
@@ -79720,6 +79918,14 @@
    "input": {
     "link": "https://[::1/",
     "spot": "lot"
+   },
+   "expect": "https://[::1/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "native"
    },
    "expect": "https://[::1/"
   },
@@ -79736,6 +79942,14 @@
    "input": {
     "link": "https://exa mple.com/",
     "spot": "lot"
+   },
+   "expect": "https://exa mple.com/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "native"
    },
    "expect": "https://exa mple.com/"
   },
@@ -79758,6 +79972,14 @@
   {
    "fn": "withUtm",
    "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "native"
+   },
+   "expect": "https://u%40:p@ex.com/?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
     "link": "",
     "spot": "home"
    },
@@ -79768,6 +79990,14 @@
    "input": {
     "link": "",
     "spot": "lot"
+   },
+   "expect": ""
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "",
+    "spot": "native"
    },
    "expect": ""
   },
@@ -79784,6 +80014,14 @@
    "input": {
     "link": "/",
     "spot": "lot"
+   },
+   "expect": "/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/",
+    "spot": "native"
    },
    "expect": "/"
   },
@@ -79802,6 +80040,14 @@
     "spot": "lot"
    },
    "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "native"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "adTarget",
@@ -79829,6 +80075,15 @@
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "adTarget",
@@ -79897,6 +80152,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=+q&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -79952,6 +80216,15 @@
    "input": {
     "link": "https://advertiser.example/?utm_source=them",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/?utm_source=them"
@@ -80023,6 +80296,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2&utm_source=tyrebiter&utm_medium=native&utm_campaign=native#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -80081,6 +80363,15 @@
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "adTarget",
@@ -80149,6 +80440,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/p?x",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x=&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -80207,6 +80507,15 @@
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "adTarget",
@@ -80275,6 +80584,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/é?q=é",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -80333,6 +80651,15 @@
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/p?utm_campaign=lot&x=1&utm_source=tyrebiter&utm_medium=display"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=native&x=1&utm_source=tyrebiter&utm_medium=native"
   },
   {
    "fn": "adTarget",
@@ -80401,6 +80728,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -80459,6 +80795,15 @@
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "adTarget",
@@ -80527,6 +80872,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._%7E%21%27%28%29&utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -80590,6 +80944,15 @@
    "fn": "adTarget",
    "input": {
     "link": "/sell",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -80645,6 +81008,15 @@
    "input": {
     "link": "/sell?x=1#top",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://tyrebiter.com.au/sell?x=1#top"
@@ -80708,6 +81080,15 @@
    "input": {
     "link": "/é",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://tyrebiter.com.au/%C3%A9"
@@ -80771,6 +81152,15 @@
    "input": {
     "link": "//evil.example/x",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://evil.example/x"
@@ -80834,6 +81224,15 @@
    "input": {
     "link": "/\\evil.example",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://evil.example/"
@@ -80897,6 +81296,15 @@
    "input": {
     "link": "http://advertiser.example/",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": "http://advertiser.example/"
@@ -80968,6 +81376,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/ x",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81026,6 +81443,15 @@
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "adTarget",
@@ -81094,6 +81520,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/\"x\"",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81157,6 +81592,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://advertiser.example/\\x",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81220,6 +81664,15 @@
    "fn": "adTarget",
    "input": {
     "link": "javascript:alert(1)",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81283,6 +81736,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81346,6 +81808,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://[::1/",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81401,6 +81872,15 @@
    "input": {
     "link": "https://exa mple.com/",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": null
@@ -81472,6 +81952,15 @@
    "fn": "adTarget",
    "input": {
     "link": "https://u@:p@ex.com/",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81535,6 +82024,15 @@
    "fn": "adTarget",
    "input": {
     "link": "",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
     "spot": "toString",
     "site": "https://tyrebiter.com.au"
    },
@@ -81590,6 +82088,15 @@
    "input": {
     "link": "/",
     "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": "native",
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://tyrebiter.com.au/"
@@ -81656,6 +82163,15 @@
     "site": "https://tyrebiter.com.au"
    },
    "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "native",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=native&utm_campaign=native"
   },
   {
    "fn": "adTarget",
@@ -289830,14 +290346,16 @@
       "search": true,
       "rail": true,
       "lot": true,
-      "watch": true
+      "watch": true,
+      "native": true
      },
      "placeholder": {
       "home": true,
       "search": false,
       "rail": true,
       "lot": true,
-      "watch": false
+      "watch": false,
+      "native": false
      },
      "contact": "ads@tyrebiter.com.au"
     }
@@ -289859,14 +290377,16 @@
       "search": true,
       "rail": true,
       "lot": true,
-      "watch": true
+      "watch": true,
+      "native": true
      },
      "placeholder": {
       "home": true,
       "search": false,
       "rail": true,
       "lot": true,
-      "watch": false
+      "watch": false,
+      "native": false
      },
      "contact": ""
     }
@@ -289994,14 +290514,16 @@
       "search": true,
       "rail": true,
       "lot": true,
-      "watch": true
+      "watch": true,
+      "native": true
      },
      "placeholder": {
       "home": true,
       "search": false,
       "rail": true,
       "lot": true,
-      "watch": false
+      "watch": false,
+      "native": false
      },
      "contact": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.au"
     }
@@ -290058,14 +290580,16 @@
       "search": true,
       "rail": true,
       "lot": true,
-      "watch": false
+      "watch": false,
+      "native": true
      },
      "placeholder": {
       "home": true,
       "search": false,
       "rail": false,
       "lot": true,
-      "watch": false
+      "watch": false,
+      "native": false
      },
      "contact": ""
     }
@@ -294314,7 +294838,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Choose whether it's a paid ad or one of ours.",
     "save": {
@@ -294332,7 +294857,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294353,7 +294879,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Give the banner a name (only staff see it).",
     "save": {
@@ -294371,7 +294898,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294393,7 +294921,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Give the banner a name (only staff see it).",
     "save": {
@@ -294411,7 +294940,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294434,7 +294964,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Enter the advertiser's name.",
     "save": {
@@ -294452,7 +294983,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294476,7 +295008,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "The link must be one of our pages (starting with /) or a secure page starting with https://",
     "save": {
@@ -294494,7 +295027,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294518,7 +295052,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Write what the banner says, in up to 140 characters, for people using screen readers.",
     "save": {
@@ -294536,7 +295071,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294560,7 +295096,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Write what the banner says, in up to 140 characters, for people using screen readers.",
     "save": {
@@ -294578,7 +295115,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294603,7 +295141,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Choose at least one spot.",
     "save": {
@@ -294621,7 +295160,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294652,7 +295192,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Choose at least one spot.",
     "save": {
@@ -294673,7 +295214,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294707,7 +295249,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Add the 970 × 250 image.",
     "save": {
@@ -294729,7 +295272,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294765,7 +295309,8 @@
      "starts": "2026-12-20",
      "ends": "2026-12-19",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "The end date is before the start date.",
     "save": {
@@ -294787,7 +295332,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294826,7 +295372,8 @@
      "active": true,
      "checks": [
       "plain"
-     ]
+     ],
+     "native": null
     },
     "problem": "Make every check before it runs (or save it switched off).",
     "save": {
@@ -294850,7 +295397,8 @@
      ],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294888,7 +295436,8 @@
      "starts": "",
      "ends": "",
      "active": false,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": null,
     "save": {
@@ -294910,7 +295459,8 @@
      "checks": [],
      "deal": "$400 a week",
      "note": " ",
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -294971,7 +295521,8 @@
       "rights",
       "link",
       "licensed"
-     ]
+     ],
+     "native": null
     },
     "problem": null,
     "save": {
@@ -295003,7 +295554,8 @@
      ],
      "deal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
      "note": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -295035,7 +295587,8 @@
      "starts": "20261220",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Choose at least one spot.",
     "save": {
@@ -295053,7 +295606,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -295086,7 +295640,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Choose at least one spot.",
     "save": {
@@ -295107,7 +295662,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -295138,7 +295694,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Add the 728 × 90 image.",
     "save": {
@@ -295158,7 +295715,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": 12
+     "campaign": 12,
+     "native": null
     }
    }
   },
@@ -295182,7 +295740,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Enter the advertiser's name.",
     "save": {
@@ -295200,7 +295759,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": 12
+     "campaign": 12,
+     "native": null
     }
    }
   },
@@ -295222,7 +295782,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Give the banner a name (only staff see it).",
     "save": {
@@ -295240,7 +295801,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -295262,7 +295824,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Give the banner a name (only staff see it).",
     "save": {
@@ -295280,7 +295843,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -295302,7 +295866,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Give the banner a name (only staff see it).",
     "save": {
@@ -295320,7 +295885,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -295342,7 +295908,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Give the banner a name (only staff see it).",
     "save": {
@@ -295360,7 +295927,8 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
     }
    }
   },
@@ -295382,7 +295950,8 @@
      "starts": "",
      "ends": "",
      "active": true,
-     "checks": []
+     "checks": [],
+     "native": null
     },
     "problem": "Give the banner a name (only staff see it).",
     "save": {
@@ -295400,7 +295969,1412 @@
      "checks": [],
      "deal": null,
      "note": null,
-     "campaign": null
+     "campaign": null,
+     "native": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": " Summer  sale on\nboats ",
+     "body": "Trailer boats ready to tow away from our Brisbane yard.",
+     "cta": "Get a quote",
+     "name": "Bayside Boats"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "Summer sale on boats",
+      "body": "Trailer boats ready to tow away from our Brisbane yard.",
+      "cta": "Get a quote",
+      "name": "Bayside Boats"
+     }
+    },
+    "problem": null,
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "Summer sale on boats: Trailer boats ready to tow away from our Brisbane yard.",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "Summer sale on boats",
+      "body": "Trailer boats ready to tow away from our Brisbane yard.",
+      "cta": "Get a quote",
+      "name": "Bayside Boats"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "body": "Ready to tow",
+     "cta": "Go",
+     "name": "Bayside"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "body": "Ready to tow",
+      "cta": "Go",
+      "name": "Bayside"
+     }
+    },
+    "problem": "Write the native ad's headline, up to 30 characters.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: Ready to tow",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "body": "Ready to tow",
+      "cta": "Go",
+      "name": "Bayside"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": "Sale",
+     "body": "ok",
+     "cta": "Go",
+     "name": "Bayside"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "Sale",
+      "body": "ok",
+      "cta": "Go",
+      "name": "Bayside"
+     }
+    },
+    "problem": "Write the native ad's line of words, up to 90 characters.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "Sale: ok",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "Sale",
+      "body": "ok",
+      "cta": "Go",
+      "name": "Bayside"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": "Sale",
+     "body": "Ready to tow",
+     "cta": "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "name": "Bayside"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "Sale",
+      "body": "Ready to tow",
+      "cta": "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name": "Bayside"
+     }
+    },
+    "problem": "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\").",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "Sale: Ready to tow",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "Sale",
+      "body": "Ready to tow",
+      "cta": "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name": "Bayside"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": "Sale",
+     "body": "Ready to tow",
+     "cta": "Go",
+     "name": "B"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "Sale",
+      "body": "Ready to tow",
+      "cta": "Go",
+      "name": "B"
+     }
+    },
+    "problem": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "Sale: Ready to tow",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "Sale",
+      "body": "Ready to tow",
+      "cta": "Go",
+      "name": "B"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "body": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "cta": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "body": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "cta": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+     }
+    },
+    "problem": null,
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗: 🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "body": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "cta": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "body": "Ready to tow",
+     "cta": "Go",
+     "name": "Bayside"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "body": "Ready to tow",
+      "cta": "Go",
+      "name": "Bayside"
+     }
+    },
+    "problem": "Write the native ad's headline, up to 30 characters.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗: Ready to tow",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "body": "Ready to tow",
+      "cta": "Go",
+      "name": "Bayside"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": {
+     "headline": 7,
+     "body": [
+      "x"
+     ],
+     "cta": null,
+     "name": {
+      "a": 1
+     }
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": {
+      "headline": "",
+      "body": "",
+      "cta": "",
+      "name": ""
+     }
+    },
+    "problem": "Write the native ad's headline, up to 30 characters.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": ": ",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": {
+      "headline": "",
+      "body": "",
+      "cta": "",
+      "name": ""
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": "words"
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": null
+    },
+    "problem": "Write the native ad's headline, up to 30 characters.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12,
+    "native": null
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": null
+    },
+    "problem": "Write the native ad's headline, up to 30 characters.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Boats native",
+    "advertiser": "Bayside Boats",
+    "link": "https://bayside.example/boats",
+    "alt": "ignored",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed",
+     "native"
+    ],
+    "campaignId": 12
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "native": null
+    },
+    "problem": "Write the native ad's headline, up to 30 characters.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Boats native",
+     "advertiser": "Bayside Boats",
+     "link": "https://bayside.example/boats",
+     "alt": "ignored",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed",
+      "native"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": 12,
+     "native": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell native",
+    "link": "/sell",
+    "spots": [
+     "native",
+     "search"
+    ],
+    "native": {
+     "headline": "Sell it here",
+     "body": "List your boat with us.",
+     "cta": "Start a listing",
+     "name": "Tyrebiter"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell native",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "",
+     "spots": [
+      "native",
+      "search"
+     ],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [],
+     "native": {
+      "headline": "Sell it here",
+      "body": "List your boat with us.",
+      "cta": "Start a listing",
+      "name": "Tyrebiter"
+     }
+    },
+    "problem": "A native ad goes among the listings on its own: make a banner of its own for the other spots.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell native",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "Sell it here: List your boat with us.",
+     "spots": [
+      "native",
+      "search"
+     ],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null,
+     "campaign": null,
+     "native": {
+      "headline": "Sell it here",
+      "body": "List your boat with us.",
+      "cta": "Start a listing",
+      "name": "Tyrebiter"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell native",
+    "link": "/sell",
+    "spots": [
+     "native"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg"
+    },
+    "native": {
+     "headline": "Sell it here",
+     "body": "List your boat with us.",
+     "cta": "Start a listing",
+     "name": "Tyrebiter"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell native",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [],
+     "native": {
+      "headline": "Sell it here",
+      "body": "List your boat with us.",
+      "cta": "Start a listing",
+      "name": "Tyrebiter"
+     }
+    },
+    "problem": "Add the 200 × 200 image.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell native",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "Sell it here: List your boat with us.",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null,
+     "campaign": null,
+     "native": {
+      "headline": "Sell it here",
+      "body": "List your boat with us.",
+      "cta": "Start a listing",
+      "name": "Tyrebiter"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell native",
+    "link": "/sell",
+    "spots": [
+     "native"
+    ],
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed"
+    ],
+    "images": {
+     "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    },
+    "native": {
+     "headline": "Sell it here",
+     "body": "List your boat with us.",
+     "cta": "Start a listing",
+     "name": "Tyrebiter"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell native",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed"
+     ],
+     "native": {
+      "headline": "Sell it here",
+      "body": "List your boat with us.",
+      "cta": "Start a listing",
+      "name": "Tyrebiter"
+     }
+    },
+    "problem": "Make every check before it runs (or save it switched off).",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell native",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "Sell it here: List your boat with us.",
+     "spots": [
+      "native"
+     ],
+     "images": {
+      "702x367": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "200x200": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed"
+     ],
+     "deal": null,
+     "note": null,
+     "campaign": null,
+     "native": {
+      "headline": "Sell it here",
+      "body": "List your boat with us.",
+      "cta": "Start a listing",
+      "name": "Tyrebiter"
+     }
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell banner",
+    "link": "/sell",
+    "alt": "List your boat with us",
+    "spots": [
+     "search"
+    ],
+    "native": {
+     "headline": "Kept out",
+     "body": "A banner has no words",
+     "cta": "No",
+     "name": "Tyrebiter"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell banner",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "search"
+     ],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [],
+     "native": {
+      "headline": "Kept out",
+      "body": "A banner has no words",
+      "cta": "No",
+      "name": "Tyrebiter"
+     }
+    },
+    "problem": "Add the 728 × 90 image.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell banner",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "search"
+     ],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null,
+     "campaign": null,
+     "native": null
     }
    }
   },

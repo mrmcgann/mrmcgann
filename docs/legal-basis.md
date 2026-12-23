@@ -1407,6 +1407,24 @@ and click-through rate. Migration 119.
 | The emails about their campaign (its report, a cancellation and why) are about a service they bought: factual, with no offer, each saying it's from Tyrebiter. | `ad_campaign_tell()`, `ad_campaign_report_text()`, `ad_campaign_cancel_told()` | Spam Act 2003 (Cth) s 6 (what makes a message commercial), Sch 1 cl 2 (factual information), s 17 (sender information) |
 | Not yet: an advertiser's account with several people (an agency's, say), Trade Me's breakdown by price range (a campaign is aimed by one, so it isn't one), booking and paying online, an availability calendar, native ads in search, spots in the apps, and paid places for dealers in search and alerts. | | |
 
+## 68. Native ads in search results (23 December 2026)
+
+Rory (23 December 2026, "Booking for email now and next ads inside search results"): bookings stay by email, and the next
+part of stage 3 is the ads that sit inside search results. Trade Me's native ads "sit between search results and match
+our site fonts and layout"; its media kit sells them in search results by the CPM Buy ("styled messaging to match our
+listings"), and its "Native ad specs" build the advertiser's words into the ad (a headline of 30 characters at most, body
+copy of 90, a call to action of 25 and the advertiser's name of 25, sentence or title case, no full words in capitals),
+with a main picture of 702 x 367 that has no text on it (the mobile list view crops a centred square) and a 200 x 200
+logo. Migration 120.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A native ad is laid out like a listing but is plainly an ad: marked "Advertisement" at the top of the card ("From Tyrebiter" for our own), with the advertiser's name and logo, a button, and nothing a listing has (no price as a listing shows it, bids, time left, reserve, watch or compare), on a tinted card. Its link is marked `rel="sponsored"`. Staff check before it runs that nothing in it passes it off as one of our listings (the "plain" check, reworded for it), and "made to look like one of our listings" is now "passed off as one of our listings" in what we never run: the layout is ours and labelled; the advertiser's content must not pretend to be a listing. | `NativeAd` (`web/src/app/shared/native-ad.ts`), `AD_LABEL`, `AD_CHECKS` ("plain"), `NEVER_RUN` (`src/lib/ads.ts`) | AANA Code of Ethics cl 2.7 (advertising must be clearly distinguishable as such); Australian Consumer Law s 18 |
+| Its words are the advertiser's, to Trade Me's limits, checked by the database and on the page; staff also check Trade Me's rules for it (no words on its picture, no words in capitals but names) before it runs. What it says for screen readers is its own headline and line. | `ad_native_clean()`, `ad_native_check_keys()`, `admin_ad_save()`; `nativeProblem()`, `AD_NATIVE_CHECKS` | Trade Me Advertising, "Native ad specs"; "Programmatic native specs" |
+| It's bought by the thousand views only, as Trade Me sells its own, so it shares the spot and is aimed and paced like any campaign bought that way (by the page's category, state and price range: never the person). One a page, among the listings: never the "Ad space" card there. | `admin_ad_campaign_save()` (`ad_campaign:a native ad is bought by the thousand views`), `ad_campaigns_native`, `ad_served()`, `adFor()`; `FeedAd` | Trade Me, "Media Kit" (October 2024 and refreshed October 2025: NATIVE, search results, CPM Buy) |
+| A native ad is still an ad, not a listing: what someone buys from the advertiser is between them, and the marketplace terms (feedback, dispute reports and the rest) don't cover it. The website terms (section 5, version 23 December 2026) say so; the change only says plainly what was already true of every ad, so it needs no notice period. Privacy and Help say native ads are counted and aimed as banners are. | `MARKET_WEBSITE_TERMS` s 5, `MARKET_PRIVACY` "Advertising", Help "Can I advertise on Tyrebiter?" (`src/content/marketplace.ts`) | Australian Consumer Law s 18; Privacy Act 1988 (Cth) Sch 1, APP 1.3 and 1.4 |
+| Not yet: native ads in the apps' search results (the apps have no ad spots yet), on the watchlist (Trade Me's media kit lists native there too), online booking and payment, and native ads through programmatic deals (decision 5: no outside ad networks). | | |
+
 ## Sources
 
 - Trade Me, "Your new Micro-Site" (Top picks): https://www.trademe.co.nz/c/promo/motors-micro-site
@@ -1442,6 +1460,10 @@ and click-through rate. Migration 119.
 - Trade Me Advertising, "Standard terms and conditions" (Insertion Order, Rate Card, "a maximum of three (3) sets of Creatives per Placement"): https://www.trademe.co.nz/c/advertising/product/ad-terms-and-conditions
 - Trade Me Advertising, "Advertising FAQ" (reporting: impressions, clicks and the click-through rate, by creative size and targeting layers, sent within 3 working days of the end; in touch before the end date when a campaign won't deliver in full): https://www.trademe.co.nz/c/advertising/product/advertising-faq
 - Spam Act 2003 (Cth) ss 6, 17 and Sch 1 cl 2: https://www.legislation.gov.au/C2004A01214/latest/text
+- Trade Me Advertising, "Native ad specs" (headline 30, body copy 90, call to action 25, advertiser name 25; main image 702 x 367 with no text on it, the mobile list view cropped to a centred square; logo 200 x 200): https://www.trademe.co.nz/c/advertising/article/native-specs
+- Trade Me Advertising, "Programmatic native specs" (native ads "sit between search results and match our site fonts and layout"): https://www.trademe.co.nz/c/advertising/article/programmatic-native-specs
+- Trade Me, "Media Kit" October 2024 (NATIVE, CPM Buy, search results: styled messaging to match our listings): https://assets.contentstack.io/v3/assets/blt8ede3f648df7664a/blt224abbd4bf095837/670c755878f0163d30546d66/Trade_Me_Media_Kit_October_2024.pdf
+- Australian Association of National Advertisers, Code of Ethics (cl 2.7, advertising clearly distinguishable as such): https://aana.com.au/code-of-ethics/
 - Trade Me Advertising, "Motors Advertising Products" (Deal Booster from $1,500 + GST, remarketing by postcode and price bracket): https://www.trademe.co.nz/c/advertising/product/motors-advertising-products
 - Trade Me, Announcements (Site status): https://www.trademe.co.nz/c/community/announcements
 - Google Cloud, Cloud Storage bucket locations (configurable dual-regions): https://docs.cloud.google.com/storage/docs/locations

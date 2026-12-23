@@ -5,8 +5,10 @@ import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, adHref, adSeenBody, boxF
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
+import { NativeAd } from './native-ad';
 
-const SHAPE: Record<AdSpot, string> = { home: 'ad ad-wide ad-bill', search: 'ad ad-wide', rail: 'ad ad-tall', lot: 'ad ad-wide', watch: 'ad ad-wide' };
+// (a native ad among the listings is NativeAd's, never a banner spot's)
+const SHAPE: Record<AdSpot, string> = { home: 'ad ad-wide ad-bill', search: 'ad ad-wide', rail: 'ad ad-tall', lot: 'ad ad-wide', watch: 'ad ad-wide', native: 'ad ad-wide' };
 const MEDIA = { phone: '(max-width: 599px)', wide: '(min-width: 600px)', xwide: '(min-width: 1440px)' } as const;
 export type AdScreen = keyof typeof MEDIA;
 
@@ -151,24 +153,27 @@ export class AdSlot {
 }
 
 /**
- * The "search" spot between listings. In search results, one column of listings as Trade Me's are, it comes where
- * Trade Me's does: after the 4th listing and again after the 10th (`list`). In a grid of cards (the category pages, the
- * first website's withFeedAds) it keeps to whole rows: after the 3rd listing on a phone, after the 6th on anything
- * wider, and again after the 18th; each spans the grid's whole row (.grid > .ad). Only between listings, never after
- * the last. Put it after each card: <tb-feed-ad [i]="$index" [count]="$count" />.
+ * The "search" spot between listings, and a native ad among them (migration 120). In search results, one column of
+ * listings as Trade Me's are, the banners come where Trade Me's do: after the 4th listing and again after the 10th
+ * (`list`), with the native ad between them, after the 7th. In a grid of cards (the category pages, the first website's
+ * withFeedAds) they keep to whole rows: a banner after the 3rd listing on a phone, after the 6th on anything wider, and
+ * again after the 18th, and the native ad after the 12th; each spans the grid's whole row (.grid > .ad, .nat-ad). Only
+ * between listings, never after the last. Put it after each card: <tb-feed-ad [i]="$index" [count]="$count" />.
  */
 @Component({
   selector: 'tb-feed-ad',
-  imports: [AdSlot],
+  imports: [AdSlot, NativeAd],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
     @if (list()) {
       @if (i() === 3 && count() > 4) { <tb-ad-slot spot="search" [ctx]="ctx()" /> }
+      @if (i() === 6 && count() > 7) { <tb-native-ad [ctx]="ctx()" /> }
       @if (i() === 9 && count() > 10) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
     } @else {
       @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" [ctx]="ctx()" /> }
       @if (i() === 5 && count() > 6) { <tb-ad-slot spot="search" only="wide" [ctx]="ctx()" /> }
+      @if (i() === 11 && count() > 12) { <tb-native-ad [ctx]="ctx()" /> }
       @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
     }
   `,

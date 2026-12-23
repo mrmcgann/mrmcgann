@@ -5,36 +5,45 @@
 // Campaigns (migration 118; register section 66), the way Trade Me sells its display ads: a spot bought by the day or
 // the week is the advertiser's alone; one bought by the thousand views is shared, spread evenly over its dates and, in
 // search and on listings, aimed at the page it's on (never at the person looking). The staff side is adCampaigns.ts.
+// Native ads (migration 120; register section 68), the way Trade Me's are: a sixth spot, among the listings in search
+// results, laid out like a listing with its words built in (a headline, a line, a button and the advertiser's name, to
+// Trade Me's limits) and marked "Advertisement"; bought by the thousand views, as Trade Me sells its own.
 // Pure: the server, the browser and the tests share it, and the app can when it gets ads.
 
-export type AdSpot = "home" | "search" | "rail" | "lot" | "watch";
-export type AdSize = "970x250" | "728x90" | "300x250" | "300x600";
+export type AdSpot = "home" | "search" | "rail" | "lot" | "watch" | "native";
+export type AdSize = "970x250" | "728x90" | "300x250" | "300x600" | "702x367" | "200x200";
 
 export const AD_SIZES: Record<AdSize, { w: number; h: number; name: string }> = {
   "970x250": { w: 970, h: 250, name: "Billboard" },
   "728x90": { w: 728, h: 90, name: "Leaderboard" },
   "300x250": { w: 300, h: 250, name: "Medium rectangle" },
   "300x600": { w: 300, h: 600, name: "Half page" },
+  // a native ad's picture and its logo: Trade Me's own sizes for its native ads, so the pictures an advertiser made for
+  // theirs fit ours (the picture shows cropped from the middle, as a listing's photo is: square on a phone)
+  "702x367": { w: 702, h: 367, name: "Native ad" },
+  "200x200": { w: 200, h: 200, name: "Native ad logo" },
 };
 const SIZE_ORDER = Object.keys(AD_SIZES) as AdSize[];
 
 /** Each spot: its name, where it is, and the sizes it takes, each with the narrowest space it's used in. A spot shows
  *  the biggest size that fits the space it's in (container queries, `.ad-*` in globals.css), so a phone gets the
- *  300x250 and a wide screen the billboard. The database's ad_spot_sizes() lists the same sizes. */
-export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [AdSize, number][] }> = {
+ *  300x250 and a wide screen the billboard. A native ad's logo goes with its picture (`also`). The database's
+ *  ad_spot_sizes() lists the same sizes. */
+export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [AdSize, number][]; also?: AdSize[] }> = {
   home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
   search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down, as Trade Me places them.", boxes: [["300x250", 0], ["728x90", 728]] },
   rail: { label: "Beside search results", where: "Beside the search results on wide screens, kept in view while people scroll through and compare the listings.", boxes: [["300x600", 0]] },
   lot: { label: "Listing pages", where: "On a listing's page, under its questions and well away from the bid box (not on a dealer's branded listings, which show the dealer's own banners).", boxes: [["300x250", 0], ["728x90", 728]] },
   watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following.", boxes: [["300x250", 0], ["728x90", 728]] },
+  native: { label: "Native ad in search results", where: "Among the listings in search results and on category pages, laid out like a listing: your picture, headline, words and button, with your name and logo, and marked \u201cAdvertisement\u201d. One a page, partway down the results.", boxes: [["702x367", 0]], also: ["200x200"] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
 export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && Object.hasOwn(AD_SPOTS, x);
 export const isSize = (x: unknown): x is AdSize => typeof x === "string" && Object.hasOwn(AD_SIZES, x);
 
-/** Every size the spots need (a banner needs an image for each), biggest first. */
+/** Every size the spots need (a banner needs an image for each), biggest first (a native ad's picture, then its logo). */
 export function sizesFor(spots: readonly AdSpot[]): AdSize[] {
-  const need = new Set(spots.filter(isSpot).flatMap((s) => AD_SPOTS[s].boxes.map(([size]) => size)));
+  const need = new Set(spots.filter(isSpot).flatMap((s) => [...AD_SPOTS[s].boxes.map(([size]) => size), ...(AD_SPOTS[s].also ?? [])]));
   return SIZE_ORDER.filter((s) => need.has(s));
 }
 
@@ -56,7 +65,7 @@ export const AD_IMAGE_MAX = 300 * 1024;
 
 /** What staff confirm before a banner runs, paid or ours (the database's ad_check_keys(), in the same order). */
 export const AD_CHECKS: [string, string][] = [
-  ["plain", "It's plainly an ad for their business: it doesn't look like one of our listings, our buttons or a recommendation from us."],
+  ["plain", "It's plainly an ad for their business: nothing in it passes it off as one of our listings, our buttons or a recommendation from us."],
   ["true", "What it says is true and they can back it up: prices, \"best\" or \"cheapest\", savings and results. A credit rate has its comparison rate beside it."],
   ["allowed", "It isn't for anything we never run (the list below)."],
   ["rights", "Every logo, photo and word in it is theirs to use, or they have permission."],
@@ -64,6 +73,15 @@ export const AD_CHECKS: [string, string][] = [
   ["licensed", "They hold any licence the law needs for what they're advertising (a credit licence, an AFSL, a dealer's licence), and show its number where the law requires."],
 ];
 export const AD_CHECK_KEYS = AD_CHECKS.map(([k]) => k);
+/** And for a native ad, Trade Me's rules for its own (the database's ad_native_check_keys()). */
+export const AD_NATIVE_CHECKS: [string, string][] = [
+  ["native", "Its picture has no words on it, and its own words are in sentence or title case, with no words in capitals but names (like NRMA or 4WD): Trade Me's rules for native ads."],
+];
+export const AD_NATIVE_CHECK_KEYS = AD_NATIVE_CHECKS.map(([k]) => k);
+/** A native ad is in the native spot (on its own: ad_alone). */
+export const isNative = (spots: readonly string[]) => spots.includes("native");
+/** The checks a banner in these spots needs before it runs: every banner's, and a native ad's own. */
+export const checksFor = (spots: readonly string[]) => (isNative(spots) ? [...AD_CHECK_KEYS, ...AD_NATIVE_CHECK_KEYS] : AD_CHECK_KEYS);
 
 /** What we never run. Tobacco and e-cigarette ads are against the law to publish; the rest is our choice. */
 export const NEVER_RUN: string[] = [
@@ -74,7 +92,7 @@ export const NEVER_RUN: string[] = [
   "Adult content and dating",
   "Get-rich-quick schemes, crypto and high-risk investments",
   "Political and issue ads",
-  "Anything misleading, or made to look like one of our listings",
+  "Anything misleading, or passed off as one of our listings",
 ];
 
 /** The small words above each banner. */
@@ -97,29 +115,31 @@ export const AD_SPOT_MAPS: Record<AdSpot, [number, number, number, number, ("ad"
   rail: [[0, 0, 100, 7], [4, 11, 60, 5], [4, 18, 60, 3], [4, 24, 58, 9], [4, 35, 58, 9], [4, 46, 58, 9], [4, 57, 58, 9], [4, 68, 58, 9], [4, 79, 58, 9], [4, 90, 58, 8], [66, 24, 30, 46, "ad"]],
   lot: [[0, 0, 100, 7], [4, 11, 92, 30], [4, 46, 56, 4], [4, 53, 48, 3], [4, 59, 52, 3], [4, 65, 27, 8], [33, 65, 27, 8], [4, 78, 56, 12, "ad"], [65, 46, 31, 36, "bid"]],
   watch: [[0, 0, 100, 7], [4, 12, 17, 40], [25, 12, 71, 12], [25, 27, 71, 12], [25, 42, 71, 12], [25, 58, 71, 10, "ad"], [25, 74, 34, 17], [62, 74, 34, 17]],
+  native: [[0, 0, 100, 7], [4, 11, 60, 5], [4, 18, 60, 3], [4, 24, 58, 9], [4, 35, 58, 9], [4, 46, 58, 9], [4, 57, 58, 9, "ad"], [4, 68, 58, 9], [4, 79, 58, 9], [4, 90, 58, 8]],
 };
 
 /** Advertise with us (/advertise): the spots, what we need, what we don't run, how a booking works, and who to ask.
  *  Private placements only: booked direct with us, no ad networks and no cookies (register section 24). */
 export const ADVERTISE_PAGE = {
   title: "Advertise with us",
-  description: "Banner spots on Tyrebiter, booked direct with us: the home page, between and beside search results, listing pages and watchlists.",
+  description: "Ad spots on Tyrebiter, booked direct with us: the home page, between and beside search results, native ads among the listings, listing pages and watchlists.",
   eyebrow: "Advertise with Tyrebiter",
   heading: "Your brand,",
   headingSerif: "where people buy and sell.",
-  lede: "Banner spots on Tyrebiter, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your banner, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
-  spots: "Five spots.",
+  lede: "Banner spots, and native ads among the listings, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your ad, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
+  spots: "Six spots.",
   buysTitle: "How it’s bought.",
   buys: [
     ["By the day.", "The spot to yourself: every time it’s shown that day, it’s your banner."],
     ["By the week.", "The same, a whole week at a time."],
-    ["By the thousand views.", "The number of views you book, spread evenly over your dates. Between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad."],
+    ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad. A native ad among the listings is always bought this way, as Trade Me sells its own."],
   ] as [string, string][],
-  buysNote: "Up to three banners in each booking, taking turns. We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
+  buysNote: "Up to three banners (or native ads) in each booking, taking turns. We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
   needTitle: "What we need.",
   need: [
     ["A banner for each size", "your spots use: exactly that size, or twice it for sharper screens."],
-    ["JPEG, PNG, WebP or GIF,", "up to 300 KB each. Keep words and logos clear of the rounded corners."],
+    ["For a native ad:", "a picture 702 × 367 with no words on it (phones show a square from its middle, so keep what matters there), a square logo 200 × 200, a headline of up to 30 characters, a line of up to 90, your button’s words (up to 25) and your name as it should show (up to 25). Its words are built in, as Trade Me’s are."],
+    ["JPEG, PNG, WebP or GIF,", "up to 300 KB each. Keep words and logos clear of a banner’s rounded corners."],
     ["Your link:", "a secure page (https) that matches the ad and works on a phone."],
     ["A line saying what it says,", "for people who use screen readers."],
     ["Your dates,", "and how you’d like to buy: by the day, the week or the thousand views."],
@@ -146,8 +166,9 @@ export const ADVERTISE_PAGE = {
 // ---------------------------------------------------------------------------------------------------------------------
 export type AdSettings = { spots: Record<AdSpot, boolean>; placeholder: Record<AdSpot, boolean>; contact: string };
 export const AD_DEFAULTS: AdSettings = {
-  spots: { home: true, search: true, rail: true, lot: true, watch: true },
-  placeholder: { home: true, search: false, rail: true, lot: true, watch: false },
+  spots: { home: true, search: true, rail: true, lot: true, watch: true, native: true },
+  // never the "Ad space" card among the listings: a native ad's spot shows an ad or nothing
+  placeholder: { home: true, search: false, rail: true, lot: true, watch: false, native: false },
   contact: "",
 };
 export const AD_EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
@@ -190,7 +211,43 @@ export type Banner = {
   id: number; kind: "paid" | "ours"; alt: string; spots: AdSpot[]; images: Partial<Record<AdSize, string>>;
   external: boolean; starts_at: string; ends_at: string | null;
   buy?: AdBuy; weight?: number; aim?: AdAim;
+  /** a native ad's words (migration 120) */
+  native?: NativeCopy | null;
 };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Native ads (migration 120; register section 68): Trade Me's "Native ad specs": no words on the picture, which goes
+// with a square logo; a headline of 30 characters at most, a line of 90, a button of 25 and the advertiser's name of 25,
+// built into the ad, so it sits among the listings in the site's own type and layout (and is marked "Advertisement").
+// ---------------------------------------------------------------------------------------------------------------------
+export type NativeCopy = { headline: string; body: string; cta: string; name: string };
+export const NATIVE_FIELDS = ["headline", "body", "cta", "name"] as const;
+export const NATIVE_MAX: Record<keyof NativeCopy, number> = { headline: 30, body: 90, cta: 25, name: 25 };
+export const NATIVE_MIN: Record<keyof NativeCopy, number> = { headline: 3, body: 3, cta: 2, name: 2 };
+/** The size a native ad's views and clicks are counted at (its picture), and its logo's. */
+export const NATIVE_SIZE: AdSize = "702x367";
+export const NATIVE_LOGO: AdSize = "200x200";
+/** Words for its button that staff can pick (any of up to 25 characters will do). */
+export const NATIVE_CTAS = ["Learn more", "Find out more", "Get a quote", "Shop now", "Book now", "See the range"];
+/** How long a native ad's words are: in characters as people count them (the database's char_length). */
+export const nativeLength = (s: string) => [...s].length;
+const tidyLine = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+/** A native ad's words as staff sent them, each on one line with its spaces tidied (null: none sent). */
+export function nativeCopy(raw: unknown): NativeCopy | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  return { headline: tidyLine(o.headline), body: tidyLine(o.body), cta: tidyLine(o.cta), name: tidyLine(o.name) };
+}
+/** What's wrong with a native ad's words (the database's ad_native_clean()), in its words. */
+export function nativeProblem(n: NativeCopy | null): string | null {
+  for (const k of NATIVE_FIELDS) {
+    const len = nativeLength(n?.[k] ?? "");
+    if (len < NATIVE_MIN[k] || len > NATIVE_MAX[k]) return adError(`ad_${k === "name" ? "sponsor" : k}`);
+  }
+  return null;
+}
+/** What a native ad says, for its reports and screen readers: "Its headline: its line" (the database's alt for it). */
+export const nativeAlt = (n: NativeCopy) => `${n.headline}: ${n.body}`;
 
 /** The page a spot is on, as an ad can be aimed at it: the category and state being searched or listed, and the price
  *  range (a search's, or a listing's own price as both ends). Nothing about the person looking. */
@@ -250,7 +307,8 @@ export function aimedAt(aim: AdAim | null | undefined, ctx: AdContext = {}): boo
  *  thousand views that are aimed at this page and still have views to show, else ours. */
 export function candidates(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}): Banner[] {
   if (!s.spots[spot]) return [];
-  const here = banners.filter((b) => b.spots.includes(spot) && sizesFor([spot]).every((size) => !!b.images[size]) && (now === null || running(b, now)));
+  const here = banners.filter((b) => b.spots.includes(spot) && sizesFor([spot]).every((size) => !!b.images[size]) && (spot !== "native" || !!b.native)
+    && (now === null || running(b, now)));
   const owned = here.filter((b) => b.kind === "paid" && b.buy !== "views");
   if (owned.length) return owned;
   const shared = here.filter((b) => b.kind === "paid" && b.buy === "views" && (b.weight ?? 0) > 0 && aimedAt(b.aim, ctx));
@@ -272,12 +330,12 @@ export function weighted(c: readonly Banner[], n: number): Banner {
 export type AdPick = { show: "banner"; banner: Banner } | { show: "ask" } | null;
 
 /** What a spot shows: a banner (the n-th of those it can show, so two spots on a page can differ; by weight when they're
- *  shared by views), else the "Ad space" card where staff have chosen it, else nothing. */
+ *  shared by views), else the "Ad space" card where staff have chosen it (never among the listings), else nothing. */
 export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, n = 0, ctx: AdContext = {}): AdPick {
   if (!s.spots[spot]) return null;
   const c = candidates(spot, s, banners, now, ctx);
   if (c.length) return { show: "banner", banner: c[0].buy === "views" ? weighted(c, n) : c[((n % c.length) + c.length) % c.length] };
-  return s.placeholder[spot] ? { show: "ask" } : null;
+  return s.placeholder[spot] && spot !== "native" ? { show: "ask" } : null;
 }
 
 /** A link is one of our pages ("/sell") or a secure page elsewhere ("https://..."): the database's ad_link_ok(). */
@@ -288,14 +346,15 @@ export function adLinkOk(link: string): boolean {
   return link.length <= 500 && AD_LINK.test(link);
 }
 
-/** Tags a link to another site so the advertiser sees where the visit came from (unless it's tagged already). */
+/** Tags a link to another site so the advertiser sees where the visit came from (unless it's tagged already): a banner's
+ *  as display, a native ad's as native. */
 export function withUtm(link: string, spot: AdSpot): string {
   if (!link.startsWith("https://")) return link;
   try {
     const u = new URL(link);
     if (u.searchParams.has("utm_source")) return link;
     u.searchParams.set("utm_source", "tyrebiter");
-    u.searchParams.set("utm_medium", "display");
+    u.searchParams.set("utm_medium", spot === "native" ? "native" : "display");
     u.searchParams.set("utm_campaign", spot);
     return u.toString();
   } catch { return link; }
@@ -310,6 +369,8 @@ export function adTarget(link: string, spot: unknown, siteUrl: string): string |
 export type BannerInput = {
   kind: string; name: string; advertiser: string; link: string; alt: string; spots: string[];
   images: Record<string, string>; starts: string; ends: string; active: boolean; checks: string[];
+  /** a native ad's words (migration 120) */
+  native: NativeCopy | null;
 };
 /** Where a banner's uploaded image is kept (/api/admin/ad-image names it). */
 export const AD_IMAGE_PATH = /^banners\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
@@ -321,12 +382,16 @@ export function bannerProblem(b: BannerInput): string | null {
   if (b.name.trim().length < 2) return w("ad_name");
   if (b.kind === "paid" && b.advertiser.trim().length < 2) return w("ad_advertiser");
   if (!adLinkOk(b.link.trim())) return w("ad_link");
-  if (b.alt.trim().length < 3 || b.alt.trim().length > 140) return w("ad_alt");
+  // a native ad's words are its own (its headline and line say what it says); a banner says it for screen readers
+  const native = isNative(b.spots);
+  if (!native && (b.alt.trim().length < 3 || b.alt.trim().length > 140)) return w("ad_alt");
   const spots = b.spots.filter(isSpot);
   if (!spots.length || spots.length !== b.spots.length) return w("ad_spots");
+  if (native && new Set(spots).size > 1) return w("ad_alone");
+  if (native) { const p = nativeProblem(b.native); if (p) return p; }
   for (const size of sizesFor(spots)) if (!AD_IMAGE_PATH.test(b.images[size] || "")) return AD_IMAGE_NEEDED.replace("{size}", sizeText(size));
   if (b.ends && b.starts && b.ends < b.starts) return w("ad_dates");
-  if (b.active && !AD_CHECK_KEYS.every((k) => b.checks.includes(k))) return w("ad_checks");
+  if (b.active && !checksFor(spots).every((k) => b.checks.includes(k))) return w("ad_checks");
   return null;
 }
 
@@ -345,6 +410,12 @@ export const AD_ERRORS: [string, string][] = [
   ["ad_dates", "The end date is before the start date."],
   ["ad_checks", "Make every check before it runs (or save it switched off)."],
   ["ad_not_found", "We couldn't find that banner."],
+  // a native ad (migration 120)
+  ["ad_alone", "A native ad goes among the listings on its own: make a banner of its own for the other spots."],
+  ["ad_headline", "Write the native ad's headline, up to 30 characters."],
+  ["ad_body", "Write the native ad's line of words, up to 90 characters."],
+  ["ad_cta", "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\")."],
+  ["ad_sponsor", "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it."],
 ];
 export function adError(m: string): string | null {
   for (const [code, words] of AD_ERRORS) if (m.includes(code)) return words;

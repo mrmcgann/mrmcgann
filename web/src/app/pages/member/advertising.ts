@@ -14,8 +14,8 @@ import { Site } from '../../core/site';
 import { AccountNav } from '../../shared/account-nav';
 import { BarList, TrendChart } from '../../shared/charts';
 
-/** The smallest picture a banner has: its thumbnail here. */
-const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '970x250'];
+/** The smallest picture a banner has: its thumbnail here (a native ad's: its picture). */
+const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '970x250', '702x367'];
 
 /**
  * An advertiser's own (/account/advertising; migration 119), the way Trade Me reports to its advertisers: their ad

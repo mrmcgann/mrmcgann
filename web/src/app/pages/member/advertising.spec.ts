@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
@@ -12,6 +12,9 @@ import { AdvertisingPage } from './advertising';
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const today = brisbaneToday();
 const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+// Whether a campaign is on track depends on the time of day (campaignState()), so the clock is pinned at midday in Brisbane.
+beforeAll(() => { vi.setSystemTime(new Date(`${today}T02:00:00Z`)); });
+afterAll(() => { vi.useRealTimers(); });
 const campaign = (more: Record<string, unknown> = {}) => ({
   id: 12, ref: 'AD-00012', advertiser: 'Coast Utes', spot: 'search', buy: 'views', starts_on: day(-2), ends_on: day(7), views: 10000, rate: 20,
   categories: ['cars'], states: ['QLD'], price_min: null, price_max: null, status: 'booked', cancelled_at: null, cancelled_why: null, reported_at: null,

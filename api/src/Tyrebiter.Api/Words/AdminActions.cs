@@ -19,6 +19,11 @@ public static partial class AdminActions
     private static readonly string[] IdStatuses = Strings(Actions["idStatuses"]);
     private static readonly string[] Spots = Strings(Ads["spots"]);
     private static readonly string[] Checks = Strings(Ads["checks"]);
+    private static readonly string[] NativeChecks = Strings(Ads["nativeChecks"]);
+    private static readonly string[] NativeFields = ["headline", "body", "cta", "name"];
+    private static readonly Dictionary<string, long> NativeMax = Ads["nativeMax"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (long)kv.Value!, StringComparer.Ordinal);
+    private static readonly Dictionary<string, long> NativeMin = Ads["nativeMin"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (long)kv.Value!, StringComparer.Ordinal);
+    private static readonly Regex Spaces = JsRegex.Create(@"\s+");
     private static readonly Dictionary<string, (long W, long H)> Sizes = Ads["sizes"]!.AsObject()
         .ToDictionary((kv) => kv.Key, (kv) => ((long)kv.Value!["w"]!, (long)kv.Value!["h"]!), StringComparer.Ordinal);
     private static readonly string[] SizeOrder = [.. Ads["sizes"]!.AsObject().Select((kv) => kv.Key)];
@@ -165,9 +170,42 @@ public static partial class AdminActions
 
     // ---- Ads ----
 
+    /// <summary>A native ad's words (nativeCopy(), migration 120): its headline, its line, its button and the name it shows.</summary>
+    public sealed record NativeCopy(string Headline, string Body, string Cta, string Name)
+    {
+        public string Get(string key) => key switch { "headline" => Headline, "body" => Body, "cta" => Cta, _ => Name };
+
+        public JsonObject ToJson() => new() { ["headline"] = Headline, ["body"] = Body, ["cta"] = Cta, ["name"] = Name };
+    }
+
+    /// <summary>nativeCopy(): a native ad's words as staff sent them, each on one line with its spaces tidied (null: none sent).</summary>
+    public static NativeCopy? NativeInput(JsonNode? raw)
+    {
+        if (raw is not JsonObject o) return null;
+        string Line(string key) => o[key] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? Js.Trim(Spaces.Replace(v.GetValue<string>(), " ")) : "";
+        return new(Line("headline"), Line("body"), Line("cta"), Line("name"));
+    }
+
+    /// <summary>nativeLength(): how long a native ad's words are, in characters as people count them (code points).</summary>
+    public static int NativeLength(string s) => s.EnumerateRunes().Count();
+
+    /// <summary>nativeProblem(): what's wrong with a native ad's words (ad_native_clean()), in its words.</summary>
+    public static string? NativeProblem(NativeCopy? n)
+    {
+        foreach (var k in NativeFields)
+        {
+            var len = NativeLength(n?.Get(k) ?? "");
+            if (len < NativeMin[k] || len > NativeMax[k]) return (string)Ads["errors"]![$"ad_{(k == "name" ? "sponsor" : k)}"]!;
+        }
+        return null;
+    }
+
+    /// <summary>isNative(): a banner in the native spot.</summary>
+    public static bool IsNative(IEnumerable<string> spots) => spots.Contains("native");
+
     /// <summary>A banner as staff sent it (bannerInput()).</summary>
     public sealed record Banner(string Kind, string Name, string Advertiser, string Link, string Alt, IReadOnlyList<string> Spots,
-        IReadOnlyList<KeyValuePair<string, string>> Images, string Starts, string Ends, bool Active, IReadOnlyList<string> Checks)
+        IReadOnlyList<KeyValuePair<string, string>> Images, string Starts, string Ends, bool Active, IReadOnlyList<string> Checks, NativeCopy? Native = null)
     {
         public JsonObject ImagesJson()
         {
@@ -180,6 +218,7 @@ public static partial class AdminActions
         {
             ["kind"] = Kind, ["name"] = Name, ["advertiser"] = Advertiser, ["link"] = Link, ["alt"] = Alt, ["spots"] = new JsonArray([.. Spots.Select((x) => (JsonNode)x)]),
             ["images"] = ImagesJson(), ["starts"] = Starts, ["ends"] = Ends, ["active"] = Active, ["checks"] = new JsonArray([.. Checks.Select((x) => (JsonNode)x)]),
+            ["native"] = Native?.ToJson(),
         };
     }
 
@@ -191,7 +230,7 @@ public static partial class AdminActions
         var images = b["images"] is JsonObject o ? Js.Entries(o).Select((kv) => new KeyValuePair<string, string>(kv.Key, Js.String(kv.Value))).ToList() : [];
         return new(Js.Truthy(b["kind"]) ? Js.String(b["kind"]) : "", Text(b["name"], 120), Text(b["advertiser"], 120), Js.Trim(Js.Truthy(b["link"]) ? Js.String(b["link"]) : ""),
             Text(b["alt"], 200), List(b["spots"]), images, Js.Truthy(b["starts"]) ? Js.String(b["starts"]) : "", Js.Truthy(b["ends"]) ? Js.String(b["ends"]) : "",
-            !(b["active"] is JsonValue a && a.GetValueKind() == JsonValueKind.False), List(b["checks"]));
+            !(b["active"] is JsonValue a && a.GetValueKind() == JsonValueKind.False), List(b["checks"]), NativeInput(b["native"]));
     }
 
     /// <summary>isSize(): one of AD_SIZES.</summary>
@@ -218,14 +257,18 @@ public static partial class AdminActions
         if (Js.Trim(b.Name).Length < 2) return W("ad_name");
         if (b.Kind == "paid" && Js.Trim(b.Advertiser).Length < 2) return W("ad_advertiser");
         if (!Links.AdLinkOk(Js.Trim(b.Link))) return W("ad_link");
+        // a native ad's words are its own (its headline and line say what it says); a banner says it for screen readers
+        var native = IsNative(b.Spots);
         var alt = Js.Trim(b.Alt).Length;
-        if (alt is < 3 or > 140) return W("ad_alt");
+        if (!native && alt is < 3 or > 140) return W("ad_alt");
         var spots = b.Spots.Where(Spots.Contains).ToList();
         if (spots.Count == 0 || spots.Count != b.Spots.Count) return W("ad_spots");
+        if (native && spots.Distinct(StringComparer.Ordinal).Count() > 1) return W("ad_alone");
+        if (native && NativeProblem(b.Native) is { } words) return words;
         foreach (var size in SizesFor(spots))
             if (!ImagePath.IsMatch(b.Images.LastOrDefault((kv) => kv.Key == size).Value ?? "")) return ((string)Ads["imageNeeded"]!).Replace("{size}", SizeText(size), StringComparison.Ordinal);
         if (b.Ends.Length > 0 && b.Starts.Length > 0 && string.CompareOrdinal(b.Ends, b.Starts) < 0) return W("ad_dates");
-        if (b.Active && !Checks.All(b.Checks.Contains)) return W("ad_checks");
+        if (b.Active && !(native ? Checks.Concat(NativeChecks) : Checks).All(b.Checks.Contains)) return W("ad_checks");
         return null;
     }
 
@@ -234,19 +277,21 @@ public static partial class AdminActions
 
     public static string? BrisbaneEnd(string d) => IsoDay.IsMatch(d) ? $"{d}T23:59:59+10:00" : null;
 
-    /// <summary>bannerSave(): admin_ad_save's arguments, with the campaign it's in (migration 118).</summary>
+    /// <summary>bannerSave(): admin_ad_save's arguments, with the campaign it's in (migration 118) and a native ad's words (migration 120).</summary>
     public static JsonObject BannerSave(JsonNode? raw, Banner input)
     {
         var b = raw as JsonObject ?? [];
         var id = Js.Id(Js.Number(b["bannerId"]));
         var campaign = Js.Id(Js.Number(b["campaignId"]));
         string? Or(string s) => s.Length > 0 ? s : null;
+        var native = IsNative(input.Spots) ? input.Native : null;
         return new JsonObject
         {
-            ["id"] = id is > 0 ? id : null, ["kind"] = input.Kind, ["name"] = input.Name, ["advertiser"] = Or(input.Advertiser), ["link"] = input.Link, ["alt"] = Js.Trim(input.Alt),
+            ["id"] = id is > 0 ? id : null, ["kind"] = input.Kind, ["name"] = input.Name, ["advertiser"] = Or(input.Advertiser), ["link"] = input.Link,
+            ["alt"] = native is not null ? $"{native.Headline}: {native.Body}" : Js.Trim(input.Alt),
             ["spots"] = new JsonArray([.. input.Spots.Select((x) => (JsonNode)x)]), ["images"] = input.ImagesJson(), ["starts"] = BrisbaneStart(input.Starts), ["ends"] = BrisbaneEnd(input.Ends),
             ["active"] = input.Active, ["checks"] = new JsonArray([.. input.Checks.Select((x) => (JsonNode)x)]), ["deal"] = Or(Text(b["deal"], 500)), ["note"] = Or(Text(b["note"], 1000)),
-            ["campaign"] = campaign is > 0 ? campaign : null,
+            ["campaign"] = campaign is > 0 ? campaign : null, ["native"] = native?.ToJson(),
         };
     }
 

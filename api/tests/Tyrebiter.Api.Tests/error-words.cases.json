@@ -169,6 +169,90 @@
  },
  {
   "fn": "friendly",
+  "input": "ad_alone",
+  "expect": "A native ad goes among the listings on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_alone",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_alone",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_alone",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_alone:123",
+  "expect": "A native ad goes among the listings on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_alone:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_alone:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_alone:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_alone:4500:1200",
+  "expect": "A native ad goes among the listings on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_alone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_alone:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_alone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_alone:the seller has until Friday 5pm",
+  "expect": "A native ad goes among the listings on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_alone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_alone:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_alone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "ad_alt",
   "expect": "Write what the banner says, in up to 140 characters, for people using screen readers.",
   "unexpected": false
@@ -249,6 +333,90 @@
  {
   "fn": "balance",
   "input": "ad_alt:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_body",
+  "expect": "Write the native ad's line of words, up to 90 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_body",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_body",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_body",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_body:123",
+  "expect": "Write the native ad's line of words, up to 90 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_body:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_body:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_body:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_body:4500:1200",
+  "expect": "Write the native ad's line of words, up to 90 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_body:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_body:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_body:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_body:the seller has until Friday 5pm",
+  "expect": "Write the native ad's line of words, up to 90 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_body:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_body:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_body:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -421,6 +589,90 @@
  },
  {
   "fn": "friendly",
+  "input": "ad_cta",
+  "expect": "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\").",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_cta",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_cta",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_cta",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_cta:123",
+  "expect": "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\").",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_cta:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_cta:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_cta:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_cta:4500:1200",
+  "expect": "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\").",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_cta:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_cta:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_cta:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_cta:the seller has until Friday 5pm",
+  "expect": "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\").",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_cta:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_cta:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_cta:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "ad_dates",
   "expect": "The end date is before the start date.",
   "unexpected": false
@@ -501,6 +753,90 @@
  {
   "fn": "balance",
   "input": "ad_dates:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_headline",
+  "expect": "Write the native ad's headline, up to 30 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_headline",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_headline",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_headline",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_headline:123",
+  "expect": "Write the native ad's headline, up to 30 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_headline:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_headline:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_headline:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_headline:4500:1200",
+  "expect": "Write the native ad's headline, up to 30 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_headline:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_headline:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_headline:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_headline:the seller has until Friday 5pm",
+  "expect": "Write the native ad's headline, up to 30 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_headline:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_headline:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_headline:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -921,6 +1257,90 @@
  {
   "fn": "balance",
   "input": "ad_not_found:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_sponsor",
+  "expect": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_sponsor",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_sponsor",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_sponsor",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_sponsor:123",
+  "expect": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_sponsor:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_sponsor:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_sponsor:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_sponsor:4500:1200",
+  "expect": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_sponsor:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_sponsor:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_sponsor:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_sponsor:the seller has until Friday 5pm",
+  "expect": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_sponsor:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_sponsor:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_sponsor:the seller has until Friday 5pm",
   "expect": null
  },
  {

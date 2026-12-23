@@ -51,7 +51,7 @@ ok('legal: Help says what selling costs from the settings', helpSell.startsWith(
 const W = JSON.stringify(MARKET_WEBSITE_TERMS);
 const nums = MARKET_WEBSITE_TERMS.map(([, t]) => Number(t.split('.')[0]));
 ok('website terms: numbered 1 to 10 in order, ids their own', nums.join() === '1,2,3,4,5,6,7,8,9,10' && new Set(MARKET_WEBSITE_TERMS.map(([id]) => id)).size === 10 && MARKET_WEBSITE_TERMS.every(([id]) => id.startsWith('w-')));
-ok('website terms: the version, in the label and at the end', MARKET_WEBSITE_TERMS_VERSION_LABEL === 'Version 18 December 2026' && MARKET_WEBSITE_TERMS.at(-1)[2].at(-1) === 'This version: 18 December 2026.');
+ok('website terms: the version, in the label and at the end', MARKET_WEBSITE_TERMS_VERSION_LABEL === 'Version 23 December 2026' && MARKET_WEBSITE_TERMS.at(-1)[2].at(-1) === 'This version: 23 December 2026.');
 ok('website terms: the same tokens as the agent model\'s, no more', [...new Set(W.match(/\{\{\w+\}\}/g))].sort().join() === '{{ABN}},{{DOMAIN}},{{EMAIL}},{{LEGAL_NAME}},{{PHONE}}');
 ok('website terms: never claim checks we don\'t make', !/We check the facts|listing-promise|How we check listings|verify mobiles and IDs|condition reports|grades/i.test(W));
 ok('website terms: say listings go live unchecked, and are the seller\'s', /We don’t check a listing before it goes live/.test(W) && /Sellers write their own listings and answer for them/.test(W));

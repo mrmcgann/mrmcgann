@@ -46,7 +46,8 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
                   <td style="min-width:240px"><b>{{ spots[k].label }}</b><br /><span class="muted" style="font-size:13px">{{ spots[k].where }}</span></td>
                   <td style="white-space:nowrap">{{ sizesOf(k) }}</td>
                   <td><input type="checkbox" [checked]="form().spots[k]" (change)="flip('spots', k)" [attr.aria-label]="s.on(spots[k].label)" [attr.data-testid]="'spot-' + k" /></td>
-                  <td><input type="checkbox" [checked]="form().placeholder[k]" [disabled]="!form().spots[k]" (change)="flip('placeholder', k)" [attr.aria-label]="s.card(spots[k].label)" [attr.data-testid]="'spot-card-' + k" /></td>
+                  <!-- never the "Ad space" card among the listings: a native ad's spot shows an ad or nothing -->
+                  <td>@if (k !== 'native') {<input type="checkbox" [checked]="form().placeholder[k]" [disabled]="!form().spots[k]" (change)="flip('placeholder', k)" [attr.aria-label]="s.card(spots[k].label)" [attr.data-testid]="'spot-card-' + k" />} @else {<span class="muted" aria-hidden="true">&mdash;</span>}</td>
                   <td>{{ running()[k] || s.none }}</td>
                 </tr>
               }

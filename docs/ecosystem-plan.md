@@ -540,6 +540,20 @@ queue the next business day, and so does one that finishes short of its views (i
 one with no banner showing two days before it starts; staff note what they agreed. A cancelled campaign's advertiser is
 told why. On the new website.
 
+## Stage 3, part 3: native ads in search results (built)
+
+Migration 120 (register section 68). Rory (23 December 2026): bookings stay by email, and next come the ads inside search
+results. Trade Me's native ads "sit between search results and match our site fonts and layout", bought by the thousand
+(its media kit's CPM Buy), with the advertiser's words built in rather than on the picture: a headline of 30 characters,
+a line of 90, a button of 25 and the advertiser's name of 25, a picture of 702 x 367 with no words on it and a 200 x 200
+logo. A sixth spot, the native ad: one a page among the listings (after the 7th in search results, after the 12th on the
+category pages), laid out like a search result in our own type, marked "Advertisement" at the top (AANA Code of Ethics
+cl 2.7: plainly an ad), with nothing a listing has (no price, bids, time left, watch or compare). Bought by the thousand
+views only, aimed at the search's category, state and price range like the other campaigns, and reported on the same way;
+its clicks are tagged utm_medium=native. Staff make one in Admin, Ads with a preview of it among the listings, and check
+Trade Me's own rules for it (no words on its picture, no words in capitals but names) as well as every ad's. The website
+terms (section 5) say a native ad is still an ad, not a listing. On the new website; the apps' search results next.
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,
@@ -659,6 +673,6 @@ just offline gets no banner (each screen says it couldn't reach Tyrebiter and to
 apps where the status page is and the phone keeps it; nothing about the member goes to it. Nothing to set up: the status
 page from part 6 is all it needs.
 
-Next: the rest of stage 3, booking and paying online (a price list Rory sets, what's free on each spot's dates, and the
-advertising terms an advertiser accepts), then native ads in search and spots in the apps. Orders and one refund flow,
-the money engine's last pieces, come with the products that need them.
+Next: the rest of stage 3, native ads and the other spots in the apps, then booking and paying online when Rory sets a
+price list (bookings stay by email until then: what's free on each spot's dates, and the advertising terms an advertiser
+accepts). Orders and one refund flow, the money engine's last pieces, come with the products that need them.

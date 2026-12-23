@@ -23,8 +23,8 @@ import { errorText } from '../core/errors';
  * then Refine with the main filters beside it as chips ("Make: All", "Year: Any") and the category's kinds with their
  * counts; Refine opens every filter folded shut in Trade Me's order, a chip opens just its own. Then "Showing N
  * results", saving the category or search for alerts, the sort, one column of listings with our ad spots after the 4th
- * and the 10th, and beside them a tall ad that stays in view on wide screens. Each exact search is cached at the edge
- * for 15 seconds.
+ * and the 10th and a native ad between them (after the 7th, migration 120), and beside them a tall ad that stays in view
+ * on wide screens. Each exact search is cached at the edge for 15 seconds.
  */
 @Component({
   selector: 'tb-search',

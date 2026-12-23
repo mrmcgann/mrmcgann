@@ -10815,7 +10815,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     [{ name: 'x' }, 'give the campaign a name (only staff see it)', 'a name'],
     [{ advertiser: ' ' }, "enter the advertiser's name", 'the advertiser'],
     [{ contact: 'nope' }, "check the advertiser's email address", 'an email address'],
-    [{ spot: 'sidebar' }, 'choose one of our five spots', 'one of our spots'],
+    [{ spot: 'sidebar' }, 'choose one of our spots', 'one of our spots'],
     [{ buy: 'month' }, "choose how it's bought: by the day, the week or the thousand views", "how it's bought"],
     [{ ends_on: await dayPlus(-1) }, 'choose its first and last day, the last on or after the first', 'its days the right way round'],
     [{ ends_on: await dayPlus(400) }, 'a campaign runs for a year at most', 'a year at most'],
@@ -11057,6 +11057,90 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('ADM_PW', `select ${f}`); ok('reports: staff with two-step', r.error?.includes('not_admin'), JSON.stringify(r));
   }
   await c.query(`update ad_banners set active = false where campaign_id is not null`);
+}
+
+// ---------- native ads in search results (migration 120): a sixth spot among the listings, its words built in, bought by the thousand views ----------
+{
+  const IMG = (n) => `banners/0b0e8f0e-3333-4444-8555-96668888${String(n).padStart(4, '0')}.jpg`;
+  const ALL = `array['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'native']`;
+  const dayPlus = async (n) => (await c.query(`select ((now() at time zone 'Australia/Brisbane')::date + $1::int)::text d`, [n])).rows[0].d;
+  const today = await dayPlus(0);
+  const refused = (r, words) => !!r.error && r.error.includes(`ad_campaign:${words}`);
+  const imgs = JSON.stringify({ '702x367': IMG(1), '200x200': IMG(2) });
+  const words = { headline: '  Summer   sale on\ntrailer boats ', body: 'Ready to tow away from our Brisbane yard.', cta: 'Get a quote', name: 'Bayside Boats' };
+  const native = (who, { id = null, kind = 'paid', spots = ['native'], images = imgs, checks = ALL, copy = words, campaign = null, active = true } = {}) =>
+    as(who, `select admin_ad_save($1::bigint, $2::text, 'Boats native', 'Bayside Boats', 'https://bayside.example/boats', '', $3::text[], $4::jsonb, null, null, $5::boolean, ${checks}, null, null, $6::bigint, $7::jsonb) id`,
+      [id, kind, spots, images, active, campaign, copy === null ? null : JSON.stringify(copy)]);
+
+  r = await as('anon', `select ad_spots() s, ad_spot_sizes('native') z, ad_native_check_keys() k, ad_aim_spots() a, ad_spot_where('native') w, ad_size_name('702x367') n`);
+  ok('native: a sixth spot, its picture and logo, its own check, aimed like search, in its words', r.rows?.[0]?.s?.join() === 'home,search,rail,lot,watch,native'
+    && r.rows[0].z.join() === '200x200,702x367' && r.rows[0].k.join() === 'native' && r.rows[0].a.includes('native') && r.rows[0].w === 'in search results, as a native ad'
+    && r.rows[0].n === 'Native ad 702 × 367', JSON.stringify(r.rows));
+  r = await as('anon', `select value from settings where key = 'ads'`);
+  ok("native: the spot is on, and never shows the \"Ad space\" card", r.rows?.[0]?.value?.spots?.native === true && r.rows[0].value.placeholder.native === false, JSON.stringify(r.rows));
+
+  // a native ad is bought by the thousand views, as Trade Me sells its own
+  const base = { name: 'Boats native', advertiser: 'Bayside Boats', contact: null, spot: 'native', buy: 'views', starts_on: today, ends_on: await dayPlus(9),
+    views: 10000, rate: 30, categories: ['boats'], states: ['QLD'], price_min: null, price_max: null, note: null };
+  r = await as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify({ ...base, buy: 'day', views: null, categories: [], states: [] })]);
+  ok('native: never by the day or week', refused(r, 'a native ad is bought by the thousand views'), JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify({ ...base, spot: 'moon' })]);
+  ok('campaigns: one of our spots', refused(r, 'choose one of our spots'), JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify(base)]); const CAMP = Number(r.rows?.[0]?.id);
+  ok('native: by the thousand views, aimed at boats in Queensland', !r.error && CAMP > 0, JSON.stringify(r));
+  r = await c.query(`update ad_campaigns set buy = 'day', views = null, categories = '{}', states = '{}' where id = $1`, [CAMP]).catch((e) => ({ error: e.message }));
+  ok('native: the table holds it too', String(r.error || '').includes('ad_campaigns_native'), JSON.stringify(r));
+
+  // its words, checked and tidied
+  for (const [copy, code, what] of [
+    [null, 'ad_headline', 'its words'], [{ ...words, headline: 'x'.repeat(31) }, 'ad_headline', 'a headline of 30 at most'], [{ ...words, body: 'ok' }, 'ad_body', 'a line of 3 to 90'],
+    [{ ...words, cta: 'x'.repeat(26) }, 'ad_cta', 'a button of 25 at most'], [{ ...words, name: 'B' }, 'ad_sponsor', 'the name it shows'], [{ ...words, headline: 7 }, 'ad_headline', 'words, not numbers'],
+  ]) {
+    r = await native('ADM', { copy, campaign: CAMP });
+    ok(`native: ${what}`, r.error?.includes(code), JSON.stringify(r));
+  }
+  r = await native('ADM', { copy: { ...words, headline: '\u{1F697}'.repeat(30) }, campaign: CAMP, active: false });
+  ok('native: counted in characters as people count them', !r.error, JSON.stringify(r));
+  r = await native('ADM', { images: JSON.stringify({ '702x367': IMG(1) }), campaign: CAMP }); ok('native: its logo too', r.error?.includes('ad_image:200x200'), JSON.stringify(r));
+  r = await native('ADM', { checks: `array['plain', 'true', 'allowed', 'rights', 'link', 'licensed']`, campaign: CAMP }); ok('native: its own check before it runs', r.error?.includes('ad_checks'), JSON.stringify(r));
+  r = await native('ADM', { kind: 'ours', spots: ['native', 'search'] }); ok('native: among the listings on its own', r.error?.includes('ad_alone'), JSON.stringify(r));
+  r = await native('ADM'); ok('native: a paid one is in a campaign bought by the thousand views', refused(r, 'a paid native ad goes in a campaign bought by the thousand views'), JSON.stringify(r));
+  r = await native('A', { campaign: CAMP }); ok("native: a member can't make one", !!r.error, JSON.stringify(r));
+  r = await native('ADM', { campaign: CAMP }); const NAT = Number(r.rows?.[0]?.id);
+  ok('native: a complete one, in its campaign', !r.error && NAT > 0, JSON.stringify(r));
+  r = await c.query(`select b.spots, b.alt, b.native, b.images, p.checks from ad_banners b join ad_banner_private p on p.banner_id = b.id where b.id = $1`, [NAT]);
+  ok('native: its words kept tidy, what it says made from them, its checks kept', r.rows[0]?.spots.join() === 'native' && r.rows[0].alt === 'Summer sale on trailer boats: Ready to tow away from our Brisbane yard.'
+    && JSON.stringify(r.rows[0].native) === JSON.stringify({ cta: 'Get a quote', body: 'Ready to tow away from our Brisbane yard.', name: 'Bayside Boats', headline: 'Summer sale on trailer boats' })
+    && Object.keys(r.rows[0].images).sort().join() === '200x200,702x367' && r.rows[0].checks.includes('native'), JSON.stringify(r.rows));
+  r = await native('ADM', { kind: 'ours', copy: { headline: 'Sell it here', body: 'List your boat with us today.', cta: 'Start a listing', name: 'Tyrebiter' } }); const OURS = Number(r.rows?.[0]?.id);
+  ok('native: one of ours, no campaign', !r.error && OURS > 0, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_save(null, 'ours', 'Sell banner', null, '/sell', 'List your boat with us', array['search'], $1::jsonb, null, null, true,
+    array['plain', 'true', 'allowed', 'rights', 'link', 'licensed'], null, null, null, $2::jsonb) id`, [JSON.stringify({ '728x90': IMG(3), '300x250': IMG(4) }), JSON.stringify(words)]);
+  const BAN = Number(r.rows?.[0]?.id);
+  r = await c.query(`select native from ad_banners where id = $1`, [BAN]); ok('native: a banner carries no native words', r.rows[0]?.native === null, JSON.stringify(r.rows));
+  r = await c.query(`insert into ad_banners (kind, alt, spots) values ('ours', 'No words', array['native'])`).catch((e) => ({ error: e.message }));
+  ok('native: the table holds a native ad to its words', String(r.error || '').includes('ad_banners_native'), JSON.stringify(r));
+
+  // what the site gets: its words with it, how it was bought and what it's aimed at; never the link, advertiser or price
+  r = await as('anon', `select ad_served() s`); const served = r.rows?.[0]?.s || [];
+  const sn = served.find((b) => b.id === NAT), so = served.find((b) => b.id === OURS), sb = served.find((b) => b.id === BAN);
+  ok('served: a native ad with its words, bought by the thousand views and aimed', sn?.native?.headline === 'Summer sale on trailer boats' && sn.buy === 'views' && sn.aim?.cats?.join() === 'boats'
+    && sn.weight > 0 && !JSON.stringify(sn).includes('bayside.example'), JSON.stringify(sn));
+  ok('served: ours with its words; a banner with none', so?.native?.name === 'Tyrebiter' && !!sb && !('native' in sb), JSON.stringify([so, sb]));
+
+  // counted at its picture's size, and reported as a native ad
+  await as('service', `select ad_count(${NAT}, 'native', 'view', '702x367', 'boats', 'QLD')`);
+  await as('service', `select ad_count(${NAT}, 'native', 'view', '728x90', 'boats', 'QLD')`);
+  await as('service', `select ad_count(${NAT}, 'native', 'click', '702x367', 'boats', 'QLD')`);
+  r = await c.query(`select size, views, clicks from ad_stats where banner_id = $1 order by size`, [NAT]);
+  ok("counting: at a native ad's size, a banner's size not kept", JSON.stringify(r.rows) === JSON.stringify([{ size: '', views: 1, clicks: 0 }, { size: '702x367', views: 1, clicks: 1 }]), JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_ad_campaign_csv(${CAMP}) s`);
+  ok('report: by its size, as a native ad', (r.rows?.[0]?.s?.rows || []).some((x) => x[4] === 'Native ad 702 × 367' && x[3] === 'Summer sale on trailer boats: Ready to tow away from our Brisbane yard.'), JSON.stringify(r.rows?.[0]?.s?.rows));
+  r = await c.query(`select ad_campaign_report_text(c) t from ad_campaigns c where id = $1`, [CAMP]);
+  ok('report: it ran in search results, as a native ad', /, in search results, as a native ad\. Views: /.test(r.rows[0]?.t || ''), JSON.stringify(r.rows));
+  r = await c.query(`select count(*)::int n from admin_audit where target in ($1, $2)`, [`ad_banners:${NAT}`, `ad_banners:${OURS}`]);
+  ok('native: in the admin log', r.rows[0].n >= 2, JSON.stringify(r.rows));
+  await c.query(`update ad_banners set active = false where id in ($1, $2, $3)`, [NAT, OURS, BAN]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

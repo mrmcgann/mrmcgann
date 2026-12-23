@@ -37,7 +37,7 @@ public static class Links
     {
         if (!link.StartsWith("https://", StringComparison.Ordinal) || WebUrl.Parse(link) is not { } u || u.Has("utm_source")) return link;
         u.Set("utm_source", "tyrebiter");
-        u.Set("utm_medium", "display");
+        u.Set("utm_medium", spot == "native" ? "native" : "display");
         u.Set("utm_campaign", spot);
         return u.Href;
     }

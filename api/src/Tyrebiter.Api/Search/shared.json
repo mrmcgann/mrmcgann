@@ -588,7 +588,8 @@
       "search",
       "rail",
       "lot",
-      "watch"
+      "watch",
+      "native"
     ],
     "link": {
       "source": "^(https:\\/\\/[^\\s<>\"\\\\]+|\\/([^/\\\\\\s<>\"][^\\s<>\"\\\\]*)?)$",
@@ -600,14 +601,16 @@
         "search": true,
         "rail": true,
         "lot": true,
-        "watch": true
+        "watch": true,
+        "native": true
       },
       "placeholder": {
         "home": true,
         "search": false,
         "rail": true,
         "lot": true,
-        "watch": false
+        "watch": false,
+        "native": false
       },
       "contact": ""
     },
@@ -631,6 +634,14 @@
       "300x600": {
         "w": 300,
         "h": 600
+      },
+      "702x367": {
+        "w": 702,
+        "h": 367
+      },
+      "200x200": {
+        "w": 200,
+        "h": 200
       }
     },
     "spotSizes": {
@@ -653,6 +664,10 @@
       "watch": [
         "300x250",
         "728x90"
+      ],
+      "native": [
+        "702x367",
+        "200x200"
       ]
     },
     "checks": [
@@ -673,14 +688,34 @@
       "ad_image": "Add an image for every size its spots need.",
       "ad_dates": "The end date is before the start date.",
       "ad_checks": "Make every check before it runs (or save it switched off).",
-      "ad_not_found": "We couldn't find that banner."
+      "ad_not_found": "We couldn't find that banner.",
+      "ad_alone": "A native ad goes among the listings on its own: make a banner of its own for the other spots.",
+      "ad_headline": "Write the native ad's headline, up to 30 characters.",
+      "ad_body": "Write the native ad's line of words, up to 90 characters.",
+      "ad_cta": "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\").",
+      "ad_sponsor": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it."
     },
     "imageNeeded": "Add the {size} image.",
     "imagePath": {
       "source": "^banners\\/[0-9a-f-]{36}\\.(png|jpg|webp|gif)$",
       "flags": ""
     },
-    "imageMax": 307200
+    "imageMax": 307200,
+    "nativeChecks": [
+      "native"
+    ],
+    "nativeMax": {
+      "headline": 30,
+      "body": 90,
+      "cta": 25,
+      "name": 25
+    },
+    "nativeMin": {
+      "headline": 3,
+      "body": 3,
+      "cta": 2,
+      "name": 2
+    }
   },
   "partners": {
     "kinds": [
@@ -13215,7 +13250,7 @@
       ]
     },
     "website-terms": {
-      "version": "Version 18 December 2026",
+      "version": "Version 23 December 2026",
       "html": true,
       "content": [
         [
@@ -13259,7 +13294,8 @@
           [
             "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
             "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
-            "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it."
+            "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+            "Some ads sit among the listings in search results, laid out like a listing (a native ad). They’re still ads, not listings: what you buy from the advertiser is between you and them, and the marketplace terms (feedback, dispute reports and the rest) don’t cover it."
           ]
         ],
         [
@@ -13302,7 +13338,7 @@
             "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
             "Complaints: contact us on {{PHONE}} or {{EMAIL}}. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
             "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-            "This version: 18 December 2026."
+            "This version: 23 December 2026."
           ]
         ]
       ]
@@ -13325,7 +13361,7 @@
         ],
         [
           "Advertising",
-          "Some pages show ads, each marked \"Advertisement\": banners from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the banner's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+          "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
         ],
         [
           "Why we collect it",
@@ -13729,7 +13765,7 @@
             ],
             [
               "Can I advertise on Tyrebiter?",
-              "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+              "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
             ]
           ]
         ],

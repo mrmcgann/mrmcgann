@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { firstValueFrom } from 'rxjs';
 import { AD_SPOTS, AD_SPOT_KEYS, type AdSpot } from '@/lib/ads';
 import {
-  AD_BUYS, AD_BUY_KEYS, AIM_CATEGORIES, AIM_SPOTS, AIM_STATES, brisbaneToday, campaignGst, campaignPrice, campaignProblem, categoryLabel, dayOf, isBuy,
+  AD_BUYS, AD_BUY_KEYS, AIM_CATEGORIES, AIM_SPOTS, AIM_STATES, VIEWS_ONLY_SPOTS, brisbaneToday, campaignGst, campaignPrice, campaignProblem, categoryLabel, dayOf, isBuy,
   type CampaignFields, type CampaignRow,
 } from '@/lib/adCampaigns';
 import { money } from '@/lib/format';
@@ -37,8 +37,9 @@ import { errorText } from '../core/errors';
       </div>
       <div class="field"><span>{{ w.buy }}</span>
         <div class="segfull" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" [attr.aria-label]="w.buy">
-          @for (k of buyKeys; track k) { <button type="button" [class]="f().buy === k ? 'on' : ''" [disabled]="locked()" (click)="setBuy(k)" [attr.data-testid]="'campaign-buy-' + k">{{ buys[k].label }}</button> }
+          @for (k of buyKeys; track k) { <button type="button" [class]="f().buy === k ? 'on' : ''" [disabled]="locked() || (viewsOnly() && k !== 'views')" (click)="setBuy(k)" [attr.data-testid]="'campaign-buy-' + k">{{ buys[k].label }}</button> }
         </div>
+        @if (viewsOnly()) { <p class="hint" style="margin:0" data-testid="campaign-native-buy">{{ w.nativeBuy }}</p> }
         @if (buyHint(); as h) { <p class="hint" style="margin:0">{{ h }}</p> }
       </div>
       <div class="grid2">
@@ -106,6 +107,8 @@ export class AdCampaignForm implements OnInit {
   /** a campaign's spot and how it's bought stay the same once it has a banner */
   readonly locked = computed(() => (this.campaign()?.banners ?? 0) > 0);
   readonly aimable = computed(() => AIM_SPOTS.includes(this.f().spot as AdSpot));
+  /** a native ad is bought by the thousand views only (migration 120) */
+  readonly viewsOnly = computed(() => VIEWS_ONLY_SPOTS.includes(this.f().spot as AdSpot));
   readonly buyHint = computed(() => { const b = this.f().buy; return isBuy(b) ? AD_BUYS[b].hint : null; });
   /** what it comes to: "$1,250.00 + GST $125.00 = $1,375.00" */
   readonly total = computed(() => {
@@ -144,7 +147,9 @@ export class AdCampaignForm implements OnInit {
     return x.buy === 'views' && AIM_SPOTS.includes(x.spot as AdSpot) ? x : { ...x, categories: [], states: [], price_min: null, price_max: null };
   }
 
-  setSpot(spot: string): void { this.f.update((x) => this.unaim({ ...x, spot })); }
+  setSpot(spot: string): void {
+    this.f.update((x) => this.unaim({ ...x, spot, ...(VIEWS_ONLY_SPOTS.includes(spot as AdSpot) ? { buy: 'views' } : {}) }));
+  }
 
   setBuy(buy: string): void { this.f.update((x) => this.unaim({ ...x, buy, views: buy === 'views' ? x.views : null })); }
 

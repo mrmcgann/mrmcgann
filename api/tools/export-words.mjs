@@ -479,7 +479,7 @@ const adLinks = ['https://advertiser.example/offer', 'https://advertiser.example
   'https://advertiser.example/p?q=1+1%2B1', 'https://advertiser.example/p?q=*-._~!\'()', '/sell', '/sell?x=1#top', '/' + ch(0xe9), '//evil.example/x', '/\\evil.example',
   'http://advertiser.example/', 'https://advertiser.example/ x', 'https://advertiser.example/<x>', 'https://advertiser.example/"x"', 'https://advertiser.example/\\x',
   'javascript:alert(1)', 'https://', 'https://[::1/', 'https://exa mple.com/', 'https://u@:p@ex.com/', '', '/', 'https://advertiser.example/' + 'x'.repeat(480)];
-const adSpots = ['home', 'search', 'lot', 'toString', null, '', 'nowhere'];
+const adSpots = ['home', 'search', 'lot', 'native', 'toString', null, '', 'nowhere'];
 const templates = ['https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}',
   'https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}', 'https://insurer.example/quote#{ref}', 'not a url {ref}', 'https://lender.example/{amount}{amount}'];
 const goQueries = ['amount=25000.4&term=60&make=Toyota%20Hilux!&model=SR5+(Dual)&year=2019&postcode=4000ab12&lot=12&src=lot',
@@ -867,7 +867,7 @@ const cases = [
   ...addresses.map((input) => ({ fn: 'webUrl', input, expect: href(input) })),
   ...relatives.map(([x, base]) => ({ fn: 'webUrlBase', input: { x, base }, expect: href(x, base) })),
   ...adLinks.map((input) => ({ fn: 'adLinkOk', input, expect: String(adLinkOk(input)) })),
-  ...adLinks.flatMap((link) => ['home', 'lot'].map((spot) => ({ fn: 'withUtm', input: { link, spot }, expect: withUtm(link, spot) }))),
+  ...adLinks.flatMap((link) => ['home', 'lot', 'native'].map((spot) => ({ fn: 'withUtm', input: { link, spot }, expect: withUtm(link, spot) }))),
   ...adLinks.flatMap((link) => adSpots.map((spot) => ({ fn: 'adTarget', input: { link, spot, site: 'https://tyrebiter.com.au' }, expect: adTarget(link, spot, 'https://tyrebiter.com.au') }))),
   ...templates.flatMap((template) => goQueries.map((query) => {
     const r = referralTarget(template, new URLSearchParams(query));

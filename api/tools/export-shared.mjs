@@ -48,7 +48,7 @@ import { PARTNER_LIMITS, PARTNER_SCOPES, PARTNER_WORDS, partnerMetadata } from '
 import { ACCOUNT_INVOICE, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '../../src/lib/billing.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
-import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
+import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
 import { INSURANCE_FEATURES, WARRANTY_FEATURES } from '../../src/lib/finance.ts';
 import { SOLD_WINDOW_DAYS } from '../../src/lib/seo.ts';
@@ -1009,8 +1009,11 @@ const out = {
   ads: {
     spots: AD_SPOT_KEYS, link: rx(AD_LINK), defaults: AD_DEFAULTS, contact: rx(AD_EMAIL),
     // a banner's checks before it's saved (bannerProblem()) and its images (/api/admin/ad-image)
-    sizes: Object.fromEntries(Object.entries(AD_SIZES).map(([k, v]) => [k, { w: v.w, h: v.h }])), spotSizes: Object.fromEntries(AD_SPOT_KEYS.map((k) => [k, AD_SPOTS[k].boxes.map(([size]) => size)])),
+    sizes: Object.fromEntries(Object.entries(AD_SIZES).map(([k, v]) => [k, { w: v.w, h: v.h }])),
+    spotSizes: Object.fromEntries(AD_SPOT_KEYS.map((k) => [k, [...AD_SPOTS[k].boxes.map(([size]) => size), ...(AD_SPOTS[k].also ?? [])]])),
     checks: AD_CHECK_KEYS, errors: Object.fromEntries(AD_ERRORS), imageNeeded: AD_IMAGE_NEEDED, imagePath: rx(AD_IMAGE_PATH), imageMax: AD_IMAGE_MAX,
+    // a native ad (migration 120): its own checks, and Trade Me's limits on its words (nativeProblem())
+    nativeChecks: AD_NATIVE_CHECK_KEYS, nativeMax: NATIVE_MAX, nativeMin: NATIVE_MIN,
   },
   // a member's enquiry to a partner (/api/leads; src/lib/partners.ts; PartnerWords.cs)
   partners: { kinds: LEAD_KINDS, fields: LEAD_FIELDS, kindNoun: KIND_NOUN },

@@ -216,7 +216,7 @@ public static partial class AdminEndpoints
                     await db.ScalarAsync(who, "select admin_membership($1::uuid, $2::text, $3::text)::text", [IdText(b, "userId"), Or(b, "to"), AskWords.CutText(Or(b, "why"), 300)], cancel);
                     return Done();
 
-                // ---- Our ad spots (migration 43) ----
+                // ---- Our ad spots (migration 43), and native ads among the listings (migration 120: their words go too) ----
                 case "ad-save":
                 {
                     var input = AdminActions.BannerInput(b.Root);
@@ -224,10 +224,10 @@ public static partial class AdminEndpoints
                     var v = AdminActions.BannerSave(b.Root, input);
                     static string[] List(JsonNode? a) => [.. (a as JsonArray ?? []).Select((x) => (string)x!)];
                     var id = await db.ScalarAsync(who, """
-                        select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text, $15::bigint)::text
+                        select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text, $15::bigint, $16::jsonb)::text
                         """, [v["id"] is null ? null : (long)v["id"]!, (string)v["kind"]!, (string)v["name"]!, (string?)v["advertiser"], (string)v["link"]!, (string)v["alt"]!, List(v["spots"]),
                         Db.Json(v["images"]!.ToJsonString()), (string?)v["starts"], (string?)v["ends"], (bool)v["active"]!, List(v["checks"]), (string?)v["deal"], (string?)v["note"],
-                        v["campaign"] is null ? null : (long)v["campaign"]!], cancel);
+                        v["campaign"] is null ? null : (long)v["campaign"]!, v["native"] is null ? null : Db.Json(v["native"]!.ToJsonString())], cancel);
                     Cache(ctx).Forget("ads");
                     return Done(new JsonObject { ["id"] = id is null ? null : long.Parse(id, CultureInfo.InvariantCulture) });
                 }

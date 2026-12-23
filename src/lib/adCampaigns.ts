@@ -14,7 +14,7 @@ export const AD_BUY_KEYS: AdBuy[] = ["day", "week", "views"];
 export const AD_BUYS: Record<AdBuy, { label: string; rate: string; hint: string }> = {
   day: { label: "By the day", rate: "a day", hint: "The spot to them alone, every time it shows, on each day booked. Two advertisers never have one spot to themselves on the same day." },
   week: { label: "By the week", rate: "a week", hint: "The same, for whole weeks: 7, 14 or 21 days, and so on." },
-  views: { label: "By the thousand views", rate: "a thousand views", hint: "The views booked, spread evenly over its dates, sharing the spot with other campaigns bought this way. Between and beside search results, and on listing pages, it can be aimed at the page's category, state and price range." },
+  views: { label: "By the thousand views", rate: "a thousand views", hint: "The views booked, spread evenly over its dates, sharing the spot with other campaigns bought this way. In, between and beside search results, and on listing pages, it can be aimed at the page's category, state and price range. A native ad is always bought this way." },
 };
 export const isBuy = (x: unknown): x is AdBuy => x === "day" || x === "week" || x === "views";
 
@@ -24,7 +24,9 @@ export const CAMPAIGN_LIMITS = { viewsMin: 1000, viewsMax: 10_000_000, viewsStep
  *  given it by now, past its first `settleDays` days, and back on track at `onTrack` (ad_campaign_sweep(), migration 119). */
 export const PACE = { behind: 0.9, onTrack: 0.95, settleDays: 2 };
 /** The spots a campaign can be aimed in: those on pages about one kind of listing (ad_aim_spots()). */
-export const AIM_SPOTS: AdSpot[] = ["search", "rail", "lot"];
+export const AIM_SPOTS: AdSpot[] = ["search", "rail", "lot", "native"];
+/** The spots bought only by the thousand views: a native ad among the listings, as Trade Me sells its own (migration 120). */
+export const VIEWS_ONLY_SPOTS: AdSpot[] = ["native"];
 /** The states and territories a campaign can be aimed at, by their codes, A to Z. */
 export const AIM_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
 /** The categories a campaign can be aimed at: the marketplace's, in Trade Me Motors' order. */
@@ -38,8 +40,10 @@ export const CAMPAIGN_ERRORS = {
   name: "give the campaign a name (only staff see it)",
   advertiser: "enter the advertiser's name",
   contact: "check the advertiser's email address",
-  spot: "choose one of our five spots",
+  spot: "choose one of our spots",
   buy: "choose how it's bought: by the day, the week or the thousand views",
+  // migration 120: a native ad, as Trade Me sells its own
+  native: "a native ad is bought by the thousand views",
   locked: "a campaign's spot and how it's bought stay the same once it has a banner: book a new campaign instead",
   dates: "choose its first and last day, the last on or after the first",
   long: "a campaign runs for a year at most",
@@ -168,6 +172,7 @@ export function campaignProblem(f: CampaignFields, today: string, was?: Pick<Cam
   if (contact && (contact.length > 120 || !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(contact))) return say(e.contact);
   if (!isSpot(f.spot)) return say(e.spot);
   if (!isBuy(f.buy)) return say(e.buy);
+  if (VIEWS_ONLY_SPOTS.includes(f.spot as AdSpot) && f.buy !== "views") return say(e.native);
   if (was && was.banners > 0 && (f.spot !== was.spot || f.buy !== was.buy)) return say(e.locked);
   const from = dayOf(f.starts_on), to = dayOf(f.ends_on);
   if (!from || !to || to < from) return say(e.dates);
@@ -222,6 +227,7 @@ export type MyCampaignReport = MyCampaign & {
 /** Where each spot is, as a report's email says it (ad_spot_where()). */
 export const AD_SPOT_WHERE: Record<AdSpot, string> = {
   home: "on the home page", search: "between search results", rail: "beside search results", lot: "on listing pages", watch: "on watchlists",
+  native: "in search results, as a native ad",
 };
 /** What a report calls a part it hasn't got (ad_size_name(), ad_campaign_sheet()). */
 export const REPORT_WORDS = { notRecorded: "Not recorded", noCategory: "Not about one category", noState: "Not about one state" };
@@ -299,7 +305,7 @@ export const ADVERTISING_PAGE = {
     "A view is counted once at least half your banner has been on screen for a second, and a click when someone follows it.",
     "Search engines and other robots aren't counted, and nor are views from browsers that ask not to be tracked, or more than 30 views or 5 clicks an hour on one banner from one network.",
     "A page's category and state are what it was about (the search, or the listing being looked at), never who was looking.",
-    "Clicks to your own website carry utm_source=tyrebiter and utm_medium=display (with the spot as utm_campaign), so you can see those visits in your own analytics.",
+    "Clicks to your own website carry utm_source=tyrebiter and utm_medium=display (native for a native ad), with the spot as utm_campaign, so you can see those visits in your own analytics.",
   ],
   notFound: "We couldn't find that campaign.",
   loading: "Loading…",

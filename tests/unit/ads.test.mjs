@@ -5,21 +5,27 @@ import fs from 'fs';
 import path from 'path';
 import { AD_SPOTS, AD_SPOT_KEYS, AD_SIZES, AD_CHECKS, AD_CHECK_KEYS, AD_IMAGE_MAX, AD_LABEL, NEVER_RUN, AD_DEFAULTS, sizesFor, boxFor, fitsSize, sizeText,
   adSettings, cleanAdSettings, candidates, adFor, adLinkOk, withUtm, bannerProblem, adError, brisbaneStart, brisbaneEnd, brisbaneDate, bannerStatus,
-  adFreePath, imageInfo, stripGif, isSpot, isSize } from '../../src/lib/ads.ts';
+  adFreePath, imageInfo, stripGif, isSpot, isSize, AD_NATIVE_CHECKS, AD_NATIVE_CHECK_KEYS, NATIVE_MAX, NATIVE_MIN, NATIVE_SIZE, NATIVE_LOGO, nativeCopy, nativeProblem,
+  nativeAlt, isNative, checksFor, ADVERTISE_PAGE, AD_SPOT_MAPS } from '../../src/lib/ads.ts';
+import { AD_SPOT_WHERE, AIM_SPOTS, sizeName } from '../../src/lib/adCampaigns.ts';
+import { bannerInput, bannerSave } from '../../src/lib/adminActions.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, extra); } };
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const sql = read('supabase/migrations/20261206000043_ads.sql');
+// the spots, their sizes and a native ad's rules as they are now (migration 120: native ads among the listings)
+const m120 = read('supabase/migrations/20261231000120_native_ads.sql');
 
 // ---- the database keeps the same rules ----
 for (const s of AD_SPOT_KEYS) {
-  const m = new RegExp(`when '${s}' then array\\[([^\\]]+)\\]`).exec(sql);
+  const m = new RegExp(`when '${s}' then array\\[([^\\]]+)\\]`).exec(m120);
   const dbSizes = m ? m[1].split(',').map((x) => x.trim().replace(/'/g, '')).sort() : [];
   ok(`database: ${s} takes the same sizes`, JSON.stringify(dbSizes) === JSON.stringify(sizesFor([s]).slice().sort()), JSON.stringify(dbSizes));
 }
-ok('database: the same five spots', sql.includes(`array['${AD_SPOT_KEYS.join("', '")}']`) && AD_SPOT_KEYS.join() === 'home,search,rail,lot,watch');
+ok('database: the same six spots (migration 120)', m120.includes(`select array['${AD_SPOT_KEYS.join("', '")}']`) && AD_SPOT_KEYS.join() === 'home,search,rail,lot,watch,native'
+  && m120.includes(`spots <@ array['${AD_SPOT_KEYS.join("', '")}']`) && m120.includes(`spot = any (array['${AD_SPOT_KEYS.join("', '")}'])`));
 ok('database: the same checks, in the same order', sql.includes(`select array['${AD_CHECK_KEYS.join("', '")}']`), AD_CHECK_KEYS.join());
 ok('database: images are 300 KB at most, in the public ad-banners bucket', /'ad-banners', 'ad-banners', true, 307200/.test(sql) && AD_IMAGE_MAX === 307200);
 ok('database (migration 43): anyone read only banners that are running, staff the rest (since migration 118 the site reads them through ad_served(): adcampaigns.test.mjs)', /using \(\(active and starts_at <= now\(\) and \(ends_at is null or ends_at > now\(\)\)\) or \(select public\.is_admin\(\)\)\)/.test(sql));
@@ -30,7 +36,8 @@ ok('database: counting is for the server only', /revoke execute on function publ
 ok('database: staff changes are logged', /'ad_banners', 'id'\), \('ad_banner_private', 'banner_id'\)/.test(sql) && /zz_audit_admin/.test(sql));
 
 // ---- spots and sizes ----
-ok('sizes: the four Trade Me sizes', JSON.stringify(Object.keys(AD_SIZES)) === '["970x250","728x90","300x250","300x600"]' && AD_SIZES['300x600'].h === 600);
+ok('sizes: the four Trade Me display sizes, then its native ad\'s picture and logo', JSON.stringify(Object.keys(AD_SIZES)) === '["970x250","728x90","300x250","300x600","702x367","200x200"]'
+  && AD_SIZES['300x600'].h === 600 && AD_SIZES['702x367'].w === 702 && AD_SIZES['702x367'].h === 367 && AD_SIZES['200x200'].w === 200);
 ok('sizes: what a banner for the home page and the rail needs, biggest first', JSON.stringify(sizesFor(['rail', 'home'])) === '["970x250","728x90","300x250","300x600"]');
 ok('sizes: in-feed, truck pages and the watchlist take a leaderboard and a box', ['search', 'lot', 'watch'].every((s) => JSON.stringify(sizesFor([s])) === '["728x90","300x250"]'));
 ok('fit: a phone gets the box, a tablet the leaderboard, a wide screen the billboard', boxFor('home', 340) === '300x250' && boxFor('home', 727) === '300x250'
@@ -153,6 +160,56 @@ const clean = stripGif(gif);
 const want = bytes(Array.from(gifHead), Array.from(loop), Array.from(gce), Array.from(frame), [0x3b]);
 ok('gif: comments and XMP go; colours, looping, timing and the frame stay', clean && clean.length === want.length && clean.every((b, i) => b === want[i]), clean ? clean.length + ' vs ' + want.length : 'null');
 ok('gif: a cut-off file is refused rather than published', stripGif(gif.subarray(0, gif.length - 1)) === null && stripGif(gif.subarray(0, 20)) === null && stripGif(png) === null);
+
+// ---- native ads among the listings (migration 120; register section 68), the way Trade Me's are ----
+ok('native: Trade Me\'s limits on its words (headline 30, line 90, button 25, name 25)', NATIVE_MAX.headline === 30 && NATIVE_MAX.body === 90 && NATIVE_MAX.cta === 25 && NATIVE_MAX.name === 25);
+ok('native: its picture and logo are Trade Me\'s sizes, its views counted at the picture\'s', NATIVE_SIZE === '702x367' && NATIVE_LOGO === '200x200'
+  && JSON.stringify(sizesFor(['native'])) === '["702x367","200x200"]' && boxFor('native', 300) === '702x367' && boxFor('native', 2000) === '702x367'
+  && fitsSize('702x367', 1404, 734) && !fitsSize('702x367', 1200, 627));
+ok('native: a sixth spot, among the listings, labelled', AD_SPOTS.native.label === 'Native ad in search results' && /\u201cAdvertisement\u201d/.test(AD_SPOTS.native.where)
+  && !/truck/i.test(AD_SPOTS.native.where) && AD_SPOT_MAPS.native.filter((b) => b[4] === 'ad').length === 1);
+ok('native: never the "Ad space" card among the listings', AD_DEFAULTS.spots.native === true && AD_DEFAULTS.placeholder.native === false
+  && adFor('native', { ...S, placeholder: { ...S.placeholder, native: true } }, [], now) === null);
+const copy = { headline: ' Summer  sale on\nboats ', body: 'Trailer boats ready to tow away.', cta: 'Get a quote', name: 'Bayside Boats' };
+ok('native: its words tidied to one line', JSON.stringify(nativeCopy(copy)) === '{"headline":"Summer sale on boats","body":"Trailer boats ready to tow away.","cta":"Get a quote","name":"Bayside Boats"}'
+  && nativeCopy('x') === null && nativeCopy(null) === null && JSON.stringify(nativeCopy({ headline: 7 })) === '{"headline":"","body":"","cta":"","name":""}');
+const car = '\u{1F697}';
+ok('native: lengths counted in characters as people count them', nativeProblem(nativeCopy({ headline: car.repeat(30), body: car.repeat(90), cta: car.repeat(25), name: car.repeat(25) })) === null
+  && /headline/.test(nativeProblem(nativeCopy({ ...copy, headline: car.repeat(31) })) || ''));
+ok('native: each part refused in words', /headline/.test(nativeProblem(nativeCopy({ ...copy, headline: 'x'.repeat(31) })) || '') && /line of words/.test(nativeProblem(nativeCopy({ ...copy, body: 'ok' })) || '')
+  && /button/.test(nativeProblem(nativeCopy({ ...copy, cta: 'x'.repeat(26) })) || '') && /name the native ad shows/.test(nativeProblem(nativeCopy({ ...copy, name: 'B' })) || '')
+  && /headline/.test(nativeProblem(null) || ''));
+ok('native: what it says is its headline and its line', nativeAlt(nativeCopy(copy)) === 'Summer sale on boats: Trailer boats ready to tow away.');
+ok('native: its own check as well as every banner\'s', AD_NATIVE_CHECK_KEYS.join() === 'native' && /no words on it/.test(AD_NATIVE_CHECKS[0][1]) && /capitals/.test(AD_NATIVE_CHECKS[0][1])
+  && checksFor(['native']).join() === [...AD_CHECK_KEYS, 'native'].join() && checksFor(['search']).join() === AD_CHECK_KEYS.join() && isNative(['native']) && !isNative(['search']));
+ok('native: a listing look is fine, passing it off as a listing never is', /passes it off as one of our listings/.test(AD_CHECKS[0][1]) && NEVER_RUN.includes('Anything misleading, or passed off as one of our listings'));
+const nimg = { '702x367': 'banners/0b0e8f0e-1111-4222-8333-944455556670.jpg', '200x200': 'banners/0b0e8f0e-1111-4222-8333-944455556671.png' };
+const nat = { ...good, spots: ['native'], images: nimg, alt: '', native: nativeCopy(copy), checks: [...AD_CHECK_KEYS, 'native'] };
+ok('native: a complete one passes (no words for screen readers needed: its own say it)', bannerProblem(nat) === null, bannerProblem(nat));
+ok('native: on its own, with its words, picture and logo, and its own check', /on its own/.test(bannerProblem({ ...nat, spots: ['native', 'search'] }) || '')
+  && /headline/.test(bannerProblem({ ...nat, native: null }) || '') && /702 × 367/.test(bannerProblem({ ...nat, images: { '200x200': nimg['200x200'] } }) || '')
+  && /200 × 200/.test(bannerProblem({ ...nat, images: { '702x367': nimg['702x367'] } }) || '') && /every check/.test(bannerProblem({ ...nat, checks: AD_CHECK_KEYS }) || ''));
+const sent = { ...nat, native: copy, alt: 'ignored', campaignId: 12 };
+const saved = bannerSave(sent, bannerInput(sent));
+ok('native: saved with its tidied words, what it says made from them', saved.alt === 'Summer sale on boats: Trailer boats ready to tow away.' && saved.native?.headline === 'Summer sale on boats' && saved.campaign === 12);
+ok('native: a banner carries no words of a native ad', bannerSave({ ...good, native: copy }, bannerInput({ ...good, native: copy })).native === null);
+const N = (id, extra = {}) => ({ id, kind: 'paid', alt: 'Boats: sale', spots: ['native'], images: nimg, external: true, starts_at: '2026-12-01T00:00:00Z', ends_at: null,
+  buy: 'views', weight: 100, aim: { cats: ['boats'], states: [], min: null, max: null }, native: nativeCopy(copy), ...extra });
+ok('native: shown on a search it is aimed at, never on one it is not', adFor('native', S, [N(20)], now, 0, { cat: 'boats' })?.banner?.id === 20 && adFor('native', S, [N(20)], now, 0, { cat: 'cars' }) === null);
+ok('native: never without its words or its logo', adFor('native', S, [N(21, { native: null })], now, 0, { cat: 'boats' }) === null
+  && adFor('native', S, [N(22, { images: { '702x367': 'banners/x.jpg' } })], now, 0, { cat: 'boats' }) === null);
+ok('native: ours where no paid one is aimed', adFor('native', S, [N(23, { kind: 'ours', buy: undefined, weight: undefined, aim: undefined })], now, 0, { cat: 'cars' })?.banner?.id === 23);
+ok('native: its clicks tagged as native for the advertiser', withUtm('https://dealer.com.au/offer', 'native') === 'https://dealer.com.au/offer?utm_source=tyrebiter&utm_medium=native&utm_campaign=native');
+ok('native: the database\'s limits, check and words are the same', /char_length\(v_h\) < 3 or char_length\(v_h\) > 30/.test(m120) && /char_length\(v_b\) < 3 or char_length\(v_b\) > 90/.test(m120)
+  && /char_length\(v_c\) < 2 or char_length\(v_c\) > 25/.test(m120) && /char_length\(v_n\) < 2 or char_length\(v_n\) > 25/.test(m120)
+  && NATIVE_MIN.headline === 3 && NATIVE_MIN.body === 3 && NATIVE_MIN.cta === 2 && NATIVE_MIN.name === 2
+  && m120.includes(`select array['${AD_NATIVE_CHECK_KEYS.join("', '")}']`) && m120.includes(`select array['${AIM_SPOTS.join("', '")}']`)
+  && m120.includes(`when 'native' then '${AD_SPOT_WHERE.native}'`) && m120.includes(`when '702x367' then '${sizeName('702x367')}'`) && m120.includes(`when '200x200' then '${sizeName('200x200')}'`));
+ok('native: bought by the thousand views, as Trade Me sells its own', /if v_spot = 'native' and v_buy <> 'views' then raise exception 'ad_campaign:a native ad is bought by the thousand views'/.test(m120)
+  && /check \(spot <> 'native' or buy = 'views'\)/.test(m120) && /A native ad among the listings is always bought this way/.test(ADVERTISE_PAGE.buys[2][1]));
+ok('native: the advertise page says six spots and what a native ad needs', ADVERTISE_PAGE.spots === 'Six spots.' && ADVERTISE_PAGE.need.some(([h, t]) => h === 'For a native ad:' && /702 × 367/.test(t) && /200 × 200/.test(t)));
+ok('placed: one native ad a page, after the 7th listing in search results and the 12th on category pages', (() => { const f = read('web/src/app/shared/ad-slot.ts');
+  return /@if \(i\(\) === 6 && count\(\) > 7\) \{ <tb-native-ad \[ctx\]="ctx\(\)" \/> \}/.test(f) && /@if \(i\(\) === 11 && count\(\) > 12\) \{ <tb-native-ad \[ctx\]="ctx\(\)" \/> \}/.test(f); })());
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

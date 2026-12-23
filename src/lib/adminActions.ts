@@ -4,7 +4,7 @@
 // (api/tools/admin-cases.mjs).
 import { cleanAbn, isAbn } from "./abn.ts";
 import { money } from "./format.ts";
-import { AD_IMAGE_MAX, AD_SIZES, brisbaneEnd, brisbaneStart, fitsSize, isSize, sizeText, type BannerInput, type ImageInfo } from "./ads.ts";
+import { AD_IMAGE_MAX, AD_SIZES, brisbaneEnd, brisbaneStart, fitsSize, isNative, isSize, nativeAlt, nativeCopy, sizeText, type BannerInput, type ImageInfo } from "./ads.ts";
 import { cutText } from "./askWords.ts";
 import { INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
 import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listItem.ts";
@@ -273,20 +273,23 @@ export function bannerInput(raw: unknown): BannerInput {
   return {
     kind: String(b.kind || ""), name: text(b.name, 120), advertiser: text(b.advertiser, 120), link: String(b.link || "").trim(), alt: text(b.alt, 200),
     spots: Array.isArray(b.spots) ? b.spots.map(String) : [], images, starts: String(b.starts || ""), ends: String(b.ends || ""), active: b.active !== false,
-    checks: Array.isArray(b.checks) ? b.checks.map(String) : [],
+    checks: Array.isArray(b.checks) ? b.checks.map(String) : [], native: nativeCopy(b.native),
   };
 }
 
-/** admin_ad_save's arguments for a banner (its id when it's one already saved, its dates as Brisbane's whole days, and
- *  the campaign it's in: migration 118). */
+/** admin_ad_save's arguments for a banner (its id when it's one already saved, its dates as Brisbane's whole days, the
+ *  campaign it's in: migration 118, and a native ad's words, which say what it says: migration 120). */
 export function bannerSave(raw: unknown, input: BannerInput) {
   const b = body(raw);
   const id = Number(b.bannerId);
   const campaign = Number(b.campaignId);
+  const native = isNative(input.spots) ? input.native : null;
   return {
-    id: Number.isSafeInteger(id) && id > 0 ? id : null, kind: input.kind, name: input.name, advertiser: input.advertiser || null, link: input.link, alt: input.alt.trim(),
+    id: Number.isSafeInteger(id) && id > 0 ? id : null, kind: input.kind, name: input.name, advertiser: input.advertiser || null, link: input.link,
+    alt: native ? nativeAlt(native) : input.alt.trim(),
     spots: input.spots, images: input.images, starts: brisbaneStart(input.starts), ends: brisbaneEnd(input.ends), active: input.active, checks: input.checks,
     deal: text(b.deal, 500) || null, note: text(b.note, 1000) || null, campaign: Number.isSafeInteger(campaign) && campaign > 0 ? campaign : null,
+    native,
   };
 }
 

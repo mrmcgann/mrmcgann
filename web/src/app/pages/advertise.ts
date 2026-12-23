@@ -6,10 +6,11 @@ import { Site } from '../core/site';
 import { CarArt } from '../shared/car-art';
 
 /**
- * Advertise with us (the first website's /advertise): our five spots, each drawn on a little page so an advertiser sees
- * where it sits, how it's bought (by the day, the week or the thousand views: migration 118), what we need, what we
- * don't run, how a booking works, and who to ask (the email staff set in Admin, Ads, else our help address). Private
- * placements only: booked direct with us, no ad networks and no cookies.
+ * Advertise with us (the first website's /advertise): our six spots (a native ad among the listings too: migration
+ * 120), each drawn on a little page so an advertiser sees where it sits, how it's bought (by the day, the week or the
+ * thousand views: migration 118), what we need, what we don't run, how a booking works, and who to ask (the email staff
+ * set in Admin, Ads, else our help address). Private placements only: booked direct with us, no ad networks and no
+ * cookies.
  */
 @Component({
   selector: 'tb-advertise-page',

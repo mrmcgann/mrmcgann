@@ -169,6 +169,23 @@ const banners = [
   { kind: 'paid', name: 'Boats summer', advertiser: 'Bayside Boats', link: 'https://bayside.example/', alt: 'Boats on sale', spots: ['lot'], campaignId: 12 },
   { kind: 'paid', name: 'Boats summer', campaignId: '12', bannerId: 3 }, { kind: 'paid', campaignId: 0 }, { kind: 'paid', campaignId: 'x' }, { kind: 'paid', campaignId: 1.5 },
   { kind: 'paid', campaignId: null }, { kind: 'paid', campaignId: 9007199254740993 },
+  // a native ad among the listings (migration 120): its words, each tidied to one line and held to Trade Me's limits
+  ...[
+    { headline: ' Summer  sale on\nboats ', body: 'Trailer boats ready to tow away from our Brisbane yard.', cta: 'Get a quote', name: 'Bayside Boats' },
+    { headline: 'x'.repeat(31), body: 'Ready to tow', cta: 'Go', name: 'Bayside' }, { headline: 'Sale', body: 'ok', cta: 'Go', name: 'Bayside' },
+    { headline: 'Sale', body: 'Ready to tow', cta: 'x'.repeat(26), name: 'Bayside' }, { headline: 'Sale', body: 'Ready to tow', cta: 'Go', name: 'B' },
+    { headline: car.repeat(30), body: car.repeat(90), cta: car.repeat(25), name: car.repeat(25) }, { headline: car.repeat(31), body: 'Ready to tow', cta: 'Go', name: 'Bayside' },
+    { headline: 7, body: ['x'], cta: null, name: { a: 1 } }, 'words', null, undefined,
+  ].map((native) => ({ kind: 'paid', name: 'Boats native', advertiser: 'Bayside Boats', link: 'https://bayside.example/boats', alt: 'ignored', spots: ['native'],
+    images: { '702x367': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg', '200x200': 'banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png' },
+    checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'native'], campaignId: 12, ...(native === undefined ? {} : { native }) })),
+  { kind: 'ours', name: 'Sell native', link: '/sell', spots: ['native', 'search'], native: { headline: 'Sell it here', body: 'List your boat with us.', cta: 'Start a listing', name: 'Tyrebiter' } },
+  { kind: 'ours', name: 'Sell native', link: '/sell', spots: ['native'], images: { '702x367': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg' },
+    native: { headline: 'Sell it here', body: 'List your boat with us.', cta: 'Start a listing', name: 'Tyrebiter' } },
+  { kind: 'ours', name: 'Sell native', link: '/sell', spots: ['native'], checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed'],
+    images: { '702x367': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg', '200x200': 'banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png' },
+    native: { headline: 'Sell it here', body: 'List your boat with us.', cta: 'Start a listing', name: 'Tyrebiter' } },
+  { kind: 'ours', name: 'Sell banner', link: '/sell', alt: 'List your boat with us', spots: ['search'], native: { headline: 'Kept out', body: 'A banner has no words', cta: 'No', name: 'Tyrebiter' } },
 ];
 
 // a campaign as staff send it (ad-campaign-save, migration 118): the database checks every part, so only the types are tidied

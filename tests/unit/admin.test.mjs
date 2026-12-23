@@ -41,7 +41,7 @@ ok('settings: the bidding deposit\'s range', /0.02/.test(err('fees', { deposit_r
 ok('settings: never Victoria after the auction', /Victoria/.test(err('selling', { after_auction_states: ['QLD', 'VIC'] })) && err('selling', { after_auction_states: ['QLD', ['NSW']] }) === null && /Victoria/.test(err('selling', { after_auction_states: 'QLD' })));
 ok('settings: the licence\'s expiry and number', /expiry/.test(err('business', { qld_licence_expiry: '30/06/2028' })) && err('business', { qld_licence_expiry: '2028-06-30' }) === null && /licence number/.test(err('business', { qld_licence_no: 'x'.repeat(41) })));
 ok('settings: ad spots tidied (and checked)', JSON.stringify(cleanSetting('ads', { spots: { home: false }, placeholder: {}, contact: ' ads@tyrebiter.com.au ' }).value) === JSON.stringify({
-  spots: { home: false, search: true, rail: true, lot: true, watch: true }, placeholder: { home: true, search: false, rail: true, lot: true, watch: false }, contact: 'ads@tyrebiter.com.au' })
+  spots: { home: false, search: true, rail: true, lot: true, watch: true, native: true }, placeholder: { home: true, search: false, rail: true, lot: true, watch: false, native: false }, contact: 'ads@tyrebiter.com.au' })
   && /spots/.test(err('ads', { spots: { moon: true }, placeholder: {} })) && /email/.test(err('ads', { spots: {}, placeholder: {}, contact: 'nope' })));
 ok('settings: anything else goes as it is', JSON.stringify(cleanSetting('terms', { buyer_version: '2026-12-17' })) === JSON.stringify({ value: { buyer_version: '2026-12-17' } }));
 const route = read('src/app/api/admin/[action]/route.ts');
