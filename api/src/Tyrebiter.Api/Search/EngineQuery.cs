@@ -80,6 +80,9 @@ public static partial class EngineQuery
                 break;
             case "state":
                 if (Has(g, "state")) w.Add(Term("state", Str(g, "state")!.ToUpperInvariant()));
+                // within a distance of a suburb or postcode (migration 123): where search_prep() found it to be (_o), or
+                // nothing for a place there isn't
+                if (Has(g, "near")) w.Add(Origin(g) is { } o ? GeoDistance(o) : Nothing());
                 break;
             case "fuel":
                 if (Has(g, "fuel")) w.Add(Term("fuel_group", Str(g, "fuel")!.ToLowerInvariant()));
@@ -98,6 +101,19 @@ public static partial class EngineQuery
         }
         return w;
     }
+
+    /// <summary>Where a search near a place is, as search_prep() found it: _o, [lat, lng, km]; null without one.</summary>
+    public static (double Lat, double Lng, double Km)? Origin(JsonObject g)
+    {
+        if (g["_o"] is not JsonArray { Count: 3 } o) return null;
+        static double? N(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : null;
+        return N(o[0]) is { } lat && N(o[1]) is { } lng && N(o[2]) is { } km ? (lat, lng, km) : null;
+    }
+
+    private static JsonObject Point((double Lat, double Lng, double Km) o) => new() { ["lat"] = o.Lat, ["lon"] = o.Lng };
+    /// <summary>The listings within the distance: the engine's own "arc" distance, the database's earth_km().</summary>
+    private static JsonObject GeoDistance((double Lat, double Lng, double Km) o) =>
+        new() { ["geo_distance"] = new JsonObject { ["distance"] = o.Km.ToString(CultureInfo.InvariantCulture) + "km", ["distance_type"] = "arc", ["location"] = Point(o) } };
 
     private static void Rest(JsonObject g, string price, List<JsonObject> w)
     {
@@ -189,6 +205,9 @@ public static partial class EngineQuery
             "year_asc" => [Asc("year")],
             "bids" => [Desc("bid_count")],
             "ending" => closed ? [Desc("ends_at")] : [Asc("ends_at")],
+            // nearest first (migration 123): only with a place to be near, then featured first for the same distance
+            "near" when Origin(g) is { } o => [new JsonObject { ["_geo_distance"] = new JsonObject {
+                ["location"] = Point(o), ["order"] = "asc", ["unit"] = "km", ["distance_type"] = "arc", ["mode"] = "min" } }, Desc("promo_rank"), Asc("ends_at")],
             _ => closed ? [Desc("ends_at")] : [Desc("promo_rank"), Asc("ends_at")],
         };
         return new JsonArray([.. order, Asc("id")]);
@@ -293,8 +312,9 @@ public static partial class EngineQuery
     /// but not searched.
     /// </summary>
     /// <summary>The index's fields' version, kept in its mapping's _meta: raised when a field is added (2: ship_free, migration
-    /// 93), so an index made before is given the new fields and every listing sent again (SearchEngine.EnsureIndexAsync).</summary>
-    public const int IndexVersion = 2;
+    /// 93; 3: location, migration 123), so an index made before is given the new fields and every listing sent again
+    /// (SearchEngine.EnsureIndexAsync).</summary>
+    public const int IndexVersion = 3;
 
     public static JsonObject IndexDefinition(int replicas)
     {
@@ -311,6 +331,8 @@ public static partial class EngineQuery
             ["lams"] = T("boolean"), ["has_reserve"] = T("boolean"), ["reserve_met"] = T("boolean"), ["buy_now_open"] = T("boolean"), ["inspected"] = T("boolean"), ["ship_free"] = T("boolean"),
             // to the microsecond, as Postgres keeps them: two closes a fraction of a millisecond apart still sort apart
             ["ends_at"] = T("date_nanos"), ["published_at"] = T("date_nanos"),
+            // each listing's point (migration 123): its suburb's, else its postcode's middle
+            ["location"] = T("geo_point"),
         };
         foreach (var k in keyword) props[k] = T("keyword");
         return new JsonObject

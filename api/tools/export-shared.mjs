@@ -23,6 +23,7 @@ import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/li
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
 import { SELLER_TYPE } from '../../src/lib/listing.ts';
 import { DRIVES } from '../../src/lib/vehicles.ts';
+import { NEAR_DEFAULT, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, placeLine } from '../../src/lib/places.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
 import { MAKES, MAKE_ALIASES, STATE_WORDS } from '../../src/lib/vehicles.ts';
@@ -295,6 +296,10 @@ const apps = {
       // in order (a make's models without a category run through its categories in turn)
       makes: Object.entries(MAKES).map(([make, byCat]) => ({ make, cats: Object.entries(byCat).map(([cat, models]) => ({ cat, models })) })),
       words: statics(FILTER_WORDS), save: SAVE_SEARCH,
+      // near a suburb or postcode (migration 123; places.ts): the distances, the one used when none is chosen, "Nearest
+      // first", and the words (each line with its blank: {pc}, {km}); nearLine(), placeLine() and distanceLine() are held
+      // by app.json's cases
+      near: { within: NEAR_WITHIN, default: NEAR_DEFAULT, sort: NEAR_SORT[0], words: NEAR_WORDS },
     },
     // the screen a build older than the API's minVersion shows (appConfig.ts), and where its button goes without a store link
     update: { ...UPDATE_WORDS, fallback: STORE_FALLBACK },
@@ -479,7 +484,13 @@ const bannerInputs = [
 const appCases = {
   now: NOW,
   filterGroups: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: filterGroups(cat) })),
-  sortsFor: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: sortsFor(cat).map(([k]) => k) })),
+  sortsFor: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].flatMap((cat) => [false, true].map((near) => ({ cat, near, out: sortsFor(cat, near).map(([k]) => k) }))),
+  // near a place (migration 123): the search's place in words, a suggestion's line, and how far each card is
+  nearLine: [['Toowoomba, QLD 4350', null], ['4350', '100'], ['Fortitude Valley, QLD 4006', '10'], ['2620', '75']].map(([near, within]) => ({ near, within, out: nearLine(near, within) })),
+  placeLine: [{ name: 'Toowoomba', state: 'QLD', postcode: '4350', label: 'Toowoomba, QLD 4350' }, { name: null, state: 'QLD', postcode: '4350', label: '4350' }]
+    .map((p) => ({ p, out: placeLine(p) })),
+  distanceLine: [null, -1, 0, 0.4, 0.99, 1, 3.17, 12.5, 107, 1061, 12345.6].map((km) => ({ km, out: distanceLine(km) })),
+
   saveLabel: [{}, { cat: 'cars' }, { cat: 'cars', sort: 'price' }, { cat: 'cars', make: 'Ford' }, { q: 'tinny' }, { sort: 'ending' }, { cat: 'trucks', view: 'closed' }]
     .map((f) => ({ f, out: saveLabel(f) })),
   filterMakes: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterMakes(f, facets) }))),
@@ -1050,6 +1061,8 @@ const appCases = {
 const out = {
   filterKeys: [...FILTER_KEYS],
   sorts: SORTS.map(([k]) => k),
+  // the distances a search near a place can reach (migration 123; places.ts NEAR_WITHIN)
+  nearWithin: NEAR_WITHIN.map(([k]) => k), nearDefault: NEAR_DEFAULT,
   howSold: HOW_SOLD.map(([k]) => k),
   categories: Object.keys(CAT),
   states: Object.keys(STATE_NAMES),

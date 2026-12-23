@@ -18,6 +18,28 @@ async function panel(filters: SearchFilters, facets: Facets | null = null) {
 }
 
 describe('SearchFilterPanel', () => {
+  it('opens on what the search has chosen, in every menu', async () => {
+    const { el } = await panel({ cat: 'cars', make: 'Toyota', model: 'HiLux', state: 'QLD', ymin: '2015', min: '5000', km: '150000', ending: 'today' });
+    const value = (label: string) => (el.querySelector(`select[aria-label="${label}"]`) as HTMLSelectElement | null)?.value;
+    expect([value('Category'), value('Location'), value('Make'), value('Model'), value('Year, From'), value('Year, To'), value('Price, No min'), value('Odometer')])
+      .toEqual(['cars', 'QLD', 'Toyota', 'HiLux', '2015', '', '5000', '150000']);
+    expect((el.querySelector('.rf-closing select') as HTMLSelectElement).value).toBe('today');
+  });
+
+  it("Location: a state, or within a distance of a suburb or postcode, never both (migration 123)", async () => {
+    const { el, changed } = await panel({ near: 'Toowoomba, QLD 4350', within: '25' });
+    expect(el.querySelector('details.rf .rf-val')?.textContent).toBeTruthy();
+    expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())[1]).toBe('Within 25 km of Toowoomba, QLD 4350');
+    expect((el.querySelector('[data-testid="near-input"]') as HTMLInputElement).value).toBe('Toowoomba, QLD 4350');
+    const state = el.querySelector('[data-testid="filter-state"]') as HTMLSelectElement;
+    state.value = 'NSW';
+    state.dispatchEvent(new Event('change'));
+    expect(changed.at(-1)).toEqual({ state: 'NSW', near: '', within: '' });
+    state.value = '';
+    state.dispatchEvent(new Event('change'));
+    expect(changed.at(-1)).toEqual({ state: '' });
+  });
+
   it("shows a part's filters in Trade Me's order: no make, year or kilometres", async () => {
     const { el, groups } = await panel({ cat: 'car-parts' });
     expect(groups).toEqual(['Category', 'Location', 'Type', 'Price', 'Seller type', 'Listing type']);

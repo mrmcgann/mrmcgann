@@ -364,6 +364,42 @@
   "sortsFor": [
     {
       "cat": null,
+      "near": false,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending"
+      ]
+    },
+    {
+      "cat": null,
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -380,6 +416,25 @@
     },
     {
       "cat": "",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "cheap",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -396,6 +451,25 @@
     },
     {
       "cat": "cheap",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "nope",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -412,6 +486,25 @@
     },
     {
       "cat": "nope",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "cars",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -428,6 +521,25 @@
     },
     {
       "cat": "cars",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "utes",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -444,6 +556,25 @@
     },
     {
       "cat": "utes",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "vans",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -460,6 +591,25 @@
     },
     {
       "cat": "vans",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "trucks",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -476,6 +626,52 @@
     },
     {
       "cat": "trucks",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "trailers",
+      "near": false,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending"
+      ]
+    },
+    {
+      "cat": "trailers",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "buses",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -491,19 +687,26 @@
       ]
     },
     {
-      "cat": "trailers",
+      "cat": "buses",
+      "near": true,
       "out": [
         "featured",
         "price",
         "price_desc",
         "buynow",
         "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
         "newest",
-        "ending"
+        "ending",
+        "near"
       ]
     },
     {
-      "cat": "buses",
+      "cat": "motorbikes",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -520,6 +723,52 @@
     },
     {
       "cat": "motorbikes",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "caravans",
+      "near": false,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending"
+      ]
+    },
+    {
+      "cat": "caravans",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "boats",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -535,19 +784,26 @@
       ]
     },
     {
-      "cat": "caravans",
+      "cat": "boats",
+      "near": true,
       "out": [
         "featured",
         "price",
         "price_desc",
         "buynow",
         "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
         "newest",
-        "ending"
+        "ending",
+        "near"
       ]
     },
     {
-      "cat": "boats",
+      "cat": "aircraft",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -564,6 +820,106 @@
     },
     {
       "cat": "aircraft",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "car-parts",
+      "near": false,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending"
+      ]
+    },
+    {
+      "cat": "car-parts",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "car-stereos",
+      "near": false,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending"
+      ]
+    },
+    {
+      "cat": "car-stereos",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "horse-floats",
+      "near": false,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending"
+      ]
+    },
+    {
+      "cat": "horse-floats",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "specialist-cars",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -579,43 +935,26 @@
       ]
     },
     {
-      "cat": "car-parts",
-      "out": [
-        "featured",
-        "price",
-        "price_desc",
-        "buynow",
-        "buynow_desc",
-        "newest",
-        "ending"
-      ]
-    },
-    {
-      "cat": "car-stereos",
-      "out": [
-        "featured",
-        "price",
-        "price_desc",
-        "buynow",
-        "buynow_desc",
-        "newest",
-        "ending"
-      ]
-    },
-    {
-      "cat": "horse-floats",
-      "out": [
-        "featured",
-        "price",
-        "price_desc",
-        "buynow",
-        "buynow_desc",
-        "newest",
-        "ending"
-      ]
-    },
-    {
       "cat": "specialist-cars",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "wrecked-cars",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -632,6 +971,25 @@
     },
     {
       "cat": "wrecked-cars",
+      "near": true,
+      "out": [
+        "featured",
+        "price",
+        "price_desc",
+        "buynow",
+        "buynow_desc",
+        "year_asc",
+        "year",
+        "km",
+        "km_desc",
+        "newest",
+        "ending",
+        "near"
+      ]
+    },
+    {
+      "cat": "machinery",
+      "near": false,
       "out": [
         "featured",
         "price",
@@ -648,6 +1006,7 @@
     },
     {
       "cat": "machinery",
+      "near": true,
       "out": [
         "featured",
         "price",
@@ -659,8 +1018,97 @@
         "km",
         "km_desc",
         "newest",
-        "ending"
+        "ending",
+        "near"
       ]
+    }
+  ],
+  "nearLine": [
+    {
+      "near": "Toowoomba, QLD 4350",
+      "within": null,
+      "out": "Within 50 km of Toowoomba, QLD 4350"
+    },
+    {
+      "near": "4350",
+      "within": "100",
+      "out": "Within 100 km of 4350"
+    },
+    {
+      "near": "Fortitude Valley, QLD 4006",
+      "within": "10",
+      "out": "Within 10 km of Fortitude Valley, QLD 4006"
+    },
+    {
+      "near": "2620",
+      "within": "75",
+      "out": "Within 50 km of 2620"
+    }
+  ],
+  "placeLine": [
+    {
+      "p": {
+        "name": "Toowoomba",
+        "state": "QLD",
+        "postcode": "4350",
+        "label": "Toowoomba, QLD 4350"
+      },
+      "out": "Toowoomba, QLD 4350"
+    },
+    {
+      "p": {
+        "name": null,
+        "state": "QLD",
+        "postcode": "4350",
+        "label": "4350"
+      },
+      "out": "Postcode 4350"
+    }
+  ],
+  "distanceLine": [
+    {
+      "km": null,
+      "out": ""
+    },
+    {
+      "km": -1,
+      "out": ""
+    },
+    {
+      "km": 0,
+      "out": "Under 1 km away"
+    },
+    {
+      "km": 0.4,
+      "out": "Under 1 km away"
+    },
+    {
+      "km": 0.99,
+      "out": "Under 1 km away"
+    },
+    {
+      "km": 1,
+      "out": "1 km away"
+    },
+    {
+      "km": 3.17,
+      "out": "3 km away"
+    },
+    {
+      "km": 12.5,
+      "out": "13 km away"
+    },
+    {
+      "km": 107,
+      "out": "107 km away"
+    },
+    {
+      "km": 1061,
+      "out": "1,061 km away"
+    },
+    {
+      "km": 12345.6,
+      "out": "12,346 km away"
     }
   ],
   "saveLabel": [
@@ -7730,6 +8178,10 @@
         "a": "The owner. Tyrebiter is a marketplace: members sell their own things, and the sale is between you and them. Every listing says whether the seller is private or a business."
       },
       {
+        "q": "How do I find listings near me?",
+        "a": "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+      },
+      {
         "q": "What's an asking-price listing?",
         "a": "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
       },
@@ -8077,10 +8529,10 @@
         ],
         "hits": [
           1,
-          17,
-          19,
-          36,
-          77
+          18,
+          20,
+          37,
+          78
         ]
       },
       {
@@ -8090,10 +8542,10 @@
         ],
         "hits": [
           1,
-          17,
-          19,
-          36,
-          77
+          18,
+          20,
+          37,
+          78
         ]
       },
       {
@@ -8104,16 +8556,16 @@
         ],
         "hits": [
           1,
-          18,
           19,
-          35,
-          48,
-          56,
-          66,
-          71,
-          75,
+          20,
+          36,
+          49,
+          57,
+          67,
+          72,
           76,
-          81
+          77,
+          82
         ]
       },
       {
@@ -8123,7 +8575,7 @@
           "met"
         ],
         "hits": [
-          21
+          22
         ]
       },
       {
@@ -8132,14 +8584,14 @@
           "pick-up"
         ],
         "hits": [
-          6,
           7,
-          9,
-          23,
+          8,
+          10,
           24,
-          41,
-          53,
-          70
+          25,
+          42,
+          54,
+          71
         ]
       },
       {
@@ -8149,9 +8601,9 @@
           "gst"
         ],
         "hits": [
-          19,
-          25,
-          58
+          20,
+          26,
+          59
         ]
       },
       {
@@ -8182,18 +8634,18 @@
           "store"
         ],
         "hits": [
-          19,
-          22,
-          29,
-          42,
-          53,
+          20,
+          23,
+          30,
+          43,
           54,
           55,
           56,
           57,
           58,
           59,
-          60
+          60,
+          61
         ]
       },
       {
@@ -8203,8 +8655,8 @@
           "reply"
         ],
         "hits": [
-          29,
-          50
+          30,
+          51
         ]
       },
       {

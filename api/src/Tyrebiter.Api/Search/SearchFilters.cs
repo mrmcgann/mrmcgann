@@ -11,7 +11,7 @@ namespace Tyrebiter.Api.Search;
 /// </summary>
 public static partial class SearchFilters
 {
-    private sealed record Shared(string[] FilterKeys, string[] Sorts, string[] HowSold, string[] Categories, string[] States, string[] Fuels, string[] Licences);
+    private sealed record Shared(string[] FilterKeys, string[] Sorts, string[] HowSold, string[] Categories, string[] States, string[] Fuels, string[] Licences, string[] NearWithin, string NearDefault);
 
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly Shared Lists = Load();
@@ -23,6 +23,9 @@ public static partial class SearchFilters
     }
 
     public static IReadOnlyList<string> Keys => Lists.FilterKeys;
+    /// <summary>The distances a search near a place can reach, and the one used when none is chosen (places.ts).</summary>
+    public static IReadOnlyList<string> NearWithin => Lists.NearWithin;
+    public static string NearDefault => Lists.NearDefault;
 
     /// <summary>searchHref(): the search page's address for these filters, in the order the website writes them.</summary>
     public static string Href(IReadOnlyDictionary<string, string> f)
@@ -37,12 +40,27 @@ public static partial class SearchFilters
     [GeneratedRegex(@"^(2WD|4WD|AWD)$", RegexOptions.IgnoreCase)] private static partial Regex Drive();
     [GeneratedRegex(@"^[A-E]$", RegexOptions.IgnoreCase)] private static partial Regex Grade();
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
+    [GeneratedRegex(@"^(?:([A-Za-z][A-Za-z0-9 '’.()-]{1,59}), (QLD|NSW|VIC|WA|SA|TAS|ACT|NT) )?([0-9]{4})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Near();
+
+    /// <summary>
+    /// cleanNear() in src/lib/places.ts (migration 123): a place to search near as the address writes it, a suburb, its
+    /// state and postcode ("Toowoomba, QLD 4350") or a postcode alone ("4350"); anything else is nothing.
+    /// </summary>
+    public static string? CleanNear(string v)
+    {
+        var m = Near().Match(Spaces().Replace(v, " ").Trim());
+        if (!m.Success) return null;
+        return m.Groups[1].Success ? $"{m.Groups[1].Value.Trim(' ')}, {m.Groups[2].Value.ToUpperInvariant()} {m.Groups[3].Value}" : m.Groups[3].Value;
+    }
 
     private static string? Check(string key, string v) => key switch
     {
         "cat" => v == "cheap" || Lists.Categories.Contains(v) ? v : null,
         "type" => Type().IsMatch(v) ? v : null,
         "state" => Lists.States.Contains(v.ToUpperInvariant()) ? v.ToUpperInvariant() : null,
+        "near" => CleanNear(v),
+        "within" => Lists.NearWithin.Contains(v) ? v : null,
         "fuel" => Lists.Fuels.Contains(v.ToLowerInvariant()) ? v.ToLowerInvariant() : null,
         "trans" => v.StartsWith("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : v.StartsWith("manual", StringComparison.OrdinalIgnoreCase) ? "manual" : null,
         "drive" => Drive().IsMatch(v) ? v.ToUpperInvariant() : null,
@@ -76,6 +94,8 @@ public static partial class SearchFilters
         // older links: ?body=Tipper still works
         if (!output.ContainsKey("q") && given.TryGetValue("body", out var body)) output["q"] = body.Length > 40 ? body[..40] : body;
         if (output.TryGetValue("sort", out var s) && s == "featured") output.Remove("sort");
+        // a distance means nothing without a place to be near
+        if (!output.ContainsKey("near")) output.Remove("within");
         return output;
     }
 }

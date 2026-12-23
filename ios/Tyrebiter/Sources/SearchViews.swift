@@ -339,7 +339,8 @@ struct ResultsView: View {
     }
 
     private var sortMenu: some View {
-        let sorts = words?.sorts(model.filters["cat"]) ?? []
+        // "Nearest first" only while the search is near a place (migration 123)
+        let sorts = words?.sorts(model.filters["cat"], near: model.filters["near"] != nil) ?? []
         let current = model.filters["sort"] ?? "featured"
         return Menu {
             Picker(words?["sort"] ?? "Order", selection: Binding(get: { current }, set: { v in
@@ -537,9 +538,11 @@ struct FilterSheet: View {
             section(words["drive"]) { chips(words.drives, "drive", f, counts: facets?.drives) }
         case "state":
             section(words["location"]) {
+                // a state, or within a distance of a suburb or postcode (migration 123): choosing one leaves the other
                 SelectBox(label: "State", options: [FilterOption(value: "", label: words["allAustralia"])]
                     + words.states.map { s in FilterOption(value: s, label: words.stateName(s) + n(facets.map { $0.states[s] ?? 0 })) },
-                    selected: f["state"] ?? "") { set(["state": $0]) }
+                    selected: f["state"] ?? "") { s in set(s.isEmpty ? ["state": ""] : ["state": s, "near": "", "within": ""]) }
+                if let near = words.near { NearField(words: near, near: f["near"], within: f["within"]) { set($0) } }
             }
         case "seller":
             section(words["seller"]) { chips(words.sellers, "seller", f, counts: nil) }

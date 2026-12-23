@@ -11289,6 +11289,102 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
+// ---------- searching near a place (migration 123): within a distance of a suburb or postcode, nearest first ----------
+{
+  // the places: GeoNames' Australian postcodes, a public list
+  r = await as('anon', `select count(*)::int n, count(distinct postcode)::int pc, count(*) filter (where po)::int po from places`);
+  ok('places: every suburb and postcode, for anyone to read', r.rows?.[0]?.n > 18000 && r.rows[0].pc > 3000 && r.rows[0].po > 200, JSON.stringify(r));
+  r = await as('A', `insert into places (name, postcode, state, lat, lng) values ('Made Up', '4000', 'QLD', -27, 153)`);
+  ok('places: nobody writes them', r.error?.includes('permission denied'), r.error);
+  r = await as('anon', `select place_point('Toowoomba, QLD 4350') a, place_point('toowoomba, qld 4350') b, place_point('4350') c, place_point('Nowhere, QLD 4350') d,
+    place_point('9999') e, place_point('Toowoomba') f, place_point('Mt Gravatt, QLD 4122') g, place_point('Mount Gravatt, QLD 4122') h`);
+  let p = r.rows?.[0];
+  ok("place: a suburb's own point, a postcode's middle, a suburb we don't know at its postcode, nowhere for the rest",
+    JSON.stringify(p?.a) === JSON.stringify([-27.5606, 151.9539]) && JSON.stringify(p.b) === JSON.stringify(p.a) && JSON.stringify(p.c) === JSON.stringify([-27.5684, 151.923])
+    && JSON.stringify(p.d) === JSON.stringify(p.c) && p.e === null && p.f === null && p.g !== null && JSON.stringify(p.g) === JSON.stringify(p.h), JSON.stringify(p));
+  r = await as('anon', `select round(earth_km(-27.4698, 153.0251, -33.8688, 151.2093))::int bs, search_within('100') a, search_within('75') b, search_within(null) c`);
+  ok('distance: Brisbane to Sydney is 732 km; only the distances Refine offers, else 50', r.rows?.[0]?.bs === 732 && r.rows[0].a === 100 && r.rows[0].b === 50 && r.rows[0].c === 50, JSON.stringify(r));
+
+  // suggestions as someone types
+  const labels = async (q, n = 8) => (await as('anon', `select place_suggest($1, $2) s`, [q, n])).rows?.[0]?.s?.map((x) => x.label);
+  let s = await labels('toow', 3);
+  ok('suggest: a suburb whose name starts with it', JSON.stringify(s) === JSON.stringify(['Toowong, QLD 4066', 'Toowoomba, QLD 4350', 'Toowoon Bay, NSW 2261']), JSON.stringify(s));
+  s = await labels('4350', 3); ok('suggest: a postcode in full comes first, as itself', JSON.stringify(s) === JSON.stringify(['4350', 'Athol, QLD 4350', 'Finnie, QLD 4350']), JSON.stringify(s));
+  s = await labels('perth wa', 1); ok('suggest: a state after the name', JSON.stringify(s) === JSON.stringify(['Perth, WA 6000']), JSON.stringify(s));
+  s = await labels('wa', 2); ok("suggest: two letters alone are a name, not a state", s?.length === 2 && s.every((x) => /^Wa/.test(x)), JSON.stringify(s));
+  s = await labels('valley', 20); ok('suggest: a word in the name, never a mail centre', s?.length === 20 && s.every((x) => / Valley|Valley /.test(x) && !/ Bc,/.test(x)), JSON.stringify(s));
+  s = await labels('a'); ok('suggest: nothing for one letter', s?.length === 0, JSON.stringify(s));
+  s = await labels('9999'); ok("suggest: nothing for a postcode there isn't", s?.length === 0, JSON.stringify(s));
+  s = await labels("100%_\\"); ok('suggest: what typing means, never a pattern', Array.isArray(s), JSON.stringify(s));
+
+  // a listing's point: its suburb in its postcode, else the postcode's middle, else none; kept by the database
+  const at = [[12300, 'Toowoomba', 'QLD', '4350'], [12301, 'Highfields', 'QLD', '4352'], [12302, 'Fortitude Valley', 'QLD', '4006'], [12303, 'Townsville', 'QLD', '4810'],
+    [12304, 'Nowhereville', 'QLD', '4350'], [12305, 'Sydney', 'NSW', '2000'], [12306, 'Mystery', 'SA', '9999'], [12307, 'Ipswich', 'QLD', '4305']];
+  for (const [id, suburb, state, postcode] of at) {
+    await c.query(`insert into lots (id, status, title, category, suburb, state, postcode, seller_id, collect_from, start_price) values ($1, 'draft', $2, 'cars', $3, $4, $5, $6, 'seller', 1000)`,
+      [id, 'Quokkamobile ' + suburb, suburb, state, postcode, U.B]);
+  }
+  r = await c.query(`select id, lat::text, lng::text from lots where id between 12300 and 12307 order by id`);
+  const pt = Object.fromEntries(r.rows.map((x) => [x.id, [x.lat, x.lng]]));
+  ok("listing: its suburb's point, its postcode's middle for a suburb we don't know, none for a postcode there isn't",
+    JSON.stringify(pt[12300]) === JSON.stringify(['-27.5606', '151.9539']) && JSON.stringify(pt[12304]) === JSON.stringify(['-27.5684', '151.9230'])
+    && JSON.stringify(pt[12306]) === JSON.stringify([null, null]) && pt[12302][0] === '-27.4564', JSON.stringify(pt));
+  await c.query(`update lots set suburb = 'Highfields', postcode = '4352' where id = 12300`);
+  r = await c.query(`select lat::text from lots where id = 12300`); ok('listing: moved, its point moves', r.rows[0].lat === '-27.4577', JSON.stringify(r.rows));
+  await c.query(`update lots set suburb = 'Toowoomba', postcode = '4350' where id = 12300`);
+  await c.query(`update lots set lat = -10, lng = 120 where id = 12300`);
+  r = await c.query(`select lat::text, lng::text from lots where id = 12300`); ok("listing: a point set any other way is put back", r.rows[0].lat === '-27.5606' && r.rows[0].lng === '151.9539', JSON.stringify(r.rows));
+  r = await c.query(`select search_doc(l) d from lots l where id in (12300, 12306) order by id`);
+  ok('engine: each listing sends its point', JSON.stringify(r.rows[0].d.location) === JSON.stringify({ lat: -27.5606, lon: 151.9539 }) && !('location' in r.rows[1].d), JSON.stringify(r.rows.map((x) => x.d.location)));
+
+  // live, and searched for near Toowoomba
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`update lots set status = 'live', starts_at = now() - interval '1 hour', published_at = now(), ends_at = now() + (id - 12290) * interval '1 hour' where id between 12300 and 12307`);
+  await c.query(`alter table lots enable trigger user`);
+  const found = async (f, extra = {}) => (await as('anon', `select id from search_lots($1, 49, 0)`, [{ q: 'quokkamobile', ...f, ...extra }])).rows?.map((x) => Number(x.id));
+  let ids = await found({});
+  ok('search: all eight to start with', ids?.length === 8, JSON.stringify(ids));
+  const near = 'Toowoomba, QLD 4350';
+  ids = await found({ near, within: '10' }); ok('near: within 10 km of Toowoomba', JSON.stringify(ids?.sort()) === JSON.stringify([12300, 12304]), JSON.stringify(ids));
+  ids = await found({ near, within: '25' }); ok('near: within 25 km, Highfields too (11 km)', JSON.stringify(ids?.sort()) === JSON.stringify([12300, 12301, 12304]), JSON.stringify(ids));
+  ids = await found({ near }); ok('near: 50 km when no distance is given', JSON.stringify(ids?.sort()) === JSON.stringify([12300, 12301, 12304]), JSON.stringify(ids));
+  ids = await found({ near, within: '100' }); ok('near: within 100 km, Ipswich too (80 km)', JSON.stringify(ids?.sort()) === JSON.stringify([12300, 12301, 12304, 12307]), JSON.stringify(ids));
+  ids = await found({ near, within: '250', sort: 'near' });
+  ok('near: within 250 km, nearest first', JSON.stringify(ids) === JSON.stringify([12300, 12304, 12301, 12307, 12302]), JSON.stringify(ids));
+  ids = await found({ near: '4350', within: '10' }); ok("near: a postcode alone is its middle", JSON.stringify(ids?.sort()) === JSON.stringify([12300, 12304]), JSON.stringify(ids));
+  ids = await found({ near: '9999' }); ok("near: a place there isn't finds nothing", ids?.length === 0, JSON.stringify(ids));
+  ids = await found({ near, within: '500', state: 'NSW' }); ok('near: with a state, both', ids?.length === 0, JSON.stringify(ids));
+  ids = await found({ sort: 'near' }); ok('near: nearest first without a place is the usual order', ids?.length === 8 && ids[0] === 12300 && ids[7] === 12307, JSON.stringify(ids));
+  r = await as('anon', `select id, near_km($1, lat, lng) km from search_lots($1, 49, 0)`, [{ q: 'quokkamobile', near, within: '250', sort: 'near' }]);
+  ok('cards: how far each is, in whole kilometres', JSON.stringify(r.rows?.map((x) => x.km)) === JSON.stringify([0, 3, 11, 80, 107]), JSON.stringify(r));
+  r = await as('anon', `select near_km($1, -27.5, 152.0) a, near_km('{}', -27.5, 152.0) b, near_km($1, null, null) c`, [{ near: '9999' }]);
+  ok('cards: no distance without a place, a point or a place there is', r.rows?.[0]?.a === null && r.rows[0].b === null && r.rows[0].c === null, JSON.stringify(r));
+  r = await as('anon', `select lot_facets($1) f`, [{ q: 'quokkamobile', near, within: '25' }]);
+  let fc = r.rows?.[0]?.f;
+  ok("counts: the total near, each state's without the distance (choosing one leaves the place)", fc?.total === 3 && fc.states.QLD === 6 && fc.states.NSW === 1 && fc.states.SA === 1, JSON.stringify(fc));
+  r = await as('anon', `select id from search_lots_by_ids($1, $2)`, [{ q: 'quokkamobile', near, within: '25' }, [12302, 12301, 12300, 12305]]);
+  ok("engine's answer read back: the database keeps to the distance too", JSON.stringify(r.rows?.map((x) => Number(x.id))) === JSON.stringify([12301, 12300]), JSON.stringify(r));
+  r = await as('anon', `select search_prep($1) g`, [{ near, within: '25', _o: [0, 0, 9999] }]);
+  ok("prep: where it's near is the database's, never what's sent", JSON.stringify(r.rows?.[0]?.g?._o) === JSON.stringify([-27.5606, 151.9539, 25]), JSON.stringify(r));
+
+  // a saved search's alerts keep to its distance
+  await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
+  const past = `now() - interval '1 hour'`;
+  await c.query(`insert into saved_searches (user_id, label, query, created_at, last_notified_at) values
+    ($1, 'Near Toowoomba', $2, ${past}, ${past}), ($1, 'Anywhere', $3, ${past}, ${past}), ($1, 'Nowhere', $4, ${past}, ${past})`,
+    [U.A, { q: 'quokkamobile', near, within: '25' }, { q: 'quokkamobile' }, { q: 'quokkamobile', near: '9999' }]);
+  r = await as('service', `select queue_search_alerts() n`);
+  r = await c.query(`select title from notifications where user_id = $1 and kind = 'searches' and created_at > now() - interval '1 minute' order by title`, [U.A]);
+  const titles = r.rows.map((x) => x.title);
+  ok("alerts: a saved search near a place hears only of what's within its distance", titles.includes('3 new matches for “Near Toowoomba”') && titles.includes('8 new matches for “Anywhere”')
+    && !titles.some((t) => t.includes('Nowhere')), JSON.stringify(titles));
+
+  await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lots where id between 12300 and 12307`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

@@ -4,6 +4,7 @@
 // the agent model and old listings.
 // Shared by the browser (search bar, filters) and the server (search API).
 // Plain TypeScript with relative imports only, so tests can run it directly.
+import { distanceLine } from "./places.ts";
 
 export type CategoryKey = "aircraft" | "boats" | "buses" | "car-parts" | "car-stereos" | "caravans" | "cars" | "horse-floats" | "motorbikes"
   | "specialist-cars" | "trailers" | "trucks" | "wrecked-cars" | "utes" | "vans" | "machinery";
@@ -393,14 +394,15 @@ export type CardFact = { icon: CardFactIcon; text: string };
 export function cardFacts(l: {
   category?: string | null; suburb?: string | null; state?: string | null; kind?: string | null; condition?: string | null; odometer?: number | null;
   hours?: number | null; fuel?: string | null; transmission?: string | null; engine_cc?: number | null; lams?: boolean | null; berths?: number | null;
-  length_m?: number | null; gvm_kg?: number | null; registration?: string | null;
+  length_m?: number | null; gvm_kg?: number | null; registration?: string | null; distance?: number | null;
 }, page = false): CardFact[] {
   const c = CATEGORIES.find((x) => x.key === l.category);
   const n = (v: number) => v.toLocaleString("en-AU");
   const usage = c?.usage;
   const extras: string[] = c?.extras || [];
   const facts: [CardFactIcon, string | null | false | undefined][] = [
-    ["place", [l.suburb, l.state].filter(Boolean).join(" ")],
+    // and how far it is from the place searched near (migration 123: a search's card only)
+    ["place", [[l.suburb, l.state].filter(Boolean).join(" "), distanceLine(l.distance)].filter(Boolean).join(" · ")],
     ["kind", (page || l.category !== "cars") && kindLabel(l.category, l.kind)],
     ["condition", l.condition === "new" ? "New" : l.condition === "used" ? "Used" : null],
     ["odometer", usage === "km" && l.odometer != null && `${n(l.odometer)} km`],

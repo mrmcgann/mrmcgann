@@ -44,7 +44,7 @@ struct SearchTests {
         for c in Self.list("filterGroups") { #expect(search.groups(c["cat"]?.string) == Self.strings(c["out"]), "\(c)") }
         // the orders each category offers (sortsFor()): no vehicle's year or kilometres for parts and what's towed
         #expect(Self.list("sortsFor").count >= 15)
-        for c in Self.list("sortsFor") { #expect(search.sorts(c["cat"]?.string).map(\.value) == Self.strings(c["out"]), "\(c)") }
+        for c in Self.list("sortsFor") { #expect(search.sorts(c["cat"]?.string, near: c["near"]?.bool ?? false).map(\.value) == Self.strings(c["out"]), "\(c)") }
         // "Save this category" while only a category is chosen, as Trade Me's
         for c in Self.list("saveLabel") {
             var f: [String: String] = [:]

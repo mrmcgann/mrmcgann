@@ -67,6 +67,9 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
     val part = lot.category in shared.words.search.shipFilter
     val ship = if (part) ShipLines.cardShipping(lot, LocalDeliverTo.current?.state(LocalMember.current)) else null
     val store = if (brand) lot.store else null
+    // where it is, and on a search near a place how far away (migration 123): "Highfields QLD · 12 km away"
+    val away = shared.words.search.near.distance(lot.distance)
+    val place = if (away.isEmpty()) lot.place else "${lot.place} · $away"
     Column(
         modifier
             .then(if (highlighted) Modifier.background(C.sun.copy(alpha = 0.16f), RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
@@ -94,7 +97,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             }
         }
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (lot.place.isNotEmpty()) Text(lot.place.uppercase(), style = T.eyebrow)
+            if (lot.place.isNotEmpty()) Text(place.uppercase(), style = T.eyebrow)
             Text(lot.title, style = T.title.copy(fontSize = if (compact) 17.sp else 19.sp, lineHeight = if (compact) 21.sp else 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (live && lot.cardSubtitle && !lot.subtitle.isNullOrBlank()) {
                 Text(lot.subtitle, style = T.body.copy(fontSize = 15.sp, color = C.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)

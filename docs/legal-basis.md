@@ -1461,8 +1461,33 @@ Migration 122.
 | Privacy ("What we collect": the listings you look at while logged in, unless you turn it off; "Who sees what": yours alone; "How long we keep it": the last 50, each for 90 days, deleted at once when cleared or turned off) and Help ("Where can I see the listings I've looked at?") say so. The terms are unchanged. | `MARKET_PRIVACY`, `MARKET_HELP` (`src/content/marketplace.ts`); `tests/unit/recent.test.mjs` | Privacy Act 1988 (Cth) Sch 1, APP 1.3, 1.4 and 5 |
 | Not yet: the first website's and the Expo app's (the first website's own browser-only row stays until it's replaced). | | |
 
+## 71. Searching near a place (23 December 2026)
+
+Rory (23 December 2026, "Okay next" after Recently viewed): stage 5's next buyer gap, the plan's row 29, "Suburb, and
+distance from a postcode". Trade Me's Refine has the region and district a listing's in, and its app's "Pickup near me" a
+distance from where you are (2 to 75 km, 40 km the first time, only listings with pick-up). Australian sites search within
+a distance of a postcode: eBay's item location ("within 50 km" of your postcode, sorted "Distance: nearest first", with how
+far away each item is), carsales' postcode and radius, carsguide's distance on each card. Every listing already has its
+suburb, state and postcode, so Tyrebiter now searches the Australian way, beside the state. Migration 123.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Australia's suburbs and postcodes, each with its point, come from GeoNames' Australian postcodes, under the Creative Commons Attribution 4.0 licence, which allows commercial use with credit. Help, where distances are explained, credits GeoNames with the address of its postal codes and their readme, names the licence with its address (s 3(a)(2) allows a URI, and the readme holds the rest of what s 3(a)(1)(A) asks), and says what we changed (duplicates removed; post office, business, mail and delivery centres never offered as a suburb). Help's answers are text on every website and app, so the addresses are written out. The list is public: anyone may read it, nobody writes it. | `places`, `scripts/places-sql.mjs`; Help "How do I find listings near me?" | GeoNames postal codes readme (CC BY 4.0, "a link on your website to www.geonames.org is ok"); Creative Commons Attribution 4.0 International, s 3(a) |
+| A listing's point is its suburb's in its postcode, else its postcode's middle; it's worked out by the database whenever the suburb or postcode changes (whatever writes the listing), never set any other way, and never more exact than the suburb the seller gave, which is already public on the listing. | `lots.lat`, `lots.lng`, `lot_point()`, trigger `zz_lot_place` | Privacy Act 1988 (Cth) Sch 1, APP 3 (nothing more is collected from the seller) |
+| A search near a place: a suburb picked from the list, or a postcode in full, and a distance of 10, 25, 50, 100, 250 or 500 km (50 km until another is chosen, eBay's); in Refine's Location with the state, choosing one leaving the other; "Nearest first" only while a search is near a place; each card says how far away it is. The same on the website and in both apps, and through the search engine. | `search_prep()` (`_o`), `search_pred()`, `search_lots()` (sort `near`), `near_km()`, `search_doc()` (`location`); `EngineQuery` (`geo_distance`, `_geo_distance`, index version 3); `src/lib/places.ts`; `NearPlace`, `NearField` | eBay, local pickup ("set or adjust your postcode and max distance", "within 3 km" on each item); carsales, location search; Trade Me, "Search for items near you" |
+| Distances are worked out the way the search engine does (great-circle, the Earth's mean radius) and said for what they are: as the crow flies, from the middle of the suburb the seller gave, so allow for the roads. They're never a promise of how far it is to drive, or that an item is in a particular street. | `earth_km()`, `NEAR_WORDS.hint`; Help | Australian Consumer Law, ss 18 and 29 (Competition and Consumer Act 2010 (Cth) Sch 2) |
+| The place someone searches near is in the search's address only: it's not kept, the counts of searches (Insights, the dealer dashboard's "What buyers want") never include it, and only a search a member saves keeps it (to send their alerts, which keep to its distance). | `countedSearch()` (`src/lib/search.ts`: both websites' counts), `queue_search_alerts()` (`nearby`); Privacy "How you use the site" | Privacy Act 1988 (Cth) Sch 1, APP 3 and 6 |
+| Privacy ("How you use the site": never the place you search near) and Help ("How do I find listings near me?", with the GeoNames credit) say so; the terms are unchanged. | `MARKET_PRIVACY`, `MARKET_HELP`; `tests/unit/places.test.mjs` | Privacy Act 1988 (Cth) Sch 1, APP 1.3 and 1.4 |
+| Not yet: searching from where you are now in the apps (Trade Me's "Pickup near me", with the phone's location), Trade Me's districts (regions inside a state), and the first website's and the Expo app's. | | |
+
 ## Sources
 
+- GeoNames, Australian postal codes and their readme (Creative Commons Attribution 4.0; "as is" without warranty): https://download.geonames.org/export/zip/
+- Creative Commons, Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+- Trade Me, "Search for items near you" (Pickup near me, 2 to 75 km, 40 km the first time, the apps only): https://help.trademe.co.nz/hc/en-us/articles/16561307341839-Search-for-items-near-you
+- Trade Me, "Search, filter and sort" (Location, including region and district): https://help.trademe.co.nz/hc/en-us/articles/360026498131-Search
+- eBay Australia, local pickup (postcode and max distance; "within 3 km" on each item): https://www.ebay.com.au/help/buying/shipping-delivery/changing-delivery-address-method/local-pickup?id=4056
+- carsales, "Location search to improve experience for car shoppers and dealers": https://business.carsales.com.au/insights/announcements/location-search-to-improve-experience-for-car-shoppers-and-dealers/
 - Trade Me, "Your new Micro-Site" (Top picks): https://www.trademe.co.nz/c/promo/motors-micro-site
 - Trade Me, "DealerBase" (select your Top Picks): https://www.trademe.co.nz/c/dealership/article/dealerbase
 - Trade Me, a dealer's page (Auto Depot: Top picks): https://www.trademe.co.nz/a/motors/dealer/auto-depot

@@ -7,6 +7,7 @@ import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicle
 import { SELLER_TYPE } from '@/lib/listing';
 import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { SPIN_TAG } from '@/lib/spins';
+import { distanceLine } from '@/lib/places';
 import { SHIP_WORDS, cardShipping } from '@/lib/shipping';
 import { ASKING_WORDS, BUY_ONLY, ON_SALE, availableLine, leftOf, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
@@ -90,7 +91,7 @@ export class FactIcon {
     <article class="card mcard" [class.hl]="look().highlighted" [attr.data-testid]="look().featured ? 'card-featured' : look().highlighted ? 'card-highlighted' : 'card-market'">
       <a [routerLink]="['/lot', l.id]" [class]="'stage bg-' + l.backdrop" [attr.aria-label]="l.title" style="display:block"><ng-container *ngTemplateOutlet="photo" /></a>
       <a [routerLink]="['/lot', l.id]" class="meta">
-        <span class="loc">{{ l.suburb }} {{ l.state }}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}</span>
+        <span class="loc">{{ l.suburb }} {{ l.state }}@if (away(); as a) {<span data-testid="card-away"> · {{ a }}</span>}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}</span>
         <span class="ttl">{{ l.title }}</span>
         @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
         @if (spec()) { <span class="muted">{{ spec() }}</span> }
@@ -163,6 +164,8 @@ export class LotCard {
   /** who's selling, where Trade Me shows "Private seller" or the dealer */
   readonly seller = computed(() => SELLER_TYPE[this.lot().seller_type === 'business' ? 'business' : 'private']);
   readonly facts = computed(() => cardFacts(this.lot()));
+  /** how far it is from the place a search is near (migration 123), on the classic card (the wide one has it in its facts) */
+  readonly away = computed(() => distanceLine(this.lot().distance));
   readonly asking = computed(() => this.lot().method === 'classified');
   /** Buy Now only (migration 89): its price is the Buy Now price, and how many are left while it's listed */
   readonly buyOnly = computed(() => this.lot().method === 'buynow');

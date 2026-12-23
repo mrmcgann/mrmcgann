@@ -95,7 +95,7 @@ struct LotCardView: View {
                     .padding(12)
                 }
             VStack(alignment: .leading, spacing: 3) {
-                if !lot.place.isEmpty { Text(lot.place.uppercased()).font(Txt.eyebrow).tracking(0.4).foregroundStyle(Palette.muted) }
+                if !lot.place.isEmpty { Text(placeLine.uppercased()).font(Txt.eyebrow).tracking(0.4).foregroundStyle(Palette.muted) }
                 Text(lot.title).font(Txt.title).foregroundStyle(Palette.ink).lineLimit(2)
                 if live && lot.cardSubtitle, let sub = lot.subtitle, !sub.isEmpty {
                     Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(1)
@@ -130,6 +130,12 @@ struct LotCardView: View {
 
     /// A car part or stereo: Trade Me's Marketplace shows its shipping on the card (the Refine's Shipping categories).
     private var isPart: Bool { app.words.search?.shipFilter.contains(lot.category ?? "") ?? false }
+
+    /// Where it is, and on a search near a place how far away (migration 123): "Highfields QLD · 12 km away".
+    private var placeLine: String {
+        let away = app.words.search?.near?.distance(lot.distance) ?? ""
+        return away.isEmpty ? lot.place : lot.place + " · " + away
+    }
 
     /// "Asking price, or near offer" (migration 64), else the bidding's own label.
     private var priceLabel: String {

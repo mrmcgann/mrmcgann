@@ -68,11 +68,13 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     public var makes: [Make]
     public var words: [String: String]
     public var save: [String: String]
+    /// Near a suburb or postcode (migration 123): the distances, "Nearest first" and the words.
+    public var near: NearWords?
 
     enum CodingKeys: String, CodingKey {
         case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
         case licences, writeOffs, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
-        case words, save
+        case words, save, near
     }
 
     public init(from decoder: Decoder) throws {
@@ -115,6 +117,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         makes = c.or(.makes, [])
         words = c.or(.words, [:])
         save = c.or(.save, [:])
+        near = try? c.decodeIfPresent(NearWords.self, forKey: .near)
     }
 
     /// One of the filters' words ("anyMake" -> "Any make").
@@ -168,9 +171,11 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         f["cat"].map { !$0.isEmpty } == true && f.keys.allSatisfy { ["cat", "sort", "view"].contains($0) } ? (save["category"] ?? "") : (save["save"] ?? "")
     }
 
-    /// The orders a category offers: every one for vehicles, none of a vehicle's own for parts and what's towed (sortsFor()).
-    public func sorts(_ cat: String?) -> [FilterOption] {
-        rule(cat)?.usage == "none" ? sorts.filter { !vehicleSorts.contains($0.value) } : sorts
+    /// The orders a category offers: every one for vehicles, none of a vehicle's own for parts and what's towed; "Nearest
+    /// first" only while the search is near a place (sortsFor()).
+    public func sorts(_ cat: String?, near: Bool = false) -> [FilterOption] {
+        let list = rule(cat)?.usage == "none" ? sorts.filter { !vehicleSorts.contains($0.value) } : sorts
+        return near ? list : list.filter { $0.value != (self.near?.sort ?? "near") }
     }
 
     /// The kilometres to pick from: trucks and buses run to millions.

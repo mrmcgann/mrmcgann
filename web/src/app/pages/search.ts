@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
-import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, describeParts, groupTitle, groupValue, quickGroups, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
+import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, countedSearch, groupTitle, groupValue, quickGroups, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
 import { MARKET_PAGE_META } from '@/lib/seo';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -75,8 +75,9 @@ import { errorText } from '../core/errors';
             }
             <div class="srch-sort">
               <label class="sr-only" for="sort">{{ w.sort }}</label>
-              <select id="sort" class="input" style="height:42px;width:auto;font-weight:700;font-size:15px" [value]="filters().sort || 'featured'" (change)="sort($any($event.target).value)">
-                @for (s of sorts(); track s[0]) { <option [value]="s[0]">{{ w.sort }}: {{ s[1] }}</option> }
+              <!-- the order chosen marks its own option: a select's value set before its options exist shows the first -->
+              <select id="sort" class="input" style="height:42px;width:auto;font-weight:700;font-size:15px" (change)="sort($any($event.target).value)">
+                @for (s of sorts(); track s[0]) { <option [value]="s[0]" [selected]="s[0] === (filters().sort || 'featured')">{{ w.sort }}: {{ s[1] }}</option> }
               </select>
             </div>
           </div>
@@ -162,14 +163,15 @@ export class SearchPage {
     effect(() => {
       const r = this.result();
       if (!r || r.page > 1) return;
-      const q = describeParts({ ...r.filters, q: undefined }).join(' ');
+      const q = countedSearch(r.filters);
       const n = r.facets?.total ?? null;
       if (q && n != null) this.counters.search(q, n);
     });
   }
   readonly heading = computed(() => this.headingFor(this.filters()));
-  /** the orders this category offers (Trade Me Motors' list; no vehicle's year or kilometres for parts) */
-  readonly sorts = computed(() => sortsFor(this.filters().cat));
+  /** the orders this category offers (Trade Me Motors' list; no vehicle's year or kilometres for parts; nearest first only
+   *  while the search is near a place) */
+  readonly sorts = computed(() => sortsFor(this.filters().cat, !!this.filters().near));
   /** the filters beside Refine as chips, and the category's kinds with their counts */
   readonly quick = computed(() => quickGroups(this.filters().cat));
   readonly kinds = computed<[string, string][]>(() => {

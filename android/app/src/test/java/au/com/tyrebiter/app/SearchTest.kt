@@ -58,7 +58,10 @@ class SearchTest {
         for (c in list("filterGroups")) assertEquals("groups ${c.str("cat")}", c.strings("out"), search.groups(c.str("cat")))
         // the orders each category offers (sortsFor()), and "Save this category" while only a category is chosen
         assertTrue(list("sortsFor").size >= 15)
-        for (c in list("sortsFor")) assertEquals("sorts ${c.str("cat")}", c.strings("out"), search.sorts(c.str("cat")).map { it.id })
+        for (c in list("sortsFor")) {
+            val near = (c["near"] as? JsonPrimitive)?.booleanOrNull == true
+            assertEquals("sorts ${c.str("cat")} $near", c.strings("out"), search.sorts(c.str("cat"), near).map { it.id })
+        }
         for (c in list("saveLabel")) {
             val f = (c["f"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapValues { (it.value as kotlinx.serialization.json.JsonPrimitive).content }
             assertEquals("save ${c["f"]}", c.str("out"), search.saveLabel(f))

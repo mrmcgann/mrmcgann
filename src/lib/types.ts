@@ -40,6 +40,11 @@ export interface Lot {
    * appears under a dealer's vehicles on its search cards (the API's cards carry it; null otherwise)
    */
   store?: { name: string; logo_url: string | null } | null;
+  /** its point (migration 123: its suburb's, else its postcode's middle), and on a search near a place how far it is, in
+   *  whole kilometres (the API's search cards carry it) */
+  lat?: number | null;
+  lng?: number | null;
+  distance?: number | null;
   vehicle_type: import("./vehicles").VehicleType;
   category: import("./vehicles").CategoryKey;
   kind?: string | null;

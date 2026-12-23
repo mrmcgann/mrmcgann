@@ -67,12 +67,14 @@ import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Facets
 import au.com.tyrebiter.app.data.FilterOption
+import au.com.tyrebiter.app.data.Place
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SearchQuery
 import au.com.tyrebiter.app.data.SearchWords
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Suggestion
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.places
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.saveSearch
 import au.com.tyrebiter.app.data.suggest
@@ -280,7 +282,7 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
         filter = { filtering = true },
     ))
     if (filtering) {
-        FilterDialog(words, shared, f, model.facets, close = { filtering = false }, change = change)
+        FilterDialog(words, shared, f, model.facets, close = { filtering = false }, places = { q -> api.places(q) }, change = change)
     }
 }
 
@@ -326,7 +328,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                         }
                         Row(Modifier.padding(horizontal = Shape.gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.weight(1f))
-                            SortMenu(words, f["cat"], f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
+                            SortMenu(words, f["cat"], f["near"] != null, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
                             Row(
                                 Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -404,8 +406,9 @@ private fun CategoryPill(label: String, count: Int?, on: Boolean, onClick: () ->
 
 /** The order, from the website's list. */
 @Composable
-private fun SortMenu(words: SearchWords, cat: String?, current: String, pick: (String) -> Unit) {
-    val sorts = words.sorts(cat)
+private fun SortMenu(words: SearchWords, cat: String?, near: Boolean, current: String, pick: (String) -> Unit) {
+    // "Nearest first" only while the search is near a place (migration 123)
+    val sorts = words.sorts(cat, near)
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
@@ -424,15 +427,21 @@ private fun SortMenu(words: SearchWords, cat: String?, current: String, pick: (S
  * straight away (the counts follow), then "Show 1,234 listings".
  */
 @Composable
-fun FilterDialog(words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit, change: (Map<String, String>) -> Unit) {
+fun FilterDialog(
+    words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit,
+    places: (suspend (String) -> List<Place>)? = null, change: (Map<String, String>) -> Unit,
+) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        FilterPanel(words, shared, f, facets, close, change)
+        FilterPanel(words, shared, f, facets, close, places = places, change = change)
     }
 }
 
 /** The filters as they're drawn, over the whole screen (the screenshots draw them on their own). */
 @Composable
-fun FilterPanel(words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit, change: (Map<String, String>) -> Unit) {
+fun FilterPanel(
+    words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit,
+    places: (suspend (String) -> List<Place>)? = null, change: (Map<String, String>) -> Unit,
+) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -446,7 +455,7 @@ fun FilterPanel(words: SearchWords, shared: Shared, f: Map<String, String>, face
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
-            words.groups(f["cat"]).forEach { FilterGroup(it, words, shared, f, facets, change) }
+            words.groups(f["cat"]).forEach { FilterGroup(it, words, shared, f, facets, places, change) }
         }
         PillButton(words.show(facets?.total), close, Modifier.fillMaxWidth().padding(horizontal = Shape.gutter, vertical = 10.dp))
     }
@@ -454,7 +463,10 @@ fun FilterPanel(words: SearchWords, shared: Shared, f: Map<String, String>, face
 
 /** One group of filters, as the website's panel draws it. */
 @Composable
-private fun FilterGroup(g: String, words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, change: (Map<String, String>) -> Unit) {
+private fun FilterGroup(
+    g: String, words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, places: (suspend (String) -> List<Place>)?,
+    change: (Map<String, String>) -> Unit,
+) {
     val n = { v: Int? -> SearchWords.count(v) }
     when (g) {
         "category" -> FilterSection(words["category"]) {
@@ -503,10 +515,12 @@ private fun FilterGroup(g: String, words: SearchWords, shared: Shared, f: Map<St
         "trans" -> FilterSection(words["trans"]) { FilterChips(f, change, words["any"], words.trans, "trans", facets?.trans) }
         "fuel" -> FilterSection(words["fuel"]) { FilterChips(f, change, words["any"], words.fuels, "fuel", facets?.fuels) }
         "drive" -> FilterSection(words["drive"]) { FilterChips(f, change, words["any"], words.drives, "drive", facets?.drives) }
+        // a state, or within a distance of a suburb or postcode (migration 123): choosing one leaves the other
         "state" -> FilterSection(words["location"]) {
             SelectBox("State", listOf(FilterOption("", words["allAustralia"])) + words.states.map { s -> FilterOption(s, words.stateName(s) + n(facets?.let { it.states[s] ?: 0 })) }, f["state"] ?: "") {
-                change(mapOf("state" to it))
+                change(if (it.isEmpty()) mapOf("state" to "") else mapOf("state" to it, "near" to "", "within" to ""))
             }
+            NearField(words.near, f["near"], f["within"], places, change)
         }
         "seller" -> FilterSection(words["seller"]) { FilterChips(f, change, words["any"], words.sellers, "seller", null) }
         "rego" -> FilterSection(words["rego"]) { FilterChips(f, change, words["any"], words.regos, "rego", null) }

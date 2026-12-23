@@ -22,6 +22,10 @@ public sealed class SearchService(Db db, ISearchEngine engine, IOptions<SearchEn
     private async Task<JsonObject> PrepAsync(string filters, CancellationToken ct) =>
         JsonNode.Parse(await db.ScalarAsync(Caller.Anon, "select search_prep($1)::text", [Db.Json(filters)], ct) ?? "{}") as JsonObject ?? [];
 
+    /// <summary>A result's card (PublicEndpoints.SearchCard) and, on a search near a place, how far it is in whole kilometres
+    /// (migration 123: near_km(); eBay's and carsguide's distance on each card). The filters are $2.</summary>
+    private static string Card() => $"({PublicEndpoints.SearchCard("s")} || jsonb_strip_nulls(jsonb_build_object('distance', near_km($2, s.lat, s.lng))))";
+
     private CancellationTokenSource Deadline() => new(TimeSpan.FromMilliseconds(Math.Clamp(options.Value.SearchTimeoutMs, 200, 30_000)));
 
     private void Failed(Exception e, string what)
@@ -51,7 +55,7 @@ public sealed class SearchService(Db db, ISearchEngine engine, IOptions<SearchEn
             }
         }
         var json = await db.ScalarAsync(Caller.Anon,
-            $"select coalesce(jsonb_agg({PublicEndpoints.SearchCard("s")} order by s.ordinality), '[]')::text from search_lots($2, $3, $4) with ordinality s",
+            $"select coalesce(jsonb_agg({Card()} order by s.ordinality), '[]')::text from search_lots($2, $3, $4) with ordinality s",
             [photoBase, Db.Json(filters), pageSize + 1, (page - 1) * pageSize], ct);
         var lots = JsonNode.Parse(json ?? "[]") as JsonArray ?? [];
         return Page(lots, lots.Count > pageSize, pageSize);
@@ -70,7 +74,7 @@ public sealed class SearchService(Db db, ISearchEngine engine, IOptions<SearchEn
         var (ids, _) = EngineQuery.Hits(answer);
         if (ids.Length == 0) return Page([], false, pageSize);
         var json = await db.ScalarAsync(Caller.Anon,
-            $"select coalesce(jsonb_agg({PublicEndpoints.SearchCard("s")} order by s.ordinality), '[]')::text from search_lots_by_ids($2, $3) with ordinality s",
+            $"select coalesce(jsonb_agg({Card()} order by s.ordinality), '[]')::text from search_lots_by_ids($2, $3) with ordinality s",
             [photoBase, Db.Json(filters), ids], ct);
         return Page(JsonNode.Parse(json ?? "[]") as JsonArray ?? [], ids.Length > pageSize, pageSize);
     }

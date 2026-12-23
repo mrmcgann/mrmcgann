@@ -22,6 +22,7 @@ import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.FeedAdSlot
+import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.HelpDoc
 import au.com.tyrebiter.app.data.LegalDoc
 import au.com.tyrebiter.app.data.ListingForm
@@ -216,6 +217,27 @@ fun NativeAdPreview() = Frame(Tab.Discover) {
 fun FiltersPreview() = Frame(Tab.Discover) {
     val page = searchPage()
     FilterPanel(shared.words.search, shared, page.filters, page.facets, {}) {}
+}
+
+/** The same search near Fortitude Valley (migration 123): where it's near, and how far away each listing is. */
+private val nearFilters = mapOf("cat" to "cars", "max" to "40000", "near" to "Fortitude Valley, QLD 4006", "within" to "100", "sort" to "near")
+
+@PreviewTest
+@Preview(name = "Search results, near a place", widthDp = 412, heightDp = 1400, showBackground = true)
+@Composable
+fun ResultsNearPreview() = Frame(Tab.Discover) {
+    val page = searchPage()
+    // Eagle Farm is 6 km from Fortitude Valley (the database's earth_km() between the two suburbs' points)
+    val lots = page.lots.filter { it.state == "QLD" }.map { it.copy(distance = 6.0) }
+    val chips = listOf(FilterOption("near", "Within 100 km of Fortitude Valley, QLD 4006"), FilterOption("max", "Under $40,000"))
+    ResultsContent(ResultsView(Load.Ready(Unit), lots, false, nearFilters, page.facets, page.heading, chips), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
+}
+
+@PreviewTest
+@Preview(name = "Search filters, near a place", widthDp = 412, heightDp = 1200, showBackground = true)
+@Composable
+fun FiltersNearPreview() = Frame(Tab.Discover) {
+    FilterPanel(shared.words.search, shared, nearFilters, searchPage().facets, {}) {}
 }
 
 @PreviewTest

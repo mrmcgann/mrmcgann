@@ -4,9 +4,10 @@
 // and mirrored by public.lots_matching() in the database.
 import { CATEGORIES, CAT, MAKES, MAKE_ALIASES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, makesFor, modelsFor, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
+import { NEAR_SORT, NEAR_WITHIN, cleanNear, nearLine } from "./places.ts";
 
 export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "lams", "lic", "berths", "lenmin", "lenmax",
-  "fuel", "trans", "drive", "state", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
+  "fuel", "trans", "drive", "state", "near", "within", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type SearchFilters = Partial<Record<FilterKey, string>>;
 
@@ -14,13 +15,15 @@ export type SearchFilters = Partial<Record<FilterKey, string>>;
 // (migration 47); everywhere else every listing is Basic, so it's simply closing soonest.
 export const SORTS: [string, string][] = [["featured", "Featured first"], ["price", "Lowest price"], ["price_desc", "Highest price"],
   ["buynow", "Lowest Buy Now"], ["buynow_desc", "Highest Buy Now"], ["year_asc", "Oldest vehicles"], ["year", "Newest vehicles"],
-  ["km", "Lowest kms"], ["km_desc", "Highest kms"], ["newest", "Latest listings"], ["ending", "Closing soon"]];
+  ["km", "Lowest kms"], ["km_desc", "Highest kms"], ["newest", "Latest listings"], ["ending", "Closing soon"], NEAR_SORT];
 /** The orders only a vehicle has (its year, and its kilometres or hours): Trade Me Motors' list, as its Sort shows it. */
 export const VEHICLE_SORTS = ["year_asc", "year", "km", "km_desc"];
-/** The orders a category offers: every one for vehicles, none of a vehicle's own for parts, stereos, caravans and trailers. */
-export function sortsFor(cat?: string | null): [string, string][] {
+/** The orders a category offers: every one for vehicles, none of a vehicle's own for parts, stereos, caravans and trailers;
+ *  "Nearest first" only while the search is near a place (migration 123). */
+export function sortsFor(cat?: string | null, near = false): [string, string][] {
   const c = cat && cat !== "cheap" ? CAT[cat as CategoryKey] : null;
-  return c && c.usage === "none" ? SORTS.filter((x) => !VEHICLE_SORTS.includes(x[0])) : SORTS;
+  const list = c && c.usage === "none" ? SORTS.filter((x) => !VEHICLE_SORTS.includes(x[0])) : SORTS;
+  return near ? list : list.filter((x) => x[0] !== NEAR_SORT[0]);
 }
 /** Write-off history: never written off, or repairable / statutory write-offs and salvage. */
 export const WRITE_OFFS: [string, string][] = [["clear", "Never written off"], ["writeoff", "Write-offs and salvage"]];
@@ -35,6 +38,8 @@ const VALID: Partial<Record<FilterKey, (v: string) => string | null>> = {
   cat: (v) => (v === "cheap" || CAT[v] ? v : null),
   type: (v) => (/^[a-z0-9-]{1,30}$/.test(v) ? v : null),
   state: (v) => (STATE_NAMES[v.toUpperCase()] ? v.toUpperCase() : null),
+  near: (v) => cleanNear(v),
+  within: (v) => (NEAR_WITHIN.some(([k]) => k === v) ? v : null),
   fuel: (v) => (FUELS.some((f) => f[0] === v.toLowerCase()) ? v.toLowerCase() : null),
   trans: (v) => (/^auto/i.test(v) ? "auto" : /^manual/i.test(v) ? "manual" : null),
   drive: (v) => (/^(2WD|4WD|AWD)$/i.test(v) ? v.toUpperCase() : null),
@@ -67,6 +72,8 @@ export function cleanFilters(input: Record<string, unknown>): SearchFilters {
   // older links: ?body=Tipper and ?trans=Auto still work
   if (!out.q && typeof input.body === "string" && input.body) out.q = String(input.body).slice(0, 40);
   if (out.sort === "featured") delete out.sort;
+  // a distance means nothing without a place to be near
+  if (!out.near) delete out.within;
   return out;
 }
 /** Filters from a URL. Plain-English keywords ("hilux under 30k qld") are understood; filters set explicitly win. */
@@ -416,6 +423,7 @@ export function describeParts(f: SearchFilters): string[] {
   if (f.trans) p.push(TRANS.find((x) => x[0] === f.trans)?.[1] || f.trans);
   if (f.drive) p.push(f.drive);
   if (f.state) p.push(f.state);
+  if (f.near) p.push(nearLine(f.near, f.within));
   if (f.seller) p.push(f.seller === "private" ? "Private sellers" : "Business sellers");
   if (f.rego) p.push(f.rego === "registered" ? "Registered" : "Unregistered");
   if (f.runs) p.push("Starts and drives");
@@ -430,6 +438,14 @@ export function describeParts(f: SearchFilters): string[] {
   if (f.grade) p.push(f.grade === "A" ? "Grade A" : `Grade ${f.grade} or better`);
   if (f.q) p.push(`“${f.q}”`);
   return p;
+}
+
+/**
+ * What a search is counted as, for Insights and the dealer dashboard (both websites): the filters in words, never the
+ * words typed or the place someone searched near (migration 123: where someone searches from is theirs, not a count's).
+ */
+export function countedSearch(f: SearchFilters): string {
+  return describeParts({ ...f, q: undefined, near: undefined, within: undefined }).join(" ");
 }
 export const describe = (f: SearchFilters) => describeParts(f).join(" · ");
 // ---------------------------------------------------------------------------
@@ -449,8 +465,8 @@ export function searchHeading(f: SearchFilters): string {
 /** The filters someone chose, as chips to take off one at a time: never the category (it has its own row), the order,
  *  what's shown or the words typed (the search box has them). */
 export function searchChips(f: SearchFilters): [FilterKey, string][] {
-  return FILTER_KEYS.filter((k) => f[k] && !["cat", "sort", "view", "q"].includes(k))
-    .map((k): [FilterKey, string] => [k, describeParts({ [k]: f[k] } as SearchFilters)[0] || String(f[k])])
+  return FILTER_KEYS.filter((k) => f[k] && !["cat", "sort", "view", "q", "within"].includes(k))
+    .map((k): [FilterKey, string] => [k, describeParts((k === "near" ? { near: f.near, within: f.within } : { [k]: f[k] }) as SearchFilters)[0] || String(f[k])])
     .filter(([, l]) => !!l);
 }
 
@@ -505,7 +521,7 @@ export const FILTER_WORDS = {
 /** What changing the category clears: its own kinds and the filters only some categories have. */
 export const CATEGORY_CLEARS: FilterKey[] = ["type", "lams", "lic", "berths", "ccmin", "ccmax", "lenmin", "lenmax", "hrs", "km"];
 /** What taking a chip off takes with it (a make takes its model); any other chip is just itself. */
-export const CHIP_TAKES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"] };
+export const CHIP_TAKES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"], near: ["near", "within"] };
 export const chipTakes = (k: string): string[] => CHIP_TAKES[k as FilterKey] || [k];
 
 /** The groups of filters a category shows, in the order Trade Me's Refine lists them: where it is, then a car's make,
@@ -538,7 +554,7 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
 }
 /** The filters each group sets (their keys in the address): what its line in Refine shows, and what clearing it takes. */
 export const GROUP_KEYS: Record<FilterGroup, FilterKey[]> = {
-  category: ["cat"], state: ["state"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
+  category: ["cat"], state: ["state", "near", "within"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
   length: ["lenmin", "lenmax"], berths: ["berths"], price: ["min", "max"], kms: ["km"], hours: ["hrs"], fuel: ["fuel"], trans: ["trans"],
   lic: ["lic"], drive: ["drive"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], shipping: ["free"], auction: ["nores", "buynow", "ending"],
 };
@@ -547,7 +563,7 @@ const RANGES: FilterGroup[] = ["year", "price", "kms", "hours", "length", "cc", 
 export function groupValue(g: FilterGroup, f: SearchFilters): string {
   if (g === "category") return f.cat === "cheap" ? "Under $5,000" : (f.cat && CAT[f.cat as CategoryKey]?.label) || FILTER_WORDS.all;
   if (g === "type") return f.type ? kindLabel(f.cat, f.type) || f.type : FILTER_WORDS.all;
-  if (g === "state") return f.state ? STATE_NAMES[f.state] || f.state : FILTER_WORDS.allAustralia;
+  if (g === "state") return f.near ? nearLine(f.near, f.within) : f.state ? STATE_NAMES[f.state] || f.state : FILTER_WORDS.allAustralia;
   const chosen = Object.fromEntries(GROUP_KEYS[g].filter((k) => f[k]).map((k) => [k, f[k]])) as SearchFilters;
   const parts = describeParts(chosen);
   return parts.length ? parts.join(", ") : RANGES.includes(g) ? FILTER_WORDS.any : FILTER_WORDS.all;

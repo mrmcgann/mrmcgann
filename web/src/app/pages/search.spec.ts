@@ -12,18 +12,18 @@ const answer = {
   facets: { total: 3, cats: { cars: 3, boats: 1 }, makes: { Toyota: 3 } }, heading: 'Toyota for sale', chips: [['make', 'Toyota'], ['max', 'Under $40,000']], fees: {},
 };
 
-async function page(signedIn: boolean) {
+async function page(signedIn: boolean, params: Record<string, string> = { cat: 'cars', max: '40000', make: 'Toyota' }, ans: object = answer) {
   document.cookie = signedIn ? 'tb_in=1; path=/' : 'tb_in=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ cat: 'cars', max: '40000', make: 'Toyota' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
+      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(params)), snapshot: { queryParamMap: convertToParamMap({}) } } },
     ],
   });
   const f = TestBed.createComponent(SearchPage);
   const http = TestBed.inject(HttpTestingController);
   f.detectChanges();
-  http.expectOne((r) => r.url.endsWith('/api/lots/search')).flush(answer);
+  http.expectOne((r) => r.url.endsWith('/api/lots/search')).flush(ans);
   for (const r of http.match((r) => r.url.endsWith('/api/ads'))) r.flush({ settings: {}, banners: [] });
   await f.whenStable();
   f.detectChanges();
@@ -31,6 +31,18 @@ async function page(signedIn: boolean) {
 }
 
 describe('SearchPage', () => {
+  it('near a place: its chip, and "Nearest first" to sort by (migration 123)', async () => {
+    const near = { cat: 'cars', near: 'Toowoomba, QLD 4350', within: '25', sort: 'near' };
+    const { el } = await page(false, near, { ...answer, filters: near, chips: [['near', 'Within 25 km of Toowoomba, QLD 4350']] });
+    expect(Array.from(el.querySelectorAll('.rf-chip')).map((c) => c.textContent?.trim())[1]).toBe('Within 25 km of Toowoomba, QLD 4350');
+    const sort = el.querySelector('#sort') as HTMLSelectElement;
+    expect(Array.from(sort.options).at(-1)?.textContent).toBe('Sort: Nearest first');
+    expect(sort.value).toBe('near');
+    TestBed.resetTestingModule();
+    const anywhere = await page(false);
+    expect(Array.from((anywhere.el.querySelector('#sort') as HTMLSelectElement).options).map((o) => o.textContent)).not.toContain('Sort: Nearest first');
+  });
+
   it('heads the results the Trade Me way: Search within, Refine and the main filters as chips', async () => {
     const { f, el } = await page(false);
     expect(el.querySelector('h1')?.textContent).toBe('Toyota for sale');

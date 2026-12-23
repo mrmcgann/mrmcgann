@@ -701,8 +701,21 @@ Me's switch, "Remember the listings I look at" (off forgets them all and keeps n
 the page first. The home page and the apps' Discover show the latest still for sale under "Look again", only for someone
 logged in. Only the member sees theirs; a seller is never told who looked. Privacy and Help say so.
 
-Next: the rest of stage 5 (the location filter by suburb and distance from a postcode; video in Start a listing). Stage
-4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store payments) come after,
-and the support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and paying online, waits
-for Rory's price list (bookings stay by email until then). Orders and one refund flow, the money engine's last pieces,
-come with the products that need them.
+## Stage 5, part 2: searching near a place (built)
+
+Migration 123 (register section 71). Rory (23 December 2026, "Okay next"): row 29, "Suburb, and distance from a
+postcode", the Australian way (eBay's postcode and distance, carsales' location search, carsguide's distance on each
+card), beside Trade Me's state. Refine's Location takes a suburb or postcode, picked from a list of Australia's suburbs
+and postcodes (GeoNames, credited in Help), and a distance (10, 25, 50, 100, 250 or 500 km; 50 km until another is
+chosen); "Nearest first" sorts by it, and each card says how far away it is. Choosing a state leaves the place, and
+choosing a place leaves the state. Each listing's point is its suburb's (else its postcode's middle), kept by the
+database, never more exact than the suburb that's already public. The same on the website, in both apps and through the
+search engine (a `geo_point`, index version 3), and saved searches' alerts keep to their distance. The place someone
+searches near is never counted or kept, unless they save the search. Privacy and Help say so. The Refine menus now open
+on what's chosen (they showed their first choice).
+
+Next: the rest of stage 5 (video in Start a listing; searching from where you are in the apps, Trade Me's "Pickup near
+me", later). Stage 4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store
+payments) come after, and the support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and
+paying online, waits for Rory's price list (bookings stay by email until then). Orders and one refund flow, the money
+engine's last pieces, come with the products that need them.

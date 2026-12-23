@@ -179,6 +179,14 @@ public sealed class SearchEngineTests(ApiFactory api)
                 ("ending", "3d"), ("sale", "1"),
             })
                 searches.Add(new() { [k] = v });
+            // near a place (migration 123): the engine's distance is the database's, nearest first the same order
+            foreach (var (near, within) in new[] { ("Toowoomba, QLD 4350", "250"), ("Toowoomba, QLD 4350", "50"), ("4000", "100"), ("Dandenong, VIC 3175", "500"), ("9999", "50") })
+            {
+                searches.Add(new() { ["near"] = near, ["within"] = within });
+                searches.Add(new() { ["near"] = near, ["within"] = within, ["sort"] = "near" });
+            }
+            searches.Add(new() { ["sort"] = "near" });
+            searches.Add(new() { ["near"] = "Parramatta, NSW 2150", ["within"] = "500", ["cat"] = "cars", ["state"] = "NSW" });
             searches.Add(new() { ["cat"] = "cars", ["max"] = "20000", ["sort"] = "price_desc", ["nores"] = "1" });
             searches.Add(new() { ["view"] = "closed", ["cat"] = "cheap", ["sort"] = "price" });
 
@@ -198,7 +206,7 @@ public sealed class SearchEngineTests(ApiFactory api)
             // through the API: the same page, read back from the database with its rules (the search cards and their photos)
             var client = factory.CreateClient();
             foreach (var path in new[] { "/api/lots/search?sort=year_asc&ending=3d", "/api/lots/search?cat=cars&sort=km_desc&nores=1", "/api/lots/search?view=closed&sort=year_asc",
-                "/api/lots/search?sort=buynow_desc&q=" + Uri.EscapeDataString(List("words").FirstOrDefault() ?? "x") })
+                "/api/lots/search?sort=buynow_desc&q=" + Uri.EscapeDataString(List("words").FirstOrDefault() ?? "x"), "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=500&sort=near" })
             {
                 var withEngine = await client.GetStringAsync(new Uri(path, UriKind.Relative));
                 var plain = await api.CreateClient().GetStringAsync(new Uri(path, UriKind.Relative));
@@ -243,6 +251,7 @@ public sealed class SearchEngineTests(ApiFactory api)
             {
                 var mapping = JsonNode.Parse(await http.GetStringAsync(new Uri(root, alias + "/_mapping")))!.AsObject().First().Value!["mappings"]!;
                 Assert.Equal("boolean", mapping["properties"]!["ship_free"]!["type"]!.ToString());
+                Assert.Equal("geo_point", mapping["properties"]!["location"]!["type"]!.ToString());
                 Assert.Equal(EngineQuery.IndexVersion, (int)mapping["_meta"]!["version"]!);
             }
             // once it's up to date, there's nothing to do

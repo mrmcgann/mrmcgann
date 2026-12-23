@@ -200,7 +200,7 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(JSON.stringify(filterGroups('cars').slice(0, 6)) === JSON.stringify(['category', 'state', 'make', 'year', 'price', 'type']), "a car's Refine starts as Trade Me's");
   ok(filterGroups('car-parts').every((g) => !['make', 'year', 'kms', 'trans', 'fuel', 'rego', 'wo'].includes(g)) && filterGroups('car-parts').includes('how'), 'a part has no vehicle filters, but a listing type');
   ok(!filterGroups('boats').includes('trans') && !filterGroups('boats').includes('wo') && filterGroups('boats').includes('hours'), 'a boat has hours, no gearbox and no write-off history');
-  ok(sortsFor('car-parts').every(([k]) => !VEHICLE_SORTS.includes(k)) && sortsFor('cars').length === SORTS.length, 'a part is never sorted by year or kilometres');
+  ok(sortsFor('car-parts').every(([k]) => !VEHICLE_SORTS.includes(k)) && sortsFor('cars').length === SORTS.length - 1 && sortsFor('cars', true).length === SORTS.length, 'a part is never sorted by year or kilometres (and Nearest first only near a place)');
   ok(saveLabel({ cat: 'cars' }) === 'Save this category' && saveLabel({ cat: 'cars', sort: 'price' }) === 'Save this category' && saveLabel({ cat: 'cars', make: 'Ford' }) === 'Save this search' && saveLabel({ q: 'tinny' }) === 'Save this search', 'Save this category, or this search');
   ok(filterTypeTitle('cars') === 'Body style' && filterTypeTitle('motorbikes') === 'Style' && filterTypeTitle('boats') === 'Type', "the type group's name");
   ok(versionOlder('1.0.0', '1.0.1') && !versionOlder('1.10.0', '1.9.9') && !versionOlder('1.2', '1.2.0') && versionOlder('', '1.0.0'), 'an older version is older');

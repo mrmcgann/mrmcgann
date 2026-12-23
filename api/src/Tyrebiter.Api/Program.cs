@@ -404,6 +404,7 @@ app.MapLeadsEndpoints();
 app.MapClockEndpoints();
 app.MapWatchEndpoints();
 app.MapRecentEndpoints();
+app.MapPlacesEndpoints();
 app.MapOnCallReplyEndpoints();
 app.MapPaperEndpoints();
 app.MapStripeWebhook();

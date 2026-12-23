@@ -147,12 +147,33 @@ public sealed class EngineQueryTests
     }
 
     [Fact]
+    public void ASearchNearAPlaceKeepsToItsDistanceAndSortsNearestFirst()
+    {
+        // where search_prep() found the place (_o: lat, lng, km): the engine's own arc distance, as earth_km()
+        var near = """{"near":"Toowoomba, QLD 4350","within":"25","_o":[-27.5606,151.9539,25],"sort":"near"}""";
+        Assert.Contains("""{"geo_distance":{"distance":"25km","distance_type":"arc","location":{"lat":-27.5606,"lon":151.9539}}}""", Q(near), StringComparison.Ordinal);
+        Assert.Equal("""[{"_geo_distance":{"location":{"lat":-27.5606,"lon":151.9539},"order":"asc","unit":"km","distance_type":"arc","mode":"min"}},""" +
+            """{"promo_rank":{"order":"desc","missing":"_first"}},{"ends_at":{"order":"asc","missing":"_last"}},{"id":{"order":"asc","missing":"_last"}}]""", Sort(near));
+        // a place there isn't finds nothing; nearest first without a place is the usual order
+        Assert.Contains("""{"bool":{"must_not":[{"match_all":{}}]}}""", Q("""{"near":"9999","_o":null}"""), StringComparison.Ordinal);
+        Assert.Equal(Sort("{}"), Sort("""{"sort":"near"}"""));
+        Assert.Equal(Sort("""{"view":"closed"}"""), Sort("""{"sort":"near","view":"closed"}"""));
+        // it's the Location group (with the state), so the states are counted without it
+        Assert.DoesNotContain("geo_distance", EngineQuery.Facets(G(near))["aggs"]!["states"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains("geo_distance", EngineQuery.Facets(G(near))["aggs"]!["makes"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Null(EngineQuery.Origin(G("""{"_o":[1,2]}""")));
+        Assert.Null(EngineQuery.Origin(G("""{"_o":["a",2,3]}""")));
+    }
+
+    [Fact]
     public void TheIndexKeepsEveryFieldTheDocumentsHave()
     {
         var props = EngineQuery.IndexDefinition(0)["mappings"]!["properties"]!.AsObject();
         Assert.Equal("wildcard", (string?)props["search"]!["type"]);
         Assert.Equal("date_nanos", (string?)props["ends_at"]!["type"]);
         Assert.Equal("keyword", (string?)props["make_lc"]!["type"]);
+        Assert.Equal("geo_point", (string?)props["location"]!["type"]);
+        Assert.Equal(3, EngineQuery.IndexVersion);
         Assert.Equal(0, (int)EngineQuery.IndexDefinition(0)["settings"]!["number_of_replicas"]!);
         Assert.Equal(1, (int)EngineQuery.IndexDefinition(1)["settings"]!["number_of_replicas"]!);
     }

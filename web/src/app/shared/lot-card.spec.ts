@@ -26,6 +26,23 @@ describe('LotCard', () => {
     expect(el.querySelectorAll('.rc-fact svg').length).toBe(4);
     expect(el.textContent).toContain('$34,000');
   });
+  it('says how far it is from the place searched near, after where it is, on both cards (migration 123)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', { ...(lot as object), distance: 107 });
+    f.componentRef.setInput('wide', true);
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.rc-fact')?.textContent?.trim()).toBe('Fortitude Valley QLD · 107 km away');
+    f.componentRef.setInput('wide', false);
+    f.componentRef.setInput('lot', { ...(lot as object), distance: 0 });
+    await f.whenStable();
+    expect(el.querySelector('[data-testid="card-away"]')?.textContent).toBe(' · Under 1 km away');
+    f.componentRef.setInput('lot', lot);
+    await f.whenStable();
+    expect(el.querySelector('[data-testid="card-away"]')).toBeNull();
+  });
+
   it('gives a live Premium listing the larger card with three photos, as Trade Me does', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

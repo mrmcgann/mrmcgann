@@ -3304,6 +3304,8 @@
         "trans",
         "drive",
         "state",
+        "near",
+        "within",
         "seller",
         "rego",
         "runs",
@@ -3363,6 +3365,10 @@
         {
           "key": "ending",
           "label": "Closing soon"
+        },
+        {
+          "key": "near",
+          "label": "Nearest first"
         }
       ],
       "prices": [
@@ -3824,6 +3830,10 @@
         "make": [
           "make",
           "model"
+        ],
+        "near": [
+          "near",
+          "within"
         ]
       },
       "listingTypes": [
@@ -5954,6 +5964,50 @@
         "category": "Save this category",
         "saving": "Saving…",
         "saved": "Saved. We’ll alert you to new matches"
+      },
+      "near": {
+        "within": [
+          [
+            "10",
+            "Within 10 km"
+          ],
+          [
+            "25",
+            "Within 25 km"
+          ],
+          [
+            "50",
+            "Within 50 km"
+          ],
+          [
+            "100",
+            "Within 100 km"
+          ],
+          [
+            "250",
+            "Within 250 km"
+          ],
+          [
+            "500",
+            "Within 500 km"
+          ]
+        ],
+        "default": "50",
+        "sort": "near",
+        "words": {
+          "title": "Near a suburb or postcode",
+          "placeholder": "Suburb or postcode",
+          "distance": "Distance",
+          "postcode": "Postcode {pc}",
+          "none": "We can't find that suburb or postcode.",
+          "pick": "Choose a suburb or postcode from the list.",
+          "clear": "Search everywhere",
+          "line": "Within {km} km of {near}",
+          "hint": "Distances are from the middle of each suburb, as the crow flies.",
+          "away": "{km} km away",
+          "under": "Under 1 km away",
+          "searching": "Finding places…"
+        }
       }
     },
     "update": {

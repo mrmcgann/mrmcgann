@@ -20,6 +20,10 @@
      "The owner. Tyrebiter is a marketplace: members sell their own things, and the sale is between you and them. Every listing says whether the seller is private or a business."
     ],
     [
+     "How do I find listings near me?",
+     "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+    ],
+    [
      "What's an asking-price listing?",
      "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
     ],

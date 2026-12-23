@@ -84,6 +84,8 @@ data class SearchWords(
     val makes: List<MakeModels> = emptyList(),
     val words: Map<String, String> = emptyMap(),
     val save: Map<String, String> = emptyMap(),
+    /** Near a suburb or postcode (migration 123): the distances, "Nearest first" and the words. */
+    val near: NearWords = NearWords(),
 ) {
     /** One of the filters' words ("anyMake" -> "Any make"). */
     operator fun get(key: String): String = words[key] ?: ""
@@ -126,8 +128,12 @@ data class SearchWords(
     /** What the type group is called: a car's "Body style", a motorbike's "Style", anything else's "Type" (filterTypeTitle()). */
     fun typeTitle(cat: String?): String = when (cat) { "cars" -> this["bodyStyle"]; "motorbikes" -> this["style"]; else -> this["type"] }
 
-    /** The orders a category offers: every one for vehicles, none of a vehicle's own for parts and what's towed (sortsFor()). */
-    fun sorts(cat: String?): List<Choice> = if (rule(cat)?.usage == "none") sorts.filter { it.id !in vehicleSorts } else sorts
+    /** The orders a category offers: every one for vehicles, none of a vehicle's own for parts and what's towed; "Nearest
+     *  first" only while the search is near a place (sortsFor()). */
+    fun sorts(cat: String?, near: Boolean = false): List<Choice> {
+        val list = if (rule(cat)?.usage == "none") sorts.filter { it.id !in vehicleSorts } else sorts
+        return if (near) list else list.filter { it.id != this.near.sort }
+    }
 
     /** Trade Me's words for saving: "Save this category" while only a category (and its order) is chosen (saveLabel()). */
     fun saveLabel(f: Map<String, String>): String =

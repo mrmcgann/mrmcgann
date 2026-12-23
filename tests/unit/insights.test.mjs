@@ -264,7 +264,7 @@ ok('the runners pass the marketplace switch', /lotIssues\(l, market === true\)/.
 
 ok('the new website sends its visits, searches and errors (web/src/app/core/counters.ts) the way the first website does',
   /send\('\/api\/t', \{ k: 'view', p: path, r: e\.r, u: e\.u, m: this\.member\(\) \}\)/.test(read('web/src/app/core/counters.ts'))
-  && /describeParts\(\{ \.\.\.r\.filters, q: undefined \}\)/.test(read('web/src/app/pages/search.ts'))
+  && /countedSearch\(r\.filters\)/.test(read('web/src/app/pages/search.ts')) && /countedSearch\(f\)/.test(read('src/app/auctions/AuctionsClient.tsx'))
   && /provide: ErrorHandler, useClass: ReportingErrorHandler/.test(read('web/src/app/app.config.ts')));
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

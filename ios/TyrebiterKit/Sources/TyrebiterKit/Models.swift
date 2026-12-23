@@ -66,6 +66,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     /// Its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer
     /// logo appears under a dealer's vehicles on its search cards (nil otherwise).
     public var store: CardStore?
+    /// On a search near a place (migration 123), how far it is in whole kilometres: after where it is on its card.
+    public var distance: Double?
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
@@ -77,7 +79,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
         case cardSubtitle = "card_subtitle", spin, quantity, quantitySold = "quantity_sold", shipFree = "ship_free"
         case pickup, shipping, shipArrange = "ship_arrange", shipHandling = "ship_handling", shipTimes = "ship_times"
-        case store
+        case store, distance
     }
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
@@ -143,6 +145,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         shipHandling = c.amount(.shipHandling)
         shipTimes = c.or(.shipTimes, [])
         store = try? c.decodeIfPresent(CardStore.self, forKey: .store)
+        distance = c.amount(.distance)
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.

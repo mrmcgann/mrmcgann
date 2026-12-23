@@ -86,6 +86,8 @@ data class CardLot(
     /** Its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer
      *  logo appears under a dealer's vehicles on its search cards (null otherwise). */
     val store: CardStore? = null,
+    /** On a search near a place (migration 123), how far it is in whole kilometres: after where it is on its card. */
+    val distance: Double? = null,
 ) {
     /** A template's delivery times, one for each way it ships (none without them). */
     val shipTimes: List<String?> get() = shipTimesSent ?: emptyList()

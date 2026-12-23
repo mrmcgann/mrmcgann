@@ -9,11 +9,13 @@ import {
 import { DISCOVER_ORDER } from '@/lib/marketplace';
 import { DELIVER_TO } from '@/lib/shipping';
 import { DeliverTo } from '../core/deliver-to';
+import { NearPlace } from './near-place';
 
 /**
  * Refine, the way Trade Me's has it: every filter the category has, in Trade Me's order (filterGroups(): both websites
  * and both apps), each folded shut with what's chosen beside its name, the Buy Now and reserve switches at the bottom,
- * then "Clear all refinements". `only` shows one group's choices on their own, for a chip beside Refine.
+ * then "Clear all refinements". `only` shows one group's choices on their own, for a chip beside Refine. Each menu marks
+ * its chosen option itself: a select's value bound before its options exist shows the first one.
  */
 @Component({
   selector: 'tb-search-filters',
@@ -41,14 +43,14 @@ import { DeliverTo } from '../core/deliver-to';
                kept in this browser (the member's address until one's chosen); not a filter, so the results are the same -->
           @if (has('shipping')) {
             <label class="rf-closing"><span>{{ dw.label }}</span>
-              <select class="input" [value]="deliverTo.state() || ''" (change)="deliverTo.set(val($event) || null)" aria-describedby="rf-deliver-to" data-testid="filter-deliver-to">
-                <option value="">{{ dw.choose }}</option>@for (s of states; track s) {<option [value]="s">{{ stateName(s) }}</option>}
+              <select class="input" (change)="deliverTo.set(val($event) || null)" aria-describedby="rf-deliver-to" data-testid="filter-deliver-to">
+                <option value="" [selected]="!deliverTo.state()">{{ dw.choose }}</option>@for (s of states; track s) {<option [value]="s" [selected]="s === deliverTo.state()">{{ stateName(s) }}</option>}
               </select>
               <small class="hint" id="rf-deliver-to" style="margin:0;font-weight:500">{{ dw.lead }}</small>
             </label>
           }
           <label class="rf-closing"><span>{{ w.closing }}</span>
-            <select class="input" [value]="f.ending || ''" (change)="set({ ending: val($event) })"><option value="">{{ w.anyClose }}</option>@for (o of endings; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}</select>
+            <select class="input" (change)="set({ ending: val($event) })"><option value="" [selected]="!f.ending">{{ w.anyClose }}</option>@for (o of endings; track o[0]) {<option [value]="o[0]" [selected]="o[0] === f.ending">{{ o[1] }}</option>}</select>
           </label>
         </div>
       </div>
@@ -58,16 +60,18 @@ import { DeliverTo } from '../core/deliver-to';
       @let fc = facets();
       @switch (g) {
         @case ('category') {
-          <select class="input" [attr.aria-label]="w.category" [value]="f.cat || ''" (change)="setCat(val($event))">
-            <option value="">{{ w.everything }}{{ n(fc?.total) }}</option>
-            @for (c of cats; track c.key) { <option [value]="c.key">{{ c.label }}{{ n(fc?.cats?.[c.key]) }}</option> }
+          <select class="input" [attr.aria-label]="w.category" (change)="setCat(val($event))">
+            <option value="" [selected]="!f.cat">{{ w.everything }}{{ n(fc?.total) }}</option>
+            @for (c of cats; track c.key) { <option [value]="c.key" [selected]="c.key === f.cat">{{ c.label }}{{ n(fc?.cats?.[c.key]) }}</option> }
           </select>
         }
         @case ('state') {
-          <select class="input" [attr.aria-label]="w.location" [value]="f.state || ''" (change)="set({ state: val($event) })">
-            <option value="">{{ w.allAustralia }}</option>
-            @for (s of states; track s) { <option [value]="s">{{ stateName(s) }}{{ n(fc?.states?.[s] ?? (fc ? 0 : undefined)) }}</option> }
+          <select class="input" [attr.aria-label]="w.location" (change)="setState(val($event))" data-testid="filter-state">
+            <option value="" [selected]="!f.state">{{ w.allAustralia }}</option>
+            @for (s of states; track s) { <option [value]="s" [selected]="s === f.state">{{ stateName(s) }}{{ n(fc?.states?.[s] ?? (fc ? 0 : undefined)) }}</option> }
           </select>
+          <!-- or within a distance of a suburb or postcode (migration 123): choosing one leaves the state, and the reverse -->
+          <tb-near-place [near]="f.near" [within]="f.within" (changed)="set($event)" />
         }
         @case ('type') {
           @if (cat(); as c) {
@@ -80,14 +84,14 @@ import { DeliverTo } from '../core/deliver-to';
           }
         }
         @case ('make') {
-          <select class="input" aria-label="Make" [value]="f.make || ''" (change)="set({ make: val($event), model: '' })">
-            <option value="">{{ w.anyMake }}</option>
-            @for (m of makes(); track m) { <option [value]="m">{{ m }}{{ n(fc?.makes?.[m] ?? (fc ? 0 : undefined)) }}</option> }
+          <select class="input" aria-label="Make" (change)="set({ make: val($event), model: '' })">
+            <option value="" [selected]="!f.make">{{ w.anyMake }}</option>
+            @for (m of makes(); track m) { <option [value]="m" [selected]="m === f.make">{{ m }}{{ n(fc?.makes?.[m] ?? (fc ? 0 : undefined)) }}</option> }
           </select>
           @if (f.make) {
-            <select class="input" aria-label="Model" [value]="f.model || ''" (change)="set({ model: val($event) })">
-              <option value="">{{ w.anyModel }}</option>
-              @for (m of models(); track m) { <option [value]="m">{{ m }}{{ n(fc?.models?.[f.make + '|' + m]) }}</option> }
+            <select class="input" aria-label="Model" (change)="set({ model: val($event) })">
+              <option value="" [selected]="!f.model">{{ w.anyModel }}</option>
+              @for (m of models(); track m) { <option [value]="m" [selected]="m === f.model">{{ m }}{{ n(fc?.models?.[f.make + '|' + m]) }}</option> }
             </select>
           }
         }
@@ -114,13 +118,13 @@ import { DeliverTo } from '../core/deliver-to';
 
     <ng-template #range let-lo="lo" let-hi="hi" let-opts="opts" let-from="from" let-to="to" let-label="label">
       <div class="two">
-        <select class="input" [attr.aria-label]="label + ', ' + from" [value]="get(lo)" (change)="setKey(lo, val($event))"><option value="">{{ from }}</option>@for (o of opts; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}</select>
-        <select class="input" [attr.aria-label]="label + ', ' + to" [value]="get(hi)" (change)="setKey(hi, val($event))"><option value="">{{ to }}</option>@for (o of opts; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}</select>
+        <select class="input" [attr.aria-label]="label + ', ' + from" (change)="setKey(lo, val($event))"><option value="" [selected]="!get(lo)">{{ from }}</option>@for (o of opts; track o[0]) {<option [value]="o[0]" [selected]="o[0] === get(lo)">{{ o[1] }}</option>}</select>
+        <select class="input" [attr.aria-label]="label + ', ' + to" (change)="setKey(hi, val($event))"><option value="" [selected]="!get(hi)">{{ to }}</option>@for (o of opts; track o[0]) {<option [value]="o[0]" [selected]="o[0] === get(hi)">{{ o[1] }}</option>}</select>
       </div>
     </ng-template>
 
     <ng-template #one let-key="key" let-opts="opts" let-any="any" let-label="label">
-      <select class="input" [attr.aria-label]="label" [value]="get(key)" (change)="setKey(key, val($event))"><option value="">{{ any }}</option>@for (o of opts; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}</select>
+      <select class="input" [attr.aria-label]="label" (change)="setKey(key, val($event))"><option value="" [selected]="!get(key)">{{ any }}</option>@for (o of opts; track o[0]) {<option [value]="o[0]" [selected]="o[0] === get(key)">{{ o[1] }}</option>}</select>
     </ng-template>
 
     <ng-template #chipset let-key="key" let-opts="opts" let-counts="counts">
@@ -132,7 +136,7 @@ import { DeliverTo } from '../core/deliver-to';
       </div>
     </ng-template>
   `,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, NearPlace],
 })
 export class SearchFilterPanel {
   readonly filters = input<SearchFilters>({});
@@ -176,6 +180,8 @@ export class SearchFilterPanel {
   checked(e: Event) { return (e.target as HTMLInputElement).checked ? '1' : ''; }
   stateName(s: string) { return STATE_NAMES[s] || s; }
   set(patch: SearchFilters) { this.changed.emit(patch); }
+  /** a state chosen: the place to be near goes (Refine's Location is one or the other) */
+  setState(s: string) { this.changed.emit(s ? { state: s, near: '', within: '' } : { state: '' }); }
   get(key: string) { return (this.filters() as Record<string, string | undefined>)[key] || ''; }
   setKey(key: string, v: string) { this.changed.emit({ [key]: v } as SearchFilters); }
 }

@@ -25,4 +25,17 @@ public sealed class SearchFiltersTests
 
     [Fact]
     public void OlderLinksStillWork() => Assert.Equal("Tipper", Clean(("body", "Tipper"))["q"]);
+
+    [Fact]
+    public void APlaceToBeNearIsASuburbItsStateAndPostcodeOrAPostcodeWithADistanceItOffers()
+    {
+        Assert.Equal(new Dictionary<string, string> { ["near"] = "Toowoomba, QLD 4350", ["within"] = "100" }, Clean(("near", " Toowoomba,  qld 4350 "), ("within", "100")));
+        Assert.Equal(new Dictionary<string, string> { ["near"] = "4350" }, Clean(("near", "4350"), ("within", "75")));
+        Assert.Equal("D’Aguilar, QLD 4514", Clean(("near", "D’Aguilar, QLD 4514"))["near"]);
+        Assert.Empty(Clean(("near", "Toowoomba"), ("within", "50")));
+        Assert.Empty(Clean(("near", "Toowoomba, XX 4350")));
+        Assert.Empty(Clean(("near", "<b>, QLD 4350")));
+        Assert.Empty(Clean(("within", "25")));
+        Assert.Null(SearchFilters.CleanNear("435"));
+    }
 }

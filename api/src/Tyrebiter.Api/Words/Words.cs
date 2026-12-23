@@ -133,6 +133,7 @@ public static partial class Words
         if (G("trans") is { } trans) p.Add(Named.Trans.GetValueOrDefault(trans) ?? trans);
         if (G("drive") is { } drive) p.Add(drive);
         if (G("state") is { } state) p.Add(state);
+        if (G("near") is { } near) p.Add(NearLine(near, G("within")));
         if (G("seller") is { } seller) p.Add(seller == "private" ? "Private sellers" : "Business sellers");
         if (G("rego") is { } rego) p.Add(rego == "registered" ? "Registered" : "Unregistered");
         if (G("runs") is not null) p.Add("Starts and drives");
@@ -168,8 +169,20 @@ public static partial class Words
     /// filters' own order: never the category, the order, what's shown or the words typed.
     /// </summary>
     public static List<(string Key, string Label)> SearchChips(IReadOnlyDictionary<string, string> f) =>
-        [.. Search.SearchFilters.Keys.Where((k) => f.TryGetValue(k, out var v) && v.Length > 0 && k is not ("cat" or "sort" or "view" or "q"))
-            .Select((k) => (k, DescribeParts(new Dictionary<string, string> { [k] = f[k] }).FirstOrDefault() is { Length: > 0 } words ? words : f[k]))];
+        [.. Search.SearchFilters.Keys.Where((k) => f.TryGetValue(k, out var v) && v.Length > 0 && k is not ("cat" or "sort" or "view" or "q" or "within"))
+            .Select((k) => (k, DescribeParts(Chip(f, k)).FirstOrDefault() is { Length: > 0 } words ? words : f[k]))];
+
+    /// <summary>A chip's own filters: itself, and a place to be near with its distance (migration 123).</summary>
+    private static Dictionary<string, string> Chip(IReadOnlyDictionary<string, string> f, string k)
+    {
+        var one = new Dictionary<string, string> { [k] = f[k] };
+        if (k == "near" && f.TryGetValue("within", out var within)) one["within"] = within;
+        return one;
+    }
+
+    /// <summary>nearLine() in src/lib/places.ts: "Within 50 km of Toowoomba, QLD 4350" (50 km when no distance is chosen).</summary>
+    public static string NearLine(string near, string? within) =>
+        $"Within {(within is not null && Search.SearchFilters.NearWithin.Contains(within) ? within : Search.SearchFilters.NearDefault)} km of {near}";
 
     /// <summary>kindLabel(): the category's own kinds, else every category's in turn, else the kind as it is.</summary>
     public static string? KindLabel(string? cat, string? kind)

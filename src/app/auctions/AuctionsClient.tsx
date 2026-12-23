@@ -8,7 +8,7 @@ import { SaveSearchButton } from "@/components/SaveSearchButton";
 import { SearchBar } from "@/components/SearchBar";
 import { SearchFilterPanel } from "@/components/SearchFilters";
 import { CATEGORIES, CAT } from "@/lib/vehicles";
-import { SORTS, describeParts, filtersFromParams, heading, toQueryString, type Facets, type FilterKey, type SearchFilters } from "@/lib/search";
+import { SORTS, countedSearch, describeParts, filtersFromParams, heading, toQueryString, type Facets, type FilterKey, type SearchFilters } from "@/lib/search";
 import { track } from "@/components/Tracker";
 import { useAuctionFormat, useLiveOnly, useSellCategories } from "@/components/SiteSettings";
 import { AdSlot } from "@/components/ads/AdSlot";
@@ -72,7 +72,7 @@ export function AuctionsClient() {
   const total = facets?.total;
   // What was searched and how many listings matched (zero results = demand we can't meet yet).
   // Waits until the filters settle, so dragging a slider is one search, not twenty.
-  const described = describeParts({ ...f, q: undefined }).join(" "); // the filters only, never the typed words
+  const described = countedSearch(f); // the filters only, never the typed words or the place searched near
   useEffect(() => {
     if (!described || total == null || page > 1) return;
     const t = setTimeout(() => track("search", { q: described, n: total }), 1500);
