@@ -79,3 +79,14 @@ describe('the members list (migration 100: risk)', () => {
     staffRoles = ['owner'];
   });
 });
+
+describe('the members list (migration 129: notes)', () => {
+  it('marks a member with a pinned note, and says how many notes they have', async () => {
+    const r = await open([member('a', 'Kit', { notes: 3, pinned: 1 }), member('b', 'Ari', { notes: 1, pinned: 0 }), member('c', 'Bo')]);
+    expect(r.q('member-pinned', r.q('member-a')!)!.textContent).toBe('Pinned note');
+    expect(r.q('member-notes', r.q('member-a')!)!.textContent).toBe('3 notes');
+    expect(r.q('member-pinned', r.q('member-b')!)).toBeNull();
+    expect(r.q('member-notes', r.q('member-b')!)!.textContent).toBe('1 note');
+    expect(r.q('member-notes', r.q('member-c')!)).toBeNull();
+  });
+});

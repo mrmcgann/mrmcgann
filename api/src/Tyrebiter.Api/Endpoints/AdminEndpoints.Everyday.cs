@@ -348,6 +348,10 @@ public static partial class AdminEndpoints
                 case "risk":
                     return await RiskActionAsync(ctx, db, who, b);
 
+                // ---- Staff notes on a member: written, pinned, unpinned or removed (migration 129; AdminEndpoints.Patterns.cs) ----
+                case "member-note":
+                    return await NoteActionAsync(ctx, db, who, b);
+
                 // ---- On call and the status page: the rota, "I'm on it", posts, and moving closes later (migration 101; AdminEndpoints.OnCall.cs) ----
                 case "oncall-shift":
                     return await ShiftActionAsync(ctx, db, who, b);
@@ -539,8 +543,9 @@ public static partial class AdminEndpoints
     /// <summary>
     /// GET /api/admin/members?q=: the latest 200 members, or those whose email, surname or mobile has the search in it (or
     /// whose payment reference is it), each with their member name, membership (and its business's name), balance, bidding
-    /// deposit, whether they're banned, and their risk while it's elevated or high (migration 100). ?risk=1: the riskiest
-    /// 200 now, the highest first (not those we've closed or that are deleted).
+    /// deposit, whether they're banned, their risk while it's elevated or high (migration 100), and how many notes our team
+    /// has on them and how many are pinned (migration 129). ?risk=1: the riskiest 200 now, the highest first (not those
+    /// we've closed or that are deleted).
     /// </summary>
     internal static Task<IResult> MembersPage(HttpContext ctx, Db db)
     {
@@ -570,7 +575,9 @@ public static partial class AdminEndpoints
         'balance', (select coalesce(sum(amount), 0) from balance_entries where user_id = m.id),
         'deposit', (select coalesce(sum(amount), 0) from bidder_deposits where user_id = m.id and status <> 'cancelled'),
         'banned', exists (select 1 from banned_identities where user_id = m.id),
-        'risk', (select jsonb_build_object('score', r.score, 'level', r.level, 'top', r.reasons->0->>'key') from member_risks r where r.user_id = m.id)
+        'risk', (select jsonb_build_object('score', r.score, 'level', r.level, 'top', r.reasons->0->>'key') from member_risks r where r.user_id = m.id),
+        'notes', (select count(*) from member_notes n where n.user_id = m.id and n.removed_at is null),
+        'pinned', (select count(*) from member_notes n where n.user_id = m.id and n.pinned)
         """;
 
     /// <summary>

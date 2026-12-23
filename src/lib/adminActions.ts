@@ -29,6 +29,15 @@ export const ACTION_WORDS = {
   patternCleared: "Done: it's left the queue. It comes back only if they do something new.",
   bidsRemovedOne: "Their bids are off 1 live auction. They're told why.",
   bidsRemoved: "Their bids are off {n} live auctions. They're told why.",
+  // staff notes on a member (migration 129): written, pinned, unpinned or removed
+  noteMember: "That member isn't there any more.",
+  noteItem: "That note isn't there any more.",
+  noteDo: "Say whether you're adding, pinning, unpinning or removing a note.",
+  noteAdded: "Note added.",
+  noteAddedPinned: "Note added and pinned to the top of their page.",
+  notePinned: "Pinned to the top of their page.",
+  noteUnpinned: "Unpinned.",
+  noteRemoved: "Removed: its words are gone, and who removed it and why are kept.",
   // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
   riskMember: "That member isn't there any more.",
   riskDo: "Say what you checked.",

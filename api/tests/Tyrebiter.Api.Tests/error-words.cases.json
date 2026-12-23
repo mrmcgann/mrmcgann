@@ -19425,6 +19425,90 @@
  },
  {
   "fn": "friendly",
+  "input": "member_note",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "member_note",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "member_note",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "member_note",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "member_note:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "member_note:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "member_note:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "member_note:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "member_note:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "member_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "member_note:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "member_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "member_note:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "member_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "member_note:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "member_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "membership",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

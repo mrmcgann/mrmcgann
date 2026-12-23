@@ -7,12 +7,14 @@ import { dateTime, money } from '@/lib/format';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
 import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, patternLine, riskLine, type CashoutRisk, type LinkKind, type PatternKind } from '@/lib/patternWords';
 import { RISK_PAGE, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
+import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { Staff, saidNote, staffData } from '../../core/staff';
 import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
+import { MemberNotes } from './member-notes';
 
 type Someone = { id: string; name: string | null; member_name: string | null } | null;
 /** admin_member() (migration 99): a member's history for our team. */
@@ -38,6 +40,8 @@ export interface StaffMemberHistory {
   audit: { action: string; outcome: string; at: string; by: string | null }[];
   /** their risk, worked out as the page opens (migration 100: admin_member_risk()) */
   risk?: MemberRisk | null;
+  /** our team's notes about them, pinned first (migration 129: admin_member_notes()) */
+  notes?: MemberNote[];
 }
 
 const fullName = (p: { first_name: string | null; last_name: string | null }) => `${p.first_name || ''} ${p.last_name || ''}`.trim() || MEMBER_PAGE.title;
@@ -51,11 +55,12 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
  * cash-outs, reports and dispute reports, with what our team has done. A pattern of theirs is dealt with here: "Looks
  * fine", saying what was checked, or a bidder's bids taken off the seller's live auctions; one about someone else opens
  * that member. Opened from the queue as ?pattern=<id>, that one is picked out. Their risk comes first (migration 100):
- * the score, each reason with its points, how it's worked out, and "Looks fine" while it's elevated or high.
+ * the score, each reason with its points, how it's worked out, and "Looks fine" while it's elevated or high. Our
+ * team's notes about them come next (migration 129: member-notes.ts), and the pinned ones show at the very top.
  */
 @Component({
   selector: 'tb-admin-member',
-  imports: [RouterLink, RiskChip, StaffAction, StaffState],
+  imports: [RouterLink, RiskChip, StaffAction, StaffState, MemberNotes],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .mh-head { display: flex; flex-direction: column; gap: 10px; }
@@ -81,6 +86,10 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         <span class="muted">{{ d.profile.email }} · {{ w.mobile(d.profile.mobile, d.profile.mobile_verified) }} · {{ w.memberName(d.profile.member_name) }}</span>
         <span class="muted">{{ w.joined(when(d.profile.created_at)) }} · {{ w.authenticated(d.profile.authenticated_at ? when(d.profile.authenticated_at) : null) }}
           · {{ w.balance(money(d.profile.balance, true)) }} · {{ w.feedback(d.feedback.positive, d.feedback.neutral, d.feedback.negative) }}</span>
+        @for (n of pinned(d); track n.id) {
+          <div class="notice" style="margin:0" [attr.data-testid]="'pinned-note-' + n.id"><b>{{ nw.pinnedTitle }}:</b>&nbsp;<span style="white-space:pre-wrap">{{ n.text }}</span>
+            <br /><span class="muted" style="font-size:14px">{{ nw.byLine(n.by, when(n.at)) }}</span></div>
+        }
         @if (d.profile.banned) { <span class="hint" style="margin:0">{{ w.banned }}</span> }
         @if (!d.profile.suspended && staff.can('ban') && (d.profile.role !== 'admin' || staff.roles().includes('owner'))) {
           <span class="pill-row"><tb-staff-action action="ban" [payload]="{ userId: d.profile.id }" [label]="m.ban" [field]="{ name: 'reason', placeholder: m.banWhy }" tone="bad" testid="member-ban" (done)="after($event)" /></span>
@@ -108,6 +117,8 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
           </details>
         </div>
       }
+
+      <tb-member-notes [userId]="d.profile.id" [notes]="d.notes ?? []" [deleted]="!!d.profile.deleted_at" (changed)="after($event)" />
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="admin-member-patterns">
         <h2 style="font-size:22px;font-weight:800">{{ w.patterns }}</h2>
@@ -207,6 +218,7 @@ export class AdminMemberPage {
   readonly m = MEMBERS_PAGE;
   readonly rw = RISK_PAGE;
   readonly cash = CASHOUT_WORDS;
+  readonly nw = NOTES_WORDS;
   readonly id = computed(() => this.params()?.get('id') ?? '');
   /** opened from the queue: that pattern, picked out */
   readonly picked = computed(() => this.query()?.get('pattern') ?? '');
@@ -234,6 +246,9 @@ export class AdminMemberPage {
     privatePage(`${MEMBER_PAGE.title} · Admin`);
     effect(() => { if (this.id()) void this.one.load(); });
   }
+
+  /** the notes pinned to the top of their page */
+  pinned(d: StaffMemberHistory): MemberNote[] { return (d.notes ?? []).filter((n) => n.pinned && !n.removed); }
 
   look(kind: string): string { return Object.hasOwn(PATTERN_KINDS, kind) ? PATTERN_KINDS[kind as PatternKind].look : ''; }
   otherRole(kind: string): string { return (Object.hasOwn(PATTERN_KINDS, kind) ? PATTERN_KINDS[kind as PatternKind].other : null) ?? ''; }

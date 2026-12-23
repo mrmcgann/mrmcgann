@@ -8,6 +8,7 @@ import {
   type QueueItem, type QueuePageData,
 } from '@/lib/queueWords';
 import { atRisk } from '@/lib/riskWords';
+import { NOTES_WORDS } from '@/lib/noteWords';
 import { QUEUE_ROLES, staffHas } from '@/lib/staffRoles';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
@@ -42,6 +43,7 @@ import { StaffState } from '../../shared/staff-state';
     .q-claim{font-weight:700}
     .q-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
     .q-why ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}
+    .q-note{margin:0;padding:8px 12px;border-left:4px solid var(--sun);background:var(--panel);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
   `],
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -106,6 +108,7 @@ import { StaffState } from '../../shared/staff-state';
         </div>
         <b class="q-title">{{ title(it) }}</b>
         @if (detail(it); as dt) { <p class="q-detail">{{ dt }}</p> }
+        @for (n of it.pinned ?? []; track n.id) { <p class="q-note" data-testid="queue-note">{{ nw.queueLine(n.text, n.by, when(n.at)) }}</p> }
         <p class="muted q-meta">@if (from(it); as f) {<span>{{ f }} · </span>}{{ w.came(when(it.came)) }}</p>
         @if (claim(it); as cl) { <p class="q-claim" data-testid="queue-claim">{{ cl }}</p> }
         <div class="q-acts">
@@ -127,6 +130,7 @@ export class AdminQueuePage {
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
   readonly w = QUEUE_PAGE;
+  readonly nw = NOTES_WORDS;
   private readonly staff = inject(Staff);
   /** the kinds their roles deal with (staff roles, migration 128: the database sends only those) */
   readonly kinds = QUEUE_KINDS.filter((k) => staffHas(this.staff.roles(), QUEUE_ROLES[k.key]));

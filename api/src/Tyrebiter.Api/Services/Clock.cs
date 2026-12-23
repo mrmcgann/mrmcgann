@@ -42,6 +42,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
         ["locationsPrune"] = "other locations tidy-up",
         ["makesPrune"] = "authorised makes tidy-up",
+        ["notesPrune"] = "staff notes tidy-up",
     };
 
     /// <summary>
@@ -462,6 +463,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("disputes_prune", 4, 25) && Left() > 60_000)
         {
             if (await Step("disputesPrune", async () => JsonNode.Parse(await CallAsync("disputes_prune") ?? "null"))) await Done("disputes_prune");
+        }
+        // staff notes (migration 129): a closed account's 2 years after it was deleted, and a removed note's record 2 years
+        // after it was removed
+        if (Due("notes_prune", 4, 30) && Left() > 60_000)
+        {
+            if (await Step("notesPrune", async () => JsonNode.Parse(await CallAsync("member_notes_prune") ?? "null"))) await Done("notes_prune");
         }
         // the queue (migration 97): who was on things that aren't waiting any more
         if (Due("queue_prune", 4, 35) && Left() > 60_000)

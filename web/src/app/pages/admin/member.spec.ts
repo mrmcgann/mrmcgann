@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { type Observable, of, throwError } from 'rxjs';
 import { MEMBER_PAGE, PATTERN_KINDS } from '@/lib/patternWords';
 import { RISK_PAGE } from '@/lib/riskWords';
+import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { Api } from '../../core/api';
 import { AdminMemberPage, type StaffMemberHistory } from './member';
 import { Staff } from '../../core/staff';
@@ -163,5 +164,65 @@ describe('a member\'s history for staff (migration 99)', () => {
     TestBed.resetTestingModule();
     r = await open([new HttpErrorResponse({ status: 404 })]);
     expect(r.q('admin-member-missing')!.textContent).toContain(MEMBER_PAGE.notFound);
+  });
+});
+
+describe('notes on a member (migration 129)', () => {
+  const NOTES: MemberNote[] = [
+    { id: 7, user_id: BEA, text: 'Talk to an owner before cancelling anything of theirs.', pinned: true, pinned_at: '2026-12-23T01:00:00Z', by: 'Sid Support',
+      at: '2026-12-23T01:00:00Z', mine: false, removed: null },
+    { id: 6, user_id: BEA, text: 'Called about a late refund.\nSaid we would check on Friday.', pinned: false, pinned_at: null, by: 'Ada Admin',
+      at: '2026-12-22T01:00:00Z', mine: true, removed: null },
+    { id: 5, user_id: BEA, text: '', pinned: false, pinned_at: null, by: 'Sid Support', at: '2026-12-21T01:00:00Z', mine: false,
+      removed: { at: '2026-12-21T02:00:00Z', why: 'Wrote it on the wrong member', by: 'Sid Support' } },
+  ];
+
+  it('shows the pinned ones at the top, each with who wrote it, and writes one, pinned', async () => {
+    const added: MemberNote = { ...NOTES[1], id: 8, text: 'Asked about the refund again.', pinned: true, pinned_at: '2026-12-24T01:00:00Z', at: '2026-12-24T01:00:00Z' };
+    const r = await open([history({ notes: NOTES }), history({ notes: [added, ...NOTES] })],
+      { 'member-note': () => of({ memberNote: added, note: 'Note added and pinned to the top of their page.' }) });
+    expect(r.q('pinned-note-7')!.textContent).toContain('Talk to an owner before cancelling anything of theirs.');
+    expect(r.q('pinned-note-7')!.textContent).toContain('Sid Support');
+    expect(r.q('note-6')!.textContent).toContain('Called about a late refund.');
+    expect(r.q('note-6')!.textContent).toContain('Ada Admin');
+    expect(r.q('note-5')!.textContent).toContain('was removed by Sid Support');
+    expect(r.q('note-5')!.textContent).toContain('Wrote it on the wrong member');
+    expect(r.q('admin-member-notes')!.textContent).toContain(NOTES_WORDS.lead);
+    const text = r.q('notes-text') as HTMLTextAreaElement;
+    text.value = '  Asked about the refund again.  ';
+    text.dispatchEvent(new Event('input'));
+    const pin = r.q('notes-pin') as HTMLInputElement;
+    pin.checked = true;
+    pin.dispatchEvent(new Event('change'));
+    await r.settle();
+    expect(r.q('notes-count')!.textContent).toBe('29 of 2,000');
+    await r.click('notes-add');
+    expect(r.sent[0]).toEqual({ path: '/api/admin/member-note', body: { do: 'add', userId: BEA, noteText: '  Asked about the refund again.  ', pin: true } });
+    expect(r.q('admin-member-notice')!.textContent).toBe('Note added and pinned to the top of their page.');
+    expect(r.q('pinned-note-8')).not.toBeNull();
+    expect((r.q('notes-text') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('stops a card number before it goes, and removes a note saying why', async () => {
+    const removed = { ...NOTES[0], text: '', pinned: false, pinned_at: null, removed: { at: '2026-12-24T02:00:00Z', why: 'Written on the wrong member', by: 'Ada Admin' } };
+    const r = await open([history({ notes: NOTES }), history({ notes: [NOTES[1], removed, NOTES[2]] })],
+      { 'member-note': () => of({ memberNote: removed, note: 'Removed: its words are gone, and who removed it and why are kept.' }) });
+    const text = r.q('notes-text') as HTMLTextAreaElement;
+    text.value = 'Paid with 4111 1111 1111 1111';
+    text.dispatchEvent(new Event('input'));
+    await r.settle();
+    await r.click('notes-add');
+    expect(r.sent).toEqual([]);
+    expect(r.q('notes-error')!.textContent).toContain("A note can't hold a card number");
+    await r.click('note-remove');
+    await r.fill('note-remove', 'Written on the wrong member');
+    expect(r.sent[0]).toEqual({ path: '/api/admin/member-note', body: { do: 'remove', userId: BEA, noteId: 7, why: 'Written on the wrong member' } });
+  });
+
+  it('takes no new notes on a deleted account', async () => {
+    const r = await open([history({ notes: [], profile: { ...history().profile, deleted_at: '2026-12-23T00:00:00Z' } })]);
+    expect(r.q('notes-deleted')!.textContent).toBe(NOTES_WORDS.deleted);
+    expect(r.q('notes-form')).toBeNull();
+    expect(r.q('notes-none')!.textContent).toBe(NOTES_WORDS.none);
   });
 });

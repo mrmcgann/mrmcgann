@@ -1,9 +1,10 @@
 // What goes into the admin log from a request: field names and short values, never bank details, passwords,
-// secrets, codes, card numbers or dates of birth. Pure, so it's unit-tested (tests/unit/security.test.mjs); the API
+// secrets, codes, card numbers, dates of birth or the words of a note about a member (a note removed for being wrong
+// must not live on in the log). Pure, so it's unit-tested (tests/unit/security.test.mjs); the API
 // logs the same (Words/AdminWords.cs AuditDetail), held to this by exported cases.
 import { cutText } from "./askWords.ts";
 
-export const SECRET = /account|bsb|password|passwd|secret|token|api_?key|private_?key|code|card|cvv|dob|birth|licen[cs]e_?number|signature|statement_?text/i;
+export const SECRET = /account|bsb|password|passwd|secret|token|api_?key|private_?key|code|card|cvv|dob|birth|licen[cs]e_?number|signature|statement_?text|note_?text/i;
 
 export function auditDetail(body: unknown, depth = 0): Record<string, unknown> {
   if (!body || typeof body !== "object" || Array.isArray(body)) return {};

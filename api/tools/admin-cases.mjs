@@ -22,6 +22,9 @@ const audits = [
   { b: 1, 2: 'two', a: 2, 1: 'one', '01': 'x', 4294967294: 'big', 4294967295: 'not' },
   Object.fromEntries(Array.from({ length: 35 }, (_, i) => [`k${i}`, i])),
   { 'ſecret': 'long s', 'TOKEN_ID': 1, 'K': 'kelvin' },
+  // a note about a member (migration 129): its words never go into the log, what was done and why do
+  { do: 'add', userId: 'a1290000-0000-0000-0000-000000000001', noteText: 'Called about the refund', pin: true },
+  { do: 'remove', userId: 'a1290000-0000-0000-0000-000000000001', noteId: 7, why: 'Wrote it on the wrong member', note_text: 'x', NOTETEXT: 'y' },
 ];
 
 const partners = [

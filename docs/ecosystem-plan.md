@@ -797,3 +797,17 @@ says so (the OAIC's need-to-know).
 Next: staff notes on a member, then Stripe's rating of listing fee and store payments, then the support desk with Zendesk
 (decision 6, made), then stage 6, the switch-over. The rest of stage 3, booking and paying online, waits for Rory's price
 list (bookings stay by email until then).
+
+## Stage 4, part 11: staff notes on a member (built)
+
+Migration 129 (register section 76). Rory (24 December 2026, "Okay onto the next stage please"): our team writes down
+what a member asked and what was done about it, on the member's own staff page, as a support desk keeps notes about a
+customer. Whoever opens members' pages (customer support, trust & safety, finance, owners) writes them; a note is never
+edited, and one that's wrong is removed by whoever wrote it, or an owner, saying why: its words go straight away. A pinned
+note (3 at most) shows at the top of the member's page, on the members list, and beside anything about them in the
+queue, for whoever deals with it. A card number can't go in one, and the admin log never keeps a note's words. Notes go
+with a deleted account, unless we closed it first (then 2 years after). Privacy says so, including that members can ask
+for a copy of what we hold, notes included.
+
+Next: Stripe's rating of listing fee and store payments, then the support desk with Zendesk (decision 6, made), then
+stage 6, the switch-over.

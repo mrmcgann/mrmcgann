@@ -229,7 +229,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // ads in the apps (migration 121): reporting an ad, and our team saying it looks fine or taking it down
     "ad_complaint",
     // staff roles (migration 128): who's on the team and what each can do, changed by an owner
-    "staff"]) {
+    "staff",
+    // staff notes on a member (migration 129): writing, pinning and removing one
+    "member_note"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

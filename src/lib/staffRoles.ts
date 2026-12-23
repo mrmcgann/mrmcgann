@@ -60,6 +60,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "gsc-sync": ["marketing"], "newsletter-send": ["marketing"],
   // members' messages, sales that fell through and dispute reports
   "contact-done": ["support"], "failed-sale": ["support"], dispute: ["support"],
+  // notes on a member (migration 129): whoever opens a member's page writes them
+  "member-note": ["support", "safety", "finance"],
   // listings
   "listing-correct": ["support", "safety"], "listing-give": ["support", "sales"], "listing-withdraw": ["safety"], "listing-video-off": ["safety"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],

@@ -199,3 +199,16 @@ describe('AdminQueuePage (migration 97)', () => {
     staffRoles = ['owner'];
   });
 });
+
+describe('AdminQueuePage (migration 129: pinned notes)', () => {
+  it('shows the notes pinned to a member beside anything about them, for whoever deals with it', async () => {
+    staffRoles = ['owner'];
+    const pinned = { ...data, items: data.items.map((i) => (i.kind === 'cashout'
+      ? { ...i, who: { id: '9a9a0002-0000-4000-8000-000000000902', name: 'Dot Trader', member: 'dot' }, pinned: [{ id: 7, text: 'Talk to an owner before paying them out.', by: 'Sid Support', at: '2027-01-10T23:00:00Z' }] }
+      : i)) };
+    const r = await open(pinned);
+    const item = r.q('queue-cashout-12')!;
+    expect(r.q('queue-note', item)!.textContent).toBe('Pinned note: Talk to an owner before paying them out. (Sid Support, Mon 11 Jan, 9:00 am)');
+    expect(r.q('queue-note', r.q('queue-report-7')!)).toBeNull();
+  });
+});

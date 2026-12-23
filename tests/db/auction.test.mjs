@@ -11813,6 +11813,112 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('staff roles: leaving admin access leaves the team', r.rows[0].n === 0, JSON.stringify(r.rows));
 }
 
+// ---------- staff notes on a member (migration 129): written, pinned and removed by our team; gone with the account ----------
+{
+  const N = { SUP: 'a1290000-0000-4000-8000-000000000001', SAF: 'a1290000-0000-4000-8000-000000000002', MEM: 'a1290000-0000-4000-8000-000000000003',
+    GONE: 'a1290000-0000-4000-8000-000000000004', SHUT: 'a1290000-0000-4000-8000-000000000005' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'sup.129@x.au'), ($2, 'saf.129@x.au'), ($3, 'mem.129@x.au'), ($4, 'gone.129@x.au'), ($5, 'shut.129@x.au')`,
+    [N.SUP, N.SAF, N.MEM, N.GONE, N.SHUT]);
+  for (const [id, roles, name] of [[N.SUP, '{support}', 'Sunny'], [N.SAF, '{safety}', 'Tama']]) {
+    await c.query(`update profiles set role = 'admin', first_name = $2, last_name = 'Notes' where id = $1`, [id, name]);
+    await c.query(`update staff_members set roles = $2::text[] where user_id = $1`, [id, roles]);
+  }
+  const asStaff = async (id, sql, params = [], { mark = true } = {}) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal: 'aal2' })]);
+      if (mark) await c.query(`select set_config('tyrebiter.staff', $1, true)`, [id]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+
+  // only our team, through the API (a role's rights live only inside a request the API has checked); never a member
+  r = await asStaff(N.SUP, `select admin_member_note($1, 'Asked about a refund', false) n`, [N.MEM], { mark: false });
+  ok('staff notes: not without the API checking the role first', /not_admin/.test(r.error ?? ''), JSON.stringify(r));
+  r = await asStaff(N.MEM, `select admin_member_note($1, 'Asked about a refund', false) n`, [N.MEM]);
+  ok('staff notes: never by a member', /not_admin/.test(r.error ?? ''), JSON.stringify(r));
+  r = await asStaff(N.MEM, `select * from member_notes`);
+  ok('staff notes: the table is the server\'s alone', /permission denied/.test(r.error ?? ''), JSON.stringify(r));
+
+  // written, tidied, by whoever wrote it; pinned ones first
+  r = await asStaff(N.SUP, `select admin_member_note($1, $2, false) n`, [N.MEM, '  Called about a late refund.  \r\n\r\n\r\nSaid we\'d check on Friday.\t ']);
+  const first = r.rows?.[0]?.n;
+  ok('staff notes: written and tidied, with who wrote it', first?.text === "Called about a late refund.\n\nSaid we'd check on Friday." && first?.by === 'Sunny Notes' && first?.mine === true
+    && first?.pinned === false && first?.removed === null, JSON.stringify(r));
+  r = await asStaff(N.SUP, `select admin_member_note($1, 'Talk to an owner before cancelling anything of theirs', true) n`, [N.MEM]);
+  const pin = r.rows?.[0]?.n;
+  ok('staff notes: pinned when asked', pin?.pinned === true && !!pin?.pinned_at, JSON.stringify(r));
+  r = await asStaff(N.SAF, `select admin_member_notes($1) n`, [N.MEM]);
+  ok('staff notes: their page lists them pinned first, and says whose they are', JSON.stringify(r.rows?.[0]?.n?.map((x) => [x.id, x.mine])) === JSON.stringify([[pin.id, false], [first.id, false]]),
+    JSON.stringify(r));
+
+  // what a note can't be: empty, over 2,000 characters, or holding a card number (a long run of digits is fine)
+  const refusal = async (text) => (await asStaff(N.SUP, `select admin_member_note($1, $2, false)`, [N.MEM, text])).error ?? '';
+  ok('staff notes: not empty', /member_note:write the note first/.test(await refusal(' \n ')));
+  ok('staff notes: 2,000 characters at most', /member_note:keep a note to 2,000 characters/.test(await refusal('x'.repeat(2001))));
+  ok('staff notes: never a card number, with or without spaces', /member_note:a note can't hold a card number/.test(await refusal('Paid with 4111 1111 1111 1111'))
+    && /member_note:a note can't hold a card number/.test(await refusal('card 5555-5555-5555-4444 declined')));
+  r = await c.query(`select member_note_card('tracking 123456789012345678901234') a, member_note_card('ABN 51 824 753 556, mobile 0491 570 006') b,
+    member_note_card('4111 1111 1111 1112') c, member_note_card('41111111111111112') d, luhn_ok('4111111111111111') e`);
+  ok('staff notes: a tracking number, an ABN, a mobile or a number that fails the card check is fine', JSON.stringify(r.rows[0]) === JSON.stringify({ a: false, b: false, c: false, d: false, e: true }),
+    JSON.stringify(r.rows[0]));
+
+  // 3 pinned at most
+  for (const t of ['Pinned two', 'Pinned three']) await asStaff(N.SUP, `select admin_member_note($1, $2, true)`, [N.MEM, t]);
+  ok('staff notes: 3 pinned at most', /member_note:a member has 3 pinned notes at most/.test((await asStaff(N.SUP, `select admin_member_note($1, 'Pinned four', true)`, [N.MEM])).error ?? ''));
+  r = await asStaff(N.SUP, `select admin_member_note_pin($1, $2, true) n`, [first.id, N.MEM]);
+  ok('staff notes: and pinning a fourth is refused too', /member_note:a member has 3 pinned notes at most/.test(r.error ?? ''), JSON.stringify(r));
+  r = await asStaff(N.SAF, `select admin_member_note_pin($1, $2, false) n`, [pin.id, N.MEM]);
+  ok('staff notes: unpinned', r.rows?.[0]?.n?.pinned === false && r.rows?.[0]?.n?.pinned_at === null, JSON.stringify(r));
+  r = await asStaff(N.SAF, `select admin_member_note_pin($1, $2, true) n`, [pin.id, N.GONE]);
+  ok('staff notes: a note is changed only as the member it\'s on', /member_note:that note isn't there any more/.test(r.error ?? ''), JSON.stringify(r));
+
+  // the queue's pinned notes: the latest pinned first
+  r = await c.query(`select member_notes_pinned($1::uuid[]) p`, [[N.MEM, N.GONE]]);
+  ok('staff notes: the pinned ones for the queue', JSON.stringify(r.rows[0].p[N.MEM]?.map((x) => x.text)) === JSON.stringify(['Pinned three', 'Pinned two']) && !(N.GONE in r.rows[0].p),
+    JSON.stringify(r.rows[0].p));
+
+  // removed: only whoever wrote it, or an owner, saying why; its words go, who removed it and why stay
+  r = await asStaff(N.SAF, `select admin_member_note_remove($1, $2, 'Not needed any more') n`, [first.id, N.MEM]);
+  ok('staff notes: only whoever wrote it removes it (or an owner)', /member_note:only whoever wrote a note, or an owner, can remove it/.test(r.error ?? ''), JSON.stringify(r));
+  r = await asStaff(N.SUP, `select admin_member_note_remove($1, $2, 'no') n`, [first.id, N.MEM]);
+  ok('staff notes: saying why', /reason_needed/.test(r.error ?? ''), JSON.stringify(r));
+  r = await asStaff(N.SUP, `select admin_member_note_remove($1, $2, 'Wrote it on the wrong member') n`, [first.id, N.MEM]);
+  ok('staff notes: removed, its words gone', r.rows?.[0]?.n?.text === '' && r.rows?.[0]?.n?.removed?.why === 'Wrote it on the wrong member' && r.rows?.[0]?.n?.removed?.by === 'Sunny Notes',
+    JSON.stringify(r));
+  r = await c.query(`select body, removed_why from member_notes where id = $1`, [first.id]);
+  ok('staff notes: nothing of its words is kept', r.rows[0].body === '' && r.rows[0].removed_why === 'Wrote it on the wrong member', JSON.stringify(r.rows));
+  r = await asStaff(U.ADM, `select admin_member_note_remove($1, $2, 'Sorted out with them') n`, [pin.id, N.MEM], { mark: false });
+  ok('staff notes: an owner removes anyone\'s', !!r.rows?.[0]?.n?.removed, JSON.stringify(r));
+  r = await asStaff(N.SUP, `select admin_member_note_remove($1, $2, 'Twice over') n`, [first.id, N.MEM]);
+  ok('staff notes: once', /member_note:that note isn't there any more/.test(r.error ?? ''), JSON.stringify(r));
+  r = await c.query(`select count(*)::int n from admin_audit where target like 'member_notes:%' and detail::text like '%late refund%'`);
+  ok('staff notes: the admin log keeps which fields changed, never the words', r.rows[0].n === 0, JSON.stringify(r.rows));
+
+  // a deleted account's notes go with it, unless we closed it first: then 2 years after it's deleted
+  for (const id of [N.GONE, N.SHUT]) await asStaff(N.SUP, `select admin_member_note($1, 'Asked to close their account', false)`, [id]);
+  await c.query(`update profiles set deleted_at = now(), suspended = true where id = $1`, [N.GONE]);
+  await c.query(`update profiles set suspended = true, suspended_at = now(), suspended_reason = 'fraud' where id = $1`, [N.SHUT]);
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [N.SHUT]);
+  r = await c.query(`select (select count(*)::int from member_notes where user_id = $1) gone, (select count(*)::int from member_notes where user_id = $2) shut`, [N.GONE, N.SHUT]);
+  ok('staff notes: gone with a deleted account, kept for one we closed', r.rows[0].gone === 0 && r.rows[0].shut === 1, JSON.stringify(r.rows));
+  r = await asStaff(N.SUP, `select admin_member_note($1, 'After it went', false)`, [N.SHUT]);
+  ok('staff notes: none on a deleted account', /member_note:their account has been deleted, so a note can't be added/.test(r.error ?? ''), JSON.stringify(r));
+  r = await c.query(`select member_notes_prune() p`);
+  ok('staff notes: the clock keeps a closed account\'s for now', r.rows[0].p.accounts === 0, JSON.stringify(r.rows));
+  await c.query(`update profiles set deleted_at = now() - interval '2 years 1 day' where id = $1`, [N.SHUT]);
+  await c.query(`update member_notes set removed_at = now() - interval '2 years 1 day' where id = $1`, [first.id]);
+  r = await c.query(`select member_notes_prune() p`);
+  ok('staff notes: and 2 years on, they go, as does a removed note\'s record', r.rows[0].p.accounts === 1 && r.rows[0].p.removed === 1, JSON.stringify(r.rows));
+  r = await c.query(`select member_note_limits() l`);
+  const sorted = (o) => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+  ok('staff notes: the limits', sorted(r.rows[0].l) === sorted({ min: 2, max: 2000, pinned: 3, whyMin: 5, whyMax: 300, keepYears: 2 }), JSON.stringify(r.rows[0].l));
+  for (const id of [N.SUP, N.SAF]) await c.query(`update profiles set role = 'buyer' where id = $1`, [id]);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

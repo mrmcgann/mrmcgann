@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { dateTime, maskMobile, money } from '@/lib/format';
 import { RISK_PAGE, riskReasonLine, type RiskBrief } from '@/lib/riskWords';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
+import { NOTES_WORDS } from '@/lib/noteWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { Staff, saidNote, staffData } from '../../core/staff';
@@ -19,6 +20,8 @@ export interface StaffMember {
   membership?: 'personal' | 'business'; company_name?: string | null;
   /** their risk while it's elevated or high (migration 100), with its biggest reason */
   risk?: (RiskBrief & { top: string | null }) | null;
+  /** how many notes our team has on them, and how many are pinned (migration 129) */
+  notes?: number; pinned?: number;
 }
 
 /**
@@ -58,7 +61,9 @@ export interface StaffMember {
                   @if (p.role === 'admin') { <span class="tag" style="background:var(--sky);height:22px;margin-left:6px">{{ w.admin }}</span> }
                   @if (p.suspended) { <span class="tag" style="background:var(--berry);height:22px;margin-left:6px" data-testid="member-suspended">{{ p.banned ? w.banned : w.suspended }}</span> }
                   @if (p.membership === 'business') { <span class="tag" style="background:var(--sun);height:22px;margin-left:6px" data-testid="member-business">{{ w.business(p.company_name ?? null) }}</span> }
+                  @if (p.pinned) { <span class="tag" style="background:var(--sun);height:22px;margin-left:6px" data-testid="member-pinned">{{ nw.listTag }}</span> }
                   @if (p.risk; as rk) { &nbsp;<tb-risk-chip [risk]="rk" testid="member-risk" /> @if (rk.top) { <br /><span class="muted" style="font-size:13px">{{ top(rk.top) }}</span> } }
+                  @if (p.notes) { <br /><span class="muted" style="font-size:13px" data-testid="member-notes">{{ nw.listCount(p.notes) }}</span> }
                   @if (p.suspended && p.suspended_reason) { <br /><span class="errmsg" style="font-size:13px">{{ p.suspended_reason }}</span> }
                   <br /><span class="muted">{{ p.email }}<br />{{ mobile(p.mobile) }}</span></td>
                 <td>{{ w.memberName(p.member_name) }}<br /><span class="muted">{{ w.mobile(p.mobile_verified) }} · {{ p.authenticated_at ? w.authenticated(when(p.authenticated_at)) : w.notAuthenticated }}</span></td>
@@ -90,6 +95,7 @@ export class AdminMembersPage {
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   readonly w = MEMBERS_PAGE;
   readonly rw = RISK_PAGE;
+  readonly nw = NOTES_WORDS;
   readonly q = computed(() => this.query()?.get('q') ?? '');
   /** the riskiest members, not a search */
   readonly risky = computed(() => this.query()?.get('risk') === '1');

@@ -37,6 +37,9 @@ public sealed class StaffRolesApiTests(ApiFactory api)
         {
             await api.Database.RunAsync("update profiles set role = 'admin' where id = $1", id);
             await api.Database.RunAsync("update staff_members set roles = $2 where user_id = $1", id, roles);
+            // every owner's urgent "New admin" alert (an email and a text each) is this test's setup, not what it's about:
+            // left queued, the shared outbox grows past what other tests' sends get through (texts go 8 a second)
+            await api.Database.RunAsync("update outbox set status = 'skipped', last_error = 'test setup' where status = 'queued' and dedupe_key like $1", $"role:{id}:%");
         }
         return (id, email);
     }

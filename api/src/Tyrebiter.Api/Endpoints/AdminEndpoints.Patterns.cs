@@ -17,6 +17,11 @@ namespace Tyrebiter.Api.Endpoints;
 /// (admin_member_risk(): the reasons with their points, the score, when it went high and what our team said), and staff
 /// say a member at elevated or high risk looks fine ('risk' { do: "seen", userId, note }: admin_risk_seen(); the member
 /// leaves the queue until their risk goes up). The member is the admin log's target.
+/// Staff notes (migration 129): the member's page carries their notes (admin_member_notes(): pinned first, then the
+/// newest; a removed one as the record that it was), and staff write one, pin or unpin it, or remove it saying why
+/// ('member-note' { do: "add" | "pin" | "unpin" | "remove", userId, noteId, noteText, pin, why }: admin_member_note(),
+/// admin_member_note_pin(), admin_member_note_remove()). The member is the admin log's target, and the note's words
+/// never go into the log (noteText is one of auditDetail()'s secrets).
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -29,7 +34,8 @@ public static partial class AdminEndpoints
         if (refused is not null) return refused;
         try
         {
-            return Edge.Json(await db.ScalarAsync(who!.Value, "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid)))::text",
+            return Edge.Json(await db.ScalarAsync(who!.Value,
+                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid)))::text",
                 [id], ctx.RequestAborted) ?? "null");
         }
         catch (PostgresException e) when (e.MessageText.Contains("member_not_found", StringComparison.Ordinal))
@@ -56,6 +62,28 @@ public static partial class AdminEndpoints
             default:
                 return Refuse(AdminActions.Word("patternDo"));
         }
+    }
+
+    private static async Task<(int Status, JsonObject Answer)> NoteActionAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        if (!Guid.TryParse(Js.String(b["userId"]), out var user)) return Refuse(AdminActions.Word("noteMember"), 404);
+        var todo = b.Text("do");
+        if (todo == "add")
+        {
+            var pin = IsTrue(b["pin"]);
+            var r = await db.ScalarAsync(who, "select admin_member_note($1::uuid, $2::text, $3)::text", [user, b.Text("noteText") ?? "", pin], ctx.RequestAborted);
+            return Done(new JsonObject { ["memberNote"] = JsonNode.Parse(r ?? "null"), ["note"] = AdminActions.Word(pin ? "noteAddedPinned" : "noteAdded") });
+        }
+        if (todo is not ("pin" or "unpin" or "remove")) return Refuse(AdminActions.Word("noteDo"));
+        if (Js.Id(Js.StringToNumber(Js.String(b["noteId"]))) is not { } id || id <= 0) return Refuse(AdminActions.Word("noteItem"), 404);
+        var done = todo == "remove"
+            ? await db.ScalarAsync(who, "select admin_member_note_remove($1, $2::uuid, $3::text)::text", [id, user, b.Text("why")], ctx.RequestAborted)
+            : await db.ScalarAsync(who, "select admin_member_note_pin($1, $2::uuid, $3)::text", [id, user, todo == "pin"], ctx.RequestAborted);
+        return Done(new JsonObject
+        {
+            ["memberNote"] = JsonNode.Parse(done ?? "null"),
+            ["note"] = AdminActions.Word(todo switch { "remove" => "noteRemoved", "pin" => "notePinned", _ => "noteUnpinned" }),
+        });
     }
 
     private static async Task<(int Status, JsonObject Answer)> RiskActionAsync(HttpContext ctx, Db db, Caller who, Body b)

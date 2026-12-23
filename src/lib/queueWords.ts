@@ -9,6 +9,7 @@ import { money } from "./format.ts";
 import { FAILED_SALE_REASONS } from "./marketplace.ts";
 import { CASHOUT_WORDS, PATTERN_KINDS, patternLabel, patternLine, riskSummary, type PatternKind } from "./patternWords.ts";
 import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
+import type { PinnedNote } from "./noteWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
 export type QueueKind = "report" | "check" | "pattern" | "risk" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout";
@@ -96,6 +97,8 @@ export interface QueueItem {
   who: { id?: string | null; name: string | null; member: string | null } | null;
   /** the member's risk, while it's elevated or high (migration 100) */
   risk?: RiskBrief | null;
+  /** the notes pinned to the top of the member's page (migration 129), for whoever deals with it */
+  pinned?: PinnedNote[];
   facts: Record<string, unknown>;
   claim: { name: string; me: boolean; at: string } | null;
 }
