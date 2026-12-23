@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { AD_LABEL, NATIVE_LOGO, NATIVE_SIZE, adFor, adFreePath, adHref, adSeenBody, type AdContext, type NativeCopy } from '@/lib/ads';
+import { AD_LABEL, NATIVE_LOGO, NATIVE_SIZE, adFor, adFreePath, adHref, adSeenBody, type AdContext, type Banner, type NativeCopy } from '@/lib/ads';
+import { AD_OPTIONS } from '@/lib/adOptions';
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
+import { AdAbout } from './ad-about';
 
 /** What a native ad's card shows: its words, its picture and logo (addresses), and its link. */
 export interface NativeShown { kind: 'paid' | 'ours'; copy: NativeCopy; picture: string | null; logo: string | null; href: string | null; external: boolean; id: number | null }
@@ -22,14 +24,19 @@ const optedOut = () => {
  * nothing a listing has that would pass it off as one. Picked as AdSlot picks (a campaign bought by the thousand views
  * aimed at the page, by how far behind it is, else one of ours; never the "Ad space" card); a view is counted once half
  * of it has been on screen for a second, and a click goes through /go/ad/[id], both by its size and what the page is
- * about. `preview` draws it for staff as it will look, with nothing counted.
+ * about. Its options sit in its corner, outside its link, as in the apps (migration 121): "About this ad" says why it's
+ * there and takes a report (AdAbout). `preview` draws it for staff as it will look, with nothing counted and no options.
  */
 @Component({
   selector: 'tb-native-ad',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
-    .nat-ad{grid-column:1/-1;display:block;min-width:0}
+    .nat-ad{grid-column:1/-1;display:block;min-width:0;position:relative}
+    .nat-more{position:absolute;top:16px;right:10px;z-index:1;width:28px;height:28px;padding:0;border:0;border-radius:14px;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+    .nat-more svg{display:block;fill:currentColor}
+    .nat-more:hover{background:#FFFFFF;color:var(--ink)}
+    .nat-more:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
     .nat{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start;padding:14px;border-radius:30px;background:var(--panel);color:var(--ink);text-decoration:none;transition:box-shadow .2s ease}
     a.nat:hover{box-shadow:0 14px 34px rgba(29,29,31,.12)}
     a.nat:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
@@ -50,6 +57,7 @@ const optedOut = () => {
       .nat-h{font-size:17px}
       .nat-p{font-size:14px}
       .nat-cta{min-height:34px;font-size:13px;padding:0 13px}
+      .nat-more{top:10px;right:6px}
     }
     @media (prefers-reduced-motion:reduce){.nat{transition:none}}
   `,
@@ -60,10 +68,17 @@ const optedOut = () => {
           <a #link class="nat" [href]="s.href" [attr.target]="s.external ? '_blank' : null" [attr.rel]="s.external ? 'sponsored noopener' : 'sponsored'" data-testid="ad-native">
             <ng-container *ngTemplateOutlet="card; context: { $implicit: s }" />
           </a>
+          <button #more type="button" class="nat-more" [attr.aria-label]="opts.button" [title]="opts.button" aria-haspopup="dialog"
+            (click)="about.set(true)" data-testid="ad-about-native">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.5" /><circle cx="8" cy="8" r="1.5" /><circle cx="13" cy="8" r="1.5" /></svg>
+          </button>
         } @else {
           <div class="nat" data-testid="ad-native-preview"><ng-container *ngTemplateOutlet="card; context: { $implicit: s }" /></div>
         }
       </aside>
+      @if (about() && picked(); as b) {
+        <tb-ad-about [banner]="b" spot="native" (closed)="shut()" />
+      }
     }
     <ng-template #card let-s>
       <span class="nat-pic">@if (s.picture) {<img [src]="s.picture" alt="" [width]="size.w" [height]="size.h" loading="lazy" decoding="async" />}</span>
@@ -76,7 +91,7 @@ const optedOut = () => {
       </span>
     </ng-template>
   `,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, AdAbout],
 })
 export class NativeAd {
   /** what the page is about (the search, the category page), as a campaign can be aimed at it; nothing about the person */
@@ -90,25 +105,41 @@ export class NativeAd {
   private readonly path = inject(Router).url.split(/[?#]/)[0];
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly size = { w: 702, h: 367 };
+  readonly opts = AD_OPTIONS;
+  /** its options are open ("About this ad") */
+  readonly about = signal(false);
   /** in the browser, once the page has hydrated: the clock is known */
   private readonly live = signal(false);
   private readonly roll = signal(0);
   private readonly link = viewChild<ElementRef<HTMLAnchorElement>>('link');
+  private readonly more = viewChild<ElementRef<HTMLButtonElement>>('more');
+
+  /** the native ad it shows (never in staff's preview) */
+  readonly picked = computed<Banner | null>(() => {
+    const d = this.ads.data();
+    if (this.preview() || !d || adFreePath(this.path)) return null;
+    const pick = adFor('native', d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {});
+    return pick && pick.show === 'banner' && pick.banner.native ? pick.banner : null;
+  });
 
   readonly shown = computed<NativeShown | null>(() => {
     const p = this.preview();
     if (p) return { ...p, href: null, external: false, id: null };
-    const d = this.ads.data();
-    if (!d || adFreePath(this.path)) return null;
-    const pick = adFor('native', d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {});
-    if (!pick || pick.show !== 'banner' || !pick.banner.native) return null;
-    const b = pick.banner, pic = b.images[NATIVE_SIZE], logo = b.images[NATIVE_LOGO];
+    const b = this.picked();
+    if (!b) return null;
+    const pic = b.images[NATIVE_SIZE], logo = b.images[NATIVE_LOGO];
     return {
       kind: b.kind, copy: b.native!, picture: pic ? this.site.adImage(pic) : null, logo: logo ? this.site.adImage(logo) : null,
       href: adHref(b.id, 'native', NATIVE_SIZE, this.ctx()), external: b.external, id: b.id,
     };
   });
   readonly label = computed(() => { const s = this.shown(); return s ? AD_LABEL[s.kind] : ''; });
+
+  /** Its options closed: the keyboard goes back to the button that opened them. */
+  shut() {
+    this.about.set(false);
+    this.more()?.nativeElement.focus();
+  }
 
   constructor() {
     afterNextRender(() => {

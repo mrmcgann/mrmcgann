@@ -1,8 +1,7 @@
 // Ads in the apps (migration 121; src/lib/adOptions.ts): where the ads go among a list of results (the website's places),
 // "About this ad" (why it's there, word for word, and reporting it, as Apple's App Review Guideline 2.5.18 asks of an app
 // with ads), the reasons and limit held to the database's, both apps' spots (Discover, search results, listings and the
-// watchlist; never a dealer's branded listing), and the legal copy saying so without promising a report button the
-// website hasn't got.
+// watchlist; never a dealer's branded listing), the website's ads with the same options, and the legal copy saying so.
 import fs from 'fs';
 import * as O from '../../src/lib/adOptions.ts';
 import { AD_SPOTS, ADVERTISE_PAGE } from '../../src/lib/ads.ts';
@@ -69,11 +68,23 @@ ok('the watchlist: the watchlist spot', /AdSpotView\(spot: "watch"\)/.test(read(
   && /AdSpot\("watch", shared, nav\)/.test(read('android/app/src/main/java/au/com/tyrebiter/app/ui/Watchlists.kt')));
 ok('no spot beside the results in the apps (a phone has no rail)', !/"rail"/.test(ios + android + iosSearch + androidSearch));
 
-// the legal copy and the advertise page say so, and never promise the website a report button it hasn't got
+// the website: every banner and native ad has the same options (AdAbout), outside the ad's own link, posting to the
+// same report as the apps; never on the "Ad space" card or staff's preview
+const webSlot = read('web/src/app/shared/ad-slot.ts'), webNative = read('web/src/app/shared/native-ad.ts'), webAbout = read('web/src/app/shared/ad-about.ts');
+ok('the website: each banner and native ad opens About this ad',
+  /@if \(p\.show === 'banner'\) \{\s*<button #more type="button" class="ad-more"/.test(webSlot)
+  && /@if \(about\(\) && p\.show === 'banner'\) \{\s*<tb-ad-about/.test(webSlot)
+  && /<\/a>\s*<button #more type="button" class="nat-more"/.test(webNative)
+  && /@if \(about\(\) && picked\(\); as b\) \{\s*<tb-ad-about/.test(webNative)
+  && /if \(this\.preview\(\) \|\| !d/.test(webNative));
+ok("the website's About this ad: adWhy, the reasons and the limit, sent to /api/ads/report", /adWhy\(this\.banner\(\)\)/.test(webAbout)
+  && /AD_REPORT_REASONS/.test(webAbout) && /\[attr\.maxlength\]="max"/.test(webAbout) && /'\/api\/ads\/report', \{ id: this\.banner\(\)\.id, s: this\.spot\(\), reason/.test(webAbout));
+
+// the legal copy and the advertise page say so
 const help = MARKET_HELP.flatMap(([, , qs]) => qs);
 const why = help.find(([q]) => q === 'Why am I seeing an ad, and how do I report one?')?.[1] ?? '';
-ok('Help: why an ad is there, and reporting one in the apps (on the website, Contact us)', /In our apps, tap the button on any ad \(About this ad\)/.test(why)
-  && /On the website, tell us through Contact us/.test(why) && /Nothing about you chooses it/.test(why), why);
+ok('Help: why an ad is there, and reporting one from its button, on the website and in the apps', /Every ad has a button with three dots beside it, About this ad/.test(why)
+  && !/Contact us/.test(why) && /Nothing about you chooses it/.test(why), why);
 const ads = MARKET_PRIVACY.find(([h]) => h === 'Advertising')?.[1] ?? '', keep = MARKET_PRIVACY.find(([h]) => h === 'How long we keep it')?.[1] ?? '';
 ok('Privacy: the apps count the same way, what a report keeps, and for how long', /Our apps show the same ads, chosen and counted the same way/.test(ads)
   && /anyone can report an ad/.test(ads) && /A report about an ad is deleted a year after our team has dealt with it/.test(keep)

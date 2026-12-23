@@ -6,9 +6,10 @@
 // aimed only at what the page is about, never at the person looking.
 // Apple's App Review Guideline 2.5.18 asks two things of an app with ads: that people can see what an ad was aimed at
 // without leaving the app, and that they can report one that's inappropriate or not suitable for their age. So each ad
-// has its options ("About this ad": why it's there, and reporting it), and a report goes to our team's queue
-// (ad_complain(), the queue's kind "adcomplaint"), where our team says it looks fine or takes it down.
-// Pure: the API and the tests share it, and both apps hold their own copies to it by app.json's cases.
+// has its options ("About this ad": why it's there, and reporting it), on the website too (its button beside each banner
+// and native ad, web/src/app/shared/ad-about.ts), and a report goes to our team's queue (ad_complain(), the queue's kind
+// "adcomplaint"), where our team says it looks fine or takes it down.
+// Pure: the API, the website and the tests share it, and both apps hold their own copies to it by app.json's cases.
 import type { AdAim, AdBuy } from "./ads.ts";
 import { money } from "./format.ts";
 import { CATEGORIES, STATE_NAMES } from "./vehicles.ts";
@@ -25,7 +26,7 @@ export const AD_REPORT_KEYS = AD_REPORT_REASONS.map(([k]) => k);
 /** The most a report's note can say (the database's own limit). */
 export const AD_REPORT_NOTE_MAX = 500;
 
-/** Each ad's options in the apps: why it's there (what it was aimed at, and that nothing about the person chose it), and
+/** Each ad's options, in the apps and on the website: why it's there (what it was aimed at, and that nothing about the person chose it), and
  *  reporting it. `aimed` has its blank, {what}, filled by adAimWhat(). */
 export const AD_OPTIONS = {
   /** the button on each ad, as a screen reader says it */

@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID
 import { isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, adHref, adSeenBody, boxFor, type AdContext, type AdSpot } from '@/lib/ads';
+import { AD_OPTIONS } from '@/lib/adOptions';
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
+import { AdAbout } from './ad-about';
 import { CarArt } from './car-art';
 import { NativeAd } from './native-ad';
 
@@ -28,17 +30,36 @@ const optedOut = () => {
  * browser, from the space the spot actually has; a view is counted once half of it has been on screen for a second
  * (totals only: /api/ads/seen), and a click goes through /go/ad/[id], which counts it and sends people on. Both are
  * counted by the size it was shown at and what the page is about (migration 119: the advertiser's report has both).
+ * Every banner has its options beside its label, as in the apps (migration 121): "About this ad" says why it's there
+ * and takes a report (AdAbout).
  */
 @Component({
   selector: 'tb-ad-slot',
-  imports: [RouterLink, CarArt],
+  imports: [RouterLink, CarArt, AdAbout],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
+  // its options beside its label: the row stays the label's height, so nothing on the page moves
+  styles: `
+    .ad-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+    .ad-more{flex:none;width:28px;height:28px;margin:-8px -6px -8px 0;padding:0;border:0;border-radius:14px;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s ease,color .15s ease}
+    .ad-more svg{display:block;fill:currentColor}
+    .ad-more:hover{background:var(--panel);color:var(--ink)}
+    .ad-more:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+    @media (prefers-reduced-motion:reduce){.ad-more{transition:none}}
+  `,
   template: `
     @if (pick(); as p) {
       <aside #box [class]="shape()" [attr.data-spot]="spot()" [attr.aria-label]="label()">
         <div class="ad-fig">
-          <span class="ad-tag">{{ label() }}</span>
+          <div class="ad-head">
+            <span class="ad-tag">{{ label() }}</span>
+            @if (p.show === 'banner') {
+              <button #more type="button" class="ad-more" [attr.aria-label]="opts.button" [title]="opts.button" aria-haspopup="dialog"
+                (click)="about.set(true)" [attr.data-testid]="'ad-about-' + spot()">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.5" /><circle cx="8" cy="8" r="1.5" /><circle cx="13" cy="8" r="1.5" /></svg>
+              </button>
+            }
+          </div>
           @if (p.show === 'ask') {
             <a [class]="'ad-box ad-ask ask-' + spot()" routerLink="/advertise" [attr.data-testid]="'ad-' + spot()">
               <span class="ad-ask-tape" aria-hidden="true"></span>
@@ -63,6 +84,9 @@ const optedOut = () => {
           }
         </div>
       </aside>
+      @if (about() && p.show === 'banner') {
+        <tb-ad-about [banner]="p.banner" [spot]="spot()" (closed)="shut()" />
+      }
     }
   `,
 })
@@ -81,6 +105,10 @@ export class AdSlot {
   private readonly path = inject(Router).url.split(/[?#]/)[0];
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly ask = AD_ASK;
+  readonly opts = AD_OPTIONS;
+  /** its options are open ("About this ad") */
+  readonly about = signal(false);
+  private readonly more = viewChild<ElementRef<HTMLButtonElement>>('more');
   /** in the browser, once the page has hydrated: the clock, the screen and the space are known */
   private readonly live = signal(false);
   private readonly roll = signal(0);
@@ -106,6 +134,12 @@ export class AdSlot {
   });
   /** its link: counted by the size it's shown at and what the page is about */
   readonly href = computed(() => { const p = this.pick(); return p && p.show === 'banner' ? adHref(p.banner.id, this.spot(), this.size(), this.ctx()) : null; });
+
+  /** Its options closed: the keyboard goes back to the button that opened them. */
+  shut() {
+    this.about.set(false);
+    this.more()?.nativeElement.focus();
+  }
 
   constructor() {
     const destroy = inject(DestroyRef);

@@ -568,7 +568,8 @@ nothing about the person chose it) without leaving the app, and reporting it, lo
 offensive, not suitable for young people, or something else). A report goes to our team's queue the next business day,
 and staff open the ad from there (Admin, Ads) and say it looks fine or take it down, which closes every report about it.
 Google Play's "Contains ads" and both stores' privacy answers are in the apps' READMEs; neither app has an advertising
-identifier. Bookings stay by email.
+identifier. Bookings stay by email. Rory (23 December 2026, "do the help part"): the website's ads have the same options
+now, a button with three dots beside each banner's label and in a native ad's corner, and Help says every ad has it.
 
 ## Stage 4, part 1: the queue (built)
 

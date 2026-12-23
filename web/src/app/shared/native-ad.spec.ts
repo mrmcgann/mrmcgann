@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AD_OPTIONS, adWhy } from '@/lib/adOptions';
 import { NativeAd } from './native-ad';
 
 const words = { headline: 'Summer sale on trailer boats', body: 'Ready to tow away from our Brisbane yard.', cta: 'Get a quote', name: 'Bayside Boats' };
@@ -66,5 +67,33 @@ describe('NativeAd (migration 120)', () => {
     expect(el.querySelector('[data-testid="ad-native-preview"]')).not.toBeNull();
     expect(text(el, 'ad-native-tag')).toBe('Advertisement');
     expect(text(el, 'ad-native-cta')).toBe('Get a quote');
+    // nothing to report on a preview
+    expect(el.querySelector('[data-testid="ad-about-native"]')).toBeNull();
+  });
+
+  it('has its options in its corner, outside its link: About this ad, and a report sent as the native spot (migration 121)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const f = TestBed.createComponent(NativeAd);
+    f.componentRef.setInput('ctx', { cat: 'boats', state: 'QLD' });
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne((r) => r.url.endsWith('/api/ads')).flush({ settings, banners: [ours, boats] });
+    const again = async () => { await f.whenStable(); f.detectChanges(); await f.whenStable(); f.detectChanges(); };
+    await again();
+    const el = f.nativeElement as HTMLElement;
+    const more = el.querySelector('[data-testid="ad-about-native"]') as HTMLButtonElement;
+    expect(more.getAttribute('aria-label')).toBe('About this ad');
+    expect(more.closest('a')).toBeNull();
+    more.click();
+    await again();
+    expect(el.querySelector('[role="dialog"] h2')?.textContent).toBe('About this ad');
+    expect(text(el, 'ad-about-why')).toBe(adWhy(boats as never));
+    (el.querySelector('[data-testid="ad-about-reason-age"] input') as HTMLInputElement).click();
+    await again();
+    (el.querySelector('[data-testid="ad-about-send"]') as HTMLButtonElement).click();
+    const sent = http.expectOne((r) => r.url.endsWith('/api/ads/report'));
+    expect(sent.request.body).toEqual({ id: 9, s: 'native', reason: 'age' });
+    sent.flush({ ok: true });
+    await again();
+    expect(text(el, 'ad-about-sent')).toBe(AD_OPTIONS.sent);
   });
 });
