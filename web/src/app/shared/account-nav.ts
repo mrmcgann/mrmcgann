@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { ADVERTISING_PAGE } from '@/lib/adCampaigns';
 import { LOGIN_SECURITY } from '@/lib/authWords';
+import { RECENT_PAGE } from '@/lib/recentWords';
 import { INVOICING_PAGE } from '@/lib/billing';
 import { DEALER_HOME } from '@/lib/dealerWords';
 import { TEAMS_PAGE } from '@/lib/teamWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 
-export type AccountPage = 'account' | 'advertising' | 'balance' | 'invoicing' | 'notifications' | 'security' | 'store' | 'teams' | 'watchlist';
+export type AccountPage = 'account' | 'advertising' | 'balance' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
 @Component({
@@ -24,6 +25,7 @@ export type AccountPage = 'account' | 'advertising' | 'balance' | 'invoicing' | 
       <a routerLink="/account" fragment="invoices">Won</a>
       <a routerLink="/watchlist" fragment="searches">Saved searches</a>
       <a routerLink="/watchlist" fragment="sellers">Favourite sellers</a>
+      <a routerLink="/account/recently-viewed" [class.on]="current() === 'recent'" data-testid="nav-recent">{{ recent }}</a>
       <span class="h">Selling</span>
       <a routerLink="/sell/dashboard">My listings</a>
       <a routerLink="/sell">List an item</a>
@@ -55,6 +57,8 @@ export class AccountNav {
   /** our own sign-in is on: how they log in can be changed (Log-in and security) */
   readonly ownSignIn = computed(() => this.session.me()?.config?.signin === 'own');
   readonly security = LOGIN_SECURITY.title;
+  /** the listings they've looked at while logged in (migration 122), as Trade Me's Buying menu has them */
+  readonly recent = RECENT_PAGE.title;
   /** a business's numbers and stock (migration 76), for a member with a store or on its team (migration 80) */
   readonly dealer = DEALER_HOME.menu;
   /** the business teams they're invited to or on (migration 80) */

@@ -36,6 +36,7 @@ import au.com.tyrebiter.app.data.PlanView
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.ReachBanner
+import au.com.tyrebiter.app.data.RecentlyViewed
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SecurityFactor
 import au.com.tyrebiter.app.data.SecurityPage
@@ -81,6 +82,8 @@ import au.com.tyrebiter.app.ui.PhotoActions
 import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
+import au.com.tyrebiter.app.ui.RecentAsk
+import au.com.tyrebiter.app.ui.RecentlyViewedContent
 import au.com.tyrebiter.app.ui.ResultsActions
 import au.com.tyrebiter.app.ui.ResultsContent
 import au.com.tyrebiter.app.ui.ResultsView
@@ -307,6 +310,18 @@ fun QuestionsPreview() = Bidding(rememberScrollState(Int.MAX_VALUE))
 @Composable
 fun PurchasesPreview() = Frame(Tab.Account, members, me()) {
     PurchasesContent(TyrebiterApi.json.decodeFromString(ListSerializer(PurchaseItem.serializer()), fixture("purchases.json")), false, shared, nav) {}
+}
+
+/**
+ * Recently viewed (migration 122), as the API answered for a member who looked at a car, a caravan and a boat on the seed
+ * (tests/fixtures/api/recently-viewed.json): Trade Me's switch on, what's kept, and "Clear all" asked on the screen.
+ */
+@PreviewTest
+@Preview(name = "Recently viewed", widthDp = 412, heightDp = 1700, showBackground = true)
+@Composable
+fun RecentlyViewedPreview() = Frame(Tab.Account, now = members, member = me()) {
+    val kept = TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), fixture("recently-viewed.json"))
+    RecentlyViewedContent(kept, false, false, null, RecentAsk.Clear, shared, nav, {}, {}, {}, {}, {})
 }
 
 @PreviewTest

@@ -501,6 +501,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("adComplaintsPrune", async () => JsonNode.Parse(await CallAsync("ad_complaints_prune") ?? "null"))) await Done("ad_complaints_prune");
         }
+        // recently viewed (migration 122): a member's looks, 90 days after the latest
+        if (Due("recent_prune", 3, 45) && Left() > 60_000)
+        {
+            if (await Step("recentPrune", async () => JsonNode.Parse(await CallAsync("recently_viewed_prune") ?? "null"))) await Done("recent_prune");
+        }
 
         // 12. the rest of the minute: send what's queued (when this server can send)
         if (sender.CanSend)

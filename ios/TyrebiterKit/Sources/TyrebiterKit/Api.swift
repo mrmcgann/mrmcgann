@@ -200,10 +200,15 @@ public struct TyrebiterAPI: Sendable {
 
     public func lot(_ id: Int64) async throws -> Listing { try Self.parseListing(try await get("/api/lots/\(id)")) }
 
-    /// A look at a listing counted (POST /api/lots/{id}/view, as the website counts one, for its "40 views"): nothing
-    /// comes back, and a failure is let go.
-    public func countView(_ id: Int64) async {
-        _ = try? await raw("POST", "/api/lots/\(id)/view", data: nil, contentType: nil, token: nil)
+    /// A look at a listing counted (POST /api/lots/{id}/view, as the website counts one, for its "40 views"), as the
+    /// member when one's logged in, so it's kept in their Recently viewed (migration 122). The count answers the same
+    /// either way, so a pass that's run out (by when the API said it would, with half a minute to spare) is refreshed
+    /// first. Nothing comes back, and a failure is let go.
+    public func countView(_ id: Int64, now: Date = Date()) async {
+        if let t = await auth.current, let ends = t.expiresAt, TimeInterval(ends) - 30 <= now.timeIntervalSince1970 {
+            _ = await auth.refresh(failed: t.access, using: { refresh in await self.refreshed(refresh) })
+        }
+        _ = try? await raw("POST", "/api/lots/\(id)/view", data: nil, contentType: nil, token: await auth.access)
     }
 
     public static func parseHome(_ data: Data) throws -> Home { try JSONDecoder().decode(Home.self, from: data) }

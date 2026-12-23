@@ -323,6 +323,7 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         Route.Balance -> Members(SignedOutKind.Account, shared, nav) { BalanceScreen(shared, nav) }
         Route.DeleteAccount -> Members(SignedOutKind.Account, shared, nav) { DeleteAccountScreen(shared, nav) }
         Route.Security -> Members(SignedOutKind.Account, shared, nav) { SecurityScreen(shared, nav) }
+        Route.RecentlyViewed -> Members(SignedOutKind.Account, shared, nav) { RecentlyViewedScreen(shared, nav) }
         Route.Purchases -> Members(SignedOutKind.Account, shared, nav) { PurchasesScreen(shared, nav) }
         is Route.Purchase -> Members(SignedOutKind.Account, shared, nav) { PurchaseScreen(route.id, shared, nav) }
         is Route.Member -> MemberProfileScreen(route.name, api, shared, nav)

@@ -376,11 +376,13 @@ export class LotPage {
       const id = this.lot()?.id;
       if (!id || !this.ready()) return;
       untracked(() => {
+        const me = this.loadMe();
         if (!this.viewed.has(id)) {
           this.viewed.add(id);
-          void firstValueFrom(this.api.post(`/api/lots/${id}/view`)).catch(() => undefined);
+          // after the member's own side, where a logged-in pass that ran out is refreshed: a member's look is kept in
+          // their Recently viewed (migration 122)
+          void me.then(() => firstValueFrom(this.api.post(`/api/lots/${id}/view`))).catch(() => undefined);
         }
-        void this.loadMe();
       });
     });
   }

@@ -1,0 +1,157 @@
+import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { RECENT_PAGE, recentCountLine, recentKeepLine } from '@/lib/recentWords';
+import { Api, type CardLot } from '../../core/api';
+import { errorText } from '../../core/errors';
+import { Session } from '../../core/session';
+import { privatePage } from '../../core/page';
+import { AccountNav } from '../../shared/account-nav';
+import { LotCard } from '../../shared/lot-card';
+
+/** What GET and POST /api/recently-viewed answer (migration 122): the switch, the limits and the listings as cards. */
+export interface RecentlyViewed {
+  remember: boolean;
+  max: number;
+  days: number;
+  items: (CardLot & { viewed_at: string })[];
+}
+
+/**
+ * Recently viewed (/account/recently-viewed; migration 122), the way Trade Me keeps them in My Trade Me: the listings
+ * they've looked at while logged in, newest first (closed ones too, as their cards say), with Trade Me's switch,
+ * "Remember my recent listings", and clearing them all. Turning it off forgets them, so both are asked on the page.
+ */
+@Component({
+  selector: 'tb-recently-viewed',
+  imports: [RouterLink, AccountNav, LotCard],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .rv{display:flex;flex-direction:column;gap:22px;min-width:0}
+    .rv-switch{display:flex;flex-direction:column;gap:6px;padding:6px 20px 16px;border-radius:20px;background:var(--panel)}
+    .rv-switch p{margin:0;font-size:14px}
+    .rv-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+    .rv-ask{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--panel)}
+    .rv-ask span{flex:1 1 260px;font-weight:600}
+  `,
+  template: `
+    <div class="wrap">
+      <div class="acctgrid">
+        <tb-account-nav current="recent" [profile]="session.me()?.profile ?? null" />
+        <div class="rv" data-testid="recent-page">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <h1 class="d2">{{ w.title }}.</h1>
+            <p class="muted" style="margin:0;max-width:72ch">{{ w.lede }}</p>
+          </div>
+          @if (failed()) {
+            <div class="empty" data-testid="recent-failed"><span class="muted">{{ w.failed }}</span><button type="button" class="btn btn-dark" (click)="load()">{{ w.again }}</button></div>
+          } @else if (!data()) {
+            <p class="muted">{{ w.loading }}</p>
+          } @else {
+            @let d = data()!;
+            <div class="rv-switch">
+              <label class="rf-switch"><span>{{ w.remember }}</span><input type="checkbox" role="switch" [checked]="d.remember" [disabled]="busy()" (change)="toggle($event)" data-testid="recent-remember" /></label>
+              <p class="muted">{{ d.remember ? keep(d) + ' ' + w.rememberHint : w.off }}</p>
+            </div>
+            @if (asking() === 'off') {
+              <div class="rv-ask" role="alert" data-testid="recent-off-ask">
+                <span>{{ w.offAsk }}</span>
+                <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="remember(false)" data-testid="recent-off-yes">{{ w.offYes }}</button>
+                <button type="button" class="btn btn-soft" (click)="asking.set(null)">{{ w.offNo }}</button>
+              </div>
+            }
+            @if (error(); as e) { <p class="errmsg" role="alert" style="margin:0" data-testid="recent-error">{{ e }}</p> }
+            <div role="status" class="sr-only">{{ said() }}</div>
+            @if (d.remember) {
+              @if (d.items.length) {
+                <div class="rv-bar">
+                  <span class="muted" data-testid="recent-count">{{ countLine(d.items.length) }}</span>
+                  <button type="button" class="linkbtn" (click)="asking.set('clear')" data-testid="recent-clear">{{ w.clear }}</button>
+                </div>
+                @if (asking() === 'clear') {
+                  <div class="rv-ask" role="alert" data-testid="recent-clear-ask">
+                    <span>{{ w.clearAsk }}</span>
+                    <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="clear()" data-testid="recent-clear-yes">{{ w.clearYes }}</button>
+                    <button type="button" class="btn btn-soft" (click)="asking.set(null)">{{ w.clearNo }}</button>
+                  </div>
+                }
+                <div class="grid" data-testid="recent-lots">@for (l of d.items; track l.id) { <tb-lot-card [lot]="l" /> }</div>
+              } @else {
+                <div class="empty" data-testid="recent-empty">
+                  <span class="muted">{{ w.empty }}</span>
+                  <a class="btn btn-dark" routerLink="/auctions">{{ w.browse }}</a>
+                </div>
+              }
+            }
+          }
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class RecentlyViewedPage {
+  private readonly api = inject(Api);
+  readonly session = inject(Session);
+  readonly w = RECENT_PAGE;
+  readonly countLine = recentCountLine;
+  readonly data = signal<RecentlyViewed | null>(null);
+  readonly failed = signal(false);
+  readonly busy = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly said = signal('');
+  /** what's being asked on the page: turning the switch off, or clearing them all */
+  readonly asking = signal<'off' | 'clear' | null>(null);
+
+  constructor() {
+    privatePage(RECENT_PAGE.title);
+    afterNextRender(async () => {
+      if (!(await this.session.member('/account/recently-viewed'))) return;
+      await this.load();
+    });
+  }
+
+  keep(d: RecentlyViewed): string {
+    return recentKeepLine(d.max, d.days);
+  }
+
+  async load(): Promise<void> {
+    this.failed.set(false);
+    try {
+      this.data.set(await firstValueFrom(this.api.get<RecentlyViewed>('/api/recently-viewed')));
+    } catch {
+      this.failed.set(true);
+    }
+  }
+
+  /** The switch: on at once; off forgets them all, so it's asked first while there's anything to forget. */
+  toggle(e: Event): void {
+    const box = e.target as HTMLInputElement;
+    if (box.checked) { void this.remember(true); return; }
+    if (!this.data()?.items.length) { void this.remember(false); return; }
+    box.checked = true;
+    this.asking.set('off');
+  }
+
+  remember(on: boolean): Promise<void> {
+    return this.send({ op: 'remember', on }, '');
+  }
+
+  clear(): Promise<void> {
+    return this.send({ op: 'clear' }, RECENT_PAGE.cleared);
+  }
+
+  private async send(body: Record<string, unknown>, said: string): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.said.set('');
+    try {
+      this.data.set(await firstValueFrom(this.api.post<RecentlyViewed>('/api/recently-viewed', body)));
+      this.asking.set(null);
+      this.said.set(said);
+    } catch (e) {
+      this.error.set(errorText(e, RECENT_PAGE.saveFailed));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

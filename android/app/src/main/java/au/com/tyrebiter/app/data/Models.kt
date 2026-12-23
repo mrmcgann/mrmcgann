@@ -401,6 +401,8 @@ data class SharedWords(
     val status: ReachWords = ReachWords(),
     /** Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes. */
     val ads: AdWords = AdWords(),
+    /** Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again. */
+    val recent: RecentWords = RecentWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)

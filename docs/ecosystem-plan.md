@@ -690,6 +690,19 @@ just offline gets no banner (each screen says it couldn't reach Tyrebiter and to
 apps where the status page is and the phone keeps it; nothing about the member goes to it. Nothing to set up: the status
 page from part 6 is all it needs.
 
-Next: the rest of stage 3, booking and paying online when Rory sets a price list (bookings stay by email until then:
-what's free on each spot's dates, and the advertising terms an advertiser accepts). Orders and one refund flow, the
-money engine's last pieces, come with the products that need them.
+## Stage 5, part 1: recently viewed (built)
+
+Migration 122 (register section 70). Rory (23 December 2026, "do the help part then next stage"): online ad booking
+waits for his prices, so stage 5, the gaps a buyer would notice, starts with Trade Me's Recently viewed (My Trade Me,
+Buying). A member's look at a listing while logged in is kept for them as the view is counted, on the website or in
+either app, so they're the same everywhere: the newest 50, each for 90 days, never their own listings. My Tyrebiter's
+Recently viewed (the website's `/account/recently-viewed`, and both apps) shows them as cards, newest first, with Trade
+Me's switch, "Remember the listings I look at" (off forgets them all and keeps no more), and "Clear all", both asked on
+the page first. The home page and the apps' Discover show the latest still for sale under "Look again", only for someone
+logged in. Only the member sees theirs; a seller is never told who looked. Privacy and Help say so.
+
+Next: the rest of stage 5 (the location filter by suburb and distance from a postcode; video in Start a listing). Stage
+4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store payments) come after,
+and the support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and paying online, waits
+for Rory's price list (bookings stay by email until then). Orders and one refund flow, the money engine's last pieces,
+come with the products that need them.

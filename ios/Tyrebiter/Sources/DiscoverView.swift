@@ -42,8 +42,10 @@ struct TrySearch: Identifiable, Sendable {
 /// just listed, and List an item.
 struct DiscoverView: View {
     @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @State private var model = HomeModel()
+    @State private var again = LookAgainModel()
 
     var body: some View {
         ScrollView {
@@ -61,6 +63,10 @@ struct DiscoverView: View {
                 categories
                 // the home spot, under the search and the categories, as the website's home page has it (migration 121)
                 AdSpotView(spot: "home", inset: Metrics.gutter)
+                // a member's own Look again (migration 122): the latest they've looked at, still for sale
+                if !again.lots.isEmpty, let w = app.words.recent {
+                    row((w.lookAgain["title"] ?? "") + ".", more: .recentlyViewed, label: (w.lookAgain["all"] ?? "") + " ›", lots: again.lots, featured: false)
+                }
                 switch model.state {
                 case .loading:
                     LoadingView()
@@ -79,6 +85,7 @@ struct DiscoverView: View {
         .refreshable { await model.load(app.api) }
         .task { if model.home == nil { await model.load(app.api) } }
         .task { await app.loadAds() }
+        .task(id: member.state) { await again.load(app.api, signedIn: member.signedIn, limit: app.words.recent?.limits.home ?? 4) }
         .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -168,9 +175,9 @@ struct DiscoverView: View {
         }
     }
 
-    private func row(_ title: String, more: Route, lots: [CardLot], featured: Bool) -> some View {
+    private func row(_ title: String, more: Route, label: String = "See all ›", lots: [CardLot], featured: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHead(title: title, more: "See all ›", to: more).padding(.horizontal, Metrics.gutter)
+            SectionHead(title: title, more: label, to: more).padding(.horizontal, Metrics.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(lots) { lot in

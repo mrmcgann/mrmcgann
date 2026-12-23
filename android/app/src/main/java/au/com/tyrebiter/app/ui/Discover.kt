@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.AdContext
+import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Home
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
@@ -54,13 +55,18 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "home") { LoadModel { api.home() } }
     val state by model.state.collectAsState()
     val refreshing by model.refreshing.collectAsState()
-    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, model::reload)
+    // a member's own Look again (migration 122): the latest they've looked at, still for sale
+    val member = LocalMember.current
+    val again = rememberLookAgain(member.api, member.signedIn, shared.words.recent.limits.home)
+    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, model::reload)
 }
 
 /** Discover as it's drawn, with a notice for everyone from the site's settings (as the first app shows it). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, onRefresh: () -> Unit) {
+fun DiscoverContent(
+    state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, lookAgain: List<CardLot> = emptyList(), onRefresh: () -> Unit,
+) {
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
     val pad = Modifier.padding(horizontal = Shape.gutter)
@@ -103,6 +109,15 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
                     }
                 }
                 if (homeAd != null) item(key = "ad-home") { BannerAd(homeAd, "home", AdContext.NONE, shared.words.ads, nav, pad) }
+                if (lookAgain.isNotEmpty()) item(key = "look-again") {
+                    val w = shared.words.recent.lookAgain
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(pad) { SectionHead("${w["title"].orEmpty()}.", "${w["all"].orEmpty()} ›") { nav.go(Route.RecentlyViewed) } }
+                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(lookAgain, key = { "r${it.id}" }) { MiniCard(it, shared, open) }
+                        }
+                    }
+                }
                 when (state) {
                     Load.Loading -> item { Loading() }
                     Load.Failed, Load.Missing -> item { CantReach(onRefresh, pad) }

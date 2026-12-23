@@ -1443,6 +1443,24 @@ app among them. Bookings stay by email. Migration 121.
 | Privacy ("Advertising": the apps show the same ads, counted the same way; what a report keeps; "How long we keep it": a year after it's dealt with), Help ("Why am I seeing an ad, and how do I report one?": every ad, on the website and in the apps, has the button; "Can I advertise on Tyrebiter?") and the advertise page say so. The terms are unchanged. | `MARKET_PRIVACY`, `MARKET_HELP` (`src/content/marketplace.ts`); `ADVERTISE_PAGE`, `AD_SPOTS` (`src/lib/ads.ts`) | Privacy Act 1988 (Cth) Sch 1, APP 1.3, 1.4 and 11.2 |
 | Not yet: ads in the first (Expo) app and the first website's options (both are being replaced), and online booking. | | |
 
+## 70. Recently viewed (23 December 2026)
+
+Rory (23 December 2026, "do the help part then next stage"): online ad booking waits for his prices, so the next stage of
+the plan is stage 5, the gaps a buyer would notice, starting with Trade Me's Recently viewed. Trade Me keeps the listings a
+member has looked at in My Trade Me (Buying: Watchlist, Won, Lost, Favourites, Recently viewed), as long as they have the
+option turned on, and eBay keeps them in My eBay and on its home page, only for a member signed in. Ours were kept in one
+browser only (the first website's home page); now we keep them for the member, the same on the website and in both apps.
+Migration 122.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A member's look at a listing, logged in, is kept for them as the view is counted (on the website and in both apps, each sending the member's pass, refreshed first when it's run out), the newest 50, each for 90 days from their latest look; never a listing of their own, a draft or one cancelled, and never for someone not logged in. Looking again moves it to the top. | `recent_view()`, `recently_viewed_max()`, `recently_viewed_days()`; `POST /api/lots/{id}/view` (`PublicEndpoints.View`); the website's listing page, the kits' `countView` | Trade Me, My Trade Me (Buying: Recently viewed); eBay, "Your recently viewed items" (signed in only) |
+| Only the member sees theirs: the table is the server's alone, read through their own functions as them, and a seller is never told who looked (the totals a business gets stay totals). | `recently_viewed` (no policies), `my_recently_viewed()`; `GET /api/recently-viewed` (private, never kept at the edge) | Privacy Act 1988 (Cth) Sch 1, APP 6 and 11.1 |
+| Trade Me's switch, "Remember the listings I look at": on unless they turn it off. Turning it off forgets them all at once and keeps nothing more until it's on again; clearing them deletes them all; both are asked on the page first, never in a pop-up. Deleting the account deletes them. Each day what's past 90 days is deleted. | `recently_viewed_remember()`, `recently_viewed_clear()`, triggers `zz_profile_recent_off`, `zz_profile_recent_gone`, `recently_viewed_prune()` (the API's clock, `Due("recent_prune", 3, 45)`); `RECENT_PAGE` | Trade Me Community (Recently viewed items, "IF you have that option turned on"); eBay, "Your recently viewed items" (clearing them); Privacy Act 1988 (Cth) Sch 1, APP 11.2 |
+| Where it's shown: My Tyrebiter's Buying menu and the header's My Tyrebiter on the website (`/account/recently-viewed`), My Tyrebiter in both apps, and the latest still for sale on the home page and Discover under "Look again", asked for in the browser or app only when someone's logged in (the home page is the same for everyone, and kept at the edge). | `pages/member/recently-viewed.ts`, `shared/look-again.ts`; the iPhone app's `RecentViews.swift`, Android's `ui/Recent.kt`; `APP_LINK_PATHS` | Trade Me's home page ("Look again"); eBay, "Your recently viewed items" (on the homepage) |
+| Privacy ("What we collect": the listings you look at while logged in, unless you turn it off; "Who sees what": yours alone; "How long we keep it": the last 50, each for 90 days, deleted at once when cleared or turned off) and Help ("Where can I see the listings I've looked at?") say so. The terms are unchanged. | `MARKET_PRIVACY`, `MARKET_HELP` (`src/content/marketplace.ts`); `tests/unit/recent.test.mjs` | Privacy Act 1988 (Cth) Sch 1, APP 1.3, 1.4 and 5 |
+| Not yet: the first website's and the Expo app's (the first website's own browser-only row stays until it's replaced). | | |
+
 ## Sources
 
 - Trade Me, "Your new Micro-Site" (Top picks): https://www.trademe.co.nz/c/promo/motors-micro-site
@@ -1793,3 +1811,6 @@ app among them. Bookings stay by email. Migration 121.
 - Apple, "App privacy details on the App Store" (Advertising Data, Other User Content; linked and not linked to the user): https://developer.apple.com/support/app-privacy-on-the-app-store
 - Google Play Console Help, "Prepare your app for review" (declare whether your app contains ads, native ads included; the "Contains ads" label): https://support.google.com/googleplay/android-developer/answer/9859455
 - Google Play Console Help, "Content ratings" (ads must be appropriate for the app's content rating): https://support.google.com/googleplay/android-developer/answer/9859655
+- Trade Me Community, "Expired listings search & contacting a seller after missing out" (Recently viewed items, if that option is turned on): https://help.trademe.co.nz/hc/en-us/community/posts/4412562745229-Expired-listings-search-contacting-a-seller-after-missing-out
+- Trade Me, a member's page (Buying: Watchlist, Items I won, Items I lost, My favourites, Recently viewed): https://www.trademe.co.nz/Members/Profile.aspx?member=9811857
+- eBay, "Your recently viewed items" (signed in only; in My eBay, on the homepage; clearing them): https://www.ebay.com/help/Buying/Finding_Items_Managing_Purchases/Your_recently_viewed_items_?id=4048

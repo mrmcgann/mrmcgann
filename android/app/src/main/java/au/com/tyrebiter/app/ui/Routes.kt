@@ -29,6 +29,8 @@ sealed interface Route {
     data object DeleteAccount : Route { override val key = "delete-account" }
     /** Log-in and security, while our own sign-in is on. */
     data object Security : Route { override val key = "security" }
+    /** The listings they've looked at while logged in (migration 122), as Trade Me's My Trade Me has them. */
+    data object RecentlyViewed : Route { override val key = "recently-viewed" }
 
     // buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page
     data object Purchases : Route { override val key = "purchases" }
@@ -78,7 +80,7 @@ sealed interface Route {
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
         Watchlists -> Tab.Watchlists
-        Account, Details, Alerts, Balance, DeleteAccount, Security, Purchases, is Purchase, is MyListings, is MyListing -> Tab.Account
+        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, Purchases, is Purchase, is MyListings, is MyListing -> Tab.Account
         else -> null
     }
 
@@ -101,6 +103,7 @@ sealed interface Route {
             key == "balance" -> Balance
             key == "delete-account" -> DeleteAccount
             key == "security" -> Security
+            key == "recently-viewed" -> RecentlyViewed
             key == "purchases" -> Purchases
             key.startsWith("purchase:") -> key.removePrefix("purchase:").takeIf { it.isNotEmpty() }?.let(::Purchase)
             key.startsWith("member:") -> key.removePrefix("member:").takeIf { it.isNotEmpty() }?.let(::Member)
@@ -147,6 +150,7 @@ sealed interface Route {
                 parts == listOf("account", "notifications") -> Notifications
                 parts == listOf("account", "balance") -> Balance
                 parts == listOf("account", "security") -> Security
+                parts == listOf("account", "recently-viewed") -> RecentlyViewed
                 parts.size == 3 && parts[0] == "account" && parts[1] == "invoices" -> Purchase(parts[2])
                 parts.size == 2 && parts[0] == "members" -> Member(parts[1])
                 parts == listOf("sell", "new") -> ListItem(

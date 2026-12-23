@@ -49,6 +49,7 @@ import { ACCOUNT_INVOICE, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '.
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy, feedAdSlots } from '../../src/lib/adOptions.ts';
+import { LOOK_AGAIN, RECENT_LIMITS, RECENT_PAGE } from '../../src/lib/recentWords.ts';
 import { adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
 import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
@@ -362,6 +363,9 @@ const apps = {
       // what "Why you're seeing it" names: every category and state (adAimWhat())
       names: { cats: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])), states: STATE_NAMES },
     },
+    // Recently viewed (migration 122; recentWords.ts; register section 70): the page's words (`keep` with its blanks {max}
+    // and {days}, the API's own numbers filling them), the home row's and how many it shows
+    recent: { limits: RECENT_LIMITS, page: RECENT_PAGE, lookAgain: LOOK_AGAIN },
   },
 };
 

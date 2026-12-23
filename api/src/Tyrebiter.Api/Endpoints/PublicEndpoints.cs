@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
@@ -338,10 +339,23 @@ public static class PublicEndpoints
 
     /// <summary>
     /// A view, counted once per visitor per listing per day (the tb_seen cookie, as the website counts them) and at most
-    /// 120 an hour from one address. Always 204: nothing to show.
+    /// 120 an hour from one address. A member logged in has it kept in their Recently viewed every time they look
+    /// (migration 122: recent_view(), as them, which keeps nothing while their switch is off, and never their own
+    /// listing), 600 an hour at most. Always 204: nothing to show.
     /// </summary>
     internal static async Task<IResult> View(long id, HttpContext ctx, Db db, Limits limits)
     {
+        if (id > 0 && ctx.Member() is { } who && await limits.AllowAsync($"recent:{who.UserId}", 600, 3600))
+        {
+            try
+            {
+                await db.ScalarAsync(who, "select recent_view($1)::text", [id], ctx.RequestAborted);
+            }
+            catch (NpgsqlException)
+            {
+                // kept or not, the view is still counted
+            }
+        }
         var seen = (ctx.Request.Cookies["tb_seen"] ?? "").Split('.').Where((s) => s.Length > 0).ToList();
         if (id == 0 || seen.Contains(id.ToString(CultureInfo.InvariantCulture))) return Results.NoContent();
         if (!await limits.AllowAsync($"view:{Limits.ClientIp(ctx)}", 120, 3600)) return Results.NoContent();

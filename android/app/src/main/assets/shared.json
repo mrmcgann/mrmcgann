@@ -6682,6 +6682,41 @@
           "ACT": "Australian Capital Territory"
         }
       }
+    },
+    "recent": {
+      "limits": {
+        "max": 50,
+        "days": 90,
+        "home": 4
+      },
+      "page": {
+        "title": "Recently viewed",
+        "lede": "The listings you've looked at while logged in, newest first, the same on the website and in our apps. Your own listings aren't here.",
+        "keep": "We keep the last {max} you looked at, for {days} days.",
+        "remember": "Remember the listings I look at",
+        "rememberHint": "Turn it off and we forget them all, and keep no more until you turn it back on.",
+        "off": "We're not keeping the listings you look at. Turn it on to see them here.",
+        "offAsk": "Turn it off and forget every listing you've looked at? You can't undo this.",
+        "offYes": "Yes, turn it off",
+        "offNo": "Keep it on",
+        "empty": "Listings you look at while you're logged in show here.",
+        "browse": "Find something to look at",
+        "count": "{n} listings",
+        "countOne": "1 listing",
+        "clear": "Clear all",
+        "clearAsk": "Clear every listing from Recently viewed? You can't undo this.",
+        "clearYes": "Yes, clear them",
+        "clearNo": "Keep them",
+        "cleared": "They're cleared.",
+        "loading": "Loading…",
+        "failed": "We couldn't load the listings you've looked at. Try again.",
+        "again": "Try again",
+        "saveFailed": "That didn't work. Try again."
+      },
+      "lookAgain": {
+        "title": "Look again",
+        "all": "Everything you've looked at"
+      }
     }
   }
 }

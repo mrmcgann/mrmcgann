@@ -68,6 +68,9 @@ struct MyTyrebiterView: View {
                         menu("Notifications", icon: .bell, badge: member.unread) { nav.go(.notifications) }
                         menu("Watchlists", sub: "\(Words.count(p.watchCount)) watched", icon: .heart) { nav.go(.watchlists) }
                         menu("Purchases", sub: app.words.account?.purchasesTitle, icon: .tag) { nav.go(.purchases) }
+                        if let w = app.words.recent {
+                            menu(w.word("title"), sub: w.keepLine(max: w.limits.max, days: w.limits.days), icon: .clock) { nav.go(.recentlyViewed) }
+                        }
                         menu("Alerts", sub: "Choose what we send, and how", icon: .chat) { nav.go(.alerts) }
                         menu("Your details", sub: "Name, address, member name, password", icon: .user) { nav.go(.details) }
                         if me.config?.ownSignIn == true {

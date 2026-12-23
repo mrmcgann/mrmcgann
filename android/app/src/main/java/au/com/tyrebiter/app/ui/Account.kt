@@ -125,6 +125,9 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             MenuRow("Notifications", { nav.go(Route.Notifications) }, icon = Ico.Bell, badge = unread)
             MenuRow("Watchlists", { nav.go(Route.Watchlists) }, sub = "${Words.count(p.watchCount)} watched", icon = Ico.Heart)
             MenuRow("Purchases", { nav.go(Route.Purchases) }, sub = shared.words.account.purchasesTitle, icon = Ico.Tag)
+            shared.words.recent.let { w ->
+                MenuRow(w.word("title"), { nav.go(Route.RecentlyViewed) }, sub = w.keepLine(w.limits.max, w.limits.days), icon = Ico.Clock)
+            }
             MenuRow("Alerts", { nav.go(Route.Alerts) }, sub = "Choose what we send, and how", icon = Ico.Chat)
             MenuRow("Your details", { nav.go(Route.Details) }, sub = "Name, address, member name, password", icon = Ico.User)
             if (me.config?.ownSignIn == true) {

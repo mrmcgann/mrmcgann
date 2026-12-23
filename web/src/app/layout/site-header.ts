@@ -73,6 +73,7 @@ import { Session } from '../core/session';
                   <a routerLink="/watchlist">{{ words.watchlist }}</a>
                   <a routerLink="/watchlist" [queryParams]="{ f: 'winning' }">Bidding</a>
                   <a routerLink="/account" fragment="invoices">Won</a>
+                  <a routerLink="/account/recently-viewed">Recently viewed</a>
                   <a routerLink="/sell/dashboard">My listings</a>
                   <a routerLink="/sell/new">{{ words.list }}</a>
                   <a routerLink="/account/balance">Balance{{ balance() }}@if (profile() && !profile()!.authenticated) {<span class="tag" style="background:var(--sun);height:24px;margin-left:6px">Authenticate</span>}</a>

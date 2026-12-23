@@ -28,6 +28,10 @@ search, saved a favourite seller and got three notifications:
 
 The member's id and email are replaced with stand-ins too.
 
+`recently-viewed.json` is `GET /api/recently-viewed` (migration 122, Trade Me's Recently viewed), saved from the API on
+the seed for a member who looked at a boat, then a caravan, then a car while logged in: Trade Me's switch (`remember`),
+what's kept (`max` listings, for `days`) and the listings as cards, newest look first, each with `viewed_at` (stand-ins).
+
 A seller's own answers (My listings), saved from the API on test data for a seller (a small business, so the private
 sellers' limit of 3 a year doesn't apply) with a listing in each state: a draft, a live auction with a bid below its
 reserve and two questions (one answered), a live asking price, one bought with Buy Now, one that closed below its

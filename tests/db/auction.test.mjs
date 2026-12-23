@@ -11220,6 +11220,75 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from queue_claims where kind = 'adcomplaint'`);
 }
 
+// ---------- recently viewed (migration 122): the listings a member looked at, kept for them, with Trade Me's switch ----------
+{
+  U.RV = 'e0e0e0e0-0000-4000-8000-0000000000e1';
+  await c.query(`insert into auth.users (id, email) values ($1, 'rv@x.au')`, [U.RV]);
+  // listings to look at, made for this block (closed, so nothing else here minds them), and one of Amy's own
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`insert into lots (id, status, title, seller_id, collect_from) select g, 'passed', 'Looked at ' || g, $1, 'seller' from generate_series(12200, 12259) g`, [U.B]);
+  await c.query(`insert into lots (id, status, title, seller_id, collect_from) values (12260, 'passed', 'Amy''s own', $1, 'seller'), (12261, 'cancelled', 'Deleted draft', $2, 'seller')`, [U.A, U.B]);
+  await c.query(`alter table lots enable trigger user`);
+  const LIVE = Number((await c.query(`select id from lots where status = 'live' and seller_id is distinct from $1 order by id limit 1`, [U.A])).rows[0]?.id);
+  ok('recent: a live listing to look at too', LIVE > 0, String(LIVE));
+  const view = (who, lot) => as(who, `select recent_view($1::bigint) v`, [lot]);
+  const mine = (who, open = false, limit = null) => as(who, `select my_recently_viewed($1, $2) m`, [open, limit]);
+
+  r = await view('anon', 12200); ok('recent: never for someone not logged in', r.error?.includes('permission denied'), r.error);
+  r = await as('anon', `select my_recently_viewed() m`); ok("recent: nobody's but a member's", r.error?.includes('permission denied'), r.error);
+  r = await view('A', 12200); ok('recent: a look kept', r.rows?.[0]?.v === true, JSON.stringify(r));
+  await view('A', 12201); await view('A', LIVE);
+  r = await view('A', 12260); ok('recent: never their own listing', r.rows?.[0]?.v === false, JSON.stringify(r));
+  r = await view('A', 10999); ok('recent: never a draft', r.rows?.[0]?.v === false, JSON.stringify(r));
+  r = await view('A', 12261); ok("recent: never one that's gone", r.rows?.[0]?.v === false, JSON.stringify(r));
+  r = await mine('A');
+  let m = r.rows?.[0]?.m;
+  ok('recent: newest first, with the switch and the limits', m?.remember === true && m.max === 50 && m.days === 90
+    && JSON.stringify(m.items.map((x) => Number(x.lot))) === JSON.stringify([LIVE, 12201, 12200]), JSON.stringify(m));
+  r = await mine('A', true, 4); ok('recent: only those still for sale, when asked', JSON.stringify(r.rows?.[0]?.m?.items.map((x) => Number(x.lot))) === JSON.stringify([LIVE]), JSON.stringify(r.rows));
+  await view('A', 12200);
+  r = await mine('A', false, 2); ok('recent: looked at again, it comes first; at most as many as asked', JSON.stringify(r.rows?.[0]?.m?.items.map((x) => Number(x.lot))) === JSON.stringify([12200, LIVE]), JSON.stringify(r.rows));
+  r = await mine('B'); ok("recent: each member's own", r.rows?.[0]?.m?.items?.length === 0, JSON.stringify(r.rows));
+  r = await as('A', `select * from recently_viewed`); ok('recent: kept by the server alone', r.error?.includes('permission denied'), r.error);
+
+  // the newest 50
+  for (let i = 12202; i <= 12259; i++) await view('A', i);
+  r = await c.query(`select count(*)::int n, min(lot_id)::int lo, bool_or(lot_id = 12200) first from recently_viewed where member = $1`, [U.A]);
+  ok('recent: the newest 50 kept', r.rows[0].n === 50 && r.rows[0].first === false && r.rows[0].lo === 12210, JSON.stringify(r.rows));
+
+  // 90 days, then gone
+  await c.query(`update recently_viewed set viewed_at = now() - interval '91 days' where member = $1 and lot_id = 12259`, [U.A]);
+  r = await mine('A'); ok("recent: past 90 days it isn't shown", r.rows?.[0]?.m?.items.length === 49 && !r.rows[0].m.items.some((x) => Number(x.lot) === 12259), JSON.stringify(r.rows?.[0]?.m?.items?.length));
+  r = await as('A', `select recently_viewed_prune() p`); ok("prune: the server's alone", r.error?.includes('permission denied'), r.error);
+  r = await as('service', `select recently_viewed_prune() p`); ok('prune: past 90 days, gone', r.rows?.[0]?.p?.removed === 1, JSON.stringify(r.rows));
+
+  // clearing them, and Trade Me's switch
+  r = await as('A', `select recently_viewed_clear() c`); ok('recent: cleared, all of them', r.rows?.[0]?.c?.cleared === 49, JSON.stringify(r.rows));
+  await view('A', 12200);
+  r = await as('A', `select recently_viewed_remember(false) m`);
+  ok('switch: off forgets them all at once', r.rows?.[0]?.m?.remember === false && r.rows[0].m.items.length === 0, JSON.stringify(r.rows));
+  r = await view('A', 12201); ok('switch: off, nothing is kept', r.rows?.[0]?.v === false, JSON.stringify(r));
+  r = await c.query(`select count(*)::int n from recently_viewed where member = $1`, [U.A]); ok('switch: off, none', r.rows[0].n === 0, JSON.stringify(r.rows));
+  r = await as('A', `select recently_viewed_remember(true) m`); ok('switch: on again', r.rows?.[0]?.m?.remember === true, JSON.stringify(r.rows));
+  await view('A', 12201);
+  r = await as('A', `update profiles set remember_viewed = false where id = '${U.A}'`);
+  r = await c.query(`select count(*)::int n from recently_viewed where member = $1`, [U.A]);
+  ok('switch: turned off however it is changed, they go', r.rows[0].n === 0, JSON.stringify(r.rows));
+  await as('A', `select recently_viewed_remember(true)`);
+
+  // a deleted account's go with it
+  await view('RV', 12200); await view('RV', 12201);
+  r = await c.query(`select count(*)::int n from recently_viewed where member = $1`, [U.RV]); ok('recent: a new member\'s kept', r.rows[0].n === 2, JSON.stringify(r.rows));
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [U.RV]);
+  r = await c.query(`select count(*)::int n from recently_viewed where member = $1`, [U.RV]); ok("recent: a deleted account's go with it", r.rows[0].n === 0, JSON.stringify(r.rows));
+  r = await view('RV', 12202); ok('recent: nothing kept for a deleted account', r.rows?.[0]?.v === false, JSON.stringify(r));
+
+  await c.query(`delete from recently_viewed`);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lots where id between 12200 and 12261`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

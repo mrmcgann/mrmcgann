@@ -403,6 +403,7 @@ app.MapGoEndpoints();
 app.MapLeadsEndpoints();
 app.MapClockEndpoints();
 app.MapWatchEndpoints();
+app.MapRecentEndpoints();
 app.MapOnCallReplyEndpoints();
 app.MapPaperEndpoints();
 app.MapStripeWebhook();

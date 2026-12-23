@@ -148,10 +148,19 @@ class TyrebiterApi(
 
     suspend fun lot(id: Long): Listing = parseListing(get("/api/lots/$id"))
 
-    /** A look at a listing counted (POST /api/lots/{id}/view, as the website counts one, for its "40 views"): nothing
-     *  comes back, and a failure is let go. */
-    suspend fun countView(id: Long) {
-        runCatching { raw("POST", "/api/lots/$id/view", null, null) }
+    /**
+     * A look at a listing counted (POST /api/lots/{id}/view, as the website counts one, for its "40 views"), as the member
+     * when one's logged in, so it's kept in their Recently viewed (migration 122). The count answers the same either way,
+     * so a pass that's run out (by when the API said it would, with half a minute to spare) is refreshed first. Nothing
+     * comes back, and a failure is let go.
+     */
+    suspend fun countView(id: Long, now: Long = System.currentTimeMillis() / 1000) {
+        runCatching {
+            val t = auth.tokens
+            val ends = t?.expiresAt
+            if (t != null && ends != null && ends - 30 <= now) auth.refresh(t.access) { refreshed(it) }
+            raw("POST", "/api/lots/$id/view", null, auth.tokens?.access)
+        }
     }
 
     // ---- signing in and joining

@@ -16,14 +16,16 @@ import { SearchBox } from '../shared/search-box';
 import { count } from '../shared/links';
 import { AdSlot } from '../shared/ad-slot';
 import { HomeFinder } from '../shared/home-finder';
+import { LookAgain } from '../shared/look-again';
 
 /**
  * The home page, laid out like Trade Me Motors: search first, then every category with how many are listed now, the
- * home page's ad spot, the featured listings sellers paid for, what's closing soon and what's just listed, and selling.
+ * home page's ad spot, a member's own Look again (the latest they've looked at, still for sale), the featured listings
+ * sellers paid for, what's closing soon and what's just listed, and selling.
  */
 @Component({
   selector: 'tb-home',
-  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder],
+  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder, LookAgain],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -58,6 +60,7 @@ import { HomeFinder } from '../shared/home-finder';
     </section>
 
     <div class="wrap"><tb-ad-slot spot="home" extra="ad-band" /></div>
+    <tb-look-again />
 
     @if (h) {
       @if (h.promoted.length) {
