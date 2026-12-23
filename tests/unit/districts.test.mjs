@@ -27,13 +27,17 @@ ok('list: one name in two states is still each its own', DISTRICTS.VIC.includes(
 // the database's list is the same: each postcode's usual district and each place in another, as the migration writes them
 const sqlText = (s) => s.replace(/''/g, "'");
 const inSql = {};
+let sqlRows = 0;
 for (const [, body] of m127.matchAll(/from \(values\s+([\s\S]*?)\) v\(/g)) {
-  for (const [, row] of body.matchAll(/\(((?:'(?:[^']|'')*',?)+)\)/g)) {
+  // a row a line: ('4350','QLD','Toowoomba'), or a place in another: ('Top Naas','2620','ACT','Unincorporated ACT')
+  for (const row of body.split('\n').filter((l) => l.startsWith('('))) {
     const cells = [...row.matchAll(/'((?:[^']|'')*)'/g)].map((m) => sqlText(m[1]));
     const [st, d] = cells.slice(-2);
     (inSql[st] ||= new Set()).add(d);
+    sqlRows++;
   }
 }
+ok('database: every postcode and place in another read', sqlRows === (m127.match(/^\('/gm) || []).length && sqlRows > 5000, sqlRows);
 ok("database: the same districts, state by state, as the website's and the apps' list",
   eq(Object.fromEntries(Object.entries(inSql).map(([s, set]) => [s, [...set].sort((a, b) => a.localeCompare(b, 'en-AU'))]).sort()), Object.fromEntries(Object.entries(DISTRICTS).sort())));
 ok('database: the apps have the same list', eq(JSON.parse(read('ios/Tyrebiter/Resources/shared.json')).words.search.districts, DISTRICTS)
