@@ -11513,6 +11513,84 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
+// ---------- a listing's video from stock files and dealer software (migration 126): a file's video, its photos making room ----------
+{
+  const V = 'dQw4w9WgXcQ', V2 = 'aBcDeFgHiJ_', H = 'HandAdded_1';
+  U.VT = 'e0e0e0e0-0000-4000-8000-0000000000f6';
+  await c.query(`insert into auth.users (id, email) values ($1, 'vt@x.au')`, [U.VT]);
+  const urls = Array.from({ length: 10 }, (_, i) => `https://img.example/v1-${i + 1}.jpg`);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`insert into lots (id, status, title, category, seller_id, collect_from, package, stock_ref, stock_photo_urls) values
+    (12600, 'live', 'Ute from a file', 'cars', $1, 'seller', 'basic', 'V1', $2), (12601, 'live', 'Wagon with its own video', 'cars', $1, 'seller', 'basic', 'V2', null),
+    (12602, 'live', 'Van full of photos', 'cars', $1, 'seller', 'basic', 'V3', null), (12603, 'draft', 'Sedan waiting for a photo', 'cars', $1, 'seller', 'basic', 'V4', $2),
+    (12604, 'live', 'Coupe listed by hand', 'cars', $1, 'seller', 'basic', null, null), (12605, 'sold', 'Hatch sold', 'cars', $1, 'seller', 'basic', 'V6', null)`, [U.VT, urls]);
+  await c.query(`update lots set youtube = $1 where id = 12601`, [H]);
+  await c.query(`alter table lots enable trigger user`);
+  // ten photos from its file on one (a Basic listing's ten photos and videos), ten added by hand on another, and nine in
+  // with the tenth still to come on a draft
+  await c.query(`insert into lot_photos (lot_id, path, sort, source_url) select 12600, '12600/' || g || '.jpg', g - 1, ($1::text[])[g] from generate_series(1, 10) g`, [urls]);
+  await c.query(`insert into lot_photos (lot_id, path, sort) select 12602, '12602/' || g || '.jpg', g - 1 from generate_series(1, 10) g`);
+  await c.query(`insert into lot_photos (lot_id, path, sort, source_url) select 12603, '12603/' || g || '.jpg', g - 1, ($1::text[])[g] from generate_series(1, 9) g`, [urls]);
+  await c.query(`insert into stock_photos (lot_id, url, sort) values (12603, $1, 9)`, [urls[9]]);
+  const vid = (lot, id) => as('service', `select stock_video(null, $1, $2::bigint, $3) v`, [U.VT, lot, id]);
+  const state = async (lot) => (await c.query(`select l.youtube, l.stock_youtube, lot_media_count(l.id) n, (select count(*)::int from lot_photos p where p.lot_id = l.id) p,
+    (select count(*)::int from stock_photos q where q.lot_id = l.id and q.status = 'waiting') w, array_length(l.stock_photo_urls, 1) u from lots l where l.id = $1`, [lot])).rows[0];
+
+  r = await as('VT', `select stock_video(null, '${U.VT}', 12600, '${V}') v`); ok("stock video: only the server puts a file's video on", r.error?.includes('permission denied'), r.error);
+  r = await vid(12600, V); let s = await state(12600);
+  ok("stock video: a file's video goes on, the file's last photo making way for it (ten photos and videos in all)", r.rows?.[0]?.v?.ok === true
+    && JSON.stringify(r.rows[0].v.gone) === '["12600/10.jpg"]' && s.youtube === V && s.stock_youtube === V && s.n === 10 && s.p === 9 && s.u === 10, JSON.stringify([r.rows || r.error, s]));
+  r = await vid(12600, V); s = await state(12600);
+  ok('stock video: the same again changes nothing', r.rows?.[0]?.v?.ok === true && r.rows[0].v.gone === undefined && s.youtube === V && s.p === 9, JSON.stringify([r.rows, s]));
+  r = await vid(12600, V2); s = await state(12600);
+  ok('stock video: another from the file takes its place, the photos as they were', r.rows?.[0]?.v?.ok === true && s.youtube === V2 && s.stock_youtube === V2 && s.p === 9 && s.w === 0, JSON.stringify([r.rows, s]));
+  r = await vid(12600, null); s = await state(12600);
+  ok("stock video: an empty cell takes the file's video off, and the file's last photo comes back", r.rows?.[0]?.v?.photos === true && s.youtube === null && s.stock_youtube === null
+    && s.p === 9 && s.w === 1 && (await c.query(`select url from stock_photos where lot_id = 12600 and status = 'waiting'`)).rows[0]?.url === urls[9], JSON.stringify([r.rows, s]));
+
+  // one added on Tyrebiter: an empty cell leaves it; one the file names wins, as each of its columns does
+  r = await vid(12601, null); s = await state(12601);
+  ok('stock video: an empty cell leaves one added on Tyrebiter', r.rows?.[0]?.v?.video === H && s.youtube === H && s.stock_youtube === null, JSON.stringify([r.rows, s]));
+  r = await vid(12601, V); s = await state(12601);
+  ok('stock video: one the file names takes its place, as what a file says wins', r.rows?.[0]?.v?.ok === true && s.youtube === V && s.stock_youtube === V, JSON.stringify([r.rows, s]));
+  r = await vid(12601, null); s = await state(12601); ok('stock video: then comes off with an empty cell', s.youtube === null && s.stock_youtube === null, JSON.stringify(s));
+
+  // no room beside ten photos added on Tyrebiter; never on a listing a file didn't make, or one that's closed
+  r = await vid(12602, V); s = await state(12602);
+  ok('stock video: no room beside the photos added on Tyrebiter, said why', r.rows?.[0]?.v?.ok === false && r.rows[0].v.why === 'room' && s.youtube === null && s.p === 10, JSON.stringify([r.rows, s]));
+  r = await vid(12604, V); ok('stock video: never on a listing listed by hand', r.error?.includes('stock_gone'), r.error);
+  r = await vid(12605, V); ok("stock video: never on one that's closed", r.error?.includes('stock_gone'), r.error);
+  r = await vid(12600, 'not a video'); ok("stock video: a YouTube video's id, nothing else", r.error?.includes('stock_row'), r.error);
+
+  // a draft waiting for its last photo: that photo makes way, and the listing's published once none are left to come in
+  r = await vid(12603, V); s = await state(12603);
+  ok('stock video: on a draft waiting for its last photo, that photo makes way and the listing is published (or left a draft, saying why)',
+    ['live', 'draft'].includes(r.rows?.[0]?.v?.state) && s.youtube === V && s.w === 0 && s.p === 9
+    && (await c.query(`select status from stock_photos where lot_id = 12603`)).rows[0]?.status === 'dropped', JSON.stringify([r.rows || r.error, s]));
+
+  // one our team took off never goes back on, by the seller or their file; another can
+  await vid(12600, V);
+  r = await as('ADM', `select admin_listing_video_off(12600, 'It shows a phone number.') o`);
+  const q = await c.query(`select youtube_off from lot_private where lot_id = 12600`);
+  ok('stock video: our team taking one off keeps which it was', r.rows?.[0]?.o?.youtube === null && q.rows[0]?.youtube_off === V, JSON.stringify([r.rows || r.error, q.rows]));
+  r = await vid(12600, V); ok("stock video: the file can't put it back on, said why", r.rows?.[0]?.v?.ok === false && r.rows[0].v.why === 'off' && (await state(12600)).youtube === null, JSON.stringify(r.rows));
+  r = await as('VT', `select listing_video_set(12600, $1) v`, [V]);
+  ok("stock video: nor can the seller", r.error?.includes('listing_video:our team took that video off this listing: add a different one'), r.error);
+  r = await as('VT', `select listing_video_set(12600, $1) v`, [V2]); ok('stock video: a different one is fine', r.rows?.[0]?.v?.youtube === V2, JSON.stringify(r));
+
+  // the partner API's listing carries its video's page on YouTube
+  r = await as('service', `select l.id, partner_stock_doc(l, $1) d from lots l where l.id in (12600, 12602) order by l.id`, [U.VT]);
+  ok("partner API: a listing's video, as its page on YouTube", r.rows?.[0]?.d?.video === `https://www.youtube.com/watch?v=${V2}` && r.rows[1]?.d?.video === null
+    && 'video' in (r.rows[1]?.d || {}), JSON.stringify(r.rows?.map((x) => x.d?.video) || r.error));
+
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from stock_photos where lot_id between 12600 and 12605`);
+  await c.query(`delete from lot_photos where lot_id between 12600 and 12605`);
+  await c.query(`delete from lot_private where lot_id between 12600 and 12605`);
+  await c.query(`delete from lots where id between 12600 and 12605`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

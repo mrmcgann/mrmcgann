@@ -80,10 +80,14 @@ export const PARTNER_ERRORS: [code: string, status: number, what: string][] = [
 export function partnerFields(): { key: string; head: string; what: string; example: string; need: boolean }[] {
   const one = (what: string) => what.replace(/\beach row\b/g, "a listing").replace(/\bA row\b/g, "A listing");
   return STOCK_COLUMNS.filter((c) => c.key !== "stock_ref" && c.key !== "status")
-    .map((c) => ({ key: c.key, head: c.head, what: c.key === "photos" ? PARTNER_PHOTOS : one(c.what), example: c.key === "photos" ? "" : c.example, need: !!c.need }));
+    .map((c) => ({ key: c.key, head: c.head, what: c.key === "photos" ? PARTNER_PHOTOS : c.key === "video" ? PARTNER_VIDEO : one(c.what),
+      example: c.key === "photos" ? "" : c.example, need: !!c.need }));
 }
 
 const PARTNER_PHOTOS = `A list of its photos' web addresses (https://), in order, up to ${STOCK_LIMITS.photos}. Leave it out to keep the photos it has.`;
+
+/** A listing's video (migration 126): as a stock file's, but sent empty to take it off. */
+const PARTNER_VIDEO = "Its YouTube video: the link from YouTube's Share button, or the video's key (the 11 characters after v= in its address). It's one of its photos and videos, so when there isn't room beside them it takes the place of the last photo. Leave it out to keep the video it has, or send it empty to take off one your software put on (one added on Tyrebiter stays).";
 
 /** What the API reads a listing's fields as: its fields, the categories it lists (car parts and car stereos too, Buy Now
  *  only: migration 91) and their kinds, the fuels, transmissions and states, by the words dealer software uses. GET
@@ -107,7 +111,7 @@ export const PARTNER_ENDPOINTS: [method: string, path: string, scope: "" | "publ
   ["POST", "/api/partner/token", "public", "Trade your client ID and secret for an access token, good for an hour."],
   ["GET", "/api/partner/v1/account", "", "The business, its dealer package (how many listings it covers, and how many are up) and whether it can list now."],
   ["GET", "/api/partner/v1/stock?status=open&page=1&page_size=100", "stock", "Its listings with stock numbers, newest first: open (for sale, waiting for photos or left as drafts), ended (the last 90 days) or all."],
-  ["GET", "/api/partner/v1/stock/{stock_number}", "stock", "One listing: where it's up to, what it is, its price, its photos and its numbers."],
+  ["GET", "/api/partner/v1/stock/{stock_number}", "stock", "One listing: where it's up to, what it is, its price, its photos and video, and its numbers."],
   ["PUT", "/api/partner/v1/stock/{stock_number}", "stock", "List it (201) or change its listing (200), from its fields. Fields you leave out stay as they are."],
   ["DELETE", "/api/partner/v1/stock/{stock_number}?sold=true", "stock", "Take its listing down: sold, or (without sold=true) no longer for sale. The result is sold or down."],
   ["GET", "/api/partner/v1/top-picks", "stock", "Its top picks: up to 10 of its live listings, which its store's page shows first, in its order."],
@@ -238,7 +242,7 @@ export const DEVELOPER_PAGE = {
   stockTitle: "A listing's fields",
   stock: [
     "PUT /api/partner/v1/stock/{stock_number} lists it, or changes its listing: the body is a JSON object of its fields, by these keys. Values are text, numbers, or true or false; the words dealer software uses are read as a stock file's are (GET /api/partner/v1/metadata lists them).",
-    "A new listing is an asking price, checked by List an item's own rules: what's wrong comes back as 422 with why. One with photos waits for them (we fetch each from its address), then goes live. Fields you leave out stay as they are; leave photos out to keep the photos it has.",
+    "A new listing is an asking price, checked by List an item's own rules: what's wrong comes back as 422 with why. One with photos waits for them (we fetch each from its address), then goes live. Fields you leave out stay as they are; leave photos out to keep the photos it has, and video out to keep its video.",
     "A car part or car stereo is Buy Now only: its price is for one, with how many you've got (quantity 0 takes it down), its condition, pick-up and shipping. Once some have sold, only its quantity changes: how many are left.",
     "The answer says what happened (result: added, changed or unchanged; pending, with 202, when we're still finishing it: ask for the listing again in a moment) and the listing as it is now, with a note when only part of it changed.",
   ],

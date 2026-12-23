@@ -466,4 +466,83 @@ public sealed class StockUploadApiTests(ApiFactory api)
         Assert.Equal(1, (int)view["result"]!["added"]!);
         Assert.NotEqual(p2, Lot("P2"));
     }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // A listing's video from the file (migration 126)
+    // -----------------------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task AFilesVideoIsCheckedWithYouTubeAndAnEmptyCellTakesOffOnlyTheFilesOwn()
+    {
+        var youtube = new FakeVideoCheck();
+        youtube.Says["PrivateVid1"] = VideoState.Not;
+        using var host = api.WithWebHostBuilder((b) =>
+        {
+            b.UseSetting("Site:TestMode", "true");
+            b.ConfigureTestServices((s) => s.AddSingleton<IVideoCheck>(youtube));
+        });
+        var owner = await DealerAsync("stock-video@example.com");
+        var client = Signed(host.CreateClient(), owner, "stock-video@example.com");
+        await PackageAsync(client);
+        await Act(client, new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", removeMissing = false, acks = AllAcks });
+
+        // Trade Me's My Products column (youtube_video_key) with its key code; one that isn't YouTube's; one YouTube won't
+        // play on other sites; none
+        const string VideoHead = "Stock No,Make,Model,Variant,Year,Body Type,Drive Away Price,Comments,Registered,youtube_video_key\n";
+        static string Car(string stock, string model, string video) =>
+            $"{stock},Toyota,{model},SR5,2019,Sedan,\"$21,990\",\"One owner, full service history, new tyres.\",No,{video}\n";
+        var file = VideoHead + Car("Y1", "Camry", "v=dQw4w9WgXcQ") + Car("Y2", "Corolla", "https://vimeo.com/123456789")
+            + Car("Y3", "Yaris", "https://youtu.be/PrivateVid1?si=x") + Car("Y4", "Aurion", "");
+        var check = await Json(await Act(client, new { op = "check", text = file }));
+        Assert.Equal((4, 0, 1), ((int)check["checked"]!["add"]!, (int)check["checked"]!["problems"]!, (int)check["checked"]!["notes"]!));
+        Assert.Equal(("Y2", Stock.Words("video.bad"), true), ((string?)check["problems"]![0]!["ref"], (string?)check["problems"]![0]!["why"], (bool)check["problems"]![0]!["note"]!));
+        var view = await Json(await Act(client, new { op = "import", text = file, name = "videos.csv" }));
+        Assert.Equal(4, (int)view["result"]!["added"]!);
+        Dictionary<string, string?> Notes(JsonObject v) => v["problems"]!.AsArray().Where((p) => (bool?)p!["note"] == true).ToDictionary((p) => (string)p!["ref"]!, (p) => (string?)p!["why"]);
+        Assert.Equal(Stock.Words("video.bad"), Notes(view)["Y2"]);
+        Assert.Equal(Stock.Words("video.cantPlay"), Notes(view)["Y3"]);
+        Assert.Contains("PrivateVid1", youtube.Asked);
+        async Task<string?> Video(string stock) =>
+            (string?)await api.Database.RunAsync("select coalesce(youtube, '') || '|' || coalesce(stock_youtube, '') from lots where seller_id = $1 and stock_ref = $2", owner, stock);
+        Assert.Equal(("dQw4w9WgXcQ|dQw4w9WgXcQ", "|", "|", "|"), (await Video("Y1"), await Video("Y2"), await Video("Y3"), await Video("Y4")));
+        var y1 = (long)(await api.Database.RunAsync("select id from lots where seller_id = $1 and stock_ref = 'Y1'", owner))!;
+        var y4 = (long)(await api.Database.RunAsync("select id from lots where seller_id = $1 and stock_ref = 'Y4'", owner))!;
+        Assert.Equal("dQw4w9WgXcQ", (string?)(await Json(await host.CreateClient().GetAsync(At($"/api/lots/{y1}"))))["lot"]!["youtube"]);
+
+        // one added on Tyrebiter
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, "/api/listings/video", new { lotId = y4, video = "https://youtu.be/HandAdded_1" })).StatusCode);
+
+        // the next file: another video for Y1 (said as what changed); Y3's still can't play (a note, and nothing changed);
+        // Y4's empty cell leaves the one added on Tyrebiter
+        file = VideoHead + Car("Y1", "Camry", "https://www.youtube.com/watch?v=aBcDeFgHiJ_") + Car("Y2", "Corolla", "https://vimeo.com/123456789")
+            + Car("Y3", "Yaris", "PrivateVid1") + Car("Y4", "Aurion", "");
+        check = await Json(await Act(client, new { op = "check", text = file }));
+        Assert.Equal((2, 2), ((int)check["checked"]!["change"]!, (int)check["checked"]!["same"]!));
+        Assert.Equal(["Video"], check["lists"]!["change"]!.AsArray().Single((l) => (string?)l!["ref"] == "Y1")!["what"]!.AsArray().Select((w) => (string)w!));
+        view = await Json(await Act(client, new { op = "import", text = file }));
+        Assert.Equal(1, (int)view["result"]!["changed"]!);
+        Assert.Equal(Stock.Words("video.cantPlay"), Notes(view)["Y3"]);
+        Assert.Equal(("aBcDeFgHiJ_|aBcDeFgHiJ_", "|", "HandAdded_1|"), (await Video("Y1"), await Video("Y3"), await Video("Y4")));
+
+        // a file without a Video column leaves every video as it is
+        static string Plain(string stock, string model) => $"{stock},Toyota,{model},SR5,2019,Sedan,\"$21,990\",\"One owner, full service history, new tyres.\",No\n";
+        var plain = "Stock No,Make,Model,Variant,Year,Body Type,Drive Away Price,Comments,Registered\n"
+            + Plain("Y1", "Camry") + Plain("Y2", "Corolla") + Plain("Y3", "Yaris") + Plain("Y4", "Aurion");
+        check = await Json(await Act(client, new { op = "check", text = plain }));
+        Assert.Equal((0, 4), ((int)check["checked"]!["change"]!, (int)check["checked"]!["same"]!));
+
+        // an empty cell takes off only the one a file put on
+        file = VideoHead + Car("Y1", "Camry", "") + Car("Y2", "Corolla", "") + Car("Y3", "Yaris", "") + Car("Y4", "Aurion", "");
+        check = await Json(await Act(client, new { op = "check", text = file }));
+        Assert.Equal((1, 3), ((int)check["checked"]!["change"]!, (int)check["checked"]!["same"]!));
+        view = await Json(await Act(client, new { op = "import", text = file }));
+        Assert.Equal(1, (int)view["result"]!["changed"]!);
+        Assert.Equal(("|", "HandAdded_1|"), (await Video("Y1"), await Video("Y4")));
+
+        // one our team took off doesn't go back on from the file
+        await api.Database.RunAsync("insert into lot_private (lot_id, youtube_off) values ($1, 'dQw4w9WgXcQ') on conflict (lot_id) do update set youtube_off = excluded.youtube_off", y1);
+        view = await Json(await Act(client, new { op = "import", text = VideoHead + Car("Y1", "Camry", "dQw4w9WgXcQ") }));
+        Assert.Equal((0, Stock.Words("video.off")), ((int?)view["result"]!["changed"] ?? 0, Notes(view)["Y1"]));
+        Assert.Equal("|", await Video("Y1"));
+    }
 }

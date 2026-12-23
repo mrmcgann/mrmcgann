@@ -485,6 +485,61 @@ public sealed class PartnerApiTests(ApiFactory api)
         Assert.Equal(("down", "ended", "stock"), ((string?)put["result"], (string?)put["listing"]!["status"], (string?)put["listing"]!["ended_by"]));
     }
 
+    [Fact]
+    public async Task SoftwareGivesAListingItsYouTubeVideoAndTakesItOff()
+    {
+        // a listing's video (migration 126): its link or key, checked with YouTube as one added by hand is
+        var youtube = new FakeVideoCheck();
+        youtube.Says["PrivateVid2"] = VideoState.Not;
+        using var host = api.WithWebHostBuilder((b) =>
+        {
+            b.UseSetting("Site:TestMode", "true");
+            b.ConfigureTestServices((s) => s.AddSingleton<IVideoCheck>(youtube));
+        });
+        var owner = await MemberAsync("partner-video@example.com", "Vic");
+        var client = Signed(host.CreateClient(), owner, "partner-video@example.com");
+        var slug = "video-" + Guid.NewGuid().ToString("N")[..10];
+        var store = (long)(await Json(await client.PostAsJsonAsync(At("/api/stores"), new { slug, name = "Vic Parts" })))["id"]!;
+        await api.Database.RunAsync("update stores set approval = 'approved', decided_at = now() where id = $1", store);
+        Assert.True((bool)(await Json(await client.PostAsJsonAsync(At("/api/stores/subscribe"), new { })))["live"]!);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(At("/api/dealer/stock-upload"),
+            new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", acks = AllAcks })).StatusCode);
+        var made = (await Json(await Software(client, new { op = "connect", name = "PartsBase", scopes = StockOnly })))["made"]!;
+        var software = Bearer(host.CreateClient(), (string)(await Json(await TokenAsync(host.CreateClient(), (string)made["client_id"]!, (string)made["secret"]!)))["access_token"]!);
+        Assert.Contains((await Json(await software.GetAsync(At("/api/partner/v1/metadata"))))["fields"]!.AsArray(), (f) => (string?)f!["key"] == "video");
+
+        // listed with its Share link: kept as the listing's own video, its page on YouTube in the answer
+        var res = await Put(software, "V1", new
+        {
+            category = "Car parts", kind = "Engine", title = "Bosch starter motor 12V", description = "Tested and working, with a three month warranty from us.",
+            condition = "Used", asking_price = 120, quantity = 2, pickup = "Yes", shipping = "Free", video = "https://youtu.be/dQw4w9WgXcQ?si=Kq2",
+        });
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var put = await Json(res);
+        Assert.Equal(("added", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"), ((string?)put["result"], (string?)put["listing"]!["video"]));
+        Assert.Null(put["note"]);
+        Assert.Contains("dQw4w9WgXcQ", youtube.Asked);
+
+        // changed by its key (Trade Me's "v=" too); one YouTube won't play on other sites isn't put on, nor one that isn't
+        // YouTube's, and the note says why
+        put = await Json(await Put(software, "V1", new { video = "v=aBcDeFgHiJ_" }));
+        Assert.Equal(("changed", "https://www.youtube.com/watch?v=aBcDeFgHiJ_"), ((string?)put["result"], (string?)put["listing"]!["video"]));
+        put = await Json(await Put(software, "V1", new { video = "PrivateVid2" }));
+        Assert.Equal(("unchanged", Stock.Words("video.cantPlay"), "https://www.youtube.com/watch?v=aBcDeFgHiJ_"),
+            ((string?)put["result"], (string?)put["note"], (string?)put["listing"]!["video"]));
+        put = await Json(await Put(software, "V1", new { video = "https://vimeo.com/123456789", asking_price = 110 }));
+        Assert.Equal(("changed", Stock.Words("video.bad"), 110d), ((string?)put["result"], (string?)put["note"], (double)put["listing"]!["price"]!));
+
+        // left out, it stays; sent empty, the one the software put on comes off (and once it's off, there's nothing to do)
+        put = await Json(await Put(software, "V1", new { asking_price = 100 }));
+        Assert.Equal(("changed", "https://www.youtube.com/watch?v=aBcDeFgHiJ_"), ((string?)put["result"], (string?)put["listing"]!["video"]));
+        put = await Json(await Put(software, "V1", new { video = "" }));
+        Assert.Equal("changed", (string?)put["result"]);
+        Assert.Null(put["listing"]!["video"]);
+        Assert.Equal("", await api.Database.RunAsync("select coalesce(youtube, '') || coalesce(stock_youtube, '') from lots where seller_id = $1 and stock_ref = 'V1'", owner));
+        Assert.Equal("unchanged", (string?)(await Json(await Put(software, "V1", new { video = "" })))["result"]);
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
     // Leads and questions
     // -----------------------------------------------------------------------------------------------------------------

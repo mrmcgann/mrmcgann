@@ -80,6 +80,12 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "photos", head: "Photos", example: "https://example.com/u4521-1.jpg; https://example.com/u4521-2.jpg",
     names: ["photo", "images", "image", "pictures", "picture", "photo urls", "photo url", "image urls", "image url", "photo links", "image links"],
     what: "The web addresses (https://) of its photos, in order, with a semicolon between them; the first is the cover. Or a column for each: Photo 1, Photo 2 and so on." },
+  // a listing's video (migration 126): Trade Me's My Products takes a YouTube video's key code (youtube_video_key), and
+  // dealer software keeps each vehicle's YouTube video id (Motorcentral's "YouTube Video Id")
+  { key: "video", head: "Video", example: "",
+    names: ["youtube", "youtube video", "youtube video key", "youtube video id", "youtube video url", "youtube video link", "youtube key", "youtube id", "youtube url",
+      "youtube link", "video url", "video link", "video id", "video key", "videos"],
+    what: "Its YouTube video, if it has one: the link from YouTube's Share button, or the video's key (the 11 characters after v= in its address). It's one of its photos and videos, so when there isn't room beside them it takes the place of the last photo. Leave it empty to take off a video your file put on (one you added on Tyrebiter stays)." },
 ];
 
 /** Columns named "Photo 1", "Image URL 2", "Picture3" and so on: one photo each, in their numbers' order. */
@@ -210,6 +216,14 @@ export const STOCK_WORDS = {
   soldStays: "It's sold some, so the rest of it stays as buyers saw it: only how many are left changed.",
   soldMax: "It's sold {sold}, so it can have up to {left} left (1,000 in all).",
   soldLocked: "It's sold some, so it stays as buyers saw it: only how many are left can change.",
+  // its video (migration 126): the rest of the row goes in, without it
+  video: {
+    bad: "Its video wasn't added: that isn't a YouTube link. Use the link from YouTube's Share button, or the video's key (the 11 characters after v= in its address).",
+    cantPlay: "Its video wasn't added: it's private or deleted, or it doesn't allow playing on other sites. In YouTube Studio, make it Public or Unlisted, with Allow embedding on.",
+    room: "Its video wasn't added: the photos you added on Tyrebiter leave no room for it. Remove one on My listings.",
+    had: "Its video wasn't added: its listing already has a video.",
+    off: "Its video wasn't added: our team took that video off its listing. Add a different one.",
+  } as Record<string, string>,
   // what can stop a business loading stock
   cant: {
     no_store: "Stock uploads are for businesses with a store on Tyrebiter. Set yours up first.",

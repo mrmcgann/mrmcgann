@@ -349,7 +349,8 @@ public static class PartnerEndpoints
                 _ => null,
             };
             if (said is null) return Fail("bad_request", Partner.Words("badValue", ("field", key)), 400);
-            if (said.Length > 0) cells[key] = said;
+            // an empty video takes off one the software put on (migration 126); anything else empty is left as it is
+            if (said.Length > 0 || key == "video") cells[key] = said;
         }
         var result = await stock.PutAsync(who.Owner, who.Name, new Stock.Row(1, r, cells, photos), Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString(), ctx.RequestAborted);
         if (result.Result is null) return Refused(ctx, result);

@@ -746,3 +746,21 @@ Next: the rest of stage 5 (a video through stock files and the partner API; Trad
 leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store payments) come after, and the
 support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and paying online, waits for
 Rory's price list (bookings stay by email until then).
+
+## Stage 5, part 5: a listing's video from stock files and dealer software (built)
+
+Migration 126 (register section 72). Rory (24 December 2026, "Okay next please" after Pick-up near me): the rest of row
+12. Trade Me's My Products import takes a YouTube video's key code (its youtube_video_key column), and dealer software
+such as Motorcentral keeps each vehicle's YouTube video id and sends it to Trade Me with its photos. So here a stock
+file's Video column (by those names and the rest dealer software uses) and the partner API's video field carry one: its
+link or its key, read as a link pasted in List an item is, checked with YouTube once a file (one that can't play on other
+sites isn't put on), then kept as the listing's own video, one of its photos and videos (the file's last photo makes way
+for it when there's no room). What the file says wins, as for each of its columns; an empty cell, or an empty field from
+the software, takes off only a video a file put on (one added on Tyrebiter stays), and a video our team took off never
+goes back on, from a file or by the seller. A video that couldn't go on is a note ("Only partly changed"), never a row
+left out.
+
+Next: Trade Me's districts (areas inside a state), the last of stage 5's buyer gaps. Stage 4's own leftovers (staff
+roles, staff notes on a member, Stripe's rating of listing fee and store payments) come after, and the support desk
+waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and paying online, waits for Rory's price list
+(bookings stay by email until then).

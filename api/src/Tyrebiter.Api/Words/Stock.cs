@@ -140,8 +140,9 @@ public static partial class Stock
             var cells = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (key, (index, _)) in at)
                 if (Cell(index) is { Length: > 0 } v) cells[key] = v;
-                // a part's shipping left empty is shipping its seller arranges after the sale (Trade Me's: costs unknown)
-                else if (key == "shipping") cells[key] = "";
+                // a part's shipping left empty is shipping its seller arranges after the sale (Trade Me's: costs unknown);
+                // a video left empty takes off one a file put on (migration 126)
+                else if (key is "shipping" or "video") cells[key] = "";
             var photos = new List<string>();
             if (at.TryGetValue("photos", out var p)) photos.AddRange(Addresses(Cell(p.Index)));
             foreach (var (index, _) in photoAt) photos.AddRange(Addresses(Cell(index)));
@@ -170,6 +171,19 @@ public static partial class Stock
     // -----------------------------------------------------------------------------------------------------------------
     // A row as List an item's form
     // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A row's video (migration 126), when its file has a Video column: <see cref="Id"/>, the video's id (its link or key
+    /// read as List an item reads a pasted link, <see cref="ListingVideo.YouTubeId"/>); none for an empty cell (a video the
+    /// file put on comes off); or <see cref="Bad"/>, a cell that isn't a YouTube link (its video stays as it is).
+    /// </summary>
+    public sealed record VideoCell(string? Id, bool Bad);
+
+    /// <summary>The row's video, or null when its file has no Video column (its listing's video stays as it is).</summary>
+    public static VideoCell? Video(Row r) =>
+        !r.Cells.TryGetValue("video", out var cell) ? null
+        : cell.Trim().Length == 0 ? new(null, false)
+        : ListingVideo.YouTubeId(cell) is { } id ? new(id, false) : new(null, true);
 
     /// <summary>What a status cell says: for sale (""), "sold", or "off" (take it down).</summary>
     public static string Status(Row r) => r.Cells.GetValueOrDefault("status") is { } s

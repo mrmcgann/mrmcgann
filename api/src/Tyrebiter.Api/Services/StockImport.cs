@@ -18,9 +18,10 @@ namespace Tyrebiter.Api.Services;
 /// its files, and the result decided: the listings to take down, then to change, then to add. That's started as a
 /// stock_imports row and applied in order, recorded as it goes, as long as the request allows; the clock carries on with
 /// anything left. New listings' photos are fetched on the clock (<see cref="PhotosAsync"/>), and each goes live once its
-/// photos are in. A feed never takes down more than half its listings (more than 5): that's left for a person.
+/// photos are in. A row's video (migration 126) is checked with YouTube as one added by hand is, then put on. A feed never
+/// takes down more than half its listings (more than 5): that's left for a person.
 /// </summary>
-public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger<StockImport> log)
+public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoCheck videos, ILogger<StockImport> log)
 {
     private int kicked;
 
@@ -66,6 +67,13 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
             var form = Stock.Form(r, was, place, byName);
             var title = form.S("title") is { Length: > 0 } t ? t : r.Ref;
             void Problem(string why) => problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = why });
+            // its video (migration 126): a cell that isn't a YouTube link leaves the listing's video as it is, and says so
+            var video = Stock.Video(r);
+            void NoteVideo()
+            {
+                if (video is { Bad: true })
+                    problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = Stock.Words("video.bad"), ["note"] = true });
+            }
             if (key.Length > 0 && seen.TryGetValue(key, out var first))
             {
                 Problem(Stock.Words("sameRef", ("row", first.ToString(CultureInfo.InvariantCulture))));
@@ -111,10 +119,12 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 var other = Stock.Changed(ListItem.ListingRow(new ListItem.Form(was!)), ListItem.ListingRow(form)).Where((h) => h != quantityHead).ToList();
                 var had = (lot["stock_photo_urls"] as JsonArray)?.Select((x) => Js.String(x)).ToList() ?? [];
                 if (r.Photos.Count > 0 && !r.Photos.SequenceEqual(had, StringComparer.Ordinal)) other.Add(Stock.Head("photos"));
+                if (VideoAct(video, lot) is not null) other.Add(Stock.Head("video"));
                 if (want != left)
                 {
                     changes.Add(Action("stock", r.Line, r.Ref, title, lot, what: [quantityHead], left: want));
                     if (other.Count > 0) problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = Stock.Words("soldStays"), ["note"] = true });
+                    NoteVideo();
                 }
                 else if (other.Count > 0)
                 {
@@ -123,6 +133,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 else
                 {
                     same++;
+                    NoteVideo();
                 }
                 continue;
             }
@@ -139,16 +150,21 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 var what = Stock.Changed(before, after);
                 // put on a template it isn't on yet
                 if (template is { } on && (lot["ship_template"] is not JsonValue cur || (long)Js.Number(cur) != on)) what.Add(Stock.Head("ship_template"));
+                // its own columns (or its template), its photos, its video
+                var details = what.Count > 0;
                 var had = (lot["stock_photo_urls"] as JsonArray)?.Select((x) => Js.String(x)).ToList() ?? [];
                 var photos = r.Photos.Count > 0 && !r.Photos.SequenceEqual(had, StringComparer.Ordinal);
-                if (what.Count == 0 && !photos)
+                var videoAct = VideoAct(video, lot);
+                NoteVideo();
+                if (!details && !photos && videoAct is null)
                 {
                     same++;
                     continue;
                 }
                 if (photos) what.Add(Stock.Head("photos"));
-                changes.Add(Action("change", r.Line, r.Ref, title, lot, row: what.Count > (photos ? 1 : 0) ? after : null, photos: photos ? r.Photos : null, what: what,
-                    template: template));
+                if (videoAct is not null) what.Add(Stock.Head("video"));
+                changes.Add(Action("change", r.Line, r.Ref, title, lot, row: details ? after : null, photos: photos ? r.Photos : null, what: what,
+                    template: template, video: videoAct));
                 continue;
             }
             if (ended[key] is JsonObject e)
@@ -163,7 +179,8 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                 Problem(problem);
                 continue;
             }
-            adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos, parts: parts, template: template));
+            NoteVideo();
+            adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos, parts: parts, template: template, video: video?.Id));
         }
         // what's no longer in the file
         var inFile = file.Rows.Select((r) => r.Ref.ToLowerInvariant()).Where((k) => k.Length > 0).ToHashSet(StringComparer.Ordinal);
@@ -239,7 +256,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
             : "";
 
     private static JsonObject Action(string act, int? line, string reference, string title, JsonObject? lot, JsonObject? row = null, List<string>? photos = null,
-        bool sold = false, List<string>? what = null, string? why = null, int? left = null, bool parts = false, long? template = null)
+        bool sold = false, List<string>? what = null, string? why = null, int? left = null, bool parts = false, long? template = null, string? video = null)
     {
         var a = new JsonObject { ["act"] = act, ["ref"] = reference, ["title"] = title };
         if (line is { } n) a["n"] = n;
@@ -256,7 +273,26 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         if (parts) a["parts"] = true;
         // the shipping template it goes on (migration 92)
         if (template is { } t) a["template"] = t;
+        // its video (migration 126): the id to put on, or "" to take off the one a file put on
+        if (video is not null) a["video"] = video;
         return a;
+    }
+
+    /// <summary>
+    /// What a row does to its listing's video (migration 126): puts one on, or another (its id); takes off the one a file
+    /// put on ("": an empty cell, while the listing's video is the one its file last gave, lots.stock_youtube); or
+    /// nothing (null: no Video column, a cell that isn't a YouTube link, the video it has, or one added on Tyrebiter).
+    /// </summary>
+    private static string? VideoAct(Stock.VideoCell? video, JsonObject lot)
+    {
+        var has = lot["youtube"] is JsonValue y ? Js.String(y) : null;
+        var fromFile = lot["stock_youtube"] is JsonValue f ? Js.String(f) : null;
+        return video switch
+        {
+            { Id: { } id } => id != has ? id : null,
+            { Bad: false } => has is not null && has == fromFile ? "" : null,
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -339,6 +375,39 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         var photos = false;
         void Count(string k) => counts[k] = counts.GetValueOrDefault(k) + 1;
         void Problem(JsonObject a, string why) => problems.Add(new JsonObject { ["n"] = a["n"]?.DeepClone(), ["ref"] = a["ref"]?.DeepClone(), ["title"] = a["title"]?.DeepClone(), ["why"] = why });
+        // only part of a row went in (its video): the rest did
+        void Note(JsonObject a, string why) =>
+            problems.Add(new JsonObject { ["n"] = a["n"]?.DeepClone(), ["ref"] = a["ref"]?.DeepClone(), ["title"] = a["title"]?.DeepClone(), ["why"] = why, ["note"] = true });
+        // a row's video (migration 126): asked of YouTube once a file, as one added by hand is, then put on (or taken off);
+        // true when it was, false when it couldn't be (a note says why), null when the row says nothing of it
+        var heard = new Dictionary<string, VideoState>(StringComparer.Ordinal);
+        async Task<bool?> VideoAsync(JsonObject a, JsonNode? lot)
+        {
+            if (a["video"] is not JsonValue v || lot is not JsonValue l) return null;
+            var key = Js.String(v);
+            if (key.Length > 0)
+            {
+                if (!heard.TryGetValue(key, out var said)) heard[key] = said = await videos.CheckAsync(key, ct);
+                if (said == VideoState.Not)
+                {
+                    Note(a, Stock.Words("video.cantPlay"));
+                    return false;
+                }
+            }
+            try
+            {
+                var done = await CallAsync("select stock_video($1, $2, $3, $4)::text", [id, seller, (long)Js.Number(l), key.Length > 0 ? key : null], ct);
+                await RemoveAsync(done?["gone"]);
+                if (Js.Truthy(done?["photos"])) photos = true;
+                if (Js.Truthy(done?["ok"])) return true;
+                Note(a, Stock.Words($"video.{Js.String(done?["why"])}"));
+            }
+            catch (PostgresException e)
+            {
+                Note(a, e.MessageText.StartsWith("stock_gone", StringComparison.Ordinal) ? Stock.Words("gone") : Members.Friendly(e, log));
+            }
+            return false;
+        }
         async Task Save(bool finished)
         {
             var add = new JsonObject();
@@ -368,9 +437,10 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                         var change = await CallAsync("select stock_change($1, $2, $3, $4, $5)::text",
                             [id, seller, (long)Js.Number(a["lot"]), a["row"] is JsonObject row ? Db.Json(row.ToJsonString()) : null, Photos()], ct);
                         await LinkAsync(seller, a["lot"], a["template"], ct);
-                        Count("changed");
                         if (a["photos"] is not null) photos = true;
                         await RemoveAsync(change?["gone"]);
+                        // a change of only its video that couldn't be made changed nothing (its note says why)
+                        if (await VideoAsync(a, a["lot"]) != false || a["row"] is not null || a["photos"] is not null || a["template"] is not null) Count("changed");
                         break;
                     case "stock":
                         await CallAsync("select stock_quantity($1, $2, $3, $4)::text", [id, seller, (long)Js.Number(a["lot"]), (int)Js.Number(a["left"])], ct);
@@ -386,6 +456,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
                         await LinkAsync(seller, add?["id"], a["template"], ct);
                         Count("added");
                         if (Js.String(add?["state"]) == "photos") photos = true;
+                        await VideoAsync(a, add?["id"]);
                         break;
                 }
             }
@@ -572,12 +643,20 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         var plan = Decide(file, store, current, ended, removeMissing: false, feed: false, NowMs(), templates);
         var problems = (plan["problems"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         if (problems.FirstOrDefault((x) => !Js.Truthy(x["note"])) is { } p) return new(null, "problem", Js.String(p["why"]));
-        if ((plan["actions"] as JsonArray ?? []).Count == 0) return new("unchanged");
+        // what it didn't change (a Buy Now only listing that has sold some changes only how many are left; a video that
+        // isn't a YouTube link isn't put on)
+        var notes = problems.Select((x) => Js.String(x["why"])).ToList();
+        if ((plan["actions"] as JsonArray ?? []).Count == 0) return new("unchanged", Problem: Notes(notes));
         if (Js.Number(plan["checked"]?["full"]) > 0) return new(null, "full", Stock.Words("full"));
         var done = await OneAsync(seller, store, software, plan, ip, agent, ct);
-        // what it didn't change (a Buy Now only listing that has sold some changes only how many are left)
-        return done.Result is not null && problems.FirstOrDefault() is { } note ? done with { Problem = Js.String(note["why"]) } : done;
+        // and what bringing it in couldn't do (a video YouTube won't play elsewhere, or with no room for it)
+        if (done.Result is null) return done;
+        if (done.Problem is { } more) notes.Add(more);
+        return done with { Problem = Notes(notes) };
     }
+
+    /// <summary>A listing's notes as one answer: each once, in order; none is null.</summary>
+    private static string? Notes(IEnumerable<string> notes) => string.Join(" ", notes.Where((n) => n.Length > 0).Distinct(StringComparer.Ordinal)) is { Length: > 0 } all ? all : null;
 
     /// <summary>A listing taken down by its stock number: marked sold, or no longer for sale.</summary>
     public async Task<OneResult> DownAsync(Guid seller, string software, string reference, bool sold, string? ip, string? agent, CancellationToken ct = default)
@@ -613,13 +692,16 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
         if (!await ApplyAsync(id, TimeSpan.FromSeconds(15), ct)) return new("pending");
         var done = await CallAsync("select jsonb_build_object('result', result, 'problems', problems)::text from stock_imports where id = $1", [id], ct);
         var result = done?["result"] as JsonObject ?? [];
-        var why = (done?["problems"] as JsonArray ?? []).OfType<JsonObject>().Select((x) => x["why"]).OfType<JsonValue>().Select((x) => Js.String(x)).FirstOrDefault();
+        var said = (done?["problems"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        string? Why(bool note) => said.Where((x) => Js.Truthy(x["note"]) == note).Select((x) => x["why"]).OfType<JsonValue>().Select((x) => Js.String(x)).FirstOrDefault();
         if (Js.Number(result["full"]) > 0) return new(null, "full", Stock.Words("full"));
-        if (Js.Number(result["failed"]) > 0) return new(null, "problem", why ?? Stock.Words("gone"));
+        if (Js.Number(result["failed"]) > 0) return new(null, "problem", Why(false) ?? Stock.Words("gone"));
+        // what only partly went in (its video), said with what it did
+        var note = Why(true);
         foreach (var k in new[] { "added", "changed", "sold", "down" })
-            if (Js.Number(result[k]) > 0) return new(k);
+            if (Js.Number(result[k]) > 0) return new(k, Problem: note);
         // a listing a file already took down (or a change that came to nothing) leaves it as it is
-        return new("unchanged");
+        return new("unchanged", Problem: note);
     }
 
     // -----------------------------------------------------------------------------------------------------------------

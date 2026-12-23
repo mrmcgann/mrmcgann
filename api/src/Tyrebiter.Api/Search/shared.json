@@ -2019,6 +2019,27 @@
           "photo links",
           "image links"
         ]
+      },
+      {
+        "key": "video",
+        "head": "Video",
+        "names": [
+          "youtube",
+          "youtube video",
+          "youtube video key",
+          "youtube video id",
+          "youtube video url",
+          "youtube video link",
+          "youtube key",
+          "youtube id",
+          "youtube url",
+          "youtube link",
+          "video url",
+          "video link",
+          "video id",
+          "video key",
+          "videos"
+        ]
       }
     ],
     "photoColumn": {
@@ -2986,6 +3007,13 @@
       "soldStays": "It's sold some, so the rest of it stays as buyers saw it: only how many are left changed.",
       "soldMax": "It's sold {sold}, so it can have up to {left} left (1,000 in all).",
       "soldLocked": "It's sold some, so it stays as buyers saw it: only how many are left can change.",
+      "video": {
+        "bad": "Its video wasn't added: that isn't a YouTube link. Use the link from YouTube's Share button, or the video's key (the 11 characters after v= in its address).",
+        "cantPlay": "Its video wasn't added: it's private or deleted, or it doesn't allow playing on other sites. In YouTube Studio, make it Public or Unlisted, with Allow embedding on.",
+        "room": "Its video wasn't added: the photos you added on Tyrebiter leave no room for it. Remove one on My listings.",
+        "had": "Its video wasn't added: its listing already has a video.",
+        "off": "Its video wasn't added: our team took that video off its listing. Add a different one."
+      },
       "cant": {
         "no_store": "Stock uploads are for businesses with a store on Tyrebiter. Set yours up first.",
         "not_live": "Stock uploads start once your store is on show: approved by our team and paid for.",
@@ -3308,6 +3336,13 @@
           "key": "photos",
           "head": "Photos",
           "what": "A list of its photos' web addresses (https://), in order, up to 20. Leave it out to keep the photos it has.",
+          "example": "",
+          "need": false
+        },
+        {
+          "key": "video",
+          "head": "Video",
+          "what": "Its YouTube video: the link from YouTube's Share button, or the video's key (the 11 characters after v= in its address). It's one of its photos and videos, so when there isn't room beside them it takes the place of the last photo. Leave it out to keep the video it has, or send it empty to take off one your software put on (one added on Tyrebiter stays).",
           "example": "",
           "need": false
         }
@@ -13637,7 +13672,7 @@
             ],
             [
               "How do I add a video to my listing?",
-              "Upload it to YouTube first, as Public or Unlisted with Allow embedding on (both in YouTube Studio). Then press Share, Copy, and paste the link on the Photos step of List an item, or on your listing's photos once it's live (you can still change them after the first bid). We check YouTube lets it play on other sites, and it shows after your photos (and any 360° spin) with a Video tag. One a listing, and it counts as one of your photos and videos (10, or 20 with Standard or Premium). Like your photos, it shows the item itself and any faults: no phone numbers, emails, website addresses or other advertising, and only your own video or one you're allowed to use. A car part or car stereo can have one from a business with a store. We take off a video that breaks these rules, and tell you why."
+              "Upload it to YouTube first, as Public or Unlisted with Allow embedding on (both in YouTube Studio). Then press Share, Copy, and paste the link on the Photos step of List an item, or on your listing's photos once it's live (you can still change them after the first bid). We check YouTube lets it play on other sites, and it shows after your photos (and any 360° spin) with a Video tag. One a listing, and it counts as one of your photos and videos (10, or 20 with Standard or Premium). Like your photos, it shows the item itself and any faults: no phone numbers, emails, website addresses or other advertising, and only your own video or one you're allowed to use. A car part or car stereo can have one from a business with a store. A business can also add one from its stock file or dealer software, by the video's link or key. We take off a video that breaks these rules, and tell you why (and it can't go back on that listing)."
             ],
             [
               "Can I change my listing once it's live?",
@@ -13819,7 +13854,7 @@
             ],
             [
               "Can I load my stock from a spreadsheet or my dealer software?",
-              "Yes, once your store is on show: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing, matched by your stock number: an asking price (with a dealer package), or a car part or car stereo listed Buy Now only, free and with no package needed, with how many you've got, its condition, pick-up and shipping. Send the file again whenever your stock changes: we add what's new, change what's changed (once a part has sold some, only how many are left), take down a part whose quantity is 0 and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
+              "Yes, once your store is on show: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing, matched by your stock number: an asking price (with a dealer package), or a car part or car stereo listed Buy Now only, free and with no package needed, with how many you've got, its condition, pick-up and shipping. Send the file again whenever your stock changes: we add what's new, change what's changed (once a part has sold some, only how many are left), take down a part whose quantity is 0 and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in; a video comes from its YouTube link or key (it's one of the photos and videos, and an empty Video cell takes off only a video the file put on). Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
             ],
             [
               "Can my dealer software connect to Tyrebiter?",

@@ -161,5 +161,10 @@ public sealed class ListingVideoApiTests(ApiFactory api)
         Assert.Null(bundle["lot"]!["youtube"]?.GetValue<string>());
         var again = await Json(await Post(staff, "/api/admin/listing-video-off", new { lotId = live, why = "The phone number again." }));
         Assert.Equal("That listing has no video.", (string?)again["error"]);
+        // the one our team took off can't go back on (migration 126); another can
+        r = await Post(mine, "/api/listings/video", new { lotId = live, video = "https://www.youtube.com/watch?v=zZzZzZzZzZz" });
+        Assert.Equal("Our team took that video off this listing: add a different one.", (string?)(await Json(r))["error"]);
+        r = await Post(mine, "/api/listings/video", new { lotId = live, video = Id });
+        Assert.Equal(Id, (string?)(await Json(r))["video"]);
     }
 }
