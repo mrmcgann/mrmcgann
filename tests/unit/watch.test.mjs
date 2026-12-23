@@ -278,7 +278,9 @@ ok("staff words: never the agent model's", !/\bvehicles?\b|\btrucks?\b|premium|a
 const secret = 'w'.repeat(48);
 const sealed = seal(secret, { v: 1, copy: copyOf(), downSince: null, round: null, last: null });
 ok('sealed: back with the same secret', unseal(secret, sealed)?.copy?.staff?.[0]?.mobile === '+61491570201');
-ok('sealed: nothing with another, or once changed', unseal('x'.repeat(48), sealed) === null && unseal(secret, sealed.replace(/"data":"./, '"data":"A')) === null && unseal(secret, 'nope') === null);
+// changed: its first character, to another (an "A" left as "A" would change nothing, one time in 64)
+const changed = sealed.replace(/"data":"(.)/, (_, c) => `"data":"${c === 'A' ? 'B' : 'A'}`);
+ok('sealed: nothing with another, or once changed', changed !== sealed && unseal('x'.repeat(48), sealed) === null && unseal(secret, changed) === null && unseal(secret, 'nope') === null);
 ok('sealed: no mobile or name in the clear', !/Pia|\+61/.test(sealed));
 ok('copy: only its own shape', cleanCopy({ at: at(0), alerts: true, texts: false, sms, shifts: [{ id: 1, role: 'primary', staff: 'a1', from: at(0), to: at(9) }, { id: 'x' }],
   staff: [pia, { id: 'b', name: 'B', mobile: '0491' }, { id: 'c', name: '<b>', mobile: '+61491570205', everyone: 'yes', extra: 1 }] })?.staff.length === 2
