@@ -128,6 +128,7 @@ public sealed partial class Invoicing(Db db, IPayments payments, IOptions<SiteOp
         var s = await payments.CheckoutAsync(sessionId);
         if (s is null || !s.Paid || s.Metadata.GetValueOrDefault("kind") != "billing" || s.Metadata.GetValueOrDefault("user_id") != who.UserId!.Value.ToString()) return false;
         await db.ScalarAsync(Caller.Service, "select billing_stripe_paid($1, $2, $3, 'card')::text", [s.ProviderRef, who.UserId!.Value, s.AmountCents / 100m]);
+        await PaymentCards.RecordAsync(db, payments, "billing", s.ProviderRef);
         return true;
     }
 
@@ -151,7 +152,10 @@ public sealed partial class Invoicing(Db db, IPayments payments, IOptions<SiteOp
             new Dictionary<string, string> { ["kind"] = "billing", ["payment_id"] = id.ToString(CultureInfo.InvariantCulture), ["user_id"] = Js.String(d["user"]) },
             $"billing-debit-{id}", "Tyrebiter monthly invoice"));
         if (outcome.Status == "error") return "error";
-        return await ResultAsync(id, outcome.IntentId, outcome.Status, outcome.Failure);
+        var result = await ResultAsync(id, outcome.IntentId, outcome.Status, outcome.Failure);
+        // a card taken: the card and Stripe's rating of the payment (migration 130; a direct debit has no card)
+        if (outcome.Status == "paid" && outcome.IntentId is { } paid) await PaymentCards.RecordAsync(db, payments, "billing", paid);
+        return result;
     }
 
     private async Task<string> ResultAsync(long id, string? intent, string status, string? failure) =>

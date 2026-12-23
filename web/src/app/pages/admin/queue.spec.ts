@@ -176,7 +176,7 @@ describe('AdminQueuePage (migration 97)', () => {
     const high = q(`queue-risk-${KIT}`)!;
     expect(high.textContent).toContain('Member at high risk');
     expect(high.textContent).toContain('High risk · 72');
-    expect(high.textContent).toContain('A card payment disputed with their bank · A card top-up Stripe rated elevated risk');
+    expect(high.textContent).toContain('A card payment disputed with their bank · A card payment Stripe rated elevated risk');
     expect(high.textContent).toContain('About Kit Charged');
     expect(q('queue-open', high)!.getAttribute('href')).toBe(`/admin/users/${KIT}`);
     expect(q('queue-risk', high)).toBeNull();

@@ -114,7 +114,7 @@ public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, 
                 {
                     var id = (string?)obj["id"] ?? "";
                     if (await db.ScalarAsync(Caller.Service, "select id::text from store_payments where stripe_invoice = $1", [id], cancel) is not null) return false;
-                    if (!await StripeWebhook.RecordStoreInvoiceAsync(db, obj)) return false;
+                    if (!await StripeWebhook.RecordStoreInvoiceAsync(db, obj, payments)) return false;
                     log.LogWarning("Recorded store invoice {Invoice} from Stripe's events: its webhook never came", id);
                     return true;
                 }

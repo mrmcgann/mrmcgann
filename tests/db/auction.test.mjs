@@ -11919,6 +11919,145 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   for (const id of [N.SUP, N.SAF]) await c.query(`update profiles set role = 'buyer' where id = $1`, [id]);
 }
 
+// ---------- fraud checks on card payments (migration 130): Stripe's rating of every card payment to us, not only a top-up's ----------
+{
+  const P = { ONE: 'a1300000-0000-4000-8000-000000000011', TWO: 'a1300000-0000-4000-8000-000000000012', BIZ: 'a1300000-0000-4000-8000-000000000013',
+    OWN: 'a1300000-0000-4000-8000-000000000014' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'one.130@x.au'), ($2, 'two.130@x.au'), ($3, 'biz.130@x.au'), ($4, 'own.130@x.au')`,
+    [P.ONE, P.TWO, P.BIZ, P.OWN]);
+  for (const [id, first] of [[P.ONE, 'Olive'], [P.TWO, 'Theo'], [P.BIZ, 'Bree'], [P.OWN, 'Oscar']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Cards', terms_version = $3 where id = $1`, [id, first, TERMS_REAL.buyer_version]);
+  }
+  await c.query(`update profiles set role = 'admin' where id = $1`, [P.OWN]);
+  const asWho = async (id, sql, params = [], aal = 'aal1') => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal })]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const replicaRun = async (fn) => {
+    await c.query(`set session_replication_role = replica`);
+    try { return await fn(); } finally { await c.query(`set session_replication_role = origin`); }
+  };
+  const lotFor = (seller, title) => replicaRun(async () => (await c.query(`insert into lots (id, title, status, method, seller_id, starts_at, ends_at, start_price,
+      collect_from, category, state) values ((select max(id) + 1 from lots), $1, 'live', 'auction', $2, now(), now() + interval '7 days', 100, 'seller', 'car-parts', 'QLD')
+      returning id`, [title, seller])).rows[0].id);
+  const fee = async (seller, title, intent, kind = 'fee') => {
+    const lot = await lotFor(seller, title);
+    const id = (await replicaRun(async () => c.query(`insert into listing_fees (lot_id, seller_id, kind, amount, gst, stripe_payment_intent) values ($1, $2, $3, 49, 4.45, $4)
+      returning id`, [lot, seller, kind, intent]))).rows[0].id;
+    return { lot, id };
+  };
+  const card = async (kind, ref, intent, fp, brand, last4, country, risk, score) =>
+    (await as('service', `select payment_card($1, $2, $3, $4, $5, $6, $7, $8, $9) x`, [kind, ref, intent, fp, brand, last4, country, risk, score])).rows?.[0]?.x;
+  const due = async (kind, ref) => (await as('service', `select payment_card_due($1, $2) x`, [kind, ref])).rows?.[0]?.x;
+  const row = async (kind, item) => (await c.query(`select * from payment_cards where kind = $1 and item = $2`, [kind, item])).rows[0];
+  const keysOf = (x) => (x?.reasons || []).map((y) => `${y.key}:${y.count}:${y.points}`).join(',');
+  const mr = async (id) => (await as('service', `select member_risk($1) r`, [id])).rows?.[0]?.r;
+
+  // a listing fee paid by card: Stripe's code for the card, its brand, last four digits and country, and its rating, once
+  const F1 = await fee(P.ONE, 'Hilux tail light', 'pi_card130_one');
+  ok('card payments: a listing fee paid by card is one to ask Stripe about', await due('listing_fee', 'pi_card130_one') === true);
+  ok('card payments: kept', await card('listing_fee', 'pi_card130_one', 'pi_card130_one', 'fpCARD130AAAA', 'Visa', '4242', 'au', 'Elevated', 71) === true);
+  let K = await row('listing_fee', F1.id);
+  ok('card payments: with whose it is, the payment\'s amount and when, the card tidied and Stripe\'s rating', K?.user_id === P.ONE && Number(K.amount) === 49 && K.intent === 'pi_card130_one'
+    && K.fingerprint === 'fpCARD130AAAA' && K.brand === 'visa' && K.last4 === '4242' && K.country === 'AU' && K.risk === 'elevated' && K.risk_score === 71, JSON.stringify(K));
+  ok('card payments: and then it\'s known, so Stripe isn\'t asked again', await due('listing_fee', 'pi_card130_one') === false);
+  ok('card payments: once', await card('listing_fee', 'pi_card130_one', 'pi_card130_one', 'fpOTHER130BBBB', 'Mastercard', '1111', 'NZ', 'highest', 99) === false
+    && (await row('listing_fee', F1.id)).fingerprint === 'fpCARD130AAAA' && (await row('listing_fee', F1.id)).risk === 'elevated');
+  const F2 = await fee(P.ONE, 'Hilux headlight', 'pi_card130_two');
+  ok('card payments: a rating without the card\'s code is kept on its own, a score that isn\'t one isn\'t', await card('listing_fee', 'pi_card130_two', 'pi_card130_two', '', null, null, null, 'normal', 150) === true
+    && (await row('listing_fee', F2.id)).fingerprint === null && (await row('listing_fee', F2.id)).risk_score === null && await due('listing_fee', 'pi_card130_two') === true);
+  ok('card payments: the card\'s code comes later; a word Stripe doesn\'t use isn\'t a rating', await card('listing_fee', 'pi_card130_two', 'pi_card130_two', 'fpCARD130CCCC', 'visa', '5556', 'AU', 'dodgy', 5) === true
+    && (await row('listing_fee', F2.id)).fingerprint === 'fpCARD130CCCC' && (await row('listing_fee', F2.id)).risk === 'normal');
+  ok('card payments: nothing at all isn\'t kept', await card('listing_fee', 'pi_card130_two', 'pi_card130_two', 'no!', null, null, null, null, null) === false);
+  ok('card payments: a listing fee\'s card comes from its own payment', await card('listing_fee', 'pi_card130_one', 'pi_someone_else', 'fpCARD130DDDD', 'visa', '1', 'AU', 'normal', 1) === false);
+  const F3 = await fee(P.ONE, 'Hilux grille', 'balance:999130');
+  const F4 = await fee(P.ONE, 'Hilux mirror', null, 'credit');
+  ok('card payments: a fee paid from the balance or given isn\'t a card payment', await due('listing_fee', 'balance:999130') === false
+    && await card('listing_fee', 'balance:999130', 'balance:999130', 'fpCARD130EEEE', 'visa', '4242', 'AU', 'normal', 1) === false && F4.id > 0 && F3.id > 0);
+  ok('card payments: nor anything that isn\'t ours', await due('listing_fee', 'pi_nothing_130') === false && await due('nonsense', 'pi_card130_one') === false);
+
+  // a store's month, by its Stripe invoice, paid by the payment intent Stripe says paid it
+  const store = (await c.query(`insert into stores (owner_id, slug, name, approval, status, paid_until) values ($1, 'cards-130', 'Bree Cards Parts', 'approved', 'active', now() + interval '30 days')
+    returning id`, [P.BIZ])).rows[0].id;
+  const SP = (await replicaRun(async () => c.query(`insert into store_payments (store_id, amount, gst, period_start, period_end, stripe_invoice) values ($1, 71.50, 6.50, now(), now() + interval '30 days', 'in_card130_store')
+    returning id`, [store]))).rows[0].id;
+  await replicaRun(async () => c.query(`insert into store_payments (store_id, amount, gst, period_start, period_end, stripe_invoice) values ($1, 71.50, 6.50, now(), now() + interval '30 days', 'account:130')`, [store]));
+  ok('card payments: a store\'s month by its invoice, kept as its owner\'s', await due('store', 'in_card130_store') === true
+    && await card('store', 'in_card130_store', 'pi_card130_store', 'fpCARD130FFFF', 'Mastercard', '4444', 'NZ', 'highest', 88) === true
+    && (await row('store', SP)).user_id === P.BIZ && (await row('store', SP)).intent === 'pi_card130_store' && Number((await row('store', SP)).amount) === 71.5);
+  ok('card payments: a month on the business\'s account isn\'t a card payment', await due('store', 'account:130') === false);
+
+  // a business's monthly invoicing, paid by card (never a direct debit)
+  const acct = (await replicaRun(async () => c.query(`insert into billing_accounts (user_id, status) values ($1, 'open') returning id`, [P.BIZ]))).rows[0].id;
+  const BP = (await replicaRun(async () => c.query(`insert into billing_payments (account_id, user_id, amount, method, status, stripe_payment_intent, paid_at) values ($1, $2, 120, 'card', 'paid', 'pi_card130_bill', now())
+    returning id`, [acct, P.BIZ]))).rows[0].id;
+  await replicaRun(async () => c.query(`insert into billing_payments (account_id, user_id, amount, method, status, stripe_payment_intent, paid_at) values ($1, $2, 120, 'direct_debit', 'paid', 'pi_card130_debit', now())`, [acct, P.BIZ]));
+  ok('card payments: monthly invoicing paid by card', await due('billing', 'pi_card130_bill') === true
+    && await card('billing', 'pi_card130_bill', 'pi_card130_bill', 'fpCARD130FFFF', 'mastercard', '4444', 'NZ', 'normal', 9) === true && (await row('billing', BP)).user_id === P.BIZ);
+  ok('card payments: a direct debit has no card', await due('billing', 'pi_card130_debit') === false);
+
+  // linked accounts: two accounts paying us with one card are linked, as two topping up with one are
+  const F5 = await fee(P.TWO, 'Ranger tow bar', 'pi_card130_twin');
+  await card('listing_fee', 'pi_card130_twin', 'pi_card130_twin', 'fpCARD130AAAA', 'visa', '4242', 'AU', 'normal', 3);
+  r = await c.query(`select member_link_kinds($1, $2) k, (select array_agg(distinct source) from identity_keys where user_id = $1 and kind = 'card') s`, [P.ONE, P.TWO]);
+  ok('card payments: two accounts paying with one card are linked, by its code', JSON.stringify(r.rows[0].k) === '["card"]' && JSON.stringify(r.rows[0].s) === '["payment"]' && F5.id > 0,
+    JSON.stringify(r.rows));
+
+  // the risk score: Stripe's rating of any card payment to us, for 90 days
+  let R = await mr(P.ONE);
+  let S = (await c.query(`select * from member_risks where user_id = $1`, [P.ONE])).rows[0];
+  ok('card payments: a listing fee Stripe rated elevated risk adds to the risk, kept as it\'s rated', keysOf(R) === 'card_elevated:1:20,new:1:10' && R.reasons[0].facts?.score === 71
+    && S?.score === 30 && S.level === 'elevated', JSON.stringify([R, S]));
+  R = await mr(P.BIZ);
+  ok('card payments: a store\'s month rated highest risk counts as the worse', keysOf(R) === 'card_highest:1:40,new:1:10' && R.reasons[0].facts?.score === 88, JSON.stringify(R));
+  await c.query(`update payment_cards set paid_at = now() - interval '91 days' where kind = 'listing_fee' and item = $1`, [F1.id]);
+  ok('card payments: 90 days on, a rating doesn\'t count', keysOf(await mr(P.ONE)) === 'new:1:10');
+  await c.query(`update payment_cards set paid_at = now() where kind = 'listing_fee' and item = $1`, [F1.id]);
+
+  // a store's month disputed with the bank counts as the other card payments do
+  await as('service', `select stripe_line($1::jsonb)`, [JSON.stringify({ id: 'txn_card130_dispute', created: Math.floor(Date.now() / 1000), type: 'adjustment', category: 'dispute',
+    amount: -7150, fee: 0, net: -7150, currency: 'aud', source: 'du_card130', intent: 'pi_card130_store' })]);
+  R = await mr(P.BIZ);
+  S = (await c.query(`select * from member_risks where user_id = $1`, [P.BIZ])).rows[0];
+  ok('card payments: a store\'s month disputed with the bank is a chargeback, and its owner\'s risk is worked out again', keysOf(R) === 'chargeback:1:50,card_highest:1:40,new:1:10'
+    && S?.score === 99 && S.level === 'high', JSON.stringify([R, S]));
+
+  // staff see each card payment, top-ups too, with what it paid for, the card and Stripe's rating
+  const T = (await asWho(P.ONE, `select topup_start(50, 'card') t`)).rows?.[0]?.t;
+  await as('service', `select record_topup($1, 'pi_card130_topup')`, [T?.id]);
+  await c.query(`update balance_topups set paid_at = now() - interval '1 day' where id = $1`, [T?.id]);
+  await as('service', `select topup_card($1, 'fpCARD130AAAA', 'visa', '4242', 'AU', 'normal', 4)`, [T?.id]);
+  r = await asWho(P.OWN, `select admin_member_cards($1) x`, [P.ONE], 'aal2');
+  const L = r.rows?.[0]?.x || [];
+  ok('card payments: staff see each one newest first, top-ups too, with what it paid for and the listing', L.length === 3 && L[0].kind === 'listing_fee' && L[0].lot === Number(F1.lot)
+    && L.map((x) => x.what).join('|') === `Hilux tail light|Hilux headlight|${T?.reference}` && L[2].kind === 'topup' && Number(L[2].amount) === Number(T?.total) && L[2].risk === 'normal'
+    && L[0].risk === 'elevated' && L[0].score === 71 && L[0].brand === 'visa' && L[0].last4 === '4242' && L[0].country === 'AU', JSON.stringify(L));
+  r = await asWho(P.OWN, `select admin_member_cards($1) x`, [P.BIZ], 'aal2');
+  ok('card payments: a store\'s month by its store\'s name, and monthly invoicing', JSON.stringify((r.rows?.[0]?.x || []).map((x) => [x.kind, x.what]))
+    === JSON.stringify([['billing', null], ['store', 'Bree Cards Parts']]), JSON.stringify(r));
+  ok('card payments: only our team', /not_admin/.test((await asWho(P.ONE, `select admin_member_cards($1)`, [P.ONE])).error ?? ''));
+
+  // never a member's: not the table, not the recording, and not Stripe's rating or code on their own top-ups
+  ok('card payments: the table is the server\'s alone', /permission denied/.test((await asWho(P.ONE, `select * from payment_cards`)).error ?? ''));
+  ok('card payments: and so is keeping one', /permission denied/.test((await asWho(P.ONE, `select payment_card('listing_fee', 'pi_card130_one', 'pi_card130_one', 'fpCARD130ZZZZ', 'visa', '4242', 'AU', 'normal', 1)`)).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select payment_card_due('listing_fee', 'pi_card130_one')`)).error ?? ''));
+  r = await asWho(P.ONE, `select id, amount, total, method, status, reference, card_brand, card_last4, card_country from balance_topups`);
+  ok('card payments: members read their own top-ups, with the card\'s brand and last four', r.rows?.length === 1 && r.rows[0].card_last4 === '4242' && r.rows[0].reference === T?.reference,
+    JSON.stringify(r));
+  ok('card payments: but never Stripe\'s rating of the payment or its code for the card', /permission denied/.test((await asWho(P.ONE, `select card_risk from balance_topups`)).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select card_fingerprint from balance_topups`)).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select card_risk_score from balance_topups`)).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select * from balance_topups`)).error ?? ''));
+  ok('card payments: and someone signed out reads none', /permission denied/.test((await as('anon', `select id from balance_topups`)).error ?? ''));
+  await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

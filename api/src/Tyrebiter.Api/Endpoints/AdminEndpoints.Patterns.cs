@@ -22,6 +22,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// ('member-note' { do: "add" | "pin" | "unpin" | "remove", userId, noteId, noteText, pin, why }: admin_member_note(),
 /// admin_member_note_pin(), admin_member_note_remove()). The member is the admin log's target, and the note's words
 /// never go into the log (noteText is one of auditDetail()'s secrets).
+/// Card payments (migration 130): the member's page carries their card payments to us, top-ups included
+/// (admin_member_cards(): what each paid for, the card's brand, last four digits and country, and Stripe's rating).
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -35,7 +37,7 @@ public static partial class AdminEndpoints
         try
         {
             return Edge.Json(await db.ScalarAsync(who!.Value,
-                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid)))::text",
+                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid)))::text",
                 [id], ctx.RequestAborted) ?? "null");
         }
         catch (PostgresException e) when (e.MessageText.Contains("member_not_found", StringComparison.Ordinal))

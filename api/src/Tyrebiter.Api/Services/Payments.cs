@@ -141,6 +141,9 @@ public interface IPayments
     /// <summary>The Stripe invoice a card payment paid (a store's month), or null.</summary>
     Task<string?> InvoiceForIntentAsync(string intentId);
 
+    /// <summary>The payment intent that paid a Stripe invoice (a store's month: migration 130), or null.</summary>
+    Task<string?> IntentForInvoiceAsync(string invoiceId);
+
     /// <summary>A customer to save a member's way to pay under (once: the key makes a retry the same customer), or null.</summary>
     Task<string?> CustomerAsync(Guid userId, string? email, string? name);
 
@@ -342,6 +345,21 @@ public sealed class StripePayments(StripeClient client) : IPayments
                 ExtraParams = new Dictionary<string, object> { ["payment"] = new Dictionary<string, object> { ["type"] = "payment_intent", ["payment_intent"] = intentId } },
             });
             return list.Data.FirstOrDefault()?.InvoiceId;
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<string?> IntentForInvoiceAsync(string invoiceId)
+    {
+        try
+        {
+            // the invoice's payments (an invoice no longer names its payment itself): the paid one by a payment intent
+            var list = await new InvoicePaymentService(client).ListAsync(new InvoicePaymentListOptions { Invoice = invoiceId, Status = "paid", Limit = 10 });
+            return list.Data.Where((p) => p.Payment?.Type == "payment_intent" && !string.IsNullOrEmpty(p.Payment.PaymentIntentId))
+                .OrderByDescending((p) => p.IsDefault).Select((p) => p.Payment.PaymentIntentId).FirstOrDefault();
         }
         catch (StripeException)
         {
@@ -614,6 +632,7 @@ public sealed class NoPayments : IPayments
     public Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter) => Task.FromResult<StripePage?>(null);
     public Task<StripePage?> BalanceTransactionsAsync(DateTimeOffset since, string? startingAfter) => Task.FromResult<StripePage?>(null);
     public Task<string?> InvoiceForIntentAsync(string intentId) => Task.FromResult<string?>(null);
+    public Task<string?> IntentForInvoiceAsync(string invoiceId) => Task.FromResult<string?>(null);
     public Task<string?> CustomerAsync(Guid userId, string? email, string? name) => Task.FromResult<string?>(null);
     public Task<string?> SetupPageAsync(SetupPage page) => Task.FromResult<string?>(null);
     public Task<SavedMethod?> SetupResultAsync(string sessionId) => Task.FromResult<SavedMethod?>(null);

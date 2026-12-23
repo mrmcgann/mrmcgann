@@ -124,7 +124,7 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
         if (StripeWebhook.IdOf(s["invoice"]) is not { } invoiceId) return false;
         if (await payments.InvoiceJsonAsync(invoiceId) is not { } inv) return false;
         inv["subscription_details"] = new JsonObject { ["metadata"] = meta!.DeepClone() };
-        return await StripeWebhook.RecordStoreInvoiceAsync(db, inv);
+        return await StripeWebhook.RecordStoreInvoiceAsync(db, inv, payments);
     }
 
     /// <summary>cancelStore(): no more months; the store stays up until the end of the one paid for.</summary>

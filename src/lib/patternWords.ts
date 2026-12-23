@@ -180,6 +180,14 @@ export const MEMBER_PAGE = {
   sales: "Sales",
   topups: "Top-ups",
   cashouts: "Cash-outs",
+  /** their card payments to us, each with its card and Stripe's rating (migration 130: admin_member_cards()) */
+  cardPayments: "Card payments",
+  cardPaymentsLead: "The cards they've paid us with, newest first: top-ups, listing fees, their store and their monthly invoices, each with how Stripe's fraud checks rated the payment. Accounts that pay with one card are linked.",
+  paidFor: (kind: string, what: string | null) =>
+    kind === "topup" ? (what ? `Top-up ${what}` : "Top-up")
+      : kind === "listing_fee" ? (what ? `Listing fee: ${what}` : "Listing fee")
+        : kind === "store" ? (what ? `Store: ${what}` : "Store")
+          : kind === "billing" ? "Monthly invoicing" : "Payment",
   reports: "Listing reports",
   disputes: "Dispute reports",
   feedback: (pos: number, neu: number, neg: number) => `Feedback: ${pos} positive, ${neu} neutral, ${neg} negative`,

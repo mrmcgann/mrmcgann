@@ -23,7 +23,7 @@ internal sealed class FakeStripe : IPayments
     public List<JsonObject> Events { get; } = [];
     /// <summary>Stripe's balance transactions (newest first).</summary>
     public List<JsonObject> BalanceTransactions { get; } = [];
-    /// <summary>Which Stripe invoice a card payment paid.</summary>
+    /// <summary>Which Stripe invoice a card payment paid (and so, the other way round, which payment paid an invoice: migration 130).</summary>
     public Dictionary<string, string> IntentInvoices { get; } = [];
     /// <summary>Each subscription's line by the month, and every new price asked for (dealer packages).</summary>
     public Dictionary<string, SubscriptionItemFacts> Items { get; } = [];
@@ -37,8 +37,9 @@ internal sealed class FakeStripe : IPayments
     public List<SavedCharge> Charges { get; } = [];
     public ChargeOutcome? NextCharge { get; set; }
     public Dictionary<string, IntentState> Intents { get; } = [];
-    /// <summary>The card each payment intent was paid with (migration 99).</summary>
+    /// <summary>The card each payment intent was paid with (migration 99), and each payment Stripe was asked about (migration 130).</summary>
     public Dictionary<string, CardFacts> Cards { get; } = [];
+    public List<string> CardsAsked { get; } = [];
     /// <summary>Stripe doesn't answer its lists while this is set.</summary>
     public bool Down { get; set; }
     public bool Ready => true;
@@ -119,6 +120,8 @@ internal sealed class FakeStripe : IPayments
         Task.FromResult(Down ? null : Page(BalanceTransactions.Where((t) => (long?)t["created"] >= since.ToUnixTimeSeconds()), startingAfter));
 
     public Task<string?> InvoiceForIntentAsync(string intentId) => Task.FromResult(IntentInvoices.GetValueOrDefault(intentId));
+    public Task<string?> IntentForInvoiceAsync(string invoiceId) =>
+        Task.FromResult(IntentInvoices.Where((x) => x.Value == invoiceId).Select((x) => x.Key).FirstOrDefault());
 
     public Task<string?> CustomerAsync(Guid userId, string? email, string? name)
     {
@@ -143,7 +146,11 @@ internal sealed class FakeStripe : IPayments
 
     public Task<IntentState?> IntentStateAsync(string intentId) => Task.FromResult(Intents.GetValueOrDefault(intentId));
 
-    public Task<CardFacts?> CardAsync(string intentId) => Task.FromResult(Cards.GetValueOrDefault(intentId));
+    public Task<CardFacts?> CardAsync(string intentId)
+    {
+        CardsAsked.Add(intentId);
+        return Task.FromResult(Cards.GetValueOrDefault(intentId));
+    }
 
     /// <summary>Stripe's paging: 2 a page here (so paging is tested), newest first, after the one named.</summary>
     private static StripePage? Page(IEnumerable<JsonObject> all, string? startingAfter)

@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
 import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, patternLine, riskLine, type CashoutRisk, type LinkKind, type PatternKind } from '@/lib/patternWords';
-import { RISK_PAGE, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
+import { RISK_PAGE, cardRating, cardRatingLook, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
@@ -42,6 +42,14 @@ export interface StaffMemberHistory {
   risk?: MemberRisk | null;
   /** our team's notes about them, pinned first (migration 129: admin_member_notes()) */
   notes?: MemberNote[];
+  /** their card payments to us, top-ups included, each with its card and Stripe's rating (migration 130: admin_member_cards()) */
+  cards?: StaffCardPayment[];
+}
+
+/** A card payment to us on a member's page (admin_member_cards()). */
+export interface StaffCardPayment {
+  kind: 'topup' | 'listing_fee' | 'store' | 'billing'; id: number; amount: number; at: string; what: string | null; lot: number | null;
+  brand: string | null; last4: string | null; country: string | null; risk: string | null; score: number | null;
 }
 
 const fullName = (p: { first_name: string | null; last_name: string | null }) => `${p.first_name || ''} ${p.last_name || ''}`.trim() || MEMBER_PAGE.title;
@@ -56,7 +64,9 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
  * fine", saying what was checked, or a bidder's bids taken off the seller's live auctions; one about someone else opens
  * that member. Opened from the queue as ?pattern=<id>, that one is picked out. Their risk comes first (migration 100):
  * the score, each reason with its points, how it's worked out, and "Looks fine" while it's elevated or high. Our
- * team's notes about them come next (migration 129: member-notes.ts), and the pinned ones show at the very top.
+ * team's notes about them come next (migration 129: member-notes.ts), and the pinned ones show at the very top. Their
+ * card payments to us (migration 130) follow their top-ups: what each paid for, the card, and Stripe's rating, elevated
+ * and highest in red.
  */
 @Component({
   selector: 'tb-admin-member',
@@ -171,6 +181,15 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         @for (t of d.topups; track t.id) {
           <span>{{ money(t.amount, true) }} · {{ t.method === 'card' ? w.card(t.card_brand, t.card_last4) + (t.card_country ? ' (' + t.card_country + ')' : '') : t.method }} · {{ t.status }} · <span class="muted">{{ when(t.at) }}</span></span>
         } @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.cardPayments }}</h2>
+        <p class="hint" style="margin:0">{{ w.cardPaymentsLead }}</p>
+        @for (p of d.cards ?? []; track p.kind + p.id) {
+          <span [attr.data-testid]="'card-payment-' + p.kind + '-' + p.id">{{ money(p.amount, true) }} ·
+            @if (p.lot) { <a class="blue" [routerLink]="['/admin/listings', p.lot]">{{ w.paidFor(p.kind, p.what) }}</a> } @else { {{ w.paidFor(p.kind, p.what) }} }
+            · {{ w.card(p.brand, p.last4) }}{{ p.country ? ' (' + p.country + ')' : '' }}
+            @if (rating(p); as r) { · <b [style.color]="redFlag(p) ? 'var(--urgent)' : null" [attr.data-testid]="'card-rating-' + p.kind + '-' + p.id">{{ r }}</b> }
+            · <span class="muted">{{ when(p.at) }}</span></span>
+        } @empty { <span class="muted">{{ w.none }}</span> }
       </div>
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="admin-member-trading">
@@ -241,6 +260,9 @@ export class AdminMemberPage {
   readonly line = patternLine;
   readonly risk = riskLine;
   readonly reason = (r: RiskReason) => riskReasonLine(r);
+  /** Stripe's rating of a card payment, and whether it's one to look at (elevated or highest) */
+  readonly rating = (p: StaffCardPayment) => cardRating(p.risk, p.score);
+  readonly redFlag = (p: StaffCardPayment) => cardRatingLook(p.risk);
 
   constructor() {
     privatePage(`${MEMBER_PAGE.title} · Admin`);

@@ -811,3 +811,16 @@ for a copy of what we hold, notes included.
 
 Next: Stripe's rating of listing fee and store payments, then the support desk with Zendesk (decision 6, made), then
 stage 6, the switch-over.
+
+## Stage 4, part 12: fraud checks on card payments (built)
+
+Migration 130 (register section 77). Rory (24 December 2026, "Okay next please"): Stripe's rating of every card payment
+to us, not only a top-up's. A listing fee or promotion, a store's month and a business's monthly invoicing paid by card
+now keep the card they were paid with (Stripe's code for it, its brand, last four digits and country, never the number)
+and Stripe Radar's rating of the payment, once, whichever way the payment is recorded. Two accounts paying with one card
+are linked; a payment Stripe rated elevated or highest adds to the member's risk score for 90 days, and a store's month
+disputed with the bank counts as a chargeback. Our team sees each card payment on the member's page, top-ups included,
+with what it paid for and its rating. Nobody sees Stripe's rating of their own payment, or Stripe's code for their card.
+Privacy says so.
+
+Next: the support desk with Zendesk (decision 6, made), then stage 6, the switch-over.

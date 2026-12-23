@@ -80,7 +80,7 @@ public static class StripeWebhook
         {
             // a store's month (migration 49): recorded once, whichever comes first
             case "invoice.paid":
-                await RecordStoreInvoiceAsync(db, obj);
+                await RecordStoreInvoiceAsync(db, obj, payments);
                 break;
             case "customer.subscription.deleted":
                 if ((string?)obj["metadata"]?["kind"] == "store") await StoreEndedAsync(db, obj);
@@ -128,10 +128,12 @@ public static class StripeWebhook
             if (payments is not null) await BalanceEndpoints.CardAsync(db, payments, topupId, intent);
             return true;
         }
-        // a business's account paid (migration 82): its direct debit or card on the due day, or Pay now on Stripe's page
+        // a business's account paid (migration 82): its direct debit or card on the due day, or Pay now on Stripe's page; paid
+        // by card, the card and Stripe's rating of the payment are kept (migration 130)
         if (M("kind") == "billing")
         {
             await Invoicing.StripePaidAsync(db, meta, intent, received);
+            await PaymentCards.RecordAsync(db, payments, "billing", intent);
             return true;
         }
         return false;
@@ -145,9 +147,10 @@ public static class StripeWebhook
 
     /// <summary>
     /// recordStoreInvoice(): a paid invoice, if it's a store's (any API version's shape: the subscription on the invoice,
-    /// or on its parent). The one-off setup is the invoice's lines that don't repeat, kept on its own line.
+    /// or on its parent). The one-off setup is the invoice's lines that don't repeat, kept on its own line. With Stripe,
+    /// the card it was paid with and Stripe's rating of the payment are kept too (migration 130: <see cref="PaymentCards"/>).
     /// </summary>
-    internal static async Task<bool> RecordStoreInvoiceAsync(Db db, JsonObject inv)
+    internal static async Task<bool> RecordStoreInvoiceAsync(Db db, JsonObject inv, IPayments? payments = null)
     {
         var sub = IdOf(inv["subscription"]) ?? IdOf(inv["parent"]?["subscription_details"]?["subscription"]);
         var meta = (inv["parent"]?["subscription_details"]?["metadata"] ?? inv["subscription_details"]?["metadata"]) as JsonObject ?? [];
@@ -177,7 +180,25 @@ public static class StripeWebhook
             return false;
         }
         if (setup > 0) await db.ScalarAsync(Caller.Service, "update store_payments set setup = $2 where stripe_invoice = $1", [invoiceId, setup]);
+        await PaymentCards.RecordAsync(db, payments, "store", invoiceId, InvoiceIntentOf(inv));
         return true;
+    }
+
+    /// <summary>
+    /// The payment intent that paid an invoice, as Stripe's message names it (an older API version names it on the invoice;
+    /// a newer one lists the invoice's payments, when they're included), or null: then Stripe is asked.
+    /// </summary>
+    internal static string? InvoiceIntentOf(JsonObject inv)
+    {
+        ArgumentNullException.ThrowIfNull(inv);
+        if (IdOf(inv["payment_intent"]) is { } intent) return intent;
+        foreach (var p in (inv["payments"] as JsonObject)?["data"] as JsonArray ?? [])
+        {
+            if ((p as JsonObject)?["payment"] is JsonObject payment && payment["type"] is JsonValue t && t.GetValueKind() == JsonValueKind.String
+                && t.GetValue<string>() == "payment_intent" && IdOf(payment["payment_intent"]) is { } paid)
+                return paid;
+        }
+        return null;
     }
 
     /// <summary>storeSubscriptionEnded(): the store stays up until the end of the month paid for.</summary>

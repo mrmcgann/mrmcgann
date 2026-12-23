@@ -166,7 +166,7 @@ ok('pattern: a seller\'s bank account changed', queueTitle(bank) === "A seller's
 const high = item('risk', { score: 72, level: 'high', again: false, reasons: [{ key: 'chargeback', count: 1, points: 50 }, { key: 'card_elevated', count: 2, points: 20 },
   { key: 'new', count: 1, points: 10 }, { key: 'negative', count: 1, points: 5 }] }, { id: '9b9b0003-0000-4000-8000-000000000903', who: { id: '9b9b0003-0000-4000-8000-000000000903', name: 'Kit Charged', member: null } });
 ok('risk: what it is', queueTitle(high) === 'High risk · 72' && queueKind('risk')?.label === 'Member at high risk' && queueKind('risk')?.tab === 'High risk', queueTitle(high));
-ok('risk: its biggest reasons, and how many more', queueDetail(high) === 'A card payment disputed with their bank · 2 card top-ups Stripe rated elevated risk · An account under 30 days old · 1 more',
+ok('risk: its biggest reasons, and how many more', queueDetail(high) === 'A card payment disputed with their bank · 2 card payments Stripe rated elevated risk · An account under 30 days old · 1 more',
   queueDetail(high));
 ok('risk: back after someone said it looked fine', queueDetail(item('risk', { score: 61, again: true, reasons: [{ key: 'unpaid', count: 2, points: 45 }] }))
   === "Back: it's gone up since someone said it looked fine · 2 sales that fell through: they didn't pay, pulled out or couldn't be reached");

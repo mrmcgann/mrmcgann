@@ -39,7 +39,8 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
 
     /// <summary>
     /// Records a paid fee (once per payment) with the plan it bought, and tells the seller. Paid for something the listing
-    /// already has (two payments at once), or for a listing that has since closed: the money goes straight back.
+    /// already has (two payments at once), or for a listing that has since closed: the money goes straight back. A card
+    /// payment's card and Stripe's rating of it are kept too (<see cref="PaymentCards"/>).
     /// </summary>
     public async Task<(bool Ok, string? Error)> RecordAsync(long? lotId, Guid sellerId, decimal amount, string intent, Plan? plan)
     {
@@ -65,6 +66,8 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
                     : $"Thanks: we've received {paid} (including GST) for {what}, and your tax invoice is in your seller dashboard. We'll check the details and let you know when it goes live.",
                 "/sell/dashboard", $"listing-fee:{intent}");
         }
+        // the card it was paid with, and Stripe's rating of the payment (migration 130), whichever way it was recorded
+        await PaymentCards.RecordAsync(db, payments, "listing_fee", intent);
         return (true, null);
     }
 

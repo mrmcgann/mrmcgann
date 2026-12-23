@@ -16,7 +16,7 @@ export const RISK_LIMITS = {
   max: 99,
   /** a disputed card payment, a sale that fell through or was cancelled, a dispute report, negative feedback: the last year */
   days: 365,
-  /** Stripe's rating of a card top-up */
+  /** Stripe's rating of a card payment to us: a top-up, a listing fee, a store's month or a monthly invoice (migration 130) */
   cardDays: 90,
   /** a cash-out's risks */
   cashoutDays: 30,
@@ -96,9 +96,9 @@ export function riskReasonLine(r: { key: string; count?: number }): string {
     case "chargeback":
       return many(n, "A card payment disputed with their bank", (k) => `${k} card payments disputed with their bank`);
     case "card_highest":
-      return many(n, "A card top-up Stripe rated highest risk", (k) => `${k} card top-ups Stripe rated highest risk`);
+      return many(n, "A card payment Stripe rated highest risk", (k) => `${k} card payments Stripe rated highest risk`);
     case "card_elevated":
-      return many(n, "A card top-up Stripe rated elevated risk", (k) => `${k} card top-ups Stripe rated elevated risk`);
+      return many(n, "A card payment Stripe rated elevated risk", (k) => `${k} card payments Stripe rated elevated risk`);
     case "unpaid":
       return many(n, "A sale that fell through: they didn't pay, pulled out or couldn't be reached",
         (k) => `${k} sales that fell through: they didn't pay, pulled out or couldn't be reached`);
@@ -156,7 +156,7 @@ export const RISK_PAGE = {
   how: "How it's worked out",
   howLines: [
     `Each reason adds points, up to ${RISK_LIMITS.max}: elevated from ${RISK_LIMITS.levels.elevated}, high from ${RISK_LIMITS.levels.high}.`,
-    `A pattern counts while it's open; a disputed card payment, a sale that fell through or was cancelled, a dispute report and negative feedback for a year; Stripe's rating of a card top-up for ${RISK_LIMITS.cardDays} days; a cash-out for ${RISK_LIMITS.cashoutDays} days; a new account for its first ${RISK_LIMITS.newDays}.`,
+    `A pattern counts while it's open; a disputed card payment, a sale that fell through or was cancelled, a dispute report and negative feedback for a year; Stripe's rating of a card payment for ${RISK_LIMITS.cardDays} days; a cash-out for ${RISK_LIMITS.cashoutDays} days; a new account for its first ${RISK_LIMITS.newDays}.`,
     "High risk puts a member in the queue, unless a pattern of theirs is there already. Once someone says it looks fine, they come back only if it goes up.",
     "It's worked out again whenever something behind it changes, and every day.",
   ],
@@ -168,3 +168,28 @@ export const RISK_PAGE = {
   riskiestFirstLead: "Only what's about members whose risk is elevated or high, the highest first.",
   queueTitle: (score: number) => `High risk · ${score}`,
 };
+
+/**
+ * Stripe Radar's rating of a card payment to us (its risk level, and its score with Radar for Fraud Teams: migrations 100
+ * and 130), as our team reads it beside the payment on a member's page. Elevated and highest are what to look at.
+ */
+export const CARD_RATINGS = {
+  normal: { label: "normal", look: false },
+  elevated: { label: "elevated risk", look: true },
+  highest: { label: "highest risk", look: true },
+  not_assessed: { label: "not rated", look: false },
+  unknown: { label: "not rated", look: false },
+} as const;
+export type CardRating = keyof typeof CARD_RATINGS;
+
+/** "Stripe rated it elevated risk (score 72)", "Stripe rated it normal", "Stripe didn't rate it", or "" when we don't know. */
+export function cardRating(risk: string | null | undefined, score?: number | null): string {
+  if (!risk || !Object.hasOwn(CARD_RATINGS, risk)) return "";
+  const r = CARD_RATINGS[risk as CardRating];
+  if (r.label === "not rated") return "Stripe didn't rate it";
+  const s = Number(score);
+  return `Stripe rated it ${r.label}${score != null && Number.isFinite(s) ? ` (score ${s})` : ""}`;
+}
+
+/** Whether Stripe's rating of a card payment is one to look at (elevated or highest). */
+export const cardRatingLook = (risk: string | null | undefined) => !!risk && Object.hasOwn(CARD_RATINGS, risk) && CARD_RATINGS[risk as CardRating].look;

@@ -1573,6 +1573,26 @@ applies), and corrected when it's wrong, on request or on our own initiative (AP
 | Privacy says so ("What we collect": our team's notes about your account; "How long we keep it"; "Access, correction and deletion": a copy of what we hold, notes included, and anything wrong put right). Privacy has no version, so members needn't accept it again; the terms are unchanged. | `MARKET_PRIVACY`; `tests/unit/notes.test.mjs` | Privacy Act 1988 (Cth) Sch 1, APP 1.4, 5.2, 12, 13 |
 | Not yet: notes on the first website's staff pages (an owner's alone there), and notes in Zendesk once the support desk is set up (each note stays ours, as the record of what our team did). | | |
 
+## 77. Fraud checks on card payments (24 December 2026)
+
+Rory (24 December 2026, "Okay next please" after staff notes): Stripe's rating of every card payment to us, not only a
+top-up's (section 54). Stripe Radar rates each card payment it takes (normal, elevated or highest, with a score from 0 to
+99 with Radar for Fraud Teams) and gives each card a code that's the same wherever it's used, never its number; Trade
+Me's Trust & Safety team watches card payments around the clock. So a listing fee or promotion, a store's month, and a
+business's monthly invoicing paid by card now keep their card and Stripe's rating as a top-up does: two accounts paying
+with one card are linked (section 53), and a payment Stripe rated elevated or highest adds to the member's risk score
+(section 54), which decides nothing on its own. Migration 130.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| What Stripe tells us of the card each card payment to us was made with (its code for the card, its brand, last four digits and country, never the number) and how risky Stripe Radar rated the payment is kept once, for a listing fee or promotion, a store's month (by the payment Stripe says paid its invoice) and a business's monthly invoicing paid by card, as for a top-up. Stripe is asked only while we don't know it yet; the payment stands whether or not this works. Collected because it's reasonably necessary to prevent fraud on the marketplace. | `payment_cards`; `payment_card()`, `payment_card_due()`, `payment_card_of()`; `PaymentCards.RecordAsync` (listing fees, `RecordStoreInvoiceAsync`, monthly invoicing's webhook, Pay now and debits); `IPayments.IntentForInvoiceAsync` (Stripe's invoice payments) | Privacy Act 1988 (Cth) Sch 1, APP 3.2; Stripe, "Transaction risk prevention"; Stripe Radar, "Supported attributes"; Stripe Support, "How can I detect duplicate cards or bank accounts?" |
+| Accounts that pay us with one card are linked by Stripe's code for it, as accounts topping up with one card are; what's found goes to our team, never decided by it alone. | `identity_keys_payment_card()` (source `payment`) into `identity_keys` and so `member_links()`, patterns | As section 53 |
+| Stripe's rating of any card payment to us counts in the risk score for 90 days (elevated 20 points, highest 40), and a store's month disputed with the bank counts as a chargeback, as the other card payments do. The score only puts the riskiest first: a person decides. | `member_risk()` (migration 130's, held to migration 100's by unit `paymentcards`), `risk_on_stripe_line()`, `risk_on_payment_card()` | APP 1.7 to 1.9 (as section 54) |
+| Our team sees a member's card payments to us on their staff page (top-ups included): what each paid for, the card's brand, last four digits and country, and Stripe's rating, elevated and highest in red. Only the roles that open members' pages, and owners. | `admin_member_cards()`; `GET /api/admin/members/{id}`'s `cards`; `pages/admin/member.ts` | APP 11.1 (need-to-know, as section 75) |
+| The site never shows a member Stripe's rating of their own payment, or Stripe's code for their card: a rating shown to whoever it rates helps them get round it. The table is the server's alone, and members read their own top-ups' other details only (column grants). A request for a copy of what we hold is still handled under APP 12, which lets us decline access where it would be likely to prejudice appropriate action about suspected unlawful activity or serious misconduct. | `payment_cards` (no policies; revoked from members); `balance_topups`' column grants to `authenticated` | APP 11.1; APP 12.3(h); OAIC, APP guidelines chapter 12 |
+| Privacy says so ("What we collect": when you pay us by card, a top-up, a listing fee or promotion, your store or your monthly invoice; "Linked accounts": the cards used to pay us; "Risk scores": their card payments to us; "Decisions made with computer programs"). Privacy has no version; the terms are unchanged. | `MARKET_PRIVACY`; `tests/unit/paymentcards.test.mjs`, `risk.test.mjs` | APP 1.4, 1.7 to 1.9, 5.2 |
+| Not yet: card payments Stripe declined as too risky (Radar's blocks) as a reason of their own, and the first website's staff pages. | | |
+
 ## Sources
 
 - GeoNames, Australian postal codes and their readme (Creative Commons Attribution 4.0; "as is" without warranty): https://download.geonames.org/export/zip/

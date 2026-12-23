@@ -7,7 +7,7 @@ import { MEMBER_PAGE, PATTERN_KINDS } from '@/lib/patternWords';
 import { RISK_PAGE } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { Api } from '../../core/api';
-import { AdminMemberPage, type StaffMemberHistory } from './member';
+import { AdminMemberPage, type StaffCardPayment, type StaffMemberHistory } from './member';
 import { Staff } from '../../core/staff';
 
 /** the roles the page is opened with (staff roles, migration 128) */
@@ -136,7 +136,7 @@ describe('a member\'s history for staff (migration 99)', () => {
     expect(card.textContent).toContain('72 out of 99');
     expect(r.q('risk-reason-chargeback', card)!.textContent).toContain('+50');
     expect(r.q('risk-reason-chargeback', card)!.textContent).toContain('A card payment disputed with their bank');
-    expect(r.q('risk-reason-card_elevated', card)!.textContent).toContain('A card top-up Stripe rated elevated risk');
+    expect(r.q('risk-reason-card_elevated', card)!.textContent).toContain('A card payment Stripe rated elevated risk');
     expect(r.q('risk-high-since', card)).not.toBeNull();
     expect(card.textContent).toContain(RISK_PAGE.how);
     await r.click('risk-seen');
@@ -224,5 +224,42 @@ describe('notes on a member (migration 129)', () => {
     expect(r.q('notes-deleted')!.textContent).toBe(NOTES_WORDS.deleted);
     expect(r.q('notes-form')).toBeNull();
     expect(r.q('notes-none')!.textContent).toBe(NOTES_WORDS.none);
+  });
+});
+
+describe('card payments on a member (migration 130)', () => {
+  const CARDS: StaffCardPayment[] = [
+    { kind: 'store', id: 31, amount: 71.5, at: '2026-12-23T02:00:00Z', what: 'Westside Trucks', lot: null, brand: 'mastercard', last4: '4444', country: 'NZ', risk: 'highest', score: 88 },
+    { kind: 'listing_fee', id: 21, amount: 49, at: '2026-12-22T02:00:00Z', what: 'Holden VE bonnet', lot: 10901, brand: 'visa', last4: '4242', country: 'AU', risk: 'elevated', score: null },
+    { kind: 'billing', id: 11, amount: 120, at: '2026-12-21T02:00:00Z', what: null, lot: null, brand: 'visa', last4: '4242', country: 'AU', risk: 'normal', score: 12 },
+    { kind: 'topup', id: 3, amount: 51.25, at: '2026-12-20T00:00:00Z', what: 'TU0000003', lot: null, brand: 'visa', last4: '4242', country: 'AU', risk: 'not_assessed', score: null },
+  ];
+
+  it('lists each card payment with what it paid for, the card and Stripe\'s rating, the ones to look at in red', async () => {
+    const r = await open([history({ cards: CARDS })]);
+    const box = r.q('admin-member-cashouts')!;
+    expect(box.textContent).toContain(MEMBER_PAGE.cardPayments);
+    expect(box.textContent).toContain(MEMBER_PAGE.cardPaymentsLead);
+    const store = r.q('card-payment-store-31', box)!;
+    expect(store.textContent).toContain('$71.50');
+    expect(store.textContent).toContain('Store: Westside Trucks');
+    expect(store.textContent).toContain('Mastercard ending 4444 (NZ)');
+    expect(r.q('card-rating-store-31')!.textContent).toBe('Stripe rated it highest risk (score 88)');
+    expect(r.q('card-rating-store-31')!.style.color).toBe('var(--urgent)');
+    const fee = r.q('card-payment-listing_fee-21')!;
+    expect(fee.querySelector('a')!.getAttribute('href')).toBe('/admin/listings/10901');
+    expect(fee.querySelector('a')!.textContent).toBe('Listing fee: Holden VE bonnet');
+    expect(r.q('card-rating-listing_fee-21')!.textContent).toBe('Stripe rated it elevated risk');
+    expect(r.q('card-payment-billing-11')!.textContent).toContain('Monthly invoicing');
+    expect(r.q('card-rating-billing-11')!.textContent).toBe('Stripe rated it normal (score 12)');
+    expect(r.q('card-rating-billing-11')!.style.color).toBe('');
+    expect(r.q('card-payment-topup-3')!.textContent).toContain('Top-up TU0000003');
+    expect(r.q('card-rating-topup-3')!.textContent).toBe('Stripe didn\'t rate it');
+  });
+
+  it('says when there are none', async () => {
+    const r = await open([history({ cards: [] })]);
+    expect(r.q('admin-member-cashouts')!.textContent).toContain(MEMBER_PAGE.cardPayments);
+    expect(r.q('card-payment-topup-3')).toBeNull();
   });
 });

@@ -51,7 +51,7 @@ for (const [r, want] of [
   [{ key: 'unpaid', count: 2 }, "2 sales that fell through: they didn't pay, pulled out or couldn't be reached"],
   [{ key: 'negative', count: 3 }, 'Negative feedback from 3 members'],
   [{ key: 'chargeback', count: 1 }, 'A card payment disputed with their bank'],
-  [{ key: 'card_highest', count: 2 }, '2 card top-ups Stripe rated highest risk'],
+  [{ key: 'card_highest', count: 2 }, '2 card payments Stripe rated highest risk'],
   [{ key: 'shill_seller', count: 1 }, 'Someone linked to them bids on their auctions'],
   [{ key: 'linked_bidder', count: 2 }, "Bidding for someone they're linked to (2)"],
   [{ key: 'new', count: 1 }, 'An account under 30 days old'],
@@ -89,10 +89,11 @@ ok('words: never the agent model\'s', !AGENT.test(said) && !/\blots?\b/i.test(sa
 
 // ----- what members are told -----
 const privacy = Object.fromEntries(MARKET_PRIVACY);
-ok('privacy: Stripe\'s rating of a card top-up', /how risky its fraud checks rated the payment/.test(privacy['What we collect']));
+ok('privacy: Stripe\'s rating of a card payment to us (migration 130: a top-up, a listing fee, a store or a monthly invoice)', /When you pay us by card \(a top-up, a listing fee or promotion, your store, or your monthly invoice\)/.test(privacy['What we collect'])
+  && /how risky its fraud checks rated the payment/.test(privacy['What we collect']));
 ok('privacy: risk scores: what goes into them, that a person decides, and who sees them', /risk score/.test(privacy['Risk scores'] || '')
   && /without a person looking/.test(privacy['Risk scores']) && /Only our team sees it/.test(privacy['Risk scores'])
-  && ['card top-ups', 'disputed with their bank', 'fell through', 'in time', 'dispute reports', 'negative feedback', 'cash-outs', 'how new'].every((w) => privacy['Risk scores'].includes(w)),
+  && ['card payments to us', 'disputed with their bank', 'fell through', 'in time', 'dispute reports', 'negative feedback', 'cash-outs', 'how new'].every((w) => privacy['Risk scores'].includes(w)),
   privacy['Risk scores']);
 const adm = privacy['Decisions made with computer programs'] || '';
 ok('privacy: decisions made by a program alone, and those a program helps a person make (APP 1.8)', /made by a program alone/.test(adm) && /highest risk/.test(adm)
