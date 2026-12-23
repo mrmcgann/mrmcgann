@@ -133,6 +133,7 @@ public static partial class Words
         if (G("trans") is { } trans) p.Add(Named.Trans.GetValueOrDefault(trans) ?? trans);
         if (G("drive") is { } drive) p.Add(drive);
         if (G("state") is { } state) p.Add(state);
+        if (G("district") is { } district) p.Add(district);
         if (G("near") is { } near) p.Add(NearLine(near, G("within")));
         if (G("pickup") is not null) p.Add("Pick-up available");
         if (G("seller") is { } seller) p.Add(seller == "private" ? "Private sellers" : "Business sellers");

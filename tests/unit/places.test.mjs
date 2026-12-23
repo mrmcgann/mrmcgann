@@ -41,7 +41,7 @@ ok("a saved search's name says where", describe(f) === 'Cars · QLD · Within 25
 ok('one chip for the place and its distance', eq(searchChips(f), [['state', 'QLD'], ['near', 'Within 25 km of Toowoomba, QLD 4350']]), JSON.stringify(searchChips(f)));
 ok("its chip takes its distance with it", eq(CHIP_TAKES.near, ['near', 'within']));
 ok("Refine's Location: the place, else the state, else everywhere", groupValue('state', f) === 'Within 25 km of Toowoomba, QLD 4350' && groupValue('state', { state: 'QLD' }) === 'Queensland'
-  && groupValue('state', {}) === 'All locations' && eq(GROUP_KEYS.state.slice(0, 3), ['state', 'near', 'within']));
+  && groupValue('state', {}) === 'All locations' && eq(GROUP_KEYS.state.slice(0, 4), ['state', 'district', 'near', 'within'])); // (a district: migration 127)
 ok('"Nearest first" only while a search is near a place', !sortsFor('cars').some(([k]) => k === 'near') && sortsFor('cars', true).at(-1)[0] === 'near'
   && sortsFor('car-parts', true).at(-1)[1] === 'Nearest first' && !sortsFor('car-parts').some(([k]) => k === 'near'));
 

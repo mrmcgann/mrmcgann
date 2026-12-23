@@ -4,10 +4,10 @@
 // and mirrored by public.lots_matching() in the database.
 import { CATEGORIES, CAT, MAKES, MAKE_ALIASES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, makesFor, modelsFor, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
-import { NEAR_SORT, NEAR_WITHIN, cleanNear, nearLine } from "./places.ts";
+import { NEAR_SORT, NEAR_WITHIN, cleanDistrict, cleanNear, nearLine } from "./places.ts";
 
 export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "lams", "lic", "berths", "lenmin", "lenmax",
-  "fuel", "trans", "drive", "state", "near", "within", "pickup", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
+  "fuel", "trans", "drive", "state", "district", "near", "within", "pickup", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type SearchFilters = Partial<Record<FilterKey, string>>;
 
@@ -38,6 +38,7 @@ const VALID: Partial<Record<FilterKey, (v: string) => string | null>> = {
   cat: (v) => (v === "cheap" || CAT[v] ? v : null),
   type: (v) => (/^[a-z0-9-]{1,30}$/.test(v) ? v : null),
   state: (v) => (STATE_NAMES[v.toUpperCase()] ? v.toUpperCase() : null),
+  district: (v) => cleanDistrict(v),
   near: (v) => cleanNear(v),
   within: (v) => (NEAR_WITHIN.some(([k]) => k === v) ? v : null),
   fuel: (v) => (FUELS.some((f) => f[0] === v.toLowerCase()) ? v.toLowerCase() : null),
@@ -72,8 +73,9 @@ export function cleanFilters(input: Record<string, unknown>): SearchFilters {
   // older links: ?body=Tipper and ?trans=Auto still work
   if (!out.q && typeof input.body === "string" && input.body) out.q = String(input.body).slice(0, 40);
   if (out.sort === "featured") delete out.sort;
-  // a distance means nothing without a place to be near
+  // a distance means nothing without a place to be near, nor a district without its state (migration 127)
   if (!out.near) delete out.within;
+  if (!out.state) delete out.district;
   return out;
 }
 /** Filters from a URL. Plain-English keywords ("hilux under 30k qld") are understood; filters set explicitly win. */
@@ -423,6 +425,7 @@ export function describeParts(f: SearchFilters): string[] {
   if (f.trans) p.push(TRANS.find((x) => x[0] === f.trans)?.[1] || f.trans);
   if (f.drive) p.push(f.drive);
   if (f.state) p.push(f.state);
+  if (f.district) p.push(f.district);
   if (f.near) p.push(nearLine(f.near, f.within));
   if (f.pickup) p.push(FILTER_WORDS.pickup);
   if (f.seller) p.push(f.seller === "private" ? "Private sellers" : "Business sellers");
@@ -507,6 +510,8 @@ export const FILTER_WORDS = {
   sleeps: "Berths", any: "Any", length: "Length",
   trans: "Transmission", fuel: "Fuel type", drive: "Drive",
   location: "Location", allAustralia: "All locations",
+  /** a state's council areas, as Trade Me's Refine has its districts (migration 127) */
+  district: "District", allDistricts: "All districts",
   /** Trade Me's filter (migration 125): only listings the seller lets you pick up; the apps' Pick-up near me turns it on */
   pickup: "Pick-up available",
   seller: "Seller type", listingType: "Listing type", rego: "Registration", writeOff: "Write-off history",
@@ -523,8 +528,8 @@ export const FILTER_WORDS = {
 };
 /** What changing the category clears: its own kinds and the filters only some categories have. */
 export const CATEGORY_CLEARS: FilterKey[] = ["type", "lams", "lic", "berths", "ccmin", "ccmax", "lenmin", "lenmax", "hrs", "km"];
-/** What taking a chip off takes with it (a make takes its model); any other chip is just itself. */
-export const CHIP_TAKES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"], near: ["near", "within"] };
+/** What taking a chip off takes with it (a make takes its model, a state its district); any other chip is just itself. */
+export const CHIP_TAKES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"], state: ["state", "district"], near: ["near", "within"] };
 export const chipTakes = (k: string): string[] => CHIP_TAKES[k as FilterKey] || [k];
 
 /** The groups of filters a category shows, in the order Trade Me's Refine lists them: where it is, then a car's make,
@@ -557,7 +562,7 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
 }
 /** The filters each group sets (their keys in the address): what its line in Refine shows, and what clearing it takes. */
 export const GROUP_KEYS: Record<FilterGroup, FilterKey[]> = {
-  category: ["cat"], state: ["state", "near", "within", "pickup"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
+  category: ["cat"], state: ["state", "district", "near", "within", "pickup"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
   length: ["lenmin", "lenmax"], berths: ["berths"], price: ["min", "max"], kms: ["km"], hours: ["hrs"], fuel: ["fuel"], trans: ["trans"],
   lic: ["lic"], drive: ["drive"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], shipping: ["free"], auction: ["nores", "buynow", "ending"],
 };
@@ -567,7 +572,7 @@ export function groupValue(g: FilterGroup, f: SearchFilters): string {
   if (g === "category") return f.cat === "cheap" ? "Under $5,000" : (f.cat && CAT[f.cat as CategoryKey]?.label) || FILTER_WORDS.all;
   if (g === "type") return f.type ? kindLabel(f.cat, f.type) || f.type : FILTER_WORDS.all;
   if (g === "state") {
-    const where = f.near ? nearLine(f.near, f.within) : f.state ? STATE_NAMES[f.state] || f.state : "";
+    const where = f.near ? nearLine(f.near, f.within) : f.state ? [f.district, STATE_NAMES[f.state] || f.state].filter(Boolean).join(", ") : "";
     return [where, f.pickup ? FILTER_WORDS.pickup : ""].filter(Boolean).join(", ") || FILTER_WORDS.allAustralia;
   }
   const chosen = Object.fromEntries(GROUP_KEYS[g].filter((k) => f[k]).map((k) => [k, f[k]])) as SearchFilters;
@@ -619,6 +624,15 @@ export function filterModels(f: SearchFilters, facets: Pick<Facets, "models"> | 
   if (f.model && !all.some((m) => m.toLowerCase() === f.model!.toLowerCase())) all.unshift(f.model);
   return all;
 }
+/** A state's districts to pick from in Refine (migration 127): its council areas A to Z, as the caller gives them (the
+ *  website's search filters pass DISTRICTS[state] from districts.ts, the apps shared.json's, so this module never carries
+ *  the list); none for a state with only one, or before a state is chosen; the one chosen is always there. */
+export function filterDistricts(list: readonly string[] | null | undefined, f: SearchFilters): string[] {
+  if (!f.state) return [];
+  const all = list && list.length > 1 ? [...list] : [];
+  if (f.district && !all.includes(f.district)) all.unshift(f.district);
+  return all;
+}
 /** A count beside a choice: " (1,234)", or nothing before the counts are in. */
 export const filterCount = (n: number | null | undefined) => (n == null ? "" : ` (${en(n)})`);
 
@@ -645,6 +659,8 @@ export function heading(f: SearchFilters) {
 // ---------------------------------------------------------------------------
 export interface Facets {
   total?: number; cats?: Record<string, number>; cheap?: number; makes?: Record<string, number>; models?: Record<string, number>; states?: Record<string, number>; types?: Record<string, number>;
+  /** each of the chosen state's districts with what's live there (migration 127); none without a state */
+  districts?: Record<string, number>;
   fuels?: Record<string, number>; trans?: Record<string, number>; drives?: Record<string, number>;
   /** the stores on show with what each has live (store_names(), migration 66), for the search bar's suggestions */
   stores?: { slug: string; name: string; n: number }[];

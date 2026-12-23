@@ -62,6 +62,20 @@ struct SearchTests {
         for c in Self.list("filterModels") { #expect(search.models(Self.filters(c["f"]), try Self.facets(c["facets"])) == Self.strings(c["out"]), "\(c)") }
     }
 
+    @Test func aStatesDistrictsAreItsCouncilAreasAToZ() throws {
+        let search = try Self.words()
+        #expect(Self.list("filterDistricts").count >= 8)
+        for c in Self.list("filterDistricts") { #expect(search.districts(Self.filters(c["f"])) == Self.strings(c["out"]), "\(c)") }
+        #expect(search.districts["QLD"]?.count == 78)
+        #expect(search.districts["ACT"] == ["Unincorporated ACT"])
+        // the counts come with the search's facets
+        let facets = try JSONDecoder().decode(Facets.self, from: Data(#"{"total":3,"states":{"QLD":3},"districts":{"Toowoomba":2,"Brisbane":1}}"#.utf8))
+        #expect(facets.districts == ["Toowoomba": 2, "Brisbane": 1])
+        #expect(search["district"] == "District")
+        #expect(search["allDistricts"] == "All districts")
+        #expect(search.takes("state") == ["state", "district"])
+    }
+
     @Test func countsYearsAndWords() throws {
         let search = try Self.words()
         for c in Self.list("filterCount") { #expect(SearchWords.count(c["n"]?.number.map { Int($0) }) == c["out"]?.string) }

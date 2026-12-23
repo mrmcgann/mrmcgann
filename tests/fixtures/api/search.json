@@ -438,7 +438,8 @@
    "QLD": 1,
    "TAS": 1,
    "VIC": 1
-  }
+  },
+  "districts": {}
  },
  "filters": {
   "cat": "cars",

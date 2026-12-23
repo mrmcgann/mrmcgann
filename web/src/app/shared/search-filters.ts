@@ -3,10 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { CAT, DRIVES, FUELS, LICENCES, STATE_NAMES, TRANS, type CategoryKey } from '@/lib/vehicles';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, ENDINGS, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES, FILTER_REGOS,
-  FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, WRITE_OFFS, filterCount, filterGroups, filterMakes, filterModels, filterYears,
+  FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, WRITE_OFFS, filterCount, filterDistricts, filterGroups, filterMakes, filterModels, filterYears,
   groupTitle, groupValue, type Facets, type FilterGroup, type SearchFilters,
 } from '@/lib/search';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
+import { DISTRICTS } from '@/lib/districts';
 import { DELIVER_TO } from '@/lib/shipping';
 import { DeliverTo } from '../core/deliver-to';
 import { NearPlace } from './near-place';
@@ -70,6 +71,13 @@ import { NearPlace } from './near-place';
             <option value="" [selected]="!f.state">{{ w.allAustralia }}</option>
             @for (s of states; track s) { <option [value]="s" [selected]="s === f.state">{{ stateName(s) }}{{ n(fc?.states?.[s] ?? (fc ? 0 : undefined)) }}</option> }
           </select>
+          <!-- then a district inside it (migration 127: Trade Me's districts, here a state's council areas), A to Z -->
+          @if (districts().length) {
+            <select class="input" [attr.aria-label]="w.district" (change)="set({ district: val($event) })" data-testid="filter-district">
+              <option value="" [selected]="!f.district">{{ w.allDistricts }}</option>
+              @for (d of districts(); track d) { <option [value]="d" [selected]="d === f.district">{{ d }}{{ n(fc?.districts?.[d] ?? (fc ? 0 : undefined)) }}</option> }
+            </select>
+          }
           <!-- or within a distance of a suburb or postcode (migration 123): choosing one leaves the state, and the reverse -->
           <tb-near-place [near]="f.near" [within]="f.within" (changed)="set($event)" />
           <!-- only what can be picked up (migration 125: Trade Me's filter; the apps' Pick-up near me turns it on with their suburb) -->
@@ -166,6 +174,8 @@ export class SearchFilterPanel {
   readonly kms = computed(() => (BIG_KM_CATEGORIES.includes(this.filters().cat || '') ? FILTER_BIG_KMS : FILTER_KMS));
   readonly makes = computed(() => filterMakes(this.filters(), this.facets()));
   readonly models = computed(() => filterModels(this.filters(), this.facets()));
+  /** the chosen state's districts, A to Z (none for a state with only one) */
+  readonly districts = computed(() => filterDistricts(DISTRICTS[this.filters().state || ''], this.filters()));
 
   has(g: FilterGroup) { return this.groups().includes(g); }
   title(g: FilterGroup) { return groupTitle(g, this.filters().cat); }
@@ -182,8 +192,8 @@ export class SearchFilterPanel {
   checked(e: Event) { return (e.target as HTMLInputElement).checked ? '1' : ''; }
   stateName(s: string) { return STATE_NAMES[s] || s; }
   set(patch: SearchFilters) { this.changed.emit(patch); }
-  /** a state chosen: the place to be near goes (Refine's Location is one or the other) */
-  setState(s: string) { this.changed.emit(s ? { state: s, near: '', within: '' } : { state: '' }); }
+  /** a state chosen: its district starts again, and the place to be near goes (Refine's Location is one or the other) */
+  setState(s: string) { this.changed.emit(s ? { state: s, district: '', near: '', within: '' } : { state: '', district: '' }); }
   get(key: string) { return (this.filters() as Record<string, string | undefined>)[key] || ''; }
   setKey(key: string, v: string) { this.changed.emit({ [key]: v } as SearchFilters); }
 }

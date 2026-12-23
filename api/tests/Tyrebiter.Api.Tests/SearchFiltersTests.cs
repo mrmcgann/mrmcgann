@@ -38,4 +38,21 @@ public sealed class SearchFiltersTests
         Assert.Empty(Clean(("within", "25")));
         Assert.Null(SearchFilters.CleanNear("435"));
     }
+
+    [Fact]
+    public void ADistrictIsAStatesCouncilAreaAsTheListWritesItAndOnlyWithItsState()
+    {
+        Assert.Equal(new Dictionary<string, string> { ["state"] = "QLD", ["district"] = "Toowoomba" }, Clean(("state", "qld"), ("district", "  Toowoomba ")));
+        Assert.Equal("Norwood, Payneham & St Peters", Clean(("state", "SA"), ("district", "Norwood,  Payneham &\tSt Peters"))["district"]);
+        Assert.Equal("Queanbeyan-Palerang", Clean(("state", "NSW"), ("district", "Queanbeyan-Palerang"))["district"]);
+        Assert.Equal("Brewarrina", Clean(("state", "NSW"), ("district", "Brewarrina"))["district"]);
+        // without its state it means nothing; nor does anything a council's name never is
+        Assert.Empty(Clean(("district", "Toowoomba")));
+        Assert.Equal(new Dictionary<string, string> { ["state"] = "QLD" }, Clean(("state", "QLD"), ("district", "<b>")));
+        Assert.Null(SearchFilters.CleanDistrict("Bayside (Vic.)"));
+        Assert.Null(SearchFilters.CleanDistrict("T"));
+        Assert.Null(SearchFilters.CleanDistrict("Toowoomba 4350"));
+        Assert.Null(SearchFilters.CleanDistrict(new string('a', 61)));
+        Assert.Equal(new string('a', 60), SearchFilters.CleanDistrict(new string('a', 60)));
+    }
 }

@@ -764,3 +764,17 @@ Next: Trade Me's districts (areas inside a state), the last of stage 5's buyer g
 roles, staff notes on a member, Stripe's rating of listing fee and store payments) come after, and the support desk
 waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and paying online, waits for Rory's price list
 (bookings stay by email until then).
+
+## Stage 5, part 6: districts (built)
+
+Migration 127 (register section 74). Rory (24 December 2026, "Okay next please" after a listing's video from stock
+files): the last of stage 5's buyer gaps, the rest of row 29. Trade Me's Location is a region, then a district inside it,
+so a buyer needn't search through a whole region. Here a state, then one of its local council areas (Toowoomba, the Gold
+Coast, Norwood, Payneham & St Peters), from the same GeoNames file as the places: each place's council, and each
+listing's from the suburb the seller gave, kept by the database. Refine's Location lists the chosen state's districts A to
+Z with what's live in each, on the website and in both apps; another state, a place to search near or Pick-up near me
+starts it again. The search engine has it too (index version 5), and saved searches' alerts keep to it. Help says how.
+
+Next: stage 5 is done. Stage 4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and
+store payments) come next, and the support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking
+and paying online, waits for Rory's price list (bookings stay by email until then); stage 6 is the switch-over.

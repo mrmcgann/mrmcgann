@@ -141,6 +141,7 @@ public sealed class SearchEngineTests(ApiFactory api)
                   'makes', (select jsonb_agg(distinct make) from lots where status = 'live' and make is not null),
                   'models', (select jsonb_agg(distinct jsonb_build_array(make, model)) from lots where status = 'live' and make is not null and model is not null),
                   'states', (select jsonb_agg(distinct state) from lots where status = 'live' and state is not null),
+                  'districts', (select jsonb_agg(distinct jsonb_build_array(state, district)) from lots where status = 'live' and district is not null),
                   'fuels', (select jsonb_agg(distinct fuel_group) from lots where status = 'live' and fuel_group is not null),
                   'drives', (select jsonb_agg(distinct drive) from lots where status = 'live' and drive is not null),
                   'words', (select jsonb_agg(distinct w) from lots, regexp_split_to_table(lower(title), '\s+') w where status = 'live' and length(w) > 3),
@@ -164,6 +165,10 @@ public sealed class SearchEngineTests(ApiFactory api)
             }
             searches.Add(new() { ["model"] = "%_" });
             foreach (var state in List("states")) searches.Add(new() { ["state"] = state.ToLowerInvariant() });
+            // a district inside its state (migration 127), one that isn't there, and one with the cars only
+            foreach (var pair in (data["districts"] as JsonArray ?? []).Take(6)) searches.Add(new() { ["state"] = pair![0]!.ToString(), ["district"] = pair[1]!.ToString() });
+            searches.Add(new() { ["state"] = "QLD", ["district"] = "Nowhere At All" });
+            searches.Add(new() { ["state"] = "QLD", ["district"] = "Brisbane", ["cat"] = "cars", ["sort"] = "price" });
             foreach (var fuel in List("fuels")) searches.Add(new() { ["fuel"] = fuel });
             foreach (var drive in List("drives")) searches.Add(new() { ["drive"] = drive });
             foreach (var trans in new[] { "auto", "manual" }) searches.Add(new() { ["trans"] = trans });
@@ -256,6 +261,7 @@ public sealed class SearchEngineTests(ApiFactory api)
                 Assert.Equal("boolean", mapping["properties"]!["ship_free"]!["type"]!.ToString());
                 Assert.Equal("geo_point", mapping["properties"]!["location"]!["type"]!.ToString());
                 Assert.Equal("boolean", mapping["properties"]!["pickup_ok"]!["type"]!.ToString());
+                Assert.Equal("keyword", mapping["properties"]!["district"]!["type"]!.ToString());
                 Assert.Equal(EngineQuery.IndexVersion, (int)mapping["_meta"]!["version"]!);
             }
             // once it's up to date, there's nothing to do

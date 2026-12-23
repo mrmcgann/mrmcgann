@@ -90,7 +90,8 @@ export function SearchFilterPanel({ f, facets, set }: { f: SearchFilters; facets
       {f.cat !== "trailers" && f.cat !== "caravans" && <div className="fgrp"><b>Fuel</b>{chips("fuel", FUELS, facets?.fuels)}</div>}
       {(!cat || extras.includes("drive")) && <div className="fgrp"><b>Drive</b>{chips("drive", DRIVES, facets?.drives)}</div>}
       {states.length > 1 && <div className="fgrp"><b>Location</b>
-        <select className="input" aria-label="State" value={f.state || ""} onChange={(e) => set({ state: e.target.value })}>
+        {/* a new state starts its district again (migration 127: the first website reads a district from its address only) */}
+        <select className="input" aria-label="State" value={f.state || ""} onChange={(e) => set({ state: e.target.value, district: "" })}>
           <option value="">Anywhere we sell</option>{states.map((k) => <option key={k} value={k}>{STATE_NAMES[k] || k}{n(facets?.states?.[k] ?? (facets ? 0 : undefined))}</option>)}
         </select>
         {/* Trade Me's Pick-up available (migration 125): a seller who lets you pick it up */}

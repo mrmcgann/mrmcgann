@@ -54,7 +54,7 @@ ok('database: the search, the alerts and the engine', m125.includes("if f->>'pic
   && m125.includes("and ((s.query->>'pickup') is distinct from '1' or l.pickup <> 'none')") && m125.includes("'pickup_ok', l.pickup <> 'none'"));
 const engine = read('api/src/Tyrebiter.Api/Search/EngineQuery.cs');
 ok('engine: its field and term, the index a version on', engine.includes('if (Str(g, "pickup") == "1") w.Add(Term("pickup_ok", true));') && engine.includes('["pickup_ok"] = T("boolean")')
-  && engine.includes('public const int IndexVersion = 4;'));
+  && Number(/public const int IndexVersion = (\d+);/.exec(engine)?.[1]) >= 4); // 4, or later (5: migration 127's district)
 ok('API: the filter and its words', read('api/src/Tyrebiter.Api/Search/SearchFilters.cs').includes('or "free" or "pickup" => v == "1" ? v : null')
   && read('api/src/Tyrebiter.Api/Words/Words.cs').includes('if (G("pickup") is not null) p.Add("Pick-up available");'));
 

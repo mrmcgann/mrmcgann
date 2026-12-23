@@ -31,7 +31,7 @@ async function box(near?: string, within?: string, answer: (q: string) => unknow
 }
 
 describe('NearPlace', () => {
-  it('suggests suburbs as someone types, and choosing one searches near it (the state goes)', async () => {
+  it('suggests suburbs as someone types, and choosing one searches near it (the state and its district go)', async () => {
     const { el, input, type, options, changed, asked } = await box();
     expect(el.querySelector('label')!.textContent).toContain(NEAR_WORDS.title);
     expect(input.getAttribute('placeholder')).toBe(NEAR_WORDS.placeholder);
@@ -42,7 +42,7 @@ describe('NearPlace', () => {
     expect(input.getAttribute('aria-expanded')).toBe('true');
     expect(options()).toEqual(['Toowong, QLD 4066', 'Toowoomba, QLD 4350']);
     (el.querySelectorAll('[data-testid="near-list"] [role="option"]')[1] as HTMLElement).click();
-    expect(changed).toEqual([{ near: 'Toowoomba, QLD 4350', within: '', state: '' }]);
+    expect(changed).toEqual([{ near: 'Toowoomba, QLD 4350', within: '', state: '', district: '' }]);
   });
 
   it('the arrows move through them, Enter picks, Escape closes; a postcode in full is itself', async () => {
@@ -55,7 +55,7 @@ describe('NearPlace', () => {
     await press('Escape');
     expect(input.getAttribute('aria-expanded')).toBe('false');
     await press('Enter');
-    expect(changed).toEqual([{ near: '4350', within: '100', state: '' }]);
+    expect(changed).toEqual([{ near: '4350', within: '100', state: '', district: '' }]);
   });
 
   it("says what to do when nothing's chosen, and when nothing's found", async () => {
@@ -101,6 +101,6 @@ describe('NearPlace', () => {
     expect(fresh.changed).toEqual([]);
     await fresh.type('toow');
     (fresh.el.querySelectorAll('[data-testid="near-list"] [role="option"]')[0] as HTMLElement).click();
-    expect(fresh.changed).toEqual([{ near: 'Toowong, QLD 4066', within: '10', state: '' }]);
+    expect(fresh.changed).toEqual([{ near: 'Toowong, QLD 4066', within: '10', state: '', district: '' }]);
   });
 });

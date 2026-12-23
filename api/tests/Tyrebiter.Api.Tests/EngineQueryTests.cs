@@ -144,9 +144,10 @@ public sealed class EngineQueryTests
         Assert.Equal(3, total);
         var facets = EngineQuery.FacetsAnswer(G("""
             {"aggregations":{"total":{"doc_count":5},"cheap":{"doc_count":2},"cats":{"doc_count":5,"k":{"buckets":[{"key":"cars","doc_count":4},{"key":"boats","doc_count":1}]}},
-             "models":{"doc_count":4,"k":{"buckets":[{"key":"Toyota|HiLux","doc_count":2}]}}}}
+             "models":{"doc_count":4,"k":{"buckets":[{"key":"Toyota|HiLux","doc_count":2}]}},
+             "districts":{"doc_count":3,"k":{"buckets":[{"key":"Toowoomba","doc_count":2},{"key":"Norwood, Payneham & St Peters","doc_count":1}]}}}}
             """));
-        Assert.Equal("""{"total":5,"cats":{"cars":4,"boats":1},"cheap":2,"types":{},"makes":{},"models":{"Toyota|HiLux":2},"states":{},"fuels":{},"trans":{},"drives":{}}""", facets.ToJsonString());
+        Assert.Equal("""{"total":5,"cats":{"cars":4,"boats":1},"cheap":2,"types":{},"makes":{},"models":{"Toyota|HiLux":2},"states":{},"districts":{"Toowoomba":2,"Norwood, Payneham \u0026 St Peters":1},"fuels":{},"trans":{},"drives":{}}""", facets.ToJsonString());
     }
 
     [Fact]
@@ -164,6 +165,17 @@ public sealed class EngineQueryTests
         // it's the Location group (with the state), so the states are counted without it
         Assert.DoesNotContain("geo_distance", EngineQuery.Facets(G(near))["aggs"]!["states"]!.ToJsonString(), StringComparison.Ordinal);
         Assert.Contains("geo_distance", EngineQuery.Facets(G(near))["aggs"]!["makes"]!.ToJsonString(), StringComparison.Ordinal);
+        // a district (migration 127) is in the Location group too, and counted in its state, whichever is chosen
+        var district = """{"state":"qld","district":"Toowoomba","cat":"cars"}""";
+        Assert.Contains("""{"term":{"district":"Toowoomba"}}""", Q(district), StringComparison.Ordinal);
+        Assert.DoesNotContain("district", EngineQuery.Facets(G(district))["aggs"]!["states"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains("""{"term":{"district":"Toowoomba"}}""", EngineQuery.Facets(G(district))["aggs"]!["makes"]!.ToJsonString(), StringComparison.Ordinal);
+        var districts = EngineQuery.Facets(G(district))["aggs"]!["districts"]!.ToJsonString();
+        Assert.Contains("""{"term":{"state":"QLD"}}""", districts, StringComparison.Ordinal);
+        Assert.Contains("""{"term":{"category":"cars"}}""", districts, StringComparison.Ordinal);
+        Assert.DoesNotContain("Toowoomba", districts, StringComparison.Ordinal);
+        Assert.Contains("""{"terms":{"field":"district","size":200}}""", districts, StringComparison.Ordinal);
+        Assert.Contains("""{"must_not":[{"match_all":{}}]}""", EngineQuery.Facets(G("""{"cat":"cars"}"""))["aggs"]!["districts"]!.ToJsonString(), StringComparison.Ordinal);
         Assert.Null(EngineQuery.Origin(G("""{"_o":[1,2]}""")));
         Assert.Null(EngineQuery.Origin(G("""{"_o":["a",2,3]}""")));
     }
@@ -177,7 +189,8 @@ public sealed class EngineQueryTests
         Assert.Equal("keyword", (string?)props["make_lc"]!["type"]);
         Assert.Equal("geo_point", (string?)props["location"]!["type"]);
         Assert.Equal("boolean", (string?)props["pickup_ok"]!["type"]);
-        Assert.Equal(4, EngineQuery.IndexVersion);
+        Assert.Equal("keyword", (string?)props["district"]!["type"]);
+        Assert.Equal(5, EngineQuery.IndexVersion);
         Assert.Equal(0, (int)EngineQuery.IndexDefinition(0)["settings"]!["number_of_replicas"]!);
         Assert.Equal(1, (int)EngineQuery.IndexDefinition(1)["settings"]!["number_of_replicas"]!);
     }

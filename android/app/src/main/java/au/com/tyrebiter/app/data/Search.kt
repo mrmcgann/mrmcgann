@@ -86,6 +86,8 @@ data class SearchWords(
     val save: Map<String, String> = emptyMap(),
     /** Near a suburb or postcode (migration 123): the distances, "Nearest first" and the words. */
     val near: NearWords = NearWords(),
+    /** Each state's districts, A to Z (migration 127): its council areas, Refine's District. */
+    val districts: Map<String, List<String>> = emptyMap(),
 ) {
     /** One of the filters' words ("anyMake" -> "Any make"). */
     operator fun get(key: String): String = words[key] ?: ""
@@ -194,6 +196,18 @@ data class SearchWords(
     /** What taking a chip off takes with it. */
     fun takes(key: String): List<String> = chipTakes[key] ?: listOf(key)
 
+    /** A state's districts to pick from (filterDistricts(), migration 127): its council areas A to Z, none for a state with
+     *  only one or before a state is chosen; the one chosen is always there. */
+    fun districts(f: Map<String, String>): List<String> {
+        val state = f["state"]
+        if (state.isNullOrEmpty()) return emptyList()
+        val list = districts[state].orEmpty()
+        val all = (if (list.size > 1) list else emptyList()).toMutableList()
+        val d = f["district"]
+        if (!d.isNullOrEmpty() && d !in all) all.add(0, d)
+        return all
+    }
+
     companion object {
         /** A count beside a choice: " (1,234)", or nothing before the counts are in. */
         fun count(n: Int?): String = if (n == null) "" else " (${Words.count(n)})"
@@ -212,6 +226,8 @@ data class Facets(
     val makes: Map<String, Int> = emptyMap(),
     val models: Map<String, Int> = emptyMap(),
     val states: Map<String, Int> = emptyMap(),
+    /** the chosen state's districts with what's live in each (migration 127) */
+    val districts: Map<String, Int> = emptyMap(),
     val types: Map<String, Int> = emptyMap(),
     val fuels: Map<String, Int> = emptyMap(),
     val trans: Map<String, Int> = emptyMap(),

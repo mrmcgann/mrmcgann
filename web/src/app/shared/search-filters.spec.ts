@@ -34,10 +34,35 @@ describe('SearchFilterPanel', () => {
     const state = el.querySelector('[data-testid="filter-state"]') as HTMLSelectElement;
     state.value = 'NSW';
     state.dispatchEvent(new Event('change'));
-    expect(changed.at(-1)).toEqual({ state: 'NSW', near: '', within: '' });
+    expect(changed.at(-1)).toEqual({ state: 'NSW', district: '', near: '', within: '' });
     state.value = '';
     state.dispatchEvent(new Event('change'));
-    expect(changed.at(-1)).toEqual({ state: '' });
+    expect(changed.at(-1)).toEqual({ state: '', district: '' });
+  });
+
+  it("Location has a state's districts once it's chosen, A to Z with their counts (migration 127)", async () => {
+    expect((await panel({})).el.querySelector('[data-testid="filter-district"]')).toBeNull();
+    // the ACT has only one, so there's nothing to choose
+    expect((await panel({ state: 'ACT' })).el.querySelector('[data-testid="filter-district"]')).toBeNull();
+    const { el, changed } = await panel({ cat: 'cars', state: 'QLD' }, { total: 5, states: { QLD: 5 }, districts: { Toowoomba: 3, Brisbane: 2 } });
+    const select = el.querySelector('[data-testid="filter-district"]') as HTMLSelectElement;
+    expect(select.closest('.rf-body')).not.toBeNull();
+    expect(select.getAttribute('aria-label')).toBe('District');
+    const options = Array.from(select.options).map((o) => o.textContent?.trim());
+    expect(options.slice(0, 3)).toEqual(['All districts', 'Aurukun (0)', 'Balonne (0)']);
+    expect(options).toContain('Brisbane (2)');
+    expect(options).toContain('Toowoomba (3)');
+    expect(options).toHaveLength(79);
+    expect(select.value).toBe('');
+    select.value = 'Toowoomba';
+    select.dispatchEvent(new Event('change'));
+    expect(changed.at(-1)).toEqual({ district: 'Toowoomba' });
+    // chosen, it's in Location's line before its state, and its menu opens on it
+    const on = await panel({ cat: 'cars', state: 'QLD', district: 'Toowoomba' });
+    expect(Array.from(on.el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())[1]).toBe('Toowoomba, Queensland');
+    expect((on.el.querySelector('[data-testid="filter-district"]') as HTMLSelectElement).value).toBe('Toowoomba');
+    // a place to be near takes the state and its district with it
+    expect(on.el.querySelector('tb-near-place')).not.toBeNull();
   });
 
   it("shows a part's filters in Trade Me's order: no make, year or kilometres", async () => {

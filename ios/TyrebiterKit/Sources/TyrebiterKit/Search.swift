@@ -70,11 +70,13 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     public var save: [String: String]
     /// Near a suburb or postcode (migration 123): the distances, "Nearest first" and the words.
     public var near: NearWords?
+    /// Each state's districts, A to Z (migration 127): its council areas, Refine's District.
+    public var districts: [String: [String]]
 
     enum CodingKeys: String, CodingKey {
         case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
         case licences, writeOffs, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
-        case words, save, near
+        case words, save, near, districts
     }
 
     public init(from decoder: Decoder) throws {
@@ -118,6 +120,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         words = c.or(.words, [:])
         save = c.or(.save, [:])
         near = try? c.decodeIfPresent(NearWords.self, forKey: .near)
+        districts = c.or(.districts, [:])
     }
 
     /// One of the filters' words ("anyMake" -> "Any make").
@@ -240,6 +243,16 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     /// What taking a chip off takes with it.
     public func takes(_ key: String) -> [String] { chipTakes[key] ?? [key] }
 
+    /// A state's districts to pick from (filterDistricts(), migration 127): its council areas A to Z, none for a state with
+    /// only one or before a state is chosen; the one chosen is always there.
+    public func districts(_ f: [String: String]) -> [String] {
+        guard let state = f["state"], !state.isEmpty else { return [] }
+        let list = districts[state] ?? []
+        var all = list.count > 1 ? list : []
+        if let d = f["district"], !d.isEmpty, !all.contains(d) { all.insert(d, at: 0) }
+        return all
+    }
+
     // counts, most first; a tie A to Z (as JavaScript compares text: by UTF-16 code units)
     static func byCount(_ counts: [String: Int]) -> [(String, Int)] {
         counts.map { ($0.key, $0.value) }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : before($0.0, $1.0) }
@@ -255,16 +268,18 @@ public struct Facets: Decodable, Sendable, Hashable {
     public var makes: [String: Int]
     public var models: [String: Int]
     public var states: [String: Int]
+    /// the chosen state's districts with what's live in each (migration 127)
+    public var districts: [String: Int]
     public var types: [String: Int]
     public var fuels: [String: Int]
     public var trans: [String: Int]
     public var drives: [String: Int]
 
-    enum CodingKeys: String, CodingKey { case total, cats, makes, models, states, types, fuels, trans, drives }
+    enum CodingKeys: String, CodingKey { case total, cats, makes, models, states, districts, types, fuels, trans, drives }
 
-    public init(total: Int? = nil, cats: [String: Int] = [:], makes: [String: Int] = [:], models: [String: Int] = [:], states: [String: Int] = [:],
+    public init(total: Int? = nil, cats: [String: Int] = [:], makes: [String: Int] = [:], models: [String: Int] = [:], states: [String: Int] = [:], districts: [String: Int] = [:],
                 types: [String: Int] = [:], fuels: [String: Int] = [:], trans: [String: Int] = [:], drives: [String: Int] = [:]) {
-        self.total = total; self.cats = cats; self.makes = makes; self.models = models; self.states = states
+        self.total = total; self.cats = cats; self.makes = makes; self.models = models; self.states = states; self.districts = districts
         self.types = types; self.fuels = fuels; self.trans = trans; self.drives = drives
     }
 
@@ -279,6 +294,7 @@ public struct Facets: Decodable, Sendable, Hashable {
         makes = counts(.makes)
         models = counts(.models)
         states = counts(.states)
+        districts = counts(.districts)
         types = counts(.types)
         fuels = counts(.fuels)
         trans = counts(.trans)

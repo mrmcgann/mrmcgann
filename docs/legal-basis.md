@@ -1517,11 +1517,28 @@ distances. Migration 125.
 | Privacy ("How you use the site") and Help ("How do I find listings near me?") say how it works and that it isn't kept or used to track anyone; the terms are unchanged. In the stores, location isn't "collected" (Apple's App Privacy and Google Play's Data safety don't count data sent off the phone only to answer one request in real time). | `MARKET_PRIVACY`, `MARKET_HELP`; `ios/README.md`, `android/README.md` | Privacy Act 1988 (Cth) Sch 1, APP 1.3 and 1.4; Apple, "App privacy details on the App Store"; Google Play Help, "Understand app privacy & security practices with Google Play's Data safety section" |
 | Not yet: the first website's and the Expo app's (the first website reads `pickup` from its address and has the box), and Trade Me's own distances (2 to 75 km): ours stay 10 to 500 km, for Australia's distances. | | |
 
+## 74. Districts (24 December 2026)
+
+Rory (24 December 2026, "Okay next please" after a listing's video from stock files): the last of stage 5's buyer gaps,
+the rest of the plan's row 29. Trade Me's Location is a region, then a district inside it: it added searching by district
+so a buyer needn't search through a whole region, and its Refine's Location includes the region and district. Here a
+state is the region, and its districts are its local council areas. Migration 127.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A district is a local council area, from the same GeoNames file as the places (each place's "admin name 2", by the ABS's council code), under the Creative Commons Attribution 4.0 licence; Help's credit now names the council areas too. What we change: the state in brackets that tells councils of one name apart across states ("Bayside (Vic.)") is left off, since a district is always chosen inside its state; a place in another state's council (a postcode across a border) takes its own state's usual council, or none. | `places.district`, `scripts/districts-sql.mjs`, `src/lib/districts.ts` (the website's and, through shared.json, the apps' list); Help "How do I find listings near me?" | Trade Me, "Introducing: searching by district"; GeoNames postal codes readme (CC BY 4.0); Creative Commons Attribution 4.0 International, s 3(a) |
+| A listing's district is the council area of the suburb the seller gave, in its postcode and state (else the one most of its postcode's places are in), worked out by the database whenever the suburb, postcode or state changes and never set any other way. Nothing more is asked of the seller, and it says no more than the suburb that's already public. | `lots.district`, `lot_district()`, `lot_place()` (trigger `zz_lot_place`) | Privacy Act 1988 (Cth) Sch 1, APP 3 (nothing more is collected) |
+| Searching by district, as Trade Me's Refine has it: in Location, once a state is chosen, its districts A to Z with what's live in each ("All districts" first); a district is kept only with its state, so choosing another state, a place to search near or Pick-up near me starts it again. The same on the website, in both apps and through the search engine, and a saved search's alerts keep to it. Like the state, it's counted with the other filters in Insights and the dealer dashboard (it's a filter someone chose, never where they are). | `district` (`FILTER_KEYS`, `cleanFilters()` = `SearchFilters.Clean`, `search_pred()`, `lot_facets()`' `districts`, `queue_search_alerts()`, `search_doc()`, the engine's term and counts, index version 5); `filterDistricts()`; Refine (`SearchFilterPanel`, both apps' filter sheets) | Trade Me, "Search, filter and sort" (Location, including region and district); Trade Me API, "Retrieve Property, Jobs and Services suburbs" (regions, their districts and suburbs) |
+| Help says how ("How do I find listings near me?"); the terms and Privacy are unchanged, since nothing new is collected or shown. | `MARKET_HELP`; `tests/unit/districts.test.mjs` | Privacy Act 1988 (Cth) Sch 1, APP 1.3 |
+| Not yet: districts in the plain-English search ("cars in Toowoomba") and the search box's suggestions, a page for each district, and the first website's and the Expo app's Refine (the first website reads a district from its address). | | |
+
 ## Sources
 
 - GeoNames, Australian postal codes and their readme (Creative Commons Attribution 4.0; "as is" without warranty): https://download.geonames.org/export/zip/
 - Creative Commons, Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
 - Trade Me, "Search for items near you" (Pickup near me, 2 to 75 km, 40 km the first time, the apps only): https://help.trademe.co.nz/hc/en-us/articles/16561307341839-Search-for-items-near-you
+- Trade Me, "Introducing: searching by district" (18 April 2016): https://secure.trademe.co.nz/community/announcements/post/1472/introducing-searching-by-district
+- Trade Me API, "Retrieve Property, Jobs and Services suburbs" (a region's districts and their suburbs): https://developer.trademe.co.nz/api-reference/catalogue-methods/retrieve-property-jobs-and-services-suburbs
 - Trade Me, "Search, filter and sort" (Location, including region and district): https://help.trademe.co.nz/hc/en-us/articles/360026498131-Search
 - eBay Australia, local pickup (postcode and max distance; "within 3 km" on each item): https://www.ebay.com.au/help/buying/shipping-delivery/changing-delivery-address-method/local-pickup?id=4056
 - carsales, "Location search to improve experience for car shoppers and dealers": https://business.carsales.com.au/insights/announcements/location-search-to-improve-experience-for-car-shoppers-and-dealers/

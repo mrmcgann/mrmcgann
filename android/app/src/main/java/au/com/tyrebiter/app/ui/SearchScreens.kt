@@ -517,10 +517,17 @@ private fun FilterGroup(
         "trans" -> FilterSection(words["trans"]) { FilterChips(f, change, words["any"], words.trans, "trans", facets?.trans) }
         "fuel" -> FilterSection(words["fuel"]) { FilterChips(f, change, words["any"], words.fuels, "fuel", facets?.fuels) }
         "drive" -> FilterSection(words["drive"]) { FilterChips(f, change, words["any"], words.drives, "drive", facets?.drives) }
-        // a state, or within a distance of a suburb or postcode (migration 123): choosing one leaves the other
+        // a state (then one of its districts: migration 127), or within a distance of a suburb or postcode (migration 123):
+        // choosing one leaves the other
         "state" -> FilterSection(words["location"]) {
             SelectBox("State", listOf(FilterOption("", words["allAustralia"])) + words.states.map { s -> FilterOption(s, words.stateName(s) + n(facets?.let { it.states[s] ?: 0 })) }, f["state"] ?: "") {
-                change(if (it.isEmpty()) mapOf("state" to "") else mapOf("state" to it, "near" to "", "within" to ""))
+                change(if (it.isEmpty()) mapOf("state" to "", "district" to "") else mapOf("state" to it, "district" to "", "near" to "", "within" to ""))
+            }
+            val districts = words.districts(f)
+            if (districts.isNotEmpty()) {
+                SelectBox(words["district"], listOf(FilterOption("", words["allDistricts"])) + districts.map { d -> FilterOption(d, d + n(facets?.let { it.districts[d] ?: 0 })) }, f["district"] ?: "") {
+                    change(mapOf("district" to it))
+                }
             }
             NearField(words.near, f["near"], f["within"], places, nearMe = nearMe, change = change)
             // only what can be picked up (migration 125: Trade Me's; Pick-up near me turns it on)

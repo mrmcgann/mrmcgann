@@ -45,6 +45,7 @@ public static partial class SearchFilters
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
     [GeneratedRegex(@"^(?:([A-Za-z][A-Za-z0-9 '’.()-]{1,59}), (QLD|NSW|VIC|WA|SA|TAS|ACT|NT) )?([0-9]{4})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Near();
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z ',&-]{0,58}[A-Za-z]$", RegexOptions.CultureInvariant)] private static partial Regex District();
 
     /// <summary>
     /// cleanNear() in src/lib/places.ts (migration 123): a place to search near as the address writes it, a suburb, its
@@ -57,11 +58,22 @@ public static partial class SearchFilters
         return m.Groups[1].Success ? $"{m.Groups[1].Value.Trim(' ')}, {m.Groups[2].Value.ToUpperInvariant()} {m.Groups[3].Value}" : m.Groups[3].Value;
     }
 
+    /// <summary>
+    /// cleanDistrict() in src/lib/places.ts (migration 127): one of a state's districts (its council areas) as the address
+    /// writes it, its spaces tidied; anything else is nothing (one there isn't matches nothing).
+    /// </summary>
+    public static string? CleanDistrict(string v)
+    {
+        var d = Spaces().Replace(v, " ").Trim();
+        return District().IsMatch(d) ? d : null;
+    }
+
     private static string? Check(string key, string v) => key switch
     {
         "cat" => v == "cheap" || Lists.Categories.Contains(v) ? v : null,
         "type" => Type().IsMatch(v) ? v : null,
         "state" => Lists.States.Contains(v.ToUpperInvariant()) ? v.ToUpperInvariant() : null,
+        "district" => CleanDistrict(v),
         "near" => CleanNear(v),
         "within" => Lists.NearWithin.Contains(v) ? v : null,
         "fuel" => Lists.Fuels.Contains(v.ToLowerInvariant()) ? v.ToLowerInvariant() : null,
@@ -97,8 +109,9 @@ public static partial class SearchFilters
         // older links: ?body=Tipper still works
         if (!output.ContainsKey("q") && given.TryGetValue("body", out var body)) output["q"] = body.Length > 40 ? body[..40] : body;
         if (output.TryGetValue("sort", out var s) && s == "featured") output.Remove("sort");
-        // a distance means nothing without a place to be near
+        // a distance means nothing without a place to be near, nor a district without its state (migration 127)
         if (!output.ContainsKey("near")) output.Remove("within");
+        if (!output.ContainsKey("state")) output.Remove("district");
         return output;
     }
 }

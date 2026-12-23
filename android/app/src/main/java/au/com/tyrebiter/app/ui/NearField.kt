@@ -82,7 +82,7 @@ fun NearField(
                             text = p.label
                             typed = false
                             found = emptyList()
-                            change(mapOf("near" to p.label, "within" to if (current == words.defaultWithin) "" else current, "state" to "", "pickup" to "1"))
+                            change(mapOf("near" to p.label, "within" to if (current == words.defaultWithin) "" else current, "state" to "", "district" to "", "pickup" to "1"))
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: NearMeOff) {
@@ -119,7 +119,7 @@ fun NearField(
                                 text = p.label
                                 typed = false
                                 found = emptyList()
-                                change(mapOf("near" to p.label, "within" to if (current == words.defaultWithin) "" else current, "state" to ""))
+                                change(mapOf("near" to p.label, "within" to if (current == words.defaultWithin) "" else current, "state" to "", "district" to ""))
                             }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                     )

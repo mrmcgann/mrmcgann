@@ -1166,7 +1166,7 @@
        ],
        [
         "How do I find listings near me?",
-        "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+        "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
        ],
        [
         "What's an asking-price listing?",
@@ -2363,7 +2363,7 @@
        ],
        [
         "How do I find listings near me?",
-        "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+        "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
        ],
        [
         "What's an asking-price listing?",
@@ -3540,7 +3540,7 @@
        ],
        [
         "How do I find listings near me?",
-        "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+        "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
        ],
        [
         "What's an asking-price listing?",
@@ -4612,7 +4612,7 @@
        ],
        [
         "How do I find listings near me?",
-        "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+        "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
        ],
        [
         "What's an asking-price listing?",
@@ -5614,7 +5614,7 @@
        ],
        [
         "How do I find listings near me?",
-        "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+        "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
        ],
        [
         "What's an asking-price listing?",
@@ -6621,7 +6621,7 @@
        ],
        [
         "How do I find listings near me?",
-        "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+        "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
        ],
        [
         "What's an asking-price listing?",
@@ -7770,6 +7770,41 @@
   {
    "fn": "describe",
    "input": {
+    "state": "QLD",
+    "district": "Toowoomba",
+    "cat": "cars"
+   },
+   "expect": "Cars · QLD · Toowoomba"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "state": "SA",
+    "district": "Norwood, Payneham & St Peters"
+   },
+   "expect": "SA · Norwood, Payneham & St Peters"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "district": "Toowoomba"
+   },
+   "expect": "Toowoomba"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "state": "QLD",
+    "district": "Brisbane",
+    "near": "Fortitude Valley, QLD 4006",
+    "within": "10",
+    "pickup": "1"
+   },
+   "expect": "QLD · Brisbane · Within 10 km of Fortitude Valley, QLD 4006 · Pick-up available"
+  },
+  {
+   "fn": "describe",
+   "input": {
     "cat": "motorbikes",
     "make": "Honda",
     "ymin": "2018",
@@ -8195,6 +8230,41 @@
    "fn": "searchHeading",
    "input": {
     "pickup": "yes"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "state": "QLD",
+    "district": "Toowoomba",
+    "cat": "cars"
+   },
+   "expect": "Cars for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "state": "SA",
+    "district": "Norwood, Payneham & St Peters"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "district": "Toowoomba"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "state": "QLD",
+    "district": "Brisbane",
+    "near": "Fortitude Valley, QLD 4006",
+    "within": "10",
+    "pickup": "1"
    },
    "expect": "Everything for sale"
   },
@@ -8958,6 +9028,81 @@
     "pickup": "yes"
    },
    "expect": [
+    [
+     "pickup",
+     "Pick-up available"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "state": "QLD",
+    "district": "Toowoomba",
+    "cat": "cars"
+   },
+   "expect": [
+    [
+     "state",
+     "QLD"
+    ],
+    [
+     "district",
+     "Toowoomba"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "state": "SA",
+    "district": "Norwood, Payneham & St Peters"
+   },
+   "expect": [
+    [
+     "state",
+     "SA"
+    ],
+    [
+     "district",
+     "Norwood, Payneham & St Peters"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "district": "Toowoomba"
+   },
+   "expect": [
+    [
+     "district",
+     "Toowoomba"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "state": "QLD",
+    "district": "Brisbane",
+    "near": "Fortitude Valley, QLD 4006",
+    "within": "10",
+    "pickup": "1"
+   },
+   "expect": [
+    [
+     "state",
+     "QLD"
+    ],
+    [
+     "district",
+     "Brisbane"
+    ],
+    [
+     "near",
+     "Within 10 km of Fortitude Valley, QLD 4006"
+    ],
     [
      "pickup",
      "Pick-up available"

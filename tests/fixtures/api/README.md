@@ -1,7 +1,7 @@
 # The API's own answers, saved
 
 `home.json` (`GET /api/home`), `lot.json` (`GET /api/lots/10716`) and `search.json` (`GET /api/lots/search?cat=cars&max=40000`:
-the listings (a live Premium listing's with `more`, its next two photos: none on the seed), the counts beside every filter, the search as the API read it, its heading and its chips), saved from the
+the listings (a live Premium listing's with `more`, its next two photos: none on the seed), the counts beside every filter (`districts` only with a state chosen: migration 127), the search as the API read it, its heading and its chips), saved from the
 API running on the seed data (trimmed to a few listings). `lot-asking.json` is `lot.json` as the API answers for the same listing put up with an asking
 price instead (migration 64): `method` "classified", `asking_price` (with `start_price` the same), `near_offer`,
 `show_phone`, no reserve, Buy Now, bids or run days, and 90 days from when it went up. `lot-dealer.json` is `lot-asking.json` sold by a

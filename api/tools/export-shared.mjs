@@ -7,8 +7,9 @@ import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS, LISTING_TYPES, VEHIC
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
   FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, filterGroups, filterMakes,
-  filterModels, filterYears,
+  filterDistricts, filterModels, filterYears,
 } from '../../src/lib/search.ts';
+import { DISTRICTS } from '../../src/lib/districts.ts';
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
 import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeAddress, storeLocationLine, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
 import { HELP_PAGE, HELP_TILES, LEGAL_PAGES, helpSearch, legalRuns } from '../../src/lib/pageWords.ts';
@@ -305,6 +306,9 @@ const apps = {
       // first", and the words (each line with its blank: {pc}, {km}); nearLine(), placeLine() and distanceLine() are held
       // by app.json's cases
       near: { within: NEAR_WITHIN, default: NEAR_DEFAULT, sort: NEAR_SORT[0], words: NEAR_WORDS, me: NEAR_ME },
+      // each state's districts, A to Z (migration 127; districts.ts): its council areas, Refine's District; filterDistricts() is
+      // held by app.json's cases
+      districts: DISTRICTS,
     },
     // the screen a build older than the API's minVersion shows (appConfig.ts), and where its button goes without a store link
     update: { ...UPDATE_WORDS, fallback: STORE_FALLBACK },
@@ -510,6 +514,10 @@ const appCases = {
     .map((f) => ({ f, out: saveLabel(f) })),
   filterMakes: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterMakes(f, facets) }))),
   filterModels: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterModels(f, facets) }))),
+  // a state's districts to pick from (migration 127): A to Z, none without a state or for a state with one, the one chosen always there
+  filterDistricts: [{}, { state: 'QLD' }, { state: 'ACT' }, { state: 'ACT', district: 'Unincorporated ACT' }, { state: 'QLD', district: 'Toowoomba' },
+    { state: 'QLD', district: 'Somewhere Else' }, { district: 'Toowoomba' }, { state: 'TAS' }, { state: 'NT', district: 'Darwin' }, { state: 'XYZ' }]
+    .map((f) => ({ f, out: filterDistricts(DISTRICTS[f.state] ?? null, f) })),
   filterCount: [null, 0, 1, 999, 1000, 1234567].map((n) => ({ n, out: filterCount(n) })),
   filterYears: [2026, 2030].map((year) => ({ year, out: filterYears(year).map(([y]) => y) })),
   filterWords: [null, 0, 1, 2, 1234].map((n) => ({ n, show: FILTER_WORDS.show(n), count: n == null ? null : FILTER_WORDS.count(n) }))

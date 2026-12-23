@@ -136,7 +136,7 @@ export class NearPlace {
     this.open.set(false);
     this.said.set('');
     this.typed.set(p.label);
-    this.changed.emit({ near: p.label, within: this.within() === NEAR_DEFAULT ? '' : this.within(), state: '' });
+    this.changed.emit({ near: p.label, within: this.within() === NEAR_DEFAULT ? '' : this.within(), state: '', district: '' });
   }
 
   setWithin(v: string) {

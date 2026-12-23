@@ -137,7 +137,7 @@ struct NearField: View {
             text = place.label
             places = []
             said = ""
-            set(["near": place.label, "within": current == words.defaultWithin ? "" : current, "state": "", "pickup": "1"])
+            set(["near": place.label, "within": current == words.defaultWithin ? "" : current, "state": "", "district": "", "pickup": "1"])
         } catch Locator.Problem.off {
             meSaid = words.me("off")
             off = true
@@ -153,7 +153,7 @@ struct NearField: View {
         places = []
         said = ""
         focused = false
-        set(["near": p.label, "within": current == words.defaultWithin ? "" : current, "state": ""])
+        set(["near": p.label, "within": current == words.defaultWithin ? "" : current, "state": "", "district": ""])
     }
 
     /// Search: a place as it's written (a postcode in full is itself), or the only one there is; else say what to do.

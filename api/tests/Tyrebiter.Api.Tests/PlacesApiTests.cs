@@ -148,4 +148,41 @@ public sealed class PlacesApiTests(ApiFactory api)
         Assert.Null((await Get(anon, "/api/lots/search?pickup=yes&facets=0"))["filters"]!["pickup"]);
         await api.Database.RunAsync("update lots set pickup = 'allowed' where id = $1::bigint", sent);
     }
+
+    /// <summary>
+    /// Districts (migration 127; register section 74), Trade Me's districts inside a region: here a state's council areas,
+    /// each listing's from its suburb. A search by district keeps inside its state, the counts beside Refine's districts are
+    /// the state's, and a district without its state is nothing.
+    /// </summary>
+    [Fact]
+    public async Task ADistrictIsASearchInsideItsStateWithEachDistrictsCount()
+    {
+        using var anon = api.CreateClient();
+        var expected = (string)(await api.Database.RunAsync(
+            "select coalesce(array_to_json(array(select id from lots where status = 'live' and state = 'QLD' and district = 'Toowoomba' order by id)), '[]')::text"))!;
+        var counts = JsonNode.Parse((string)(await api.Database.RunAsync(
+            "select coalesce(jsonb_object_agg(district, n), '{}'::jsonb)::text from (select district, count(*) n from lots where status = 'live' and state = 'QLD' and district is not null group by 1) x"))!)!.AsObject();
+        Assert.True((int)(counts["Toowoomba"] ?? 0) > 0, counts.ToJsonString());
+
+        var found = (await Get(anon, "/api/lots/search?state=qld&district=++Toowoomba+")).AsObject();
+        var ids = found["lots"]!.AsArray().Select((l) => (long)l!["id"]!).Order().ToArray();
+        Assert.Equal(expected, System.Text.Json.JsonSerializer.Serialize(ids));
+        Assert.Equal("QLD", (string?)found["filters"]!["state"]);
+        Assert.Equal("Toowoomba", (string?)found["filters"]!["district"]);
+        Assert.Contains(found["chips"]!.AsArray(), (c) => (string?)c![0] == "district" && (string?)c[1] == "Toowoomba");
+        Assert.Contains("Toowoomba", found["parts"]!.AsArray().Select((x) => (string?)x));
+        // the counts: every Queensland district's, whichever is chosen; every state's without it
+        var facets = found["facets"]!.AsObject();
+        Assert.Equal(ids.Length, (int)facets["total"]!);
+        Assert.Equal(counts.ToJsonString(), facets["districts"]!.ToJsonString());
+        Assert.True((int)(facets["states"]!["VIC"] ?? 0) > 0, facets.ToJsonString());
+        // no counts without a state, and a district without its state (or one a council's name never is) is nothing
+        Assert.Equal("{}", (await Get(anon, "/api/lots/search?cat=cars"))["facets"]!["districts"]!.ToJsonString());
+        var loose = (await Get(anon, "/api/lots/search?district=Toowoomba&facets=0")).AsObject();
+        Assert.Null(loose["filters"]!["district"]);
+        Assert.Equal((await Get(anon, "/api/lots/search?facets=0"))["lots"]!.AsArray().Count, loose["lots"]!.AsArray().Count);
+        Assert.Null((await Get(anon, "/api/lots/search?state=QLD&district=%3Cb%3E&facets=0"))["filters"]!["district"]);
+        // one there isn't finds nothing
+        Assert.Empty((await Get(anon, "/api/lots/search?state=QLD&district=Nowhere+At+All&facets=0"))["lots"]!.AsArray());
+    }
 }

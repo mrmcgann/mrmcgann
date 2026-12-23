@@ -538,10 +538,17 @@ struct FilterSheet: View {
             section(words["drive"]) { chips(words.drives, "drive", f, counts: facets?.drives) }
         case "state":
             section(words["location"]) {
-                // a state, or within a distance of a suburb or postcode (migration 123): choosing one leaves the other
+                // a state (then one of its districts: migration 127), or within a distance of a suburb or postcode (migration
+                // 123): choosing one leaves the other
                 SelectBox(label: "State", options: [FilterOption(value: "", label: words["allAustralia"])]
                     + words.states.map { s in FilterOption(value: s, label: words.stateName(s) + n(facets.map { $0.states[s] ?? 0 })) },
-                    selected: f["state"] ?? "") { s in set(s.isEmpty ? ["state": ""] : ["state": s, "near": "", "within": ""]) }
+                    selected: f["state"] ?? "") { s in set(s.isEmpty ? ["state": "", "district": ""] : ["state": s, "district": "", "near": "", "within": ""]) }
+                let districts = words.districts(f)
+                if !districts.isEmpty {
+                    SelectBox(label: words["district"], options: [FilterOption(value: "", label: words["allDistricts"])]
+                        + districts.map { d in FilterOption(value: d, label: d + n(facets.map { $0.districts[d] ?? 0 })) },
+                        selected: f["district"] ?? "") { set(["district": $0]) }
+                }
                 if let near = words.near { NearField(words: near, near: f["near"], within: f["within"]) { set($0) } }
                 // only what can be picked up (migration 125: Trade Me's; Pick-up near me turns it on)
                 tick(words["pickup"], "pickup", f)

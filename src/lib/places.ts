@@ -19,6 +19,15 @@ export function cleanNear(v: string): string | null {
   if (!m) return null;
   return m[1] ? `${m[1].trim()}, ${m[2].toUpperCase()} ${m[3]}` : m[3];
 }
+// Districts (migration 127; docs/legal-basis.md section 74): a state's local council areas, as Trade Me's Refine has its
+// districts inside a region. The list itself is districts.ts (only Refine carries it); the address has a district's name,
+// written as the list writes it ("Toowoomba", "Norwood, Payneham & St Peters"), and only with its state.
+const DISTRICT_RX = /^[A-Za-z][A-Za-z ',&-]{0,58}[A-Za-z]$/;
+/** A district as the address writes it, its spaces tidied; anything else is nothing (one there isn't matches nothing). */
+export function cleanDistrict(v: string): string | null {
+  const d = v.replace(/\s+/g, " ").trim();
+  return DISTRICT_RX.test(d) ? d : null;
+}
 /** A distance chosen, or the one used when none is. */
 export const nearWithin = (within?: string | null): string => (NEAR_WITHIN.some(([k]) => k === within) ? within! : NEAR_DEFAULT);
 const LINE = "Within {km} km of {near}";

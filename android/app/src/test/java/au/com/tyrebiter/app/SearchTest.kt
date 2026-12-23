@@ -76,6 +76,19 @@ class SearchTest {
         for (c in list("filterModels")) assertEquals("models $c", c.strings("out"), search.models(c.filters("f"), c.facets("facets")))
     }
 
+    @Test fun aStatesDistrictsAreItsCouncilAreasAToZ() {
+        assertTrue(list("filterDistricts").size >= 8)
+        for (c in list("filterDistricts")) assertEquals("districts $c", c.strings("out"), search.districts(c.filters("f")))
+        assertEquals(78, search.districts["QLD"]?.size)
+        assertEquals(listOf("Unincorporated ACT"), search.districts["ACT"])
+        // the counts come with the search's facets
+        val facets = TyrebiterApi.json.decodeFromString(Facets.serializer(), """{"total":3,"states":{"QLD":3},"districts":{"Toowoomba":2,"Brisbane":1}}""")
+        assertEquals(mapOf("Toowoomba" to 2, "Brisbane" to 1), facets.districts)
+        assertEquals("District", search["district"])
+        assertEquals("All districts", search["allDistricts"])
+        assertEquals(listOf("state", "district"), search.takes("state"))
+    }
+
     @Test fun countsYearsAndWords() {
         for (c in list("filterCount")) assertEquals(c.str("out"), SearchWords.count((c["n"] as? JsonPrimitive)?.intOrNull))
         for (c in list("filterYears")) assertEquals(c.strings("out"), search.years(c.getValue("year").jsonPrimitive.content.toInt()))

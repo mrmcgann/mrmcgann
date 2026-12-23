@@ -80,6 +80,8 @@ public static partial class EngineQuery
                 break;
             case "state":
                 if (Has(g, "state")) w.Add(Term("state", Str(g, "state")!.ToUpperInvariant()));
+                // a district inside it (migration 127): one of its council areas, as the database has it
+                if (Has(g, "district")) w.Add(Term("district", Str(g, "district")));
                 // within a distance of a suburb or postcode (migration 123): where search_prep() found it to be (_o), or
                 // nothing for a place there isn't
                 if (Has(g, "near")) w.Add(Origin(g) is { } o ? GeoDistance(o) : Nothing());
@@ -258,6 +260,7 @@ public static partial class EngineQuery
         JsonObject But(params string[] skip) => All(Groups.Where((p) => !skip.Contains(p)).SelectMany((p) => Part(g, p)));
         JsonObject With(JsonObject extra, params string[] skip) => All([extra, .. Groups.Where((p) => !skip.Contains(p)).SelectMany((p) => Part(g, p))]);
         var cat = Str(g, "cat");
+        var state = Str(g, "state") is { Length: > 0 } st ? st.ToUpperInvariant() : null;
         var make = Str(g, "make") is { } m && PgTrim(m).Length > 0 ? PgTrim(m).ToLowerInvariant() : null;
         return new JsonObject
         {
@@ -273,6 +276,8 @@ public static partial class EngineQuery
                 ["makes"] = Filtered(But("make"), Count("make", 120)),
                 ["models"] = Filtered(make is null ? But("make") : With(Term("make_lc", make), "make"), Count("make_model", 400)),
                 ["states"] = Filtered(But("state"), Count("state", 50)),
+                // the chosen state's districts (migration 127): every other group's filters, in that state, whichever district is chosen
+                ["districts"] = Filtered(state is null ? Nothing() : With(Term("state", state), "state"), Count("district", 200)),
                 ["fuels"] = Filtered(But("fuel"), Count("fuel_group", 50)),
                 ["trans"] = Filtered(But("trans"), Count("trans_group", 50)),
                 ["drives"] = Filtered(But("drive"), Count("drive", 50)),
@@ -280,7 +285,7 @@ public static partial class EngineQuery
         };
     }
 
-    /// <summary>The engine's counts in lot_facets()' shape: total, cats, cheap, types, makes, models, states, fuels, trans, drives.</summary>
+    /// <summary>The engine's counts in lot_facets()' shape: total, cats, cheap, types, makes, models, states, districts, fuels, trans, drives.</summary>
     public static JsonObject FacetsAnswer(JsonObject answer)
     {
         var aggs = answer["aggregations"] as JsonObject ?? [];
@@ -301,6 +306,7 @@ public static partial class EngineQuery
             ["makes"] = Keys("makes"),
             ["models"] = Keys("models"),
             ["states"] = Keys("states"),
+            ["districts"] = Keys("districts"),
             ["fuels"] = Keys("fuels"),
             ["trans"] = Keys("trans"),
             ["drives"] = Keys("drives"),
@@ -313,14 +319,14 @@ public static partial class EngineQuery
     /// but not searched.
     /// </summary>
     /// <summary>The index's fields' version, kept in its mapping's _meta: raised when a field is added (2: ship_free, migration
-    /// 93; 3: location, migration 123; 4: pickup_ok, migration 125), so an index made before is given the new fields and every
+    /// 93; 3: location, migration 123; 4: pickup_ok, migration 125; 5: district, migration 127), so an index made before is given the new fields and every
     /// listing sent again (SearchEngine.EnsureIndexAsync).</summary>
-    public const int IndexVersion = 4;
+    public const int IndexVersion = 5;
 
     public static JsonObject IndexDefinition(int replicas)
     {
         static JsonObject T(string type) => new() { ["type"] = type };
-        var keyword = new[] { "status", "category", "kind", "make", "make_lc", "model_lc", "make_model", "state", "fuel_group", "trans_group", "drive",
+        var keyword = new[] { "status", "category", "kind", "make", "make_lc", "model_lc", "make_model", "state", "district", "fuel_group", "trans_group", "drive",
             "registration", "runs", "write_off_status", "method", "live_state", "seller_type", "visual_grade" };
         var props = new JsonObject
         {

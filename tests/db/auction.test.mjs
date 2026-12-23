@@ -11591,6 +11591,74 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
+// ---------- districts (migration 127): a state's council areas, as Trade Me searches a district inside a region ----------
+{
+  // each place's district: its council, the state in brackets left off; across a border, its own state's council
+  r = await as('anon', `select name || '|' || state || '|' || coalesce(district, '') x from places where (name, postcode, state) in (('Fortitude Valley','4006','QLD'),
+    ('Surfers Paradise','4217','QLD'), ('Top Naas','2620','ACT'), ('Queanbeyan','2620','NSW'), ('Brighton','3186','VIC'), ('Sandringham','2219','NSW')) order by 1`);
+  ok("districts: each place's council, as anyone reads the places", JSON.stringify(r.rows?.map((x) => x.x)) === JSON.stringify(['Brighton|VIC|Bayside',
+    'Fortitude Valley|QLD|Brisbane', 'Queanbeyan|NSW|Queanbeyan-Palerang', 'Sandringham|NSW|Bayside', 'Surfers Paradise|QLD|Gold Coast', 'Top Naas|ACT|Unincorporated ACT']),
+    JSON.stringify(r.rows || r.error));
+  r = await c.query(`select count(*) filter (where district is null)::int n, count(distinct state || district)::int d,
+    count(*) filter (where district ~ ' \\((NSW|Qld|SA|Tas\\.|Vic\\.|WA|NT|ACT)\\)$')::int b from places`);
+  ok('districts: every place but Jervis Bay has one, never with its state in brackets', r.rows[0].n === 3 && r.rows[0].d > 500 && r.rows[0].b === 0, JSON.stringify(r.rows));
+  r = await as('anon', `select lot_district('Fortitude Valley', '4006', 'QLD') a, lot_district('Somewhere Else', '4350', 'QLD') b, lot_district(null, '2620', 'ACT') c,
+    lot_district('Queanbeyan', '2620', 'nsw') d, lot_district('Toowoomba', '9999', 'QLD') e, lot_district('Toowoomba', '4350', null) f`);
+  ok("districts: a listing's, from its suburb, else its postcode's usual one in its state, else none",
+    JSON.stringify(r.rows?.[0]) === JSON.stringify({ a: 'Brisbane', b: 'Toowoomba', c: 'Unincorporated ACT', d: 'Queanbeyan-Palerang', e: null, f: null }), JSON.stringify(r.rows || r.error));
+
+  // kept by the database as a listing's suburb, postcode or state changes
+  const at = [[12700, 'Toowoomba', 'QLD', '4350'], [12701, 'Highfields', 'QLD', '4352'], [12702, 'Surfers Paradise', 'QLD', '4217'], [12703, 'Queanbeyan', 'NSW', '2620'],
+    [12704, 'Top Naas', 'ACT', '2620']];
+  for (const [id, suburb, state, postcode] of at) {
+    await c.query(`insert into lots (id, status, title, category, suburb, state, postcode, seller_id, collect_from, start_price)
+      values ($1, 'draft', $2, 'cars', $3, $4, $5, $6, 'seller', 100)`, [id, 'Wombatmobile ' + id, suburb, state, postcode, U.B]);
+  }
+  const where = async () => (await c.query(`select id, district from lots where id between 12700 and 12704 order by id`)).rows.map((x) => x.district);
+  ok("districts: each listing's, as it's made", JSON.stringify(await where()) === JSON.stringify(['Toowoomba', 'Toowoomba', 'Gold Coast', 'Queanbeyan-Palerang', 'Unincorporated ACT']),
+    JSON.stringify(await where()));
+  await c.query(`update lots set suburb = 'Fortitude Valley', postcode = '4006' where id = 12702`);
+  await c.query(`update lots set district = 'Gold Coast' where id = 12700`);
+  ok('districts: a new suburb is a new district, and one set any other way is put back', JSON.stringify(await where())
+    === JSON.stringify(['Toowoomba', 'Toowoomba', 'Brisbane', 'Queanbeyan-Palerang', 'Unincorporated ACT']), JSON.stringify(await where()));
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`update lots set status = 'live', starts_at = now() - interval '1 hour', published_at = now(), ends_at = now() + (id - 12690) * interval '1 hour' where id between 12700 and 12704`);
+  await c.query(`alter table lots enable trigger user`);
+
+  // searching by district, inside its state; the counts beside Refine's districts
+  const found = async (f) => (await as('anon', `select id from search_lots($1, 49, 0)`, [{ q: 'wombatmobile', ...f }])).rows?.map((x) => Number(x.id)).sort();
+  let ids = await found({ state: 'QLD', district: 'Toowoomba' });
+  ok('districts: a search by district finds only its listings', JSON.stringify(ids) === JSON.stringify([12700, 12701]), JSON.stringify(ids));
+  ids = await found({ state: 'QLD', district: 'Brisbane' }); ok('districts: another', JSON.stringify(ids) === JSON.stringify([12702]), JSON.stringify(ids));
+  ids = await found({ state: 'QLD' }); ok('districts: the state alone, all of its districts', JSON.stringify(ids) === JSON.stringify([12700, 12701, 12702]), JSON.stringify(ids));
+  r = await as('anon', `select lot_facets($1) f`, [{ q: 'wombatmobile', state: 'QLD', district: 'Toowoomba' }]);
+  let fc = r.rows?.[0]?.f;
+  ok("districts: the counts for each of the state's districts, whichever is chosen, and every state's",
+    fc?.total === 2 && JSON.stringify(fc.districts) === JSON.stringify({ Brisbane: 1, Toowoomba: 2 }) && fc.states.QLD === 3 && fc.states.NSW === 1 && fc.states.ACT === 1,
+    JSON.stringify(fc));
+  r = await as('anon', `select lot_facets($1) f`, [{ q: 'wombatmobile' }]);
+  ok('districts: no district counts without a state', JSON.stringify(r.rows?.[0]?.f?.districts) === '{}', JSON.stringify(r.rows?.[0]?.f));
+  r = await c.query(`select search_doc(l)->>'district' d from lots l where id between 12700 and 12704 order by id`);
+  ok('engine: each listing says its district', JSON.stringify(r.rows.map((x) => x.d)) === JSON.stringify(['Toowoomba', 'Toowoomba', 'Brisbane', 'Queanbeyan-Palerang', 'Unincorporated ACT']),
+    JSON.stringify(r.rows));
+
+  // a saved search's alerts keep to its district
+  await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
+  const past = `now() - interval '1 hour'`;
+  await c.query(`insert into saved_searches (user_id, label, query, created_at, last_notified_at) values ($1, 'Toowoomba only', $2, ${past}, ${past}), ($1, 'All Queensland', $3, ${past}, ${past})`,
+    [U.A, { q: 'wombatmobile', state: 'QLD', district: 'Toowoomba' }, { q: 'wombatmobile', state: 'QLD' }]);
+  await as('service', `select queue_search_alerts() n`);
+  r = await c.query(`select title from notifications where user_id = $1 and kind = 'searches' and created_at > now() - interval '1 minute' order by title`, [U.A]);
+  const titles = r.rows.map((x) => x.title);
+  ok('alerts: a saved search for a district hears only of its listings', titles.includes('2 new matches for “Toowoomba only”') && titles.includes('3 new matches for “All Queensland”'),
+    JSON.stringify(titles));
+
+  await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lots where id between 12700 and 12704`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
