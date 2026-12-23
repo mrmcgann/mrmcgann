@@ -6,6 +6,10 @@ import { DISPUTES_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { AdminDisputesPage } from './disputes';
 import type { DisputeView } from '../member/dispute';
+import { Staff } from '../../core/staff';
+
+/** the roles the page is opened with (staff roles, migration 128) */
+let staffRoles: string[] = ['owner'];
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const row = {
@@ -38,6 +42,8 @@ async function open() {
       },
     }],
   });
+  // what their roles include (migration 128): an owner's, unless the test says otherwise
+  TestBed.inject(Staff).roles.set(staffRoles);
   const f = TestBed.createComponent(AdminDisputesPage);
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
   f.detectChanges();
@@ -79,5 +85,15 @@ describe('AdminDisputesPage (migration 96)', () => {
     await settle();
     expect(sent[0]).toEqual({ path: '/api/admin/dispute', body: { disputeId: 41, do: 'close', outcome: 'unresolved', cancelSale: false, closeAccount: true, body: 'The seller never answered us.' } });
     expect(el.textContent).toContain(DISPUTES_PAGE.title);
+  });
+
+  it('offers closing the member\'s account only to trust & safety (migration 128)', async () => {
+    staffRoles = ['support'];
+    const { q, settle } = await open();
+    await TestBed.inject(Router).navigateByUrl('/?d=41');
+    await settle();
+    expect(q('dispute-outcome')).not.toBeNull();
+    expect(q('dispute-close-account')).toBeNull();
+    staffRoles = ['owner'];
   });
 });

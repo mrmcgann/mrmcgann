@@ -31405,6 +31405,90 @@
  },
  {
   "fn": "friendly",
+  "input": "staff",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "staff",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "staff:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "staff:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "staff:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "staff:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "staff:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "staff:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "status_locked",
   "expect": "This vehicle has already sold or closed, so it can't be put back on sale from here.",
   "unexpected": false

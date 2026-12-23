@@ -17,7 +17,7 @@ public static partial class AdminEndpoints
     private static void MapChecks(IEndpointRouteBuilder app) => app.MapGet("/api/admin/listings/{id:long}/checks", ChecksPage);
 
     /// <summary>GET /api/admin/listings/{id}/checks.</summary>
-    internal static Task<IResult> ChecksPage(HttpContext ctx, Db db, long id) => AsAdminAsync(ctx, db, "select admin_screen_checks($1)::text", [id]);
+    internal static Task<IResult> ChecksPage(HttpContext ctx, Db db, long id) => AsAdminAsync(ctx, db, "listings", "select admin_screen_checks($1)::text", [id]);
 
     private static async Task<(int Status, JsonObject Answer)> ScreenActionAsync(HttpContext ctx, Db db, Caller who, Body b)
     {

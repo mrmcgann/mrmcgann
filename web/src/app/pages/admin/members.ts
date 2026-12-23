@@ -7,7 +7,7 @@ import { RISK_PAGE, riskReasonLine, type RiskBrief } from '@/lib/riskWords';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
 import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
@@ -65,12 +65,16 @@ export interface StaffMember {
                 <td><b>{{ money(p.balance, true) }}</b></td>
                 <td>{{ when(p.created_at) }}</td>
                 <td><span class="pill-row">
-                  @if (!p.suspended) { <tb-staff-action action="ban" [payload]="{ userId: p.id }" [label]="w.ban" [field]="{ name: 'reason', placeholder: w.banWhy }" tone="bad" testid="member-ban" (done)="after($event)" /> }
-                  <tb-staff-action action="member" [payload]="{ userId: p.id, suspended: !p.suspended }" [label]="p.suspended ? w.unsuspend : w.suspend" [confirmText]="p.suspended ? w.unsuspendConfirm : w.suspendConfirm"
-                    [tone]="p.suspended ? 'soft' : 'bad'" [testid]="p.suspended ? 'member-unsuspend' : 'member-suspend'" (done)="after($event)" />
-                  <tb-staff-action action="member" [payload]="{ userId: p.id, role: p.role === 'admin' ? 'buyer' : 'admin' }" [label]="p.role === 'admin' ? w.removeAdmin : w.makeAdmin" [confirmText]="w.adminConfirm" tone="soft" testid="member-admin" (done)="after($event)" />
-                  <tb-staff-action action="membership" [payload]="{ userId: p.id, to: p.membership === 'business' ? 'personal' : 'business' }" [label]="p.membership === 'business' ? w.makePersonal : w.makeBusiness"
-                    [field]="{ name: 'why', placeholder: w.membershipWhy }" tone="soft" testid="member-membership" (done)="after($event)" />
+                  <!-- trust & safety's (staff roles, migration 128); someone on the team, an owner's; staff access is given on Admin → Staff -->
+                  @if (touch(p)) {
+                    @if (!p.suspended) { <tb-staff-action action="ban" [payload]="{ userId: p.id }" [label]="w.ban" [field]="{ name: 'reason', placeholder: w.banWhy }" tone="bad" testid="member-ban" (done)="after($event)" /> }
+                    <tb-staff-action action="member" [payload]="{ userId: p.id, suspended: !p.suspended }" [label]="p.suspended ? w.unsuspend : w.suspend" [confirmText]="p.suspended ? w.unsuspendConfirm : w.suspendConfirm"
+                      [tone]="p.suspended ? 'soft' : 'bad'" [testid]="p.suspended ? 'member-unsuspend' : 'member-suspend'" (done)="after($event)" />
+                  }
+                  @if (staff.can('membership')) {
+                    <tb-staff-action action="membership" [payload]="{ userId: p.id, to: p.membership === 'business' ? 'personal' : 'business' }" [label]="p.membership === 'business' ? w.makePersonal : w.makeBusiness"
+                      [field]="{ name: 'why', placeholder: w.membershipWhy }" tone="soft" testid="member-membership" (done)="after($event)" />
+                  }
                 </span></td>
               </tr>
             }</tbody></table>
@@ -81,6 +85,7 @@ export interface StaffMember {
 })
 export class AdminMembersPage {
   private readonly api = inject(Api);
+  readonly staff = inject(Staff);
   private readonly router = inject(Router);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   readonly w = MEMBERS_PAGE;
@@ -106,6 +111,11 @@ export class AdminMembersPage {
     e.preventDefault();
     const q = String(new FormData(e.target as HTMLFormElement).get('q') || '').trim();
     void this.router.navigate(['/admin/users'], { queryParams: { q: q || null } });
+  }
+
+  /** whether they can ban or suspend this member: trust & safety's; someone on the team, an owner's (migration 128) */
+  touch(p: { role: string }): boolean {
+    return this.staff.can('ban') && (p.role !== 'admin' || this.staff.roles().includes('owner'));
   }
 
   after(answer: unknown): void {

@@ -20,7 +20,7 @@ public static partial class AdminEndpoints
     internal static Task<IResult> QueuePage(HttpContext ctx, Db db)
     {
         var kind = ctx.Request.Query["kind"].ToString().Trim();
-        return AsAdminAsync(ctx, db, "select admin_queue($1::text)::text", [kind.Length is > 0 and <= 20 ? kind : null]);
+        return AsAdminAsync(ctx, db, "queue", "select admin_queue($1::text)::text", [kind.Length is > 0 and <= 20 ? kind : null]);
     }
 
     private static async Task<(int Status, JsonObject Answer)> QueueActionAsync(HttpContext ctx, Db db, Caller who, Body b)

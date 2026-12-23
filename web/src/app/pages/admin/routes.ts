@@ -26,6 +26,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'newsletter', loadComponent: () => import('./newsletter').then((m) => m.AdminNewsletterPage) },
   { path: 'settings', loadComponent: () => import('./settings').then((m) => m.AdminSettingsPage) },
   { path: 'security', loadComponent: () => import('./security').then((m) => m.AdminSecurityPage) },
+  { path: 'staff', loadComponent: () => import('./staff').then((m) => m.AdminStaffPage) },
   { path: 'insights', loadComponent: () => import('./insights').then((m) => m.AdminInsightsPage) },
   { path: 'seo', loadComponent: () => import('./seo').then((m) => m.AdminSeoPage) },
   { path: 'health', loadComponent: () => import('./health').then((m) => m.AdminHealthPage) },

@@ -3,9 +3,11 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { firstValueFrom } from 'rxjs';
 import { mdBlocks, type MdBlock, type MdInline } from '@/lib/staffViews';
 import { HEALTH_PAGE, type StaffHost } from '@/lib/staffWords';
+import { STAFF_ROLE_SHELL } from '@/lib/staffRoles';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 import { Session } from '../core/session';
+import { Staff } from '../core/staff';
 
 /** What an "Ask Claude" press is about: an error, a check, or the site in general, with a question to start with. */
 export interface HealthFocus { errorId?: number | null; checkKey?: string | null; question?: string | null }
@@ -444,7 +446,9 @@ export class ClaudeChat {
         @if (f.status === 'ready' && f.branch && !f.pr_number) {
           <button type="button" class="btn btn-blue" [style]="small" [disabled]="!!busy()" (click)="act('fix-pr')" data-testid="fix-pr">{{ busy() === 'fix-pr' ? w.opening : w.ready }}</button>
         }
-        @if (f.status === 'pr') {
+        @if (f.status === 'pr' && !staff.can('health', { action: 'fix-merge' })) {
+          <span class="muted" style="font-size:13px" data-testid="fix-owner-live">{{ ownerLive }}</span>
+        } @else if (f.status === 'pr') {
           @if (confirmMerge()) {
             <span style="font-size:13px;font-weight:600">{{ w.liveAsk }}</span>
             <button type="button" class="btn btn-blue" [style]="small" [disabled]="!!busy()" (click)="act('fix-merge', { sha: f.head_sha })" data-testid="fix-merge-yes">{{ busy() === 'fix-merge' ? w.liveGoing : w.liveYes }}</button>
@@ -460,6 +464,9 @@ export class ClaudeChat {
 })
 export class FixCard implements OnInit {
   private readonly api = inject(Api);
+  /** an owner puts a fix live (staff roles, migration 128) */
+  readonly staff = inject(Staff);
+  readonly ownerLive = STAFF_ROLE_SHELL.ownerLive;
   readonly w = W.fix;
   readonly small = SMALL;
   readonly when = when;

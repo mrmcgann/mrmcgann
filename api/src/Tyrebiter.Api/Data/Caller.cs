@@ -12,6 +12,16 @@ public enum CallerKind { Anon, Member, Service }
 /// </summary>
 public readonly record struct Caller(CallerKind Kind, Guid? UserId = null, string Aal = "aal1", string? Email = null, string? Via = null)
 {
+    /// <summary>
+    /// Someone on our team whose request the API has checked against their roles (AdminEndpoints.GateAsync, migration
+    /// 128): the database gives them their admin rights for this request only (tyrebiter.staff, Data/Db.cs). An owner
+    /// has them anyway; anyone else has none anywhere else.
+    /// </summary>
+    public bool Staff { get; init; }
+
+    /// <summary>Their staff roles (src/lib/staffRoles.ts), as the database gave them for this request.</summary>
+    public IReadOnlyList<string> Roles { get; init; } = [];
+
     public static Caller Anon => new(CallerKind.Anon);
     public static Caller Service => new(CallerKind.Service);
     public static Caller Member(Guid id, string aal = "aal1", string? email = null) => new(CallerKind.Member, id, aal, email);

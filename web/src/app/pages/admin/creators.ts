@@ -10,7 +10,7 @@ import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
 import { Site } from '../../core/site';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
 import { CreatorForm, type StaffCreator } from '../../shared/creator-form';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
@@ -74,9 +74,9 @@ const anyMoney = (s: CreatorStats | null | undefined) => !!s && (Number(s.pendin
         @for (c of [d.creator]; track c.id) { <tb-creator-form [creator]="c" (saved)="changed()" /> }
 
         <span class="pill-row">
-          @if (d.creator.status === 'active') {
+          @if (staff.can('creator-end') && d.creator.status === 'active') {
             <tb-staff-action action="creator-end" [payload]="{ creatorId: d.creator.id }" [label]="w.end" tone="bad" [field]="{ name: 'reason', placeholder: w.endWhy }" testid="creator-end" (done)="did(w.endedNow)" />
-          } @else {
+          } @else if (staff.can('creator-reinstate')) {
             <tb-staff-action action="creator-reinstate" [payload]="{ creatorId: d.creator.id }" [label]="w.reinstate" [confirmText]="w.reinstateConfirm" testid="creator-reinstate" (done)="did(w.reinstated)" />
           }
         </span>
@@ -128,6 +128,8 @@ const anyMoney = (s: CreatorStats | null | undefined) => !!s && (Number(s.pendin
 })
 export class CreatorPanel {
   private readonly api = inject(Api);
+  /** what their roles include (migration 128): looking after creators is sales', paying them finance's */
+  readonly staff = inject(Staff);
   private readonly site = inject(Site);
   readonly w = CREATORS_PAGE;
   readonly id = input.required<string>();
@@ -222,7 +224,7 @@ export class CreatorPanel {
                 <span class="muted">{{ w.dueLine(x.lines, cents(x.amount), +x.gst ? cents(x.gst) : null, +x.withheld ? cents(x.withheld) : null) }}</span></span>
               <b>{{ cents(x.to_pay) }}</b>
               @if (x.below_minimum) { <span class="muted">{{ w.underMin }}</span> }
-              @else { <tb-staff-action action="creator-pay" [payload]="{ creatorId: x.creator_id }" [label]="w.markPaid" tone="blue" [field]="{ name: 'ref', placeholder: w.bankRef }" (done)="after($event, w.paid)" /> }
+              @else if (staff.can('creator-pay')) { <tb-staff-action action="creator-pay" [payload]="{ creatorId: x.creator_id }" [label]="w.markPaid" tone="blue" [field]="{ name: 'ref', placeholder: w.bankRef }" (done)="after($event, w.paid)" /> }
             </div>
           }
         </div>
@@ -248,6 +250,7 @@ export class CreatorPanel {
 })
 export class AdminCreatorsPage {
   private readonly api = inject(Api);
+  readonly staff = inject(Staff);
   private readonly route = inject(ActivatedRoute);
   readonly w = CREATORS_PAGE;
   readonly page = staffData(() => firstValueFrom(this.api.get<CreatorsData>('/api/admin/creators')));

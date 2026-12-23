@@ -29,35 +29,35 @@ public static partial class AdminEndpoints
     private static readonly string[] ListingStatuses = ["", "live", "referred", "offers", "sold", "passed", "cancelled", "draft"];
 
     /// <summary>The page's data as the admin (the database's own admin check runs too).</summary>
-    private static async Task<IResult> AsAdminAsync(HttpContext ctx, Db db, string sql, object?[] args)
+    private static async Task<IResult> AsAdminAsync(HttpContext ctx, Db db, string page, string sql, object?[] args)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, page);
         if (refused is not null) return refused;
         return Edge.Json(await db.ScalarAsync(who!.Value, sql, args, ctx.RequestAborted) ?? "null");
     }
 
     /// <summary>GET /api/admin/home: what's waiting on the team and the latest marketplace sales (admin_today()).</summary>
-    internal static Task<IResult> HomePage(HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select admin_today()::text", []);
+    internal static Task<IResult> HomePage(HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "", "select admin_today()::text", []);
 
     /// <summary>GET /api/admin/listings?q=&amp;status=: listings by number, title, or the seller's member name or email (admin_listings()).</summary>
     internal static Task<IResult> ListingsPage(HttpContext ctx, Db db)
     {
         var status = ctx.Request.Query["status"].ToString();
-        return AsAdminAsync(ctx, db, "select admin_listings($1::text, $2::text)::text",
+        return AsAdminAsync(ctx, db, "listings", "select admin_listings($1::text, $2::text)::text",
             [ctx.Request.Query["q"].ToString(), ListingStatuses.Contains(status) ? status : ""]);
     }
 
     /// <summary>GET /api/admin/listings/{id}: one listing as staff see it (admin_listing()), or 404.</summary>
     internal static async Task<IResult> ListingPage(long id, HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "listings");
         if (refused is not null) return refused;
         var json = await db.ScalarAsync(who!.Value, "select admin_listing($1::bigint)::text", [id], ctx.RequestAborted);
         return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404) : Edge.Json(json);
     }
 
     /// <summary>GET /api/admin/partners: every partner with its private details, and its clicks, leads and fees over 30 days and all time (partner_stats()).</summary>
-    internal static Task<IResult> PartnersPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> PartnersPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "partners", """
         select jsonb_build_object(
           'partners', coalesce((select jsonb_agg(to_jsonb(p) order by p.kind, p.sort, p.id) from partners p), '[]'),
           'private', coalesce((select jsonb_agg(to_jsonb(x) order by x.partner_id) from partner_private x), '[]'),
@@ -68,7 +68,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin-export/leads?kind=: the partner leads as a spreadsheet (admin_leads_csv()), for invoicing partners.</summary>
     internal static async Task<IResult> LeadsExport(HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "leads");
         if (refused is not null) return refused;
         var detail = new JsonObject();
         foreach (var (k, v) in ctx.Request.Query) detail[k] = v.ToString();

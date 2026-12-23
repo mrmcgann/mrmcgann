@@ -35,7 +35,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin/ads/complaints/{banner}: the reports about one ad, or 404.</summary>
     internal static async Task<IResult> ComplaintsPage(long id, HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "ads");
         if (refused is not null) return refused;
         try
         {
@@ -62,7 +62,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin/ads/campaigns/{id}: one campaign, or 404.</summary>
     internal static async Task<IResult> CampaignPage(long id, HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "ads");
         if (refused is not null) return refused;
         var json = await db.ScalarAsync(who!.Value, "select admin_ad_campaign_view($1::bigint)::text", [id], ctx.RequestAborted);
         return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("campaignItem") }, statusCode: 404) : Edge.Json(json);
@@ -71,7 +71,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin-export/ad-campaign?id=: a campaign's report as a spreadsheet (each day and banner, its views and clicks), or 404.</summary>
     internal static async Task<IResult> CampaignExport(HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "ads");
         if (refused is not null) return refused;
         var id = Js.Id(Js.StringToNumber(ctx.Request.Query["id"].ToString()));
         await AuditAsync(ctx, db, who!.Value.UserId, "export ad campaign", id is > 0 ? $"campaignId:{id}" : null, new JsonObject { ["id"] = ctx.Request.Query["id"].ToString() }, "ok");

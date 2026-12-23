@@ -15,7 +15,7 @@ import { youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { Api } from '../../core/api';
 import { Site } from '../../core/site';
 import { privatePage } from '../../core/page';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 import { ListingCorrect } from './listing-correct';
@@ -96,23 +96,23 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         @if (videoId(str(d.lot['youtube'])); as v) {
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center" data-testid="admin-listing-video">
             <span><b>{{ w.video }}</b>&nbsp;<a class="blue" [href]="watch(v)" target="_blank" rel="noopener noreferrer">{{ watch(v) }}</a></span>
-            <tb-staff-action action="listing-video-off" [payload]="{ lotId: d.lot.id }" [label]="w.videoOff" tone="bad" [field]="{ name: 'why', placeholder: w.videoOffWhy }" [confirmText]="w.videoOffConfirm" testid="video-off" (done)="after($event)" />
+            @if (staff.can('listing-video-off')) { <tb-staff-action action="listing-video-off" [payload]="{ lotId: d.lot.id }" [label]="w.videoOff" tone="bad" [field]="{ name: 'why', placeholder: w.videoOffWhy }" [confirmText]="w.videoOffConfirm" testid="video-off" (done)="after($event)" /> }
           </div>
         }
         <details><summary style="cursor:pointer;font-weight:700">{{ w.description }}</summary><p style="white-space:pre-wrap">{{ str(d.lot['take']) }}</p></details>
       </div>
 
-      <tb-listing-checks [lotId]="d.lot.id" [photos]="d.photos" />
+      @if (staff.can('screen')) { <tb-listing-checks [lotId]="d.lot.id" [photos]="d.photos" /> }
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-tools">
         <h2 style="font-size:22px;font-weight:800">{{ w.tools }}</h2>
         <span class="pill-row">
-          @if (d.lot.status !== 'sold' && d.lot.status !== 'cancelled') {
+          @if (d.lot.status !== 'sold' && d.lot.status !== 'cancelled' && staff.can('listing-withdraw')) {
             <tb-staff-action action="listing-withdraw" [payload]="{ lotId: d.lot.id }" [label]="w.takeDown" tone="bad" [field]="{ name: 'reason', placeholder: w.takeDownWhy }" [confirmText]="w.takeDownConfirm" testid="take-down" (done)="after($event)" />
           }
-          @if (open(d) && market(d)) { <tb-listing-correct [lotId]="d.lot.id" [category]="d.lot.category" [form]="form(d)" (done)="after($event)" /> }
-          @if (givable(d)) { <tb-listing-give [lotId]="d.lot.id" [has]="d.has!.has" [shows]="d.has!.shows" (done)="after($event)" /> }
-          @if (refundable(d) > 0) {
+          @if (open(d) && market(d) && staff.can('listing-correct')) { <tb-listing-correct [lotId]="d.lot.id" [category]="d.lot.category" [form]="form(d)" (done)="after($event)" /> }
+          @if (givable(d) && staff.can('listing-give')) { <tb-listing-give [lotId]="d.lot.id" [has]="d.has!.has" [shows]="d.has!.shows" (done)="after($event)" /> }
+          @if (refundable(d) > 0 && staff.can('listing-fee-refund')) {
             <tb-staff-action action="listing-fee-refund" [payload]="{ lotId: d.lot.id }" [label]="w.refund" tone="soft" [field]="{ name: 'reason', placeholder: w.refundWhy }" [confirmText]="w.refundConfirm(money(refundable(d), true))" testid="refund-fees" (done)="after($event)" />
           }
         </span>
@@ -134,7 +134,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           @for (m of d.bidders; track m.user_id) {
             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between" [attr.data-testid]="'bidder-' + m.user_id">
               <span><b>{{ name(m) }}</b>{{ m.member_name ? ' (' + m.member_name + ')' : '' }} <span class="muted">{{ m.mobile || m.email }} · {{ w.max(money(m.max)) }}@if (m.leading) { · {{ w.leading }}}</span></span>
-              @if (d.lot.status === 'live') {
+              @if (d.lot.status === 'live' && staff.can('remove-bidder')) {
                 <tb-staff-action action="remove-bidder" [payload]="{ lotId: d.lot.id, userId: m.user_id }" [label]="w.removeBids" [field]="{ name: 'reason', placeholder: w.removeWhy }" tone="bad" testid="remove-bids" (done)="after($event)" />
               }
             </div>
@@ -184,7 +184,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           @for (r of d.reports; track r.id) {
             <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <span>{{ w.reportFrom(r.type, r.email || w.aMember, when(r.created_at)) }}{{ r.details ? ': ' + r.details : '' }} <span class="muted">({{ r.status }})</span></span>
-              @if (r.status === 'open') { <tb-staff-action action="report" [payload]="{ reportId: r.id }" [label]="w.reviewed" tone="soft" (done)="after($event)" /> }
+              @if (r.status === 'open' && staff.can('report')) { <tb-staff-action action="report" [payload]="{ reportId: r.id }" [label]="w.reviewed" tone="soft" (done)="after($event)" /> }
             </span>
           }
         </div>
@@ -196,7 +196,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           @for (q of d.questions; track q.id) {
             <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <span><b>{{ q.question }}</b>&nbsp;<span class="muted">({{ q.asker || w.aMember }}, {{ when(q.created_at) }}{{ q.status === 'hidden' ? ', ' + w.hidden : '' }})</span>@if (q.answer) {<br />{{ q.answer }}}</span>
-              @if (q.status !== 'hidden') { <tb-staff-action action="hide-question" [payload]="{ questionId: q.id }" [label]="w.hide" tone="soft" [confirmText]="w.hideConfirm" (done)="after($event)" /> }
+              @if (q.status !== 'hidden' && staff.can('hide-question')) { <tb-staff-action action="hide-question" [payload]="{ questionId: q.id }" [label]="w.hide" tone="soft" [confirmText]="w.hideConfirm" (done)="after($event)" /> }
             </span>
           }
         </div>
@@ -213,6 +213,8 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
 })
 export class AdminListingPage {
   private readonly api = inject(Api);
+  /** what their roles include (migration 128): each tool is its role's */
+  readonly staff = inject(Staff);
   private readonly site = inject(Site);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   readonly w = LISTING_PAGE;

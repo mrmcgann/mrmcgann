@@ -11659,6 +11659,160 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
+// ---------- staff roles (migration 128): each person on the team uses only what their roles include ----------
+{
+  const S = { SUP: 'a1280000-0000-4000-8000-000000000001', SAF: 'a1280000-0000-4000-8000-000000000002', FIN: 'a1280000-0000-4000-8000-000000000003',
+    TECH: 'a1280000-0000-4000-8000-000000000004', MEM: 'a1280000-0000-4000-8000-000000000005' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'sup.128@x.au'), ($2, 'saf.128@x.au'), ($3, 'fin.128@x.au'), ($4, 'tech.128@x.au'), ($5, 'mem.128@x.au')`,
+    [S.SUP, S.SAF, S.FIN, S.TECH, S.MEM]);
+  for (const [id, roles] of [[S.SUP, '{support}'], [S.SAF, '{safety}'], [S.FIN, '{finance}'], [S.TECH, '{tech}']]) {
+    await c.query(`update profiles set role = 'admin', first_name = 'Staff', last_name = $2 where id = $1`, [id, roles.slice(1, -1)]);
+    await c.query(`update staff_members set roles = $2::text[] where user_id = $1`, [id, roles]);
+  }
+  // as someone straight to the database (aal2 unless said), or inside a request the API has checked (mark)
+  const asWho = async (id, sql, { aal = 'aal2', mark = false, params = [] } = {}) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal })]);
+      if (mark) await c.query(`select set_config('tyrebiter.staff', $1, true)`, [id]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+
+  // everyone with admin access before today is an owner, and anyone made an admin straight in the database still is
+  r = await c.query(`select roles::text r from staff_members where user_id = $1`, [U.ADM]);
+  ok('staff roles: an admin made the old way is an owner', r.rows[0]?.r === '{owner}', JSON.stringify(r.rows));
+  r = await c.query(`select staff_roles_words('{tech,owner,support}') a, staff_roles_words('{finance,sales}') b, staff_roles_words('{marketing}') c, staff_roles_words('{nope}') d,
+    staff_roles_clean('{tech,owner,owner,nope}')::text e`);
+  ok('staff roles: in words, in the Staff page\'s order', JSON.stringify(r.rows[0]) === JSON.stringify({ a: 'Owner, Customer support and Tech', b: 'Finance and Sales', c: 'Marketing', d: '', e: '{owner,tech}' }),
+    JSON.stringify(r.rows[0]));
+
+  // admin rights: an owner's everywhere; anyone else's only inside a request the API has checked, and never without two-step
+  const admin = async (id, opts) => (await asWho(id, `select is_admin() a`, opts)).rows?.[0]?.a;
+  ok('staff roles: an owner has admin rights without the API', await admin(U.ADM) === true);
+  ok('staff roles: anyone else has none straight to the database', await admin(S.SUP) === false && await admin(S.FIN) === false);
+  ok('staff roles: but has them inside a request the API checked', await admin(S.SUP, { mark: true }) === true);
+  ok('staff roles: never without two-step, and never with someone else\'s mark', await admin(S.SUP, { aal: 'aal1', mark: true }) === false
+    && (await asWho(S.SUP, `select set_config('tyrebiter.staff', '${S.FIN}', true), is_admin() a`)).rows?.[0]?.a === false);
+  ok('staff roles: a member has none, mark or not', await admin(S.MEM, { mark: true }) === false);
+
+  // the doors: the API's says who and what; the first website's is an owner's
+  const door = async (id, opts) => (await asWho(id, `select staff_access() a, admin_access() b`, opts)).rows?.[0];
+  const same = (x, y) => { const norm = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm(v[k])])) : v);
+    return JSON.stringify(norm(x)) === JSON.stringify(norm(y)); };
+  r = await door(S.SUP);
+  ok("staff roles: the API's door gives their roles; the first website's admin is an owner's", same(r, { a: { access: 'ok', roles: ['support'] }, b: 'no' }), JSON.stringify(r));
+  r = await door(S.SUP, { aal: 'aal1' }); ok('staff roles: two-step first', r?.a?.access === 'mfa', JSON.stringify(r));
+  r = await door(U.ADM); ok("staff roles: an owner's door", same(r, { a: { access: 'ok', roles: ['owner'] }, b: 'ok' }), JSON.stringify(r));
+  r = await door(S.MEM); ok('staff roles: a member, not on the team', same(r?.a, { access: 'no', roles: [] }) && r?.b === 'no', JSON.stringify(r));
+
+  // admin functions and admin-only rows: nothing straight to the database, everything a checked request allows
+  r = await asWho(S.SUP, `select admin_today() t`); ok('staff roles: no staff functions straight to the database', String(r.error || '').includes('not_admin'), JSON.stringify(r));
+  r = await asWho(S.SUP, `select count(*)::int n from admin_audit`); ok('staff roles: nor the rows only staff read', r.rows?.[0]?.n === 0, JSON.stringify(r));
+  r = await asWho(S.SUP, `select count(*)::int n from admin_audit`, { mark: true }); ok('staff roles: which a checked request reads', r.rows?.[0]?.n > 0, JSON.stringify(r));
+
+  // the queue: only the kinds their roles deal with, the dashboard's counts too; never taking one that isn't theirs
+  await c.query(`insert into contact_messages (name, email, topic, message) values ('Visitor 128', 'v128@x.au', 'Buying', 'Still for sale?')`);
+  const kindsOf = async (id) => (await asWho(id, `select (select jsonb_agg(distinct i ->> 'kind') from jsonb_array_elements(q -> 'items') i) k, jsonb_object_keys(q -> 'counts') c
+    from (select admin_queue() q) x`, { mark: true })).rows || [];
+  let sup = await kindsOf(S.SUP), fin = await kindsOf(S.FIN), own = await kindsOf(U.ADM);
+  ok("staff roles: the queue shows support's kinds to support", JSON.stringify(sup.map((x) => x.c).sort()) === JSON.stringify(['dispute', 'message', 'sale']) && (sup[0]?.k || []).includes('message'),
+    JSON.stringify(sup));
+  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 15,
+    JSON.stringify([fin, own.length]));
+  r = await c.query(`select item from queue_items() where kind = 'message' order by came desc limit 1`);
+  const msg = r.rows[0].item;
+  r = await asWho(S.FIN, `select admin_queue_take('message', '${msg}') t`, { mark: true });
+  ok("staff roles: nobody takes an item that isn't their role's", String(r.error || '').includes("queue:that isn't part of your role"), JSON.stringify(r));
+  r = await asWho(S.SUP, `select admin_queue_take('message', '${msg}') t`, { mark: true }); ok('staff roles: support takes the message', r.rows?.[0]?.t?.taken === true, JSON.stringify(r));
+  r = await asWho(S.FIN, `select (admin_today() ->> 'queue')::int n`, { mark: true });
+  const finReady = (await c.query(`select count(*)::int n from queue_items() where kind in ('cashout', 'invoicing') and (ready is null or ready <= now())`)).rows[0].n;
+  ok("staff roles: the dashboard counts what's waiting on their roles", r.rows?.[0]?.n === finReady, JSON.stringify([r, finReady]));
+
+  // staff emails and alerts go to the staff who can open the page they link to (and every owner); the agent model's
+  // consultants are switched off for it, as the marketplace has none
+  const consultants = (await c.query(`update consultants set active = false where active returning id`)).rows.map((x) => x.id);
+  await c.query(`select queue_staff_email(null, 'To pay', 'A cash-out to pay.', '/admin/balances', 'st128-pay')`);
+  await c.query(`select queue_health_alert('Broken', 'Something broke.', '/admin/health', 'st128-health', false)`);
+  await c.query(`select queue_staff_email(null, 'Ours', 'For owners.', '/admin/lots/1', 'st128-old')`);
+  if (consultants.length) await c.query(`update consultants set active = true where id = any($1)`, [consultants]);
+  const sentTo = async (key) => (await c.query(`select user_id from outbox where dedupe_key like $1 || ':%'`, [key])).rows.map((x) => x.user_id);
+  const owners = (await c.query(`select user_id from staff_members s join profiles p on p.id = s.user_id where 'owner' = any(s.roles) and p.role = 'admin' and p.deleted_at is null and not p.suspended`)).rows.map((x) => x.user_id);
+  let to = await sentTo('st128-pay');
+  ok('staff roles: a staff email goes to finance and the owners, not support', to.includes(S.FIN) && to.includes(U.ADM) && !to.includes(S.SUP) && !to.includes(S.TECH), JSON.stringify(to));
+  to = await sentTo('st128-health');
+  ok("staff roles: Site health's alert to tech and the owners", to.includes(S.TECH) && to.includes(U.ADM) && !to.includes(S.FIN), JSON.stringify(to));
+  to = await sentTo('st128-old');
+  ok("staff roles: a page that isn't anyone's role, the owners'", to.length >= 1 && to.every((x) => owners.includes(x)), JSON.stringify([to, owners]));
+
+  // the Staff page: owners only
+  r = await asWho(S.SUP, `select admin_staff() s`, { mark: true }); ok("staff roles: the Staff page is an owner's", String(r.error || '').includes("staff:only an owner"), JSON.stringify(r));
+  r = await asWho(U.ADM, `select admin_staff() s`);
+  const team = r.rows?.[0]?.s;
+  const supRow = team?.staff?.find((x) => x.id === S.SUP);
+  ok('staff roles: the team with roles, two-step and when access pauses (never an owner\'s)', JSON.stringify(supRow?.roles) === '["support"]' && supRow.paused === null && !!supRow.pauses_at
+    && team.staff.find((x) => x.id === U.ADM)?.pauses_at === null && team.me === U.ADM, JSON.stringify(supRow));
+  // adding someone with an account, with the roles given: they're told, and the owners are told which roles
+  r = await asWho(U.ADM, `select admin_staff_add('NOBODY.128@x.au', '{support}') a`); ok('staff roles: they need an account first', String(r.error || '').includes('staff:nobody has a Tyrebiter account'), JSON.stringify(r));
+  r = await asWho(U.ADM, `select admin_staff_add('mem.128@x.au', '{nope}') a`); ok('staff roles: and a role', String(r.error || '').includes('staff:choose at least one role'), JSON.stringify(r));
+  r = await asWho(U.ADM, `select admin_staff_add(' MEM.128@x.au ', '{tech,support,nope}') a`);
+  ok('staff roles: added, the roles they were given in order', JSON.stringify(r.rows?.[0]?.a?.roles) === '["support","tech"]', JSON.stringify(r));
+  r = await c.query(`select p.role, s.roles::text r, s.added_by, (select title from notifications where user_id = $1 order by created_at desc, id desc limit 1) t,
+    (select body from notifications where user_id = $2 and title = 'New admin: mem.128@x.au') o from profiles p join staff_members s on s.user_id = p.id where p.id = $1`, [S.MEM, U.ADM]);
+  ok("staff roles: on the team, told, and the owners told which roles", r.rows[0]?.role === 'admin' && r.rows[0].r === '{support,tech}' && r.rows[0].added_by === U.ADM
+    && r.rows[0].t === "You're on Tyrebiter's team" && (r.rows[0].o || '').includes('staff access to Tyrebiter: Customer support and Tech.'), JSON.stringify(r.rows));
+  r = await asWho(U.ADM, `select admin_staff_add('mem.128@x.au', '{sales}') a`); ok('staff roles: once', String(r.error || '').includes("staff:they're on the team already"), JSON.stringify(r));
+  // their roles: never your own; told, and so are the owners
+  r = await asWho(U.ADM, `select admin_staff_roles('${U.ADM}', '{support}') a`); ok('staff roles: another owner changes your own', String(r.error || '').includes('staff:another owner changes your own roles'), JSON.stringify(r));
+  r = await asWho(S.SUP, `select admin_staff_roles('${S.MEM}', '{owner}') a`, { mark: true }); ok('staff roles: only an owner changes roles', String(r.error || '').includes('staff:only an owner'), JSON.stringify(r));
+  r = await asWho(U.ADM, `select admin_staff_roles('${S.MEM}', '{finance}') a`);
+  ok('staff roles: changed', r.rows?.[0]?.a?.changed === true && JSON.stringify(r.rows[0].a.roles) === '["finance"]', JSON.stringify(r));
+  r = await c.query(`select (select body from notifications where user_id = $1 order by created_at desc, id desc limit 1) m,
+    (select body from notifications where user_id = $2 and title = 'Staff roles changed: mem.128@x.au' order by created_at desc limit 1) o`, [S.MEM, U.ADM]);
+  ok('staff roles: they and the owners are told', r.rows[0].m === 'You now have: Finance.' && (r.rows[0].o || '').startsWith('Now: Finance (was: Customer support and Tech).'), JSON.stringify(r.rows));
+  // taking access away, saying why: their claims and on-call shifts go, they keep their account
+  await c.query(`insert into queue_claims (kind, item, staff_id, taken_at) values ('cashout', 'st128', $1, now())`, [S.MEM]);
+  await c.query(`insert into oncall_shifts (staff_id, role, starts_at, ends_at) values ($1, 'primary', now() - interval '1 hour', now() + interval '2 days'), ($1, 'backup', now() + interval '3 days', now() + interval '4 days')`, [S.MEM]);
+  r = await asWho(U.ADM, `select admin_staff_remove('${S.MEM}', 'no') a`); ok('staff roles: taking access away says why', String(r.error || '').includes('reason_needed'), JSON.stringify(r));
+  r = await asWho(U.ADM, `select admin_staff_remove('${U.ADM}', 'Leaving the team') a`); ok('staff roles: never your own', String(r.error || '').includes('staff:another owner takes away your own access'), JSON.stringify(r));
+  r = await asWho(U.ADM, `select admin_staff_remove('${S.MEM}', 'Moved to another   job') a`); ok('staff roles: taken away', r.rows?.[0]?.a?.removed === true, JSON.stringify(r));
+  r = await c.query(`select p.role, (select count(*)::int from staff_members where user_id = $1) s, (select count(*)::int from queue_claims where staff_id = $1) q,
+    (select count(*)::int from oncall_shifts where staff_id = $1 and ends_at > now()) o, (select body from notifications where user_id = $1 order by created_at desc, id desc limit 1) b
+    from profiles p where p.id = $1`, [S.MEM]);
+  ok("staff roles: off the team, out of the queue and the rota, told why, and still a member", JSON.stringify(r.rows[0]) === JSON.stringify({ role: 'buyer', s: 0, q: 0, o: 0,
+    b: 'An owner took away your staff access to Tyrebiter: Moved to another job. Your Tyrebiter account is just as it was.' }), JSON.stringify(r.rows));
+
+  // access pauses after 45 days without use, or a year since an owner confirmed it; an owner's never does
+  await c.query(`update staff_members set added_at = now() - interval '50 days', confirmed_at = now() - interval '50 days', seen_at = null where user_id = $1`, [S.FIN]);
+  r = await door(S.FIN); ok('staff roles: 45 days without use, paused', same(r?.a, { access: 'paused', paused: 'idle', roles: [] }), JSON.stringify(r));
+  ok('staff roles: no rights while paused, even in a checked request', await admin(S.FIN, { mark: true }) === false);
+  await c.query(`select staff_seen($1)`, [S.FIN]);
+  r = await c.query(`select seen_at from staff_members where user_id = $1`, [S.FIN]); ok("staff roles: using it doesn't start it again: an owner does", r.rows[0].seen_at === null, JSON.stringify(r.rows));
+  r = await asWho(U.ADM, `select admin_staff_confirm('${S.FIN}') a`); ok('staff roles: an owner confirms it', r.rows?.[0]?.a?.confirmed === true, JSON.stringify(r));
+  ok('staff roles: on again', await admin(S.FIN, { mark: true }) === true);
+  await c.query(`select staff_seen($1)`, [S.FIN]);
+  r = await c.query(`select (seen_at > now() - interval '1 minute') s from staff_members where user_id = $1`, [S.FIN]); ok('staff roles: and using it keeps it on', r.rows[0].s === true, JSON.stringify(r.rows));
+  await c.query(`update staff_members set added_at = now() - interval '400 days', confirmed_at = now() - interval '400 days', seen_at = now() where user_id = $1`, [S.FIN]);
+  r = await door(S.FIN); ok('staff roles: used, but a year unchecked: paused', r?.a?.paused === 'check', JSON.stringify(r));
+  await c.query(`update staff_members set added_at = now() - interval '400 days', confirmed_at = now() - interval '400 days', seen_at = null where user_id = $1`, [U.ADM]);
+  ok("staff roles: an owner's never pauses", await admin(U.ADM) === true);
+  r = await c.query(`select health_snapshot() h`);
+  const h = r.rows[0].h;
+  ok('staff roles: Site health counts the team, its owners, paused access and owners not using Admin', h.staff >= 4 && h.staff_owners >= 1 && h.staff_paused === 1 && h.staff_owners_idle >= 1,
+    JSON.stringify([h.staff, h.staff_owners, h.staff_paused, h.staff_pausing, h.staff_owners_idle]));
+  await c.query(`update staff_members set added_at = now(), confirmed_at = now(), seen_at = now() where user_id in ($1, $2)`, [U.ADM, S.FIN]);
+  // a suspended account has no staff rights
+  await c.query(`update profiles set suspended = true where id = $1`, [S.SAF]);
+  ok('staff roles: none for a suspended account', await admin(S.SAF, { mark: true }) === false);
+  await c.query(`update profiles set suspended = false where id = $1`, [S.SAF]);
+  for (const id of [S.SUP, S.SAF, S.FIN, S.TECH]) await c.query(`update profiles set role = 'buyer' where id = $1`, [id]);
+  r = await c.query(`select count(*)::int n from staff_members where user_id = any($1)`, [[S.SUP, S.SAF, S.FIN, S.TECH]]);
+  ok('staff roles: leaving admin access leaves the team', r.rows[0].n === 0, JSON.stringify(r.rows));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

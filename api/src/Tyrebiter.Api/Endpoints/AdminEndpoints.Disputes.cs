@@ -22,11 +22,11 @@ public static partial class AdminEndpoints
 
     /// <summary>GET /api/admin/disputes?status=open|closed.</summary>
     internal static Task<IResult> DisputesPage(HttpContext ctx, Db db) =>
-        AsAdminAsync(ctx, db, "select admin_disputes($1::text)::text", [ctx.Request.Query["status"].ToString() == "closed" ? "closed" : "open"]);
+        AsAdminAsync(ctx, db, "disputes", "select admin_disputes($1::text)::text", [ctx.Request.Query["status"].ToString() == "closed" ? "closed" : "open"]);
 
     /// <summary>GET /api/admin/disputes/{id}: one report, or null.</summary>
     internal static Task<IResult> DisputePage(HttpContext ctx, Db db, string id) =>
-        AsAdminAsync(ctx, db, "select dispute_view($1::bigint)::text", [Js.Id(Js.StringToNumber(id)) ?? 0]);
+        AsAdminAsync(ctx, db, "disputes", "select dispute_view($1::bigint)::text", [Js.Id(Js.StringToNumber(id)) ?? 0]);
 
     private static async Task<(int Status, JsonObject Answer)> DisputeActionAsync(HttpContext ctx, Db db, Caller who, Body b)
     {

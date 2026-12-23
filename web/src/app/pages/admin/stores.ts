@@ -11,7 +11,7 @@ import { MAKE_KINDS, type MakeCategory } from '@/lib/dealerMakes';
 import type { PartnerScope } from '@/lib/partnerApi';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
 import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
@@ -116,10 +116,10 @@ export interface StaffConnection {
                 @if (m.note && m.status === 'approved') { <br /><span class="muted">{{ w.makeHow(m.note) }}</span> }
                 @if (m.link && (m.status === 'asked' || m.status === 'approved')) { <br /><a class="blue" [href]="m.link" target="_blank" rel="noopener noreferrer nofollow">{{ w.makeLink }}</a> }
               </span>
-              @if (m.status === 'asked') {
+              @if (m.status === 'asked' && staff.can('store-make')) {
                 <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'approve' }" [label]="w.makeApprove" tone="blue" [field]="{ name: 'note', placeholder: w.makeApproveHow }" [testid]="'store-make-approve-' + m.id" (done)="after($event)" />
                 <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'decline' }" [label]="w.makeDecline" [field]="{ name: 'note', placeholder: w.makeDeclineWhy }" [testid]="'store-make-decline-' + m.id" (done)="after($event)" />
-              } @else if (m.status === 'approved') {
+              } @else if (m.status === 'approved' && staff.can('store-make')) {
                 <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'confirm' }" [label]="w.makeConfirm" [field]="{ name: 'note', placeholder: w.makeConfirmHow }" [testid]="'store-make-confirm-' + m.id" (done)="after($event)" />
                 <tb-staff-action action="store-make" [payload]="{ id: m.id, do: 'remove' }" [label]="w.makeRemove" tone="bad" [field]="{ name: 'note', placeholder: w.makeRemoveWhy }" [testid]="'store-make-remove-' + m.id" (done)="after($event)" />
               }
@@ -161,6 +161,8 @@ export interface StaffConnection {
 })
 export class AdminStoresPage {
   private readonly api = inject(Api);
+  /** what their roles include (migration 128): authorised makes are sales' */
+  readonly staff = inject(Staff);
   readonly w = STORES_ADMIN;
   readonly page = staffData(async () => (await firstValueFrom(this.api.get<{ rows: StaffStore[] }>('/api/admin/stores'))).rows ?? []);
   readonly toApprove = computed(() => (this.page.data() ?? []).filter((s) => s.approval === 'asked' && s.status !== 'suspended')

@@ -99,12 +99,13 @@ public sealed class AdminTests(ApiFactory api)
         r = await anon.GetAsync("/api/admin/access");
         Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
         Assert.True(r.Headers.CacheControl is { Private: true, NoStore: true });
-        foreach (var (client, want) in new[] { (plain, "no"), (half, "mfa") })
+        // (staff roles, migration 128: an admin made straight in the database is an owner)
+        foreach (var (client, want) in new[] { (plain, """{"access":"no"}"""), (half, """{"access":"mfa","roles":["owner"]}""") })
         {
             r = await client.GetAsync("/api/admin/access");
             Assert.Equal(HttpStatusCode.OK, r.StatusCode);
             Assert.True(r.Headers.CacheControl is { Private: true, NoStore: true });
-            Assert.Equal($$"""{"access":"{{want}}"}""", await r.Content.ReadAsStringAsync());
+            Assert.Equal(want, await r.Content.ReadAsStringAsync());
         }
         await api.Database.RunAsync("""
             insert into health_checks (key, area, status, title, detail, fix) values ('test.access', 'test', 'fail', 'A test check', 'Broken on purpose', 'Nothing')
@@ -113,6 +114,7 @@ public sealed class AdminTests(ApiFactory api)
         r = await full.GetAsync("/api/admin/access");
         var o = await Json(r);
         Assert.Equal("ok", (string?)o["access"]);
+        Assert.Equal("""["owner"]""", o["roles"]!.ToJsonString());
         Assert.Equal(int.Parse((await Row("select count(*) from health_checks where status = 'fail'"))!, CultureInfo.InvariantCulture), (int?)o["broken"]);
         Assert.True((int?)o["broken"] >= 1);
         await api.Database.RunAsync("delete from health_checks where key = 'test.access'");

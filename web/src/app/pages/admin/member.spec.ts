@@ -7,6 +7,10 @@ import { MEMBER_PAGE, PATTERN_KINDS } from '@/lib/patternWords';
 import { RISK_PAGE } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { AdminMemberPage, type StaffMemberHistory } from './member';
+import { Staff } from '../../core/staff';
+
+/** the roles the page is opened with (staff roles, migration 128) */
+const staffRoles: string[] = ['owner'];
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const BEA = '9a9a0002-0000-4000-8000-000000000902';
@@ -54,6 +58,8 @@ async function open(reads: (StaffMemberHistory | Error | HttpErrorResponse)[], p
       },
     ],
   });
+  // what their roles include (migration 128): an owner's, unless the test says otherwise
+  TestBed.inject(Staff).roles.set(staffRoles);
   const f = TestBed.createComponent(AdminMemberPage);
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
   f.detectChanges();

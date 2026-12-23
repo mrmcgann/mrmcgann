@@ -278,10 +278,36 @@ public static partial class HealthChecks
             var admins = Num(s["admins"]);
             Add(added != 0
                 ? new("security.admins", AreaSec, "warn", $"{Plural(added, "new admin")} in the last day ({Plural(admins, "admin")} now)", "Every admin was told when it happened.",
-                    "If you didn't expect it, remove them in Admin → Members and change your password. The log is in Admin → Security.", Value: added)
+                    "If you didn't expect it, take their access away on Admin → Staff and change your password. The log is in Admin → Security.", Value: added)
                 : refused >= 20
                     ? new("security.admins", AreaSec, "warn", $"{Plural(refused, "refused admin request")} in the last hour", "Someone is trying admin actions without the rights or without two-step.", W("blockNetwork"), Value: refused)
                     : new("security.admins", AreaSec, "ok", $"{Plural(admins, "admin")}, none added in the last day"));
+        }
+        // staff roles (migration 128): someone who can give and take away access, and access that pauses unused or unchecked
+        // (the Essential Eight's rule for privileged access); an owner's never pauses, so an unused one is worth a look
+        if (s.ContainsKey("staff"))
+        {
+            var staff = Num(s["staff"]);
+            var owners = Num(s["staff_owners"]);
+            var paused = Num(s["staff_paused"]);
+            var pausing = Num(s["staff_pausing"]);
+            var ownersIdle = Num(s["staff_owners_idle"]);
+            static string People(double n, string one, string many) => n == 1 ? one : $"{Js.String(JsonValue.Create(n))} {many}";
+            Add(staff != 0 && owners == 0
+                ? new("security.staff", AreaSec, "warn", "Nobody on the team is an owner", "Only an owner can give staff access, change someone's roles or take access away.",
+                    "Make someone an admin straight in the database: they become an owner.")
+                : paused != 0
+                    ? new("security.staff", AreaSec, "warn", $"{People(paused, "1 person's", "people's")} staff access is paused",
+                        "Access pauses after 45 days without opening Admin, or a year since an owner last confirmed it's needed, as the Essential Eight asks of privileged access.",
+                        "Confirm the ones who still need it on Admin → Staff (Still needs it), and take away the rest.", Value: paused)
+                    : ownersIdle != 0
+                        ? new("security.staff", AreaSec, "warn", $"{People(ownersIdle, "An owner hasn't", "owners haven't")} opened Admin in 45 days",
+                            "An owner's access never pauses, so the business always keeps its keys: one that isn't used is still an open door.",
+                            "If they don't need it any more, another owner changes their roles or takes it away on Admin → Staff.", Value: ownersIdle)
+                        : pausing != 0
+                            ? new("security.staff", AreaSec, "ok", $"{People(pausing, "1 person's", "people's")} staff access pauses within 14 days",
+                                "Unless they open Admin, or an owner confirms it on Admin → Staff.", Value: pausing)
+                            : new("security.staff", AreaSec, "ok", $"{People(staff, "1 person", "people")} on the team, {People(owners, "1 owner", "owners")}"));
         }
 
         // ---- Errors

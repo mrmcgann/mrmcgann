@@ -8,9 +8,10 @@ import {
   type QueueItem, type QueuePageData,
 } from '@/lib/queueWords';
 import { atRisk } from '@/lib/riskWords';
+import { QUEUE_ROLES, staffHas } from '@/lib/staffRoles';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
-import { staffData } from '../../core/staff';
+import { Staff, staffData } from '../../core/staff';
 import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
@@ -126,7 +127,9 @@ export class AdminQueuePage {
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
   readonly w = QUEUE_PAGE;
-  readonly kinds = QUEUE_KINDS;
+  private readonly staff = inject(Staff);
+  /** the kinds their roles deal with (staff roles, migration 128: the database sends only those) */
+  readonly kinds = QUEUE_KINDS.filter((k) => staffHas(this.staff.roles(), QUEUE_ROLES[k.key]));
   private readonly query = toSignal(this.route.queryParamMap.pipe(map((q) => ({ kind: q.get('kind'), show: q.get('show') }))), { initialValue: { kind: null, show: null } });
   readonly kind = computed(() => { const k = this.query().kind; return k && queueKind(k) ? k : null; });
   readonly show = computed(() => { const s = this.query().show; return s === 'overdue' || s === 'mine' || s === 'risk' ? s : null; });

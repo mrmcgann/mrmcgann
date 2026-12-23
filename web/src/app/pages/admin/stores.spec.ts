@@ -6,6 +6,10 @@ import { dateLong } from '@/lib/format';
 import { STAFF_ACTION, STORES_ADMIN } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { AdminStoresPage, type StaffStore } from './stores';
+import { Staff } from '../../core/staff';
+
+/** the roles the page is opened with (staff roles, migration 128) */
+const staffRoles: string[] = ['owner'];
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 type Private = NonNullable<StaffStore['store_private']>;
@@ -47,6 +51,8 @@ async function open() {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), { provide: Api, useValue: { get: () => of({ rows }), post: (url: string, body: Record<string, unknown>) => { sent.push([url, body]); return of({ ok: true }); } } }],
   });
+  // what their roles include (migration 128): an owner's, unless the test says otherwise
+  TestBed.inject(Staff).roles.set(staffRoles);
   const f = TestBed.createComponent(AdminStoresPage);
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
   f.detectChanges();

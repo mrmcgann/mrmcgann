@@ -18,10 +18,13 @@ public sealed class Db(NpgsqlDataSource source)
     {
         await using var conn = await source.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-        await using (var set = new NpgsqlCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true)", conn, tx))
+        // tyrebiter.staff: a staff request the API has checked against the caller's roles (migration 128's is_admin()),
+        // for this transaction only; empty for everyone and everything else
+        await using (var set = new NpgsqlCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true)", conn, tx))
         {
             set.Parameters.Add(new NpgsqlParameter { Value = who.DbRole });
             set.Parameters.Add(new NpgsqlParameter { Value = who.Claims });
+            set.Parameters.Add(new NpgsqlParameter { Value = who.Staff && who.UserId is { } staff ? staff.ToString() : "" });
             await set.ExecuteNonQueryAsync(ct);
         }
         await using var cmd = new NpgsqlCommand(sql, conn, tx);

@@ -12734,6 +12734,369 @@
       "postId",
       "campaignId"
     ],
+    "staff": {
+      "pages": {
+        "": [
+          "support",
+          "safety",
+          "finance",
+          "sales",
+          "marketing",
+          "tech"
+        ],
+        "queue": [
+          "support",
+          "safety",
+          "finance",
+          "sales",
+          "marketing",
+          "tech"
+        ],
+        "on-call": [
+          "support",
+          "safety",
+          "finance",
+          "sales",
+          "marketing",
+          "tech"
+        ],
+        "settings": [
+          "support",
+          "safety",
+          "finance",
+          "sales",
+          "marketing",
+          "tech"
+        ],
+        "listings": [
+          "support",
+          "safety",
+          "finance",
+          "sales"
+        ],
+        "users": [
+          "support",
+          "safety",
+          "finance"
+        ],
+        "sales-problems": [
+          "support"
+        ],
+        "disputes": [
+          "support"
+        ],
+        "messages": [
+          "support"
+        ],
+        "reports": [
+          "safety"
+        ],
+        "questions": [
+          "safety"
+        ],
+        "feedback": [
+          "safety"
+        ],
+        "stores": [
+          "sales",
+          "safety"
+        ],
+        "balances": [
+          "finance"
+        ],
+        "money": [
+          "finance"
+        ],
+        "prices": [
+          "finance"
+        ],
+        "invoicing": [
+          "finance"
+        ],
+        "creators": [
+          "sales",
+          "finance"
+        ],
+        "ads": [
+          "sales"
+        ],
+        "partners": [
+          "sales"
+        ],
+        "leads": [
+          "sales"
+        ],
+        "insights": [
+          "marketing"
+        ],
+        "seo": [
+          "marketing"
+        ],
+        "newsletter": [
+          "marketing"
+        ],
+        "health": [
+          "tech"
+        ],
+        "site-status": [
+          "tech"
+        ],
+        "security": [],
+        "staff": []
+      },
+      "actions": {
+        "insight": [
+          "marketing"
+        ],
+        "insights-refresh": [
+          "marketing"
+        ],
+        "briefing-send": [
+          "marketing"
+        ],
+        "seo-audit": [
+          "marketing"
+        ],
+        "indexnow": [
+          "marketing"
+        ],
+        "gsc-sync": [
+          "marketing"
+        ],
+        "newsletter-send": [
+          "marketing"
+        ],
+        "contact-done": [
+          "support"
+        ],
+        "failed-sale": [
+          "support"
+        ],
+        "dispute": [
+          "support"
+        ],
+        "listing-correct": [
+          "support",
+          "safety"
+        ],
+        "listing-give": [
+          "support",
+          "sales"
+        ],
+        "listing-withdraw": [
+          "safety"
+        ],
+        "listing-video-off": [
+          "safety"
+        ],
+        "remove-bidder": [
+          "safety"
+        ],
+        "listing-fee-refund": [
+          "finance"
+        ],
+        "report": [
+          "safety"
+        ],
+        "hide-question": [
+          "safety"
+        ],
+        "feedback": [
+          "safety"
+        ],
+        "screen": [
+          "safety"
+        ],
+        "pattern": [
+          "safety"
+        ],
+        "risk": [
+          "safety"
+        ],
+        "ban": [
+          "safety"
+        ],
+        "member": [
+          "safety"
+        ],
+        "membership": [
+          "safety"
+        ],
+        "topup-record": [
+          "finance"
+        ],
+        "balance-withdrawal": [
+          "finance"
+        ],
+        "balance-adjust": [
+          "finance"
+        ],
+        "ledger-account": [
+          "finance"
+        ],
+        "ledger-check": [
+          "finance"
+        ],
+        "stripe-match": [
+          "finance"
+        ],
+        "stripe-resolve": [
+          "finance"
+        ],
+        "bank-statement": [
+          "finance"
+        ],
+        "bank-resolve": [
+          "finance"
+        ],
+        "price-plan": [
+          "finance"
+        ],
+        "price-cancel": [
+          "finance"
+        ],
+        "prices-restore": [
+          "finance"
+        ],
+        "prices-check": [
+          "finance"
+        ],
+        "billing": [
+          "finance"
+        ],
+        "billing-payment": [
+          "finance"
+        ],
+        "billing-retry": [
+          "finance"
+        ],
+        "billing-store": [
+          "finance"
+        ],
+        "creator-adjust": [
+          "finance"
+        ],
+        "creator-pay": [
+          "finance"
+        ],
+        "store": [
+          "sales",
+          "safety"
+        ],
+        "software-off": [
+          "sales",
+          "safety"
+        ],
+        "location-out": [
+          "sales",
+          "safety"
+        ],
+        "store-make": [
+          "sales"
+        ],
+        "ad-save": [
+          "sales"
+        ],
+        "ad-stop": [
+          "sales"
+        ],
+        "ad-image": [
+          "sales"
+        ],
+        "ad-campaign-save": [
+          "sales"
+        ],
+        "ad-campaign": [
+          "sales"
+        ],
+        "ad-complaint": [
+          "sales"
+        ],
+        "partner-save": [
+          "sales"
+        ],
+        "lead-update": [
+          "sales"
+        ],
+        "creator-save": [
+          "sales"
+        ],
+        "creator-end": [
+          "sales"
+        ],
+        "creator-reinstate": [
+          "sales"
+        ],
+        "creator-attach": [
+          "sales"
+        ],
+        "creator-detach": [
+          "sales"
+        ],
+        "queue": [
+          "support",
+          "safety",
+          "finance",
+          "sales",
+          "marketing",
+          "tech"
+        ],
+        "incident-ack": [
+          "support",
+          "safety",
+          "finance",
+          "sales",
+          "marketing",
+          "tech"
+        ],
+        "health": [
+          "tech"
+        ],
+        "ask": [
+          "tech"
+        ],
+        "oncall-shift": [
+          "tech"
+        ],
+        "status-post": [
+          "tech"
+        ],
+        "extend-closing": [
+          "tech"
+        ],
+        "status-notice": [
+          "tech"
+        ],
+        "staff-add": [],
+        "staff-roles": [],
+        "staff-remove": [],
+        "staff-confirm": []
+      },
+      "settings": {
+        "newsletter": [
+          "marketing"
+        ],
+        "insights": [
+          "marketing"
+        ],
+        "seo": [
+          "marketing"
+        ],
+        "ads": [
+          "sales"
+        ]
+      },
+      "refusals": {
+        "notYourRole": "Your role doesn't include that. Ask an owner if you need it.",
+        "paused": {
+          "idle": "Your staff access is paused: it hasn't been used for 45 days. Ask an owner to turn it back on.",
+          "check": "Your staff access is paused: it's been a year since an owner checked you still need it. Ask an owner to turn it back on."
+        },
+        "closeAccount": "Closing a member's account is part of the trust & safety role.",
+        "useStaffPage": "Give or take away staff access on Admin → Staff.",
+        "ownerOnly": "Only an owner can do that to someone on the team."
+      }
+    },
     "actions": {
       "words": {
         "campaignItem": "We couldn't find that campaign.",
@@ -13475,7 +13838,7 @@
         ],
         [
           "Who sees what",
-          "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies and watchlist offers) give the business's name and ABN, as the law asks. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+          "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies and watchlist offers) give the business's name and ABN, as the law asks. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
         ],
         [
           "Feedback reports",

@@ -38,7 +38,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> OnCallPage(HttpContext ctx, Db db, IOptions<WatchOptions> watch, MessageOptions messages)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "on-call");
         if (refused is not null) return refused;
         var page = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_oncall()::text", [], ctx.RequestAborted) ?? "null") as JsonObject ?? [];
         var marks = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
@@ -62,7 +62,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> SiteStatusPage(HttpContext ctx, Db db, StatusSite statusSite)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "site-status");
         if (refused is not null) return refused;
         var page = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_status()::text", [], ctx.RequestAborted) ?? "null") as JsonObject ?? [];
         var apart = new JsonObject { ["ready"] = statusSite.Ready, ["url"] = statusSite.Url, ["updated"] = null, ["notice"] = null };
@@ -101,7 +101,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin/on-call/{id}: one problem, or 404.</summary>
     internal static async Task<IResult> IncidentPage(long id, HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "on-call");
         if (refused is not null) return refused;
         var json = await db.ScalarAsync(who!.Value, "select admin_incident($1::bigint)::text", [id], ctx.RequestAborted);
         return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("incidentItem") }, statusCode: 404) : Edge.Json(json);

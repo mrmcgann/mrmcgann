@@ -34,49 +34,99 @@ public static partial class AdminEndpoints
     }
 
     /// <summary>
-    /// adminApi(): the database decides (admin_access()): 'ok' goes ahead, 'mfa' is sent to two-step sign-in, anyone else
-    /// is refused. Someone not signed in is asked to sign in (401), so a website whose hour-long pass has run out gets a
-    /// fresh one and asks again, as it does for members' own requests.
+    /// adminApi(), with staff roles (migration 128): the database says who this is (staff_access()): 'ok' with their
+    /// roles goes ahead if one of them includes the page ("" is the dashboard, which everyone on the team has; an action is
+    /// checked again on its own: RefusedActionAsync); 'mfa' is sent to two-step sign-in; 'paused' is told why; anyone
+    /// else is refused. Someone not signed in is asked to sign in (401), so a website whose hour-long pass has run out gets
+    /// a fresh one and asks again, as it does for members' own requests. The caller that comes back carries the request's
+    /// staff mark (Caller.Staff), so the database gives a role's rights for it and nothing else.
     /// </summary>
-    internal static async Task<(Caller? Who, IResult? Refused)> GateAsync(HttpContext ctx, Db db)
+    internal static async Task<(Caller? Who, IResult? Refused)> GateAsync(HttpContext ctx, Db db, string page)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return (null, Members.SignInFirst());
-        string? access;
+        var (access, paused, roles) = await StaffAccessAsync(db, who, ctx.RequestAborted);
+        if (access != "ok")
+            return (who, Members.Fail(access switch
+            {
+                "mfa" => AdminWords.Word("twoStepFirst"),
+                "paused" => StaffRoles.Paused(paused),
+                _ => AdminWords.Word("adminsOnly"),
+            }, 403));
+        var staff = who with { Staff = true, Roles = roles };
+        if (!StaffRoles.CanOpen(roles, page)) return (staff, Members.Fail(StaffRoles.Word("notYourRole"), 403));
+        await SeenAsync(db, who.UserId!.Value);
+        return (staff, null);
+    }
+
+    /// <summary>
+    /// What the database says about this person (staff_access()): 'no', 'paused' (with why), 'mfa' or 'ok', and their
+    /// roles. A database that doesn't answer is "no answer" (null), never "no".
+    /// </summary>
+    private static async Task<(string? Access, string? Paused, IReadOnlyList<string> Roles)> StaffAccessAsync(Db db, Caller who, CancellationToken cancel)
+    {
+        JsonObject? a;
         try
         {
-            access = await db.ScalarAsync(who, "select admin_access()", ct: ctx.RequestAborted);
+            a = JsonNode.Parse(await db.ScalarAsync(who, "select staff_access()::text", ct: cancel) ?? "null") as JsonObject;
         }
         catch (NpgsqlException)
         {
-            access = null;
+            return (null, null, []);
         }
-        return access == "ok" ? (who, null) : (who, Members.Fail(AdminWords.Word(access == "mfa" ? "twoStepFirst" : "adminsOnly"), 403));
+        var roles = (a?["roles"] as JsonArray ?? []).Select((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : "")
+            .Where((x) => x.Length > 0).ToArray();
+        return (a?["access"] is JsonValue s && s.GetValueKind() == JsonValueKind.String ? s.GetValue<string>() : null,
+            a?["paused"] is JsonValue p && p.GetValueKind() == JsonValueKind.String ? p.GetValue<string>() : null, roles);
+    }
+
+    /// <summary>"Last used Admin" on the Staff page (staff_seen(): at most every 10 minutes); never in the request's way.</summary>
+    private static async Task SeenAsync(Db db, Guid user)
+    {
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "select staff_seen($1)::text", [user], CancellationToken.None);
+        }
+        catch (NpgsqlException)
+        {
+            // a missed mark only makes the Staff page's "last used" a little older
+        }
+    }
+
+    /// <summary>
+    /// An action the caller's roles don't include (staffCanDo(): a setting by its key, closing a member's account from a
+    /// dispute report needs trust &amp; safety too): refused, and written to the admin log as refused. Null when it can go ahead.
+    /// </summary>
+    internal static async Task<IResult?> RefusedActionAsync(HttpContext ctx, Db db, Caller who, string action, JsonObject? body)
+    {
+        if (StaffRoles.CanDo(who.Roles, action, body)) return null;
+        await AuditAsync(ctx, db, who.UserId, $"refused: {action}", null, new JsonObject { ["roles"] = new JsonArray([.. who.Roles.Select((r) => (JsonNode)r)]) }, "role");
+        var refusal = action == "dispute" && StaffRoles.CanDo(who.Roles, action, null) ? StaffRoles.Word("closeAccount") : StaffRoles.Word("notYourRole");
+        return Members.Fail(refusal, 403);
     }
 
     /// <summary>
     /// GET /api/admin/access: whether this member may use the staff pages, for the new website's staff menu (the first
-    /// website's requireAdmin()): "no" (not an admin: nothing here), "mfa" (an admin who hasn't passed two-step sign-in
-    /// this session) or "ok", with how many of Site health's checks are failing (the menu's red dot); someone not signed in
-    /// is asked to sign in (401). The database decides (admin_access()); each page's data is gated again on its own.
+    /// website's requireAdmin()): "no" (not staff: nothing here), "paused" (with why: an owner starts it again), "mfa"
+    /// (staff who haven't passed two-step sign-in this session) or "ok", with their roles (the menu shows the pages
+    /// they include) and how many of Site health's checks are failing (the menu's red dot); someone not signed in is
+    /// asked to sign in (401). The database decides (staff_access()); each page's data is gated again on its own.
     /// </summary>
     internal static async Task<IResult> Access(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
-        string? access;
-        try
-        {
-            access = await db.ScalarAsync(who, "select admin_access()", ct: ctx.RequestAborted);
-        }
-        catch (NpgsqlException)
-        {
-            // not "no": an admin isn't sent away because the database didn't answer
-            return Members.Fail(AdminWords.Word("didntWork"), 503);
-        }
-        var o = new JsonObject { ["access"] = access is "ok" or "mfa" ? access : "no" };
+        var (access, paused, roles) = await StaffAccessAsync(db, who, ctx.RequestAborted);
+        // not "no": someone on the team isn't sent away because the database didn't answer
+        if (access is null) return Members.Fail(AdminWords.Word("didntWork"), 503);
+        var o = new JsonObject { ["access"] = access is "ok" or "mfa" or "paused" ? access : "no" };
+        if (access is "ok" or "mfa") o["roles"] = new JsonArray([.. roles.Select((r) => (JsonNode)r)]);
+        if (access == "paused") o["paused"] = paused == "check" ? "check" : "idle";
         if (access == "ok")
+        {
             o["broken"] = int.Parse(await db.ScalarAsync(Caller.Service, "select count(*)::text from health_checks where status = 'fail'", [], ctx.RequestAborted) ?? "0", CultureInfo.InvariantCulture);
+            await SeenAsync(db, who.UserId!.Value);
+        }
         return Answer(o);
     }
 
@@ -118,7 +168,7 @@ public static partial class AdminEndpoints
     internal static async Task<IResult> HealthPage(HttpContext ctx, Db db, Health health, Fixes fixes, IClaudeChat chat, IGitHub github,
         Microsoft.Extensions.Options.IOptions<GitHubOptions> gh, ILogger<Health> log)
     {
-        var (_, refused) = await GateAsync(ctx, db);
+        var (_, refused) = await GateAsync(ctx, db, "health");
         if (refused is not null) return refused;
         var cancel = ctx.RequestAborted;
         var age = await health.ChecksAgeAsync(cancel);
@@ -175,7 +225,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin/health/errors/{id}: one error in full, how often per hour (48 hours), and the fixes sent for it.</summary>
     internal static async Task<IResult> ErrorPage(HttpContext ctx, Db db, IClaudeChat chat, IGitHub github, string id)
     {
-        var (_, refused) = await GateAsync(ctx, db);
+        var (_, refused) = await GateAsync(ctx, db, "health");
         if (refused is not null) return refused;
         if (!long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n <= 0) return Results.Json(new { error = "Not found" }, statusCode: 404);
         var o = await QueryAsync(db, """
@@ -196,9 +246,10 @@ public static partial class AdminEndpoints
     /// <summary>POST /api/admin/health { action, … }: run the checks, a one-press fix, an error's status, the alert settings, and Claude Code's fixes.</summary>
     internal static async Task<IResult> HealthAction(HttpContext ctx, Db db, Health health, QuickFixes quick, Fixes fixes, Outbox outbox, Settings settings)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "health");
         if (refused is not null) return refused;
         var b = await Body.ReadAsync(ctx);
+        if (await RefusedActionAsync(ctx, db, who!.Value, "health", b.Root) is { } notYours) return notYours;
         var userId = who!.Value.UserId!.Value;
         await AuditAsync(ctx, db, userId, "site health", null, b.Root, "ok");
         var cancel = ctx.RequestAborted;
@@ -285,7 +336,8 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task Ask(HttpContext ctx, Db db, AskClaude claude)
     {
-        var (_, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "health");
+        refused ??= await RefusedActionAsync(ctx, db, who!.Value, "ask", null);
         if (refused is not null)
         {
             await refused.ExecuteAsync(ctx);
@@ -329,7 +381,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> InsightsPage(HttpContext ctx, Db db)
     {
-        var (_, refused) = await GateAsync(ctx, db);
+        var (_, refused) = await GateAsync(ctx, db, "insights");
         if (refused is not null) return refused;
         var asked = ctx.Request.Query["days"].ToString();
         var days = AdminWords.InsightPeriods.FirstOrDefault((d) => d.ToString(CultureInfo.InvariantCulture) == asked) is var d0 && d0 > 0 ? d0 : 30;
@@ -376,7 +428,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> NewsletterPage(HttpContext ctx, Db db, Newsletter newsletter)
     {
-        var (_, refused) = await GateAsync(ctx, db);
+        var (_, refused) = await GateAsync(ctx, db, "newsletter");
         if (refused is not null) return refused;
         var o = await QueryAsync(db, """
             select jsonb_build_object('settings', coalesce((select value from settings where key = 'newsletter'), '{}'::jsonb),
@@ -396,7 +448,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> SeoPage(HttpContext ctx, Db db, ISearchConsole console)
     {
-        var (_, refused) = await GateAsync(ctx, db);
+        var (_, refused) = await GateAsync(ctx, db, "seo");
         if (refused is not null) return refused;
         const int Days = 28;
         var now = DateTimeOffset.UtcNow;
@@ -434,13 +486,15 @@ public static partial class AdminEndpoints
     internal static async Task<IResult> Act(HttpContext ctx, Db db, string action, Insights insights, SeoEngine seo, ISearchConsole console, Newsletter newsletter,
         Settings settings, Outbox outbox, Notices notices, ILoggerFactory loggers)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "");
         if (refused is not null)
         {
             await AuditAsync(ctx, db, who?.UserId, $"refused: {action}", null, new JsonObject(), "403");
             return refused;
         }
         var b = await Body.ReadAsync(ctx);
+        // each action is the roles' that include it (staffCanDo(): STAFF_ACTIONS, a setting by its key)
+        if (await RefusedActionAsync(ctx, db, who!.Value, action, b.Root) is { } notYours) return notYours;
         var body = (JsonObject)b.Root.DeepClone();
         var (status, answer) = await RunAsync(ctx, db, action, b, insights, seo, console, newsletter, settings)
             is var run && run.Status == 404 && Js.String(run.Answer["error"]) == AdminWords.Word("unknownAction")

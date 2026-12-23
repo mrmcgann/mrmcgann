@@ -2,16 +2,21 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { staffCanDo, staffCanOpen } from '@/lib/staffRoles';
 import { Api } from './api';
 
-/** What GET /api/admin/access says: not an admin, an admin who hasn't passed two-step sign-in this session, or in. */
-export interface StaffAccess { access: 'no' | 'mfa' | 'ok'; broken?: number }
+/**
+ * What GET /api/admin/access says: not staff, staff whose access is paused (and why), staff who haven't passed
+ * two-step sign-in this session, or in, with their roles (migration 128).
+ */
+export interface StaffAccess { access: 'no' | 'mfa' | 'ok' | 'paused'; roles?: string[]; paused?: 'idle' | 'check'; broken?: number }
 
 /**
  * Who may use the staff pages: the first website's requireAdmin(), asked in the browser (GET /api/admin/access, the
- * database's own admin_access()). Signed out: sign in first, then back. An admin who hasn't given their authenticator
- * code this session: two-step sign-in first, then back. Anyone else: home. The API refuses each page's data on its own
- * too, so this only decides what the page shows.
+ * database's own staff_access()). Signed out: sign in first, then back. Staff who haven't given their authenticator
+ * code this session: two-step sign-in first, then back. Staff whose access is paused: told why. Anyone else: home.
+ * In, the menu and each page show what their roles include (src/lib/staffRoles.ts); the API refuses each page's data
+ * and each action on its own too, so this only decides what the pages show.
  */
 @Injectable({ providedIn: 'root' })
 export class Staff {
@@ -19,9 +24,23 @@ export class Staff {
   private readonly router = inject(Router);
   /** how many of Site health's checks are failing (the menu's red dot) */
   readonly broken = signal(0);
+  /** their roles (none until the door has said) */
+  readonly roles = signal<string[]>([]);
+  /** why their access is paused, while it is */
+  readonly paused = signal<'idle' | 'check' | null>(null);
 
-  /** 'ok': show the page; 'away': sent elsewhere; 'failed': the API didn't answer (the page offers to try again). */
-  async door(back: string): Promise<'ok' | 'away' | 'failed'> {
+  /** Whether their roles include the page at this address (an owner, every one). */
+  canOpen(path: string): boolean {
+    return staffCanOpen(this.roles(), path);
+  }
+
+  /** Whether their roles include the action (with what it sends, for a setting or closing an account). */
+  can(action: string, body?: Record<string, unknown>): boolean {
+    return staffCanDo(this.roles(), action, body);
+  }
+
+  /** 'ok': show the page; 'away': sent elsewhere; 'paused': their access is paused; 'failed': the API didn't answer (the page offers to try again). */
+  async door(back: string): Promise<'ok' | 'away' | 'paused' | 'failed'> {
     let a: StaffAccess;
     try {
       a = await firstValueFrom(this.api.get<StaffAccess>('/api/admin/access'));
@@ -35,7 +54,14 @@ export class Staff {
     }
     if (a.access === 'ok') {
       this.broken.set(a.broken ?? 0);
+      this.roles.set(Array.isArray(a.roles) ? a.roles.filter((r) => typeof r === 'string') : []);
+      this.paused.set(null);
       return 'ok';
+    }
+    if (a.access === 'paused') {
+      this.roles.set([]);
+      this.paused.set(a.paused === 'check' ? 'check' : 'idle');
+      return 'paused';
     }
     if (a.access === 'mfa') await this.router.navigate(['/security/two-step'], { queryParams: { next: back }, replaceUrl: true });
     else await this.router.navigateByUrl('/', { replaceUrl: true });

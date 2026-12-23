@@ -54,6 +54,7 @@ public static partial class AdminEndpoints
         MapPatterns(app);
         MapOnCall(app);
         MapAds(app);
+        MapStaff(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -185,6 +186,7 @@ public static partial class AdminEndpoints
                 {
                     var reason = Js.Trim(Or(b, "reason"));
                     if (reason.Length < 3) return Refuse(AdminActions.Word("banWhy"));
+                    if (await TeamOnlyOwnerAsync(db, who, IdText(b, "userId"), cancel) is { } ownerOnly) return ownerOnly;
                     var r = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('removed', ban_member($1::uuid, $2::text), 'user', $1::uuid)::text",
                         [IdText(b, "userId"), AskWords.CutText(reason, 300)], cancel) ?? "{}")!;
                     var (title, body) = AdminActions.BanNotice(reason);
@@ -195,6 +197,9 @@ public static partial class AdminEndpoints
                 {
                     var (unban, suspend, role, idStatus) = AdminActions.MemberChange(b.Root);
                     var user = IdText(b, "userId");
+                    // staff access is given and taken away with its roles, on the Staff page (migration 128)
+                    if (role is not null) return Refuse(StaffRoles.Word("useStaffPage"));
+                    if (await TeamOnlyOwnerAsync(db, who, user, cancel) is { } ownerOnly) return ownerOnly;
                     // lifting a suspension also lifts a ban (and forgets the identity codes kept for it)
                     if (unban) await db.ScalarAsync(Caller.Service, "select unban_member($1::uuid)::text", [user], cancel);
                     var suspending = suspend && !unban;
@@ -355,6 +360,10 @@ public static partial class AdminEndpoints
                 case "status-notice":
                     return await StatusNoticeAsync(ctx, b);
 
+                // ---- The Staff page: adding someone, their roles, taking access away, confirming it (migration 128; AdminEndpoints.Staff.cs) ----
+                case "staff-add" or "staff-roles" or "staff-remove" or "staff-confirm":
+                    return await StaffActionAsync(ctx, db, who, action, b);
+
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":
                 {
@@ -392,14 +401,26 @@ public static partial class AdminEndpoints
     private static string OrEmpty(JsonNode? n) => n is null ? "" : Js.String(n);
 
     /// <summary>
+    /// Banning, suspending or changing someone on the team is an owner's to do (migration 128): anyone else's role would
+    /// otherwise reach past its own, as far as locking an owner out. Null when it can go ahead.
+    /// </summary>
+    private static async Task<(int, JsonObject)?> TeamOnlyOwnerAsync(Db db, Caller who, string? user, CancellationToken cancel)
+    {
+        if (who.Roles.Contains("owner") || !Guid.TryParse(user, out var id)) return null;
+        var staff = await db.ScalarAsync(Caller.Service, "select (role = 'admin')::text from profiles where id = $1", [id], cancel);
+        return staff == "true" ? Refuse(StaffRoles.Word("ownerOnly"), 403) : null;
+    }
+
+    /// <summary>
     /// POST /api/admin/ad-image (form data: size, file): a banner image for one size: exactly that size (or twice it), a
     /// JPEG, PNG, WebP or GIF of 300 KB or less, everything but the picture removed, kept under a new name. The banner is
     /// saved separately ('ad-save') with the path this returns.
     /// </summary>
     internal static async Task<IResult> AdImage(HttpContext ctx, Db db, IMediaStore media)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "ads");
         if (refused is not null) return refused;
+        if (await RefusedActionAsync(ctx, db, who!.Value, "ad-image", null) is { } notYours) return notYours;
         IFormCollection? form = null;
         if (ctx.Request.HasFormContentType)
         {
@@ -434,9 +455,9 @@ public static partial class AdminEndpoints
         return Answer(new JsonObject { ["ok"] = true, ["path"] = path, ["width"] = info.Width, ["height"] = info.Height });
     }
 
-    private static async Task<IResult> PageAsync(HttpContext ctx, Db db, string sql, object?[] args, Caller? caller = null)
+    private static async Task<IResult> PageAsync(HttpContext ctx, Db db, string page, string sql, object?[] args, Caller? caller = null)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, page);
         if (refused is not null) return refused;
         return Edge.Json(await db.ScalarAsync(caller ?? Caller.Service, sql, args, ctx.RequestAborted) ?? "{}");
     }
@@ -444,7 +465,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin/balances: what's held, top-ups to match and withdrawals to pay (balance_totals()), the latest 60 entries, and who each is.</summary>
     internal static async Task<IResult> BalancesPage(HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "balances");
         if (refused is not null) return refused;
         var cancel = ctx.RequestAborted;
         var totals = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select balance_totals()::text", ct: cancel) ?? "null") as JsonObject
@@ -462,7 +483,7 @@ public static partial class AdminEndpoints
     }
 
     /// <summary>GET /api/admin/sales-problems: the latest 200 sales that fell through, their invoice and listing, and the seller and buyer (name and mobile).</summary>
-    internal static Task<IResult> SalesProblemsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> SalesProblemsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "sales-problems", """
         with sp as (select * from sale_problems order by created_at desc, id desc limit 200)
         select jsonb_build_object(
           'rows', coalesce((select jsonb_agg(to_jsonb(sp) || jsonb_build_object(
@@ -481,7 +502,7 @@ public static partial class AdminEndpoints
     /// other locations it's linked with (migration 109), by name; and the makes it asked us to show (migration 111): each
     /// waiting or shown, with when it was last checked and how, and those that ended in the last 90 days, with why.
     /// </summary>
-    internal static Task<IResult> StoresPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> StoresPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "stores", """
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
           select s.id, s.slug, s.name, s.status, s.approval, s.asked_at, s.decided_at, s.paid_until, s.abn, s.licence, s.owner_id, s.created_at,
                  (select to_jsonb(v) from (select dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note, declined_why, plan, listing_limit,
@@ -503,7 +524,7 @@ public static partial class AdminEndpoints
         """, []);
 
     /// <summary>GET /api/admin/feedback: reports waiting to be decided (oldest first), the latest 50, and each member's name.</summary>
-    internal static Task<IResult> FeedbackPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> FeedbackPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "feedback", """
         with reported as (select id, rating, comment, reply, created_at, reported_at, report_note, report_done_at, removed_at, removed_reason, from_role, lot_id, from_id, to_id
                             from member_feedback where reported_at is not null and report_done_at is null order by reported_at, id limit 200),
              recent as (select id, rating, comment, reply, created_at, reported_at, report_note, report_done_at, removed_at, removed_reason, from_role, lot_id, from_id, to_id
@@ -525,13 +546,13 @@ public static partial class AdminEndpoints
     {
         var safe = Js.Trim(Unsafe().Replace(ctx.Request.Query["q"].ToString(), ""));
         if (ctx.Request.Query["risk"].ToString() == "1")
-            return PageAsync(ctx, db, $$"""
+            return PageAsync(ctx, db, "users", $$"""
                 with m as (select p.*, r.score as risk_score from member_risks r join profiles p on p.id = r.user_id
                             where p.deleted_at is null and not coalesce(p.suspended, false)
                             order by r.score desc, r.worked_at desc, p.id limit 200)
                 select jsonb_build_object('q', '', 'risky', true, 'rows', coalesce((select jsonb_agg(jsonb_build_object({{MemberRow}}) order by m.risk_score desc, m.id) from m), '[]'))::text
                 """, []);
-        return PageAsync(ctx, db, $$"""
+        return PageAsync(ctx, db, "users", $$"""
             with m as (select * from profiles p
                         where $1 = '' or p.email ilike '%' || $1 || '%' or p.last_name ilike '%' || $1 || '%' or p.mobile ilike '%' || $1 || '%' or p.deposit_ref = $2
                         order by p.created_at desc, p.id limit 200)
@@ -558,7 +579,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> AdsPage(HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "ads");
         if (refused is not null) return refused;
         var page = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
@@ -573,7 +594,7 @@ public static partial class AdminEndpoints
     }
 
     /// <summary>GET /api/admin/creators: every creator (latest 2,000), what's owed for the months that have ended, each one's numbers, and the creator settings.</summary>
-    internal static Task<IResult> CreatorsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> CreatorsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "creators", """
         select jsonb_build_object(
           'creators', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc, c.id) from (select * from creators order by created_at desc, id limit 2000) c), '[]'),
           'due', coalesce((select jsonb_agg(to_jsonb(d)) from creator_payments_due() d), '[]'),
@@ -588,7 +609,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> CreatorPage(string id, HttpContext ctx, Db db)
     {
-        var (_, refused) = await GateAsync(ctx, db);
+        var (_, refused) = await GateAsync(ctx, db, "creators");
         if (refused is not null) return refused;
         var json = Guid.TryParse(id, out var creator) ? await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
@@ -612,14 +633,14 @@ public static partial class AdminEndpoints
     }
 
     /// <summary>GET /api/admin/reports: the latest 200 reports about listings, with who sent each.</summary>
-    internal static Task<IResult> ReportsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> ReportsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "reports", """
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(r) || jsonb_build_object('profiles',
             (select to_jsonb(p) from (select first_name, last_name, email from profiles where id = r.user_id) p)) order by r.created_at desc, r.id), '[]'))::text
           from (select * from reports order by created_at desc, id limit 200) r
         """, []);
 
     /// <summary>GET /api/admin/messages: the latest 200 contact messages.</summary>
-    internal static Task<IResult> MessagesPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> MessagesPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "messages", """
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(m) order by m.created_at desc, m.id), '[]'))::text
           from (select * from contact_messages order by created_at desc, id limit 200) m
         """, []);
@@ -632,7 +653,7 @@ public static partial class AdminEndpoints
         // opened from the queue (?id=): just that one, whatever it's at
         Guid? one = Guid.TryParse(ctx.Request.Query["id"].ToString(), out var id) ? id : null;
         // each with what the automatic checks found, while it's waiting on a person (migration 98)
-        return PageAsync(ctx, db, """
+        return PageAsync(ctx, db, "questions", """
             select jsonb_build_object('status', $1::text, 'rows', coalesce(jsonb_agg(to_jsonb(q) || jsonb_build_object(
                 'lots', (select to_jsonb(l) from (select id, title, status from lots where id = q.lot_id) l),
                 'profiles', (select to_jsonb(p) from (select first_name, last_name from profiles where id = q.user_id) p),
@@ -653,7 +674,7 @@ public static partial class AdminEndpoints
         var kind = ctx.Request.Query["kind"].ToString() is { Length: > 0 } k ? k : "all";
         var status = ctx.Request.Query["status"].ToString() is { Length: > 0 } s ? s : "open";
         string[]? statuses = status switch { "open" => OpenLeads, "converted" => ConvertedLeads, "lost" => LostLeads, _ => null };
-        return PageAsync(ctx, db, """
+        return PageAsync(ctx, db, "leads", """
             select jsonb_build_object('kind', $1::text, 'status', $3::text, 'rows', coalesce(jsonb_agg(to_jsonb(l) || jsonb_build_object('partners',
                 (select jsonb_build_object('name', name) from partners where id = l.partner_id)) order by l.created_at desc, l.id), '[]'))::text
               from (select id, ref, kind, status, name, email, phone, postcode, details, revenue, price, admin_note, report_url, created_at, lot_id, partner_id from partner_leads
@@ -662,7 +683,7 @@ public static partial class AdminEndpoints
     }
 
     /// <summary>GET /api/admin/security: who has admin access and whether each has two-step sign-in, and the latest 200 lines of the admin log.</summary>
-    internal static Task<IResult> SecurityPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+    internal static Task<IResult> SecurityPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "security", """
         select jsonb_build_object(
           'security', admin_security(),
           'log', coalesce((select jsonb_agg(to_jsonb(a) order by a.at desc, a.id desc) from (

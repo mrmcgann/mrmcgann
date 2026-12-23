@@ -25,7 +25,7 @@ public static partial class AdminEndpoints
     /// <summary>GET /api/admin/members/{id}: a member's history with their risk, or 404.</summary>
     internal static async Task<IResult> MemberPage(Guid id, HttpContext ctx, Db db)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "users");
         if (refused is not null) return refused;
         try
         {

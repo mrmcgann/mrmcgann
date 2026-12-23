@@ -5,6 +5,10 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { type Observable, of, throwError } from 'rxjs';
 import { Api } from '../../core/api';
 import { AdminListingPage, type StaffListing } from './listing';
+import { Staff } from '../../core/staff';
+
+/** the roles the page is opened with (staff roles, migration 128) */
+let staffRoles: string[] = ['owner'];
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const person = (first_name: string, last_name: string) => ({ first_name, last_name });
@@ -51,6 +55,8 @@ async function open(reads: StaffListing[], posts: Record<string, (b: Record<stri
       },
     ],
   });
+  // what their roles include (migration 128): an owner's, unless the test says otherwise
+  TestBed.inject(Staff).roles.set(staffRoles);
   const f = TestBed.createComponent(AdminListingPage);
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
   f.detectChanges();
@@ -235,5 +241,22 @@ describe("a listing for staff: its video (migration 124)", () => {
   it('shows nothing for a listing with no video', async () => {
     const r = await open([listing()]);
     expect(r.q('admin-listing-video')).toBeNull();
+  });
+});
+
+describe('a listing for staff: each tool is its role\'s (migration 128)', () => {
+  it('shows customer support correcting and giving, never taking down, refunding or removing bids', async () => {
+    const live = listing({ bidders: [{ user_id: 'b-1', first_name: 'Bea', last_name: 'Bidder', email: 'bea@example.com', mobile: null, member_name: 'bea', max: 12500, leading: true } as never],
+      reports: [{ id: 5, type: 'scam', email: 'r@example.com', details: 'Looks off', status: 'open', created_at: '2026-12-21T00:00:00Z' } as never] }, { youtube: 'dQw4w9WgXcQ' });
+    let r = await open([live], {}, [checksOf()]);
+    expect(['take-down', 'video-off', 'remove-bids', 'check-fine'].map((id) => !!r.q(id))).toEqual([true, true, true, true]);
+    TestBed.resetTestingModule();
+    staffRoles = ['support'];
+    r = await open([live], {}, [checksOf()]);
+    expect(['take-down', 'video-off', 'remove-bids', 'refund-fees'].map((id) => r.q(id))).toEqual([null, null, null, null]);
+    expect(r.el.querySelector('tb-listing-checks')).toBeNull();
+    expect(r.el.querySelector('tb-listing-correct')).not.toBeNull();
+    expect(r.q('admin-listing-reports')?.querySelector('tb-staff-action') ?? null).toBeNull();
+    staffRoles = ['owner'];
   });
 });

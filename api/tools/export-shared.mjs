@@ -69,6 +69,7 @@ import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
 import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, PASSWORD_MIN, EMAIL_RE, securityDate, stepLine, stepName } from '../../src/lib/authWords.ts';
 import { CODE_RE } from '../../src/lib/creators.ts';
 import { ADMIN_WORDS, AUDIT_TARGETS, SETTING_KEYS } from '../../src/lib/adminWords.ts';
+import { SETTING_ROLES, STAFF_ACTIONS, STAFF_PAGES, STAFF_REFUSALS } from '../../src/lib/staffRoles.ts';
 import { ASK_WORDS, ASK_PROMPT, askBase, askTools } from '../../src/lib/askWords.ts';
 import { SCREEN_ASK, SCREEN_LIMITS, SCREEN_NOTES, SCREEN_PHOTO, screenReasonsFor, screenSystem, screenTool } from '../../src/lib/screenWords.ts';
 import { FIX_WORDS, ISSUE_HOW, SENSITIVE, READABLE } from '../../src/lib/claudeBrief.ts';
@@ -1243,6 +1244,9 @@ const out = {
       ask: SCREEN_ASK, notes: SCREEN_NOTES, photo: SCREEN_PHOTO, limits: SCREEN_LIMITS,
     },
     auditTargets: AUDIT_TARGETS,
+    // staff roles (migration 128; src/lib/staffRoles.ts; StaffRoles.cs): who can open each staff page and do each
+    // action, and what the API says when it refuses
+    staff: { pages: STAFF_PAGES, actions: STAFF_ACTIONS, settings: SETTING_ROLES, refusals: STAFF_REFUSALS },
     // the staff's everyday actions (src/lib/adminActions.ts; AdminActions.cs)
     actions: { words: ACTION_WORDS, leadStatuses: LEAD_STATUSES, idStatuses: ID_STATUSES,
       // partners (the editor's fields and the features each kind compares) and the details staff correct on a listing

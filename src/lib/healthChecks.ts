@@ -61,6 +61,12 @@ export type Snapshot = {
   admins_no_two_step?: number;
   admins_added_day?: number;
   admin_refused_hour?: number;
+  /** staff roles (migration 128): the team, its owners, access paused, access pausing within 14 days, and owners who haven't opened Admin in 45 days */
+  staff?: number;
+  staff_owners?: number;
+  staff_paused?: number;
+  staff_pausing?: number;
+  staff_owners_idle?: number;
   open_functions?: string[];
   holidays?: { days: number; until: string | null; states: number };
   /** our Queensland motor dealer licence as sellers' appointment forms print it (settings 'business'), asked separately */
@@ -365,10 +371,31 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
         : { key: "security.mfa", area: AREA_SEC, status: "ok", title: "Two-step sign-in is on for every admin" });
     const added = s.admins_added_day || 0, refused = s.admin_refused_hour || 0;
     add(added
-      ? { key: "security.admins", area: AREA_SEC, status: "warn", title: `${plural(added, "new admin")} in the last day (${plural(s.admins || 0, "admin")} now)`, detail: "Every admin was told when it happened.", fix: "If you didn't expect it, remove them in Admin → Members and change your password. The log is in Admin → Security.", value: added }
+      ? { key: "security.admins", area: AREA_SEC, status: "warn", title: `${plural(added, "new admin")} in the last day (${plural(s.admins || 0, "admin")} now)`, detail: "Every admin was told when it happened.", fix: "If you didn't expect it, take their access away on Admin → Staff and change your password. The log is in Admin → Security.", value: added }
       : refused >= 20
         ? { key: "security.admins", area: AREA_SEC, status: "warn", title: `${plural(refused, "refused admin request")} in the last hour`, detail: "Someone is trying admin actions without the rights or without two-step.", fix: w.blockNetwork, value: refused }
         : { key: "security.admins", area: AREA_SEC, status: "ok", title: `${plural(s.admins || 0, "admin")}, none added in the last day` });
+  }
+  // staff roles (migration 128): someone who can give and take away access, and access that pauses unused or unchecked
+  // (the Essential Eight's rule for privileged access); an owner's never pauses, so an unused one is worth a look
+  if (s.staff !== undefined) {
+    const staff = s.staff || 0, owners = s.staff_owners || 0, paused = s.staff_paused || 0, pausing = s.staff_pausing || 0, idle = s.staff_owners_idle || 0;
+    const people = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+    add(staff && !owners
+      ? { key: "security.staff", area: AREA_SEC, status: "warn", title: "Nobody on the team is an owner", detail: "Only an owner can give staff access, change someone's roles or take access away.",
+          fix: "Make someone an admin straight in the database: they become an owner." }
+      : paused
+        ? { key: "security.staff", area: AREA_SEC, status: "warn", title: `${people(paused, "1 person's", "people's")} staff access is paused`,
+            detail: "Access pauses after 45 days without opening Admin, or a year since an owner last confirmed it's needed, as the Essential Eight asks of privileged access.",
+            fix: "Confirm the ones who still need it on Admin → Staff (Still needs it), and take away the rest.", value: paused }
+        : idle
+          ? { key: "security.staff", area: AREA_SEC, status: "warn", title: `${people(idle, "An owner hasn't", "owners haven't")} opened Admin in 45 days`,
+              detail: "An owner's access never pauses, so the business always keeps its keys: one that isn't used is still an open door.",
+              fix: "If they don't need it any more, another owner changes their roles or takes it away on Admin → Staff.", value: idle }
+          : pausing
+            ? { key: "security.staff", area: AREA_SEC, status: "ok", title: `${people(pausing, "1 person's", "people's")} staff access pauses within 14 days`,
+                detail: "Unless they open Admin, or an owner confirms it on Admin → Staff.", value: pausing }
+            : { key: "security.staff", area: AREA_SEC, status: "ok", title: `${people(staff, "1 person", "people")} on the team, ${people(owners, "1 owner", "owners")}` });
   }
 
   // ---- Errors

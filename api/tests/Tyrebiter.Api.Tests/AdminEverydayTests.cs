@@ -168,16 +168,19 @@ public sealed class AdminEverydayTests(ApiFactory api)
             await Row("select title || '|' || body from notifications where user_id = $1 order by created_at desc limit 1", member));
         Assert.Equal($"ban|userId:{member}|ok", await Row("select concat_ws('|', action, target, outcome) from admin_audit where actor = $1 order by id desc limit 1", admin));
 
-        // lifting the suspension lifts the ban; suspending again, an admin and back, the ID check (only a real state)
+        // lifting the suspension lifts the ban; suspending again and back, the ID check (only a real state); staff access
+        // is given with its roles on the Staff page (migration 128), never here
         Assert.Equal(HttpStatusCode.OK, (await Act(staff, "member", new { userId = member, suspended = false })).Status);
         Assert.Equal("false|false", await Row("select suspended::text || '|' || exists (select 1 from banned_identities where user_id = $1)::text from profiles where id = $1", member));
-        await Act(staff, "member", new { userId = member, suspended = true, role = "admin", idStatus = "verified" });
-        Assert.Equal("true|Suspended by our team|admin|verified", await Row("select concat_ws('|', suspended::text, suspended_reason, role, id_status) from profiles where id = $1", member));
-        await Act(staff, "member", new { userId = member, suspended = "no", role = "owner", idStatus = "approved" });
-        Assert.Equal("true|admin|verified", await Row("select concat_ws('|', suspended::text, role, id_status) from profiles where id = $1", member));
-        await Act(staff, "member", new { userId = member, suspended = false, role = "buyer" });
+        Assert.Equal(StaffRoles.Word("useStaffPage"), Error(await Act(staff, "member", new { userId = member, suspended = true, role = "admin" })));
         Assert.Equal("false|buyer", await Row("select concat_ws('|', suspended::text, role) from profiles where id = $1", member));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Act(staff, "member", new { userId = "not-a-member", role = "buyer" })).Status);
+        await Act(staff, "member", new { userId = member, suspended = true, idStatus = "verified" });
+        Assert.Equal("true|Suspended by our team|buyer|verified", await Row("select concat_ws('|', suspended::text, suspended_reason, role, id_status) from profiles where id = $1", member));
+        await Act(staff, "member", new { userId = member, suspended = "no", idStatus = "approved" });
+        Assert.Equal("true|buyer|verified", await Row("select concat_ws('|', suspended::text, role, id_status) from profiles where id = $1", member));
+        await Act(staff, "member", new { userId = member, suspended = false });
+        Assert.Equal("false|buyer", await Row("select concat_ws('|', suspended::text, role) from profiles where id = $1", member));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Act(staff, "member", new { userId = "not-a-member", suspended = true })).Status);
 
         // found by surname, email or mobile, with their balance and whether they're banned
         var surname = await Row("select last_name from profiles where id = $1", member);

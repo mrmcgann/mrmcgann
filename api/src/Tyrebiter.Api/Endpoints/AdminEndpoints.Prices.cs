@@ -23,7 +23,7 @@ public static partial class AdminEndpoints
     private static void MapPrices(IEndpointRouteBuilder app) => app.MapGet("/api/admin/prices", PricesPage);
 
     /// <summary>GET /api/admin/prices: catalogue_now(), as the admin.</summary>
-    internal static Task<IResult> PricesPage(HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select catalogue_now()::text", []);
+    internal static Task<IResult> PricesPage(HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "prices", "select catalogue_now()::text", []);
 
     /// <summary>The settings the catalogue writes, forgotten here so the API reads the new prices straight away.</summary>
     internal static void ForgetPrices(Settings settings)

@@ -5,6 +5,10 @@ import { of } from 'rxjs';
 import { RISK_PAGE } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { AdminMembersPage, type StaffMember } from './members';
+import { Staff } from '../../core/staff';
+
+/** the roles the page is opened with (staff roles, migration 128) */
+let staffRoles: string[] = ['owner'];
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 
@@ -22,6 +26,8 @@ async function open(rows: StaffMember[], query: Record<string, string> = {}) {
       { provide: Api, useValue: { get: (path: string, params: unknown) => { asked.push({ path, params }); return of({ rows }); }, post: () => of({}) } },
     ],
   });
+  // what their roles include (migration 128): an owner's, unless the test says otherwise
+  TestBed.inject(Staff).roles.set(staffRoles);
   const f = TestBed.createComponent(AdminMembersPage);
   f.detectChanges();
   for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); }
@@ -54,5 +60,22 @@ describe('the members list (migration 100: risk)', () => {
     TestBed.resetTestingModule();
     const none = await open([], { risk: '1' });
     expect(none.el.textContent).toContain(RISK_PAGE.noneRisky);
+  });
+
+  it('shows each person the actions their roles include: staff access is given on the Staff page, and only an owner bans someone on the team (migration 128)', async () => {
+    const rows = [member('a', 'Kit'), member('b', 'Ari', { role: 'admin' })];
+    let r = await open(rows);
+    expect([r.q('member-ban', r.q('member-a')!), r.q('member-ban', r.q('member-b')!), r.q('member-membership', r.q('member-a')!)].every(Boolean)).toBe(true);
+    expect(r.el.querySelector('[data-testid="member-admin"]')).toBeNull();
+    TestBed.resetTestingModule();
+    staffRoles = ['safety'];
+    r = await open(rows);
+    expect([!!r.q('member-ban', r.q('member-a')!), !!r.q('member-suspend', r.q('member-a')!), !!r.q('member-ban', r.q('member-b')!), !!r.q('member-suspend', r.q('member-b')!)]).toEqual([true, true, false, false]);
+    TestBed.resetTestingModule();
+    staffRoles = ['support', 'finance'];
+    r = await open(rows);
+    expect([r.q('member-ban'), r.q('member-suspend'), r.q('member-membership')]).toEqual([null, null, null]);
+    expect(r.q('member-a')!.textContent).toContain('Kit');
+    staffRoles = ['owner'];
   });
 });

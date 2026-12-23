@@ -7,7 +7,7 @@ import { enquiryDay } from '@/lib/enquiries';
 import { DISPUTES_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 import { DisputeThread, type DisputeView } from '../member/dispute';
@@ -65,8 +65,10 @@ interface DisputeRow {
             </label>
             <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" [checked]="cancelSale()" (change)="cancelSale.set($any($event.target).checked)" data-testid="dispute-cancel-sale" />
               <span>{{ w.cancelSale }}</span></label>
-            <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" [checked]="closeAccount()" (change)="closeAccount.set($any($event.target).checked)" data-testid="dispute-close-account" />
-              <span>{{ w.closeAccount }}</span></label>
+            @if (staff.can('dispute', { closeAccount: true })) {
+              <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" [checked]="closeAccount()" (change)="closeAccount.set($any($event.target).checked)" data-testid="dispute-close-account" />
+                <span>{{ w.closeAccount }}</span></label>
+            }
             <tb-staff-action action="dispute" [payload]="{ disputeId: d.id, do: 'close', outcome: outcome(), cancelSale: cancelSale(), closeAccount: closeAccount() }"
               [label]="w.closeIt" tone="bad" [field]="{ name: 'body', placeholder: w.note }" [confirmText]="outcomeText(outcome())" testid="dispute-close-it" (done)="after($event)" />
           </div>
@@ -113,6 +115,8 @@ interface DisputeRow {
 })
 export class AdminDisputesPage {
   private readonly api = inject(Api);
+  /** what their roles include (migration 128): closing a member's account is trust & safety's too */
+  readonly staff = inject(Staff);
   private readonly route = inject(ActivatedRoute);
   readonly w = DISPUTES_PAGE;
   readonly dw = DISPUTE_WORDS;

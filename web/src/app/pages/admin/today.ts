@@ -6,7 +6,7 @@ import { saleState } from '@/lib/adminActions';
 import { TODAY_PAGE, TODAY_TILES, type TodayKey } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
-import { staffData } from '../../core/staff';
+import { Staff, staffData } from '../../core/staff';
 import { routeOf } from '../../shared/links';
 import { StaffState } from '../../shared/staff-state';
 
@@ -33,6 +33,7 @@ export type Today = Record<TodayKey, number> & {
           </a>
         }
       </div>
+      @if (sales) {
       <div class="admin-card" style="overflow-x:auto">
         <h2 style="font-size:22px;font-weight:800;margin-bottom:8px">{{ w.sales }}</h2>
         @if (!t.sales.length) { <p class="muted" style="margin:0">{{ w.noSales }}</p> } @else {
@@ -42,6 +43,7 @@ export type Today = Record<TodayKey, number> & {
             }</tbody></table>
         }
       </div>
+      }
       <p class="hint">{{ w.note }}</p>
     }
   `,
@@ -49,7 +51,10 @@ export type Today = Record<TodayKey, number> & {
 export class AdminTodayPage {
   private readonly api = inject(Api);
   readonly w = TODAY_PAGE;
-  readonly tiles = TODAY_TILES;
+  private readonly staff = inject(Staff);
+  /** the tiles for the pages their roles include (staff roles, migration 128) */
+  readonly tiles = TODAY_TILES.filter((t) => this.staff.canOpen(t[2]));
+  readonly sales = this.staff.canOpen('/admin/listings');
   readonly money = (n: number) => money(n);
   readonly when = dateTime;
   readonly state = saleState;

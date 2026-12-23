@@ -35,7 +35,7 @@ public static partial class AdminEndpoints
     internal static Task<IResult> MoneyPage(HttpContext ctx, Db db)
     {
         var m = ctx.Request.Query["m"].ToString();
-        return AsAdminAsync(ctx, db, "select ledger_month($1::text)::text", [LedgerMonth().IsMatch(m) ? m : null]);
+        return AsAdminAsync(ctx, db, "money", "select ledger_month($1::text)::text", [LedgerMonth().IsMatch(m) ? m : null]);
     }
 
     /// <summary>A day as the address gives it (YYYY-MM-DD), or null.</summary>
@@ -48,7 +48,7 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> LedgerExport(HttpContext ctx, Db db, ILoggerFactory loggers)
     {
-        var (who, refused) = await GateAsync(ctx, db);
+        var (who, refused) = await GateAsync(ctx, db, "money");
         if (refused is not null) return refused;
         var detail = new JsonObject();
         foreach (var (k, v) in ctx.Request.Query) detail[k] = v.ToString();

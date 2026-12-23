@@ -5,6 +5,10 @@ import { of } from 'rxjs';
 import { QUEUE_PAGE, type QueuePageData } from '@/lib/queueWords';
 import { Api } from '../../core/api';
 import { AdminQueuePage } from './queue';
+import { Staff } from '../../core/staff';
+
+/** the roles the page is opened with (staff roles, migration 128) */
+let staffRoles: string[] = ['owner'];
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const MESSAGE = 'c0ffee00-0000-4000-8000-000000000001';
@@ -38,6 +42,8 @@ async function open(d: QueuePageData = data) {
       },
     }],
   });
+  // what their roles include (migration 128): an owner's, unless the test says otherwise
+  TestBed.inject(Staff).roles.set(staffRoles);
   const f = TestBed.createComponent(AdminQueuePage);
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
   f.detectChanges();
@@ -183,5 +189,13 @@ describe('AdminQueuePage (migration 97)', () => {
     expect(Array.from(q('queue-ready')!.querySelectorAll('li')).map((li) => li.getAttribute('data-testid'))).toEqual([`queue-risk-${KIT}`, `queue-message-${MESSAGE}`]);
     expect(q('queue-risk-lead')!.textContent).toBe(QUEUE_PAGE.riskiestLead);
     expect(q('queue-tab-risk')!.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('explains only the kinds their roles deal with (migration 128: the database sends only those)', async () => {
+    staffRoles = ['finance'];
+    const { el } = await open();
+    const told = Array.from(el.querySelectorAll('.q-why li b')).map((b) => b.textContent);
+    expect(told).toEqual(['Monthly invoicing:', 'Cash-outs:']);
+    staffRoles = ['owner'];
   });
 });

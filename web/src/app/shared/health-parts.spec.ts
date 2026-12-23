@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { HealthBus, HealthButton, Md } from './health-parts';
+import { FixCard, HealthBus, HealthButton, Md, type Fix } from './health-parts';
+import { Staff } from '../core/staff';
 import { BarList, TrendChart } from './charts';
 
 function setup() {
@@ -73,6 +74,32 @@ describe('HealthButton', () => {
     await f.whenStable();
     f.detectChanges();
     expect(el.querySelector('.errmsg')?.textContent).toBe('Two-step sign-in is needed.');
+  });
+});
+
+describe('FixCard', () => {
+  const fix: Fix = {
+    id: 7, title: 'The listing page fails to load', status: 'pr', issue_number: 12, issue_url: null, branch: 'claude/fix-12', pr_number: 13, pr_url: null,
+    last_update: null, last_update_at: null, created_at: '2026-12-24T01:00:00Z', updated_at: '2026-12-24T01:00:00Z', error_id: null,
+    checks: { state: 'passing', failing: [] }, mergeable: true, head_sha: '0123456789abcdef',
+  };
+  function card(roles: string[]) {
+    setup();
+    TestBed.inject(Staff).roles.set(roles);
+    const f = TestBed.createComponent(FixCard);
+    f.componentRef.setInput('initial', fix);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  }
+
+  it('an owner puts a fix live; tech sees that an owner does', () => {
+    const tech = card(['tech']);
+    expect(tech.querySelector('[data-testid="fix-merge"]')).toBeNull();
+    expect(tech.querySelector('[data-testid="fix-owner-live"]')?.textContent).toBe('An owner puts it live.');
+    TestBed.resetTestingModule();
+    const owner = card(['owner']);
+    expect(owner.querySelector('[data-testid="fix-merge"]')).not.toBeNull();
+    expect(owner.querySelector('[data-testid="fix-owner-live"]')).toBeNull();
   });
 });
 

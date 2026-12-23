@@ -18,12 +18,25 @@ function staff() {
 }
 
 describe('Staff.door', () => {
-  it('lets an admin in, with how many checks are failing', async () => {
+  it('lets someone on the team in, with their roles and how many checks are failing', async () => {
     const { s, http, went } = staff();
     const door = s.door('/admin/listings');
-    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'ok', broken: 2 });
+    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'ok', roles: ['support', 'finance'], broken: 2 });
     expect(await door).toBe('ok');
     expect(s.broken()).toBe(2);
+    expect(s.roles()).toEqual(['support', 'finance']);
+    expect(went).toEqual([]);
+    // what their roles include (staff roles, migration 128): pages and actions
+    expect([s.canOpen('/admin/balances'), s.canOpen('/admin/messages'), s.canOpen('/admin/reports'), s.canOpen('/admin/staff'), s.canOpen('/admin')]).toEqual([true, true, false, false, true]);
+    expect([s.can('balance-adjust'), s.can('ban'), s.can('dispute'), s.can('dispute', { closeAccount: true }), s.can('settings', { key: 'ads' })]).toEqual([true, false, true, false, false]);
+  });
+
+  it('tells staff whose access is paused why, and lets them in nowhere', async () => {
+    const { s, http, went } = staff();
+    const door = s.door('/admin/messages');
+    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'paused', paused: 'check' });
+    expect(await door).toBe('paused');
+    expect([s.paused(), s.roles(), s.canOpen('/admin')]).toEqual(['check', [], false]);
     expect(went).toEqual([]);
   });
 

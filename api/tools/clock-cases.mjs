@@ -193,6 +193,7 @@ export function clockCases() {
   const ar = rng(102);
   const wr = rng(103);
   const rr = rng(104);
+  const tr = rng(128);
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -316,6 +317,12 @@ export function clockCases() {
     if (rr() < 0.55) {
       const rpick = (a) => a[Math.floor(rr() * a.length)];
       s.marks = { ...(s.marks || {}), oncall_reply: { at: iso(rpick(ages)), value: rpick(replyMarks) } };
+    }
+    // staff roles (migration 128), from its own generator too
+    if (tr() < 0.6) {
+      const tpick = (a) => a[Math.floor(tr() * a.length)];
+      s.staff = tpick([0, 1, 1, 3, 7]); s.staff_owners = tpick([0, 1, 1, 2]); s.staff_paused = tpick([0, 0, 0, 1, 2]);
+      s.staff_pausing = tpick([0, 0, 1, 3]); s.staff_owners_idle = tpick([0, 0, 0, 1, 2]);
     }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);

@@ -15,10 +15,12 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
 3. **Dealer packages: Trade Me's, in Australian dollars** (20 December 2026). Trade Me's five levels (Lite, Standard,
    Enhanced, Premium, Ultimate), priced each listing a month at Trade Me's rates in Australian dollars: $43, $74, $87,
    $148 and $213 + GST, for 10 to 500 listings at once, the store page included.
+6. **The support desk: Zendesk, as Trade Me uses** (24 December 2026, "we can use zendesk as well"). Trade Me moved its
+   customer support to Zendesk in 2018 (Zendesk Support for the tickets and Guide for its help centre). Bought, not
+   built: Contact us and dispute reports become tickets there, linked back to the member in our staff pages.
 
 Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
-outside ad networks; 6, the support desk (buy or build); 7, plate lookups (which provider); 8, a standby region in
-Melbourne.
+outside ad networks; 7, plate lookups (which provider); 8, a standby region in Melbourne.
 
 ## The stages
 
@@ -775,6 +777,23 @@ listing's from the suburb the seller gave, kept by the database. Refine's Locati
 Z with what's live in each, on the website and in both apps; another state, a place to search near or Pick-up near me
 starts it again. The search engine has it too (index version 5), and saved searches' alerts keep to it. Help says how.
 
-Next: stage 5 is done. Stage 4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and
-store payments) come next, and the support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking
-and paying online, waits for Rory's price list (bookings stay by email until then); stage 6 is the switch-over.
+Next: stage 5 is done. Stage 4's own leftovers come next, staff roles first (part 10, below).
+
+## Stage 4, part 10: staff roles (built)
+
+Migration 128 (register section 75). Rory (24 December 2026, "Okay start on the staff roles"): until now everyone with
+admin access could do everything in the staff pages. Now an owner gives each person on the team the roles their job
+needs: Owner (everything, and the team itself), Customer support, Trust & safety, Finance, Sales, Marketing and Tech, a
+person holding one or more. The staff menu shows the pages their roles include, the queue only their roles' kinds, and the
+dashboard only their tiles; the API refuses any other page or action in words, and writes a refused action to the admin
+log. In the database, an owner's admin rights are what they always were; anyone else has none except inside a request the
+API has checked, so a role can't be stretched through the database's public API or the first website (whose admin is an
+owner's now). Staff emails and alerts go to the people whose roles open the page they link to. The Staff page adds someone
+with a Tyrebiter account, changes roles (never your own) and takes access away saying why; everyone on the team keeps
+two-step sign-in. Access pauses after 45 days without use, or a year since an owner last confirmed it's needed, until an
+owner confirms it again (the ACSC's Essential Eight); an owner's never pauses, and Site health warns about either. Privacy
+says so (the OAIC's need-to-know).
+
+Next: staff notes on a member, then Stripe's rating of listing fee and store payments, then the support desk with Zendesk
+(decision 6, made), then stage 6, the switch-over. The rest of stage 3, booking and paying online, waits for Rory's price
+list (bookings stay by email until then).

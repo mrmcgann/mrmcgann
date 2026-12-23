@@ -11,11 +11,11 @@ export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
-  ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"],
+  ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/staff"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -772,7 +772,7 @@ export const SECURITY_PAGE = {
   turnedOn: "Two-step sign-in is on for every admin.",
   turnedOff: "Two-step sign-in is off for admins.",
   admins: (n: number) => `People with admin access (${n})`,
-  adminsNote: (missing: number) => `Every admin is told straight away when someone is given admin access. Remove anyone who shouldn't be here in Members.${
+  adminsNote: (missing: number) => `Every owner is told straight away when someone is given staff access. Take it away from anyone who shouldn't have it on Admin → Staff.${
     missing ? ` ${missing === 1 ? "1 hasn't" : `${missing} haven't`} set up two-step yet: they'll be asked the next time they open Admin.` : ""}`,
   columns: ["Name", "Email", "Two-step", "Last signed in"],
   noName: "No name yet",

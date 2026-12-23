@@ -24,11 +24,11 @@ public static partial class AdminEndpoints
     }
 
     /// <summary>GET /api/admin/invoicing: every business that has asked.</summary>
-    internal static Task<IResult> InvoicingPage(HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "select admin_billing_list()::text", []);
+    internal static Task<IResult> InvoicingPage(HttpContext ctx, Db db) => AsAdminAsync(ctx, db, "invoicing", "select admin_billing_list()::text", []);
 
     /// <summary>GET /api/admin/invoicing/{id}: one account.</summary>
     internal static Task<IResult> InvoicingAccount(HttpContext ctx, Db db, string id) =>
-        AsAdminAsync(ctx, db, "select admin_billing_account($1::bigint)::text", [Js.Id(Js.StringToNumber(id)) ?? 0]);
+        AsAdminAsync(ctx, db, "invoicing", "select admin_billing_account($1::bigint)::text", [Js.Id(Js.StringToNumber(id)) ?? 0]);
 
     /// <summary>A store paid by card moves onto its owner's account: Stripe stops the subscription at the end of its month first.</summary>
     internal static async Task<bool> MoveStoreAsync(Db db, IPayments payments, long storeId, CancellationToken cancel)

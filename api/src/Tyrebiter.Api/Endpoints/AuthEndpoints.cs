@@ -560,7 +560,7 @@ public static partial class AuthEndpoints
             {
                 case "start":
                 {
-                    if (await db.ScalarAsync(who, "select admin_access()") is null or "no") return Words("totpAdmins", 403);
+                    if (await db.ScalarAsync(who, "select staff_access() ->> 'access'") is null or "no") return Words("totpAdmins", 403);
                     if (!await limits.AllowAsync($"auth:two-step:start:{who.UserId}", 10, 3600)) return Words("tooMany", 429);
                     var factors = await signIn.FactorsAsync(token, Call(ctx), ctx.RequestAborted);
                     if (factors.Any((f) => f.Verified)) return Edge.Json("""{"ok":true,"ready":true}""");

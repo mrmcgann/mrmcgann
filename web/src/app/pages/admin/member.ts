@@ -9,7 +9,7 @@ import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, pa
 import { RISK_PAGE, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
 import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
@@ -82,7 +82,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         <span class="muted">{{ w.joined(when(d.profile.created_at)) }} · {{ w.authenticated(d.profile.authenticated_at ? when(d.profile.authenticated_at) : null) }}
           · {{ w.balance(money(d.profile.balance, true)) }} · {{ w.feedback(d.feedback.positive, d.feedback.neutral, d.feedback.negative) }}</span>
         @if (d.profile.banned) { <span class="hint" style="margin:0">{{ w.banned }}</span> }
-        @if (!d.profile.suspended) {
+        @if (!d.profile.suspended && staff.can('ban') && (d.profile.role !== 'admin' || staff.roles().includes('owner'))) {
           <span class="pill-row"><tb-staff-action action="ban" [payload]="{ userId: d.profile.id }" [label]="m.ban" [field]="{ name: 'reason', placeholder: m.banWhy }" tone="bad" testid="member-ban" (done)="after($event)" /></span>
         }
       </div>
@@ -98,7 +98,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
           } @empty { <span class="muted">{{ rw.none }}</span> }
           @if (rk.high_since) { <span class="muted" data-testid="risk-high-since">{{ rw.highSince(when(rk.high_since)) }}</span> }
           @if (rk.seen; as s) { <span class="muted" data-testid="risk-seen-line">{{ rw.seen(s.by, when(s.at), s.score, s.note) }}</span> }
-          @if (rk.level !== 'normal') {
+          @if (rk.level !== 'normal' && staff.can('risk')) {
             <span class="pill-row"><tb-staff-action action="risk" [payload]="{ 'do': 'seen', userId: d.profile.id }" [label]="rw.seenAction" [field]="{ name: 'note', placeholder: rw.seenWhy }"
               tone="soft" testid="risk-seen" (done)="after($event)" /></span>
           }
@@ -120,7 +120,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
             <span>{{ line(p.kind, p.facts) }}</span>
             <span class="muted" style="font-size:14px">{{ w.found(when(p.opened_at)) }}@if (p.status === 'open' && p.cleared_at) { · {{ w.reopened }} }</span>
             @if (p.cleared_at) { <span class="muted" style="font-size:14px" data-testid="pattern-cleared">{{ w.cleared(p.cleared_by, when(p.cleared_at), p.cleared_note) }}</span> }
-            @if (p.status === 'open' && p.as === 'member') {
+            @if (p.status === 'open' && p.as === 'member' && staff.can('pattern')) {
               <span class="hint" style="margin:0">{{ look(p.kind) }}</span>
               <span class="pill-row">
                 <tb-staff-action action="pattern" [payload]="{ 'do': 'clear', patternId: p.id }" [label]="w.clear" [field]="{ name: 'note', placeholder: w.clearWhy }" tone="soft" testid="pattern-clear" (done)="after($event)" />
@@ -198,6 +198,8 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
 })
 export class AdminMemberPage {
   private readonly api = inject(Api);
+  /** what their roles include (migration 128): banning, risk and patterns are trust & safety's */
+  readonly staff = inject(Staff);
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap);
   private readonly query = toSignal(this.route.queryParamMap);
