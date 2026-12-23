@@ -1,10 +1,14 @@
 package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.CardLot
+import au.com.tyrebiter.app.data.MemoryTokenStore
 import au.com.tyrebiter.app.data.NearWords
 import au.com.tyrebiter.app.data.Place
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Tokens
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.nearestPlace
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -71,5 +75,34 @@ class PlacesTest {
         assertEquals(11.0, card.distance!!, 0.0)
         assertEquals("11 km away", near.distance(card.distance))
         assertNull(TyrebiterApi.json.decodeFromString(CardLot.serializer(), """{"id": 1, "title": "Ute", "status": "live"}""").distance)
+    }
+
+    /** Pick-up near me (migration 125): its words, the point rounded as the website rounds it, and the suburb asked for. */
+    @Test fun pickUpNearMe() = runBlocking {
+        assertEquals("Pick-up near me", near.me("button"))
+        assertTrue(near.me("note").contains("We don't keep it"))
+        assertEquals("Pick-up available", shared.words.search["pickup"])
+        assertTrue(shared.words.search.keys.contains("pickup"))
+        assertTrue(list("nearMeRound").size >= 10)
+        for (c in list("nearMeRound")) {
+            assertEquals("round $c", (c["out"] as JsonPrimitive).doubleOrNull!!, NearWords.round((c["x"] as JsonPrimitive).doubleOrNull!!), 0.0)
+        }
+        assertTrue(NearWords.round(Double.NaN).isNaN())
+
+        // sent rounded, with nobody's name on it; the suburb as a search near it writes it
+        val fake = FakeApi { r ->
+            if (r.path == "/api/places/nearest" && r.body?.replace(" ", "") == """{"lat":-27.46,"lng":153.04}""")
+                200 to """{"name": "Fortitude Valley", "label": "Fortitude Valley, QLD 4006", "state": "QLD", "postcode": "4006"}"""
+            else 404 to """{"error": "We couldn't find a suburb near you. Pick-up near me works in Australia, so type a suburb or postcode instead."}"""
+        }
+        val api = fake.api(MemoryTokenStore(Tokens("a1", "r1")))
+        val place = api.nearestPlace(-27.457612, 153.0379)
+        assertEquals("Fortitude Valley, QLD 4006", place.label)
+        assertEquals("Fortitude Valley", place.name)
+        assertEquals("POST", fake.requests.first().method)
+        assertNull(fake.requests.first().token)
+        val f = failure { api.nearestPlace(14.5995, 120.9842) }
+        assertEquals(404, f.status)
+        assertTrue(f.message.startsWith("We couldn't find a suburb near you."))
     }
 }

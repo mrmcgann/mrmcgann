@@ -106,6 +106,20 @@ A build older than the API's minimum (`/api/app/config`'s `minVersion.android`, 
 only "Time for an update." and a button to Google Play (`stores.android`, else the app's own page), and the site's
 notice (`notice`) shows on Discover.
 
+Pick-up near me (migration 125; register section 73: Trade Me's "Pickup near me", in its apps): in the filter panel's
+Location, above the suburb or postcode (`NearField`). Tapped, `NearMe` (`ui/NearMe.kt`, made by `rememberNearMe` on the
+results screen, so the screenshots draw the button without it) asks for approximate location the first time
+(`ACCESS_COARSE_LOCATION` only; the manifest removes `ACCESS_FINE_LOCATION`, should a library ask for it: Google Play's
+location policy requires Android 17's location button only for one-time precise location, and gives a local
+marketplace's nearby items as a use for approximate location), takes one
+fix from the fused or network provider (`LocationManagerCompat.getCurrentLocation`, 15 seconds at most), the data layer
+rounds it to two decimal places and asks the API for the nearest suburb with no sign-in (`nearestPlace()`,
+`POST /api/places/nearest`), then the search is near that suburb with Pick-up available (`pickup=1`, also a switch of its
+own). Location off or refused says so, with a button to the phone's settings. In the Play Console's Data safety, it
+isn't collected: it leaves the phone only to answer that one request and is processed ephemerally, which Google's
+guidance doesn't count as collected; declared anyway, it's Approximate location, processed ephemerally, not shared, for
+app functionality, optional.
+
 ## Stores and compare
 
 Stores are the website's own (`ui/Stores.kt`; `data/Stores.kt`): every store on show (Discover's Stores band), and a

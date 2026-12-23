@@ -90,6 +90,9 @@ public sealed class EngineQueryTests
         Assert.Contains("""{"term":{"method":"classified"}}""", Q("""{"how":"classified"}"""), StringComparison.Ordinal);
         Assert.Contains("""{"bool":{"must_not":[{"exists":{"field":"live_state"}}]}}""", Q("""{"how":"timed"}"""), StringComparison.Ordinal);
         Assert.Contains("""{"exists":{"field":"live_state"}}""", Q("""{"how":"live"}"""), StringComparison.Ordinal);
+        // pick-up available (migration 125): the seller lets you pick it up (search_doc()'s pickup_ok), only for "1"
+        Assert.Contains("""{"term":{"pickup_ok":true}}""", Q("""{"pickup":"1"}"""), StringComparison.Ordinal);
+        Assert.DoesNotContain("pickup_ok", Q("""{"pickup":"yes"}"""), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -173,7 +176,8 @@ public sealed class EngineQueryTests
         Assert.Equal("date_nanos", (string?)props["ends_at"]!["type"]);
         Assert.Equal("keyword", (string?)props["make_lc"]!["type"]);
         Assert.Equal("geo_point", (string?)props["location"]!["type"]);
-        Assert.Equal(3, EngineQuery.IndexVersion);
+        Assert.Equal("boolean", (string?)props["pickup_ok"]!["type"]);
+        Assert.Equal(4, EngineQuery.IndexVersion);
         Assert.Equal(0, (int)EngineQuery.IndexDefinition(0)["settings"]!["number_of_replicas"]!);
         Assert.Equal(1, (int)EngineQuery.IndexDefinition(1)["settings"]!["number_of_replicas"]!);
     }

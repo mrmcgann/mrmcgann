@@ -3350,6 +3350,7 @@
         "state",
         "near",
         "within",
+        "pickup",
         "seller",
         "rego",
         "runs",
@@ -5982,6 +5983,7 @@
         "drive": "Drive",
         "location": "Location",
         "allAustralia": "All locations",
+        "pickup": "Pick-up available",
         "seller": "Seller type",
         "listingType": "Listing type",
         "rego": "Registration",
@@ -6051,6 +6053,15 @@
           "away": "{km} km away",
           "under": "Under 1 km away",
           "searching": "Finding places…"
+        },
+        "me": {
+          "button": "Pick-up near me",
+          "finding": "Finding where you are…",
+          "note": "Uses where your phone is, roughly, just this once to find the nearest suburb. We don't keep it.",
+          "off": "Location is off. Turn it on for Tyrebiter in your phone's settings to use Pick-up near me.",
+          "settings": "Open settings",
+          "failed": "We couldn't tell where you are. Try again, or type a suburb or postcode.",
+          "none": "We couldn't find a suburb near you. Pick-up near me works in Australia, so type a suburb or postcode instead."
         }
       }
     },

@@ -48,4 +48,34 @@ struct PlacesTests {
         #expect(try Self.near().distance(card.distance) == "11 km away")
         #expect(try JSONDecoder().decode(CardLot.self, from: Data(#"{"id": 1, "title": "Ute", "status": "live"}"#.utf8)).distance == nil)
     }
+
+    /// Pick-up near me (migration 125): its words, the point rounded as the website rounds it, and the suburb asked for.
+    @Test func pickUpNearMe() async throws {
+        let near = try Self.near()
+        #expect(near.me("button") == "Pick-up near me")
+        #expect(near.me("note").contains("We don't keep it"))
+        #expect(try SearchTests.words()["pickup"] == "Pick-up available")
+        #expect(try SearchTests.words().keys.contains("pickup"))
+        #expect(MemberWordsTests.list("nearMeRound").count >= 10)
+        for c in MemberWordsTests.list("nearMeRound") { #expect(NearWords.round(c["x"]?.number ?? .nan) == c["out"]?.number, "\(c)") }
+        #expect(NearWords.round(.nan).isNaN)
+
+        // sent rounded, with nobody's name on it; the suburb as a search near it writes it
+        let fake = FakeAPI { r in
+            r.path == "/api/places/nearest" && r.json == .object(["lat": .number(-27.46), "lng": .number(153.04)])
+                ? (200, #"{"name": "Fortitude Valley", "label": "Fortitude Valley, QLD 4006", "state": "QLD", "postcode": "4006"}"#)
+                : (404, #"{"error": "We couldn't find a suburb near you. Pick-up near me works in Australia, so type a suburb or postcode instead."}"#)
+        }
+        let api = TyrebiterAPI(site: URL(string: "https://tyrebiter.com.au")!, transport: fake,
+                               auth: Auth(store: MemoryTokenStore(Tokens(access: "a1", refresh: "r1"))))
+        let place = try await api.nearestPlace(lat: -27.457612, lng: 153.0379)
+        #expect(place.label == "Fortitude Valley, QLD 4006" && place.name == "Fortitude Valley")
+        #expect(fake.requests.first?.method == "POST" && fake.requests.first?.token == nil)
+        await #expect(throws: APIFailure.self) { try await api.nearestPlace(lat: 14.5995, lng: 120.9842) }
+        do {
+            _ = try await api.nearestPlace(lat: 14.5995, lng: 120.9842)
+        } catch let failure as APIFailure {
+            #expect(failure.status == 404 && failure.message.hasPrefix("We couldn't find a suburb near you."))
+        }
+    }
 }

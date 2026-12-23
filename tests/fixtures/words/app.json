@@ -1111,6 +1111,72 @@
       "out": "12,346 km away"
     }
   ],
+  "nearMeRound": [
+    {
+      "x": -27.4576,
+      "out": -27.46
+    },
+    {
+      "x": 153.035,
+      "out": 153.04
+    },
+    {
+      "x": -27.465,
+      "out": -27.47
+    },
+    {
+      "x": 153.0349,
+      "out": 153.03
+    },
+    {
+      "x": 0.004,
+      "out": 0
+    },
+    {
+      "x": -0.004,
+      "out": 0
+    },
+    {
+      "x": 0.015,
+      "out": 0.02
+    },
+    {
+      "x": -33.8688,
+      "out": -33.87
+    },
+    {
+      "x": 151.2093,
+      "out": 151.21
+    },
+    {
+      "x": 131.0369,
+      "out": 131.04
+    },
+    {
+      "x": -25.3444,
+      "out": -25.34
+    },
+    {
+      "x": 0,
+      "out": 0
+    },
+    {
+      "x": 12.345,
+      "out": 12.35
+    },
+    {
+      "x": -12.345,
+      "out": -12.35
+    },
+    {
+      "x": 89.999,
+      "out": 90
+    },
+    {
+      "x": -180,
+      "out": -180
+    }
+  ],
   "youtubeId": [
     {
       "text": "dQw4w9WgXcQ",
@@ -8276,7 +8342,7 @@
       },
       {
         "q": "How do I find listings near me?",
-        "a": "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+        "a": "In Refine, under Location: choose a state, or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
       },
       {
         "q": "What's an asking-price listing?",
@@ -8689,6 +8755,7 @@
           "pick-up"
         ],
         "hits": [
+          3,
           7,
           8,
           10,

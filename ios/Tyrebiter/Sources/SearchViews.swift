@@ -543,6 +543,8 @@ struct FilterSheet: View {
                     + words.states.map { s in FilterOption(value: s, label: words.stateName(s) + n(facets.map { $0.states[s] ?? 0 })) },
                     selected: f["state"] ?? "") { s in set(s.isEmpty ? ["state": ""] : ["state": s, "near": "", "within": ""]) }
                 if let near = words.near { NearField(words: near, near: f["near"], within: f["within"]) { set($0) } }
+                // only what can be picked up (migration 125: Trade Me's; Pick-up near me turns it on)
+                tick(words["pickup"], "pickup", f)
             }
         case "seller":
             section(words["seller"]) { chips(words.sellers, "seller", f, counts: nil) }

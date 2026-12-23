@@ -23,7 +23,7 @@ import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/li
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
 import { SELLER_TYPE } from '../../src/lib/listing.ts';
 import { DRIVES } from '../../src/lib/vehicles.ts';
-import { NEAR_DEFAULT, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, placeLine } from '../../src/lib/places.ts';
+import { NEAR_DEFAULT, NEAR_ME, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, nearMeRound, placeLine } from '../../src/lib/places.ts';
 import { VIDEO_HOSTS, VIDEO_RX, VIDEO_SHORT_HOSTS, VIDEO_WORDS, youtubeId, youtubeWatch } from '../../src/lib/listingVideo.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
@@ -304,7 +304,7 @@ const apps = {
       // near a suburb or postcode (migration 123; places.ts): the distances, the one used when none is chosen, "Nearest
       // first", and the words (each line with its blank: {pc}, {km}); nearLine(), placeLine() and distanceLine() are held
       // by app.json's cases
-      near: { within: NEAR_WITHIN, default: NEAR_DEFAULT, sort: NEAR_SORT[0], words: NEAR_WORDS },
+      near: { within: NEAR_WITHIN, default: NEAR_DEFAULT, sort: NEAR_SORT[0], words: NEAR_WORDS, me: NEAR_ME },
     },
     // the screen a build older than the API's minVersion shows (appConfig.ts), and where its button goes without a store link
     update: { ...UPDATE_WORDS, fallback: STORE_FALLBACK },
@@ -495,6 +495,9 @@ const appCases = {
   placeLine: [{ name: 'Toowoomba', state: 'QLD', postcode: '4350', label: 'Toowoomba, QLD 4350' }, { name: null, state: 'QLD', postcode: '4350', label: '4350' }]
     .map((p) => ({ p, out: placeLine(p) })),
   distanceLine: [null, -1, 0, 0.4, 0.99, 1, 3.17, 12.5, 107, 1061, 12345.6].map((km) => ({ km, out: distanceLine(km) })),
+  // Pick-up near me (migration 125): a coordinate as the apps send it, two decimal places, halves away from zero
+  nearMeRound: [-27.4576, 153.035, -27.465, 153.0349, 0.004, -0.004, 0.015, -33.8688, 151.2093, 131.0369, -25.3444, 0, 12.345, -12.345, 89.999, -180]
+    .map((x) => ({ x, out: nearMeRound(x) })),
   // a listing's video (migration 124): the links a seller pastes, read as the website reads them, and its page on YouTube
   youtubeId: ['dQw4w9WgXcQ', 'v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ?si=abc', 'youtube.com/watch?v=dQw4w9WgXcQ&t=42s', 'https://www.youtube.com/shorts/dQw4w9WgXcQ',
     'https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ',
@@ -1075,6 +1078,8 @@ const out = {
   sorts: SORTS.map(([k]) => k),
   // the distances a search near a place can reach (migration 123; places.ts NEAR_WITHIN)
   nearWithin: NEAR_WITHIN.map(([k]) => k), nearDefault: NEAR_DEFAULT,
+  // Pick-up near me's words (migration 125; places.ts NEAR_ME): POST /api/places/nearest's answers
+  nearMe: NEAR_ME,
   howSold: HOW_SOLD.map(([k]) => k),
   categories: Object.keys(CAT),
   states: Object.keys(STATE_NAMES),

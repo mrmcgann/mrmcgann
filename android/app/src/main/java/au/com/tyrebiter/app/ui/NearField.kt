@@ -16,24 +16,34 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.NearWords
 import au.com.tyrebiter.app.data.Place
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Near a suburb or postcode, in the filter sheet's Location (migration 123): the website's box. The suburbs and postcodes
  * to pick come from GET /api/places as someone types (`places`; a postcode typed in full first, as itself); a place is
  * picked from the list. Picking one clears the state (the sheet's Location is one or the other); the distance is 50 km
  * until another is chosen. Without `places` (the screenshots) nothing is looked up.
+ *
+ * Above it, Pick-up near me (migration 125: Trade Me's, in its apps): where the phone is, roughly and just once
+ * ([NearMe]), to the nearest suburb, searched near with only what can be picked up. Without `nearMe` (the screenshots)
+ * the button does nothing.
  */
 @Composable
-fun NearField(words: NearWords, near: String?, within: String?, places: (suspend (String) -> List<Place>)?, change: (Map<String, String>) -> Unit) {
+fun NearField(
+    words: NearWords, near: String?, within: String?, places: (suspend (String) -> List<Place>)?, nearMe: NearMe? = null,
+    change: (Map<String, String>) -> Unit,
+) {
     var text by remember(near) { mutableStateOf(near ?: "") }
     // only what's typed here is looked up (never the place the search is already near)
     var typed by remember(near) { mutableStateOf(false) }
@@ -41,6 +51,11 @@ fun NearField(words: NearWords, near: String?, within: String?, places: (suspend
     // the distance chosen before a place is (kept for when one is)
     var chosen by remember(near) { mutableStateOf<String?>(null) }
     val current = chosen ?: words.within(within)
+    // Pick-up near me: looking, what went wrong, and whether the phone's settings would help
+    var locating by remember { mutableStateOf(false) }
+    var meSaid by remember(near) { mutableStateOf<String?>(null) }
+    var off by remember(near) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(text, typed) {
         val q = text.trim()
@@ -54,6 +69,45 @@ fun NearField(words: NearWords, near: String?, within: String?, places: (suspend
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).background(C.panel, RoundedCornerShape(Shape.field))
+                .clickable(enabled = !locating, role = Role.Button) {
+                    val me = nearMe ?: return@clickable
+                    scope.launch {
+                        locating = true
+                        meSaid = null
+                        off = false
+                        try {
+                            val p = me.find()
+                            text = p.label
+                            typed = false
+                            found = emptyList()
+                            change(mapOf("near" to p.label, "within" to if (current == words.defaultWithin) "" else current, "state" to "", "pickup" to "1"))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: NearMeOff) {
+                            meSaid = words.me("off")
+                            off = true
+                        } catch (e: ApiFailure) {
+                            meSaid = e.message
+                        } catch (_: Exception) {
+                            meSaid = words.me("failed")
+                        } finally {
+                            locating = false
+                        }
+                    }
+                }
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Glyph(Ico.Pin, size = 18.dp, color = C.blue)
+            Text(if (locating) words.me("finding") else words.me("button"), style = T.strong, color = C.blue)
+        }
+        meSaid?.let { said ->
+            Text(said, style = T.small, color = C.ink)
+            if (off && nearMe != null) TextLink(words.me("settings"), { nearMe.settings() })
+        }
+        Text(words.me("note"), style = T.small)
         Field(words["title"], text, { text = it; typed = true }, placeholder = words["placeholder"], kind = FieldKind.Suburb)
         if (found.isNotEmpty()) {
             Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field))) {

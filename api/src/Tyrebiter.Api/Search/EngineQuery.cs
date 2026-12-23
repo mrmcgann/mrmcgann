@@ -142,6 +142,7 @@ public static partial class EngineQuery
         if (Str(g, "nores") == "1") w.Add(Either(Term("has_reserve", false), Term("reserve_met", true)));
         if (Str(g, "buynow") == "1") w.Add(Term("buy_now_open", true));
         if (Str(g, "free") == "1") w.Add(Term("ship_free", true));
+        if (Str(g, "pickup") == "1") w.Add(Term("pickup_ok", true));
         if (Str(g, "rego") is "registered" or "unregistered") w.Add(Term("registration", Str(g, "rego")));
         if (Str(g, "runs") == "drives") w.Add(Term("runs", "drives"));
         if (Str(g, "inspected") == "1") w.Add(Term("inspected", true));
@@ -312,9 +313,9 @@ public static partial class EngineQuery
     /// but not searched.
     /// </summary>
     /// <summary>The index's fields' version, kept in its mapping's _meta: raised when a field is added (2: ship_free, migration
-    /// 93; 3: location, migration 123), so an index made before is given the new fields and every listing sent again
-    /// (SearchEngine.EnsureIndexAsync).</summary>
-    public const int IndexVersion = 3;
+    /// 93; 3: location, migration 123; 4: pickup_ok, migration 125), so an index made before is given the new fields and every
+    /// listing sent again (SearchEngine.EnsureIndexAsync).</summary>
+    public const int IndexVersion = 4;
 
     public static JsonObject IndexDefinition(int replicas)
     {
@@ -329,6 +330,7 @@ public static partial class EngineQuery
             ["promo_rank"] = T("integer"), ["bid_count"] = T("integer"),
             ["odometer"] = T("long"), ["hours"] = T("long"), ["usage"] = T("long"), ["sale_id"] = T("long"),
             ["lams"] = T("boolean"), ["has_reserve"] = T("boolean"), ["reserve_met"] = T("boolean"), ["buy_now_open"] = T("boolean"), ["inspected"] = T("boolean"), ["ship_free"] = T("boolean"),
+            ["pickup_ok"] = T("boolean"),
             // to the microsecond, as Postgres keeps them: two closes a fraction of a millisecond apart still sort apart
             ["ends_at"] = T("date_nanos"), ["published_at"] = T("date_nanos"),
             // each listing's point (migration 123): its suburb's, else its postcode's middle

@@ -267,6 +267,8 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
     val model = viewModel(key = route.key) { ResultsModel(api, SearchQuery.read(route.query, words.keys), words.keys) }
     val member = LocalMember.current
     var filtering by rememberSaveable { mutableStateOf(false) }
+    // Pick-up near me (migration 125): its permission asked through this screen's activity
+    val nearMe = rememberNearMe(api)
     val f = model.filters
     val title = model.heading ?: route.title
     val change = { patch: Map<String, String> ->
@@ -282,7 +284,7 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
         filter = { filtering = true },
     ))
     if (filtering) {
-        FilterDialog(words, shared, f, model.facets, close = { filtering = false }, places = { q -> api.places(q) }, change = change)
+        FilterDialog(words, shared, f, model.facets, close = { filtering = false }, places = { q -> api.places(q) }, nearMe = nearMe, change = change)
     }
 }
 
@@ -429,10 +431,10 @@ private fun SortMenu(words: SearchWords, cat: String?, near: Boolean, current: S
 @Composable
 fun FilterDialog(
     words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit,
-    places: (suspend (String) -> List<Place>)? = null, change: (Map<String, String>) -> Unit,
+    places: (suspend (String) -> List<Place>)? = null, nearMe: NearMe? = null, change: (Map<String, String>) -> Unit,
 ) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        FilterPanel(words, shared, f, facets, close, places = places, change = change)
+        FilterPanel(words, shared, f, facets, close, places = places, nearMe = nearMe, change = change)
     }
 }
 
@@ -440,7 +442,7 @@ fun FilterDialog(
 @Composable
 fun FilterPanel(
     words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit,
-    places: (suspend (String) -> List<Place>)? = null, change: (Map<String, String>) -> Unit,
+    places: (suspend (String) -> List<Place>)? = null, nearMe: NearMe? = null, change: (Map<String, String>) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -455,7 +457,7 @@ fun FilterPanel(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
-            words.groups(f["cat"]).forEach { FilterGroup(it, words, shared, f, facets, places, change) }
+            words.groups(f["cat"]).forEach { FilterGroup(it, words, shared, f, facets, places, nearMe, change) }
         }
         PillButton(words.show(facets?.total), close, Modifier.fillMaxWidth().padding(horizontal = Shape.gutter, vertical = 10.dp))
     }
@@ -465,7 +467,7 @@ fun FilterPanel(
 @Composable
 private fun FilterGroup(
     g: String, words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, places: (suspend (String) -> List<Place>)?,
-    change: (Map<String, String>) -> Unit,
+    nearMe: NearMe?, change: (Map<String, String>) -> Unit,
 ) {
     val n = { v: Int? -> SearchWords.count(v) }
     when (g) {
@@ -520,7 +522,9 @@ private fun FilterGroup(
             SelectBox("State", listOf(FilterOption("", words["allAustralia"])) + words.states.map { s -> FilterOption(s, words.stateName(s) + n(facets?.let { it.states[s] ?: 0 })) }, f["state"] ?: "") {
                 change(if (it.isEmpty()) mapOf("state" to "") else mapOf("state" to it, "near" to "", "within" to ""))
             }
-            NearField(words.near, f["near"], f["within"], places, change)
+            NearField(words.near, f["near"], f["within"], places, nearMe = nearMe, change = change)
+            // only what can be picked up (migration 125: Trade Me's; Pick-up near me turns it on)
+            FilterTick(f, change, words["pickup"], "pickup")
         }
         "seller" -> FilterSection(words["seller"]) { FilterChips(f, change, words["any"], words.sellers, "seller", null) }
         "rego" -> FilterSection(words["rego"]) { FilterChips(f, change, words["any"], words.regos, "rego", null) }

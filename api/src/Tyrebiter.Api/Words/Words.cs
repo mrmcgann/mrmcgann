@@ -134,6 +134,7 @@ public static partial class Words
         if (G("drive") is { } drive) p.Add(drive);
         if (G("state") is { } state) p.Add(state);
         if (G("near") is { } near) p.Add(NearLine(near, G("within")));
+        if (G("pickup") is not null) p.Add("Pick-up available");
         if (G("seller") is { } seller) p.Add(seller == "private" ? "Private sellers" : "Business sellers");
         if (G("rego") is { } rego) p.Add(rego == "registered" ? "Registered" : "Unregistered");
         if (G("runs") is not null) p.Add("Starts and drives");

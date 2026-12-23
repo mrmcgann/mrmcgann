@@ -7,6 +7,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- our ads are chosen by the page, never the person (migration 121): no advertising ID, even if a library asks for it -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- Pick-up near me (migration 125): where the phone is, roughly (approximate only, never precise), asked the first time
+         it's tapped, used once to find the nearest suburb and never kept -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- and never precise location, even if a library asks for it -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
 
     <!-- the phone's browsers: the website's pages open there, never back into this app (Browser.open) -->
     <queries>

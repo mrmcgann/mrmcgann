@@ -1,6 +1,6 @@
 "use client";
 import { CATEGORIES, CAT, FUELS, TRANS, DRIVES, LICENCES, STATE_NAMES, makesFor, modelsFor } from "@/lib/vehicles";
-import { ENDINGS, HOW_SOLD, SHIP_FILTER_CATEGORIES, WRITE_OFFS, type Facets, type SearchFilters } from "@/lib/search";
+import { ENDINGS, FILTER_WORDS, HOW_SOLD, SHIP_FILTER_CATEGORIES, WRITE_OFFS, type Facets, type SearchFilters } from "@/lib/search";
 import { GRADES } from "@/lib/grades";
 import { useAuctionFormat, useLiveOnly, useSellCategories, useSellStates, useUnregisteredOnly } from "@/components/SiteSettings";
 
@@ -93,6 +93,8 @@ export function SearchFilterPanel({ f, facets, set }: { f: SearchFilters; facets
         <select className="input" aria-label="State" value={f.state || ""} onChange={(e) => set({ state: e.target.value })}>
           <option value="">Anywhere we sell</option>{states.map((k) => <option key={k} value={k}>{STATE_NAMES[k] || k}{n(facets?.states?.[k] ?? (facets ? 0 : undefined))}</option>)}
         </select>
+        {/* Trade Me's Pick-up available (migration 125): a seller who lets you pick it up */}
+        <label className="checkrow"><input type="checkbox" checked={f.pickup === "1"} onChange={(e) => set({ pickup: e.target.checked ? "1" : "" })} />{FILTER_WORDS.pickup}</label>
       </div>}
       <div className="fgrp"><b>Seller</b>{chips("seller", [["private", "Private"], ["business", "Business"]])}</div>
       {!unregOnly && <div className="fgrp"><b>Registration</b>{chips("rego", [["registered", "Registered"], ["unregistered", "Unregistered"]])}</div>}

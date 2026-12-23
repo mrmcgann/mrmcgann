@@ -1498,6 +1498,23 @@ Migration 124.
 | The player follows YouTube's rules for embedded players: our referrer policy sends our address (strict-origin-when-cross-origin), it's at least 200 x 200, nothing covers it, and it starts only once the buyer presses Play. | `.vid-frame` in `Gallery`, `src/lib/webSecurity.ts` | YouTube API Services, "Required Minimum Functionality"; YouTube, "Embedded Players and Player Parameters" |
 | Not yet: a video through stock files and the partner API (Trade Me's DealerBase and My Products take one), and the first website's and the Expo app's List an item (the first website's listing links to it on YouTube). | | |
 
+## 73. Pick-up near me (24 December 2026)
+
+Rory (24 December 2026, "Okay next" after a listing's video): stage 5's next buyer gap, the rest of the plan's row 29.
+Trade Me's apps (never its website) have "Pickup near me" under Location: the phone's location, a distance (2 to 75 km, 40
+km the first time), and only listings with pick-up available; Trade Me says it doesn't track where you are or keep it,
+and limits it to about a kilometre. Tyrebiter does the same in both apps, from the nearest suburb, with migration 123's
+distances. Migration 125.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Only in the apps, as Trade Me's is: the websites never ask where you are (their Permissions-Policy keeps location off), and type a suburb or postcode instead. | `NearField` (both apps), `Locator` (`NearMe.swift`), `NearMe` (`ui/NearMe.kt`); `SECURITY_HEADERS`, `next.config.ts` | Trade Me, "Search for items near you" |
+| Asked when it's tapped, never before: the phone's own permission prompt ("While Using the App" on an iPhone, with what it's for; approximate location only on Android, never precise or in the background), and a line under the button saying how it's used. Refused or off, it says so and how to turn it on; nothing else depends on it. Approximate is all it needs: Google Play's location policy gives "items for sale within 5 miles" on a local marketplace as a use for coarse location, and requires Android 17's location button only for one-time precise location, which the app never asks for. | `NSLocationWhenInUseUsageDescription` (`project.yml`); `ACCESS_COARSE_LOCATION` only (the manifest removes `ACCESS_FINE_LOCATION`); `NEAR_ME` | Privacy Act 1988 (Cth) Sch 1, APP 3.2 (only what's reasonably necessary) and APP 5 (told at the time); Apple, App Review Guideline 5.1.1 (purpose strings); Android, "Request location permissions"; Google Play, "Location permissions" policy (the location button) |
+| One location, to about a kilometre, rounded to two decimal places on the phone (the API and the database round it again), sent once in a request's body with no sign-in, so nobody's name is on it and it's never in an address or a log. The API answers the nearest suburb and keeps nothing: the database only reads the public list of places, and the answer is never cached. A phone more than 500 km from any suburb (overseas) is told to type one instead. | `nearMeRound()` = the kits' `round()` = `PlacesEndpoints.Round`; `POST /api/places/nearest` (`Edge.Private`, `Caller.Anon`); `place_nearest()`, `place_near_max()` | Trade Me, "Search for items near you" (not tracked or kept, about ±1000 m); Privacy Act 1988 (Cth) Sch 1, APP 11.2 |
+| The search is then near that suburb, as if it had been typed (migration 123's: the distance from the middle of the suburb, as the crow flies), with only listings that can be picked up (the seller allows or asks for it). A search saved keeps only the suburb, never where the phone was. Pick-up available is also a filter of its own, under Location, on the websites too. | `pickup` (`FILTER_KEYS`, `cleanFilters`, `search_pred()`, `queue_search_alerts()`, `search_doc()`'s `pickup_ok`, the engine's term); Refine's switch (both websites and apps) | Trade Me, "Search for items near you" (only listings with pick-up available) |
+| Privacy ("How you use the site") and Help ("How do I find listings near me?") say how it works and that it isn't kept or used to track anyone; the terms are unchanged. In the stores, location isn't "collected" (Apple's App Privacy and Google Play's Data safety don't count data sent off the phone only to answer one request in real time). | `MARKET_PRIVACY`, `MARKET_HELP`; `ios/README.md`, `android/README.md` | Privacy Act 1988 (Cth) Sch 1, APP 1.3 and 1.4; Apple, "App privacy details on the App Store"; Google Play Help, "Understand app privacy & security practices with Google Play's Data safety section" |
+| Not yet: the first website's and the Expo app's (the first website reads `pickup` from its address and has the box), and Trade Me's own distances (2 to 75 km): ours stay 10 to 500 km, for Australia's distances. | | |
+
 ## Sources
 
 - GeoNames, Australian postal codes and their readme (Creative Commons Attribution 4.0; "as is" without warranty): https://download.geonames.org/export/zip/
@@ -1866,3 +1883,9 @@ Migration 124.
 - YouTube, "Embedded Players and Player Parameters" (at least 200 x 200): https://developers.google.com/youtube/player_parameters
 - oEmbed (YouTube among its providers): https://oembed.com/
 - Google privacy policy: https://policies.google.com/privacy
+- Apple, "App privacy details on the App Store" ("Collect" means kept longer than needed to answer the request in real time): https://developer.apple.com/support/app-privacy-on-the-app-store
+- Google Play Help, "Understand app privacy & security practices with Google Play's Data safety section" (data only processed ephemerally needn't be disclosed as collected): https://support.google.com/googleplay/answer/11416267
+- Apple, App Review Guidelines, 5.1.1 Data Collection and Storage: https://developer.apple.com/app-store/review/guidelines/
+- Android Developers, "Request location permissions" (approximate location): https://developer.android.com/develop/sensors-and-location/location/permissions
+- Google Play Console Help, location permissions policy (coarse location for a local marketplace's nearby items; the location button required from Android 17 for one-time precise location): https://support.google.com/googleplay/android-developer/answer/17033915
+- Android Developers, "Request session-based location access with the location button" (precise location only): https://developer.android.com/guide/topics/permissions/private-alternatives/location-button

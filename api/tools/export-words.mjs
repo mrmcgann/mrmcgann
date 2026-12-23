@@ -65,6 +65,8 @@ const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: '
   { ending: 'never' }, { grade: 'A' }, { grade: 'C' }, { q: 'bull bar' },
   // near a place (migration 123): with and without a distance, a postcode alone, a distance on its own (nothing)
   { near: 'Toowoomba, QLD 4350' }, { near: '4350', within: '100' }, { within: '25' }, { state: 'QLD', near: 'Fortitude Valley, QLD 4006', within: '10', cat: 'cars' },
+  // pick-up available (migration 125): on its own, and as the apps' Pick-up near me sets it with the phone's suburb
+  { pickup: '1' }, { near: 'Fortitude Valley, QLD 4006', within: '50', pickup: '1', cat: 'car-parts' }, { pickup: 'yes' },
   { cat: 'motorbikes', make: 'Honda', ymin: '2018', max: '12000', lams: '1', state: 'NSW', nores: '1', ending: '1h', q: 'CBR' }];
 const dates = ['2026-12-18T09:00:00Z', '2026-12-31T14:30:00Z', '2027-01-01T13:59:59Z', '2027-06-15T00:00:00+10:00', null];
 // and how they're getting it (migration 90): not chosen yet, a pick-up, free shipping, a shipping cost, or shipping to come;

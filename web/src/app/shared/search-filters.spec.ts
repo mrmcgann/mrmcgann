@@ -45,7 +45,23 @@ describe('SearchFilterPanel', () => {
     expect(groups).toEqual(['Category', 'Location', 'Type', 'Price', 'Seller type', 'Listing type']);
     // each folded group says what's chosen there, Trade Me's "All" or "Any" when nothing is
     expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'Any', 'All', 'All']);
-    expect(Array.from(el.querySelectorAll('.rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met', 'Free shipping']);
+    expect(Array.from(el.querySelectorAll('.rf-switches .rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met', 'Free shipping']);
+  });
+
+  it("Location has Trade Me's Pick-up available, for every category (migration 125)", async () => {
+    const { el, changed } = await panel({ cat: 'cars' });
+    const pickup = el.querySelector('[data-testid="filter-pickup"]') as HTMLInputElement;
+    expect(pickup.closest('.rf-body')).not.toBeNull();
+    expect(pickup.closest('label')?.textContent?.trim()).toBe('Pick-up available');
+    expect(pickup.checked).toBe(false);
+    pickup.click();
+    expect(changed.at(-1)).toEqual({ pickup: '1' });
+    // on, it's in Location's line with the place (as the apps' Pick-up near me sets them)
+    const on = await panel({ near: 'Fortitude Valley, QLD 4006', pickup: '1' });
+    expect((on.el.querySelector('[data-testid="filter-pickup"]') as HTMLInputElement).checked).toBe(true);
+    expect(Array.from(on.el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())[1]).toBe('Within 50 km of Fortitude Valley, QLD 4006, Pick-up available');
+    (on.el.querySelector('[data-testid="filter-pickup"]') as HTMLInputElement).click();
+    expect(on.changed.at(-1)).toEqual({ pickup: '' });
   });
 
   it("has Trade Me's Free shipping switch for parts and every category, not a car's (migration 93)", async () => {

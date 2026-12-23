@@ -77,6 +77,16 @@ A build older than the API's minimum (`/api/app/config`'s `minVersion.ios`, the 
 "Time for an update." and a button to the App Store (`stores.ios`, else a search for Tyrebiter), and the site's
 notice (`notice`) shows on Discover.
 
+Pick-up near me (migration 125; register section 73: Trade Me's "Pickup near me", in its apps): in the filter sheet's
+Location, above the suburb or postcode (`NearField`). Tapped, `Locator` (`NearMe.swift`) asks for location "While Using
+the App" the first time (`NSLocationWhenInUseUsageDescription` in `project.yml`), takes one location to about a
+kilometre (`requestLocation()`, `kCLLocationAccuracyKilometer`), the kit rounds it to two decimal places and asks the
+API for the nearest suburb with no sign-in (`nearestPlace()`, `POST /api/places/nearest`), then the search is near
+that suburb with Pick-up available (`pickup=1`, also a switch of its own). Location off or refused says so, with a
+button to the app's Settings. Nothing about where the phone was is kept, here or by the API. In App Store Connect's App
+Privacy, location isn't collected: it's sent only to answer that one request, in real time, and never kept (Apple's
+definition of collecting); the purpose string says so.
+
 ## Stores and compare
 
 Stores are the website's own (`StoresViews.swift`; the kit's `Stores.swift`): every store on show (Discover's Stores

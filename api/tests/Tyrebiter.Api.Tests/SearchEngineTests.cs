@@ -187,6 +187,9 @@ public sealed class SearchEngineTests(ApiFactory api)
             }
             searches.Add(new() { ["sort"] = "near" });
             searches.Add(new() { ["near"] = "Parramatta, NSW 2150", ["within"] = "500", ["cat"] = "cars", ["state"] = "NSW" });
+            // pick-up available (migration 125), on its own and as the apps' Pick-up near me sets it
+            searches.Add(new() { ["pickup"] = "1" });
+            searches.Add(new() { ["near"] = "Toowoomba, QLD 4350", ["within"] = "250", ["pickup"] = "1", ["sort"] = "near" });
             searches.Add(new() { ["cat"] = "cars", ["max"] = "20000", ["sort"] = "price_desc", ["nores"] = "1" });
             searches.Add(new() { ["view"] = "closed", ["cat"] = "cheap", ["sort"] = "price" });
 
@@ -252,6 +255,7 @@ public sealed class SearchEngineTests(ApiFactory api)
                 var mapping = JsonNode.Parse(await http.GetStringAsync(new Uri(root, alias + "/_mapping")))!.AsObject().First().Value!["mappings"]!;
                 Assert.Equal("boolean", mapping["properties"]!["ship_free"]!["type"]!.ToString());
                 Assert.Equal("geo_point", mapping["properties"]!["location"]!["type"]!.ToString());
+                Assert.Equal("boolean", mapping["properties"]!["pickup_ok"]!["type"]!.ToString());
                 Assert.Equal(EngineQuery.IndexVersion, (int)mapping["_meta"]!["version"]!);
             }
             // once it's up to date, there's nothing to do

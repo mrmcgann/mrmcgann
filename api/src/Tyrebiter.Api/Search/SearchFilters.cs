@@ -11,7 +11,8 @@ namespace Tyrebiter.Api.Search;
 /// </summary>
 public static partial class SearchFilters
 {
-    private sealed record Shared(string[] FilterKeys, string[] Sorts, string[] HowSold, string[] Categories, string[] States, string[] Fuels, string[] Licences, string[] NearWithin, string NearDefault);
+    private sealed record Shared(string[] FilterKeys, string[] Sorts, string[] HowSold, string[] Categories, string[] States, string[] Fuels, string[] Licences, string[] NearWithin, string NearDefault,
+        Dictionary<string, string> NearMe);
 
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly Shared Lists = Load();
@@ -26,6 +27,8 @@ public static partial class SearchFilters
     /// <summary>The distances a search near a place can reach, and the one used when none is chosen (places.ts).</summary>
     public static IReadOnlyList<string> NearWithin => Lists.NearWithin;
     public static string NearDefault => Lists.NearDefault;
+    /// <summary>Pick-up near me's words (NEAR_ME in places.ts, migration 125): the apps' answers from POST /api/places/nearest.</summary>
+    public static string NearMe(string key) => Lists.NearMe.GetValueOrDefault(key) ?? "";
 
     /// <summary>searchHref(): the search page's address for these filters, in the order the website writes them.</summary>
     public static string Href(IReadOnlyDictionary<string, string> f)
@@ -74,7 +77,7 @@ public static partial class SearchFilters
         "grade" => Grade().IsMatch(v) ? v.ToUpperInvariant() : null,
         "sort" => Lists.Sorts.Contains(v) ? v : null,
         "view" => v is "offers" or "closed" ? v : null,
-        "lams" or "nores" or "buynow" or "inspected" or "free" => v == "1" ? v : null,
+        "lams" or "nores" or "buynow" or "inspected" or "free" or "pickup" => v == "1" ? v : null,
         "make" or "model" => Cut(v.Trim(), 40),
         "q" => Cut(Spaces().Replace(v, " ").Trim(), 80),
         "ymin" or "ymax" or "min" or "max" or "km" or "hrs" or "ccmin" or "ccmax" or "berths" or "sale" => Digits().IsMatch(v) ? v : null,

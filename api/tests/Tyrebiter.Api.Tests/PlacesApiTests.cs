@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Tyrebiter.Api.Endpoints;
 
 namespace Tyrebiter.Api.Tests;
 
@@ -81,5 +82,64 @@ public sealed class PlacesApiTests(ApiFactory api)
             Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Equal("""{"label": "Cars · Within 25 km of Toowoomba, QLD 4350", "query": {"cat": "cars", "near": "Toowoomba, QLD 4350", "within": "25"}}""",
             (string?)await api.Database.RunAsync("select jsonb_build_object('label', label, 'query', query)::text from saved_searches where user_id = $1", id));
+    }
+
+    private static readonly string?[] PickedParts = ["Within 250 km of Toowoomba, QLD 4350", "Pick-up available"];
+
+    private static async Task<(HttpStatusCode Status, JsonNode? Body, string Cache)> Nearest(HttpClient client, object body)
+    {
+        using var res = await client.PostAsJsonAsync(At("/api/places/nearest"), body);
+        return (res.StatusCode, JsonNode.Parse(await res.Content.ReadAsStringAsync()), res.Headers.CacheControl?.ToString() ?? "");
+    }
+
+    /// <summary>
+    /// Pick-up near me (migration 125; register section 73), Trade Me's in its apps: the suburb nearest the phone, its point
+    /// rounded to about a kilometre and never kept, then a search near it with only listings that can be picked up.
+    /// </summary>
+    [Fact]
+    public async Task PickUpNearMeFindsTheSuburbNearestThePhoneAndOnlyWhatCanBePickedUp()
+    {
+        using var anon = api.CreateClient();
+
+        // the suburb nearest a phone in Fortitude Valley, as a search near it writes it; never cached
+        var (status, body, cache) = await Nearest(anon, new { lat = -27.4576, lng = 153.0379 });
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("Fortitude Valley, QLD 4006", (string?)body!["label"]);
+        Assert.Equal("Fortitude Valley", (string?)body["name"]);
+        Assert.Equal("4006", (string?)body["postcode"]);
+        Assert.Equal("QLD", (string?)body["state"]);
+        Assert.Contains("no-store", cache, StringComparison.Ordinal);
+        Assert.Contains("private", cache, StringComparison.Ordinal);
+        // the point's rounded first (about a kilometre): a phone a few metres away finds the same suburb
+        Assert.Equal("Fortitude Valley, QLD 4006", (string?)(await Nearest(anon, new { lat = -27.45601, lng = 153.04049 })).Body!["label"]);
+        // numbers as text are read as JavaScript reads them
+        Assert.Equal("Fortitude Valley, QLD 4006", (string?)(await Nearest(anon, new { lat = "-27.4576", lng = "153.0379" })).Body!["label"]);
+
+        // a phone overseas: nowhere, in words
+        var (far, farBody, _) = await Nearest(anon, new { lat = 14.5995, lng = 120.9842 });
+        Assert.Equal(HttpStatusCode.NotFound, far);
+        Assert.Equal("We couldn't find a suburb near you. Pick-up near me works in Australia, so type a suburb or postcode instead.", (string?)farBody!["error"]);
+        // no point, or one there isn't
+        foreach (var bad in new object[] { new { }, new { lat = "here", lng = 153 }, new { lat = -91, lng = 153 }, new { lat = -27.4, lng = 181 } })
+        {
+            var (s, b, _) = await Nearest(anon, bad);
+            Assert.Equal(HttpStatusCode.BadRequest, s);
+            Assert.Equal("We couldn't tell where you are. Try again, or type a suburb or postcode.", (string?)b!["error"]);
+        }
+        Assert.Equal(-27.46, PlacesEndpoints.Round(-27.4576));
+        Assert.Equal(153.04, PlacesEndpoints.Round(153.0379));
+        Assert.Equal(131.04, PlacesEndpoints.Round(131.0369));
+
+        // then a search near it, only what can be picked up: its chip, its words, and Refine's line
+        await api.Database.RunAsync("update lots set pickup = 'none' where id = (select id from lots where status = 'live' and suburb = 'Toowoomba' order by id limit 1)");
+        var all = (await Get(anon, "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&facets=0"))["lots"]!.AsArray();
+        var picked = (await Get(anon, "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&pickup=1")).AsObject();
+        var lots = picked["lots"]!.AsArray();
+        Assert.Equal(all.Count - 1, lots.Count);
+        Assert.Equal("1", (string?)picked["filters"]!["pickup"]);
+        Assert.Contains(picked["chips"]!.AsArray(), (c) => (string?)c![0] == "pickup" && (string?)c[1] == "Pick-up available");
+        Assert.Equal(PickedParts, picked["parts"]!.AsArray().Select((x) => (string?)x).ToArray());
+        Assert.Null((await Get(anon, "/api/lots/search?pickup=yes&facets=0"))["filters"]!["pickup"]);
+        await api.Database.RunAsync("update lots set pickup = 'allowed' where pickup = 'none' and suburb = 'Toowoomba'");
     }
 }

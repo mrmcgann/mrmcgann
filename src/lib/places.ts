@@ -39,6 +39,27 @@ export interface Place { name: string | null; state: string; postcode: string; l
 /** What a suggestion says: the suburb as it's written, or "Postcode 4350" for a postcode on its own. */
 export const placeLine = (p: Place): string => (p.name ? p.label : NEAR_WORDS.postcode.replace("{pc}", p.postcode));
 
+// Pick-up near me (migration 125; docs/legal-basis.md section 73): the apps' (never the website's, as Trade Me's isn't),
+// from where the phone is. The phone's place is rounded to two decimal places (about a kilometre: Trade Me limits its own to
+// "±1000m") and sent once, with nobody's name on it, to find the nearest suburb (POST /api/places/nearest); that suburb is
+// then searched near as if it had been typed, with only listings that can be picked up (pickup=1, "Pick-up available").
+// Where the phone was is kept nowhere: not by the API, not by the database, not on the phone.
+
+/** A coordinate as the apps send it: two decimal places (about a kilometre), halves away from zero. */
+export const nearMeRound = (x: number): number => (Number.isFinite(x) ? (Math.sign(x) * Math.round(Math.abs(x) * 100)) / 100 : NaN);
+
+export const NEAR_ME = {
+  button: "Pick-up near me",
+  finding: "Finding where you are…",
+  note: "Uses where your phone is, roughly, just this once to find the nearest suburb. We don't keep it.",
+  /** location is off on the phone, or not allowed for the app */
+  off: "Location is off. Turn it on for Tyrebiter in your phone's settings to use Pick-up near me.",
+  settings: "Open settings",
+  failed: "We couldn't tell where you are. Try again, or type a suburb or postcode.",
+  /** the API's answer when the phone's further than 500 km from any suburb (place_near_max()) */
+  none: "We couldn't find a suburb near you. Pick-up near me works in Australia, so type a suburb or postcode instead.",
+};
+
 export const NEAR_WORDS = {
   title: "Near a suburb or postcode",
   placeholder: "Suburb or postcode",

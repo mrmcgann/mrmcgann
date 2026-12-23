@@ -7,7 +7,7 @@ import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { NEAR_SORT, NEAR_WITHIN, cleanNear, nearLine } from "./places.ts";
 
 export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "lams", "lic", "berths", "lenmin", "lenmax",
-  "fuel", "trans", "drive", "state", "near", "within", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
+  "fuel", "trans", "drive", "state", "near", "within", "pickup", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type SearchFilters = Partial<Record<FilterKey, string>>;
 
@@ -54,7 +54,7 @@ const VALID: Partial<Record<FilterKey, (v: string) => string | null>> = {
   sort: (v) => (SORTS.some((s) => s[0] === v) ? v : null),
   view: (v) => (v === "offers" || v === "closed" ? v : null),
   lams: (v) => (v === "1" ? v : null), nores: (v) => (v === "1" ? v : null), buynow: (v) => (v === "1" ? v : null), inspected: (v) => (v === "1" ? v : null),
-  free: (v) => (v === "1" ? v : null),
+  free: (v) => (v === "1" ? v : null), pickup: (v) => (v === "1" ? v : null),
   make: (v) => v.trim().slice(0, 40) || null, model: (v) => v.trim().slice(0, 40) || null, q: (v) => v.replace(/\s+/g, " ").trim().slice(0, 80) || null,
 };
 for (const k of ["ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "berths", "sale"] as const) VALID[k] = (v) => (DIGITS.test(v) ? v : null);
@@ -424,6 +424,7 @@ export function describeParts(f: SearchFilters): string[] {
   if (f.drive) p.push(f.drive);
   if (f.state) p.push(f.state);
   if (f.near) p.push(nearLine(f.near, f.within));
+  if (f.pickup) p.push(FILTER_WORDS.pickup);
   if (f.seller) p.push(f.seller === "private" ? "Private sellers" : "Business sellers");
   if (f.rego) p.push(f.rego === "registered" ? "Registered" : "Unregistered");
   if (f.runs) p.push("Starts and drives");
@@ -506,6 +507,8 @@ export const FILTER_WORDS = {
   sleeps: "Berths", any: "Any", length: "Length",
   trans: "Transmission", fuel: "Fuel type", drive: "Drive",
   location: "Location", allAustralia: "All locations",
+  /** Trade Me's filter (migration 125): only listings the seller lets you pick up; the apps' Pick-up near me turns it on */
+  pickup: "Pick-up available",
   seller: "Seller type", listingType: "Listing type", rego: "Registration", writeOff: "Write-off history",
   auction: "Buy Now and reserve", nores: "No reserve, or reserve met", buynow: "Buy Now", anyClose: "Closing any time", closing: "Closing",
   shipping: "Shipping", free: "Free shipping",
@@ -554,7 +557,7 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
 }
 /** The filters each group sets (their keys in the address): what its line in Refine shows, and what clearing it takes. */
 export const GROUP_KEYS: Record<FilterGroup, FilterKey[]> = {
-  category: ["cat"], state: ["state", "near", "within"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
+  category: ["cat"], state: ["state", "near", "within", "pickup"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
   length: ["lenmin", "lenmax"], berths: ["berths"], price: ["min", "max"], kms: ["km"], hours: ["hrs"], fuel: ["fuel"], trans: ["trans"],
   lic: ["lic"], drive: ["drive"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], shipping: ["free"], auction: ["nores", "buynow", "ending"],
 };
@@ -563,7 +566,10 @@ const RANGES: FilterGroup[] = ["year", "price", "kms", "hours", "length", "cc", 
 export function groupValue(g: FilterGroup, f: SearchFilters): string {
   if (g === "category") return f.cat === "cheap" ? "Under $5,000" : (f.cat && CAT[f.cat as CategoryKey]?.label) || FILTER_WORDS.all;
   if (g === "type") return f.type ? kindLabel(f.cat, f.type) || f.type : FILTER_WORDS.all;
-  if (g === "state") return f.near ? nearLine(f.near, f.within) : f.state ? STATE_NAMES[f.state] || f.state : FILTER_WORDS.allAustralia;
+  if (g === "state") {
+    const where = f.near ? nearLine(f.near, f.within) : f.state ? STATE_NAMES[f.state] || f.state : "";
+    return [where, f.pickup ? FILTER_WORDS.pickup : ""].filter(Boolean).join(", ") || FILTER_WORDS.allAustralia;
+  }
   const chosen = Object.fromEntries(GROUP_KEYS[g].filter((k) => f[k]).map((k) => [k, f[k]])) as SearchFilters;
   const parts = describeParts(chosen);
   return parts.length ? parts.join(", ") : RANGES.includes(g) ? FILTER_WORDS.any : FILTER_WORDS.all;

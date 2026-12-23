@@ -72,6 +72,8 @@ import { NearPlace } from './near-place';
           </select>
           <!-- or within a distance of a suburb or postcode (migration 123): choosing one leaves the state, and the reverse -->
           <tb-near-place [near]="f.near" [within]="f.within" (changed)="set($event)" />
+          <!-- only what can be picked up (migration 125: Trade Me's filter; the apps' Pick-up near me turns it on with their suburb) -->
+          <label class="rf-switch"><span>{{ w.pickup }}</span><input type="checkbox" role="switch" [checked]="f.pickup === '1'" (change)="set({ pickup: checked($event) })" data-testid="filter-pickup" /></label>
         }
         @case ('type') {
           @if (cat(); as c) {

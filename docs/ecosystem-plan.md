@@ -726,8 +726,23 @@ with nothing loaded from YouTube until a buyer presses Play (then YouTube's priv
 pages allow); in the apps it opens in YouTube. Our team can take one off, saying why. The terms (version 23 December
 2026) say the photos and video can still change once there's a bid; Help and Privacy say how it plays.
 
-Next: the rest of stage 5 (searching from where you are in the apps, Trade Me's "Pickup near me", later; a video
-through stock files and the partner API). Stage 4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store
+Next: the rest of stage 5 (searching from where you are in the apps, Trade Me's "Pickup near me", part 4 below; a video
+through stock files and the partner API, later). Stage 4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store
 payments) come after, and the support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and
 paying online, waits for Rory's price list (bookings stay by email until then). Orders and one refund flow, the money
 engine's last pieces, come with the products that need them.
+
+## Stage 5, part 4: Pick-up near me (built)
+
+Migration 125 (register section 73). Rory (24 December 2026, "Okay next"): the rest of row 29, searching from where you
+are. Trade Me's apps (never its website) have "Pickup near me" under Location: the phone's location, a distance, and only
+listings with pick-up available, never tracked or kept. So here, in both apps: Pick-up near me in the filters' Location
+asks for the phone's approximate location the first time it's tapped, rounds it to about a kilometre and asks the API
+once, with no sign-in, for the nearest suburb; the search is then near that suburb (migration 123's distances) with only
+what can be picked up. Where the phone was is kept nowhere, and a saved search keeps only the suburb. Pick-up available
+is a filter of its own too, under Location, on the websites as well; the websites never ask where you are.
+
+Next: the rest of stage 5 (a video through stock files and the partner API; Trade Me's districts). Stage 4's own
+leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store payments) come after, and the
+support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and paying online, waits for
+Rory's price list (bookings stay by email until then).

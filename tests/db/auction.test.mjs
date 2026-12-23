@@ -11457,6 +11457,62 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
+// ---------- pick-up near me (migration 125): the suburb nearest a phone, and only listings with pick-up available ----------
+{
+  // the suburb nearest a point: rounded to about a kilometre first, never a mail centre, nowhere outside Australia
+  r = await as('anon', `select place_nearest(-27.4576, 153.035) a, place_nearest(-27.4561, 153.0412) b, place_nearest(-27.5606, 151.9539) c,
+    place_nearest(-25.3444, 131.0369) d, place_nearest(14.5995, 120.9842) e, place_nearest(-36.8485, 174.7633) f, place_nearest(null, 153) g,
+    place_nearest(-91, 153) h, place_near_max() m`);
+  let p = r.rows?.[0];
+  ok("nearest: the suburb nearest where a phone is, as a search near it writes it",
+    JSON.stringify(p?.a) === JSON.stringify({ name: 'Fortitude Valley', label: 'Fortitude Valley, QLD 4006', state: 'QLD', postcode: '4006' }), JSON.stringify(p));
+  ok('nearest: the point rounded to two places first (about a kilometre)', JSON.stringify(p?.b) === JSON.stringify(p?.a), JSON.stringify(p?.b));
+  ok("nearest: Toowoomba's middle is one of Toowoomba's suburbs; the outback has its own", p?.c?.postcode === '4350' && / QLD 4350$/.test(p.c.label)
+    && p?.d?.label === 'Yulara, NT 0872', JSON.stringify([p?.c, p?.d]));
+  ok('nearest: nowhere further than 500 km from a suburb (a phone overseas), or for a point there isn\'t',
+    p?.e === null && p.f === null && p.g === null && p.h === null && p.m === 500, JSON.stringify(p));
+  r = await as('anon', `select place_nearest(-32.1171, 116.0135) a`);
+  ok('nearest: never a mail centre (Kelmscott DC is a postcode for mail)', r.rows?.[0]?.a?.label && !/ Dc,/.test(r.rows[0].a.label), JSON.stringify(r));
+  r = await c.query(`select count(*) filter (where place_nearest(lat, lng) is null)::int n, count(*)::int t from (select lat, lng from places where not po order by id limit 300) x`);
+  ok('nearest: every suburb finds one', r.rows[0].n === 0 && r.rows[0].t === 300, JSON.stringify(r.rows));
+
+  // pick-up available: a seller who allows it or asks for it, never one who only sends it
+  const at = [[12500, 'allowed', 'Toowoomba', '4350'], [12501, 'must', 'Highfields', '4352'], [12502, 'none', 'Toowoomba', '4350'], [12503, 'allowed', 'Sydney', '2000']];
+  for (const [id, pickup, suburb, postcode] of at) {
+    await c.query(`insert into lots (id, status, title, category, suburb, state, postcode, seller_id, collect_from, start_price, pickup)
+      values ($1, 'draft', $2, 'cars', $3, $4, $5, $6, 'seller', 100, $7)`, [id, 'Numbatmobile ' + pickup, suburb, postcode === '2000' ? 'NSW' : 'QLD', postcode, U.B, pickup]);
+  }
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`update lots set status = 'live', starts_at = now() - interval '1 hour', published_at = now(), ends_at = now() + (id - 12490) * interval '1 hour' where id between 12500 and 12503`);
+  await c.query(`alter table lots enable trigger user`);
+  const found = async (f) => (await as('anon', `select id from search_lots($1, 49, 0)`, [{ q: 'numbatmobile', ...f }])).rows?.map((x) => Number(x.id)).sort();
+  let ids = await found({});
+  ok('pick-up: all four to start with', ids?.length === 4, JSON.stringify(ids));
+  ids = await found({ pickup: '1' }); ok('pick-up: only those with pick-up available', JSON.stringify(ids) === JSON.stringify([12500, 12501, 12503]), JSON.stringify(ids));
+  ids = await found({ pickup: '1', near: 'Toowoomba, QLD 4350', within: '25' });
+  ok("pick-up near me: near the phone's suburb, and can be picked up", JSON.stringify(ids) === JSON.stringify([12500, 12501]), JSON.stringify(ids));
+  ids = await found({ pickup: '0' }); ok('pick-up: anything but "1" is no filter', ids?.length === 4, JSON.stringify(ids));
+  r = await as('anon', `select lot_facets($1) f`, [{ q: 'numbatmobile', pickup: '1' }]);
+  ok('pick-up: the counts keep to it', r.rows?.[0]?.f?.total === 3 && r.rows[0].f.states.QLD === 2 && r.rows[0].f.states.NSW === 1, JSON.stringify(r.rows?.[0]?.f));
+  r = await c.query(`select id, search_doc(l)->'pickup_ok' ok from lots l where id between 12500 and 12503 order by id`);
+  ok('engine: each listing says whether it can be picked up', JSON.stringify(r.rows.map((x) => x.ok)) === JSON.stringify([true, true, false, true]), JSON.stringify(r.rows));
+
+  // a saved search's alerts keep to it
+  await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
+  const past = `now() - interval '1 hour'`;
+  await c.query(`insert into saved_searches (user_id, label, query, created_at, last_notified_at) values ($1, 'Picked up', $2, ${past}, ${past}), ($1, 'Any way', $3, ${past}, ${past})`,
+    [U.A, { q: 'numbatmobile', pickup: '1' }, { q: 'numbatmobile' }]);
+  await as('service', `select queue_search_alerts() n`);
+  r = await c.query(`select title from notifications where user_id = $1 and kind = 'searches' and created_at > now() - interval '1 minute' order by title`, [U.A]);
+  const titles = r.rows.map((x) => x.title);
+  ok('alerts: a saved search for pick-up hears only of what can be picked up', titles.includes('3 new matches for “Picked up”') && titles.includes('4 new matches for “Any way”'), JSON.stringify(titles));
+
+  await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lots where id between 12500 and 12503`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
