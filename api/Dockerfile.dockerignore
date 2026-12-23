@@ -1,0 +1,9 @@
+# The API's image is built from the repository's root (docker build -f api/Dockerfile .): Docker gets only the API's
+# code and the database's migrations, never the rest (the website, the apps, infrastructure, tests, secrets).
+*
+!api/Directory.Build.props
+!api/Tyrebiter.slnx
+!api/src/
+!supabase/migrations/
+**/bin/
+**/obj/

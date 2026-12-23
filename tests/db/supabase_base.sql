@@ -2,6 +2,8 @@
 do $$ begin create role anon nologin noinherit; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated nologin noinherit; exception when duplicate_object then null; end $$;
 do $$ begin create role service_role nologin noinherit bypassrls; exception when duplicate_object then null; end $$;
+-- Supabase's server role reads every row (the API's tests take it away, to run as AlloyDB does: Data/base.sql)
+alter role service_role bypassrls;
 create schema auth;
 create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb, last_sign_in_at timestamptz,
   encrypted_password text, email_confirmed_at timestamptz, deleted_at timestamptz);

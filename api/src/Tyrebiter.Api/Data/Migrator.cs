@@ -1,0 +1,231 @@
+using System.Text.RegularExpressions;
+using Npgsql;
+
+namespace Tyrebiter.Api.Data;
+
+/// <summary>A migration as the image carries it: supabase/migrations/&lt;version&gt;_&lt;name&gt;.sql.</summary>
+public sealed record Migration(string Version, string Name, string Sql);
+
+/// <summary>Something the database jobs won't do, in words for whoever runs them (nothing was changed).</summary>
+public sealed class DatabaseJobException(string message) : Exception(message);
+
+/// <summary>
+/// Builds the database and keeps it up to date, the way Supabase's own tool does (its record of what's run,
+/// supabase_migrations.schema_migrations, as on Supabase): the database itself if it isn't there yet, the base
+/// (Data/base.sql) once, then each migration the image carries that hasn't run, oldest first, each in its own transaction
+/// with its record. Then what AlloyDB needs that Supabase gave (EnsureAsync): the server's policy on every table with
+/// row-level security, and the API's own login able to act as each caller. Safe to run again: nothing runs twice, and two
+/// runs at once take turns.
+/// </summary>
+public static partial class Migrator
+{
+    /// <summary>The API's own login (Terraform's google_alloydb_user.api): it can only act as anon, authenticated or service_role.</summary>
+    public const string ApiLogin = "tyrebiter_api";
+
+    /// <summary>The policy that lets the server (service_role) reach every row, where AlloyDB can't give it BYPASSRLS.</summary>
+    public const string ServerPolicy = "tyrebiter_server";
+
+    /// <summary>The lock every database job takes, so a migration and a move never run at once.</summary>
+    internal const string LockSql = "select pg_advisory_lock(hashtext('tyrebiter.database'))";
+
+    internal const string UnlockSql = "select pg_advisory_unlock(hashtext('tyrebiter.database'))";
+
+    [GeneratedRegex(@"^(\d{14})_([a-z0-9_]+)\.sql\z")]
+    private static partial Regex FileName();
+
+    [GeneratedRegex(@"^[a-z_][a-z0-9_]{0,62}\z")]
+    private static partial Regex DatabaseName();
+
+    /// <summary>The base (Data/base.sql), as the image carries it.</summary>
+    public static string Base => Read("database/base.sql");
+
+    /// <summary>Every migration the image carries (supabase/migrations), oldest first.</summary>
+    public static IReadOnlyList<Migration> All { get; } = Load();
+
+    private static List<Migration> Load()
+    {
+        var list = new List<Migration>();
+        foreach (var resource in typeof(Migrator).Assembly.GetManifestResourceNames())
+        {
+            if (!resource.StartsWith("migrations/", StringComparison.Ordinal)) continue;
+            var file = resource["migrations/".Length..];
+            var m = FileName().Match(file);
+            if (!m.Success) throw new InvalidOperationException($"A migration's name isn't <version>_<name>.sql: {file}");
+            list.Add(new Migration(m.Groups[1].Value, m.Groups[2].Value, Read(resource)));
+        }
+        list.Sort((a, b) => string.CompareOrdinal(a.Version, b.Version));
+        for (var i = 1; i < list.Count; i++)
+            if (list[i].Version == list[i - 1].Version) throw new InvalidOperationException($"Two migrations share the version {list[i].Version}.");
+        return list;
+    }
+
+    private static string Read(string resource)
+    {
+        using var stream = typeof(Migrator).Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"The image doesn't carry {resource}.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    /// <summary>
+    /// Brings the database up to date (making it first if it isn't there) and says what it did; the base is the
+    /// production one unless another is given (the tests' own). Throws DatabaseJobException for what it won't do.
+    /// </summary>
+    public static async Task RunAsync(string connectionString, Action<string> say, string? baseSql = null, CancellationToken ct = default)
+    {
+        await using var conn = await OpenOrMakeAsync(connectionString, say, ct);
+        await RunAsync(conn, say, baseSql ?? Base, ct);
+    }
+
+    internal static async Task RunAsync(NpgsqlConnection conn, Action<string> say, string baseSql, CancellationToken ct)
+    {
+        // another job first (a deploy's migrate, a move) is waited for; then a migration waits at most 30 seconds for a
+        // table's lock (the clock's and members' transactions are short): longer means something's stuck, and every
+        // request queued behind the migration would wait too
+        await ExecAsync(conn, LockSql, ct);
+        try
+        {
+            await ExecAsync(conn, "set lock_timeout = '30s'", ct);
+            if (await ScalarAsync<bool>(conn, "select to_regclass('supabase_migrations.schema_migrations') is null", ct))
+            {
+                if (await ScalarAsync<bool>(conn, "select exists (select 1 from pg_namespace where nspname = 'auth')", ct))
+                    throw new DatabaseJobException("This database already has an auth schema but no record of its migrations, so it wasn't made here: nothing was changed.");
+                await using var tx = await conn.BeginTransactionAsync(ct);
+                await ExecAsync(conn, baseSql, ct, tx);
+                await ExecAsync(conn, "create schema supabase_migrations; create table supabase_migrations.schema_migrations (version text primary key, statements text[], name text)", ct, tx);
+                await tx.CommitAsync(ct);
+                say("Made the base (what Supabase gives a database).");
+            }
+
+            var applied = await AppliedAsync(conn, ct);
+            var newest = applied.Count == 0 ? "" : applied.Max(StringComparer.Ordinal)!;
+            var pending = All.Where((m) => !applied.Contains(m.Version)).ToList();
+            var early = pending.FirstOrDefault((m) => string.CompareOrdinal(m.Version, newest) < 0);
+            if (early is not null)
+                throw new DatabaseJobException($"Migration {early.Version}_{early.Name} is older than {newest}, which has already run here: migrations run in order, so nothing was changed.");
+
+            foreach (var m in pending)
+            {
+                var started = DateTime.UtcNow;
+                await using var tx = await conn.BeginTransactionAsync(ct);
+                await ExecAsync(conn, m.Sql, ct, tx);
+                await using (var record = new NpgsqlCommand("insert into supabase_migrations.schema_migrations (version, name) values ($1, $2)", conn, tx))
+                {
+                    record.Parameters.Add(new NpgsqlParameter { Value = m.Version });
+                    record.Parameters.Add(new NpgsqlParameter { Value = m.Name });
+                    await record.ExecuteNonQueryAsync(ct);
+                }
+                await tx.CommitAsync(ct);
+                say($"Ran {m.Version}_{m.Name} ({(DateTime.UtcNow - started).TotalSeconds:0.0} s).");
+            }
+
+            var unknown = applied.Where((v) => All.All((m) => m.Version != v)).Order(StringComparer.Ordinal).ToList();
+            if (unknown.Count > 0)
+                say($"This image is older than the database: it doesn't carry {unknown.Count} that ran here ({string.Join(", ", unknown)}).");
+
+            var (policies, grants) = await EnsureAsync(conn, ct);
+            say($"Up to date: {pending.Count} migration{(pending.Count == 1 ? "" : "s")} run now, {All.Count} in all"
+                + (policies > 0 ? $", the server's policy added to {policies} table{(policies == 1 ? "" : "s")}" : "")
+                + (grants > 0 ? $", {ApiLogin} given {grants} role{(grants == 1 ? "" : "s")}" : "") + ".");
+        }
+        finally
+        {
+            // a broken connection lets the lock go by itself
+            try { await ExecAsync(conn, UnlockSql, CancellationToken.None); } catch (NpgsqlException) { }
+        }
+    }
+
+    /// <summary>
+    /// What AlloyDB needs that Supabase gave: the server (service_role) reaches every row of every table with row-level
+    /// security through a policy of its own (AlloyDB's postgres user can't give it BYPASSRLS), and the API's login, once
+    /// it's there, can act as each caller and nothing else (never inheriting what they can do). Returns how many of each
+    /// it added (none when they're all there).
+    /// </summary>
+    internal static async Task<(int Policies, int Grants)> EnsureAsync(NpgsqlConnection conn, CancellationToken ct)
+    {
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        var tables = new List<string>();
+        await using (var find = new NpgsqlCommand(
+            "select c.oid::regclass::text from pg_class c join pg_namespace s on s.oid = c.relnamespace " +
+            "where c.relkind in ('r', 'p') and c.relrowsecurity and s.nspname in ('public', 'signin') " +
+            "and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = $1) order by 1", conn, tx))
+        {
+            find.Parameters.Add(new NpgsqlParameter { Value = ServerPolicy });
+            await using var rows = await find.ExecuteReaderAsync(ct);
+            while (await rows.ReadAsync(ct)) tables.Add(rows.GetString(0));
+        }
+        foreach (var table in tables)
+            await ExecAsync(conn, $"create policy {ServerPolicy} on {table} as permissive for all to service_role using (true) with check (true)", ct, tx);
+
+        var grants = 0;
+        if (await ScalarAsync<bool>(conn, $"select exists (select 1 from pg_roles where rolname = '{ApiLogin}')", ct, tx))
+        {
+            var modern = await ScalarAsync<int>(conn, "select current_setting('server_version_num')::int", ct, tx) >= 160000;
+            foreach (var role in new[] { "anon", "authenticated", "service_role" })
+            {
+                var has = await ScalarAsync<bool>(conn,
+                    $"select exists (select 1 from pg_auth_members m where m.roleid = '{role}'::regrole and m.member = '{ApiLogin}'::regrole)", ct, tx);
+                if (has) continue;
+                await ExecAsync(conn, $"grant {role} to {ApiLogin}" + (modern ? " with inherit false, set true" : ""), ct, tx);
+                grants++;
+            }
+        }
+        await tx.CommitAsync(ct);
+        return (tables.Count, grants);
+    }
+
+    /// <summary>The migrations that have run here (by version).</summary>
+    internal static async Task<HashSet<string>> AppliedAsync(NpgsqlConnection conn, CancellationToken ct, NpgsqlTransaction? tx = null)
+    {
+        var applied = new HashSet<string>(StringComparer.Ordinal);
+        if (await ScalarAsync<bool>(conn, "select to_regclass('supabase_migrations.schema_migrations') is null", ct, tx)) return applied;
+        await using var cmd = new NpgsqlCommand("select version from supabase_migrations.schema_migrations", conn, tx);
+        await using var rows = await cmd.ExecuteReaderAsync(ct);
+        while (await rows.ReadAsync(ct)) applied.Add(rows.GetString(0));
+        return applied;
+    }
+
+    /// <summary>
+    /// Opens the database, making it first (from the server's own postgres database) the first time: our own database,
+    /// owned by the login that made it, where AlloyDB's postgres database isn't.
+    /// </summary>
+    internal static async Task<NpgsqlConnection> OpenOrMakeAsync(string connectionString, Action<string> say, CancellationToken ct)
+    {
+        // never Kerberos (the image has no library for it: asking only writes an error to the log)
+        var csb = new NpgsqlConnectionStringBuilder(connectionString) { Pooling = false, GssEncryptionMode = GssEncryptionMode.Disable };
+        var conn = new NpgsqlConnection(csb.ConnectionString);
+        try
+        {
+            await conn.OpenAsync(ct);
+            return conn;
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.InvalidCatalogName)
+        {
+            await conn.DisposeAsync();
+        }
+        var name = csb.Database ?? "";
+        if (!DatabaseName().IsMatch(name)) throw new DatabaseJobException($"The database \"{name}\" isn't there, and its name isn't one this job makes (small letters, numbers and _).");
+        await using (var server = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(csb.ConnectionString) { Database = "postgres" }.ConnectionString))
+        {
+            await server.OpenAsync(ct);
+            await ExecAsync(server, $"create database {name}", ct);
+        }
+        say($"Made the database {name}.");
+        conn = new NpgsqlConnection(csb.ConnectionString);
+        await conn.OpenAsync(ct);
+        return conn;
+    }
+
+    internal static async Task ExecAsync(NpgsqlConnection conn, string sql, CancellationToken ct, NpgsqlTransaction? tx = null)
+    {
+        await using var cmd = new NpgsqlCommand(sql, conn, tx) { CommandTimeout = 0 };
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    internal static async Task<T> ScalarAsync<T>(NpgsqlConnection conn, string sql, CancellationToken ct, NpgsqlTransaction? tx = null)
+    {
+        await using var cmd = new NpgsqlCommand(sql, conn, tx) { CommandTimeout = 0 };
+        var value = await cmd.ExecuteScalarAsync(ct);
+        return (T)Convert.ChangeType(value!, typeof(T), System.Globalization.CultureInfo.InvariantCulture);
+    }
+}

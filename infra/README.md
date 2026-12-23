@@ -19,10 +19,10 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
    fixes from Site health), `anthropic-api-key` (Claude's summary in the weekly briefing, Ask Claude in Site
-   health, and the automatic checks of listings, photos and questions: without it they're off and Site health says so), `apns-private-key` (step 10), `search-url` and `search-api-key` (step 12), and `auth-signing-key` (our own
-   sign-in, below). For a service you don't use yet, the word `none`: the API treats it as not
-   set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url`, `edge-secret`,
-   `link-secret` (which signs the links in emails) and `auth-factor-key` itself. The business's details (`business_*` in `terraform.tfvars`)
+   health, and the automatic checks of listings, photos and questions: without it they're off and Site health says so), `apns-private-key` (step 10), `search-url` and `search-api-key` (step 12), `auth-signing-key` (our own
+   sign-in, below), and `supabase-database-url` and `supabase-database-ca` (step 16). For a service you don't use yet, the word `none`: the API treats it as not
+   set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url` (the API's own login),
+   `database-admin-url` (the database jobs'), `edge-secret`, `link-secret` (which signs the links in emails) and `auth-factor-key` itself. The business's details (`business_*` in `terraform.tfvars`)
    go on tax invoices: Site health fails until they're real.
 
    **Signing in** (Supabase Auth until phase 4): set `supabase_url` in `terraform.tfvars`, and put a Supabase secret key
@@ -44,11 +44,16 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    are (both are bcrypt), so nobody has to choose a new one (run `select signin.move_from_supabase()` once, after the
    data's across); members log in once more, as Supabase's sessions don't carry over. With `android_cert_sha256` set, a
    passkey made in the Android app works there too.
-5. **The database**: run the same files the tests run, in order, through the AlloyDB Auth Proxy:
-   `tests/db/supabase_base.sql` (the sign-in schema, until sign-in moves in phase 4), then every file in
-   `supabase/migrations`.
-6. **The first images** come from CI (`gcloud run deploy api --image ...`, the same for `web`); after that every
-   deploy is CI's, and Terraform never rolls an image back.
+5. **The database**: the database job (`database.tf`, the API's image: `Data/DatabaseJobs.cs`) makes it, once step 6
+   has given the job an image: `gcloud run jobs execute database --region=australia-southeast1 --wait`. The first time
+   it makes the `tyrebiter` database and what AlloyDB lacks that Supabase gives (`Data/base.sql`: the roles requests run
+   as, the auth and storage schemas), then runs every migration in `supabase/migrations`, recorded as Supabase records
+   them. As AlloyDB can't let the server's role (`service_role`) skip row-level security, it gives it a policy of its own
+   on every table that has it, and it lets the API's own login (`tyrebiter_api`, which owns nothing) act as each caller.
+   It's safe to run again: each deploy runs it first, and only what hasn't run, runs.
+6. **The first images** come from CI (`gcloud run deploy api --image ...`, the same for `web`, and `gcloud run jobs
+   update database --image ...` with the API's image); after that every deploy is CI's, and Terraform never rolls an
+   image back.
 7. **DNS**: when it's time to go live, point `tyrebiter.com.au` and `www` at Fastly and add the certificate
    records from `terraform output certificate_challenges`.
 8. **The clock**: the two Cloud Scheduler jobs (`clock`, `sender`) start paused. Resume them once the API sends email
@@ -122,6 +127,25 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     - **Try it**: from a phone whose mobile is checked on a staff account, text TEST to the number: "Replies work" comes
       back within seconds, and Site health says whoever's texted can reply. Save the number in your phone as
       "Tyrebiter on call".
+
+16. **Moving the data across from Supabase** (`Data/DataMove.cs`; docs/legal-basis.md section 78): rehearse it as often
+    as you like while the site runs on Supabase, then once for real at the switch-over.
+    - **Supabase's details**: in Supabase, Connect → Session pooler (port 5432, which reaches Supabase over IPv4), as an
+      Npgsql connection string, `Host=aws-0-ap-southeast-2.pooler.supabase.com;Port=5432;Username=postgres.PROJECT;Password=…;Database=postgres;SSL Mode=VerifyFull`,
+      into `supabase-database-url`; and Project Settings → Database → SSL configuration → Download certificate, the
+      file's text as it is, into `supabase-database-ca`. Without the certificate the job won't start: the copy carries
+      every member's details and their passwords' hashes, so its way across is always checked.
+    - **A rehearsal**: `gcloud run jobs execute database --region=australia-southeast1 --wait` (migrate: this database
+      at the image's migrations, which must be Supabase's too), then the same with `--args=move`. It reads Supabase in
+      one snapshot and never writes there, replaces everything here in one transaction (its own triggers off meanwhile,
+      so nothing moved is sent or done again), then holds each table's rows to Supabase's before it keeps any: a
+      difference keeps nothing. It says how long it took, which is the window to plan the real one around.
+      `--args=compare` holds the two to each other any time, changing neither. Keep the clocks paused (step 8): a
+      rehearsal's copy has Supabase's waiting emails in it.
+    - **For real**, at the switch-over: the first website stopped from changing anything, `move`, then `compare` (it
+      must say "The same"), then the switch itself, and last `--args=live`: from then on a move into this database is
+      refused, so one run by mistake can never replace what members have done here. Then `none` back into both Supabase
+      secrets.
 
 ## What it costs to run
 

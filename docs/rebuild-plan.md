@@ -742,7 +742,8 @@ nineteen fixes. Done so far:
 3. **Apps parity** (phase 3 done: parts 1, 2, 3a, 3b, 4a, 4b, 4c and 4d): every screen the website has for buyers and
    sellers is in both apps; the staff pages stay on the website. The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
-   switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
+   switch: built as the `database` job's `migrate`, `move`, `compare` and `live`, `infra/README.md` steps 5 and 16;
+   `docs/ecosystem-plan.md`, stage 6, part 1), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to our own, Trade Me's way (Rory, 20 December 2026; `docs/ecosystem-plan.md`, stage 1):
    built and tested, switched on here with `signin_provider = "own"` once `signin.move_from_supabase()` has copied
    every account across (its tokens carry the member's id the same way, so the database's rules don't change).

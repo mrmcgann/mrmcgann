@@ -9,6 +9,8 @@ resource "random_password" "database" {
 resource "google_alloydb_cluster" "main" {
   cluster_id = "tyrebiter"
   location   = var.region
+  # the version the tests run on (CI's postgres:16), whose rules on roles the migrate job follows (Data/base.sql)
+  database_version = "POSTGRES_16"
 
   network_config {
     network = google_compute_network.main.id
@@ -76,4 +78,108 @@ resource "google_alloydb_instance" "reads" {
   }
 
   depends_on = [google_alloydb_instance.primary]
+}
+
+# The API's own login: it can only act as each caller (anon, authenticated or service_role, which the migrate job lets
+# it), never own or change what the migrations make, so nothing reaching the database through the API can alter its
+# rules. The jobs below log in as postgres, which owns everything.
+resource "random_password" "database_api" {
+  length  = 32
+  special = false
+}
+
+resource "google_alloydb_user" "api" {
+  cluster    = google_alloydb_cluster.main.name
+  user_id    = "tyrebiter_api"
+  user_type  = "ALLOYDB_BUILT_IN"
+  password   = random_password.database_api.result
+  depends_on = [google_alloydb_instance.primary]
+}
+
+# The database's own jobs, run from the API's image (Data/DatabaseJobs.cs) as an account of their own: migrate, the
+# default (the database made the first time, then every migration; each deploy runs it first), and for the move from
+# Supabase, move, compare and live (README.md, "Moving the data across"), e.g.
+#   gcloud run jobs execute database --region=australia-southeast1 --wait --args=compare
+resource "google_service_account" "database" {
+  account_id   = "tyrebiter-database"
+  display_name = "Tyrebiter database jobs"
+}
+
+resource "google_project_iam_member" "database" {
+  project = var.project_id
+  role    = "roles/alloydb.client"
+  member  = "serviceAccount:${google_service_account.database.email}"
+}
+
+resource "google_cloud_run_v2_job" "database" {
+  name     = "database"
+  location = var.region
+
+  template {
+    task_count = 1
+
+    template {
+      service_account = google_service_account.database.email
+      # never again by itself: a migration or a move that stopped is looked at first (each keeps nothing half done)
+      max_retries = 0
+      # moving everything takes minutes; an hour leaves plenty
+      timeout = "3600s"
+
+      vpc_access {
+        egress = "PRIVATE_RANGES_ONLY"
+        network_interfaces {
+          network    = google_compute_network.main.id
+          subnetwork = google_compute_subnetwork.run.id
+        }
+      }
+
+      containers {
+        image = var.api_image
+        args  = ["migrate"]
+
+        resources {
+          limits = {
+            cpu    = "2"
+            memory = "2Gi"
+          }
+        }
+
+        # this database, as postgres (the migrations' owner)
+        env {
+          name = "ConnectionStrings__Database"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.all["database-admin-url"].secret_id
+              version = "latest"
+            }
+          }
+        }
+        # Supabase's database and its certificate, for the move ("none" until then)
+        env {
+          name = "ConnectionStrings__Source"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.all["supabase-database-url"].secret_id
+              version = "latest"
+            }
+          }
+        }
+        env {
+          name = "Move__SourceCa"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.all["supabase-database-ca"].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [template[0].template[0].containers[0].image, client, client_version]
+  }
+
+  depends_on = [google_secret_manager_secret_iam_member.database, google_project_service.apis]
 }

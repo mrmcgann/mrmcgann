@@ -57,7 +57,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("ConnectionStrings:Database", TestDatabase.ConnectionString);
+        builder.UseSetting("ConnectionStrings:Database", TestDatabase.ApiConnectionString);
         builder.UseSetting("Auth:JwtSecret", Secret);
         builder.UseSetting("Auth:JwksUrl", KeysUrl);
         builder.UseSetting("Site:PhotoBase", "https://photos.example/storage");

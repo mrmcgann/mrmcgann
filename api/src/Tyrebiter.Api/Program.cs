@@ -17,6 +17,16 @@ using Tyrebiter.Api.Services;
 // The Tyrebiter API: one service for the website (Angular), the iPhone app (Swift) and the Android app (Kotlin), the way
 // Trade Me runs: C# on .NET, on Google Cloud Run, behind Fastly, on a PostgreSQL database (AlloyDB). The money, bidding
 // and privacy rules live in the database (supabase/migrations); this service checks who's asking and passes it on.
+// The database's own jobs (Data/DatabaseJobs.cs) run from this image too, as the Cloud Run job "database"
+// (infra/database.tf): its first argument names one (migrate, move, compare, live), set by environment variables
+// or as --ConnectionStrings:Database=… after it.
+if (args.Length > 0 && DatabaseJobs.Names.Contains(args[0]))
+{
+    var jobs = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(args[1..]).Build();
+    Environment.ExitCode = await DatabaseJobs.RunAsync(args[0], jobs, Console.WriteLine);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 // The server never names itself in its answers (Trade Me's don't either).
 builder.WebHost.ConfigureKestrel((o) => o.AddServerHeader = false);
@@ -25,7 +35,10 @@ var config = builder.Configuration;
 builder.Services.AddSingleton(_ =>
 {
     var cs = config.GetConnectionString("Database") ?? throw new InvalidOperationException("ConnectionStrings:Database isn't set.");
-    return new NpgsqlDataSourceBuilder(cs) { Name = "tyrebiter" }.Build();
+    var database = new NpgsqlDataSourceBuilder(cs) { Name = "tyrebiter" };
+    // never Kerberos: the image has no library for it, so asking only writes an error to the log
+    database.ConnectionStringBuilder.GssEncryptionMode = GssEncryptionMode.Disable;
+    return database.Build();
 });
 builder.Services.AddSingleton<Db>();
 builder.Services.AddMemoryCache((o) => o.SizeLimit = 50_000);

@@ -3,14 +3,30 @@ using Npgsql;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// A fresh database for the tests, built the way the database tests build theirs: Supabase's base (auth, roles), every
-/// migration in order, then the sample data. Postgres comes from TEST_PG (default: the local socket in /tmp).
+/// A fresh database for the tests, built the way the database job builds production's on AlloyDB (Data/Migrator.cs:
+/// the base, every migration, the server's policies), then the sample data. As on AlloyDB, the server role can't skip
+/// row security (it reaches every row through its policies), and the API logs in as its own login, which can only act
+/// as each caller. Postgres comes from TEST_PG (default: the local socket in /tmp); the database tests (tests/db), which
+/// give the server role back its BYPASSRLS as Supabase's has, run against a cluster of their own in CI.
 /// </summary>
 public sealed class TestDatabase : IAsyncLifetime
 {
     public const string Name = "tyrebiter_api_test";
     public static string Server => Environment.GetEnvironmentVariable("TEST_PG") ?? "Host=/tmp;Username=postgres";
+
+    /// <summary>The database's owner, for setting tests up (and the database tests' own checks).</summary>
     public static string ConnectionString => $"{Server};Database={Name};Pooling=false";
+
+    /// <summary>A password for the API's login, new each run (never one written down).</summary>
+    private static readonly string ApiPassword = Guid.NewGuid().ToString("N");
+
+    /// <summary>The API's own login (Migrator.ApiLogin), as production's database-url has it.</summary>
+    public static string ApiConnectionString => new NpgsqlConnectionStringBuilder(ConnectionString)
+    {
+        Username = Tyrebiter.Api.Data.Migrator.ApiLogin,
+        Password = ApiPassword,
+        Pooling = true,
+    }.ConnectionString;
 
     public static string RepoRoot
     {
@@ -32,16 +48,23 @@ public sealed class TestDatabase : IAsyncLifetime
             await using var create = new NpgsqlCommand($"create database {Name}", admin);
             await create.ExecuteNonQueryAsync();
         }
+        // the API's login first, so the migrator lets it act as each caller (roles are the server's, not the database's)
+        await using (var admin = new NpgsqlConnection($"{Server};Database=postgres;Pooling=false"))
+        {
+            await admin.OpenAsync();
+            var login = Tyrebiter.Api.Data.Migrator.ApiLogin;
+            await using var role = new NpgsqlCommand($$"""
+                do $$ begin create role {{login}} login noinherit; exception when duplicate_object then null; end $$;
+                alter role {{login}} login noinherit password '{{ApiPassword}}';
+                alter role service_role nobypassrls;
+                """, admin);
+            await role.ExecuteNonQueryAsync();
+        }
+        await Tyrebiter.Api.Data.Migrator.RunAsync(ConnectionString, (_) => { });
         await using var db = new NpgsqlConnection(ConnectionString);
         await db.OpenAsync();
-        var files = new List<string> { Path.Combine(RepoRoot, "tests", "db", "supabase_base.sql") };
-        files.AddRange(Directory.GetFiles(Path.Combine(RepoRoot, "supabase", "migrations"), "*.sql").Order(StringComparer.Ordinal));
-        files.Add(Path.Combine(RepoRoot, "supabase", "seed.sql"));
-        foreach (var file in files)
-        {
-            await using var cmd = new NpgsqlCommand(await File.ReadAllTextAsync(file), db) { CommandTimeout = 300 };
-            await cmd.ExecuteNonQueryAsync();
-        }
+        await using var seed = new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(RepoRoot, "supabase", "seed.sql")), db) { CommandTimeout = 300 };
+        await seed.ExecuteNonQueryAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

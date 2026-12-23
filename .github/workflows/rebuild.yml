@@ -79,8 +79,15 @@ jobs:
         run: |
           dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
           ! grep -q "has the following vulnerable packages" vulnerable.txt
-      - name: The image Cloud Run runs
-        run: docker build --build-arg RELEASE=${{ github.sha }} -t tyrebiter-api api/
+      - name: The image Cloud Run runs (built from the root, as it carries the database's migrations)
+        run: docker build -f api/Dockerfile --build-arg RELEASE=${{ github.sha }} -t tyrebiter-api .
+      # the database job as Cloud Run runs it, from that image: a database made and brought up to date, then again
+      # with nothing to do (infra/database.tf)
+      - name: The image's database job
+        run: |
+          docker run --rm --network host -e "ConnectionStrings__Database=Host=localhost;Username=postgres;Password=postgres;Database=tyrebiter_image" tyrebiter-api migrate | tee migrate.txt
+          grep -q "^Up to date: " migrate.txt
+          docker run --rm --network host -e "ConnectionStrings__Database=Host=localhost;Username=postgres;Password=postgres;Database=tyrebiter_image" tyrebiter-api migrate | grep -q "^Up to date: 0 migrations run now"
 
   web:
     name: Website (Angular)

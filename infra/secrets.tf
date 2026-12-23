@@ -4,8 +4,13 @@
 # (README.md, step 4), so none of those is ever in this repository or in Terraform's state.
 locals {
   secrets = {
-    # the API's database connection (made from the cluster below; its value is the one secret Terraform writes)
-    "database-url" = "api"
+    # the API's database connection, as its own login, and the database jobs' as postgres (both made from the cluster)
+    "database-url"       = "api"
+    "database-admin-url" = "jobs"
+    # Supabase's database (its session pooler's connection string, with VerifyFull) and its certificate, for the move
+    # from Supabase (README.md, "Moving the data across"; "none" until then)
+    "supabase-database-url" = "jobs"
+    "supabase-database-ca"  = "jobs"
     # Supabase's legacy shared secret, for tokens signed before the project moved to its published signing keys ("none"
     # once it has: the API checks today's tokens against the keys Supabase publishes)
     "jwt-secret" = "api"
@@ -98,7 +103,12 @@ resource "google_secret_manager_secret_version" "watch_secret" {
 
 resource "google_secret_manager_secret_version" "database_url" {
   secret      = google_secret_manager_secret.all["database-url"].id
-  secret_data = "Host=${google_alloydb_instance.primary.ip_address};Username=postgres;Password=${random_password.database.result};Database=postgres;SSL Mode=Require;Maximum Pool Size=50"
+  secret_data = "Host=${google_alloydb_instance.primary.ip_address};Username=${google_alloydb_user.api.user_id};Password=${random_password.database_api.result};Database=tyrebiter;SSL Mode=Require;Maximum Pool Size=50"
+}
+
+resource "google_secret_manager_secret_version" "database_admin_url" {
+  secret      = google_secret_manager_secret.all["database-admin-url"].id
+  secret_data = "Host=${google_alloydb_instance.primary.ip_address};Username=postgres;Password=${random_password.database.result};Database=tyrebiter;SSL Mode=Require"
 }
 
 resource "google_secret_manager_secret_iam_member" "api" {
@@ -106,6 +116,13 @@ resource "google_secret_manager_secret_iam_member" "api" {
   secret_id = google_secret_manager_secret.all[each.key].id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.api.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "database" {
+  for_each  = { for k, v in local.secrets : k => v if v == "jobs" }
+  secret_id = google_secret_manager_secret.all[each.key].id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.database.email}"
 }
 
 resource "google_secret_manager_secret_iam_member" "web" {

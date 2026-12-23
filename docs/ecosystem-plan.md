@@ -17,7 +17,8 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
    $148 and $213 + GST, for 10 to 500 listings at once, the store page included.
 6. **The support desk: Zendesk, as Trade Me uses** (24 December 2026, "we can use zendesk as well"). Trade Me moved its
    customer support to Zendesk in 2018 (Zendesk Support for the tickets and Guide for its help centre). Bought, not
-   built: Contact us and dispute reports become tickets there, linked back to the member in our staff pages.
+   built: Contact us and dispute reports become tickets there, linked back to the member in our staff pages. Set up
+   towards the end of the build (Rory, 24 December 2026: "we can do that towards the end of the actual build").
 
 Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
 outside ad networks; 7, plate lookups (which provider); 8, a standby region in Melbourne.
@@ -824,3 +825,26 @@ with what it paid for and its rating. Nobody sees Stripe's rating of their own p
 Privacy says so.
 
 Next: the support desk with Zendesk (decision 6, made), then stage 6, the switch-over.
+
+## Stage 6, part 1: the database on Google Cloud (built)
+
+No migration (register section 78). Rory (24 December 2026, "move onto the next stage", with Zendesk left until near the
+end of the build): getting ready to launch starts with the database. Production's is AlloyDB in Sydney, made and kept by
+the Cloud Run job `database` (`infra/database.tf`), which runs from the API's own image (`Data/DatabaseJobs.cs`):
+
+- **migrate** (what each deploy will run first): the `tyrebiter` database made the first time, what AlloyDB lacks that
+  Supabase gives (`Data/base.sql`: the roles, the auth and storage schemas), then every migration not yet run, each in
+  its own transaction, recorded as Supabase records them. AlloyDB's owner login can't give the server's role BYPASSRLS,
+  so the server gets a policy of its own on every table with row-level security, and the API logs in as its own login,
+  which owns nothing and can only act as each caller. Every API test now runs on a database made this way, logged in
+  that way, with the server's role unable to skip row security.
+- **move** (the rehearsals, then the real one): Supabase read in one snapshot (its certificate checked; nothing written
+  there), everything here replaced in one transaction with the database's own triggers off, each table's rows counted
+  and hashed against Supabase's before any is kept. Only what this database keeps moves: never a two-step factor's
+  secret, or Supabase's sessions. **compare** holds the two to each other, changing neither; **live** marks the database
+  live, after which a move into it is refused.
+
+The image is built from the repository's root now (it carries the migrations), and CI runs its migrate job.
+`infra/README.md` steps 5 and 16 walk through it. Next: deploys from CI (the images pushed, the migrate job first, then
+the API and the website), then moving the photos and files to Cloud Storage, load tests, practising a restore, and the
+switch-over itself.

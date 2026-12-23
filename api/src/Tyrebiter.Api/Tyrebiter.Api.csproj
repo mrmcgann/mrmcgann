@@ -25,6 +25,10 @@
     <EmbeddedResource Include="Words/error-words.json" LogicalName="Tyrebiter.Api.Words.error-words.json" />
     <!-- the status page kept apart from the site, as scripts/export-status-site.mjs writes it (Services/StatusSite.cs puts it up) -->
     <EmbeddedResource Include="Status/*" LogicalName="status/%(Filename)%(Extension)" />
+    <!-- the database the jobs make and keep (Data/DatabaseJobs.cs): what Supabase gives a database that AlloyDB doesn't,
+         then every migration -->
+    <EmbeddedResource Include="Data/base.sql" LogicalName="database/base.sql" />
+    <EmbeddedResource Include="../../../supabase/migrations/*.sql" LogicalName="migrations/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

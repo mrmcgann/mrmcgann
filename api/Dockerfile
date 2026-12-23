@@ -1,12 +1,16 @@
-# The Tyrebiter API on Cloud Run. Built with the .NET SDK, run on Microsoft's "chiseled" ASP.NET image: no shell, no
-# package manager, a non-root user, only what the API needs (plus ICU and the time zone data: "-extra").
-#   docker build -t tyrebiter-api api/
+# The Tyrebiter API on Cloud Run, and the database's own jobs (the same image, run as the Cloud Run job "database" with
+# migrate, move, compare or live: Data/DatabaseJobs.cs). Built with the .NET SDK, run on Microsoft's "chiseled" ASP.NET
+# image: no shell, no package manager, a non-root user, only what the API needs (plus ICU and the time zone data:
+# "-extra"). Built from the repository's root, as the image carries the database's migrations (supabase/migrations):
+#   docker build -f api/Dockerfile -t tyrebiter-api .
+# (api/Dockerfile.dockerignore sends Docker only the API's code and the migrations.)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-COPY Directory.Build.props Tyrebiter.slnx ./
-COPY src/Tyrebiter.Api/Tyrebiter.Api.csproj src/Tyrebiter.Api/
+WORKDIR /src/api
+COPY api/Directory.Build.props api/Tyrebiter.slnx ./
+COPY api/src/Tyrebiter.Api/Tyrebiter.Api.csproj src/Tyrebiter.Api/
 RUN dotnet restore src/Tyrebiter.Api/Tyrebiter.Api.csproj
-COPY src/ src/
+COPY supabase/migrations/ /src/supabase/migrations/
+COPY api/src/ src/
 RUN dotnet publish src/Tyrebiter.Api/Tyrebiter.Api.csproj -c Release -o /app --no-restore -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
