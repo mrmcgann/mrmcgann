@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -130,16 +131,21 @@ public sealed class PlacesApiTests(ApiFactory api)
         Assert.Equal(153.04, PlacesEndpoints.Round(153.0379));
         Assert.Equal(131.04, PlacesEndpoints.Round(131.0369));
 
-        // then a search near it, only what can be picked up: its chip, its words, and Refine's line
-        await api.Database.RunAsync("update lots set pickup = 'none' where id = (select id from lots where status = 'live' and suburb = 'Toowoomba' order by id limit 1)");
-        var all = (await Get(anon, "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&facets=0"))["lots"]!.AsArray();
+        // then a search near it, only what can be picked up (one of Toowoomba's only sent, here): its chip, its words
+        var sent = (string?)await api.Database.RunAsync(
+            "update lots set pickup = 'none' where id = (select id from lots where status = 'live' and suburb = 'Toowoomba' and pickup <> 'none' order by id limit 1) returning id::text");
+        Assert.NotNull(sent);
+        static long[] Ids(JsonArray lots) => [.. lots.Select((l) => (long)l!["id"]!).Order()];
+        var all = Ids((await Get(anon, "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&facets=0"))["lots"]!.AsArray());
+        var onlySent = ((string?)await api.Database.RunAsync("select coalesce(string_agg(id::text, ','), '') from lots where pickup = 'none'") ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries).Select((x) => long.Parse(x, CultureInfo.InvariantCulture)).ToHashSet();
+        Assert.Contains(long.Parse(sent, CultureInfo.InvariantCulture), all);
         var picked = (await Get(anon, "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&pickup=1")).AsObject();
-        var lots = picked["lots"]!.AsArray();
-        Assert.Equal(all.Count - 1, lots.Count);
+        Assert.Equal(all.Where((id) => !onlySent.Contains(id)).ToArray(), Ids(picked["lots"]!.AsArray()));
         Assert.Equal("1", (string?)picked["filters"]!["pickup"]);
         Assert.Contains(picked["chips"]!.AsArray(), (c) => (string?)c![0] == "pickup" && (string?)c[1] == "Pick-up available");
         Assert.Equal(PickedParts, picked["parts"]!.AsArray().Select((x) => (string?)x).ToArray());
         Assert.Null((await Get(anon, "/api/lots/search?pickup=yes&facets=0"))["filters"]!["pickup"]);
-        await api.Database.RunAsync("update lots set pickup = 'allowed' where pickup = 'none' and suburb = 'Toowoomba'");
+        await api.Database.RunAsync("update lots set pickup = 'allowed' where id = $1::bigint", sent);
     }
 }
