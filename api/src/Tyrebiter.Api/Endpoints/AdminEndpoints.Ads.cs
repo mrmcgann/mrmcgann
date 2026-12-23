@@ -18,6 +18,10 @@ namespace Tyrebiter.Api.Endpoints;
 /// campaign is the admin log's target, and the site's list of banners (/api/ads) is forgotten after each change. The
 /// campaign's page carries its report's breakdowns (by size and the page's category and state) and whose Tyrebiter
 /// account its email is; the download is the advertiser's own sheet.
+/// The reports about an ad (migration 121; register section 69): GET /api/admin/ads/complaints/{banner}
+/// (admin_ad_complaints(): the ad as it runs, the reports waiting and who said each, and the last 20 dealt with) and the
+/// action 'ad-complaint' { bannerId, do: "fine" | "stop", note } (admin_ad_complaint_close(): every report waiting
+/// closed, and for "stop" the ad switched off at once); the ad is the admin log's target.
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -25,6 +29,34 @@ public static partial class AdminEndpoints
     {
         app.MapGet("/api/admin/ads/campaigns/{id:long}", CampaignPage);
         app.MapGet("/api/admin-export/ad-campaign", CampaignExport);
+        app.MapGet("/api/admin/ads/complaints/{id:long}", ComplaintsPage);
+    }
+
+    /// <summary>GET /api/admin/ads/complaints/{banner}: the reports about one ad, or 404.</summary>
+    internal static async Task<IResult> ComplaintsPage(long id, HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        try
+        {
+            return Edge.Json(await db.ScalarAsync(who!.Value, "select admin_ad_complaints($1::bigint)::text", [id], ctx.RequestAborted) ?? "null");
+        }
+        catch (Npgsql.PostgresException e) when (e.MessageText.Contains("ad_not_found", StringComparison.Ordinal))
+        {
+            return Results.Json(new JsonObject { ["error"] = AdminActions.Word("complaintItem") }, statusCode: 404);
+        }
+    }
+
+    /// <summary>'ad-complaint': the reports about an ad dealt with, saying why: it looks fine, or it comes down.</summary>
+    private static async Task<(int Status, JsonObject Answer)> ComplaintActionAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        if (Js.Id(b.Number("bannerId")) is not { } banner || banner <= 0) return Refuse(AdminActions.Word("complaintItem"), 404);
+        var step = b.Text("do");
+        if (step is not ("fine" or "stop")) return Refuse(AdminActions.Word("complaintDo"));
+        var outcome = await db.ScalarAsync(who, "select admin_ad_complaint_close($1::bigint, $2::text, $3::text)",
+            [banner, step == "stop" ? "stopped" : "fine", AskWords.CutText(Or(b, "note"), 300)], ctx.RequestAborted);
+        if (step == "stop") Cache(ctx).Forget("ads");
+        return Done(new JsonObject { ["outcome"] = outcome, ["note"] = AdminActions.Word(step == "stop" ? "complaintStopped" : "complaintFine") });
     }
 
     /// <summary>GET /api/admin/ads/campaigns/{id}: one campaign, or 404.</summary>

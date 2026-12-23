@@ -554,6 +554,22 @@ its clicks are tagged utm_medium=native. Staff make one in Admin, Ads with a pre
 Trade Me's own rules for it (no words on its picture, no words in capitals but names) as well as every ad's. The website
 terms (section 5) say a native ad is still an ad, not a listing. On the new website; the apps' search results next.
 
+## Stage 3, part 4: ads in the apps (built)
+
+Migration 121 (register section 69). Rory (23 December 2026, "Okay next please"): the ads in the iPhone and Android apps,
+as Trade Me runs them in its own (its media kit's "Run of app" 300 x 250 in search, listings, the watchlist and the home
+page, and its native ads on every platform). The apps show the website's spots where they fit on a phone: the home spot
+under the categories on Discover, the search spot's banner after the 4th and 10th result and a native ad after the 7th
+(on whole rows on a tablet), the listing spot under a listing's questions (never on a dealer's branded listing) and the
+watchlist spot. Each shows the website's own pick, aimed only at what the page is about, and a view or a tap counts the
+same way as on the website, with the app named, in the advertiser's totals. Every ad has its options, "About this ad", as
+Apple's App Review Guideline 2.5.18 asks of an app with ads: why it's there (what it was aimed at, in words, and that
+nothing about the person chose it) without leaving the app, and reporting it, logged in or not (misleading or a scam,
+offensive, not suitable for young people, or something else). A report goes to our team's queue the next business day,
+and staff open the ad from there (Admin, Ads) and say it looks fine or take it down, which closes every report about it.
+Google Play's "Contains ads" and both stores' privacy answers are in the apps' READMEs; neither app has an advertising
+identifier. Bookings stay by email.
+
 ## Stage 4, part 1: the queue (built)
 
 Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,
@@ -673,6 +689,6 @@ just offline gets no banner (each screen says it couldn't reach Tyrebiter and to
 apps where the status page is and the phone keeps it; nothing about the member goes to it. Nothing to set up: the status
 page from part 6 is all it needs.
 
-Next: the rest of stage 3, native ads and the other spots in the apps, then booking and paying online when Rory sets a
-price list (bookings stay by email until then: what's free on each spot's dates, and the advertising terms an advertiser
-accepts). Orders and one refund flow, the money engine's last pieces, come with the products that need them.
+Next: the rest of stage 3, booking and paying online when Rory sets a price list (bookings stay by email until then:
+what's free on each spot's dates, and the advertising terms an advertiser accepts). Orders and one refund flow, the
+money engine's last pieces, come with the products that need them.

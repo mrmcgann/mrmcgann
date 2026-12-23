@@ -290,6 +290,9 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
         }
     }
     shown.forEach { i -> WatchCard(i, board, shared, nav, actions, bid = { bidding = i }) { noting = i } }
+    // the watchlist spot (migration 121), under the listings they're following, as the website has it
+    LoadAds()
+    AdSpot("watch", shared, nav)
     noting?.let { item -> NoteDialog(item, shared, { noting = null }) { text -> actions.noted(item, text) } }
     bidding?.let { item ->
         QuickBidDialog(item, shared, nav, close = { bidding = null }, terms = {

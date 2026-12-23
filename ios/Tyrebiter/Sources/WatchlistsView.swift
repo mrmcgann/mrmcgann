@@ -85,6 +85,7 @@ struct WatchlistsView: View {
         .overlay(alignment: .bottom) { toastView }
         .refreshable { await model.load(app.api, member) }
         .task { await model.load(app.api, member) }
+        .task { await app.loadAds() }
         .sheet(item: $noting) { item in
             NoteSheet(item: item) { text in model.update(item.id) { $0.note = text.isEmpty ? nil : text } }
         }
@@ -177,6 +178,8 @@ struct WatchlistsView: View {
             WatchCard(item: i, board: board, toast: { say($0) }) { remove(i) } note: { noting = i } bid: { bidding = i }
                 .environment(model)
         }
+        // the watchlist spot, under the listings they're following, as the website has it (migration 121)
+        AdSpotView(spot: "watch")
     }
 
     private func remove(_ i: WatchItem) {

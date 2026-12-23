@@ -9296,7 +9296,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select queue_days() d`);
   // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
   // listing report does)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1 }),
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, adcomplaint: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -9410,7 +9410,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 14 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'campaign', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 15 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'campaign', 'adcomplaint', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -11141,6 +11141,83 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select count(*)::int n from admin_audit where target in ($1, $2)`, [`ad_banners:${NAT}`, `ad_banners:${OURS}`]);
   ok('native: in the admin log', r.rows[0].n >= 2, JSON.stringify(r.rows));
   await c.query(`update ad_banners set active = false where id in ($1, $2, $3)`, [NAT, OURS, BAN]);
+}
+
+// ---------- ads in the apps (migration 121): anyone can report an ad, and our team looks at it from the queue ----------
+{
+  const IMG = (n) => `banners/0b0e8f0e-3333-4444-8555-97778888${String(n).padStart(4, '0')}.jpg`;
+  r = await as('ADM', `select admin_ad_save(null, 'ours', 'Sell banner (apps)', null, '/sell', 'List your car with us', array['home', 'search'], $1::jsonb, null, null, true,
+    array['plain', 'true', 'allowed', 'rights', 'link', 'licensed'], null, null, null, null) id`, [JSON.stringify({ '728x90': IMG(1), '300x250': IMG(2), '970x250': IMG(3) })]);
+  const BAN = Number(r.rows?.[0]?.id);
+  ok('reports: a banner to report', !r.error && BAN > 0, JSON.stringify(r));
+  const complain = (who, banner, spot, reason, note, member, via) =>
+    as(who, `select ad_complain($1::bigint, $2::text, $3::text, $4::text, $5::uuid, $6::text) id`, [banner, spot, reason, note, member, via]);
+
+  r = await as('anon', `select ad_complaint_reasons() r`);
+  ok('reports: the reasons, in the apps\' order', r.rows?.[0]?.r?.join() === 'misleading,offensive,age,other', JSON.stringify(r.rows));
+  for (const who of ['anon', 'A', 'ADM']) {
+    r = await complain(who, BAN, 'search', 'misleading', null, null, 'ios');
+    ok(`reports: only through the API (${who})`, !!r.error && r.error.includes('permission denied'), r.error);
+  }
+  r = await complain('service', BAN, 'search', 'scam', null, null, 'ios'); ok('reports: one of the reasons', r.error?.includes("ad_complaint:choose what's wrong with it"), r.error);
+  r = await complain('service', BAN, 'search', 'age', 'x'.repeat(501), null, 'ios'); ok('reports: a note of 500 at most', r.error?.includes('ad_complaint:keep it to 500 characters'), r.error);
+  r = await complain('service', 999999999, 'search', 'age', null, null, 'ios'); ok("reports: an ad that's gone", r.error?.includes("ad_complaint:that ad isn't on Tyrebiter any more"), r.error);
+  r = await complain('service', BAN, 'search', 'misleading', '  Says  "free"\n but it isn\'t ', U.A, 'ios'); const R1 = Number(r.rows?.[0]?.id);
+  ok('reports: from a member in the iPhone app', !r.error && R1 > 0, JSON.stringify(r));
+  r = await complain('service', BAN, 'search', 'offensive', null, U.A, 'android');
+  ok('reports: saying it again changes what they said', Number(r.rows?.[0]?.id) === R1, JSON.stringify(r));
+  r = await complain('service', BAN, 'watch', 'age', null, null, 'web'); const R2 = Number(r.rows?.[0]?.id);
+  ok('reports: from anyone, not logged in', !r.error && R2 > R1, JSON.stringify(r));
+  r = await complain('service', BAN, 'search', 'other', 'Its link goes nowhere', null, 'nowhere');
+  r = await c.query(`select id, spot, reason, note, member, via from ad_complaints where banner_id = $1 order by id`, [BAN]);
+  ok('reports: kept tidy, where it was seen one of its spots, the web unless an app',
+    JSON.stringify(r.rows.map((x) => [x.spot, x.reason, x.note, x.member, x.via])) === JSON.stringify([['search', 'offensive', 'Says "free" but it isn\'t', U.A, 'android'],
+      ['home', 'age', null, null, 'web'], ['search', 'other', 'Its link goes nowhere', null, 'web']]), JSON.stringify(r.rows));
+  r = await as('A', `select * from ad_complaints`); ok('reports: our team\'s alone', !!r.error && r.error.includes('permission denied'), r.error);
+
+  // the queue: the reports about one ad are one item, the next business day
+  r = await c.query(`select item, came, due, who, facts from queue_items() where kind = 'adcomplaint' and item = $1`, [String(BAN)]);
+  const qi = r.rows[0];
+  ok('queue: an ad that\'s been reported, with how many and why', !!qi && qi.who === null && qi.facts.reports === 3 && qi.facts.reasons.offensive === 1
+    && qi.facts.reasons.age === 1 && qi.facts.reasons.other === 1 && qi.facts.note === 'Its link goes nowhere' && qi.facts.name === 'Sell banner (apps)' && qi.facts.kind === 'ours', JSON.stringify(r.rows));
+  r = await c.query(`select business_days_from($1::timestamptz, 1) = $2::timestamptz ok`, [qi?.came, qi?.due]);
+  ok('queue: due the next business day', r.rows[0]?.ok === true, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_queue('adcomplaint') q`);
+  ok("queue: in our team's queue", (r.rows?.[0]?.q?.items || []).some((x) => x.kind === 'adcomplaint' && x.id === String(BAN)), JSON.stringify(r.rows?.[0]?.q?.counts));
+  r = await as('ADM', `select admin_queue_take('adcomplaint', $1, false) t`, [String(BAN)]); ok('queue: someone can be on it', !r.error, r.error);
+
+  // our team's look, and what they decided
+  r = await as('A', `select admin_ad_complaints($1::bigint) d`, [BAN]); ok("look: our team's alone", r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_ad_complaints($1::bigint) d`, [BAN]); const doc = r.rows?.[0]?.d;
+  ok('look: the ad as it runs and the reports waiting, who said each', doc?.banner?.name === 'Sell banner (apps)' && doc.banner.runs === true && doc.banner.link === '/sell'
+    && doc.open.length === 3 && doc.open[0].member?.name === 'Amy Ash' && doc.open[0].via === 'android' && doc.open[1].member === null && doc.dealt.length === 0, JSON.stringify(doc));
+  r = await as('ADM', `select admin_ad_complaint_close($1::bigint, 'fine', 'ok') o`, [BAN]); ok('close: says why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_ad_complaint_close($1::bigint, 'maybe', 'Checked the offer') o`, [BAN]);
+  ok('close: fine or down', r.error?.includes('ad_complaint:say whether it looks fine or comes down'), r.error);
+  r = await as('A', `select admin_ad_complaint_close($1::bigint, 'fine', 'Checked the offer') o`, [BAN]); ok("close: our team's alone", r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_ad_complaint_close($1::bigint, 'fine', 'Checked the offer: it is free to list') o`, [BAN]);
+  ok('close: it looks fine', r.rows?.[0]?.o === 'fine', JSON.stringify(r));
+  r = await c.query(`select (select active from ad_banners where id = $1) active, (select count(*)::int from ad_complaints where banner_id = $1 and status = 'fine' and dealt_by = $2) fine,
+    (select count(*)::int from queue_items() where kind = 'adcomplaint' and item = $1::text) queued`, [BAN, U.ADM]);
+  ok('close: still running, every report closed by who, out of the queue', r.rows[0].active === true && r.rows[0].fine === 3 && r.rows[0].queued === 0, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_ad_complaint_close($1::bigint, 'fine', 'Checked it again') o`, [BAN]);
+  ok('close: nothing waiting', r.error?.includes('ad_complaint:there are no reports about that ad waiting'), r.error);
+  r = await complain('service', BAN, 'home', 'misleading', null, U.A, 'ios');
+  ok('reports: a member can report it again once it\'s been dealt with', Number(r.rows?.[0]?.id) > R2, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_complaint_close($1::bigint, 'stopped', 'The offer has ended') o`, [BAN]);
+  r = await c.query(`select active from ad_banners where id = $1`, [BAN]);
+  ok('close: down, switched off at once', r.rows[0]?.active === false, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_ad_complaints($1::bigint) d`, [BAN]);
+  ok('look: what was decided, latest first', r.rows?.[0]?.d?.open?.length === 0 && r.rows[0].d.dealt.length === 4 && r.rows[0].d.dealt[0].status === 'stopped'
+    && r.rows[0].d.dealt[0].dealt_by === 'Ada Admin' && r.rows[0].d.dealt[0].dealt_note === 'The offer has ended', JSON.stringify(r.rows?.[0]?.d?.dealt?.[0]));
+
+  // a year after they're dealt with, they go
+  await c.query(`update ad_complaints set dealt_at = now() - interval '13 months' where banner_id = $1 and status = 'fine'`, [BAN]);
+  r = await as('A', `select ad_complaints_prune() p`); ok("prune: the server's alone", !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('service', `select ad_complaints_prune() p`);
+  ok('prune: reports dealt with a year ago go', r.rows?.[0]?.p?.removed === 3, JSON.stringify(r.rows));
+  r = await c.query(`select count(*)::int n from ad_complaints where banner_id = $1`, [BAN]); ok('prune: the rest stay', r.rows[0].n === 1, JSON.stringify(r.rows));
+  await c.query(`delete from queue_claims where kind = 'adcomplaint'`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

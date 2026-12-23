@@ -239,6 +239,9 @@ public static partial class AdminEndpoints
                 // ---- Ad campaigns: booked, changed, paused, going again or cancelled (migration 118; AdminEndpoints.Ads.cs) ----
                 case "ad-campaign-save" or "ad-campaign":
                     return await CampaignActionAsync(ctx, db, who, action, b);
+                // ---- The reports about an ad: it looks fine, or it comes down (migration 121; AdminEndpoints.Ads.cs) ----
+                case "ad-complaint":
+                    return await ComplaintActionAsync(ctx, db, who, b);
 
                 // ---- Creators (migration 42): their details, the members counted for them, corrections and payments ----
                 case "creator-save":

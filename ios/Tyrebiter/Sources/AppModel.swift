@@ -61,6 +61,36 @@ final class AppModel {
         for await state in reach.changes { outage = state.banner }
     }
 
+    // ---- ads (migration 121; register section 69) ----
+
+    /// What the ad spots pick from (GET /api/ads): loaded when a screen with a spot shows, at most once a minute (the edge
+    /// keeps it a minute too, so a campaign's pace is a minute old).
+    var ads: AdsData?
+    private var adsAt: Date?
+
+    func loadAds() async {
+        if let adsAt, now().timeIntervalSince(adsAt) < 60 { return }
+        adsAt = now()
+        if let fresh = try? await api.ads() { ads = fresh }
+    }
+
+    /// A tap on an ad, counted on its way (POST /api/ads/click): where it goes, or nothing for an ad that isn't running any
+    /// more. Only an https address is followed.
+    func adTarget(_ banner: AdBanner, spot: String, size: String?, ctx: AdContext) async -> URL? {
+        let body = AdLines.seenBody(id: banner.id, spot: spot, size: size, ctx: ctx, app: "ios")
+        guard let go = await api.adClick(body), let url = URL(string: go), url.scheme == "https", url.host != nil else { return nil }
+        return url
+    }
+
+    /// Whether an address is one of our own pages (it opens in the app, or on the website when the app hasn't got it).
+    func isOurs(_ url: URL) -> Bool { url.host?.lowercased() == site.host?.lowercased() }
+
+    /// A view counted (half the ad on screen for a second): what the page is about, never who's looking.
+    func sawAd(_ banner: AdBanner, spot: String, size: String?, ctx: AdContext) {
+        let body = AdLines.seenBody(id: banner.id, spot: spot, size: size, ctx: ctx, app: "ios")
+        Task { await api.adSeen(body) }
+    }
+
     /// A page on the website ("/signin?next=/watchlist").
     func web(_ path: String) -> URL {
         let base = site.absoluteString.hasSuffix("/") ? String(site.absoluteString.dropLast()) : site.absoluteString
@@ -184,6 +214,7 @@ final class Navigator {
     }
 
     func open(link url: URL) { open(link: url.absoluteString) }
+
 
     /// A link to Help or a legal document on our own website (in their copy, or from a page that points at them): read
     /// in the app; any other link opens in Safari as usual.

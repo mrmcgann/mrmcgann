@@ -144,6 +144,27 @@ listing opened from the page and back keeps them), the partners come from `GET /
 `tests/fixtures/words/app.json` and `FinanceTest`, which reads the API's own answers (`partners.json`,
 `lot-finance.json`).
 
+## Ads
+
+`ui/Ads.kt`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as
+Trade Me runs ads in its own app: the home spot under the categories on Discover, the search spot's banner after the
+4th and the 10th result and a native ad after the 7th (`ResultsContent`, `AdLines.feedSlots`; on whole rows on a
+tablet), the listing spot under a listing's questions (never on a dealer's branded listing) and the watchlist spot
+under the watchlist. `AdSpots` (given to the screens as `LocalAds`; none in the screenshots unless one gives its own)
+reads `GET /api/ads` at most once a minute, and each spot shows the website's pick (`AdLines.pick`, aimed only at what
+the page is about). A banner (`BannerAd`) says "Advertisement" or "From Tyrebiter" above its picture at the spot's size
+that fits; a native ad (`NativeAd`) is laid out like a listing's card, with nothing on it a listing has. A view counts
+once half of it has been on screen for a second, and a tap is counted on its way (`POST /api/ads/click`): our own pages
+open in the app (`AdSpots.ours`), anything else in the phone's browser. Every ad has its options (the round button,
+"About this ad"): why it's there and that nothing about the person chose it, and reporting it (`AdOptions`: what's
+wrong, a note, `POST /api/ads/report`), logged in or not. Screenshots "Search results, ads" and "Native ad, about this
+ad"; `AdsTest` reads the API's own answer (`tests/fixtures/api/ads.json`).
+
+In the Play Console, App content: answer Ads "Yes, my app contains ads", and in Data safety declare App activity, App
+interactions (an ad seen or tapped, with the page's category, state and the ad's size: not linked to the person, never
+shared, for analytics and advertising) and Other user-generated content (a report about an ad, with the member's
+account when they're logged in, for app functionality). The app has no advertising ID (its manifest removes the permission, should a library ever ask for it).
+
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which

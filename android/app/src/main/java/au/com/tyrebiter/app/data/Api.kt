@@ -137,6 +137,9 @@ class TyrebiterApi(
     /** A public read (no token, so the edge can keep it). */
     internal suspend fun publicGet(path: String): String = get(path)
 
+    /** A public POST as it is, with no token (an ad's view or tap counted, migration 121): what came back, or offline. */
+    internal suspend fun publicPost(path: String, body: JsonElement): Pair<String, Int> = raw("POST", path, body, null)
+
     suspend fun home(): Home = parseHome(get("/api/home"))
 
     /** One page of results for a search, given as the website's own query ("cat=cars", "q=hilux", "sort=ending"). */

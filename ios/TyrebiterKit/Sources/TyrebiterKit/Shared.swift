@@ -433,10 +433,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var spins: [String: String]
     /// When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's.
     public var status: ReachWords?
+    /// Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes.
+    public var ads: AdWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads
     }
 
     public init(from decoder: Decoder) throws {
@@ -473,6 +475,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         finance = c.maybe(.finance)
         spins = c.or(.spins, ["tag": "360°"])
         status = c.maybe(.status)
+        ads = c.maybe(.ads)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

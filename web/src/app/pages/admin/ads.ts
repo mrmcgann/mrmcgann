@@ -13,6 +13,7 @@ import { staffData } from '../../core/staff';
 import { AdBannerForm, type StaffBanner } from '../../shared/ad-banner-form';
 import { AdCampaignForm } from '../../shared/ad-campaign-form';
 import { AdCampaignPanel } from './ad-campaign';
+import { AdReportsPanel } from './ad-reports';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -21,12 +22,12 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
 /**
  * Ads (/admin/ads = GET /api/admin/ads; migrations 43 and 118): which spots are on and show the "Ad space" card (settings
  * "ads"), the campaigns booked with advertisers (booking one: ?c=new; one of them: ?c=<id>), the banners in the spots
- * with their last 30 days, editing one (?b=<id>), stopping one, and adding one (to a campaign: ?bc=<id>). Private
- * placements only: no ad network, no outside scripts, no cookies.
+ * with their last 30 days, editing one (?b=<id>), stopping one, and adding one (to a campaign: ?bc=<id>), and an ad's
+ * reports from the queue (?r=<id>; migration 121). Private placements only: no ad network, no outside scripts, no cookies.
  */
 @Component({
   selector: 'tb-admin-ads',
-  imports: [RouterLink, AdBannerForm, AdCampaignForm, AdCampaignPanel, StaffAction, StaffState],
+  imports: [RouterLink, AdBannerForm, AdCampaignForm, AdCampaignPanel, AdReportsPanel, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -63,6 +64,9 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
           @if (spotsSaid(); as m) { <span [class]="m.ok ? 'hint' : 'errmsg'" role="status">{{ m.text }}</span> }
         </span>
       </div>
+
+      <!-- an ad's reports, from the queue (?r=<id>; migration 121) -->
+      @if (reportsFor(); as rid) { <tb-ad-reports [id]="rid" (changed)="after($event)" /> }
 
       <!-- a campaign: booking one, one of them, or changing it (one form each, so opening another starts from that one) -->
       @if (campaignAsked() === 'new') {
@@ -172,6 +176,8 @@ export class AdminAdsPage {
   /** a campaign: "new" to book one, or its id (?c=) */
   readonly campaignAsked = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('c'))), { initialValue: null });
   readonly campaignId = computed(() => { const n = Number(this.campaignAsked()); return Number.isSafeInteger(n) && n > 0 ? n : null; });
+  /** an ad's reports (?r=<id>, from the queue) */
+  readonly reportsFor = toSignal(this.route.queryParamMap.pipe(map((q) => { const n = Number(q.get('r')); return Number.isSafeInteger(n) && n > 0 ? n : null; })), { initialValue: null });
   /** the campaign a new banner goes in (?bc=<id>, from its campaign's page) */
   readonly addTo = toSignal(this.route.queryParamMap.pipe(map((q) => { const n = Number(q.get('bc')); return Number.isSafeInteger(n) && n > 0 ? n : null; })), { initialValue: null });
   /** the campaign being changed, from its page */

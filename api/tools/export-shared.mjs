@@ -48,7 +48,9 @@ import { PARTNER_LIMITS, PARTNER_SCOPES, PARTNER_WORDS, partnerMetadata } from '
 import { ACCOUNT_INVOICE, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '../../src/lib/billing.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
-import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
+import { AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy, feedAdSlots } from '../../src/lib/adOptions.ts';
+import { adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
+import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
 import { INSURANCE_FEATURES, WARRANTY_FEATURES } from '../../src/lib/finance.ts';
 import { SOLD_WINDOW_DAYS } from '../../src/lib/seo.ts';
@@ -345,8 +347,48 @@ const apps = {
       features: INSURANCE_FEATURES.map(([key, label]) => ({ key, label })),
       terms: FINANCE_TERMS, balloons: FINANCE_BALLOONS, freqs: FINANCE_FREQS, periods: PERIODS, freqLabel: FREQ_LABEL, kindNoun: KIND_NOUN,
     },
+    // ads in the apps (migration 121; adOptions.ts and ads.ts; register section 69): the label on each ad, its options
+    // ("About this ad": why it's there, with `aimed`'s blank {what}, and reporting it), the reasons someone can give and
+    // the longest note, every size, each spot's sizes with the narrowest space each is used in (boxFor()), a native ad's
+    // picture and logo, and the settings' defaults (adSettings()); adFor(), feedAdSlots(), adWhy(), boxFor(), the pages'
+    // contexts and a view's body are held by app.json
+    ads: {
+      label: { paid: AD_LABEL.paid, ours: AD_LABEL.ours }, options: AD_OPTIONS,
+      reasons: AD_REPORT_REASONS.map(([key, label]) => ({ key, label })), noteMax: AD_REPORT_NOTE_MAX,
+      sizes: Object.fromEntries(Object.entries(AD_SIZES).map(([k, v]) => [k, { w: v.w, h: v.h }])),
+      boxes: Object.fromEntries(AD_SPOT_KEYS.map((k) => [k, AD_SPOTS[k].boxes.map(([size, from]) => ({ size, from }))])),
+      also: Object.fromEntries(AD_SPOT_KEYS.map((k) => [k, AD_SPOTS[k].also ?? []])),
+      native: { picture: NATIVE_SIZE, logo: NATIVE_LOGO }, defaults: { spots: AD_DEFAULTS.spots },
+      // what "Why you're seeing it" names: every category and state (adAimWhat())
+      names: { cats: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])), states: STATE_NAMES },
+    },
   },
 };
+
+// ads in the apps (migration 121): the banners /api/ads might give, in two lists (one with a spot a business has to
+// itself by the day, one with only views shared and ours), for adFor()'s cases
+const AD_NOW = Date.parse('2026-12-23T02:00:00Z');
+const adImgs = (...sizes) => Object.fromEntries(sizes.map((z, i) => [z, `banners/0d0e0f00-1111-4222-8333-4444555${String(i).padStart(5, '0')}.png`]));
+const adBanner = (o) => ({ alt: 'An ad', external: true, starts_at: '2026-12-20T09:00:00+10:00', ends_at: null, ...o });
+const adSeven = ['300x250', '728x90', '970x250'];
+const AD_BANNERS = [
+  adBanner({ id: 1, kind: 'ours', spots: ['home', 'search', 'lot', 'watch'], images: adImgs(...adSeven), external: false }),
+  adBanner({ id: 2, kind: 'ours', spots: ['search'], images: adImgs('300x250', '728x90'), starts_at: '2026-12-24T00:00:00+10:00' }),
+  adBanner({ id: 4, kind: 'paid', spots: ['search', 'lot'], images: adImgs('300x250', '728x90'), buy: 'views', weight: 3, aim: { max: 50000, min: 10000, cats: ['cars'], states: ['QLD'] } }),
+  adBanner({ id: 5, kind: 'paid', spots: ['search', 'lot', 'watch'], images: adImgs('300x250', '728x90'), buy: 'views', weight: 1, aim: { max: null, min: null, cats: [], states: [] } }),
+  adBanner({ id: 6, kind: 'paid', spots: ['native'], images: adImgs('702x367', '200x200'), buy: 'views', weight: 2, aim: { max: null, min: null, cats: ['boats'], states: [] },
+    native: { cta: 'Get a quote', body: 'Ready to tow away from our Brisbane yard.', name: 'Bayside Boats', headline: 'Summer sale on trailer boats' } }),
+  adBanner({ id: 7, kind: 'ours', spots: ['native'], images: adImgs('702x367', '200x200') }),
+  adBanner({ id: 8, kind: 'paid', spots: ['lot'], images: adImgs('300x250', '728x90'), buy: 'week', ends_at: '2026-12-22T00:00:00+10:00' }),
+  adBanner({ id: 9, kind: 'paid', spots: ['watch'], images: adImgs('300x250', '728x90'), buy: 'views', weight: 0, aim: { max: null, min: null, cats: [], states: [] } }),
+  adBanner({ id: 10, kind: 'ours', spots: ['native'], images: adImgs('702x367', '200x200'),
+    native: { cta: 'Start a listing', body: 'List your boat with us today.', name: 'Tyrebiter', headline: 'Sell it here' } }),
+  adBanner({ id: 11, kind: 'paid', spots: ['watch'], images: adImgs('300x250') }),
+];
+const AD_OWNED = [...AD_BANNERS, adBanner({ id: 3, kind: 'paid', spots: ['search', 'home'], images: adImgs(...adSeven), buy: 'day' })];
+const AD_CONTEXTS = [{}, { cat: 'cars', state: 'QLD', min: 20000, max: 30000 }, { cat: 'cars', state: 'qld' }, { cat: 'boats', state: 'NSW', min: null, max: 8000 },
+  { cat: 'cars', state: 'NSW', min: 60000, max: null }, { cat: 'trucks' }];
+const AD_SETTINGS = [AD_DEFAULTS, { ...AD_DEFAULTS, spots: { ...AD_DEFAULTS.spots, search: false, native: false } }];
 
 // the website's sums and sentences the apps write their own way (Words.swift, Words.kt), as cases both apps' tests
 // check word for word (tests/fixtures/words/app.json): money, times, the account's status, the watchlist's states, the
@@ -610,6 +652,34 @@ const appCases = {
   // the status page for an app not told yet, the time by the status page's server, /api/health read, what a check
   // found, and which answers start one
   appBanner: bannerInputs.map(([status, notice]) => ({ status, notice, now: STATUS_NOW, out: appBanner(status, notice, STATUS_NOW) })),
+  // ads in the apps (migration 121): what a spot shows (adFor(): its banner's id, or none: the apps never show the "Ad
+  // space" card), by spot, page, time and turn, from each list of banners; where the ads go among results (feedAdSlots());
+  // why one's there (adWhy()); the size a spot shows in a space (boxFor()); what a search's or a listing's page is about
+  // (searchContext(), listingContext()); and a view's body (adSeenBody())
+  adLists: { banners: [AD_BANNERS, AD_OWNED], settings: AD_SETTINGS.map((x) => ({ spots: x.spots })), now: AD_NOW },
+  adFor: [AD_BANNERS, AD_OWNED].flatMap((banners, list) => AD_SETTINGS.flatMap((settings, set) => ['home', 'search', 'lot', 'watch', 'native'].flatMap((spot) =>
+    AD_CONTEXTS.flatMap((ctx) => [0, 1, 2, 7].flatMap((n) => [AD_NOW, null].map((now) => {
+      const pick = adFor(spot, settings, banners, now, n, ctx);
+      return { list, set, spot, ctx, n, now, out: pick?.show === 'banner' ? pick.banner.id : null };
+    })))))),
+  feedAdSlots: [0, 3, 4, 5, 7, 8, 10, 11, 12, 13, 18, 19, 24, 25, 40].flatMap((count) => [1, 2, 3, 4, 5, 12].map((cols) => ({ count, cols, out: feedAdSlots(count, cols) }))),
+  adWhy: [
+    { kind: 'ours' }, { kind: 'ours', buy: 'views', aim: { cats: ['cars'], states: [], min: null, max: null } }, { kind: 'paid' }, { kind: 'paid', buy: 'day' }, { kind: 'paid', buy: 'week' },
+    { kind: 'paid', buy: 'views' }, { kind: 'paid', buy: 'views', aim: { cats: [], states: [], min: null, max: null } },
+    { kind: 'paid', buy: 'views', aim: { cats: ['boats'], states: ['QLD'], min: 20000, max: 50000 } },
+    { kind: 'paid', buy: 'views', aim: { cats: ['cars', 'caravans', 'trucks'], states: [], min: null, max: null } },
+    { kind: 'paid', buy: 'views', aim: { cats: [], states: ['QLD', 'NSW', 'vic'], min: 1500, max: null } },
+    { kind: 'paid', buy: 'views', aim: { cats: ['car-parts', 'moon'], states: ['XX'], min: null, max: 999 } },
+    { kind: 'paid', buy: 'views', aim: { cats: ['motorbikes', 'boats'], states: ['WA'], min: 0, max: 0 } },
+  ].map((b) => ({ b, out: adWhy(b) })),
+  boxFor: AD_SPOT_KEYS.flatMap((spot) => [0, 300, 727, 728, 969, 970, 1400].map((width) => ({ spot, width, out: boxFor(spot, width) }))),
+  searchContext: [{ cat: 'cars', state: 'QLD', min: '10000', max: '30000' }, { cat: 'boats', min: 'x', max: '-1' }, {}, { state: 'nsw', max: '2500.5' }, { cat: '', state: '', min: '', max: '0' }]
+    .map((f) => ({ f, out: searchContext(f) })),
+  listingContext: [{ category: 'cars', state: 'VIC', current_bid: 12500, start_price: 9000 }, { category: 'boats', state: 'QLD', current_bid: 0, start_price: 30000 },
+    { category: 'car-parts', state: 'WA', current_bid: null, start_price: null }, { category: null, state: null, current_bid: '4000', start_price: 1 }, {}]
+    .map((l) => ({ l, out: listingContext(l) })),
+  adSeenBody: [[4, 'search', '300x250', { cat: 'cars', state: 'qld' }], [6, 'native', '702x367', { cat: 'boats' }], [1, 'home', '970x250', null], [5, 'watch', null, { state: 'NSW' }]]
+    .map(([id, spot, size, ctx]) => ({ id, spot, size, ctx, out: JSON.parse(adSeenBody(id, spot, size, ctx)) })),
   statusPageFor: ['https://tyrebiter.com.au', 'https://www.tyrebiter.com.au/', 'https://TYREBITER.com.au', 'https://tyrebiter.com.au:8443/x', 'http://localhost:3000',
     'http://10.0.2.2:5000', 'https://[::1]:8080', 'https://staging.tyrebiter.com.au', 'not a url', ''].map((url) => ({ url, out: statusPageFor(url) })),
   serverNow: [['Tue, 22 Dec 2026 15:00:00 GMT', null], ['Tue, 22 Dec 2026 15:00:00 GMT', '12'], ['Tue, 22 Dec 2026 15:00:00 GMT', '0'], ['Tue, 22 Dec 2026 15:00:00 GMT', ''],
@@ -1014,6 +1084,8 @@ const out = {
     checks: AD_CHECK_KEYS, errors: Object.fromEntries(AD_ERRORS), imageNeeded: AD_IMAGE_NEEDED, imagePath: rx(AD_IMAGE_PATH), imageMax: AD_IMAGE_MAX,
     // a native ad (migration 120): its own checks, and Trade Me's limits on its words (nativeProblem())
     nativeChecks: AD_NATIVE_CHECK_KEYS, nativeMax: NATIVE_MAX, nativeMin: NATIVE_MIN,
+    // ads in the apps (migration 121; adOptions.ts): what someone reporting an ad can say, and the API's own refusals
+    report: { reasons: AD_REPORT_KEYS, noteMax: AD_REPORT_NOTE_MAX, errors: AD_REPORT_ERRORS },
   },
   // a member's enquiry to a partner (/api/leads; src/lib/partners.ts; PartnerWords.cs)
   partners: { kinds: LEAD_KINDS, fields: LEAD_FIELDS, kindNoun: KIND_NOUN },

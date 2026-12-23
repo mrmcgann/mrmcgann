@@ -32,13 +32,27 @@ const data = {
   campaigns: [campaign()],
 };
 
+// an ad's reports (migration 121): two waiting, one dealt with before
+const reports = {
+  banner: { id: 33, kind: 'paid', alt: 'Tow it home for Christmas: Trailers and tow bars fitted while you wait in Brisbane.', spots: ['native'],
+    images: { '702x367': 'banners/tow.png', '200x200': 'banners/tow-logo.png' }, native: { headline: 'Tow it home for Christmas', body: 'Trailers and tow bars fitted while you wait in Brisbane.', cta: 'See the range', name: 'Tow Masters' },
+    active: true, runs: true, starts_at: `${day(-2)}T00:00:00+10:00`, ends_at: null, campaign_id: 14, ref: 'AD-00014', name: 'Tow Masters native', advertiser: 'Tow Masters', link: 'https://towmasters.example/range' },
+  open: [
+    { id: 7, reason: 'misleading', note: 'Says free fitting, then charges', spot: 'native', via: 'ios', created_at: `${day(-1)}T03:00:00Z`, status: 'open', dealt_at: null, dealt_note: null, dealt_by: null,
+      member: { id: 'u7', name: 'Amy Ash', member: 'amyash' } },
+    { id: 8, reason: 'age', note: null, spot: 'native', via: 'web', created_at: `${today}T01:00:00Z`, status: 'open', dealt_at: null, dealt_note: null, dealt_by: null, member: null },
+  ],
+  dealt: [{ id: 3, reason: 'other', note: 'Odd', spot: 'native', via: 'android', created_at: `${day(-2)}T03:00:00Z`, status: 'fine', dealt_at: `${day(-2)}T05:00:00Z`,
+    dealt_note: 'Checked the offer page', dealt_by: 'Ada Admin', member: null }],
+};
+
 async function open(url = '/', answers: Record<string, unknown> = {}, more: Record<string, unknown> = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = [];
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: Api, useValue: {
-        get: (path: string) => of(path.includes('/campaigns/') ? view : { ...data, ...more }),
+        get: (path: string) => of(path.includes('/campaigns/') ? view : path.includes('/complaints/') ? reports : { ...data, ...more }),
         post: (path: string, body: Record<string, unknown>) => { posted.push({ path, body }); return of(answers[path] ?? { ok: true }); },
       } },
     ],
@@ -203,5 +217,48 @@ describe('Ads: campaigns (migration 118)', () => {
     expect(r.q('banner-campaign-line')!.textContent).toContain('By the thousand views, Listing pages');
     expect(r.q('banner-spot-lot')).toBeNull();
     expect((r.q('banner-advertiser') as HTMLInputElement).value).toBe('Bayside Boats');
+  });
+});
+
+describe('Ads: an ad\'s reports, from the queue (migration 121)', () => {
+  it('shows the ad, each report waiting and the last ones dealt with, and closes them with what was checked', async () => {
+    const r = await open('/?r=33', { '/api/admin/ad-complaint': { ok: true, outcome: 'fine', note: 'Done: the reports are closed, and the ad keeps running.' } });
+    expect(r.q('ad-reports-heading')!.textContent).toBe('Reports about Tow Masters native');
+    expect(r.q('ad-reports-says')!.textContent).toBe('Tow it home for Christmas Trailers and tow bars fitted while you wait in Brisbane. (See the range)');
+    expect(r.q('ad-reports-now')!.textContent).toBe(ADS_PAGE.reports.running);
+    expect(r.q('ad-reports-waiting')!.textContent).toBe('2 reports waiting.');
+    expect(r.q('ad-report-7')!.textContent).toContain('It\'s misleading or looks like a scam');
+    expect(r.q('ad-report-7')!.textContent).toContain('Amy Ash');
+    expect(r.q('ad-report-7')!.textContent).toContain('iPhone app');
+    expect(r.q('ad-report-8')!.textContent).toContain(ADS_PAGE.reports.anyone);
+    expect(r.q('ad-report-8')!.textContent).toContain('It isn\'t suitable for young people');
+    expect(r.q('ad-reports-dealt')!.textContent).toContain('Looked fine (Ada Admin');
+    // asked on the page, with what was checked
+    r.q('ad-reports-fine')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([]);
+    const fine = r.q('ad-reports-fine-open')!;
+    const input = fine.querySelector('input') as HTMLInputElement;
+    expect(input.placeholder).toBe(ADS_PAGE.reports.fineWhy);
+    input.value = 'Fitting is free with a tow bar, as it says';
+    input.dispatchEvent(new Event('input'));
+    fine.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/ad-complaint', body: { bannerId: 33, do: 'fine', note: 'Fitting is free with a tow bar, as it says' } }]);
+    expect(r.q('ads-notice')!.textContent).toBe('Done: the reports are closed, and the ad keeps running.');
+  });
+
+  it('takes it down, saying why', async () => {
+    const r = await open('/?r=33');
+    r.q('ad-reports-stop')!.click();
+    await r.settle();
+    const stop = r.q('ad-reports-stop-open')!;
+    const input = stop.querySelector('input') as HTMLInputElement;
+    expect(input.placeholder).toBe(ADS_PAGE.reports.stopWhy);
+    input.value = 'The offer page charges for fitting';
+    input.dispatchEvent(new Event('input'));
+    stop.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/ad-complaint', body: { bannerId: 33, do: 'stop', note: 'The offer page charges for fitting' } }]);
   });
 });

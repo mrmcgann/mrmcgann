@@ -30,12 +30,12 @@ const SIZE_ORDER = Object.keys(AD_SIZES) as AdSize[];
  *  300x250 and a wide screen the billboard. A native ad's logo goes with its picture (`also`). The database's
  *  ad_spot_sizes() lists the same sizes. */
 export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [AdSize, number][]; also?: AdSize[] }> = {
-  home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
-  search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down, as Trade Me places them.", boxes: [["300x250", 0], ["728x90", 728]] },
+  home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome. In our apps, under the categories on Discover.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
+  search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down, as Trade Me places them. In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
   rail: { label: "Beside search results", where: "Beside the search results on wide screens, kept in view while people scroll through and compare the listings.", boxes: [["300x600", 0]] },
-  lot: { label: "Listing pages", where: "On a listing's page, under its questions and well away from the bid box (not on a dealer's branded listings, which show the dealer's own banners).", boxes: [["300x250", 0], ["728x90", 728]] },
-  watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following.", boxes: [["300x250", 0], ["728x90", 728]] },
-  native: { label: "Native ad in search results", where: "Among the listings in search results and on category pages, laid out like a listing: your picture, headline, words and button, with your name and logo, and marked \u201cAdvertisement\u201d. One a page, partway down the results.", boxes: [["702x367", 0]], also: ["200x200"] },
+  lot: { label: "Listing pages", where: "On a listing's page, under its questions and well away from the bid box (not on a dealer's branded listings, which show the dealer's own banners). In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
+  watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following. In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
+  native: { label: "Native ad in search results", where: "Among the listings in search results and on category pages, laid out like a listing: your picture, headline, words and button, with your name and logo, and marked \u201cAdvertisement\u201d. One a page, partway down the results. In our apps too.", boxes: [["702x367", 0]], also: ["200x200"] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
 export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && Object.hasOwn(AD_SPOTS, x);
@@ -126,7 +126,7 @@ export const ADVERTISE_PAGE = {
   eyebrow: "Advertise with Tyrebiter",
   heading: "Your brand,",
   headingSerif: "where people buy and sell.",
-  lede: "Banner spots, and native ads among the listings, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your ad, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
+  lede: "Banner spots, and native ads among the listings, booked direct with us, on the website and in our iPhone and Android apps. No agencies, no ad networks and nothing that follows people around the web: your ad, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
   spots: "Six spots.",
   buysTitle: "How it’s bought.",
   buys: [
@@ -134,7 +134,7 @@ export const ADVERTISE_PAGE = {
     ["By the week.", "The same, a whole week at a time."],
     ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad. A native ad among the listings is always bought this way, as Trade Me sells its own."],
   ] as [string, string][],
-  buysNote: "Up to three banners (or native ads) in each booking, taking turns. We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
+  buysNote: "Up to three banners (or native ads) in each booking, taking turns, on the website and in our apps alike (your totals count both). We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
   needTitle: "What we need.",
   need: [
     ["A banner for each size", "your spots use: exactly that size, or twice it for sharper screens."],

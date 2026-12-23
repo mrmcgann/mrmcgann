@@ -59,6 +59,8 @@ struct DiscoverView: View {
                         .padding(.horizontal, Metrics.gutter)
                 }
                 categories
+                // the home spot, under the search and the categories, as the website's home page has it (migration 121)
+                AdSpotView(spot: "home", inset: Metrics.gutter)
                 switch model.state {
                 case .loading:
                     LoadingView()
@@ -76,6 +78,7 @@ struct DiscoverView: View {
         .background(Palette.bg)
         .refreshable { await model.load(app.api) }
         .task { if model.home == nil { await model.load(app.api) } }
+        .task { await app.loadAds() }
         .toolbar(.hidden, for: .navigationBar)
     }
 

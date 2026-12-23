@@ -496,6 +496,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("successDue", async () => JsonNode.Parse(await CallAsync("parts_success_due") ?? "null"))) await Done("success_due");
         }
+        // ads in the apps (migration 121): the reports about an ad, a year after our team dealt with them
+        if (Due("ad_complaints_prune", 4, 0) && Left() > 60_000)
+        {
+            if (await Step("adComplaintsPrune", async () => JsonNode.Parse(await CallAsync("ad_complaints_prune") ?? "null"))) await Done("ad_complaints_prune");
+        }
 
         // 12. the rest of the minute: send what's queued (when this server can send)
         if (sender.CanSend)

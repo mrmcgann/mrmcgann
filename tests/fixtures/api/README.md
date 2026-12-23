@@ -69,3 +69,11 @@ lenders and brokers, three insurers and the rest, each a made-up "Sample" busine
 
 - `partners.json`: `GET /api/partners`
 - `lot-finance.json`: `GET /api/lots/10599` (a live auction, with its finance estimate at the lowest advertised rate)
+
+The ads, as `GET /api/ads` answers them (migration 121: each banner's pictures as full addresses in `urls`), made from
+the API's own answer in `AdsInAppsApiTests` with fictional advertisers (`.example` links): one of our own in four spots,
+Coast Utes' campaign by the thousand views aimed at cars in Queensland and New South Wales from $15,000 to $60,000, Tow
+Masters' native ad aimed at cars, and Northside Finance's day on the watchlist, all running in December 2026:
+
+- `ads.json`: `GET /api/ads` (read by both apps' ad tests and the Android screenshots "Search results, ads" and "Native
+  ad, about this ad")

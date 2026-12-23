@@ -715,6 +715,19 @@
       "body": 3,
       "cta": 2,
       "name": 2
+    },
+    "report": {
+      "reasons": [
+        "misleading",
+        "offensive",
+        "age",
+        "other"
+      ],
+      "noteMax": 500,
+      "errors": {
+        "many": "You've sent a few reports already. Try again in an hour.",
+        "bad": "Choose what's wrong with it."
+      }
     }
   },
   "partners": {
@@ -12642,6 +12655,10 @@
       "words": {
         "campaignItem": "We couldn't find that campaign.",
         "campaignDo": "Choose pause, go again or cancel, or say you've talked to them.",
+        "complaintItem": "We couldn't find that ad.",
+        "complaintDo": "Say whether it looks fine or comes down.",
+        "complaintFine": "Done: the reports are closed, and the ad keeps running.",
+        "complaintStopped": "Done: the ad is down, and the reports are closed.",
         "queueItem": "That isn't in the queue.",
         "queueDo": "Say whether you're taking it or letting it go.",
         "screenItem": "That check isn't there any more.",
@@ -13361,7 +13378,7 @@
         ],
         [
           "Advertising",
-          "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+          "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. Our apps show the same ads, chosen and counted the same way, and say which app it is. Each ad's options (About this ad) say why it's there, and anyone can report an ad from them: we keep what's wrong with it, what you write, where you saw it and, if you're logged in, your account, so our team can look into it, and nobody else sees it. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
         ],
         [
           "Why we collect it",
@@ -13401,7 +13418,7 @@
         ],
         [
           "How long we keep it",
-          "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up."
+          "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A report about an ad is deleted a year after our team has dealt with it."
         ],
         [
           "Access, correction and deletion",
@@ -13765,7 +13782,7 @@
             ],
             [
               "Can I advertise on Tyrebiter?",
-              "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists. A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+              "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists, on the website and in our iPhone and Android apps (all but beside search results). A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
             ]
           ]
         ],
@@ -13788,6 +13805,10 @@
             [
               "How do you check listings?",
               "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. It won't catch everything, so if something looks wrong, report it from the listing."
+            ],
+            [
+              "Why am I seeing an ad, and how do I report one?",
+              "Ads are marked \"Advertisement\" (our own say \"From Tyrebiter\"), on the website and in our apps. A business booked the spot with us, and it may have chosen the kind of page it shows on: the category, state and price range being searched, or the listing being looked at. Nothing about you chooses it: not your account, where you are, or what you've looked at before. In our apps, tap the button on any ad (About this ad) to see why it's there, and to report it if it's misleading or looks like a scam, if it's offensive or inappropriate, or if it isn't suitable for young people, whether you're logged in or not. On the website, tell us through Contact us. Our team looks at every report, usually within a business day, and takes down anything that breaks our rules."
             ]
           ]
         ]

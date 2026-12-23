@@ -166,6 +166,10 @@ struct ResultsView: View {
     let title: String
     @State private var model = ResultsModel()
     @State private var filtering = false
+    /// how wide the results are, for how many cards a row holds (where the ads go among them)
+    @State private var width: CGFloat = 0
+    /// which of the ads each spot shows, so a search doesn't always show the same one (the website's roll)
+    @State private var adRoll = Int.random(in: 0..<1000)
 
     private var words: SearchWords? { app.words.search }
     private var keys: [String] { words?.keys ?? [] }
@@ -183,22 +187,19 @@ struct ResultsView: View {
                     if model.lots.isEmpty {
                         EmptyBox(title: words?["none"] ?? "", sub: words?["noneLine"] ?? "").padding(.horizontal, Metrics.gutter)
                     } else {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 18)], spacing: 28) {
-                            ForEach(model.lots) { lot in
-                                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
-                                    .buttonStyle(.plain)
-                            }
-                            if model.hasMore {
-                                LoadingView().task { await model.more(app.api, keys: keys) }
-                            }
-                        }
-                        .padding(.horizontal, Metrics.gutter)
+                        results
                     }
                 }
             }
             .padding(.vertical, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background {
+            GeometryReader { geo in
+                Color.clear.onChange(of: geo.size.width, initial: true) { _, w in width = w }
+            }
+        }
+        .task { await app.loadAds() }
         .background(Palette.bg)
         .navigationTitle(model.heading ?? title)
         .navigationBarTitleDisplayMode(.inline)
@@ -211,6 +212,70 @@ struct ResultsView: View {
                             total: model.facets?.total) { f in
                     Task { await model.start(app.api, f, keys: keys) }
                 } close: { filtering = false }
+            }
+        }
+    }
+
+    /// A run of the listings, or an ad among them.
+    private struct Piece: Identifiable {
+        enum Kind { case lots(Range<Int>), ad(FeedAdSlot, AdBanner) }
+        let id: String
+        let kind: Kind
+        let last: Bool
+    }
+
+    /// The listings in runs, with the ads among them where the website puts them (AdLines.feedSlots: the search spot's
+    /// banner after the 4th and the 10th, a native ad after the 7th; on whole rows on an iPad), each only when there's one
+    /// to show (ads in the apps, migration 121).
+    private var pieces: [Piece] {
+        let count = model.lots.count
+        let cols = max(1, Int((width - 2 * Metrics.gutter + 18) / (300 + 18)))
+        var ads: [(FeedAdSlot, AdBanner)] = []
+        if let words = app.shared.words.ads, let data = app.ads {
+            let ctx = AdLines.searchContext(model.filters)
+            for slot in AdLines.feedSlots(count: count, cols: cols) {
+                if let banner = AdLines.pick(slot.spot, data: data, words: words, now: app.now(), n: slot.n + adRoll, ctx: ctx) { ads.append((slot, banner)) }
+            }
+        }
+        var out: [Piece] = []
+        var from = 0
+        for (slot, banner) in ads {
+            out.append(Piece(id: "lots-\(from)", kind: .lots(from..<slot.after), last: false))
+            out.append(Piece(id: "ad-\(slot.spot)-\(slot.n)", kind: .ad(slot, banner), last: false))
+            from = slot.after
+        }
+        out.append(Piece(id: "lots-\(from)", kind: .lots(from..<count), last: true))
+        return out
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        let ctx = AdLines.searchContext(model.filters)
+        ForEach(pieces) { piece in
+            switch piece.kind {
+            case let .lots(range):
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 18)], spacing: 28) {
+                    ForEach(model.lots[range]) { lot in
+                        NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
+                            .buttonStyle(.plain)
+                    }
+                    if piece.last && model.hasMore {
+                        LoadingView().task { await model.more(app.api, keys: keys) }
+                    }
+                }
+                .padding(.horizontal, Metrics.gutter)
+            case let .ad(slot, banner):
+                if let words = app.shared.words.ads {
+                    Group {
+                        if slot.spot == "native" {
+                            NativeAdCard(banner: banner, ctx: ctx, words: words)
+                        } else {
+                            BannerAd(banner: banner, spot: slot.spot, ctx: ctx, words: words)
+                        }
+                    }
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.vertical, 6)
+                }
             }
         }
     }

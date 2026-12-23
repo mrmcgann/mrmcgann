@@ -399,6 +399,8 @@ data class SharedWords(
     val spins: Map<String, String> = mapOf("tag" to "360°"),
     /** When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's. */
     val status: ReachWords = ReachWords(),
+    /** Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes. */
+    val ads: AdWords = AdWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)

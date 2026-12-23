@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.BuildConfig
+import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.Listing
@@ -247,6 +248,13 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             QuestionBox(lot.id, lot.status in listOf("live", "scheduled", "referred", "offers"), bid.me?.questions.orEmpty(), shared, nav) {
                 bid.loadMe(member.signedIn)
             }
+        }
+
+        // the listing spot (migration 121), under the questions and well away from bidding, as the website has it; never on
+        // a dealer's branded listing, which shows the dealer's own
+        if (listing.bundle.seller?.store?.branded != true) {
+            LoadAds()
+            AdSpot("lot", shared, nav, pad, AdLines.listingContext(lot.category, lot.state, lot.currentBid, lot.startPrice))
         }
 
         if (lot.isAsking) {

@@ -229,6 +229,12 @@
     "punct": true,
     "trim": true
    },
+   "ad_complaint": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "after_agreed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

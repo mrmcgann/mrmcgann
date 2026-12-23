@@ -13,6 +13,11 @@ export const ACTION_WORDS = {
   // ad campaigns (migration 118): booked, changed, paused, going again or cancelled
   campaignItem: "We couldn't find that campaign.",
   campaignDo: "Choose pause, go again or cancel, or say you've talked to them.",
+  // ads in the apps (migration 121): the reports about an ad, dealt with
+  complaintItem: "We couldn't find that ad.",
+  complaintDo: "Say whether it looks fine or comes down.",
+  complaintFine: "Done: the reports are closed, and the ad keeps running.",
+  complaintStopped: "Done: the ad is down, and the reports are closed.",
   // the queue (migration 97): an item is "kind:id", taken or let go
   queueItem: "That isn't in the queue.",
   queueDo: "Say whether you're taking it or letting it go.",

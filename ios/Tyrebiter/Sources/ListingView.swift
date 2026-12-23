@@ -148,6 +148,11 @@ struct ListingBody: View {
                             await bid.loadMe(app.api, signedIn: member.signedIn)
                         }
                     }
+                    // the listing spot, under the questions and well away from bidding, as the website has it (migration
+                    // 121); never on a dealer's branded listing, which shows the dealer's own
+                    if listing.seller?.store?.branded != true {
+                        AdSpotView(spot: "lot", ctx: AdLines.listingContext(category: lot.category, state: lot.state, currentBid: lot.currentBid, startPrice: lot.startPrice))
+                    }
                     if lot.isAsking {
                         AskingSafe(lotId: lot.id)
                     } else {
@@ -175,6 +180,7 @@ struct ListingBody: View {
             }
         }
         .task(id: lot.id) { if !lot.isAsking { await bid.run(app.api, clock: app.now) } }
+        .task { await app.loadAds() }
         .task(id: member.signedIn) { await bid.loadMe(app.api, signedIn: member.signedIn) }
         .onChange(of: listing.lot) { _, _ in bid.seed(listing) }
         .onChange(of: bid.box.live.status) { before, now in

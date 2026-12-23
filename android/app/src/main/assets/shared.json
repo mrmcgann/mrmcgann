@@ -6499,6 +6499,189 @@
         "transport": "a transport quote for this vehicle",
         "warranty": "a warranty or roadside assistance quote"
       }
+    },
+    "ads": {
+      "label": {
+        "paid": "Advertisement",
+        "ours": "From Tyrebiter"
+      },
+      "options": {
+        "button": "About this ad",
+        "title": "About this ad",
+        "whyTitle": "Why you're seeing it",
+        "ours": "It's one of our own ads, about Tyrebiter. We show our own when no business has booked this spot.",
+        "owned": "A business booked this spot with us, so everyone who opens this page sees their ad.",
+        "shared": "A business booked views in this spot with us. Their ad takes turns with others here.",
+        "aimed": "A business chose to show it on searches and listings for {what}.",
+        "never": "Nothing about you chooses the ads you see: not your account, where you are, or what you've looked at before. Only what's on the page does.",
+        "report": "Report this ad",
+        "reportLede": "Tell us what's wrong with it. Our team looks at every report, usually within a business day.",
+        "reasonsTitle": "What's wrong with it?",
+        "note": "Anything else we should know (optional)",
+        "send": "Send report",
+        "sending": "Sending…",
+        "sent": "Thanks for telling us. Our team will look at it, usually within a business day.",
+        "failed": "We couldn't send that. Check your connection and try again.",
+        "pick": "Choose what's wrong with it.",
+        "close": "Close"
+      },
+      "reasons": [
+        {
+          "key": "misleading",
+          "label": "It's misleading or looks like a scam"
+        },
+        {
+          "key": "offensive",
+          "label": "It's offensive or inappropriate"
+        },
+        {
+          "key": "age",
+          "label": "It isn't suitable for young people"
+        },
+        {
+          "key": "other",
+          "label": "Something else"
+        }
+      ],
+      "noteMax": 500,
+      "sizes": {
+        "970x250": {
+          "w": 970,
+          "h": 250
+        },
+        "728x90": {
+          "w": 728,
+          "h": 90
+        },
+        "300x250": {
+          "w": 300,
+          "h": 250
+        },
+        "300x600": {
+          "w": 300,
+          "h": 600
+        },
+        "702x367": {
+          "w": 702,
+          "h": 367
+        },
+        "200x200": {
+          "w": 200,
+          "h": 200
+        }
+      },
+      "boxes": {
+        "home": [
+          {
+            "size": "300x250",
+            "from": 0
+          },
+          {
+            "size": "728x90",
+            "from": 728
+          },
+          {
+            "size": "970x250",
+            "from": 970
+          }
+        ],
+        "search": [
+          {
+            "size": "300x250",
+            "from": 0
+          },
+          {
+            "size": "728x90",
+            "from": 728
+          }
+        ],
+        "rail": [
+          {
+            "size": "300x600",
+            "from": 0
+          }
+        ],
+        "lot": [
+          {
+            "size": "300x250",
+            "from": 0
+          },
+          {
+            "size": "728x90",
+            "from": 728
+          }
+        ],
+        "watch": [
+          {
+            "size": "300x250",
+            "from": 0
+          },
+          {
+            "size": "728x90",
+            "from": 728
+          }
+        ],
+        "native": [
+          {
+            "size": "702x367",
+            "from": 0
+          }
+        ]
+      },
+      "also": {
+        "home": [],
+        "search": [],
+        "rail": [],
+        "lot": [],
+        "watch": [],
+        "native": [
+          "200x200"
+        ]
+      },
+      "native": {
+        "picture": "702x367",
+        "logo": "200x200"
+      },
+      "defaults": {
+        "spots": {
+          "home": true,
+          "search": true,
+          "rail": true,
+          "lot": true,
+          "watch": true,
+          "native": true
+        }
+      },
+      "names": {
+        "cats": {
+          "cars": "Cars",
+          "utes": "Utes & 4x4",
+          "vans": "Vans",
+          "trucks": "Trucks",
+          "trailers": "Trailers",
+          "buses": "Buses",
+          "motorbikes": "Motorbikes",
+          "caravans": "Caravans & motorhomes",
+          "boats": "Boats & marine",
+          "aircraft": "Aircraft",
+          "car-parts": "Car parts & accessories",
+          "car-stereos": "Car stereos",
+          "horse-floats": "Horse floats",
+          "specialist-cars": "Specialist cars",
+          "wrecked-cars": "Wrecked cars",
+          "machinery": "Machinery & farm"
+        },
+        "states": {
+          "QLD": "Queensland",
+          "NSW": "New South Wales",
+          "VIC": "Victoria",
+          "WA": "Western Australia",
+          "SA": "South Australia",
+          "TAS": "Tasmania",
+          "NT": "Northern Territory",
+          "ACT": "Australian Capital Territory"
+        }
+      }
     }
   }
 }

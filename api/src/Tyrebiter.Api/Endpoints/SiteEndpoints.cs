@@ -50,19 +50,34 @@ public static class SiteEndpoints
     /// GET /api/ads: our ad spots' settings (the public settings key 'ads', as stored: adSettings() in src/lib/ads.ts cleans
     /// it) and the banners running now (ad_served(), migration 118: never the link, the advertiser or the price; a
     /// campaign's banners with how it was bought, and one bought by the thousand views with its weight and aim, while it
-    /// has views to show today), for the website's spots to pick from (adFor()). The same for everyone: kept here for a
-    /// minute (forgotten when staff change a banner or a campaign) and at the edge, so a campaign's pace is a minute old.
+    /// has views to show today), for the website's spots to pick from (adFor()), and (migration 121) the apps': each
+    /// banner's pictures by their addresses too (urls), as the website makes them from their paths (Site.adImage). The
+    /// same for everyone: kept here for a minute (forgotten when staff change a banner or a campaign) and at the edge, so a
+    /// campaign's pace is a minute old.
     /// </summary>
-    internal static async Task<IResult> Ads(HttpContext ctx, Db db, Settings settings, PublicCache cache)
+    internal static async Task<IResult> Ads(HttpContext ctx, Db db, Settings settings, PublicCache cache, IOptions<SiteOptions> site)
     {
         var json = await cache.GetAsync("ads", TimeSpan.FromSeconds(60), async () =>
         {
-            var banners = await db.ScalarAsync(Caller.Anon, "select ad_served()::text");
-            return new JsonObject { ["settings"] = (await settings.AllAsync())["ads"]?.DeepClone(), ["banners"] = JsonNode.Parse(banners ?? "[]") }.ToJsonString();
+            var banners = JsonNode.Parse(await db.ScalarAsync(Caller.Anon, "select ad_served()::text") ?? "[]") as JsonArray ?? [];
+            foreach (var b in banners.OfType<JsonObject>())
+            {
+                if (b["images"] is not JsonObject images) continue;
+                var urls = new JsonObject();
+                foreach (var (size, path) in images)
+                    if (path is JsonValue v && v.GetValueKind() == JsonValueKind.String) urls[size] = AdImage(site.Value.PhotoBase, v.GetValue<string>());
+                b["urls"] = urls;
+            }
+            return new JsonObject { ["settings"] = (await settings.AllAsync())["ads"]?.DeepClone(), ["banners"] = banners }.ToJsonString();
         });
         Edge.Public(ctx, 60, 300);
         return Edge.Json(json!);
     }
+
+    /// <summary>A banner's picture: a full address or a site path as it is, otherwise in the public ad-banners folder (Site.adImage on the website).</summary>
+    internal static string AdImage(string photoBase, string path) =>
+        path.StartsWith("https://", StringComparison.Ordinal) || path.StartsWith("http://", StringComparison.Ordinal) || path.StartsWith('/')
+            ? path : $"{photoBase.TrimEnd('/')}/{AdminEndpoints.AdImageFolder}/{path}";
 
     /// <summary>
     /// GET /api/legal/{doc} (terms, seller-terms, website-terms, privacy, help): the document filled with the live

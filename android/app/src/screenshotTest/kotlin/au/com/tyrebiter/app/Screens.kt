@@ -1,19 +1,27 @@
 package au.com.tyrebiter.app
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import au.com.tyrebiter.app.data.AdLines
+import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.FavouriteState
+import au.com.tyrebiter.app.data.FeedAdSlot
 import au.com.tyrebiter.app.data.HelpDoc
 import au.com.tyrebiter.app.data.LegalDoc
 import au.com.tyrebiter.app.data.ListingForm
@@ -37,11 +45,14 @@ import au.com.tyrebiter.app.data.StoreCard
 import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.ui.AdOptions
+import au.com.tyrebiter.app.ui.AdSpots
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
 import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.DiscoverContent
+import au.com.tyrebiter.app.ui.FeedAd
 import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.FinanceContent
 import au.com.tyrebiter.app.ui.HelpContent
@@ -52,6 +63,7 @@ import au.com.tyrebiter.app.ui.ListItemContent
 import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
 import au.com.tyrebiter.app.ui.Load
+import au.com.tyrebiter.app.ui.LocalAds
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
@@ -81,6 +93,7 @@ import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
 import au.com.tyrebiter.app.ui.StoreContent
 import au.com.tyrebiter.app.ui.StoresContent
+import au.com.tyrebiter.app.ui.T
 import au.com.tyrebiter.app.ui.Tab
 import au.com.tyrebiter.app.ui.TabBar
 import au.com.tyrebiter.app.ui.TyrebiterTheme
@@ -154,6 +167,44 @@ private fun searchPage(): SearchPage = TyrebiterApi.json.decodeFromString(Search
 fun ResultsPreview() = Frame(Tab.Discover) {
     val page = searchPage()
     ResultsContent(ResultsView(Load.Ready(Unit), page.lots, page.hasMore, page.filters, page.facets, page.heading, page.chips), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
+}
+
+/** The ads the API answered (tests/fixtures/api/ads.json), as the app's ad spots hold them; nothing's asked for. */
+private fun adSpots(): AdSpots = AdSpots(null, "https://tyrebiter.invalid", AdsData.parse(fixture("ads.json")))
+
+/**
+ * An ad among the results (migration 121): the search spot's banner after the 4th listing, as the website places it (a
+ * native ad comes after the 7th: the next screenshot), the two saved listings shown again. Pictures don't load on the
+ * build machine, so the banner shows its grey.
+ */
+@PreviewTest
+@Preview(name = "Search results, ads", widthDp = 412, heightDp = 2500, showBackground = true)
+@Composable
+fun ResultsAdsPreview() = Frame(Tab.Discover) {
+    val page = searchPage()
+    val lots = (0 until 5).map { i -> page.lots[i % page.lots.size].copy(id = 20000L + i) }
+    val ads = remember { adSpots() }
+    CompositionLocalProvider(LocalAds provides ads) {
+        ResultsContent(ResultsView(Load.Ready(Unit), lots, false, page.filters, page.facets, page.heading, page.chips), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
+    }
+}
+
+/** A native ad as it shows among the results, and "About this ad" for it: why it's there, and reporting it. */
+@PreviewTest
+@Preview(name = "Native ad, about this ad", widthDp = 412, heightDp = 1400, showBackground = true)
+@Composable
+fun NativeAdPreview() = Frame(Tab.Discover) {
+    val ads = remember { adSpots() }
+    val native = ads.data!!.banners.first { it.native != null }
+    CompositionLocalProvider(LocalAds provides ads) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+            FeedAd(FeedAdSlot(7, "native", 0), native, AdLines.searchContext(mapOf("cat" to "cars")), shared, nav)
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(shared.words.ads["title"], style = T.h)
+                AdOptions(native, "native", shared.words.ads)
+            }
+        }
+    }
 }
 
 @PreviewTest

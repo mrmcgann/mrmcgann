@@ -113,6 +113,28 @@ shared.json's `words.finance` (the comparison rate warning and the referrer note
 `tests/fixtures/words/app.json`; the kit's tests read the API's own answers (`tests/fixtures/api/partners.json`,
 `lot-finance.json`).
 
+## Ads
+
+`AdViews.swift`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as
+Trade Me runs ads in its own app: the home spot under the categories on Discover, the search spot's banner after the
+4th and the 10th result and a native ad after the 7th (`ResultsView`, `AdLines.feedSlots`; on whole rows on an iPad),
+the listing spot under a listing's questions (never on a dealer's branded listing) and the watchlist spot under the
+watchlist. `AppModel.loadAds()` reads `GET /api/ads` at most once a minute, and each spot shows the website's pick
+(`AdLines.pick`, aimed only at what the page is about: `AdLines.searchContext`, `listingContext`). A banner (`BannerAd`)
+says "Advertisement" or "From Tyrebiter" above its picture at the spot's size that fits; a native ad (`NativeAdCard`)
+is laid out like a listing's card, with nothing on it a listing has (no price, bids, time left, watch or compare). A
+view counts once half of it has been inside the scroll view for a second (`AdSeen`), and a tap is counted on its way
+(`POST /api/ads/click`): our own pages open in the app, anything else in Safari. Every ad has its options (the round
+button, "About this ad"): why it's there and that nothing about the person chose it, and reporting it (`AdOptionsSheet`:
+what's wrong, a note, `POST /api/ads/report`), logged in or not, as Apple's App Review Guideline 2.5.18 asks. The words
+are shared.json's `words.ads`, the rules the website's (`src/lib/adOptions.ts`, `ads.ts`), held by app.json's cases and
+the kit's `AdsTests` (`tests/fixtures/api/ads.json`).
+
+In App Store Connect's App Privacy, declare Usage Data, Advertising Data (an ad seen or tapped, with the page's
+category, state and the ad's size: not linked to the person, not used for tracking), and User Content, Other User
+Content (a report about an ad, with the member's account when they're logged in: linked to them, for app
+functionality). The app never asks to track (no App Tracking Transparency prompt): it has no advertising identifier.
+
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a

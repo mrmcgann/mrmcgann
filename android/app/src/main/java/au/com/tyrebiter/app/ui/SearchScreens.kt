@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -61,6 +62,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Facets
@@ -292,75 +294,94 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
     val open = { id: Long -> nav.go(Route.Listing(id)) }
     val f = view.filters
     val canSave = f.keys.any { it != "sort" && it != "view" }
+    LoadAds()
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(view.heading ?: title, nav)
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 300.dp),
-            contentPadding = PaddingValues(bottom = 32.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // every category with what's in it ("All" first), the way the website's results start
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CategoryPill(words["all"], view.facets?.cats?.values?.sum(), f["cat"].isNullOrEmpty()) { act.change(words.categoryClears.associateWith { "" } + ("cat" to "")) }
-                        shared.categories.forEach { c ->
-                            CategoryPill(c.short.ifEmpty { c.label }, view.facets?.let { it.cats[c.key] ?: 0 }, f["cat"] == c.key) {
-                                act.change(words.categoryClears.associateWith { "" } + ("cat" to c.key))
-                            }
-                        }
-                    }
-                    Row(Modifier.padding(horizontal = Shape.gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.weight(1f))
-                        SortMenu(words, f["cat"], f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
-                        Row(
-                            Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Glyph(Ico.Filter, size = 18.dp, color = Color.White)
-                            Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = Color.White))
-                        }
-                    }
-                    if (view.chips.isNotEmpty() || canSave) {
-                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            view.chips.forEach { chip ->
-                                Row(
-                                    Modifier.heightIn(min = 36.dp).background(C.panel2, RoundedCornerShape(50))
-                                        .clickable(role = Role.Button) { act.change(words.takes(chip.value).associateWith { "" }) }
-                                        .semantics { contentDescription = "${words["remove"]} ${chip.label}" }
-                                        .padding(horizontal = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(chip.label, style = T.label)
-                                    Glyph(Ico.Close, size = 14.dp, color = C.ink)
-                                }
-                            }
-                            if (canSave) {
-                                val save = words.save
-                                Box(
-                                    Modifier.heightIn(min = 36.dp).background(C.blue, RoundedCornerShape(50))
-                                        .clickable(enabled = !view.saved && !view.saving, role = Role.Button, onClick = act.save)
-                                        .padding(horizontal = 16.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else words.saveLabel(view.filters), style = T.label.copy(color = Color.White))
-                                }
-                            }
-                        }
-                    }
-                    view.saveError?.let { Notice(it, Modifier.padding(horizontal = Shape.gutter)) }
-                }
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            // the ads among the results where the website puts them (AdLines.feedSlots: the search spot's banner after the 4th
+            // and the 10th, a native ad after the 7th; on whole rows on a tablet), each only when there's one to show
+            val cols = maxOf(1, ((maxWidth.value + 18f) / (300f + 18f)).toInt())
+            val ctx = AdLines.searchContext(view.filters)
+            val ads = LocalAds.current?.data
+            val now = LocalNow.current
+            val roll = rememberSaveable { kotlin.random.Random.nextInt(1000) }
+            val feed = if (ads == null || view.state !is Load.Ready) emptyList() else AdLines.feedSlots(view.lots.size, cols).mapNotNull { slot ->
+                AdLines.pick(slot.spot, ads, shared.words.ads, now(), slot.n + roll, ctx)?.let { slot to it }
             }
-            when (view.state) {
-                Load.Loading -> item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
-                Load.Failed, Load.Missing -> item(span = { GridItemSpan(maxLineSpan) }) { CantReach({ act.change(emptyMap()) }, Modifier.padding(horizontal = Shape.gutter)) }
-                is Load.Ready -> if (view.lots.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { Empty(words["none"], words["noneLine"], Modifier.padding(horizontal = Shape.gutter)) }
-                } else {
-                    items(view.lots, key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open) } }
-                    if (view.hasMore) item(span = { GridItemSpan(maxLineSpan) }) {
-                        LaunchedEffect(view.lots.size) { act.more() }
-                        Loading()
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 300.dp),
+                contentPadding = PaddingValues(bottom = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // every category with what's in it ("All" first), the way the website's results start
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CategoryPill(words["all"], view.facets?.cats?.values?.sum(), f["cat"].isNullOrEmpty()) { act.change(words.categoryClears.associateWith { "" } + ("cat" to "")) }
+                            shared.categories.forEach { c ->
+                                CategoryPill(c.short.ifEmpty { c.label }, view.facets?.let { it.cats[c.key] ?: 0 }, f["cat"] == c.key) {
+                                    act.change(words.categoryClears.associateWith { "" } + ("cat" to c.key))
+                                }
+                            }
+                        }
+                        Row(Modifier.padding(horizontal = Shape.gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.weight(1f))
+                            SortMenu(words, f["cat"], f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
+                            Row(
+                                Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Glyph(Ico.Filter, size = 18.dp, color = Color.White)
+                                Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = Color.White))
+                            }
+                        }
+                        if (view.chips.isNotEmpty() || canSave) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                view.chips.forEach { chip ->
+                                    Row(
+                                        Modifier.heightIn(min = 36.dp).background(C.panel2, RoundedCornerShape(50))
+                                            .clickable(role = Role.Button) { act.change(words.takes(chip.value).associateWith { "" }) }
+                                            .semantics { contentDescription = "${words["remove"]} ${chip.label}" }
+                                            .padding(horizontal = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(chip.label, style = T.label)
+                                        Glyph(Ico.Close, size = 14.dp, color = C.ink)
+                                    }
+                                }
+                                if (canSave) {
+                                    val save = words.save
+                                    Box(
+                                        Modifier.heightIn(min = 36.dp).background(C.blue, RoundedCornerShape(50))
+                                            .clickable(enabled = !view.saved && !view.saving, role = Role.Button, onClick = act.save)
+                                            .padding(horizontal = 16.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else words.saveLabel(view.filters), style = T.label.copy(color = Color.White))
+                                    }
+                                }
+                            }
+                        }
+                        view.saveError?.let { Notice(it, Modifier.padding(horizontal = Shape.gutter)) }
+                    }
+                }
+                when (view.state) {
+                    Load.Loading -> item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
+                    Load.Failed, Load.Missing -> item(span = { GridItemSpan(maxLineSpan) }) { CantReach({ act.change(emptyMap()) }, Modifier.padding(horizontal = Shape.gutter)) }
+                    is Load.Ready -> if (view.lots.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) { Empty(words["none"], words["noneLine"], Modifier.padding(horizontal = Shape.gutter)) }
+                    } else {
+                        var from = 0
+                        feed.forEach { (slot, banner) ->
+                            items(view.lots.subList(from, slot.after), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open) } }
+                            item(key = "ad-${slot.spot}-${slot.n}", span = { GridItemSpan(maxLineSpan) }) { FeedAd(slot, banner, ctx, shared, nav) }
+                            from = slot.after
+                        }
+                        items(view.lots.subList(from, view.lots.size), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open) } }
+                        if (view.hasMore) item(span = { GridItemSpan(maxLineSpan) }) {
+                            LaunchedEffect(view.lots.size) { act.more() }
+                            Loading()
+                        }
                     }
                 }
             }

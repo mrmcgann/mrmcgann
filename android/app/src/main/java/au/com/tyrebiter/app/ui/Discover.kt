@@ -32,6 +32,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import au.com.tyrebiter.app.data.AdContext
 import au.com.tyrebiter.app.data.Home
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
@@ -63,6 +64,9 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
     val pad = Modifier.padding(horizontal = Shape.gutter)
+    // the home spot (migration 121), under the search and the categories, as the website's home page has it
+    LoadAds()
+    val homeAd = rememberAdPick("home", shared)
 
     Column(Modifier.fillMaxSize().background(C.bg)) {
         Row(Modifier.fillMaxWidth().height(56.dp).then(pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -98,6 +102,7 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
                         }
                     }
                 }
+                if (homeAd != null) item(key = "ad-home") { BannerAd(homeAd, "home", AdContext.NONE, shared.words.ads, nav, pad) }
                 when (state) {
                     Load.Loading -> item { Loading() }
                     Load.Failed, Load.Missing -> item { CantReach(onRefresh, pad) }

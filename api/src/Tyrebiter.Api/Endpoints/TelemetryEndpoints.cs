@@ -232,19 +232,22 @@ public static class TelemetryEndpoints
     }
 
     /// <summary>
-    /// POST { id, s, z?, c?, st? }: a banner seen (half of it on screen for a second). One more on the day's total for that
-    /// banner and spot, by the size it was shown at and the page's category and state (migration 119: the advertiser's
+    /// POST { id, s, z?, c?, st?, app? }: a banner seen (half of it on screen for a second). One more on the day's total for
+    /// that banner and spot, by the size it was shown at and the page's category and state (migration 119: the advertiser's
     /// report gives both, as Trade Me's does; ad_count() keeps each only when it's one there is), and nothing else; capped
-    /// per network so nobody can run a count up. Counted after the answer has gone.
+    /// per network so nobody can run a count up. Counted after the answer has gone. From our own pages, or (migration 121)
+    /// the apps' own HTTP clients saying they're the app, as their visits and errors are.
     /// </summary>
     internal static async Task<IResult> BannerSeen(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
-        if (Traffic.IsBot(ctx.Request.Headers.UserAgent.ToString())) return Results.NoContent();
-        if (!OwnOrigin(ctx, site.Value.SiteUrl)) return Results.StatusCode(403);
+        var ua = ctx.Request.Headers.UserAgent.ToString();
         var raw = await TextAsync(ctx, 200);
         if (raw.Length > 200) return Results.StatusCode(413);
         if (!Body.TryParse(raw.Length == 0 ? "{}" : raw, out var node)) return Results.StatusCode(400);
         var b = node as JsonObject ?? [];
+        var app = AppOf(b, ua);
+        if (app is null && Traffic.IsBot(ua)) return Results.NoContent();
+        if (app is null && !OwnOrigin(ctx, site.Value.SiteUrl)) return Results.StatusCode(403);
         var id = Js.Id(b["id"] is null ? double.NaN : Js.Number(b["id"]));
         var spot = b["s"] is JsonValue sv && sv.GetValueKind() == JsonValueKind.String ? sv.GetValue<string>() : null;
         if (id is not > 0 || spot is null || !Spots.Contains(spot)) return Results.StatusCode(400);
