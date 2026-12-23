@@ -1111,6 +1111,103 @@
       "out": "12,346 km away"
     }
   ],
+  "youtubeId": [
+    {
+      "text": "dQw4w9WgXcQ",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "v=dQw4w9WgXcQ",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "https://youtu.be/dQw4w9WgXcQ?si=abc",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "youtube.com/watch?v=dQw4w9WgXcQ&t=42s",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "  https://youtu.be/dQw4w9WgXcQ/  ",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "https://www.youtube.com/live/dQw4w9WgXcQ?feature=share",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "text": "",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "hello",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "https://vimeo.com/123456789",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "https://www.youtube.com/watch?v=short",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "https://www.youtube.com/@tyrebiter",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "https://youtu.be/dQw4w9WgXcQ/extra",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "javascript:alert(1)//youtu.be/dQw4w9WgXcQ",
+      "out": null,
+      "watch": null
+    },
+    {
+      "text": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&v=aBcDeFgHiJk",
+      "out": "dQw4w9WgXcQ",
+      "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    }
+  ],
   "saveLabel": [
     {
       "f": {},
@@ -8222,6 +8319,10 @@
         "a": "Pictures taken all the way round a listing's item, which you turn by dragging (or with the arrow keys). It's second in the listing's photos, and listings with one have a 360° tag in search. The business selling it made it: like its photos, it's of the item listed and part of what the listing tells you."
       },
       {
+        "q": "Why does a video play from YouTube?",
+        "a": "A listing's video is on YouTube: the seller put it there and added its link to their listing, the way Trade Me's listing videos work. On our website it waits behind our own Play button, and nothing loads from YouTube until you press Play; then YouTube's privacy-enhanced player plays it, and YouTube gets your IP address and may set cookies (Google's privacy policy, at policies.google.com/privacy, says how they're used). In our apps it opens in YouTube. Like the photos, the seller made it: it's of the item listed and part of what the listing tells you."
+      },
+      {
         "q": "What does Featured mean?",
         "a": "The seller paid for Premium, so their listing comes first in our default order, “Featured first”. It's not our recommendation. Choose “Closing soonest” or another order to see every listing alike."
       },
@@ -8290,8 +8391,12 @@
         "a": "Phone numbers, emails and websites, in your listing or your answers to questions: buyers contact you through Tyrebiter. Words in a title or subtitle are up to 20 characters each, and a subtitle is up to 50 characters, with no angle brackets, the way Trade Me's are. Selling as a business, you can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your watchlist offers, the shipping details you send a buyer after a sale, or your feedback and replies to feedback: their rights under the Australian Consumer Law apply whatever you write, and we tell you what to change when you save it. \"No refunds for change of mind\" is fine. A private seller can sell as is, and still tells buyers the faults they know about."
       },
       {
+        "q": "How do I add a video to my listing?",
+        "a": "Upload it to YouTube first, as Public or Unlisted with Allow embedding on (both in YouTube Studio). Then press Share, Copy, and paste the link on the Photos step of List an item, or on your listing's photos once it's live (you can still change them after the first bid). We check YouTube lets it play on other sites, and it shows after your photos (and any 360° spin) with a Video tag. One a listing, and it counts as one of your photos and videos (10, or 20 with Standard or Premium). Like your photos, it shows the item itself and any faults: no phone numbers, emails, website addresses or other advertising, and only your own video or one you're allowed to use. A car part or car stereo can have one from a business with a store. We take off a video that breaks these rules, and tell you why."
+      },
+      {
         "q": "Can I change my listing once it's live?",
-        "a": "Yes, until the first bid: open it from My listings and choose Edit listing. Its category, its state and when it closes stay as they are, and after 7 days a vehicle's make, model, year and kind do too. A Buy Now price can be changed or taken off, but not added. Changes to its details show on the listing and go to everyone watching it, and with less than a day to go it stays open 24 hours after a change. Raising the reserve into a higher price band costs the difference to list. Once there's a bid, you can still lower the reserve, change the photos and answer questions: tell us if anything else needs correcting."
+        "a": "Yes, until the first bid: open it from My listings and choose Edit listing. Its category, its state and when it closes stay as they are, and after 7 days a vehicle's make, model, year and kind do too. A Buy Now price can be changed or taken off, but not added. Changes to its details show on the listing and go to everyone watching it, and with less than a day to go it stays open 24 hours after a change. Raising the reserve into a higher price band costs the difference to list. Once there's a bid, you can still lower the reserve, change the photos and video, and answer questions: tell us if anything else needs correcting."
       },
       {
         "q": "What if it doesn't sell?",
@@ -8529,10 +8634,10 @@
         ],
         "hits": [
           1,
-          18,
-          20,
-          37,
-          78
+          19,
+          21,
+          39,
+          80
         ]
       },
       {
@@ -8542,10 +8647,10 @@
         ],
         "hits": [
           1,
-          18,
-          20,
-          37,
-          78
+          19,
+          21,
+          39,
+          80
         ]
       },
       {
@@ -8556,16 +8661,16 @@
         ],
         "hits": [
           1,
-          19,
           20,
-          36,
-          49,
-          57,
-          67,
-          72,
-          76,
-          77,
-          82
+          21,
+          38,
+          51,
+          59,
+          69,
+          74,
+          78,
+          79,
+          84
         ]
       },
       {
@@ -8575,7 +8680,7 @@
           "met"
         ],
         "hits": [
-          22
+          23
         ]
       },
       {
@@ -8587,11 +8692,11 @@
           7,
           8,
           10,
-          24,
           25,
-          42,
-          54,
-          71
+          26,
+          44,
+          56,
+          73
         ]
       },
       {
@@ -8601,9 +8706,9 @@
           "gst"
         ],
         "hits": [
-          20,
-          26,
-          59
+          21,
+          27,
+          61
         ]
       },
       {
@@ -8634,18 +8739,18 @@
           "store"
         ],
         "hits": [
-          20,
-          23,
-          30,
-          43,
-          54,
-          55,
+          21,
+          24,
+          31,
+          32,
+          45,
           56,
           57,
           58,
           59,
           60,
-          61
+          61,
+          62
         ]
       },
       {
@@ -8655,8 +8760,8 @@
           "reply"
         ],
         "hits": [
-          30,
-          51
+          31,
+          53
         ]
       },
       {

@@ -714,8 +714,20 @@ search engine (a `geo_point`, index version 3), and saved searches' alerts keep 
 searches near is never counted or kept, unless they save the search. Privacy and Help say so. The Refine menus now open
 on what's chosen (they showed their first choice).
 
-Next: the rest of stage 5 (video in Start a listing; searching from where you are in the apps, Trade Me's "Pickup near
-me", later). Stage 4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store
+## Stage 5, part 3: a listing's video (built)
+
+Migration 124 (register section 72). Rory (23 December 2026, "Okay next please"): row 12, video in Start a listing.
+Trade Me never takes a video upload: the seller puts it on YouTube and adds its link. So here: List an item's photos
+step (and a listing's photos once it's live, bids or not) takes a YouTube link, read the same way on the website, in both
+apps and by the API, which asks YouTube whether the video can play on other sites; only the video's id is kept. One a
+listing, counted as one of its photos and videos; a car part or car stereo's only from a business with a store, as
+Trade Me's Marketplace video is for its Top Sellers and Stores. On the website it comes after the spin in the photos,
+with nothing loaded from YouTube until a buyer presses Play (then YouTube's privacy-enhanced player, the only frame our
+pages allow); in the apps it opens in YouTube. Our team can take one off, saying why. The terms (version 23 December
+2026) say the photos and video can still change once there's a bid; Help and Privacy say how it plays.
+
+Next: the rest of stage 5 (searching from where you are in the apps, Trade Me's "Pickup near me", later; a video
+through stock files and the partner API). Stage 4's own leftovers (staff roles, staff notes on a member, Stripe's rating of listing fee and store
 payments) come after, and the support desk waits for Rory's decision 6 (buy or build). The rest of stage 3, booking and
 paying online, waits for Rory's price list (bookings stay by email until then). Orders and one refund flow, the money
 engine's last pieces, come with the products that need them.

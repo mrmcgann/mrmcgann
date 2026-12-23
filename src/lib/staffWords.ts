@@ -136,6 +136,11 @@ export const LISTING_PAGE = {
   listed: "Listed",
   notYet: "Not yet",
   description: "Its description",
+  // its YouTube video (migration 124): taken off when it breaks the photo and video rules, the seller told why
+  video: "Its video",
+  videoOff: "Take the video off",
+  videoOffWhy: "Why (the seller is told)",
+  videoOffConfirm: "The seller is told why, and can add another that follows the rules.",
   tools: "What staff can do",
   takeDown: "Take it down",
   takeDownWhy: "Why (the seller is told)",

@@ -410,7 +410,8 @@ class TyrebiterApi(
             val lot = json.parseToJsonElement(text).jsonObject["lot"]
             val facts = if (lot != null) json.decodeFromJsonElement(ListingFacts.serializer(), lot) else ListingFacts()
             val trade = lot?.let { runCatching { json.decodeFromJsonElement(ListingTrade.serializer(), it) }.getOrNull() } ?: ListingTrade()
-            return Listing(bundle, facts, trade)
+            val video = VideoWords.checked(runCatching { lot?.jsonObject?.get("youtube")?.jsonPrimitive?.contentOrNull }.getOrNull())
+            return Listing(bundle, facts, trade, video)
         }
 
         /** Each listing on the watchlist is a card and the member's side of it, in one object. */

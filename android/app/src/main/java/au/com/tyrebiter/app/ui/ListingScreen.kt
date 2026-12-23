@@ -146,20 +146,26 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         // photos, or the silhouette on its colour
         Box(pad.fillMaxWidth().aspectRatio(4f / 3f).background(backdrop(lot.backdrop), RoundedCornerShape(Shape.card)), contentAlignment = Alignment.BottomCenter) {
-            // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88)
+            // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88), and its YouTube
+            // video after it (migration 124)
             val spin = listing.bundle.spin
-            val pages = photos.size + (if (spin != null) 1 else 0)
+            val video = listing.video
+            val extras = listOfNotNull(spin?.let { "spin" }, video?.let { "video" })
+            val pages = photos.size + extras.size
             if (pages == 0) {
                 CarArt(lot.vehicleType ?: shared.category(lot.category)?.silhouette, Modifier.fillMaxWidth(0.8f).padding(bottom = 24.dp))
             } else {
                 val pager = rememberPagerState { pages }
                 HorizontalPager(pager, Modifier.fillMaxSize().clipCard()) { page ->
-                    val spinAt = if (photos.isEmpty()) 0 else 1
-                    if (spin != null && page == spinAt) {
-                        SpinPage(spin, lot.title, shared)
-                    } else {
-                        val n = if (spin != null && page > spinAt) page - 1 else page
-                        AsyncImage(photos[n], contentDescription = "Photo ${n + 1} of ${photos.size}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    val first = if (photos.isEmpty()) 0 else 1
+                    val extra = extras.getOrNull(page - first)?.takeIf { page >= first }
+                    when {
+                        extra == "spin" && spin != null -> SpinPage(spin, lot.title, shared)
+                        extra == "video" && video != null -> VideoPage(video, lot.title, shared)
+                        else -> {
+                            val n = if (page > first) page - extras.size else page
+                            AsyncImage(photos[n], contentDescription = "Photo ${n + 1} of ${photos.size}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
                     }
                 }
                 if (pages > 1) Tag("${pager.currentPage + 1} / $pages", Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))

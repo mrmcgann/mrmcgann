@@ -557,6 +557,50 @@
       "loading": "Loading the spin… {pct}%",
       "angle": "{deg}° round"
     },
+    "video": {
+      "words": {
+        "title": "Video",
+        "lede": "A YouTube video of it, shown with your photos. One a listing, and it counts as one of them.",
+        "field": "Link to the YouTube video",
+        "placeholder": "https://youtu.be/…",
+        "hint": "Upload it to YouTube first, as Public or Unlisted (with Allow embedding on). Then press Share, Copy, and paste the link here.",
+        "rules": "Show the item itself and any faults, as your photos do: no phone numbers, emails, website addresses or other advertising, and only your own video, or one you're allowed to use.",
+        "add": "Add video",
+        "adding": "Checking it…",
+        "remove": "Remove video",
+        "removing": "Removing…",
+        "added": "Your video's on the listing. It plays from YouTube.",
+        "removed": "The video's off the listing.",
+        "open": "Watch it on YouTube",
+        "parts": "A video can go on a car part or car stereo listing from a business with a store.",
+        "notYouTube": "That isn't a YouTube link. In YouTube, press Share, then Copy, and paste it here.",
+        "cantPlay": "We can't play that video: it's private or deleted, or it doesn't allow playing on other sites. In YouTube Studio, make it Public or Unlisted, with Allow embedding on.",
+        "tag": "Video",
+        "play": "Play video",
+        "from": "It plays from YouTube. Nothing loads from YouTube until you press Play; then YouTube gets your IP address and may set cookies.",
+        "watch": "Watch on YouTube",
+        "app": "Opens in YouTube.",
+        "noRoom": "A listing can have {max} photos and videos in all: remove a photo to add a video.",
+        "playLabel": "Play the video of the {title}"
+      },
+      "rx": {
+        "id": "^[A-Za-z0-9_-]{11}$",
+        "key": "^v=([A-Za-z0-9_-]{11})$",
+        "path": "^/(?:embed|shorts|live|v|e)/([A-Za-z0-9_-]{11})/?$",
+        "short": "^/([A-Za-z0-9_-]{11})/?$"
+      },
+      "hosts": [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "music.youtube.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com"
+      ],
+      "shortHosts": [
+        "youtu.be"
+      ]
+    },
     "alerts": {
       "kinds": [
         "outbid",
@@ -3254,14 +3298,14 @@
       "edit": {
         "edit_not_yours": "We couldn't find that listing in your account.",
         "edit_closed": "It isn't live now, so it can't be changed.",
-        "edit_bids": "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and answer questions. If something else has changed, tell us.",
+        "edit_bids": "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and video, and answer questions. If something else has changed, tell us.",
         "edit_category": "The category can't change once it's live. If it's in the wrong one, tell us.",
         "edit_state": "The state can't change once it's live: it closes on that state's clock.",
         "edit_close": "How long it runs and when it closes can't change once it's live.",
         "edit_buy_now": "A Buy Now price can't be added once it's live. If it has one, you can change it or take it off.",
         "edit_vehicle": "It's been live for 7 days, so its make, model, year and kind can't change.",
         "edit_method": "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
-        "edit_sold": "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes."
+        "edit_sold": "One has sold, so it stays as buyers saw it. You can still change the photos and video, and answer questions. If you've got more, list them once this one closes."
       },
       "editNote": "You can change it until the first bid. Changes to its details are shown on the listing and sent to everyone watching it, and with less than a day to go it stays open 24 hours after a change.",
       "editNoteAsking": "You can change it while it's listed. Changes to its details are shown on the listing and sent to everyone watching it, and a lower asking price tells them too.",

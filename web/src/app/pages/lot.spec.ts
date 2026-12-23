@@ -160,3 +160,16 @@ describe('LotPage: a business listing (migration 85)', () => {
     expect(q('seller-card')).not.toBeNull();
   });
 });
+
+describe("LotPage: a listing's video (migration 124)", () => {
+  it('shows its YouTube video with its photos, waiting for Play, and none when it has none', async () => {
+    const photos = [{ url: 'https://photos.example/lot-photos/10716/1.jpg' }, { url: 'https://photos.example/lot-photos/10716/2.jpg' }];
+    let { q, el } = await page({ ...privately, photos, lot: { ...privately.lot, youtube: 'dQw4w9WgXcQ' } } as unknown as LotBundle);
+    expect(q('gallery-video')).not.toBeNull();
+    expect(q('gallery-play-video')).not.toBeNull();
+    expect(el.querySelector('iframe')).toBeNull();
+    TestBed.resetTestingModule();
+    ({ q } = await page({ ...privately, photos } as unknown as LotBundle));
+    expect(q('gallery-video')).toBeNull();
+  });
+});

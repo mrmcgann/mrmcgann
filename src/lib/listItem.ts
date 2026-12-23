@@ -343,14 +343,14 @@ export const EDIT_NOTE_BUY = "You can change it until the first sale: the price,
 export const EDIT_WORDS: Record<string, string> = {
   edit_not_yours: "We couldn't find that listing in your account.",
   edit_closed: "It isn't live now, so it can't be changed.",
-  edit_bids: "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and answer questions. If something else has changed, tell us.",
+  edit_bids: "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and video, and answer questions. If something else has changed, tell us.",
   edit_category: "The category can't change once it's live. If it's in the wrong one, tell us.",
   edit_state: "The state can't change once it's live: it closes on that state's clock.",
   edit_close: "How long it runs and when it closes can't change once it's live.",
   edit_buy_now: "A Buy Now price can't be added once it's live. If it has one, you can change it or take it off.",
   edit_vehicle: `It's been live for ${EDIT_LOCK_DAYS} days, so its make, model, year and kind can't change.`,
   edit_method: "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
-  edit_sold: "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes.",
+  edit_sold: "One has sold, so it stays as buyers saw it. You can still change the photos and video, and answer questions. If you've got more, list them once this one closes.",
 };
 
 /** The words for a refusal of an edit, or null when it isn't one. "edit_fee:<amount>" is a higher price band's cost. */

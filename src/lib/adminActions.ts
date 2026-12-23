@@ -134,6 +134,9 @@ export const ACTION_WORDS = {
   correctChoice: "Choose one of the options.",
   corrected: "Corrected{extended}. A change to a key fact is shown on the listing and sent to its bidders and watchers.",
   correctedExtended: ", and it now closes no earlier than 24 hours from now",
+  // A listing's video (migration 124)
+  videoOffWhy: "Say why, in a few words: the seller is told.",
+  videoOff: "The video's off the listing. The seller's been told why.",
   // A free promotion (migration 83)
   giveWhy: "Say why, in a few words: the seller is told.",
   given: "Given: {plan}, free. The seller's been told.",

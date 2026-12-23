@@ -24,6 +24,7 @@ import { marketCompareRows } from '../../src/lib/compareRows.ts';
 import { SELLER_TYPE } from '../../src/lib/listing.ts';
 import { DRIVES } from '../../src/lib/vehicles.ts';
 import { NEAR_DEFAULT, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, placeLine } from '../../src/lib/places.ts';
+import { VIDEO_HOSTS, VIDEO_RX, VIDEO_SHORT_HOSTS, VIDEO_WORDS, youtubeId, youtubeWatch } from '../../src/lib/listingVideo.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
 import { MAKES, MAKE_ALIASES, STATE_WORDS } from '../../src/lib/vehicles.ts';
@@ -191,6 +192,10 @@ const apps = {
     // 360° spins (src/lib/spins.ts, migration 88): the viewer on a listing and the tag on its card
     spins: { ...Object.fromEntries(Object.entries(SPIN_VIEW).filter(([, v]) => typeof v === 'string')), label: SPIN_VIEW.label('{title}'),
       loading: SPIN_VIEW.loading('{pct}'), angle: SPIN_VIEW.angle('{deg}') },
+    // a listing's video (src/lib/listingVideo.ts, migration 124): List an item's field, the page in the listing's photos,
+    // and the links a seller pastes (the patterns, run with JavaScript's meaning: app.json's youtubeId cases)
+    video: { words: { ...Object.fromEntries(Object.entries(VIDEO_WORDS).filter(([, v]) => typeof v === 'string')), noRoom: VIDEO_WORDS.noRoom('{max}'),
+      playLabel: VIDEO_WORDS.playLabel('{title}') }, rx: { ...VIDEO_RX }, hosts: [...VIDEO_HOSTS], shortHosts: [...VIDEO_SHORT_HOSTS] },
     // the alerts a member chooses (alerts.ts): email and push only in the marketplace
     alerts: { kinds: [...ALERT_KINDS], rows: MARKET_ALERT_ROWS.map(([kind, label]) => ({ kind, label })), note: MARKET_ALERT_NOTE, emailOnly: [...EMAIL_ONLY_ALERTS] },
     // watchlist reminders and favourite sellers (reminders.ts)
@@ -490,6 +495,13 @@ const appCases = {
   placeLine: [{ name: 'Toowoomba', state: 'QLD', postcode: '4350', label: 'Toowoomba, QLD 4350' }, { name: null, state: 'QLD', postcode: '4350', label: '4350' }]
     .map((p) => ({ p, out: placeLine(p) })),
   distanceLine: [null, -1, 0, 0.4, 0.99, 1, 3.17, 12.5, 107, 1061, 12345.6].map((km) => ({ km, out: distanceLine(km) })),
+  // a listing's video (migration 124): the links a seller pastes, read as the website reads them, and its page on YouTube
+  youtubeId: ['dQw4w9WgXcQ', 'v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ?si=abc', 'youtube.com/watch?v=dQw4w9WgXcQ&t=42s', 'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+    'https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ',
+    '  https://youtu.be/dQw4w9WgXcQ/  ', 'https://www.youtube.com/live/dQw4w9WgXcQ?feature=share', '', 'hello', 'https://vimeo.com/123456789',
+    'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=short', 'https://www.youtube.com/@tyrebiter',
+    'https://youtu.be/dQw4w9WgXcQ/extra', 'javascript:alert(1)//youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&v=aBcDeFgHiJk']
+    .map((text) => { const id = youtubeId(text); return { text, out: id, watch: id ? youtubeWatch(id) : null }; }),
 
   saveLabel: [{}, { cat: 'cars' }, { cat: 'cars', sort: 'price' }, { cat: 'cars', make: 'Ford' }, { q: 'tinny' }, { sort: 'ending' }, { cat: 'trucks', view: 'closed' }]
     .map((f) => ({ f, out: saveLabel(f) })),
@@ -1128,6 +1140,10 @@ const out = {
   },
   // 360° spins (src/lib/spins.ts; Words/Spins.cs, migration 88): how many pictures, how big, and what the API says
   spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
+  // a listing's video (src/lib/listingVideo.ts; Words/ListingVideo.cs, migration 124): the links a seller pastes (run with
+  // JavaScript's meaning), and what the API says before the database does
+  video: { rx: { ...VIDEO_RX }, hosts: [...VIDEO_HOSTS], shortHosts: [...VIDEO_SHORT_HOSTS],
+    words: { notYouTube: VIDEO_WORDS.notYouTube, cantPlay: VIDEO_WORDS.cantPlay, added: VIDEO_WORDS.added, removed: VIDEO_WORDS.removed } },
   // dispute reports (src/lib/disputes.ts; Words/Disputes.cs, migration 96): how much a report takes, and what the API says
   disputes: { limits: { ...DISPUTE_LIMITS }, words: DISPUTE_ERRORS },
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes

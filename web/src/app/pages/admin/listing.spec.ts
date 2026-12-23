@@ -211,3 +211,29 @@ describe('a listing for staff: what the automatic checks found (migration 98)', 
     expect(q('check-none')!.textContent).toContain("Not checked yet");
   });
 });
+
+describe("a listing for staff: its video (migration 124)", () => {
+  it('shows its YouTube video, and takes it off saying why, the seller told', async () => {
+    const r = await open([listing({}, { youtube: 'dQw4w9WgXcQ' }), listing({}, { youtube: null })],
+      { 'listing-video-off': () => of({ ok: true, note: "The video's off the listing. The seller's been told why." }) });
+    const video = r.q('admin-listing-video')!;
+    expect(video.querySelector('a')!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(video.querySelector('a')!.getAttribute('rel')).toBe('noopener noreferrer');
+    await r.click('video-off');
+    expect(r.q('video-off-open')!.textContent).toContain('The seller is told why');
+    const why = r.q('video-off-open')!.querySelector('input') as HTMLInputElement;
+    why.value = 'Shows a phone number';
+    why.dispatchEvent(new Event('input'));
+    r.f.detectChanges();
+    (r.q('video-off-open')!.querySelectorAll('button')[0] as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/listing-video-off', body: { lotId: 10842, why: 'Shows a phone number' } }]);
+    expect(r.q('admin-listing-notice')!.textContent).toContain("The video's off the listing.");
+    expect(r.q('admin-listing-video')).toBeNull();
+  });
+
+  it('shows nothing for a listing with no video', async () => {
+    const r = await open([listing()]);
+    expect(r.q('admin-listing-video')).toBeNull();
+  });
+});

@@ -148,6 +148,9 @@ builder.Services.AddSingleton<ISiteFetch>((sp) => new SiteFetch(sp.GetRequiredSe
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>()));
 builder.Services.AddHttpClient("outside", (c) => c.Timeout = TimeSpan.FromSeconds(45));
 builder.Services.AddSingleton<IIndexNow>((sp) => new IndexNowClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside")));
+// a listing's video (migration 124): YouTube's oEmbed, asked whether a seller's video plays on other sites
+builder.Services.AddHttpClient("youtube", (c) => c.Timeout = TimeSpan.FromSeconds(6)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<IVideoCheck>((sp) => new YouTubeCheck(sp.GetRequiredService<IHttpClientFactory>().CreateClient("youtube")));
 builder.Services.AddSingleton<ISearchConsole>((sp) =>
 {
     var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SeoOptions>>().Value;

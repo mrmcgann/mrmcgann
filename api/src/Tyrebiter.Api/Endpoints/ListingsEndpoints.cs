@@ -28,6 +28,7 @@ public static partial class ListingsEndpoints
         app.MapPost("/api/listings", Change).RequireRateLimiting("member");
         app.MapPost("/api/listings/photos", AddPhoto).RequireRateLimiting("member");
         app.MapDelete("/api/listings/photos", RemovePhoto).RequireRateLimiting("member");
+        app.MapPost("/api/listings/video", SetVideo).RequireRateLimiting("member");
         app.MapPut("/api/listings/photos", OrderPhotos).RequireRateLimiting("member");
     }
 
@@ -91,7 +92,9 @@ public static partial class ListingsEndpoints
               'agreed', exists (select 1 from seller_agreements where lot_id = $1 and status = 'signed'),
               'bank', (select jsonb_build_object('name', account_name, 'bsb', bsb, 'account', account_number, 'payid', coalesce(payid, ''))
                          from seller_bank where seller_id = $2),
-              'media_max', lot_media_max($1))::text
+              'media_max', lot_media_max($1),
+              -- a listing's video (migration 124): a car part's is a business's with a store on show
+              'video_store', exists (select 1 from stores st where st.owner_id = $2 and store_live(st)))::text
             """, [id, who.UserId!.Value, site.Value.PhotoBase]) ?? "{}")!;
         var priv = extra["priv"] as JsonObject;
         double? reserve = priv?["reserve_price"] is { } r ? Js.Number(r) : null;
@@ -109,6 +112,8 @@ public static partial class ListingsEndpoints
             // the account their buyers pay into, from their last listing (they check it on the last step), and how many
             // photos this one can have (lot_media_max: 10, or 20 on Standard and Premium)
             ["bank"] = extra["bank"]?.DeepClone(), ["mediaMax"] = Js.Truthy(extra["media_max"]) ? extra["media_max"]!.DeepClone() : 10,
+            // its YouTube video (migration 124), and whether this seller can add one to a car part or car stereo
+            ["video"] = lot["youtube"]?.DeepClone(), ["videoStore"] = Js.Truthy(extra["video_store"]),
             ["edit"] = state is null ? null : new JsonObject
             {
                 ["state"] = state, ["locks"] = new JsonArray([.. ListItem.EditLocks(lot, now).Select((x) => (JsonNode?)x)]), ["closes"] = lot["ends_at"]?.DeepClone(),
@@ -421,6 +426,46 @@ public static partial class ListingsEndpoints
             var said = e.MessageText.Split("media_limit:") is { Length: > 1 } parts ? parts[1].Split('\n')[0] : "";
             return Members.Fail(said.Length > 0 ? said : "That's as many photos as this listing can have.");
         }
+    }
+
+    /// <summary>
+    /// POST { lotId, video }: the listing's video (migration 124), the YouTube link the seller pasted, read as the website
+    /// reads it (<see cref="ListingVideo.YouTubeId"/>); "" takes it off. YouTube is asked first whether it plays on other
+    /// sites (a slow or down YouTube never stops it); the rest is the database's (listing_video_set(): theirs and open, room
+    /// beside its photos, a car part's from a business with a store).
+    /// </summary>
+    internal static async Task<IResult> SetVideo(HttpContext ctx, Db db, Limits limits, IVideoCheck videos)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"listing-video:{who.UserId}", 60, 3600)) return Members.Fail("Too many changes in an hour. Try again soon.", 429);
+        if (Js.Id(b.Number("lotId")) is not { } lotId || lotId <= 0) return Members.Fail("Which listing?");
+        var text = Js.Trim(b.TextOrEmpty("video"));
+        string? id = null;
+        if (text.Length > 0)
+        {
+            if (ListingVideo.YouTubeId(text) is not { } found) return Members.Fail(ListingVideo.Word("notYouTube"));
+            if (await videos.CheckAsync(found, ctx.RequestAborted) == VideoState.Not) return Members.Fail(ListingVideo.Word("cantPlay"));
+            id = found;
+        }
+        string? r;
+        try
+        {
+            r = await db.ScalarAsync(who, "select listing_video_set($1::bigint, $2::text)::text", [lotId, id], ctx.RequestAborted);
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
+        var cache = ctx.RequestServices.GetRequiredService<PublicCache>();
+        cache.Forget($"lot:{lotId}");
+        var youtube = (JsonNode.Parse(r ?? "{}") as JsonObject)?["youtube"]?.GetValue<string>();
+        return Edge.Json(new JsonObject
+        {
+            ["ok"] = true, ["video"] = youtube, ["watch"] = youtube is null ? null : ListingVideo.Watch(youtube),
+            ["said"] = ListingVideo.Word(youtube is null ? "removed" : "added"),
+        }.ToJsonString());
     }
 
     /// <summary>DELETE { lotId, id }: removes one photo.</summary>

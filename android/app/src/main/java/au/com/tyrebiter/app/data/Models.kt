@@ -405,6 +405,8 @@ data class SharedWords(
     val ads: AdWords = AdWords(),
     /** Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again. */
     val recent: RecentWords = RecentWords(),
+    /** A listing's YouTube video (migration 124): List an item's words, the listing's, and how a link is read. */
+    val video: VideoWords = VideoWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)
@@ -572,4 +574,8 @@ data class LotBundle(
  * A listing page: the bundle plus the listing's own facts and what bidding and buying need (who leads, the seller's
  * kind, delivery and payment), all read from the one listing object the API sends.
  */
-data class Listing(val bundle: LotBundle, val facts: ListingFacts, val trade: ListingTrade = ListingTrade())
+data class Listing(
+    val bundle: LotBundle, val facts: ListingFacts, val trade: ListingTrade = ListingTrade(),
+    /** Its YouTube video's id (migration 124): after the spin in its photos, opened on YouTube. */
+    val video: String? = null,
+)

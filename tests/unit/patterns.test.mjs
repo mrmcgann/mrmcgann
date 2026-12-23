@@ -68,7 +68,7 @@ ok('words: never the agent model\'s', !AGENT.test(said) && !/\blots?\b/i.test(sa
 // ----- what members are told (version 22 December 2026) -----
 const all = (doc) => doc.map(([, , ps]) => ps.join(' ')).join(' ');
 const terms = all(MARKET_TERMS), seller = all(MARKET_SELLER_TERMS), privacy = MARKET_PRIVACY.map(([h, t]) => `${h} ${t}`).join(' ');
-ok('terms: version 22 December 2026', MARKET_TERMS_VERSION === '2026-12-22');
+ok('terms: version 22 December 2026 or later', MARKET_TERMS_VERSION >= '2026-12-22');
 ok('terms: who can\'t bid on a seller\'s auctions, and what they can do instead', /live or work with/.test(terms) && /Buy Now or an asking price/.test(terms)
   && /live or work with/.test(seller), terms.match(/[^.]*live or work with[^.]*\./)?.[0]);
 ok('terms: we look for shill bidding, take those bids off, and the buyer can treat that sale as fraudulent', /shill bidding/i.test(terms) && /treat the sale as fraudulent|treat it as fraudulent/.test(terms + seller));

@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { BLANK_LISTING, type ListingForm } from '@/lib/listItem';
 import type { ShippingTemplate } from '@/lib/shipTemplates';
+import { VIDEO_WORDS, youtubeWatch } from '@/lib/listingVideo';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
 import { ListItemPage } from './list-item';
@@ -17,8 +18,9 @@ const FORM: ListingForm = { ...BLANK_LISTING, category: 'car-parts', kind: 'engi
   pickup: 'allowed', shipping: [{ label: 'Own courier', cost: 20 }], pay_methods: ['bank'] };
 const ME = { user: { id: 'u1' }, profile: { first_name: 'Tia', last_name: 'Template', membership: 'personal', mobile: '0491570096' }, missing: [] } as unknown as Me;
 
-async function open(shipTemplate: number | null = null, o: { step?: string; me?: Me; form?: ListingForm } = {}) {
+async function open(shipTemplate: number | null = null, o: { step?: string; me?: Me; form?: ListingForm; draft?: Record<string, unknown>; answer?: (path: string, body: Record<string, unknown>) => unknown } = {}) {
   const sent: Record<string, unknown>[] = [];
+  const paths: string[] = [];
   const me = o.me ?? ME;
   TestBed.configureTestingModule({
     providers: [
@@ -29,8 +31,8 @@ async function open(shipTemplate: number | null = null, o: { step?: string; me?:
         provide: Api,
         useValue: {
           get: (path: string) => of(path === '/api/seller/shipping-templates' ? { max: 20, templates: [COURIER] }
-            : { id: 501, status: 'draft', form: o.form ?? FORM, photos: [], confirmed: false, address: '', addressNotes: '', bank: null, mediaMax: 10, edit: null, shipTemplate }),
-          post: (_: string, body: Record<string, unknown>) => { sent.push(body); return of({ id: 501 }); },
+            : { id: 501, status: 'draft', form: o.form ?? FORM, photos: [], confirmed: false, address: '', addressNotes: '', bank: null, mediaMax: 10, edit: null, shipTemplate, ...o.draft }),
+          post: (path: string, body: Record<string, unknown>) => { sent.push(body); paths.push(path); return of(o.answer?.(path, body) ?? { id: 501 }); },
         },
       },
     ],
@@ -41,7 +43,7 @@ async function open(shipTemplate: number | null = null, o: { step?: string; me?:
   await settle();
   const el = f.nativeElement as HTMLElement;
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-  return { f, q, sent, settle };
+  return { f, q, sent, paths, settle };
 }
 
 describe('List an item: a shipping template (migration 92)', () => {
@@ -105,5 +107,70 @@ describe('List an item: what a seller writes (migration 112)', () => {
     await settle();
     expect(q('li-error')!.textContent).toBe('Words in the title are up to 20 characters each: put spaces between them.');
     expect(sent).toEqual([]);
+  });
+});
+
+describe("List an item: a listing's video (migration 124)", () => {
+  const photos = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, path: `lot-photos/501/${i}.jpg`, sort: i }));
+  const type = (q: (id: string) => HTMLElement | null, text: string) => {
+    const box = q('li-video-link') as HTMLInputElement;
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+  };
+
+  it('takes a YouTube link on the photos step, says so when it isn\'t one, and takes it off', async () => {
+    const answer = (_: string, b: Record<string, unknown>) => b['video'] ? { ok: true, video: 'dQw4w9WgXcQ', said: VIDEO_WORDS.added } : { ok: true, video: null, said: VIDEO_WORDS.removed };
+    const { q, settle, sent, paths } = await open(null, { step: 'photos', draft: { videoStore: true }, answer });
+    expect(q('li-video')!.textContent).toContain(VIDEO_WORDS.lede);
+    type(q, 'https://vimeo.com/76979871');
+    await settle();
+    q('li-video-add')!.click();
+    await settle();
+    expect(q('li-video-error')!.textContent).toBe(VIDEO_WORDS.notYouTube);
+    expect(paths).toEqual([]);
+    type(q, 'https://youtu.be/dQw4w9WgXcQ?si=abc');
+    await settle();
+    q('li-video-add')!.click();
+    await settle();
+    expect(paths).toEqual(['/api/listings/video']);
+    expect(sent[0]).toEqual({ lotId: 501, video: 'https://youtu.be/dQw4w9WgXcQ?si=abc' });
+    expect(q('li-video-said')!.textContent).toBe(VIDEO_WORDS.added);
+    expect(q('li-video-on')!.querySelector('a')!.getAttribute('href')).toBe(youtubeWatch('dQw4w9WgXcQ'));
+    expect(q('li-video-link')).toBeNull();
+    q('li-video-remove')!.click();
+    await settle();
+    expect(sent[1]).toEqual({ lotId: 501, video: '' });
+    expect(q('li-video-said')!.textContent).toBe(VIDEO_WORDS.removed);
+    expect(q('li-video-link')).not.toBeNull();
+  });
+
+  it("counts as one of its photos and videos, and a car part's is a store's", async () => {
+    let { q } = await open(null, { step: 'photos', draft: { videoStore: true, photos: photos(10) } });
+    expect(q('li-video-full')!.textContent).toBe(VIDEO_WORDS.noRoom(10));
+    TestBed.resetTestingModule();
+    ({ q } = await open(null, { step: 'photos', draft: { videoStore: true, photos: photos(9), video: 'dQw4w9WgXcQ' } }));
+    expect(q('li-video-on')).not.toBeNull();
+    expect(q('li-add-photo')).toBeNull();
+    TestBed.resetTestingModule();
+    ({ q } = await open(null, { step: 'photos', draft: { videoStore: false } }));
+    expect(q('li-video-parts')!.textContent).toBe(VIDEO_WORDS.parts);
+    expect(q('li-video-link')).toBeNull();
+    TestBed.resetTestingModule();
+    ({ q } = await open(null, { step: 'photos', draft: { videoStore: false }, form: { ...FORM, category: 'cars', kind: 'ute' } }));
+    expect(q('li-video-link')).not.toBeNull();
+  });
+
+  it('can still be changed, with the photos, once there\'s a bid or one has sold, but not once it\'s closed', async () => {
+    let { q } = await open(null, { draft: { status: 'live', videoStore: true, edit: { state: 'bids', locks: [], closes: null } } });
+    expect(q('li-edit-locked')).not.toBeNull();
+    expect(q('li-photos')).not.toBeNull();
+    expect(q('li-video-link')).not.toBeNull();
+    TestBed.resetTestingModule();
+    ({ q } = await open(null, { draft: { status: 'live', videoStore: true, edit: { state: 'sold', locks: [], closes: null } } }));
+    expect(q('li-video')).not.toBeNull();
+    TestBed.resetTestingModule();
+    ({ q } = await open(null, { draft: { status: 'live', videoStore: true, edit: { state: 'closed', locks: [], closes: null } } }));
+    expect(q('li-edit-locked')).not.toBeNull();
+    expect(q('li-video')).toBeNull();
   });
 });

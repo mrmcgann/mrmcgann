@@ -194,7 +194,7 @@ struct ListingBody: View {
     private var gallery: some View {
         ZStack(alignment: .bottom) {
             Palette.backdrop(lot.backdrop)
-            if photos.isEmpty && listing.spin == nil {
+            if photos.isEmpty && listing.spin == nil && listing.video == nil {
                 CarArt(type: lot.vehicleType ?? app.shared.category(lot.category)?.silhouette)
                     .containerRelativeFrame(.horizontal) { width, _ in width * 0.8 }
                     .padding(.bottom, 24)
@@ -205,12 +205,15 @@ struct ListingBody: View {
                             if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
                         }
                         .accessibilityLabel("Photo \(index + 1) of \(photos.count)")
-                        // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88)
+                        // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88),
+                        // and its YouTube video after it (migration 124)
                         if index == 0, let spin = listing.spin { SpinPage(spin: spin, title: lot.title) }
+                        if index == 0, let video = listing.video { VideoPage(id: video, title: lot.title) }
                     }
                     if photos.isEmpty, let spin = listing.spin { SpinPage(spin: spin, title: lot.title) }
+                    if photos.isEmpty, let video = listing.video { VideoPage(id: video, title: lot.title) }
                 }
-                .tabViewStyle(.page(indexDisplayMode: photos.count + (listing.spin == nil ? 0 : 1) > 1 ? .always : .never))
+                .tabViewStyle(.page(indexDisplayMode: photos.count + (listing.spin == nil ? 0 : 1) + (listing.video == nil ? 0 : 1) > 1 ? .always : .never))
             }
         }
         .aspectRatio(4 / 3, contentMode: .fit)

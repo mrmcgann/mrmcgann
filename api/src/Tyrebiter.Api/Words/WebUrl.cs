@@ -41,6 +41,9 @@ public sealed class WebUrl
     /// <summary>url.hostname: the host, or "" without one.</summary>
     public string Hostname => Host ?? "";
 
+    /// <summary>url.pathname: the path ("/a/b"), or an opaque path as it is.</summary>
+    public string Pathname => opaquePath ?? (path.Count == 0 ? "" : "/" + string.Join('/', path));
+
     /// <summary>url.href.</summary>
     public string Href
     {

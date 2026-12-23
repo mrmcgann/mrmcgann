@@ -1,6 +1,6 @@
 {
  "doc": "terms",
- "version": "Version 22 December 2026",
+ "version": "Version 23 December 2026",
  "html": true,
  "sections": [
   [
@@ -38,7 +38,7 @@
    [
     "The seller writes the listing and answers for it: the description, the photos and video, the faults they know about, whether it’s registered, and whether money is owing on it. A seller who misleads a buyer is responsible to the buyer for it.",
     "Listings go live as soon as the seller lists them: we don’t check them first. Once a listing is live, and whenever it changes, our automated checks look over its words and photos, and its questions and answers, for anything that might break these terms, and send what they find to our team, who decide: nothing is taken down by the checks alone, and they won’t catch everything. Anyone can report a listing, and we take down one that breaks these terms, telling the seller why. Before you bid, ask the seller anything through the listing’s questions: the seller’s answers show on the listing for everyone, and form part of what the seller tells you about it.",
-    "Until the first bid, the seller can change their own listing, except its category, its state, how it’s sold and when it closes (an asking-price listing, which has no bids, they can change while it’s listed). Once there’s a bid, its details stay as bidders saw them: the seller can lower the reserve, change the photos and answer questions, and we correct anything else. Either way, if a key fact changes (the kilometres, a fault, the registration, where it is), the change is shown on the listing, everyone who has bid or is watching is told, and bidding stays open at least 24 hours after it.",
+    "Until the first bid, the seller can change their own listing, except its category, its state, how it’s sold and when it closes (an asking-price listing, which has no bids, they can change while it’s listed). Once there’s a bid, its details stay as bidders saw them: the seller can lower the reserve, change the photos and video, and answer questions, and we correct anything else. Either way, if a key fact changes (the kilometres, a fault, the registration, where it is), the change is shown on the listing, everyone who has bid or is watching is told, and bidding stays open at least 24 hours after it.",
     "Sellers can pay for how a listing is shown. In our default order, “Featured first”, listings on Premium come first and those on Standard next, and every Premium listing is marked “Featured”. That’s paid placement, not our recommendation: choose “Closing soonest”, or any other order, to see every listing alike."
    ]
   ],

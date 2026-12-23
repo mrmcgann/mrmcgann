@@ -11,6 +11,7 @@ import { listingStatus, saleState } from '@/lib/adminActions';
 import { planName } from '@/lib/listingPlans';
 import { FAILED_SALE_REASONS } from '@/lib/marketplace';
 import { LISTING_PAGE } from '@/lib/staffWords';
+import { youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { Api } from '../../core/api';
 import { Site } from '../../core/site';
 import { privatePage } from '../../core/page';
@@ -91,6 +92,12 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         </div>
         @if (d.photos.length) {
           <div class="pill-row">@for (p of d.photos.slice(0, 12); track p.id) { <img [src]="photo(p.path)" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:8px" /> }</div>
+        }
+        @if (videoId(str(d.lot['youtube'])); as v) {
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center" data-testid="admin-listing-video">
+            <span><b>{{ w.video }}</b>&nbsp;<a class="blue" [href]="watch(v)" target="_blank" rel="noopener noreferrer">{{ watch(v) }}</a></span>
+            <tb-staff-action action="listing-video-off" [payload]="{ lotId: d.lot.id }" [label]="w.videoOff" tone="bad" [field]="{ name: 'why', placeholder: w.videoOffWhy }" [confirmText]="w.videoOffConfirm" testid="video-off" (done)="after($event)" />
+          </div>
         }
         <details><summary style="cursor:pointer;font-weight:700">{{ w.description }}</summary><p style="white-space:pre-wrap">{{ str(d.lot['take']) }}</p></details>
       </div>
@@ -243,6 +250,9 @@ export class AdminListingPage {
   str(v: unknown): string {
     return v == null ? '' : String(v);
   }
+  /** its YouTube video (migration 124): only as YouTube's ids are written, and its page there */
+  videoId(v: string) { return youtubeId(v); }
+  watch(id: string) { return youtubeWatch(id); }
 
   open(d: StaffListing): boolean {
     return ['live', 'referred', 'offers'].includes(d.lot.status);

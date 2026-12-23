@@ -3,6 +3,8 @@
 // (the signed-in marker, Angular's event replay, the critical-CSS loader) are allowed by their fingerprint, worked
 // out from the page as it's sent, so an injected script never runs. Trade Me does the same with script hashes.
 
+import { VIDEO_ORIGIN } from "./listingVideo.ts";
+
 /** The headers every answer gets: pages, files and the search engines' files. */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-Frame-Options": "DENY",
@@ -47,7 +49,9 @@ export function contentSecurityPolicy(scriptHashes: readonly string[], opts: { h
     `media-src 'self' blob:${media}`,
     "font-src 'self' data:",
     "connect-src 'self'",
-    "frame-src 'none'",
+    // a listing's video plays in YouTube's privacy-enhanced player, framed only once a buyer presses Play (migration 124);
+    // on every page, since a page opened from another keeps the first one's policy
+    `frame-src ${VIDEO_ORIGIN}`,
     "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "object-src 'none'",

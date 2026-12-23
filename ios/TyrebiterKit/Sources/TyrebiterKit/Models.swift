@@ -449,4 +449,6 @@ public struct Listing: Sendable {
     public var spin: ListingSpin?
     /// The ways a buyer can get it, in the listing's order (migration 90: lot_delivery_choices()).
     public var delivery: [DeliveryChoice] = []
+    /// Its YouTube video's id (migration 124): after the spin in its photos, opened on YouTube.
+    public var video: String?
 }

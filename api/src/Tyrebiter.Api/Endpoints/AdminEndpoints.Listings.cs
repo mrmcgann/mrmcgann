@@ -168,6 +168,16 @@ public static partial class AdminEndpoints
                 return Done(new JsonObject { ["note"] = AdminActions.GivenNote(JsonNode.Parse(r ?? "null")) });
             }
 
+            // a listing's video that breaks the rules (migration 124): taken off, the seller told why
+            case "listing-video-off":
+            {
+                if (AdminActions.ListingNumber(b.Root) is not { } lot) return Refuse(AdminActions.Word("listingNumber"));
+                if (AdminActions.StaffReason(b.Root, "why") is not { } why) return Refuse(AdminActions.Word("videoOffWhy"));
+                await db.ScalarAsync(who, "select admin_listing_video_off($1::bigint, $2::text)::text", [lot, why], cancel);
+                ForgetListing(ctx, lot);
+                return Done(new JsonObject { ["note"] = AdminActions.Word("videoOff") });
+            }
+
             // shill bidding, or a bidder who asked out after a correction: the price worked out again, the bidder told why
             case "remove-bidder":
             {

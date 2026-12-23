@@ -32,6 +32,8 @@ type Key = keyof ListingForm;
 interface Draft {
   id: number; status: string; form: ListingForm; photos: ListPhoto[]; confirmed: boolean; address: string; addressNotes: string;
   bank: { name: string; bsb: string; account: string; payid: string } | null; mediaMax: number;
+  /** its YouTube video's id, and whether a car part's can have one (a store on show: migration 124) */
+  video?: string | null; videoStore?: boolean;
   edit: { state: 'open' | 'bids' | 'sold' | 'closed'; locks: Key[]; closes: string | null } | null;
   /** the shipping template it's on (migration 92) */
   shipTemplate?: number | null;
@@ -66,6 +68,10 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
           <a class="more" [routerLink]="['/lot', id()]">{{ page.seeListing }}</a>
           <a class="more" routerLink="/sell/dashboard">{{ page.mine }}</a>
         </span>
+        <!-- once there's a bid (or one's sold), its details stay but its photos and video can still change (the seller terms, section 3) -->
+        @if ((edit()?.state === 'bids' || edit()?.state === 'sold') && id(); as lotId) {
+          <tb-list-photos [lotId]="lotId" [initial]="photos()" [max]="mediaMax()" [category]="f().category" [video]="video()" [videoStore]="videoStore()" />
+        }
       } @else if (ready()) {
         <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline">
           <h1 class="d2">{{ editing() ? page.edit : id() ? page.yours : page.new }}</h1>
@@ -258,7 +264,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
         }
         @case ('photos') {
           @if (id(); as lotId) {
-            <tb-list-photos [lotId]="lotId" [initial]="photos()" [max]="mediaMax()" [category]="f().category" />
+            <tb-list-photos [lotId]="lotId" [initial]="photos()" [max]="mediaMax()" [category]="f().category" [video]="video()" [videoStore]="videoStore()" />
           } @else {
             <p class="muted">{{ w.photosFirst }}</p>
           }
@@ -507,6 +513,9 @@ export class ListItemPage {
   readonly step = signal<Step>('category');
   readonly photos = signal<ListPhoto[]>([]);
   readonly mediaMax = signal(10);
+  /** its YouTube video, and whether this seller has a store on show (migration 124) */
+  readonly video = signal<string | null>(null);
+  readonly videoStore = signal(false);
   readonly confirmed = signal(false);
   readonly edit = signal<Draft['edit']>(null);
   readonly busy = signal(false);
@@ -587,6 +596,8 @@ export class ListItemPage {
       this.before.set({ ...BLANK_LISTING, ...d.form });
       this.photos.set(d.photos || []);
       this.mediaMax.set(Number(d.mediaMax) || 10);
+      this.video.set(d.video || null);
+      this.videoStore.set(!!d.videoStore);
       this.confirmed.set(!!d.confirmed);
       this.edit.set(d.edit);
       this.tpl.set(d.shipTemplate ?? null);

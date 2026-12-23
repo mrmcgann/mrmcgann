@@ -437,10 +437,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var ads: AdWords?
     /// Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again.
     public var recent: RecentWords?
+    /// A listing's YouTube video (migration 124): List an item's words, the listing's, and how a link is read.
+    public var video: VideoWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads, recent
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads, recent, video
     }
 
     public init(from decoder: Decoder) throws {
@@ -479,6 +481,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         status = c.maybe(.status)
         ads = c.maybe(.ads)
         recent = c.maybe(.recent)
+        video = c.maybe(.video)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

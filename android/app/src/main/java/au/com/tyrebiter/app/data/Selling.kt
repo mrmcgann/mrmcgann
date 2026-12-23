@@ -164,13 +164,15 @@ data class EditState(val state: String? = null, val locks: List<String> = emptyL
 private data class DraftAnswer(
     val id: Long, val status: String = "draft", val form: JsonObject = JsonObject(emptyMap()), val photos: List<ListingPhoto> = emptyList(),
     val confirmed: Boolean = false, val address: String = "", val addressNotes: String = "", val bank: SellerBank? = null,
-    val mediaMax: Int = 10, val edit: EditState? = null,
+    val mediaMax: Int = 10, val edit: EditState? = null, val video: String? = null, val videoStore: Boolean = false,
 )
 
 /** A listing of theirs as List an item opens it: the form, its photos, its promises, the private address and account. */
 data class ListingDraft(
     val id: Long, val status: String, val form: ListingForm, val photos: List<ListingPhoto>, val confirmed: Boolean, val address: String,
     val addressNotes: String, val bank: SellerBank?, val mediaMax: Int, val edit: EditState?,
+    /** Its YouTube video's id (migration 124), and whether this seller has a store on show (a car part's video is a store's). */
+    val video: String? = null, val videoStore: Boolean = false,
 )
 
 /**
@@ -340,7 +342,8 @@ object SellLines {
 /** GET /api/listings?id=: a listing of theirs as List an item opens it. */
 suspend fun TyrebiterApi.listingDraft(id: Long): ListingDraft {
     val a = decode(DraftAnswer.serializer(), call("GET", "/api/listings?id=$id"))
-    return ListingDraft(a.id, a.status, ListingForm(a.form), a.photos.sortedBy { it.sort }, a.confirmed, a.address, a.addressNotes, a.bank, a.mediaMax, a.edit)
+    return ListingDraft(a.id, a.status, ListingForm(a.form), a.photos.sortedBy { it.sort }, a.confirmed, a.address, a.addressNotes, a.bank, a.mediaMax, a.edit,
+        VideoWords.checked(a.video), a.videoStore)
 }
 
 /** Saves the draft (a new one without an id), checked by the API up to the step they're on: its id. */

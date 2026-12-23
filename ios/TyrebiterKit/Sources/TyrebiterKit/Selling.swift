@@ -266,8 +266,11 @@ public struct ListingDraft: Decodable, Sendable {
     public var editState: String?
     public var locks: [String]
     public var closes: String?
+    /// Its YouTube video's id (migration 124), and whether this seller has a store on show (a car part's video is a store's).
+    public var video: String?
+    public var videoStore: Bool
 
-    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit }
+    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit, video, videoStore }
     struct Edit: Decodable {
         var state: String?
         var locks: [String]?
@@ -289,6 +292,8 @@ public struct ListingDraft: Decodable, Sendable {
         editState = edit?.state
         locks = edit?.locks ?? []
         closes = edit?.closes
+        video = c.maybe(.video)
+        videoStore = c.or(.videoStore, false)
     }
 }
 

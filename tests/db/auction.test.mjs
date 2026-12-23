@@ -3183,7 +3183,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (22 December 2026: who can\'t bid, and how we look for shill bidding), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-22' && TERMS_REAL.seller_version === '2026-12-22', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (23 December 2026: a listing\'s photos and video can still change once there\'s a bid), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-23' && TERMS_REAL.seller_version === '2026-12-23', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -11382,6 +11382,78 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
   await c.query(`alter table lots disable trigger user`);
   await c.query(`delete from lots where id between 12300 and 12307`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
+// ---------- a listing's video (migration 124): a YouTube video by its id, one of a listing's photos and videos ----------
+{
+  const V = 'dQw4w9WgXcQ', V2 = 'aBcDeFgHiJ_';
+  U.VS = 'e0e0e0e0-0000-4000-8000-0000000000f4';
+  await c.query(`insert into auth.users (id, email) values ($1, 'vs@x.au')`, [U.VS]);
+  await c.query(`insert into stores (owner_id, slug, name, status, approval, decided_at, paid_until) values ($1, 'vids-parts', 'Vid''s Parts', 'active', 'approved', now(), now() + interval '20 days')`, [U.VS]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`insert into lots (id, status, title, category, seller_id, collect_from, package) values
+    (12400, 'draft', 'Ute with a video', 'cars', $1, 'seller', 'basic'), (12401, 'live', 'Wagon nearly full', 'cars', $1, 'seller', 'basic'),
+    (12402, 'draft', 'Bull bar', 'car-parts', $1, 'seller', 'basic'), (12403, 'sold', 'Sold sedan', 'cars', $1, 'seller', 'basic'),
+    (12404, 'passed', 'Coupe to list again', 'cars', $1, 'seller', 'basic'), (12405, 'draft', 'Tow bar', 'car-parts', $2, 'seller', 'basic')`, [U.B, U.VS]);
+  await c.query(`alter table lots enable trigger user`);
+  await c.query(`insert into lot_photos (lot_id, path, sort) select 12401, '12401/' || g || '.jpg', g from generate_series(0, 8) g`);
+  const set = (who, lot, id) => as(who, `select listing_video_set($1::bigint, $2) v`, [lot, id]);
+
+  r = await set('anon', 12400, V); ok('video: never for someone not logged in', r.error?.includes('permission denied'), r.error);
+  r = await set('A', 12400, V); ok("video: only on the seller's own listing", r.error?.includes("listing_video:we couldn't find that listing in your account"), r.error);
+  r = await set('B', 12400, 'not a video'); ok("video: a YouTube video's id, nothing else", r.error?.includes("listing_video:that isn't a YouTube video"), r.error);
+  r = await set('B', 12400, V); ok('video: on a draft', r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
+  r = await c.query(`select youtube, lot_media_count(id) n from lots where id = 12400`);
+  ok('video: kept as its id, and one of its photos and videos', r.rows[0].youtube === V && r.rows[0].n === 1, JSON.stringify(r.rows));
+  r = await set('B', 12400, V2); ok('video: changed', r.rows?.[0]?.v?.youtube === V2, JSON.stringify(r));
+  r = await set('B', 12400, V2); ok('video: the same again changes nothing', r.rows?.[0]?.v?.youtube === V2, JSON.stringify(r));
+  r = await set('B', 12400, ''); ok('video: taken off', r.rows?.[0]?.v?.youtube === null, JSON.stringify(r));
+  r = await c.query(`update lots set youtube = 'tooshort' where id = 12400`).then(() => ({}), (e) => ({ error: e.message }));
+  ok("video: the database keeps only a YouTube video's id", r.error?.includes('lots_youtube'), r.error);
+
+  // its room: a listing's photos and videos together (10 on Basic, 20 on Standard and Premium), whatever its bids
+  r = await set('B', 12401, V); ok('video: on a live listing, the tenth of its ten', r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
+  r = await as('service', `insert into lot_photos (lot_id, path, sort) values (12401, '12401/9.jpg', 9)`);
+  ok('video: no room for an eleventh photo beside it', r.error?.includes('media_limit'), r.error);
+  await set('B', 12401, '');
+  r = await as('service', `insert into lot_photos (lot_id, path, sort) values (12401, '12401/9.jpg', 9)`); ok('video: ten photos without it', !r.error, r.error);
+  r = await set('B', 12401, V); ok('video: no room for it beside ten photos', r.error?.includes('listing_video:a listing can have 10 photos and videos in all: remove a photo to add a video'), r.error);
+  await c.query(`alter table lots disable trigger user`); await c.query(`update lots set package = 'standard' where id = 12401`); await c.query(`alter table lots enable trigger user`);
+  r = await set('B', 12401, V); ok('video: room for it on Standard (20)', r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
+  r = await set('B', 12403, V); ok("video: never on a listing that's closed", r.error?.includes("listing_video:a video can only go on a listing that's still open"), r.error);
+
+  // a car part or car stereo's is a business's with a store on show (Trade Me's Marketplace: Top Sellers and Stores)
+  r = await set('B', 12402, V); ok("video: a car part's needs a store", r.error?.includes('listing_video:only a business with a store can add a video to a car part or car stereo listing'), r.error);
+  r = await set('VS', 12405, V); ok("video: a store's car part", r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
+  await set('B', 12400, V);
+  await c.query(`update lots set category = 'car-parts' where id = 12400`);
+  r = await c.query(`select youtube from lots where id = 12400`); ok('video: off when its listing becomes a part without a store', r.rows[0].youtube === null, JSON.stringify(r.rows));
+  await c.query(`update stores set paid_until = now() - interval '5 days' where owner_id = $1`, [U.VS]);
+  await c.query(`update lots set title = 'Tow bar, galvanised' where id = 12405`);
+  r = await c.query(`select youtube from lots where id = 12405`); ok("video: a store's part keeps its video after the store comes off show", r.rows[0].youtube === V, JSON.stringify(r.rows));
+  await c.query(`update stores set paid_until = now() + interval '20 days' where owner_id = $1`, [U.VS]);
+
+  // a relist copies it
+  await c.query(`alter table lots disable trigger user`); await c.query(`update lots set youtube = $1 where id = 12404`, [V]); await c.query(`alter table lots enable trigger user`);
+  await c.query(`select setval('lot_number_seq', (select max(id) from lots) + 1)`);
+  r = await as('service', `select relist_core(12404) n`);
+  const NEWLOT = Number(r.rows?.[0]?.n) || 0;
+  ok('video: a relist', NEWLOT > 12405, JSON.stringify(r));
+  r = await c.query(`select youtube from lots where id = $1`, [NEWLOT]); ok('video: a relist keeps it', r.rows[0]?.youtube === V, JSON.stringify(r.rows));
+
+  // our team takes one off, saying why; the seller's told
+  r = await as('B', `select admin_listing_video_off(12401, 'It shows a phone number.') o`); ok('staff: only our team takes one off', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_listing_video_off(12401, 'no') o`); ok('staff: saying why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_listing_video_off(12401, '  It shows   a phone number at the end. ') o`); ok('staff: taken off', r.rows?.[0]?.o?.youtube === null, JSON.stringify(r));
+  r = await c.query(`select title, body, link from notifications where user_id = $1 and kind = 'seller' order by created_at desc limit 1`, [U.B]);
+  ok("staff: the seller's told why", r.rows[0]?.title === "We've taken the video off your listing" && r.rows[0].link === '/sell/dashboard'
+    && r.rows[0].body.startsWith('We\'ve taken the video off your listing "Wagon nearly full": It shows a phone number at the end. Your photos are as they were.'), JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_listing_video_off(12401, 'Again, the phone number.') o`); ok('staff: one without a video', r.error?.includes('listing_video:that listing has no video'), r.error);
+
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lot_photos where lot_id between 12400 and 12405`);
+  await c.query(`delete from lots where id between 12400 and 12405 or id = $1`, [NEWLOT]);
   await c.query(`alter table lots enable trigger user`);
 }
 

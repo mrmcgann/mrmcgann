@@ -67,6 +67,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices((s) =>
         {
             s.AddSingleton<Services.ISiteFetch>(new FakeSite());
+            // a listing's video (migration 124): YouTube is never asked from the tests
+            s.AddSingleton<Services.IVideoCheck>(new FakeVideoCheck());
             s.AddHttpClient("auth-keys").ConfigurePrimaryHttpMessageHandler(() => new FakeKeys());
         });
     }

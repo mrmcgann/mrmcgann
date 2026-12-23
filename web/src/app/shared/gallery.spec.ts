@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SPIN_VIEW } from '@/lib/spins';
+import { VIDEO_WORDS, youtubeEmbed, youtubeWatch } from '@/lib/listingVideo';
 import { Gallery } from './gallery';
 
 const photos = [1, 2, 3, 4, 5, 6].map((n) => ({ url: `https://photos.example/lot-photos/1/${n}.jpg`, angle: n === 1 ? 'Front' : null }));
 const spin = { frames: 36, width: 1280, height: 720, reverse: false, urls: Array.from({ length: 36 }, (_, i) => `https://photos.example/lot-photos/spins/k/${String(i).padStart(2, '0')}.jpg`) };
 
-function gallery(s: typeof spin | null, list = photos) {
+function gallery(s: typeof spin | null, list = photos, video: string | null = null) {
   const fixture = TestBed.createComponent(Gallery);
   fixture.componentRef.setInput('photos', list);
   fixture.componentRef.setInput('spin', s);
+  fixture.componentRef.setInput('video', video);
   fixture.componentRef.setInput('title', '2019 Toyota HiLux SR5');
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
@@ -49,5 +51,66 @@ describe("a listing's photos", () => {
     ({ el } = gallery(spin, []));
     expect(el.querySelectorAll('.mosaic .tile').length).toBe(1);
     expect(el.querySelector('.mosaic-actions button')?.textContent?.trim()).toBe(SPIN_VIEW.thumb);
+  });
+});
+
+describe("a listing's video (migration 124)", () => {
+  const id = 'dQw4w9WgXcQ';
+  const title = '2019 Toyota HiLux SR5';
+
+  it('comes after its spin, a tile of its own with a play button, and counts with the photos', () => {
+    const { el } = gallery(spin, photos, id);
+    const tiles = Array.from(el.querySelectorAll('.mosaic .tile'));
+    expect(tiles[1].getAttribute('data-testid')).toBe('gallery-spin');
+    expect(tiles[2].getAttribute('data-testid')).toBe('gallery-video');
+    expect(tiles[2].querySelector('img')).toBeNull();
+    expect(tiles[2].textContent?.trim()).toContain(VIDEO_WORDS.tag);
+    expect(tiles[2].getAttribute('aria-label')).toBe(VIDEO_WORDS.playLabel(title));
+    expect(tiles[3].querySelector('img')?.getAttribute('src')).toBe(photos[1].url);
+    // six photos, the spin and the video: "+3" on the last tile, and "Play video" beside "Show all"
+    expect(el.querySelector('.mosaic .more')?.textContent?.trim()).toBe('+3');
+    expect(el.querySelector('[data-testid="gallery-play-video"]')?.textContent).toContain(VIDEO_WORDS.play);
+    expect(el.textContent).toContain('Show all 6 photos');
+  });
+
+  it("loads nothing from YouTube until Play is pressed, then its privacy-enhanced player, stopped when a buyer moves on", () => {
+    const { el, fixture } = gallery(null, photos, id);
+    expect(el.querySelector('iframe')).toBeNull();
+    (el.querySelector('[data-testid="gallery-play-video"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.lb-top')?.textContent).toContain(`${VIDEO_WORDS.tag} · 2 of 7`);
+    expect(el.querySelector('iframe')).toBeNull();
+    expect(el.querySelector('[data-testid="gallery-video-stage"]')?.textContent).toContain(VIDEO_WORDS.from);
+    const watch = el.querySelector('[data-testid="gallery-video-watch"]') as HTMLAnchorElement;
+    expect(watch.getAttribute('href')).toBe(youtubeWatch(id));
+    expect(watch.getAttribute('target')).toBe('_blank');
+    expect(watch.getAttribute('rel')).toBe('noopener noreferrer');
+    (el.querySelector('[data-testid="gallery-video-go"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const frame = el.querySelector('[data-testid="gallery-video-player"]') as HTMLIFrameElement;
+    expect(frame.getAttribute('src')).toBe(youtubeEmbed(id));
+    expect(frame.getAttribute('src')!.startsWith('https://www.youtube-nocookie.com/embed/')).toBe(true);
+    expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+    expect(frame.getAttribute('allow')).toContain('autoplay');
+    expect(frame.getAttribute('title')).toBe(VIDEO_WORDS.playLabel(title));
+    (el.querySelector('.lb-arrow.r') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('iframe')).toBeNull();
+    (el.querySelector('.lb-arrow.l') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('iframe')).toBeNull();
+    expect(el.querySelector('[data-testid="gallery-video-go"]')).not.toBeNull();
+  });
+
+  it("is the listing's own tile when it has no photos, and isn't shown for anything but a YouTube id", () => {
+    let { el } = gallery(null, [], id);
+    expect(el.querySelectorAll('.mosaic .tile').length).toBe(1);
+    expect(el.querySelector('[data-testid="gallery-play-video"]')).toBeNull();
+    expect(el.querySelector('.mosaic-actions button')?.textContent?.trim()).toBe(VIDEO_WORDS.play);
+    ({ el } = gallery(null, photos, 'not a video'));
+    expect(el.querySelector('[data-testid="gallery-video"]')).toBeNull();
+    expect(el.querySelector('[data-testid="gallery-play-video"]')).toBeNull();
+    ({ el } = gallery(null, photos, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
+    expect(el.querySelector('[data-testid="gallery-video"]')).not.toBeNull();
   });
 });

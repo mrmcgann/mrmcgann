@@ -35,6 +35,7 @@ import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
+import { youtubeId } from '../../src/lib/listingVideo.ts';
 import { clockCases } from './clock-cases.mjs';
 import { authCases } from './auth-cases.mjs';
 import { adminCases } from './admin-cases.mjs';
@@ -838,6 +839,19 @@ const cases = [
   // an asking-price listing's number (migration 64): as it's shown, and the number to ring
   ...['0477000013', '+61477000013', '61477000013', '04 7700 0013', '07 3000 0000', '0412345678 ', '', '1300 897 324', '+61 2 9999 0000', '٠٤٧٧'].flatMap((raw) =>
     [{ fn: 'phoneShown', input: raw, expect: phoneShown(raw) }, { fn: 'phoneTel', input: raw, expect: phoneTel(raw) }]),
+  // a listing's video (migration 124): the YouTube link a seller pastes, read as the website reads it (the id, or null)
+  ...['dQw4w9WgXcQ', 'v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', 'youtu.be/dQw4w9WgXcQ?si=abc123', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s', 'youtube.com/watch?v=dQw4w9WgXcQ', 'www.youtube.com/watch?feature=share&v=dQw4w9WgXcQ',
+    'https://m.youtube.com/watch?v=dQw4w9WgXcQ', 'https://music.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+    'https://youtube.com/shorts/dQw4w9WgXcQ?feature=share', 'https://www.youtube.com/embed/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+    'https://www.youtube.com/live/dQw4w9WgXcQ', 'http://www.youtube.com/v/dQw4w9WgXcQ', '  https://youtu.be/dQw4w9WgXcQ/  ', 'HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ',
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ&v=aBcDeFgHiJk', 'https://www.youtube.com/watch?v=dQw4w9WgXc%51', 'https://www.YouTube.com/watch?v=dQw4w9WgXcQ#t=1',
+    'https://www.youtube.com:443/watch?v=dQw4w9WgXcQ', 'https://user@www.youtube.com/watch?v=dQw4w9WgXcQ', '', '   ', 'hello', 'dQw4w9WgXc', 'dQw4w9WgXcQQ',
+    'https://vimeo.com/123456789', 'https://evil.example/watch?v=dQw4w9WgXcQ', 'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ',
+    'https://www.youtube.com/watch?v=short', 'https://www.youtube.com/@tyrebiter', 'https://www.youtube.com/playlist?list=dQw4w9WgXcQ',
+    'javascript:alert(1)//youtu.be/dQw4w9WgXcQ', 'ftp://youtu.be/dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ/extra', 'https://www.youtube.com/watch/dQw4w9WgXcQ',
+    'x'.repeat(301), 'data:text/html,dQw4w9WgXcQ', 'https://[::1]/watch?v=dQw4w9WgXcQ', 'https://youtu.be/', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ+']
+    .map((input) => ({ fn: 'youtubeId', input, expect: youtubeId(input) })),
   ...abns.map((input) => ({ fn: 'isAbn', input, expect: String(isAbn(input)) })),
   ...abns.map((input) => ({ fn: 'cleanAbn', input, expect: cleanAbn(input) })),
   ...images.map((a) => { const r = stripImageMetadata(Uint8Array.from(a)); return { fn: 'stripImage', input: b64(a), expect: r ? `${r.kind}:${b64(r.bytes)}` : null }; }),

@@ -299,6 +299,36 @@ fun SpinPreview() = Frame(Tab.Discover, members, me()) {
 }
 
 @PreviewTest
+@Preview(name = "Listing, video", widthDp = 412, heightDp = 900, showBackground = true)
+@Composable
+fun VideoPreview() = Frame(Tab.Discover, members, me()) {
+    // the same business once it's added a YouTube video (migration 124): with no photos or spin here, its video is the
+    // first page, with its tag and play button; pressed, it opens on YouTube
+    val listing = TyrebiterApi.parseListing(fixture("lot-video.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList(), spin = null)) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "List an item, photos and video", widthDp = 412, heightDp = 1100, showBackground = true)
+@Composable
+fun ListItemVideoPreview() = Frame(Tab.Account, members, me()) {
+    // her ute's photos step with a video added (migration 124): it's opened on YouTube or taken off from here
+    val session = LocalMember.current
+    val words = shared.words.sell
+    val model = remember {
+        ListItemModel(session, words).apply {
+            id = 10600
+            loaded = true
+            step = "photos"
+            form = ListingForm(words.blank).with("category", "cars").with("kind", "ute").with("state", "QLD").with("suburb", "Toowoomba")
+            video = "Tyreb1terVd"
+            videoSaid = shared.words.video["added"]
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
+}
+
+@PreviewTest
 @Preview(name = "Listing, Buy Now only", widthDp = 412, heightDp = 1600, showBackground = true)
 @Composable
 fun BuyOnlyPreview() = Frame(Tab.Discover, members, me()) {

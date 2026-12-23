@@ -206,6 +206,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "membership",
     // 360° spins (migration 88): who can make one, of which listing, and its pictures
     "spin",
+    // a listing's video (migration 124): whose listing, open, a YouTube video, room for it, a part's from a store
+    "listing_video",
     // Buy Now only, with a quantity (migration 89): no bidding, how many, what's left, and once it's closed
     "buy_now_only", "buy_now_quantity", "buy_now_left", "buy_now_closed",
     // shipping (migration 90): how the buyer gets it, the address to send it to, and the seller's shipping cost

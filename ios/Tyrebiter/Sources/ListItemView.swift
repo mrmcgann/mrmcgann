@@ -21,6 +21,9 @@ struct ListItemView: View {
     @State private var form = ListingForm()
     @State private var photos: [ListingPhoto] = []
     @State private var mediaMax = 10
+    /// Its YouTube video's id (migration 124), and whether this seller has a store on show (a car part's video is a store's).
+    @State private var video: String?
+    @State private var videoStore = false
     @State private var confirmed = false
     @State private var address = ""
     @State private var addressNotes = ""
@@ -140,7 +143,7 @@ struct ListItemView: View {
         switch step {
         case "category": categoryStep
         case "details": detailsStep
-        case "photos": PhotosStep(lotId: id, photos: $photos, max: mediaMax, one: w?.ones[form.category] ?? "item", parts: parts) {
+        case "photos": PhotosStep(lotId: id, photos: $photos, video: $video, videoStore: videoStore, max: mediaMax, one: w?.ones[form.category] ?? "item", parts: parts) {
             stepNav(next: w?.list["next"] ?? "") { await go("price") }
         }
         case "price": priceStep
@@ -458,6 +461,10 @@ struct ListItemView: View {
                     .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                // its photos and video can still change once there's a bid or one has sold (the seller terms, section 3)
+                if state == "bids" || state == "sold" {
+                    PhotosStep(lotId: id, photos: $photos, video: $video, videoStore: videoStore, max: mediaMax, one: w?.ones[form.category] ?? "item", parts: parts) { EmptyView() }
+                }
             }
             .padding(Metrics.gutter)
         }
@@ -553,6 +560,8 @@ struct ListItemView: View {
                 form = d.form
                 photos = d.photos
                 mediaMax = d.mediaMax
+                video = d.video
+                videoStore = d.videoStore
                 confirmed = d.confirmed
                 address = d.address
                 addressNotes = d.addressNotes
@@ -700,8 +709,12 @@ struct CheckRow: View {
 struct PhotosStep<Nav: View>: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
+    @Environment(\.openURL) private var openURL
     let lotId: Int64?
     @Binding var photos: [ListingPhoto]
+    /// Its YouTube video (migration 124), and whether a car part's can have one (a store on show).
+    @Binding var video: String?
+    let videoStore: Bool
     let max: Int
     let one: String
     let parts: Bool
@@ -711,9 +724,16 @@ struct PhotosStep<Nav: View>: View {
     @State private var adding = 0
     @State private var problem: String?
     @State private var camera = false
+    @State private var videoText = ""
+    @State private var videoBusy: String?
+    @State private var videoProblem: String?
+    @State private var videoSaid: String?
 
     private var w: SellWords? { app.words.sell }
-    private var room: Int { Swift.max(max - photos.count, 0) }
+    private var vw: VideoWords? { app.words.video }
+    /// The photos it has room for: its photos and video together are the listing's most.
+    private var photoMax: Int { Swift.max(max - (video == nil ? 0 : 1), 0) }
+    private var room: Int { Swift.max(photoMax - photos.count, 0) }
 
     var body: some View {
         // the picker's label is drawn apart from this view (a Sendable closure): it gets its words, not the view
@@ -731,7 +751,7 @@ struct PhotosStep<Nav: View>: View {
             if lotId == nil {
                 Text(w?.list["photosFirst"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             } else if room == 0 {
-                Text(Words.listPhotosMost(max)).font(Txt.small).foregroundStyle(Palette.muted)
+                Text(video != nil ? (vw?.noRoom(max) ?? "") : Words.listPhotosMost(max)).font(Txt.small).foregroundStyle(Palette.muted)
             } else {
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) { [choose] in
@@ -748,6 +768,7 @@ struct PhotosStep<Nav: View>: View {
                 }
             }
             Text(w?.list["photosPrivacy"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+            if lotId != nil, let vw { videoPart(vw) }
             nav()
         }
         .onChange(of: picked) { _, items in
@@ -765,6 +786,61 @@ struct PhotosStep<Nav: View>: View {
                 camera = false
             }
             .ignoresSafeArea()
+        }
+    }
+
+    /// Its YouTube video (migration 124), Trade Me's Photos & video: a link pasted and checked (the API asks YouTube), the
+    /// video then opened on YouTube or taken off. It counts as one of its photos and videos; a car part's is a store's.
+    private func videoPart(_ vw: VideoWords) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(vw["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(vw["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
+            if let id = video {
+                HStack(spacing: 14) {
+                    Button("▶ " + vw["open"]) { if let u = VideoWords.watch(id) { openURL(u) } }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Spacer(minLength: 0)
+                    PillButton(title: videoBusy == "remove" ? vw["removing"] : vw["remove"], kind: .soft, height: 44) { Task { await saveVideo("", doing: "remove") } }
+                        .disabled(videoBusy != nil)
+                }
+            } else if !VideoWords.open(parts: parts, store: videoStore) {
+                Text(vw["parts"]).font(Txt.small).foregroundStyle(Palette.muted)
+            } else if photos.count >= max {
+                Text(vw.noRoom(max)).font(Txt.small).foregroundStyle(Palette.muted)
+            } else {
+                FieldBox(label: vw["field"], text: $videoText, hint: vw["hint"], kind: .url, placeholder: vw["placeholder"])
+                PillButton(title: videoBusy == "add" ? vw["adding"] : vw["add"], kind: .dark, wide: true) { Task { await addVideo(vw) } }
+                    .disabled(videoText.trimmingCharacters(in: .whitespaces).isEmpty || videoBusy != nil)
+                Text(vw["rules"]).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            if let videoProblem { NoticeBox(text: videoProblem) }
+            if let videoSaid { NoticeBox(text: videoSaid, ok: true) }
+        }
+    }
+
+    /// The link pasted: read here first (only YouTube's), then the API asks YouTube and the database keeps it.
+    private func addVideo(_ vw: VideoWords) async {
+        videoProblem = nil
+        videoSaid = nil
+        guard vw.id(videoText) != nil else {
+            videoProblem = vw["notYouTube"]
+            return
+        }
+        await saveVideo(videoText.trimmingCharacters(in: .whitespacesAndNewlines), doing: "add")
+    }
+
+    private func saveVideo(_ link: String, doing: String) async {
+        guard let lotId, videoBusy == nil else { return }
+        videoProblem = nil
+        videoSaid = nil
+        videoBusy = doing
+        defer { videoBusy = nil }
+        do {
+            let d = try await app.api.setVideo(lotId: lotId, video: link)
+            video = d.video
+            if d.video != nil { videoText = "" }
+            videoSaid = d.said
+        } catch {
+            videoProblem = member.words(error)
         }
     }
 

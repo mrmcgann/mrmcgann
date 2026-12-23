@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -79,6 +80,7 @@ import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
 import au.com.tyrebiter.app.data.SellerBank
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.VideoWords
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.addListingPhoto
 import au.com.tyrebiter.app.data.classifiedDays
@@ -88,6 +90,7 @@ import au.com.tyrebiter.app.data.orderListingPhotos
 import au.com.tyrebiter.app.data.removeListingPhoto
 import au.com.tyrebiter.app.data.saveEdit
 import au.com.tyrebiter.app.data.saveListing
+import au.com.tyrebiter.app.data.setVideo
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +145,13 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     /** Photos still on their way up, and what went wrong with one. */
     var adding by mutableIntStateOf(0)
     var photoProblem by mutableStateOf<String?>(null)
+    /** Its YouTube video (migration 124): its id, whether a car part's can have one, the link typed, and how it went. */
+    var video by mutableStateOf<String?>(null)
+    var videoStore by mutableStateOf(false)
+    var videoText by mutableStateOf("")
+    var videoBusy by mutableStateOf<String?>(null)
+    var videoProblem by mutableStateOf<String?>(null)
+    var videoSaid by mutableStateOf<String?>(null)
     // the last step's answers
     var memberName by mutableStateOf("")
     var acks by mutableStateOf<Set<String>>(emptySet())
@@ -186,6 +196,8 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                 form = d.form
                 photos = d.photos
                 mediaMax = d.mediaMax
+                video = d.video
+                videoStore = d.videoStore
                 confirmed = d.confirmed
                 address = d.address
                 addressNotes = d.addressNotes
@@ -212,6 +224,12 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         form = blank(profile)
         photos = emptyList()
         mediaMax = 10
+        video = null
+        videoStore = false
+        videoText = ""
+        videoBusy = null
+        videoProblem = null
+        videoSaid = null
         confirmed = false
         address = ""
         addressNotes = ""
@@ -298,10 +316,51 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         }
     }
 
+    /** The photos it has room for: its photos and video together are the listing's most (migration 124). */
+    val photoMax: Int get() = (mediaMax - (if (video != null) 1 else 0)).coerceAtLeast(0)
+
+    /** The link pasted: read here first (only YouTube's), then the API asks YouTube and the database keeps it. */
+    fun addVideo(words: VideoWords) {
+        val lotId = id ?: return
+        videoProblem = null
+        videoSaid = null
+        if (words.id(videoText) == null) {
+            videoProblem = words["notYouTube"]
+            return
+        }
+        saveVideo(lotId, videoText.trim(), "add")
+    }
+
+    fun removeVideo() {
+        val lotId = id ?: return
+        videoProblem = null
+        videoSaid = null
+        saveVideo(lotId, "", "remove")
+    }
+
+    private fun saveVideo(lotId: Long, link: String, doing: String) {
+        if (videoBusy != null) return
+        videoBusy = doing
+        viewModelScope.launch {
+            try {
+                val d = api.setVideo(lotId, link)
+                video = VideoWords.checked(d.video)
+                if (video != null) videoText = ""
+                videoSaid = d.said
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                videoProblem = member.words(e)
+            } finally {
+                videoBusy = null
+            }
+        }
+    }
+
     /** Adds photos, each redrawn on the phone first (which leaves out where and when it was taken), one at a time. */
     fun addPhotos(uris: List<Uri>, redraw: (Uri) -> ByteArray?) {
         val lotId = id ?: return
-        val todo = uris.take((mediaMax - photos.size - adding).coerceAtLeast(0))
+        val todo = uris.take((photoMax - photos.size - adding).coerceAtLeast(0))
         if (todo.isEmpty()) return
         photoProblem = null
         adding += todo.size
@@ -482,7 +541,7 @@ fun ListItemContent(model: ListItemModel, shared: Shared, nav: Nav, photos: Phot
                         PillButton("Continue", { nav.go(Route.Join(if (profile.detailsDone) 3 else 2)) }, Modifier.fillMaxWidth())
                     }
                 !model.loaded -> Loading()
-                model.editState != null && !model.editing && id != null -> LockedView(model, id, model.editState ?: "closed", shared, nav)
+                model.editState != null && !model.editing && id != null -> LockedView(model, id, model.editState ?: "closed", shared, nav, photos)
                 model.editing && id != null -> EditView(model, id, shared, nav, photos)
                 model.listed && id != null -> Empty(w.done["live"], "") {
                     PillButton(w.done["see"], { nav.push(Route.Listing(id)) }, Modifier.fillMaxWidth())
@@ -643,9 +702,19 @@ private fun DetailField(model: ListItemModel, f: ListField, shared: Shared) {
 @Composable
 private fun PhotosStep(model: ListItemModel, shared: Shared, nav: Nav, actions: PhotoActions) {
     val w = model.w
-    val room = (model.mediaMax - model.photos.size).coerceAtLeast(0)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StepHead(w.list["photos"])
+        PhotosPart(model, shared, actions)
+        StepNav(model, w.list["next"], nav) { model.go("price") }
+    }
+}
+
+/** Its photos and its video: on the photos step, and once there's a bid or one has sold (they can still change). */
+@Composable
+private fun PhotosPart(model: ListItemModel, shared: Shared, actions: PhotoActions) {
+    val w = model.w
+    val room = (model.photoMax - model.photos.size).coerceAtLeast(0)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(SellLines.photosLine(model.mediaMax, w.ones[model.form.category] ?: "item", model.parts(shared)), style = T.muted)
         model.photos.chunked(3).forEachIndexed { row, three ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -657,16 +726,50 @@ private fun PhotosStep(model: ListItemModel, shared: Shared, nav: Nav, actions: 
         model.photoProblem?.let { Notice(it) }
         when {
             model.id == null -> Text(w.list["photosFirst"], style = T.small)
-            room == 0 -> Text(SellLines.photosMost(model.mediaMax), style = T.small)
+            room == 0 -> Text(if (model.video != null) shared.words.video.noRoom(model.mediaMax) else SellLines.photosMost(model.mediaMax), style = T.small)
             else -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(w.photos["choose"], actions.choose, Modifier.weight(1f), kind = ButtonKind.Blue, enabled = model.adding == 0)
                 actions.camera?.let { PillButton(w.photos["camera"], it, Modifier.weight(1f), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = model.adding == 0) }
             }
         }
         Text(w.list["photosPrivacy"], style = T.small)
-        StepNav(model, w.list["next"], nav) { model.go("price") }
+        if (model.id != null) VideoPart(model, shared)
     }
 }
+
+/**
+ * Its YouTube video (migration 124), Trade Me's Photos & video: a link pasted and checked (the API asks YouTube), the
+ * video then opened on YouTube or taken off. It counts as one of its photos and videos; a car part's is a store's.
+ */
+@Composable
+private fun VideoPart(model: ListItemModel, shared: Shared) {
+    val v = shared.words.video
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("li-video")) {
+        Text(v["title"], style = T.h, modifier = Modifier.semantics { heading() })
+        Text(v["lede"], style = T.muted)
+        val id = model.video
+        when {
+            id != null -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextLink("▶ " + v["open"], { openVideo(context, id) }, Modifier.weight(1f))
+                PillButton(if (model.videoBusy == "remove") v["removing"] else v["remove"], { model.removeVideo() }, kind = ButtonKind.Soft, enabled = model.videoBusy == null, height = 44.dp)
+            }
+            !VideoWords.open(model.parts(shared), model.videoStore) -> Text(v["parts"], style = T.small)
+            model.photos.size >= model.mediaMax -> Text(v.noRoom(model.mediaMax), style = T.small)
+            else -> {
+                Field(v["field"], model.videoText, { model.videoText = it }, hint = v["hint"], kind = FieldKind.Url, placeholder = v["placeholder"])
+                PillButton(
+                    if (model.videoBusy == "add") v["adding"] else v["add"], { model.addVideo(v) }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark,
+                    enabled = model.videoText.isNotBlank() && model.videoBusy == null,
+                )
+                Text(v["rules"], style = T.small)
+            }
+        }
+        model.videoProblem?.let { Notice(it) }
+        model.videoSaid?.let { Notice(it, ok = true) }
+    }
+}
+
 
 @Composable
 private fun Thumb(model: ListItemModel, p: ListingPhoto, cover: Boolean, modifier: Modifier) {
@@ -807,7 +910,7 @@ private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, p
 
 /** It has a bid (or has closed), so it stays as bidders saw it: what they can still do, and where. */
 @Composable
-private fun LockedView(model: ListItemModel, id: Long, state: String, shared: Shared, nav: Nav) {
+private fun LockedView(model: ListItemModel, id: Long, state: String, shared: Shared, nav: Nav, photos: PhotoActions? = null) {
     val w = model.w
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(w.page["yours"], style = T.d2, modifier = Modifier.semantics { heading() })
@@ -818,6 +921,8 @@ private fun LockedView(model: ListItemModel, id: Long, state: String, shared: Sh
         )
         TextLink(w.page["seeListing"], { nav.push(Route.Listing(id)) })
         TextLink(w.page["mine"], { nav.go(Route.MyListings()) })
+        // its photos and video can still change once there's a bid or one has sold (the seller terms, section 3)
+        if ((state == "bids" || state == "sold") && photos != null) PhotosPart(model, shared, photos)
     }
 }
 

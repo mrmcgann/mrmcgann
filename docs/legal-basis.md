@@ -1480,6 +1480,24 @@ suburb, state and postcode, so Tyrebiter now searches the Australian way, beside
 | Privacy ("How you use the site": never the place you search near) and Help ("How do I find listings near me?", with the GeoNames credit) say so; the terms are unchanged. | `MARKET_PRIVACY`, `MARKET_HELP`; `tests/unit/places.test.mjs` | Privacy Act 1988 (Cth) Sch 1, APP 1.3 and 1.4 |
 | Not yet: searching from where you are now in the apps (Trade Me's "Pickup near me", with the phone's location), Trade Me's districts (regions inside a state), and the first website's and the Expo app's. | | |
 
+## 72. A listing's video (23 December 2026)
+
+Rory (23 December 2026, "Okay next please" after searching near a place): stage 5's next buyer gap, the plan's row 12,
+"Video on dealer listings". Trade Me never takes a video upload: a seller puts it on YouTube and adds its link (its
+Marketplace video is for its Top Sellers and Stores, its My Products import takes the video's key code, and Motors
+dealers' listings show it with their photos). Tyrebiter does the same, on the new website and both apps, in List an item.
+Migration 124.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A listing's video is a link to a video on YouTube, never an upload: we keep only the video's 11-character id. A link is read the same way on the websites, in both apps and by the API (YouTube's Share link, the page's address, a Short, a live stream, the player's address, or the id with or without "v="), and the API asks YouTube (its oEmbed address, sending only the id) whether the video can play on other sites before it's kept. | `lots.youtube` (check `lots_youtube`), `listing_video_set()`; `youtubeId()` = `ListingVideo.YouTubeId` = the kits' `VideoWords.id`; `Services/VideoCheck.cs` | Trade Me, "Trouble adding photos or videos to your listing"; Trade Me, My Products import guide; oEmbed |
+| One a listing, counted as one of its photos and videos (10, or 20 with Standard or Premium), as the seller terms already said ("up to 10 photos and videos"). Any seller adds one to a vehicle, boat, caravan or anything else but a car part or car stereo, and those only a business with a store on show, as Trade Me's Marketplace video is for its Top Sellers and Stores. A relisted listing keeps it. | `lot_media_count()`, `lot_youtube_rules()` (trigger `lot_00_youtube`), `videoOpen()`; `relist_core()` | Trade Me, My Products import guide; Trade Me, "Marketplace photo and video guidelines" |
+| It can be changed with the photos once there's a bid or one has sold, as the photos can; the terms now say so (buyer terms s 4 and seller terms s 3, version 23 December 2026), and members accept them again before they bid or list. A change of key facts still goes through our corrections. | `EDIT_WORDS` (`edit_bids`, `edit_sold`), List an item's photos once it's locked (website and apps); `MARKET_TERMS_VERSION`, migration 124's `terms` | Australian Consumer Law, ss 18 and 29 (Competition and Consumer Act 2010 (Cth) Sch 2) |
+| What it shows is the seller's, like the photos (the terms: the seller writes the listing and answers for it, "the photos and video are of this item"): the item itself and any faults, no contact details or other advertising, and only their own video or one they're allowed to use. Our team takes off a video that breaks this, saying why, and the seller is told, as Trade Me "may remove the photos or videos from the listing". | `admin_listing_video_off()` (the API's `listing-video-off`, the staff listing page), `VIDEO_WORDS.rules`; seller terms s 3; website terms (a listing's photos and videos are the seller's) | Trade Me, "Marketplace photo and video guidelines"; Australian Consumer Law, ss 18 and 29; Copyright Act 1968 (Cth) s 101 |
+| Nothing loads from YouTube until a buyer presses our own Play button: before that the page holds only the video's id. Then YouTube's privacy-enhanced player plays it (youtube-nocookie.com, the only frame our pages allow), and YouTube gets the buyer's IP address and may set cookies. In the apps it opens in YouTube. Privacy ("Videos") and Help say so, with Google's privacy policy. | `Gallery` (`playing`, `embedUrl()`), `SECURITY_HEADERS`' content security policy (`frame-src`, `VIDEO_ORIGIN`), the apps' `VideoPage`; `MARKET_PRIVACY` "Videos", `MARKET_HELP` | Privacy Act 1988 (Cth) Sch 1, APP 1.3 and 1.4; YouTube, "Embed videos & playlists" (privacy-enhanced mode); Google privacy policy |
+| The player follows YouTube's rules for embedded players: our referrer policy sends our address (strict-origin-when-cross-origin), it's at least 200 x 200, nothing covers it, and it starts only once the buyer presses Play. | `.vid-frame` in `Gallery`, `src/lib/webSecurity.ts` | YouTube API Services, "Required Minimum Functionality"; YouTube, "Embedded Players and Player Parameters" |
+| Not yet: a video through stock files and the partner API (Trade Me's DealerBase and My Products take one), and the first website's and the Expo app's List an item (the first website's listing links to it on YouTube). | | |
+
 ## Sources
 
 - GeoNames, Australian postal codes and their readme (Creative Commons Attribution 4.0; "as is" without warranty): https://download.geonames.org/export/zip/
@@ -1839,3 +1857,12 @@ suburb, state and postcode, so Tyrebiter now searches the Australian way, beside
 - Trade Me Community, "Expired listings search & contacting a seller after missing out" (Recently viewed items, if that option is turned on): https://help.trademe.co.nz/hc/en-us/community/posts/4412562745229-Expired-listings-search-contacting-a-seller-after-missing-out
 - Trade Me, a member's page (Buying: Watchlist, Items I won, Items I lost, My favourites, Recently viewed): https://www.trademe.co.nz/Members/Profile.aspx?member=9811857
 - eBay, "Your recently viewed items" (signed in only; in My eBay, on the homepage; clearing them): https://www.ebay.com/help/Buying/Finding_Items_Managing_Purchases/Your_recently_viewed_items_?id=4048
+- Trade Me, "Trouble adding photos or videos to your listing" (no direct uploads: upload it to YouTube and get the link): https://help.trademe.co.nz/hc/en-us/articles/13800693811983
+- Trade Me, "Marketplace photo and video guidelines" (photos and videos accurately represent the item; may be removed): https://help.trademe.co.nz/hc/en-us/articles/360007264991
+- Trade Me, My Products import guide (a Top Seller's YouTube video, by its key code): https://sell.trademe.co.nz/Content/media/help/My%20Products%20Import%20Guide.pdf
+- Motorcentral, "Linking a YouTube video to a vehicle" (Trade Me shows a vehicle's video alongside its photos): https://support.motorcentral.co.nz/hc/en-us/articles/213883263-Linking-a-YouTube-video-to-a-vehicle
+- YouTube, "Embed videos & playlists" (privacy-enhanced mode): https://support.google.com/youtube/answer/171780
+- YouTube API Services, "Required Minimum Functionality" (the Referer header): https://developers.google.com/youtube/terms/required-minimum-functionality
+- YouTube, "Embedded Players and Player Parameters" (at least 200 x 200): https://developers.google.com/youtube/player_parameters
+- oEmbed (YouTube among its providers): https://oembed.com/
+- Google privacy policy: https://policies.google.com/privacy

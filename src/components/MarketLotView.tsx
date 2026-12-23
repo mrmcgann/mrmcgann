@@ -20,6 +20,7 @@ import { deliveryLines, isPartsCategory, paymentLines } from "@/lib/listItem";
 import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo } from "@/lib/buyWords";
 import { FINANCE_BOX, listingEstimate } from "@/lib/finance";
 import { AdSlot } from "@/components/ads/AdSlot";
+import { youtubeId, youtubeWatch } from "@/lib/listingVideo";
 
 type Hist = { amount: number; created_at: string; bidder_tag: string; bidder_mask?: string; is_auto: boolean }[];
 const shortDate = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
@@ -92,7 +93,8 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
             {!preview && !parts && <CompareToggle id={lot.id} title={lot.title} />}
           </div>
         </div>
-        <Gallery photos={photos} backdrop={lot.backdrop} type={lot.vehicle_type} videos={videos} externalVideo={lot.video_url} title={lot.title} />
+        {/* its YouTube video (migration 124) opens on YouTube here; the new website plays it in place */}
+        <Gallery photos={photos} backdrop={lot.backdrop} type={lot.vehicle_type} videos={videos} externalVideo={lot.video_url || (youtubeId(lot.youtube) ? youtubeWatch(youtubeId(lot.youtube)!) : null)} title={lot.title} />
 
         <div className="lotgrid">
           <div className="lotmain">

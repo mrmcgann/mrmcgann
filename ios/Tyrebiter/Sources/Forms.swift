@@ -11,7 +11,7 @@ struct FieldBox: View {
     var kind: Kind = .text
     var placeholder = ""
 
-    enum Kind { case text, email, password, newPassword, phone, number, decimal, code, name, givenName, familyName, street, suburb, postcode }
+    enum Kind { case text, email, password, newPassword, phone, number, decimal, code, name, givenName, familyName, street, suburb, postcode, url }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -63,6 +63,7 @@ struct FieldBox: View {
         case .street: .fullStreetAddress
         case .suburb: .addressCity
         case .postcode: .postalCode
+        case .url: .URL
         default: nil
         }
     }
@@ -73,13 +74,14 @@ struct FieldBox: View {
         case .phone: .phonePad
         case .number, .code, .postcode: .numberPad
         case .decimal: .decimalPad
+        case .url: .URL
         default: .default
         }
     }
 
     private var capitals: TextInputAutocapitalization {
         switch kind {
-        case .email, .password, .newPassword, .code: .never
+        case .email, .password, .newPassword, .code, .url: .never
         case .name, .givenName, .familyName, .street, .suburb: .words
         default: .sentences
         }

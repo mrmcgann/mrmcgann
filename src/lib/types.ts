@@ -158,6 +158,8 @@ export interface Lot {
   gst_status?: "private" | "inc";
   service_books?: boolean | null;
   video_url?: string | null;
+  /** a listing's YouTube video, its id (migration 124) */
+  youtube?: string | null;
   disclosures?: Disclosures;
   views?: number;
   seller_id?: string | null;

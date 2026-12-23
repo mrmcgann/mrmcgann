@@ -55,7 +55,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What a text box is for: its keyboard, whether it hides what's typed, and what the phone can fill in. */
-enum class FieldKind { Text, Email, Password, NewPassword, Phone, Number, Decimal, Code, Name, GivenName, FamilyName, Street, Suburb, Postcode }
+enum class FieldKind { Text, Email, Password, NewPassword, Phone, Number, Decimal, Code, Name, GivenName, FamilyName, Street, Suburb, Postcode, Url }
 
 /** The colours that say how things went, as the website's notices: done (green), or a problem (red). */
 object Tone {
@@ -122,6 +122,7 @@ private fun keyboard(kind: FieldKind): KeyboardType = when (kind) {
     FieldKind.Phone -> KeyboardType.Phone
     FieldKind.Number, FieldKind.Code, FieldKind.Postcode -> KeyboardType.Number
     FieldKind.Decimal -> KeyboardType.Decimal
+    FieldKind.Url -> KeyboardType.Uri
     else -> KeyboardType.Text
 }
 
