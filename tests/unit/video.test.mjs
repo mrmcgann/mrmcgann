@@ -60,7 +60,7 @@ ok('help: adding a video', /YouTube/.test(answers['How do I add a video to my li
 ok("help: playing one, and what YouTube gets", /press Play/.test(answers['Why does a video play from YouTube?'] ?? ''));
 const privacy = Object.fromEntries(MARKET_PRIVACY);
 ok('privacy: a seller\'s video plays from YouTube, and nothing loads until Play', /YouTube/.test(privacy['Videos'] ?? '') && /until you press Play/.test(privacy['Videos'] ?? '')
-  && /policies\.google\.com\/privacy/.test(privacy['Videos'] ?? ''));
+  && /Google's privacy policy \(policies\.google\.com\/privacy\)/.test(privacy['Videos'] ?? ''));
 ok('the seller terms already say a video is of the item', legal.includes('The photos and video are of this item.'));
 
 console.log(`video: ${pass} passed, ${fail} failed`);
