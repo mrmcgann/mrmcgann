@@ -40,31 +40,41 @@ public sealed class TestDatabase : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await using (var admin = new NpgsqlConnection($"{Server};Database=postgres;Pooling=false"))
-        {
-            await admin.OpenAsync();
-            await using var drop = new NpgsqlCommand($"drop database if exists {Name} with (force)", admin);
+        // one test database made at a time: roles are the server's, shared by every database on it (the first made
+        // here, on a new server, makes them)
+        await using var admin = await BuildingAsync();
+        await using (var drop = new NpgsqlCommand($"drop database if exists {Name} with (force)", admin))
             await drop.ExecuteNonQueryAsync();
-            await using var create = new NpgsqlCommand($"create database {Name}", admin);
+        await using (var create = new NpgsqlCommand($"create database {Name}", admin))
             await create.ExecuteNonQueryAsync();
-        }
-        // the API's login first, so the migrator lets it act as each caller (roles are the server's, not the database's)
-        await using (var admin = new NpgsqlConnection($"{Server};Database=postgres;Pooling=false"))
-        {
-            await admin.OpenAsync();
-            var login = Tyrebiter.Api.Data.Migrator.ApiLogin;
-            await using var role = new NpgsqlCommand($$"""
-                do $$ begin create role {{login}} login noinherit; exception when duplicate_object then null; end $$;
-                alter role {{login}} login noinherit password '{{ApiPassword}}';
-                alter role service_role nobypassrls;
-                """, admin);
+        // the API's login first, so the migrator lets it act as each caller
+        var login = Tyrebiter.Api.Data.Migrator.ApiLogin;
+        await using (var role = new NpgsqlCommand($$"""
+            do $$ begin create role {{login}} login noinherit; exception when duplicate_object then null; end $$;
+            alter role {{login}} login noinherit password '{{ApiPassword}}';
+            """, admin))
             await role.ExecuteNonQueryAsync();
-        }
         await Tyrebiter.Api.Data.Migrator.RunAsync(ConnectionString, (_) => { });
+        // as on AlloyDB, the server's role can't skip row security (the migrator's policies let it reach every row)
+        await using (var server = new NpgsqlCommand("alter role service_role nobypassrls", admin))
+            await server.ExecuteNonQueryAsync();
         await using var db = new NpgsqlConnection(ConnectionString);
         await db.OpenAsync();
         await using var seed = new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(RepoRoot, "supabase", "seed.sql")), db) { CommandTimeout = 300 };
         await seed.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>
+    /// The server's postgres database, held by this test run's lock on making databases until it's closed: two made at
+    /// once would make the server's roles at once, and one would fail.
+    /// </summary>
+    public static async Task<NpgsqlConnection> BuildingAsync()
+    {
+        var admin = new NpgsqlConnection($"{Server};Database=postgres;Pooling=false");
+        await admin.OpenAsync();
+        await using var take = new NpgsqlCommand("select pg_advisory_lock(hashtext('tyrebiter.test-databases'))", admin);
+        await take.ExecuteNonQueryAsync();
+        return admin;
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

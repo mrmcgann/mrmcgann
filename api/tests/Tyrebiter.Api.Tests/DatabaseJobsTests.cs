@@ -19,18 +19,16 @@ public sealed class MoveDatabases : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await using (var admin = new NpgsqlConnection(Of("postgres")))
+        // one test database made at a time (the server's roles are shared: TestDatabase.BuildingAsync)
+        await using var admin = await TestDatabase.BuildingAsync();
+        foreach (var name in new[] { Source, Target })
         {
-            await admin.OpenAsync();
-            foreach (var name in new[] { Source, Target })
-            {
-                await using var drop = new NpgsqlCommand($"drop database if exists {name} with (force)", admin);
-                await drop.ExecuteNonQueryAsync();
-            }
-            // the API's login is the server's, not a database's: the migrator gives it the three roles once it's there
-            await using var login = new NpgsqlCommand($"do $$ begin create role {Migrator.ApiLogin} login noinherit; exception when duplicate_object then null; end $$", admin);
-            await login.ExecuteNonQueryAsync();
+            await using var drop = new NpgsqlCommand($"drop database if exists {name} with (force)", admin);
+            await drop.ExecuteNonQueryAsync();
         }
+        // the API's login is the server's, not a database's: the migrator gives it the three roles once it's there
+        await using (var login = new NpgsqlCommand($"do $$ begin create role {Migrator.ApiLogin} login noinherit; exception when duplicate_object then null; end $$", admin))
+            await login.ExecuteNonQueryAsync();
         await Migrator.RunAsync(Of(Source), (_) => { });
         await Migrator.RunAsync(Of(Target), (_) => { });
         await RunAsync(Source, await File.ReadAllTextAsync(Path.Combine(TestDatabase.RepoRoot, "supabase", "seed.sql")));
