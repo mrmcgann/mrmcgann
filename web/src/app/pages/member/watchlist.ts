@@ -12,6 +12,7 @@ import {
   ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, outbidOn, quickBidHint,
   quickBidResult, reserveTag, watchResult, watchState, watchSummary, type WatchState,
 } from '@/lib/buyWords';
+import { fixedOfferWatchLine, type FixedOfferView } from '@/lib/fixedOffers';
 import { Api, type CardLot } from '../../core/api';
 import { Session, type Me } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -29,6 +30,8 @@ import { AdSlot } from '../../shared/ad-slot';
 export type WatchItem = CardLot & {
   watched: boolean; remind: boolean; remind_hours: number | null; note: string | null; added_at: string | null;
   my_max: number | null; is_seller: boolean; invoice_id: string | null;
+  /** a seller's Fixed Price Offer sent to them on a listing that closed without selling (migration 131) */
+  fixed_offer?: FixedOfferView | null;
 };
 type Saved = { id: string; label: string; query: Record<string, string>; created_at: string };
 type Fav = { name: string; added: string; summary: FeedbackSummary; live: number };
@@ -176,6 +179,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                     <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
                       <a [routerLink]="['/lot', i.id]" class="wl-title" style="font-size:18px">{{ i.title }}</a>
                       <span class="muted" style="font-size:14px">{{ result(i, s.k) }}@if (i.ends_at) {. Ended {{ dateTime(i.ends_at) }}}</span>
+                      @if (fixedLine(i); as fl) { <a [routerLink]="['/lot', i.id]" fragment="bid" style="font-size:14px;font-weight:700" [attr.data-testid]="'wl-fixed-' + i.id">{{ fl }}</a> }
                     </div>
                     <span class="tag" [style.background]="s.tone" [attr.data-testid]="'wl-status-' + i.id">{{ s.t }}</span>
                     <span style="display:flex;gap:14px;align-items:center;justify-content:flex-end">
@@ -382,6 +386,8 @@ export class WatchlistPage {
   readonly summaryLine = summaryLine;
   readonly quickHint = quickBidHint;
   readonly result = watchResult;
+  /** an offer still open to them (migration 131) */
+  fixedLine(i: WatchItem) { return fixedOfferWatchLine(i.fixed_offer); }
   readonly reserve = reserveTag;
   readonly askingWords = ASKING_WORDS;
   readonly buyOnly = BUY_ONLY;

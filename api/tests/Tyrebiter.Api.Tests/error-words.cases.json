@@ -14469,6 +14469,174 @@
  },
  {
   "fn": "friendly",
+  "input": "fixed_offer",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fixed_offer:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fixed_offer:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fixed_offer:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fixed_offer_open",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer_open",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer_open",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer_open",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fixed_offer_open:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer_open:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer_open:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer_open:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fixed_offer_open:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer_open:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer_open:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer_open:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fixed_offer_open:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fixed_offer_open:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fixed_offer_open:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "fixed_offer_open:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "forbidden",
   "expect": "You don't have permission to do that.",
   "unexpected": false

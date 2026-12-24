@@ -40,6 +40,10 @@
      "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
     ],
     [
+     "What's a Fixed Price Offer?",
+     "When an auction or a Buy Now only listing closes without selling, its seller can send one offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7 days, as Trade Me's sellers do. It comes by email and on the app, and shows on the listing: accept it there and you've bought it at that price, as with Buy Now (the first to accept gets it; where there are several, each chooses how many), or say no thanks. If a listing you bid on or watched closes without selling, you can ask its seller for one from the listing: they're told someone asked, never who. Fixed Price Offers have their own row in your notification settings."
+    ],
+    [
      "How do I get it?",
      "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
     ],
@@ -118,6 +122,10 @@
     [
      "Can I sell several of the same thing?",
      "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing. A business with a store can list its parts from a stock file or its dealer software too, and keep how many are left up to date."
+    ],
+    [
+     "How do I send a Fixed Price Offer?",
+     "If an auction or a Buy Now only listing closes without selling (or with some of it left), go to its Unsold or Sold tab in My listings within 45 days and choose Send a Fixed Price Offer, as on Trade Me. Set your price (each, for a Buy Now only listing, and how many), whether they have 1, 3 or 7 days, and who gets it: its bidders, each by the name its bid history shows them by and their highest bid, and the members watching it. Check it, then send it. It's one a listing, and you can't change it once it's sent; you can withdraw it until someone accepts. Whoever accepts first buys it, and you hear straight away, with their details. While it's open you can't list it again or answer its questions."
     ],
     [
      "How do I offer shipping?",
@@ -235,7 +243,7 @@
     ],
     [
      "How do alerts reach me?",
-     "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers and price drops. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
+     "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers, price drops and Fixed Price Offers. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
     ]
    ]
   ],

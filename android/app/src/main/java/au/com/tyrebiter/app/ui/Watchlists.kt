@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -47,6 +48,7 @@ import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BidAnswer
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FavouriteSeller
+import au.com.tyrebiter.app.data.FixedOffers
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.SavedSearch
 import au.com.tyrebiter.app.data.Shared
@@ -358,6 +360,10 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                     }
                 } else {
                     Text(board.result(item), style = T.small)
+                    // a seller's Fixed Price Offer still open to them (migration 131)
+                    FixedOffers.watchLine(item.side.fixedOffer, shared.zone(item.side.fixedOffer?.state ?: lot.state), shared.words.buy.fixedOffer)?.let {
+                        Text(it, style = T.label.copy(color = C.blue), modifier = Modifier.testTag("watch-fixed-offer"))
+                    }
                 }
             }
         }

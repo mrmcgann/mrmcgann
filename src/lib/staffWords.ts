@@ -195,7 +195,7 @@ export const LISTING_PAGE = {
   refunded: (when: string, why: string) => `Refunded ${when}: ${why}`,
   paid: "Paid",
   sale: "The sale",
-  via: { buy_now: "Buy Now", offer: "an offer", auction: "the auction" } as Record<string, string>,
+  via: { buy_now: "Buy Now", offer: "an offer", auction: "the auction", fixed_offer: "a Fixed Price Offer" } as Record<string, string>,
   saleLine: (ref: string, price: string, via: string, when: string) => `${ref}: ${price} (${via}) on ${when}.`,
   buyer: "Buyer:",
   /** a Buy Now only listing's purchases, each a sale of its own (migration 89) */

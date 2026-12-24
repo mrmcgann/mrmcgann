@@ -230,6 +230,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "ad_complaint",
     // staff roles (migration 128): who's on the team and what each can do, changed by an owner
     "staff",
+    // Fixed Price Offers (migration 131): sending one, answering it, asking for one, and what waits while one is open
+    "fixed_offer", "fixed_offer_open",
     // staff notes on a member (migration 129): writing, pinning and removing one
     "member_note"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }

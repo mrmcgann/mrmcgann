@@ -610,6 +610,7 @@
         "searches",
         "favourites",
         "price_drop",
+        "fixed_offer",
         "watch_offer",
         "dealer_reply",
         "marketing"
@@ -642,6 +643,10 @@
         {
           "kind": "price_drop",
           "label": "Price drop on a watched listing"
+        },
+        {
+          "kind": "fixed_offer",
+          "label": "Fixed Price Offers on listings you bid on or watched"
         },
         {
           "kind": "watch_offer",
@@ -1122,6 +1127,47 @@
         "off": "{amount} off the asking price",
         "ends": "Until the end of {day} ({city} time).",
         "askText": "Hi, I'd like to take up your offer: {what}. What's the next step?"
+      },
+      "fixedOffer": {
+        "title": "A Fixed Price Offer for you",
+        "line": "{seller} is offering it to you for {price}.",
+        "lineEach": "{seller} is offering them to you for {price} each, with {left} to sell.",
+        "theSeller": "The seller",
+        "until": "Until {when}.",
+        "first": "Whoever accepts it first buys it, as Buy Now does.",
+        "several": "Each member who accepts it chooses how many, while there are some left.",
+        "pay": "You pay the seller directly, with no buyer fees.",
+        "accept": "Accept for {price}",
+        "acceptTitle": "Buy it for {price}?",
+        "acceptLead": "Accepting it buys the {title}: you and the seller have a sale, as with Buy Now.",
+        "acceptYes": "Accept it",
+        "accepting": "Accepting…",
+        "howMany": "How many",
+        "decline": "No thanks",
+        "declineAsk": "Say no thanks? You can't accept it after.",
+        "declineYes": "No thanks",
+        "keep": "Keep it",
+        "accepted": "You accepted it, so you've bought it.",
+        "seePurchase": "See your purchase",
+        "declined": "You said no thanks to this offer.",
+        "sold": "It's sold: someone else accepted the offer first.",
+        "withdrawn": "The seller withdrew this offer.",
+        "ended": "This offer has ended.",
+        "ask": "Ask the seller for a Fixed Price Offer",
+        "askLine": "It closed without selling. Ask the seller to send you a Fixed Price Offer, or to list it again: they're told someone asked, never who.",
+        "asking": "Asking…",
+        "asked": "You've asked the seller. They're told someone asked, never who.",
+        "watchLine": "Fixed Price Offer for you: {price}, until {when}",
+        "limits": {
+          "withinDays": 45,
+          "days": [
+            1,
+            3,
+            7
+          ],
+          "quantityMax": 1000,
+          "priceMax": 10000000
+        }
       },
       "lot": {
         "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
@@ -3294,7 +3340,7 @@
         "Arrange the pick-up with the buyer, or send it to the address they gave, with any keys and papers.",
         "Lodge your notice of disposal with your state's transport department within the time it allows."
       ],
-      "relistLine": "You can list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.",
+      "relistLine": "Send the members who bid on it or watched it a Fixed Price Offer within 45 days, or list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.",
       "edit": {
         "edit_not_yours": "We couldn't find that listing in your account.",
         "edit_closed": "It isn't live now, so it can't be changed.",
@@ -3322,6 +3368,66 @@
         "make": "It can't change after 7 days live.",
         "model": "It can't change after 7 days live.",
         "year": "It can't change after 7 days live."
+      },
+      "fixedOffer": {
+        "title": "Send a Fixed Price Offer",
+        "lede": "Offer it at a price you choose to the members who bid on it or watched it. Whoever accepts first buys it, and pays you directly.",
+        "ledeEach": "Offer what's left at a price you choose to the members who bid on it or watched it. Each member who accepts chooses how many, and pays you directly.",
+        "open": "Send a Fixed Price Offer",
+        "until": "You can send one until {day}.",
+        "price": "Your price",
+        "priceEach": "Your price each",
+        "quantity": "How many",
+        "quantityHint": "Up to {left}: what's left unsold.",
+        "days": "How long they have to accept it",
+        "dayOne": "1 day",
+        "dayMany": "{n} days",
+        "who": "Who gets it",
+        "bidder": "Bid {top}",
+        "bidderHighest": "Bid {top}, the highest bid",
+        "watcherOne": "The member watching it",
+        "watcherMany": "The {n} members watching it",
+        "watchersHint": "You never see who's watching.",
+        "nobody": "Nobody bid on it or watched it, so there's nobody to send one to. List it again instead.",
+        "askOne": "1 member asked you for one.",
+        "askMany": "{n} members asked you for one.",
+        "check": "Check it",
+        "checking": "Checking…",
+        "preview": "What they'll get",
+        "sendOne": "Send it to 1 member",
+        "sendMany": "Send it to {n} members",
+        "sending": "Sending…",
+        "change": "Change it",
+        "rules": [
+          "One a listing, within 45 days of when it closed.",
+          "Once it's sent you can't change it, list it again or answer its questions while it's open. You can withdraw it until someone accepts it.",
+          "Each member sees only their own offer, and you never see who's watching."
+        ],
+        "sentOne": "Sent to 1 member: {price}, until {when}.",
+        "sentMany": "Sent to {n} members: {price}, until {when}.",
+        "sentEachOne": "Sent to 1 member: {price} each for {quantity}, until {when}.",
+        "sentEachMany": "Sent to {n} members: {price} each for {quantity}, until {when}.",
+        "progressNone": "Nobody has answered yet.",
+        "accepted": "{n} accepted",
+        "declined": "{n} said no thanks",
+        "soldOne": "Accepted: it's sold. The buyer's details are with the sale.",
+        "soldSome": "{sold} of {quantity} sold.",
+        "withdrawn": "You withdrew it.",
+        "ended": "It has ended.",
+        "withdraw": "Withdraw it",
+        "withdrawAsk": "Withdraw your offer? Members who haven't accepted it can't any more.",
+        "withdrawYes": "Withdraw it",
+        "keep": "Keep it",
+        "limits": {
+          "withinDays": 45,
+          "days": [
+            1,
+            3,
+            7
+          ],
+          "quantityMax": 1000,
+          "priceMax": 10000000
+        }
       }
     },
     "search": {

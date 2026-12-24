@@ -99,8 +99,8 @@ public sealed class Sales(Db db, Notices notices)
             // how they're getting it (migration 90): chosen as they bought, pick-up when it's the only way, or theirs to choose
             var delivery = inv["delivery"] is JsonObject d && d["kind"] is JsonValue k && k.GetValueKind() == JsonValueKind.String ? k.GetValue<string>() : null;
             double? shipping = inv["shipping"] is JsonValue sv && sv.GetValueKind() == JsonValueKind.Number ? sv.GetValue<double>() : null;
-            // from a Buy Now only listing (migration 89): bought, not won, and how many
-            if (inv["unit_price"] is not null)
+            // from a Buy Now only listing (migration 89), or by a Fixed Price Offer (migration 131): bought, not won, and how many
+            if (inv["unit_price"] is not null || (string?)inv["sold_via"] == "fixed_offer")
             {
                 var quantity = (int)Js.Number(inv["quantity"] ?? 1);
                 await notices.QueueAsync(Guid.Parse(buyer), "won", quantity > 1 ? $"You've bought {quantity} × {title}" : $"You've bought the {title}",

@@ -571,6 +571,12 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
   [null, 'Stella Motors is offering you something extra with it, at its asking price of $25,000: "Free rego transfer". It\'s on until the end of Monday 21 December (Brisbane time).'],
 ].map(([user_id, body], i) => ({
   id: 400 + i, user_id, channel: 'email', to_addr: 'watcher@example.com', kind: 'watch_offer', title: "An offer on the 2019 Toyota HiLux SR5 you're watching", body, link: '/lot/10835', meta: {},
+})), [
+  // a seller's Fixed Price Offer (migration 131): from us, with the opt-out link and "See the listing"
+  ['u7', 'Fern131 is offering you the Holden VN bonnet for $180, until Mon 28th Dec, 3:42pm Brisbane time. The first member to accept it buys it. Accept or decline it on the listing. You pay the seller directly, with no buyer fees. You got it because you bid on this listing or watched it. Sent by Tyrebiter for the seller, Fern131.'],
+  [null, 'Stella Parts is offering you the NGK spark plug BKR6E for $35 each (3 to sell), until Thu 31st Dec, 9:05am Perth time. Each member who accepts chooses how many, while there are some left.'],
+].map(([user_id, body], i) => ({
+  id: 500 + i, user_id, channel: 'email', to_addr: 'bidder@example.com', kind: 'fixed_offer', title: 'A Fixed Price Offer on the Holden VN bonnet', body, link: '/lot/10836', meta: {},
 })));
 
 // the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,

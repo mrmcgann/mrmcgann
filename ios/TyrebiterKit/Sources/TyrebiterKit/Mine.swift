@@ -47,10 +47,12 @@ public struct MineWords: Decodable, Sendable, Hashable {
     public var editNoteBuy: String
     public var editLockDays: Int
     public var editLocks: [String: String]
+    /// Sending a Fixed Price Offer (migration 131): its words, and its sentences with their blanks.
+    public var fixedOffer: WordSet
 
     enum CodingKeys: String, CodingKey {
         case words, tabs, status, statusAsking, decide, reserve, questions, sale, failedReasons, paidSteps, relistLine
-        case edit, editNote, editNoteAsking, editNoteBuy, editLockDays, editLocks
+        case edit, editNote, editNoteAsking, editNoteBuy, editLockDays, editLocks, fixedOffer
     }
 
     public init(from decoder: Decoder) throws {
@@ -72,6 +74,7 @@ public struct MineWords: Decodable, Sendable, Hashable {
         editNoteBuy = c.or(.editNoteBuy, "")
         editLockDays = c.or(.editLockDays, 7)
         editLocks = c.or(.editLocks, [:])
+        fixedOffer = c.or(.fixedOffer, WordSet())
     }
 
     /// A listing's status in words and colour: an asking price's own where it differs (it ends rather than selling here).
@@ -337,6 +340,8 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var feedback: MyFeedback?
     public var ended: String?
     public var relist: Relisted?
+    /// A closed auction or Buy Now listing: its Fixed Price Offer, whether one can go, and how many asked (migration 131).
+    public var fixedOffer: FixedOfferBrief?
     /// Buy Now only (migration 89): how many, how many have sold, and each purchase.
     public var quantity: Int
     public var quantitySold: Int
@@ -344,6 +349,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, feedback, ended, relist
+        case fixedOffer = "fixed_offer"
         case quantity, sales, quantitySold = "quantity_sold"
         case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met", buyNowPrice = "buy_now_price"
@@ -389,6 +395,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         feedback = c.maybe(.feedback)
         ended = c.maybe(.ended)
         relist = c.maybe(.relist)
+        fixedOffer = c.maybe(.fixedOffer)
         quantity = Int(c.amount(.quantity) ?? 1)
         quantitySold = Int(c.amount(.quantitySold) ?? 0)
         sales = c.or(.sales, [])

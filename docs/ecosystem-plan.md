@@ -19,19 +19,30 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
    customer support to Zendesk in 2018 (Zendesk Support for the tickets and Guide for its help centre). Bought, not
    built: Contact us and dispute reports become tickets there, linked back to the member in our staff pages. Set up
    towards the end of the build (Rory, 24 December 2026: "we can do that towards the end of the actual build").
+9. **The order to launch: everything built first** (24 December 2026, "this isint launching till may we can do the
+   plumbing zendesk, test once it’s been fully built to the exact standard as Trademe"). Launch is May 2027. Every one of
+   the 100 rows is built to Trade Me's standard first (counted strictly: a row is built only when it does everything
+   Trade Me's does, and infrastructure only once it's running: 56 of 100 at the audit that day). Then the plumbing
+   (deploys, the data move, switching on what's built), Zendesk, and load and security tests, before the launch gate.
 
 Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
 outside ad networks; 7, plate lookups (which provider); 8, a standby region in Melbourne.
 
 ## The stages
 
-1. **Sign-in and the money engine** (now).
-2. **Businesses and dealers**: dealer packages and their tools.
-3. **Advertising**: the ad server, packages and self-serve booking.
-4. **Trust, safety and support**: the help desk, fraud checks, moderation.
-5. **Buyer gaps**: what Trade Me's buyers have that ours don't yet.
-6. **Launch readiness**, then the launch gate.
-7. **Data and AI**, after launch.
+1. **Sign-in and the money engine** (built).
+2. **Businesses and dealers**: dealer packages and their tools (built).
+3. **Advertising**: the ad server, packages and self-serve booking (built but online booking, which waits for Rory's
+   prices).
+4. **Trust, safety and support**: fraud checks, moderation, on call (built but the help desk, which is stage 7's).
+5. **Buyer gaps**: what Trade Me's buyers have that ours don't yet (built).
+6. **Trade Me's standard, every row** (now, to about March 2027): each part-built row finished to do everything Trade
+   Me's does, and each row still to build built.
+7. **Launch readiness** (to May 2027): the plumbing (deploys from CI, the data and photos moved, the clocks and sign-in
+   switched over), Zendesk, load and security tests, practising a restore; then the launch gate.
+8. **Data and AI**, after launch.
+
+The database job (below, "Stage 6, part 1") was started before the order was decided; it's stage 7's plumbing.
 
 ## Stage 1, part 1: our own sign-in (built; switched on at the data move)
 
@@ -848,3 +859,19 @@ The image is built from the repository's root now (it carries the migrations), a
 `infra/README.md` steps 5 and 16 walk through it. Next: deploys from CI (the images pushed, the migrate job first, then
 the API and the website), then moving the photos and files to Cloud Storage, load tests, practising a restore, and the
 switch-over itself.
+
+## Stage 6, part 2: Fixed Price Offers (built)
+
+Migration 131 (register section 79). Rory (24 December 2026, "Yes onto the next stage … Next please"): Trade Me's Fixed
+Price Offer, the plan's row 22. Within 45 days of an auction or a Buy Now listing closing without selling, its seller
+sends one offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7 days; whoever accepts
+first buys it, as Buy Now does (from a Buy Now listing's, each chooses how many while there are some left), choosing how
+they'll get it as they accept. The seller sees its bidders only by the made-up names its bid history shows, and how many
+watch it, never who; checks it first, showing exactly what members get; and can withdraw it until someone accepts it.
+While it's open the listing can't be listed again or its questions answered. A member who bid on it or watched it can ask
+the seller for one, and the seller never learns who. It's an email and a push of its own kind, with an unsubscribe,
+saying why they got it and who it's from (a business by its legal name and ABN). On the new website and both apps; the
+terms (version 24 December 2026), Help and Privacy say so.
+
+Next: the next row to Trade Me's standard.
+

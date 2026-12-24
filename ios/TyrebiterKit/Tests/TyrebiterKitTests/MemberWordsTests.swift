@@ -108,7 +108,7 @@ struct MemberWordsTests {
     }
 
     @Test func alerts() {
-        #expect(Self.list("alertOn").count == 120)
+        #expect(Self.list("alertOn").count == 132)
         for c in Self.list("alertOn") {
             var prefs: [String: [String: Bool]]?
             if case let .object(o) = c["prefs"] {

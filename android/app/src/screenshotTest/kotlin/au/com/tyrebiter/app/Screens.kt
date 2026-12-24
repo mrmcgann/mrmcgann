@@ -22,11 +22,15 @@ import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.FeedAdSlot
+import au.com.tyrebiter.app.data.FixedOfferBrief
+import au.com.tyrebiter.app.data.FixedOfferDoc
+import au.com.tyrebiter.app.data.FixedOfferView
 import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.HelpDoc
 import au.com.tyrebiter.app.data.LegalDoc
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPlan
+import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MyListing
@@ -285,6 +289,22 @@ fun WatchOfferPreview() = Frame(Tab.Discover, members, me()) {
     // Watchlist Activator): Tia got it, so the asking box shows it, with "Ask about this offer"
     val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     val mine = TyrebiterApi.json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-offer.json")).state
+    ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "Listing, Fixed Price Offer", widthDp = 412, heightDp = 1100, showBackground = true)
+@Composable
+fun FixedOfferPreview() = Frame(Tab.Discover, members, me()) {
+    // the HiLux closed without selling, and its seller has sent its bidders and watchers a Fixed Price Offer (migration
+    // 131, Trade Me's): Tia watched it, so it's hers to accept or say no thanks to, until Monday evening
+    val listing = TyrebiterApi.parseListing(fixture("lot.json")).let {
+        it.copy(bundle = it.bundle.copy(photos = emptyList(), lot = it.bundle.lot.copy(status = "passed")))
+    }
+    val mine = LotMe(
+        watched = true,
+        fixedOffer = FixedOfferView(price = 21500.0, endsAt = "2026-12-21T09:00:00Z", status = "open", mine = "sent", state = "QLD", seller = "rory_qld"),
+    )
     ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
 }
 
@@ -550,6 +570,22 @@ fun MyListingLivePreview() = Frame(Tab.Account, members, me()) {
 @Composable
 fun MyListingSoldPreview() = Frame(Tab.Account, members, me()) {
     MyListingContent(mine().first { it.id == 10719L }, emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+@PreviewTest
+@Preview(name = "My listing, Fixed Price Offer", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun MyListingFixedOfferPreview() = Frame(Tab.Account, members, me()) {
+    // the Colorado closed without selling (migration 131): she's sent its four bidders and watchers a Fixed Price Offer
+    // for three days, and one has said no thanks so far
+    val passed = mine().first { it.id == 10721L }.copy(
+        status = "passed",
+        fixedOffer = FixedOfferBrief(
+            can = false, reach = 4, asks = 1,
+            offer = FixedOfferDoc(id = 1, price = 31500.0, days = 3, sentTo = 4, endsAt = "2026-12-21T09:00:00Z", status = "open", declined = 1),
+        ),
+    )
+    MyListingContent(passed, emptyList(), SellingDays(), shared, nav, MineActions())
 }
 
 @PreviewTest

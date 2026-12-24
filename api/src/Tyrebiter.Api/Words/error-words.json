@@ -481,6 +481,18 @@
     "punct": true,
     "trim": true
    },
+   "fixed_offer": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "fixed_offer_open": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "forms_needed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

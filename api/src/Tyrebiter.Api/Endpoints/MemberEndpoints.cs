@@ -38,12 +38,16 @@ public static partial class MemberEndpoints
         app.MapPost("/api/notify-settings", NotifySettings).RequireRateLimiting("member");
     }
 
-    /// <summary>The member's own position on one listing (their max bid, purchase, offer, questions): one call, never kept.</summary>
+    /// <summary>The member's own position on one listing (their max bid, purchase, offer, questions, and a Fixed Price Offer
+    /// sent to them or whether they can ask the seller for one: migration 131): one call, never kept.</summary>
     internal static async Task<IResult> LotState(long id, HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Edge.Json("{\"state\":null}");
-        return Edge.Json($"{{\"state\":{await db.ScalarAsync(who, "select my_lot_state($1)::text", [id]) ?? "null"}}}");
+        var state = await db.ScalarAsync(who, """
+            select (my_lot_state($1) || jsonb_build_object('fixed_offer', fixed_offer_mine($1), 'fixed_ask', fixed_offer_ask_state($1)))::text
+            """, [id]);
+        return Edge.Json($"{{\"state\":{state ?? "null"}}}");
     }
 
     internal static async Task<IResult> NotificationsRead(HttpContext ctx, Db db)

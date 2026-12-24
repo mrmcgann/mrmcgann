@@ -367,6 +367,11 @@ struct WatchCard: View {
                             .foregroundStyle(Words.instant(lot.endsAt).map { $0.timeIntervalSince(app.now()) < 3_600 } ?? false ? Palette.urgent : Palette.muted)
                         } else {
                             Text(board.result(item)).font(Txt.small).foregroundStyle(Palette.muted)
+                            // a seller's Fixed Price Offer still open to them (migration 131)
+                            if let line = FixedOffers.watchLine(item.fixedOffer, zone: app.shared.zone(item.fixedOffer?.state ?? lot.state),
+                                                                words: app.words.buy?.fixedOffer ?? WordSet()) {
+                                Text(line).font(Txt.label).foregroundStyle(Palette.blue).accessibilityIdentifier("watch-fixed-offer")
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

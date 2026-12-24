@@ -8715,6 +8715,10 @@
         "a": "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
       },
       {
+        "q": "What's a Fixed Price Offer?",
+        "a": "When an auction or a Buy Now only listing closes without selling, its seller can send one offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7 days, as Trade Me's sellers do. It comes by email and on the app, and shows on the listing: accept it there and you've bought it at that price, as with Buy Now (the first to accept gets it; where there are several, each chooses how many), or say no thanks. If a listing you bid on or watched closes without selling, you can ask its seller for one from the listing: they're told someone asked, never who. Fixed Price Offers have their own row in your notification settings."
+      },
+      {
         "q": "How do I get it?",
         "a": "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
       },
@@ -8781,6 +8785,10 @@
       {
         "q": "Can I sell several of the same thing?",
         "a": "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing. A business with a store can list its parts from a stock file or its dealer software too, and keep how many are left up to date."
+      },
+      {
+        "q": "How do I send a Fixed Price Offer?",
+        "a": "If an auction or a Buy Now only listing closes without selling (or with some of it left), go to its Unsold or Sold tab in My listings within 45 days and choose Send a Fixed Price Offer, as on Trade Me. Set your price (each, for a Buy Now only listing, and how many), whether they have 1, 3 or 7 days, and who gets it: its bidders, each by the name its bid history shows them by and their highest bid, and the members watching it. Check it, then send it. It's one a listing, and you can't change it once it's sent; you can withdraw it until someone accepts. Whoever accepts first buys it, and you hear straight away, with their details. While it's open you can't list it again or answer its questions."
       },
       {
         "q": "How do I offer shipping?",
@@ -8892,7 +8900,7 @@
       },
       {
         "q": "How do alerts reach me?",
-        "a": "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers and price drops. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
+        "a": "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers, price drops and Fixed Price Offers. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
       },
       {
         "q": "How does feedback work?",
@@ -9054,10 +9062,10 @@
         ],
         "hits": [
           1,
-          19,
-          21,
-          39,
-          80
+          20,
+          22,
+          41,
+          82
         ]
       },
       {
@@ -9067,10 +9075,10 @@
         ],
         "hits": [
           1,
-          19,
-          21,
-          39,
-          80
+          20,
+          22,
+          41,
+          82
         ]
       },
       {
@@ -9081,16 +9089,16 @@
         ],
         "hits": [
           1,
-          20,
           21,
-          38,
-          51,
-          59,
-          69,
-          74,
-          78,
-          79,
-          84
+          22,
+          40,
+          53,
+          61,
+          71,
+          76,
+          80,
+          81,
+          86
         ]
       },
       {
@@ -9100,7 +9108,7 @@
           "met"
         ],
         "hits": [
-          23
+          24
         ]
       },
       {
@@ -9111,13 +9119,13 @@
         "hits": [
           3,
           7,
-          8,
-          10,
-          25,
-          26,
-          44,
-          56,
-          73
+          9,
+          11,
+          27,
+          28,
+          46,
+          58,
+          75
         ]
       },
       {
@@ -9127,9 +9135,9 @@
           "gst"
         ],
         "hits": [
-          21,
-          27,
-          61
+          22,
+          29,
+          63
         ]
       },
       {
@@ -9160,18 +9168,18 @@
           "store"
         ],
         "hits": [
-          21,
-          24,
-          31,
-          32,
-          45,
-          56,
-          57,
+          22,
+          25,
+          33,
+          34,
+          47,
           58,
           59,
           60,
           61,
-          62
+          62,
+          63,
+          64
         ]
       },
       {
@@ -9181,8 +9189,8 @@
           "reply"
         ],
         "hits": [
-          31,
-          53
+          33,
+          55
         ]
       },
       {
@@ -9547,6 +9555,18 @@
       ]
     },
     {
+      "html": "<b>A Fixed Price Offer.</b> Within 45 days of an auction or a Buy Now only listing closing without selling (or with some of it left), its seller can send one Fixed Price Offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7 days. Accepting it is a binding purchase at that price, as Buy Now is: where there’s one, the first member to accept it buys it; where there are several, each member who accepts chooses how many, from what’s left. You can say no thanks, and the seller can withdraw it until it’s accepted. If a listing you bid on or watched closes without selling, you can ask its seller to send one, or to list it again: they’re told someone asked, never who.",
+      "runs": [
+        {
+          "text": "A Fixed Price Offer.",
+          "bold": true
+        },
+        {
+          "text": " Within 45 days of an auction or a Buy Now only listing closing without selling (or with some of it left), its seller can send one Fixed Price Offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7 days. Accepting it is a binding purchase at that price, as Buy Now is: where there’s one, the first member to accept it buys it; where there are several, each member who accepts chooses how many, from what’s left. You can say no thanks, and the seller can withdraw it until it’s accepted. If a listing you bid on or watched closes without selling, you can ask its seller to send one, or to list it again: they’re told someone asked, never who."
+        }
+      ]
+    },
+    {
       "html": "<b>A Buy Now only listing</b> has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own (with its own shipping: each item’s or once for the order, as the listing says), and the listing closes once they’ve all sold or it runs its time.",
       "runs": [
         {
@@ -9717,6 +9737,18 @@
         },
         {
           "text": " is for car parts and car stereos: buyers buy at your price straight away, with no bidding. If you have several the same, list them together on one listing with how many you’ve got (up to 1,000): only identical items, never different things on one listing, and never a quantity that isn’t real. Each buyer chooses how many, and each purchase is a binding sale of its own, with its own buyer to be paid by and its own feedback. The listing closes once they’ve all sold, or when it runs its time; you can relist what’s left from My listings. If a purchase falls through while it’s listed, its items go back on the listing."
+        }
+      ]
+    },
+    {
+      "html": "<b>A Fixed Price Offer.</b> Within 45 days of an auction or a Buy Now only listing closing without selling (or with some of it left), you can send one Fixed Price Offer from My listings, at a price you choose, to the members who bid on it or watched it, for 1, 3 or 7 days: you choose its bidders, by the names its bid history shows them by, and whether the members watching it get it (you never see who’s watching), and for a Buy Now only listing how many, up to what’s left. It’s one a listing, and once it’s sent you can’t change it: honour it while it’s open. A member who accepts it has bought it at that price, as with Buy Now (the first to accept, or each who accepts while there are some left), and the sale is like any other, with its success fee if it carries one. You can withdraw it until someone accepts it. While it’s open you can’t list it again or answer its questions, as the members it went to have the listing as it was. Members who bid on it or watched it can ask you for one: you’re told someone asked, never who.",
+      "runs": [
+        {
+          "text": "A Fixed Price Offer.",
+          "bold": true
+        },
+        {
+          "text": " Within 45 days of an auction or a Buy Now only listing closing without selling (or with some of it left), you can send one Fixed Price Offer from My listings, at a price you choose, to the members who bid on it or watched it, for 1, 3 or 7 days: you choose its bidders, by the names its bid history shows them by, and whether the members watching it get it (you never see who’s watching), and for a Buy Now only listing how many, up to what’s left. It’s one a listing, and once it’s sent you can’t change it: honour it while it’s open. A member who accepts it has bought it at that price, as with Buy Now (the first to accept, or each who accepts while there are some left), and the sale is like any other, with its success fee if it carries one. You can withdraw it until someone accepts it. While it’s open you can’t list it again or answer its questions, as the members it went to have the listing as it was. Members who bid on it or watched it can ask you for one: you’re told someone asked, never who."
         }
       ]
     },
@@ -30918,6 +30950,162 @@
           "push": true
         }
       },
+      "kind": "fixed_offer",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "fixed_offer",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "fixed_offer",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "fixed_offer",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "fixed_offer",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "fixed_offer",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "fixed_offer",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "fixed_offer",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "fixed_offer",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "fixed_offer",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "fixed_offer",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "fixed_offer",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
       "kind": "watch_offer",
       "ch": "push",
       "market": true,
@@ -34894,6 +35082,409 @@
     {
       "store": "A & B Motors",
       "out": "More from A & B Motors"
+    }
+  ],
+  "fixedOfferLines": [
+    {
+      "o": {
+        "price": 180,
+        "left": 1,
+        "quantity": 1,
+        "buy_only": false,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "mine": "sent",
+        "state": "QLD",
+        "seller": "Fern131"
+      },
+      "out": {
+        "line": "Fern131 is offering it to you for $180.",
+        "until": "Until Mon 28th Dec, 3:42pm Brisbane time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": null,
+        "open": true
+      },
+      "watch": "Fixed Price Offer for you: $180, until Mon 28th Dec, 3:42pm Brisbane time"
+    },
+    {
+      "o": {
+        "price": 35,
+        "left": 3,
+        "quantity": 3,
+        "buy_only": true,
+        "ends_at": "2026-12-31T01:05:00Z",
+        "status": "open",
+        "mine": "sent",
+        "state": "WA",
+        "seller": null
+      },
+      "out": {
+        "line": "The seller is offering them to you for $35 each, with 3 to sell.",
+        "until": "Until Thu 31st Dec, 9:05am Perth time.",
+        "note": "Each member who accepts it chooses how many, while there are some left. You pay the seller directly, with no buyer fees.",
+        "done": null,
+        "open": true
+      },
+      "watch": "Fixed Price Offer for you: $35, until Thu 31st Dec, 9:05am Perth time"
+    },
+    {
+      "o": {
+        "price": 35,
+        "left": 1,
+        "quantity": 1,
+        "buy_only": true,
+        "ends_at": "2027-01-01T13:30:00Z",
+        "status": "open",
+        "mine": "sent",
+        "state": "NSW",
+        "seller": "Bea"
+      },
+      "out": {
+        "line": "Bea is offering them to you for $35 each, with 1 to sell.",
+        "until": "Until Sat 2nd Jan, 12:30am Sydney time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": null,
+        "open": true
+      },
+      "watch": "Fixed Price Offer for you: $35, until Sat 2nd Jan, 12:30am Sydney time"
+    },
+    {
+      "o": {
+        "price": 52990,
+        "left": 1,
+        "quantity": 1,
+        "buy_only": false,
+        "ends_at": "2027-01-02T00:00:00Z",
+        "status": "open",
+        "mine": "declined",
+        "state": "VIC",
+        "seller": "A & B {Motors}"
+      },
+      "out": {
+        "line": "A & B {Motors} is offering it to you for $52,990.",
+        "until": "Until Sat 2nd Jan, 11:00am Melbourne time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": "You said no thanks to this offer.",
+        "open": false
+      },
+      "watch": null
+    },
+    {
+      "o": {
+        "price": 180,
+        "left": 0,
+        "quantity": 1,
+        "buy_only": false,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "sold",
+        "mine": "accepted",
+        "state": "QLD",
+        "seller": "Fern131"
+      },
+      "out": {
+        "line": "Fern131 is offering it to you for $180.",
+        "until": "Until Mon 28th Dec, 3:42pm Brisbane time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": "You accepted it, so you've bought it.",
+        "open": false
+      },
+      "watch": null
+    },
+    {
+      "o": {
+        "price": 180,
+        "left": 0,
+        "quantity": 1,
+        "buy_only": false,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "sold",
+        "mine": "sent",
+        "state": "TAS",
+        "seller": "Fern131"
+      },
+      "out": {
+        "line": "Fern131 is offering it to you for $180.",
+        "until": "Until Mon 28th Dec, 4:42pm Hobart time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": "It's sold: someone else accepted the offer first.",
+        "open": false
+      },
+      "watch": null
+    },
+    {
+      "o": {
+        "price": 180,
+        "left": 0,
+        "quantity": 1,
+        "buy_only": false,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "sold",
+        "mine": "declined",
+        "state": "SA",
+        "seller": "Fern131"
+      },
+      "out": {
+        "line": "Fern131 is offering it to you for $180.",
+        "until": "Until Mon 28th Dec, 4:12pm Adelaide time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": "It's sold: someone else accepted the offer first.",
+        "open": false
+      },
+      "watch": null
+    },
+    {
+      "o": {
+        "price": 180,
+        "left": 1,
+        "quantity": 1,
+        "buy_only": false,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "withdrawn",
+        "mine": "sent",
+        "state": "NT",
+        "seller": ""
+      },
+      "out": {
+        "line": "The seller is offering it to you for $180.",
+        "until": "Until Mon 28th Dec, 3:12pm Darwin time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": "The seller withdrew this offer.",
+        "open": false
+      },
+      "watch": null
+    },
+    {
+      "o": {
+        "price": 180,
+        "left": 1,
+        "quantity": 1,
+        "buy_only": false,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "ended",
+        "mine": "declined",
+        "state": "ACT",
+        "seller": "Fern131"
+      },
+      "out": {
+        "line": "Fern131 is offering it to you for $180.",
+        "until": "Until Mon 28th Dec, 4:42pm Canberra time.",
+        "note": "Whoever accepts it first buys it, as Buy Now does. You pay the seller directly, with no buyer fees.",
+        "done": "This offer has ended.",
+        "open": false
+      },
+      "watch": null
+    },
+    {
+      "o": {
+        "price": 1,
+        "left": 1000,
+        "quantity": 1000,
+        "buy_only": true,
+        "ends_at": "2027-03-01T23:59:00Z",
+        "status": "ended",
+        "mine": "sent",
+        "state": null,
+        "seller": "Fern131"
+      },
+      "out": {
+        "line": "Fern131 is offering them to you for $1 each, with 1000 to sell.",
+        "until": "Until Tue 2nd Mar, 9:59am Brisbane time.",
+        "note": "Each member who accepts it chooses how many, while there are some left. You pay the seller directly, with no buyer fees.",
+        "done": "This offer has ended.",
+        "open": false
+      },
+      "watch": null
+    }
+  ],
+  "fixedOfferSentLines": [
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 180,
+        "quantity": 1,
+        "sold": 0,
+        "sent_to": 2,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "accepted": 0,
+        "declined": 0
+      },
+      "state": "QLD",
+      "buyOnly": false,
+      "out": {
+        "sent": "Sent to 2 members: $180, until Mon 28th Dec, 3:42pm Brisbane time.",
+        "progress": "Nobody has answered yet."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 180,
+        "quantity": 1,
+        "sold": 0,
+        "sent_to": 1,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "accepted": 0,
+        "declined": 1
+      },
+      "state": "WA",
+      "buyOnly": false,
+      "out": {
+        "sent": "Sent to 1 member: $180, until Mon 28th Dec, 1:42pm Perth time.",
+        "progress": "1 said no thanks."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 180,
+        "quantity": 1,
+        "sold": 1,
+        "sent_to": 3,
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "sold",
+        "accepted": 1,
+        "declined": 1
+      },
+      "state": "NSW",
+      "buyOnly": false,
+      "out": {
+        "sent": "Sent to 3 members: $180, until Mon 28th Dec, 4:42pm Sydney time.",
+        "progress": "Accepted: it's sold. The buyer's details are with the sale."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 35,
+        "quantity": 3,
+        "sold": 2,
+        "sent_to": 2,
+        "ends_at": "2026-12-31T01:05:00Z",
+        "status": "open",
+        "accepted": 1,
+        "declined": 0
+      },
+      "state": "WA",
+      "buyOnly": true,
+      "out": {
+        "sent": "Sent to 2 members: $35 each for 3, until Thu 31st Dec, 9:05am Perth time.",
+        "progress": "2 of 3 sold. 1 accepted."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 35,
+        "quantity": 3,
+        "sold": 3,
+        "sent_to": 4,
+        "ends_at": "2026-12-31T01:05:00Z",
+        "status": "sold",
+        "accepted": 2,
+        "declined": 2
+      },
+      "state": "VIC",
+      "buyOnly": true,
+      "out": {
+        "sent": "Sent to 4 members: $35 each for 3, until Thu 31st Dec, 12:05pm Melbourne time.",
+        "progress": "3 of 3 sold."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 35,
+        "quantity": 1,
+        "sold": 1,
+        "sent_to": 1,
+        "ends_at": "2026-12-31T01:05:00Z",
+        "status": "sold",
+        "accepted": 1,
+        "declined": 0
+      },
+      "state": "SA",
+      "buyOnly": true,
+      "out": {
+        "sent": "Sent to 1 member: $35 each for 1, until Thu 31st Dec, 11:35am Adelaide time.",
+        "progress": "Accepted: it's sold. The buyer's details are with the sale."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 35,
+        "quantity": 3,
+        "sold": 0,
+        "sent_to": 1,
+        "ends_at": "2026-12-31T01:05:00Z",
+        "status": "withdrawn",
+        "accepted": 0,
+        "declined": 0
+      },
+      "state": "TAS",
+      "buyOnly": true,
+      "out": {
+        "sent": "Sent to 1 member: $35 each for 3, until Thu 31st Dec, 12:05pm Hobart time.",
+        "progress": "You withdrew it. Nobody has answered yet."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 1250,
+        "quantity": 1,
+        "sold": 0,
+        "sent_to": 12,
+        "ends_at": "2027-01-11T01:00:00Z",
+        "status": "ended",
+        "accepted": 0,
+        "declined": 3
+      },
+      "state": "NT",
+      "buyOnly": false,
+      "out": {
+        "sent": "Sent to 12 members: $1,250, until Mon 11th Jan, 10:30am Darwin time.",
+        "progress": "It has ended. 3 said no thanks."
+      }
+    },
+    {
+      "o": {
+        "id": 1,
+        "days": 3,
+        "sent_at": "2026-12-25T05:42:00Z",
+        "price": 1250,
+        "quantity": 5,
+        "sold": 1,
+        "sent_to": 12,
+        "ends_at": "2027-01-11T01:00:00Z",
+        "status": "ended",
+        "accepted": 1,
+        "declined": 0
+      },
+      "state": null,
+      "buyOnly": true,
+      "out": {
+        "sent": "Sent to 12 members: $1,250 each for 5, until Mon 11th Jan, 11:00am Brisbane time.",
+        "progress": "1 of 5 sold. It has ended. 1 accepted."
+      }
     }
   ],
   "watchOfferLines": [

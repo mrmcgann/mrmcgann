@@ -254,6 +254,9 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     /// A business's offer to the members watching its listing (migration 84), on the listing for a member who got it: its
     /// words, and its sentences with their blanks ("{store}", "{amount}", "{day}" and "{city}", "{what}").
     public var watchOffer: WordSet
+    /// A seller's Fixed Price Offer (migration 131), for a member it was sent to, and asking for one: its words, and its
+    /// sentences with their blanks ("{seller}", "{price}", "{left}", "{when}", "{title}").
+    public var fixedOffer: WordSet
     /// Buy Now only, with a quantity (migration 89): the listing's box and its confirming step.
     public var buyOnly: WordSet
     /// Shipping (migration 90): choosing how to get it, the address, the totals and the seller sending a cost; and the
@@ -284,7 +287,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, delivery, ship, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
-        case shipDests, deliverTo, cardShip, cancel, dispute, watchOffer
+        case shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer
     }
 
     public init(from decoder: Decoder) throws {
@@ -301,6 +304,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         lot = c.or(.lot, WordSet())
         asking = c.or(.asking, WordSet())
         watchOffer = c.or(.watchOffer, WordSet())
+        fixedOffer = c.or(.fixedOffer, WordSet())
         buyOnly = c.or(.buyOnly, WordSet())
         delivery = c.or(.delivery, WordSet())
         ship = c.or(.ship, WordSet())

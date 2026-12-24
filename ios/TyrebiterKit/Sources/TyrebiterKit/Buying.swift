@@ -276,11 +276,15 @@ public struct LotMe: Decodable, Sendable, Hashable {
     public var combine: CombineWith?
     /// The business's offer to the members watching the listing, when they got it and it's still running (migration 84).
     public var watchOffer: WatchOffer?
+    /// A seller's Fixed Price Offer sent to them, or whether they can ask the seller for one (migration 131).
+    public var fixedOffer: FixedOfferView?
+    public var fixedAsk: FixedAsk?
 
     enum CodingKeys: String, CodingKey {
         case watched, questions, purchases, combine
         case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
         case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to", watchOffer = "watch_offer"
+        case fixedOffer = "fixed_offer", fixedAsk = "fixed_ask"
     }
 
     public init(from decoder: Decoder) throws {
@@ -298,6 +302,8 @@ public struct LotMe: Decodable, Sendable, Hashable {
         shipTo = c.maybe(.shipTo)
         combine = c.maybe(.combine)
         watchOffer = c.maybe(.watchOffer)
+        fixedOffer = c.maybe(.fixedOffer)
+        fixedAsk = c.maybe(.fixedAsk)
     }
 }
 

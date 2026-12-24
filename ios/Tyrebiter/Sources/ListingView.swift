@@ -105,6 +105,8 @@ struct ListingBody: View {
                         // ticked to compare (parts aren't compared)
                         if app.shared.category(lot.category)?.parts != true { CompareTick(id: lot.id, title: lot.title).padding(.top, 6) }
                     }
+                    // a seller's Fixed Price Offer for the member, or asking for one, once it's closed (migration 131)
+                    if !lot.isAsking { FixedOfferBox(listing: listing, model: bid) { await reload() } }
                     if lot.isAsking {
                         // an asking price (migration 64): contacted, not bid on
                         AskingBox(listing: listing, me: bid.me, now: app.now(), ask: ask)

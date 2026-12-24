@@ -51,6 +51,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import au.com.tyrebiter.app.data.FixedOfferCheck
+import au.com.tyrebiter.app.data.FixedOfferInput
+import au.com.tyrebiter.app.data.FixedOfferSendView
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MineLines
 import au.com.tyrebiter.app.data.ToSend
@@ -68,6 +71,10 @@ import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.answerQuestion
+import au.com.tyrebiter.app.data.checkFixedOffer
+import au.com.tyrebiter.app.data.fixedOffer
+import au.com.tyrebiter.app.data.sendFixedOffer
+import au.com.tyrebiter.app.data.withdrawFixedOffer
 import au.com.tyrebiter.app.data.confirmPaid
 import au.com.tyrebiter.app.data.decide
 import au.com.tyrebiter.app.data.deleteListing
@@ -114,6 +121,11 @@ class MineActions(
     val delete: suspend (lotId: Long) -> Unit = {},
     /** A listing fee's tax invoice, opened in the phone's PDF viewer. */
     val invoice: suspend (feeId: Long) -> Unit = {},
+    /** A Fixed Price Offer (migration 131): what sending one needs, checking it, sending it and withdrawing it. */
+    val fixedOffer: suspend (lotId: Long) -> FixedOfferSendView? = { null },
+    val checkFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> FixedOfferCheck? = { _, _ -> null },
+    val sendFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> Unit = { _, _ -> },
+    val withdrawFixedOffer: suspend (lotId: Long) -> Unit = {},
     /** Reads the listings again after a change. */
     val reload: suspend () -> Unit = {},
 )
@@ -133,6 +145,10 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     relist = { member.api.relistListing(it) },
     delete = { member.api.deleteListing(it) },
     invoice = { openPdf(context, member.api.listingFeeInvoice(it), it) },
+    fixedOffer = { member.api.fixedOffer(it) },
+    checkFixedOffer = { lot, offer -> member.api.checkFixedOffer(lot, offer) },
+    sendFixedOffer = { lot, offer -> member.api.sendFixedOffer(lot, offer) },
+    withdrawFixedOffer = { member.api.withdrawFixedOffer(it) },
     reload = reload,
 )
 
@@ -609,6 +625,8 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 l.sale?.let { SaleBox(it, shared, actions, nav.web) }
             }
         }
+        // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
+        l.fixedOffer?.let { FixedOfferSendBox(l, it, shared, actions) }
         if (l.buyOnly && l.sales.isNotEmpty()) Sales(l, words, shared, nav, actions)
 
         if (questions.isNotEmpty()) SellerQuestionsBox(questions, false, shared) { id, text ->

@@ -137,6 +137,8 @@ data class WatchSide(
     @SerialName("decision_by") val decisionBy: String? = null,
     /** A private owner or a business: the consumer-rights line when bidding from the watchlist. */
     @SerialName("seller_type") val sellerType: String? = null,
+    /** A seller's Fixed Price Offer sent to them on a listing that closed without selling (migration 131). */
+    @SerialName("fixed_offer") val fixedOffer: FixedOfferView? = null,
 )
 
 /** A listing on the watchlist: its card, and the member's side of it. */

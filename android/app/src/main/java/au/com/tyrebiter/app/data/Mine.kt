@@ -50,6 +50,8 @@ data class MineWords(
     val editNoteBuy: String = "",
     val editLockDays: Int = 7,
     val editLocks: Map<String, String> = emptyMap(),
+    /** Sending a Fixed Price Offer (migration 131): its words, and its sentences with their blanks. */
+    val fixedOffer: WordSet = WordSet(),
 ) {
     /** A listing's status in words and colour: an asking price's own where it differs (it ends rather than selling here). */
     fun status(of: MyListing): StatusWords =
@@ -203,6 +205,8 @@ data class MyListing(
     val quantity: Int = 1,
     @SerialName("quantity_sold") val quantitySold: Int = 0,
     val sales: List<MySale> = emptyList(),
+    /** A closed auction or Buy Now listing: its Fixed Price Offer, whether one can go, and how many asked (migration 131). */
+    @SerialName("fixed_offer") val fixedOffer: FixedOfferBrief? = null,
 ) {
     /** An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time. */
     val asking: Boolean get() = method == "classified"

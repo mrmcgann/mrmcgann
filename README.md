@@ -67,7 +67,7 @@ Built with **Next.js** (the website), **Supabase** (database, logins, live bid u
 
 **Selling**: every seller signs a Seller Agency Agreement online (ID check, written answers about the truck, ownership papers, the address it's kept at, bank details, and the four acknowledgements about viewings, the handover and selling only through us). A truck can't go live until that's done and the VIN and PPSR search are recorded. Sellers get a dashboard and texts at every step: who's coming to view and when, the collector's name and the handover link once the buyer has paid in full. They're paid once it's handed over on the buyer's release code and the claim window has closed.
 
-**Built for scale** (tested with 1,000,000 accounts: see `tests/load` and "Stress test" below): public pages are cached and shared between visitors, live prices go out by Supabase Realtime *Broadcast* (one message fanned out to every viewer) with an edge-cached fallback, bids are one database call, alerts go through a queue, and payments can't double-charge.
+**Built for scale** (a load test on 28 September 2026 ran the first website's database with 1,000,000 made-up accounts on one test machine: see `tests/load` and "Stress test" below; the rebuilt API, website and apps haven't been load-tested yet, and nothing has been proven by real members): public pages are cached and shared between visitors, live prices go out by Supabase Realtime *Broadcast* (one message fanned out to every viewer) with an edge-cached fallback, bids are one database call, alerts go through a queue, and payments can't double-charge.
 
 ---
 

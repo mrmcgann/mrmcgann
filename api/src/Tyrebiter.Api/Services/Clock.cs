@@ -188,6 +188,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
 
         // 4b. a store's sale price that has run its time goes back to the listing's price (migration 67)
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));
+        // 4b. a Fixed Price Offer that has run its time ends, and its seller hears (migration 131)
+        await Guard("fixed price offers", async () => s["fixedOffers"] = await CountAsync("fixed_offers_sweep"));
 
         // 4b. and dealer packages (migration 75): a cheaper plan on its day, a package that ended, covered asking prices kept up
         await Guard("dealer packages", async () => s["dealers"] = JsonNode.Parse(await CallAsync("dealer_sweep") ?? "null"));
@@ -507,6 +509,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("ad_complaints_prune", 4, 0) && Left() > 60_000)
         {
             if (await Step("adComplaintsPrune", async () => JsonNode.Parse(await CallAsync("ad_complaints_prune") ?? "null"))) await Done("ad_complaints_prune");
+        }
+        // Fixed Price Offers (migration 131): who got one, 90 days after it closed, and the members who asked, 90 days on
+        if (Due("fixed_offers_prune", 5, 0) && Left() > 60_000)
+        {
+            if (await Step("fixedOffersPrune", async () => JsonNode.Parse(await CallAsync("fixed_offers_prune") ?? "null"))) await Done("fixed_offers_prune");
         }
         // recently viewed (migration 122): a member's looks, 90 days after the latest
         if (Due("recent_prune", 3, 45) && Left() > 60_000)

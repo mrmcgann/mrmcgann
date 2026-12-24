@@ -235,12 +235,15 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var decisionBy: String?
     /// A private owner or a business: the consumer-rights line when bidding from the watchlist.
     public var sellerType: String?
+    /// A seller's Fixed Price Offer sent to them on a listing that closed without selling (migration 131).
+    public var fixedOffer: FixedOfferView?
     public var id: Int64 { lot.id }
 
     enum CodingKeys: String, CodingKey {
         case watched, remind, note
         case remindHours = "remind_hours", addedAt = "added_at", myMax = "my_max", isSeller = "is_seller", invoiceId = "invoice_id"
         case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", sellerType = "seller_type"
+        case fixedOffer = "fixed_offer"
     }
 
     public init(from decoder: Decoder) throws {
@@ -258,6 +261,7 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
         winnerId = c.maybe(.winnerId)
         decisionBy = c.maybe(.decisionBy)
         sellerType = c.maybe(.sellerType)
+        fixedOffer = c.maybe(.fixedOffer)
     }
 
     /// The reminder as the picker shows it: the hours, or none.

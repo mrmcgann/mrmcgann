@@ -133,6 +133,9 @@ data class LotMe(
     val combine: CombineWith? = null,
     /** The business's offer to the members watching the listing, when they got it and it's still running (migration 84). */
     @SerialName("watch_offer") val watchOffer: WatchOffer? = null,
+    /** A seller's Fixed Price Offer sent to them, or whether they can ask the seller for one (migration 131). */
+    @SerialName("fixed_offer") val fixedOffer: FixedOfferView? = null,
+    @SerialName("fixed_ask") val fixedAsk: FixedAsk? = null,
 ) {
     /** How many they've bought from it, all told. */
     val bought: Int get() = purchases.sumOf { it.quantity }

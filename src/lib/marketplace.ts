@@ -96,7 +96,7 @@ export const MARKET_FOR_SALE = {
 };
 
 /** Word for word with relist_seller_text() in the marketplace. */
-export const MARKET_RELIST_LINE = "You can list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.";
+export const MARKET_RELIST_LINE = "Send the members who bid on it or watched it a Fixed Price Offer within 45 days, or list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.";
 
 /** Word for word with viewing_ack_text() in the marketplace: no introduction fee (the owner sells). */
 export const MARKET_VIEWING_ACK =

@@ -23,7 +23,7 @@ export interface Mail {
 // Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
 // (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54; and a
 // business's automatic reply, migration 79)
-export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer"]);
+export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer", "fixed_offer"]);
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -108,7 +108,7 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
     ...(from ? { fromName: from } : {}),
     subject: r.title,
     text,
-    html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : r.kind === "dealer_reply" || r.kind === "watch_offer" ? "See the listing" : "Open Tyrebiter",
+    html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : r.kind === "dealer_reply" || r.kind === "watch_offer" || r.kind === "fixed_offer" ? "See the listing" : "Open Tyrebiter",
       manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined),
     headers: token || reply ? {
       ...(reply ? { "Reply-To": reply } : {}),

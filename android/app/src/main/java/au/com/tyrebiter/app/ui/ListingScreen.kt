@@ -182,6 +182,8 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             if (shared.category(lot.category)?.parts != true) CompareTick(lot.id, lot.title, shared, Modifier.padding(top = 6.dp))
         }
 
+        // a seller's Fixed Price Offer for the member, or asking for one, once it's closed (migration 131)
+        if (!lot.isAsking) FixedOfferBox(listing, bid, shared, nav, pad)
         if (lot.isAsking) {
             // an asking price (migration 64): contacted, not bid on
             AskingBox(listing, bid.me, shared, nav, pad, enquiry, ask)

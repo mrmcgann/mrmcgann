@@ -27,6 +27,7 @@ import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
 import { BuyBox } from '../shared/buy-box';
+import { FixedOfferBox } from '../shared/fixed-offer-box';
 import { QuestionBox } from '../shared/question-box';
 import { FavouriteSeller } from '../shared/favourite-seller';
 import { ReportButton } from '../shared/report-button';
@@ -69,7 +70,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -198,6 +199,8 @@ function details(lot: Lot): [string, string][] {
           </div>
 
           <aside class="bidcard" id="bid">
+            <!-- a seller's Fixed Price Offer sent to this member, or asking the seller for one (migration 131) -->
+            @if (me()?.fixed_offer || me()?.fixed_ask) { <tb-fixed-offer-box [lot]="lot" [me]="me()" [choices]="b.delivery ?? []" (changed)="reload()" /> }
             @if (asking()) {
               <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" (changed)="onChanged()" />
             } @else if (buyOnly()) {

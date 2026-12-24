@@ -92,7 +92,10 @@ public static class SellingEndpoints
                 'ended', case when l.status = 'cancelled' then seller_lot_ended(l.id) end,
                 'relist', (select jsonb_build_object('id', x.id, 'status', x.status) from lots x
                              where x.relisted_from = l.id and x.status <> 'cancelled' order by x.id desc limit 1),
-                'sale_from', case when l.method = 'classified' and l.status = 'live' and l.was_price is null then lot_sale_from(l) end)
+                'sale_from', case when l.method = 'classified' and l.status = 'live' and l.was_price is null then lot_sale_from(l) end,
+                -- a closed auction or Buy Now listing (migration 131): whether it can have a Fixed Price Offer, to how many, how
+                -- many asked for one, and the offer once it's sent
+                'fixed_offer', fixed_offer_brief(l))
                 order by l.created_at desc) from mine l), '[]'::jsonb),
               'store', exists (select 1 from stores s where s.owner_id = auth.uid() and store_live(s)))::text
             """, [site.Value.PhotoBase], ctx.RequestAborted);

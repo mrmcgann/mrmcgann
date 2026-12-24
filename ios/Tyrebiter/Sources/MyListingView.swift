@@ -80,6 +80,8 @@ struct MyListingView: View {
                     ReserveBox(lotId: l.id, currentBid: l.currentBid, bidCount: l.bidCount) { await load() }
                 }
                 next(l)
+                // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
+                if let fo = l.fixedOffer { FixedOfferSendBox(listing: l, brief: fo) { await load() } }
                 let mineAsked = questions.filter { $0.lotId == l.id }
                 if !mineAsked.isEmpty {
                     SellerQuestionsBox(questions: mineAsked) { await load() }

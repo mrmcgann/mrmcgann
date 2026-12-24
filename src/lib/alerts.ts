@@ -1,7 +1,7 @@
 // The alerts a member chooses, by kind and channel (profiles.notify; /api/notify-settings keeps exactly these kinds).
 // Pure: the website and the app.
 
-export const ALERT_KINDS = ["outbid", "ending", "won", "question", "searches", "favourites", "price_drop", "watch_offer", "dealer_reply", "marketing"] as const;
+export const ALERT_KINDS = ["outbid", "ending", "won", "question", "searches", "favourites", "price_drop", "fixed_offer", "watch_offer", "dealer_reply", "marketing"] as const;
 export type AlertChannel = "sms" | "email" | "push";
 export type AlertPrefs = Record<string, { sms?: boolean; email?: boolean; push?: boolean } | undefined>;
 
@@ -30,6 +30,7 @@ export const MARKET_ALERT_ROWS: [string, string][] = [
   ["outbid", "You've been outbid"], ["ending", "Watchlist reminders: something you're watching closes soon"], ["won", "You've won or bought something"],
   ["question", "Questions: a new one on your listing, or an answer to yours"], ["searches", "New match for a saved search"],
   ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"],
+  ["fixed_offer", "Fixed Price Offers on listings you bid on or watched"],
   ["watch_offer", "Offers from businesses on listings you watch"],
   ["dealer_reply", "Automatic replies from businesses you email"], ["marketing", "News and featured listings"],
 ];

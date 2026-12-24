@@ -300,6 +300,9 @@ data class BuyWords(
     /** A business's offer to the members watching its listing (migration 84), on the listing for a member who got it: its
      *  words, and its sentences with their blanks ("{store}", "{amount}", "{day}" and "{city}", "{what}"). */
     val watchOffer: WordSet = WordSet(),
+    /** A seller's Fixed Price Offer (migration 131), for a member it was sent to, and asking for one: its words, and its
+     *  sentences with their blanks ("{seller}", "{price}", "{left}", "{when}", "{title}"). */
+    val fixedOffer: WordSet = WordSet(),
     /** Buy Now only, with a quantity (migration 89): the listing's box and its confirming step. */
     val buyOnly: WordSet = WordSet(),
     /** A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order. */

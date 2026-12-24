@@ -20,6 +20,7 @@ import { PlanPicker } from '../../shared/plan-picker';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { MarketSale, SellerQuestions, SellerReserve, type SaleView, type SellerQuestion } from '../../shared/seller-parts';
 import { SalePrice } from '../../shared/sale-price';
+import { FixedOfferSend, type FixedOfferBrief } from '../../shared/fixed-offer-send';
 
 /** GET /api/seller/listings: one of the seller's listings with their side of it. */
 export type MyListing = CardLot & {
@@ -36,6 +37,8 @@ export type MyListing = CardLot & {
   /** every purchase from a Buy Now only listing, newest first (migration 89) */
   sales?: { invoice: string; ref: string; quantity: number; price: number; status: string; at: string; sale: SaleView | null;
     feedback: { invoice: string; view: SaleFeedbackView } | null }[] | null;
+  /** a closed auction or Buy Now listing: its Fixed Price Offer, whether one can go, and how many asked (migration 131) */
+  fixed_offer?: FixedOfferBrief | null;
 };
 type Ask = { lot: number; action: string; offerId?: string; text: string };
 type Prices = Parameters<typeof classifiedDays>[0];
@@ -50,7 +53,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
  */
 @Component({
   selector: 'tb-my-listings-page',
-  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve, SalePrice],
+  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve, SalePrice, FixedOfferSend],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(40px,6vw,72px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -246,6 +249,8 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 } @else if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
               }
             }
+            <!-- a closed auction or Buy Now listing: its Fixed Price Offer to the members who bid or watched (migration 131) -->
+            @if (l.fixed_offer; as fo) { <tb-fixed-offer-send [lotId]="l.id" [brief]="fo" [state]="l.state" [buyOnly]="buyOnly(l)" (changed)="load()" /> }
             @if (buyOnly(l) && l.sales?.length) {
               <!-- each purchase is a sale of its own: the buyer, their payment and the feedback both ways -->
               <div style="display:flex;flex-direction:column;gap:12px" [attr.data-testid]="'sales-' + l.id">

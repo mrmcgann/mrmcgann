@@ -109,6 +109,7 @@ import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../
 import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } from '../../src/lib/sellWords.ts';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
+import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
@@ -247,6 +248,9 @@ const apps = {
       // words, the sentences with their blanks ({store}, {amount}, {day} and {city}, {what}) filled by the apps
       watchOffer: { ...statics(WATCH_OFFER), title: WATCH_OFFER.title('{store}'), off: WATCH_OFFER.off('{amount}'), ends: WATCH_OFFER.ends('{day}', '{city}'),
         askText: WATCH_OFFER.askText('{what}') },
+      // a seller's Fixed Price Offer (migration 131), on the listing for a member it was sent to: its sentences with their blanks
+      // ({seller}, {price}, {left}, {when}, {title}), filled by the apps as fixedOfferLines() fills them (app.json's cases)
+      fixedOffer: { ...FIXED_OFFER_BUY, limits: FIXED_OFFER_LIMITS },
       lot: LOT_WORDS, asking: ASKING_WORDS, enquiry: ENQUIRY_WORDS, enquiryKinds: ENQUIRY_KINDS.map(([kind, label]) => ({ kind, label })), onSale: ON_SALE, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
       rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
       rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
@@ -287,6 +291,8 @@ const apps = {
       failedReasons: FAILED_SALE_REASONS.map(([key, label]) => ({ key, label })), paidSteps: SELLER_PAID_STEPS, relistLine: MARKET_RELIST_LINE,
       edit: EDIT_WORDS, editNote: EDIT_NOTE, editNoteAsking: EDIT_NOTE_ASKING, editNoteBuy: EDIT_NOTE_BUY, editLockDays: EDIT_LOCK_DAYS,
       editLocks: Object.fromEntries(['category', 'state', 'sale', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'].map((k) => [k, editLockHint(k)])),
+      // sending a Fixed Price Offer (migration 131): its sentences with their blanks, filled as fixedOfferSentLines() fills them
+      fixedOffer: { ...FIXED_OFFER_SEND, limits: FIXED_OFFER_LIMITS },
     },
     // search (search.ts): the orders, every filter's choices and words, what each category shows (filterGroups() from
     // its usage and extras), every make's models by category (makesFor(), modelsFor()), what changing the category
@@ -932,6 +938,31 @@ const appCases = {
   // a business's offer on the listing, for a member who got it (migration 84): its price and how much off the asking price
   // it is now (the asking price can have come down since), or what's included; when it ends on the listing's clock; and
   // what "Ask about this offer" fills the email with
+  // a seller's Fixed Price Offer (migration 131): the member's lines (what it is, until when on the listing's clock, how it
+  // works, where it's up to), the watchlist's line, and the seller's (who it went to, how it's going)
+  fixedOfferLines: [
+    { price: 180, left: 1, quantity: 1, buy_only: false, ends_at: '2026-12-28T05:42:00Z', status: 'open', mine: 'sent', state: 'QLD', seller: 'Fern131' },
+    { price: 35, left: 3, quantity: 3, buy_only: true, ends_at: '2026-12-31T01:05:00Z', status: 'open', mine: 'sent', state: 'WA', seller: null },
+    { price: 35, left: 1, quantity: 1, buy_only: true, ends_at: '2027-01-01T13:30:00Z', status: 'open', mine: 'sent', state: 'NSW', seller: 'Bea' },
+    { price: 52990, left: 1, quantity: 1, buy_only: false, ends_at: '2027-01-02T00:00:00Z', status: 'open', mine: 'declined', state: 'VIC', seller: 'A & B {Motors}' },
+    { price: 180, left: 0, quantity: 1, buy_only: false, ends_at: '2026-12-28T05:42:00Z', status: 'sold', mine: 'accepted', state: 'QLD', seller: 'Fern131' },
+    { price: 180, left: 0, quantity: 1, buy_only: false, ends_at: '2026-12-28T05:42:00Z', status: 'sold', mine: 'sent', state: 'TAS', seller: 'Fern131' },
+    { price: 180, left: 0, quantity: 1, buy_only: false, ends_at: '2026-12-28T05:42:00Z', status: 'sold', mine: 'declined', state: 'SA', seller: 'Fern131' },
+    { price: 180, left: 1, quantity: 1, buy_only: false, ends_at: '2026-12-28T05:42:00Z', status: 'withdrawn', mine: 'sent', state: 'NT', seller: '' },
+    { price: 180, left: 1, quantity: 1, buy_only: false, ends_at: '2026-12-28T05:42:00Z', status: 'ended', mine: 'declined', state: 'ACT', seller: 'Fern131' },
+    { price: 1, left: 1000, quantity: 1000, buy_only: true, ends_at: '2027-03-01T23:59:00Z', status: 'ended', mine: 'sent', state: null, seller: 'Fern131' },
+  ].map((o) => ({ o, out: fixedOfferLines(o), watch: fixedOfferWatchLine(o) })),
+  fixedOfferSentLines: [
+    [{ price: 180, quantity: 1, sold: 0, sent_to: 2, ends_at: '2026-12-28T05:42:00Z', status: 'open', accepted: 0, declined: 0 }, 'QLD', false],
+    [{ price: 180, quantity: 1, sold: 0, sent_to: 1, ends_at: '2026-12-28T05:42:00Z', status: 'open', accepted: 0, declined: 1 }, 'WA', false],
+    [{ price: 180, quantity: 1, sold: 1, sent_to: 3, ends_at: '2026-12-28T05:42:00Z', status: 'sold', accepted: 1, declined: 1 }, 'NSW', false],
+    [{ price: 35, quantity: 3, sold: 2, sent_to: 2, ends_at: '2026-12-31T01:05:00Z', status: 'open', accepted: 1, declined: 0 }, 'WA', true],
+    [{ price: 35, quantity: 3, sold: 3, sent_to: 4, ends_at: '2026-12-31T01:05:00Z', status: 'sold', accepted: 2, declined: 2 }, 'VIC', true],
+    [{ price: 35, quantity: 1, sold: 1, sent_to: 1, ends_at: '2026-12-31T01:05:00Z', status: 'sold', accepted: 1, declined: 0 }, 'SA', true],
+    [{ price: 35, quantity: 3, sold: 0, sent_to: 1, ends_at: '2026-12-31T01:05:00Z', status: 'withdrawn', accepted: 0, declined: 0 }, 'TAS', true],
+    [{ price: 1250, quantity: 1, sold: 0, sent_to: 12, ends_at: '2027-01-11T01:00:00Z', status: 'ended', accepted: 0, declined: 3 }, 'NT', false],
+    [{ price: 1250, quantity: 5, sold: 1, sent_to: 12, ends_at: '2027-01-11T01:00:00Z', status: 'ended', accepted: 1, declined: 0 }, null, true],
+  ].map(([o, state, buyOnly]) => ({ o: { id: 1, days: 3, sent_at: '2026-12-25T05:42:00Z', ...o }, state, buyOnly, out: fixedOfferSentLines({ id: 1, days: 3, sent_at: '2026-12-25T05:42:00Z', ...o }, state, buyOnly) })),
   watchOfferLines: [
     { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: 'QLD' },
     { kind: 'discount', price: 30500, was: 32500, asking: 31000, extra: null, last_day: '2026-12-31', state: 'NSW' },

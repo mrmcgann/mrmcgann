@@ -406,6 +406,7 @@ app.MapLocationsEndpoints();
 app.MapMakesEndpoints();
 app.MapDirectoryEndpoints();
 app.MapOffersEndpoints();
+app.MapFixedOfferEndpoints();
 app.MapSpinsEndpoints();
 app.MapTeamEndpoints();
 app.MapPartnerEndpoints();

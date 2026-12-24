@@ -3183,7 +3183,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (23 December 2026: a listing\'s photos and video can still change once there\'s a bid), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-23' && TERMS_REAL.seller_version === '2026-12-23', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (24 December 2026: how a Fixed Price Offer works), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-24' && TERMS_REAL.seller_version === '2026-12-24', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -12056,6 +12056,277 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && /permission denied/.test((await asWho(P.ONE, `select * from balance_topups`)).error ?? ''));
   ok('card payments: and someone signed out reads none', /permission denied/.test((await as('anon', `select id from balance_topups`)).error ?? ''));
   await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
+}
+
+// ---------- Fixed Price Offers (migration 131): a seller's one offer to the members who bid or watched, the Trade Me way ----------
+{
+  Object.assign(U, { FS: 'a1310000-0000-4000-8000-000000000001', FA: 'a1310000-0000-4000-8000-000000000002', FB: 'a1310000-0000-4000-8000-000000000003',
+    FC: 'a1310000-0000-4000-8000-000000000004', FD: 'a1310000-0000-4000-8000-000000000005', FW: 'a1310000-0000-4000-8000-000000000006' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'fern.131@x.example'), ($2, 'abe.131@x.example'), ($3, 'bea.131@x.example'),
+    ($4, 'cal.131@x.example'), ($5, 'dot.131@x.example'), ($6, 'wes.131@x.example')`, [U.FS, U.FA, U.FB, U.FC, U.FD, U.FW]);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  ok('fixed price offers: the terms say how they work (version 24 December 2026)', TERMS === '2026-12-24', TERMS);
+  for (const [k, first, mobile] of [['FS', 'Fern', '0491570201'], ['FA', 'Abe', '0491570202'], ['FB', 'Bea', '0491570203'], ['FC', 'Cal', '0491570204'],
+    ['FD', 'Dot', '0491570205'], ['FW', 'Wes', '0491570206']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Offers', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`insert into member_names (user_id, name) values ($1, 'Fern131')`, [U.FS]);
+  const t0 = await as('FS', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_fixed_fs')`);
+  let r; let q;
+
+  // when an offer ends, on the listing's own clock, as closesLine() says a close
+  for (const [at, st, want] of [['2026-12-18 09:00+00', 'QLD', 'Fri 18th Dec, 7:00pm Brisbane time'], ['2026-12-18 09:00+00', 'WA', 'Fri 18th Dec, 5:00pm Perth time'],
+    ['2027-01-01 00:30+00', 'NSW', 'Fri 1st Jan, 11:30am Sydney time'], ['2027-01-22 03:05+00', 'ACT', 'Fri 22nd Jan, 2:05pm Canberra time'],
+    ['2027-01-11 01:00+00', 'SA', 'Mon 11th Jan, 11:30am Adelaide time']]) {
+    q = await c.query(`select fixed_offer_when($1, $2) w`, [at, st]);
+    ok(`fixed price offers: ends ${want}`, q.rows[0].w === want, JSON.stringify(q.rows));
+  }
+
+  // listings: an auction of a part (two bidders, a watcher, a suspended watcher), a Buy Now listing of 5, and three more auctions
+  const base = Number((await c.query(`select greatest((select max(id) from lots), (select last_value from lot_number_seq)) + 100 b`)).rows[0].b);
+  const [LA, LB, LC, LD, LE, LF] = [1, 2, 3, 4, 5, 6].map((k) => base + k);
+  for (const [id, title, method, qty] of [[LA, 'Holden VN bonnet', 'auction', 1], [LB, 'NGK spark plug BKR6E', 'buynow', 5], [LC, 'Ford XR6 grille', 'auction', 1],
+    [LD, 'Mazda BT-50 tailgate', 'auction', 1], [LE, 'Subaru WRX intercooler', 'auction', 1], [LF, 'Nissan Navara canopy', 'auction', 1]]) {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per)
+      values ($1, 'draft', $2, 'car-parts', null, 'part', 'Holden', 'Commodore', 'QLD', 'Eagle Farm', '4009', 40, $3, $4, case when $3 = 'buynow' then 40 end, $5, 'used', 7, 19,
+        'allowed', '[{"label":"Courier Australia-wide","cost":15}]', false, false, 'item')`, [id, title, method, U.FS, qty]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, '3 Sample Road, Eagle Farm QLD 4009')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Fern Offers', '{}', '{}')`, [id, U.FS]);
+    await as('FS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    await as('service', `update lots set status = 'live', published_at = now() where id = ${id}`);
+  }
+  q = await c.query(`select count(*)::int n from lots where id = any($1::bigint[]) and status = 'live'`, [[LA, LB, LC, LD, LE, LF]]);
+  ok('fixed price offers: the listings are live', q.rows[0].n === 6, JSON.stringify(q.rows));
+  r = await as('FA', `select place_bid(${LA}, 150)`); r = await as('FB', `select place_bid(${LA}, 200)`);
+  for (const [u, lot] of [[U.FC, LA], [U.FW, LA], [U.FC, LB], [U.FD, LB], [U.FW, LB], [U.FA, LC], [U.FA, LD], [U.FA, LF]]) {
+    await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2) on conflict do nothing`, [u, lot]);
+  }
+  r = await as('FA', `select ask_question(${LA}, 'Is it a genuine Holden part?')`);
+  const QID = r.rows?.[0]?.ask_question;
+  r = await as('FA', `select buy_now(${LB}, 1, 'pickup', null) x`);
+  ok('fixed price offers: one of the five bought while it was listed', !!r.rows?.[0]?.x, JSON.stringify(r));
+  await c.query(`update profiles set suspended = true, suspended_at = now() where id = $1`, [U.FW]);
+
+  // not while it's listed, nor while the seller's deciding on a bid or offers are open
+  const problem = async (lot) => (await as('service', `select fixed_offer_problem(l) p from lots l where id = ${lot}`)).rows?.[0]?.p;
+  ok('fixed price offers: not while it\'s listed', /once the listing closes without selling/.test(await problem(LA)));
+  r = await as('FS', `select fixed_offer_send(${LA}, 180, 3, 1, '{}', true, true)`);
+  ok('fixed price offers: so none goes', /^fixed_offer:you can send one once the listing closes/.test(r.error || '') || /once the listing closes/.test(r.error || ''), JSON.stringify(r));
+  await as('service', `update lots set status = 'referred', decision_by = now() + interval '2 days', ends_at = now() - interval '1 minute' where id = ${LA}`);
+  ok('fixed price offers: not while the seller decides on the highest bid', /decide on the highest bid first/.test(await problem(LA)));
+  await as('service', `update lots set status = 'offers', decision_by = '2027-01-08 09:00+00' where id = ${LA}`);
+  ok('fixed price offers: nor while offers are open, saying until when', (await problem(LA)) === 'offers are open on it until Fri 8th Jan, 7:00pm Brisbane time: a Fixed Price Offer can go once they close', await problem(LA));
+  await as('service', `update lots set status = 'passed', decision_by = null, notified_status = 'passed' where id = ${LA}`);
+  q = await c.query(`select relist_seller_text(null) t`);
+  ok('fixed price offers: the seller\'s "didn\'t sell" notice says they can send one (MARKET_RELIST_LINE)', q.rows[0].t === 'Send the members who bid on it or watched it a Fixed Price Offer within 45 days, or list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.', JSON.stringify(q.rows));
+  ok('fixed price offers: once it closes without a sale, it can have one', (await problem(LA)) === null, await problem(LA));
+
+  // the seller sees its bidders by their made-up names and highest bids, and how many others watch it: never who
+  const mask = async (u, lot) => (await as('service', `select bidder_mask('${u}', ${lot}) m`)).rows?.[0]?.m;
+  const MA = await mask(U.FA, LA), MB = await mask(U.FB, LA);
+  r = await as('FS', `select fixed_offer_view(${LA}) v`);
+  let V = r.rows?.[0]?.v;
+  ok('fixed price offers: the seller\'s view: one can go, its bidders by name and highest bid, the highest marked', V?.can === true && V.bidders?.length === 2
+    && V.bidders[0].key === MB && Number(V.bidders[0].top) === 200 && V.bidders[0].highest === true && V.bidders[1].key === MA && V.bidders[1].highest === false, JSON.stringify(V));
+  ok('fixed price offers: and the members watching it who didn\'t bid, never a suspended account', V?.watchers === 1 && V.left === 1 && Number(V.prices.highest_bid) === 200
+    && V.limits.within_days === 45 && JSON.stringify(V.limits.days) === '[1,3,7]', JSON.stringify(V));
+  ok('fixed price offers: never who: no member\'s id or name in it', !JSON.stringify(V).includes(U.FC) && !JSON.stringify(V).includes(U.FB) && !/Cal|Bea/.test(JSON.stringify(V)));
+  r = await as('FA', `select fixed_offer_view(${LA}) v`);
+  ok('fixed price offers: only its seller sees it', /not_found/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FS', `select fixed_offer_brief(l) b from lots l where id = ${LA}`);
+  ok('fixed price offers: My listings has the short of it', r.rows?.[0]?.b?.can === true && r.rows[0].b.reach === 3 && r.rows[0].b.offer === null, JSON.stringify(r));
+  r = await as('FA', `select fixed_offer_brief(l) b from lots l where id = ${LA}`);
+  ok('fixed price offers: and nobody else does', r.rows?.[0]?.b === null, JSON.stringify(r));
+
+  // checked first: what it says, and to how many, changing nothing
+  r = await as('FS', `select fixed_offer_send(${LA}, 180, 3, 1, $1::text[], true, true) d`, [[MB]]);
+  const D = r.rows?.[0]?.d;
+  ok('fixed price offers: checked first: to the bidder chosen and the member watching', D?.dry === true && D.to === 2 && D.title === 'A Fixed Price Offer on the Holden VN bonnet', JSON.stringify(r));
+  ok('fixed price offers: the email says who, what, how much and until when, first in, and why they got it', D?.body?.startsWith('Fern131 is offering you the Holden VN bonnet for $180, until ')
+    && D.body.includes('Brisbane time. The first member to accept it buys it. Accept or decline it on the listing. You pay the seller directly, with no buyer fees. You got it because you bid on this listing or watched it. Sent by Tyrebiter for the seller, Fern131.'), D?.body);
+  q = await c.query(`select count(*)::int n from fixed_offers where lot_id = $1`, [LA]);
+  ok('fixed price offers: and nothing is sent', q.rows[0].n === 0, JSON.stringify(q.rows));
+  for (const [what, args, want] of [['a price in whole dollars', `0, 3, 1, '{}', true`, /whole dollars/], ['cents', `179.5, 3, 1, '{}', true`, /whole dollars/],
+    ['1, 3 or 7 days', `180, 2, 1, '{}', true`, /choose 1, 3 or 7 days/], ['someone to send it to', `180, 3, 1, '{}', false`, /choose who to send it to/],
+    ['a bidder by a name that isn\'t one', `180, 3, 1, '{"Nobody Atall"}', false`, /choose who to send it to/]]) {
+    r = await as('FS', `select fixed_offer_send(${LA}, ${args}, true)`);
+    ok(`fixed price offers: needs ${what}`, want.test(r.error || ''), JSON.stringify(r));
+  }
+  r = await as('FA', `select fixed_offer_send(${LA}, 180, 3, 1, '{}', true, false)`);
+  ok('fixed price offers: only its seller sends one', /couldn't find that listing in your account/.test(r.error || ''), JSON.stringify(r));
+
+  // sent: to the members chosen, by email and on the app, its alerts going no later than it ends
+  r = await as('FS', `select fixed_offer_send(${LA}, 180, 3, 1, $1::text[], true, false) v`, [[MB]]);
+  V = r.rows?.[0]?.v;
+  ok('fixed price offers: sent, and the seller sees how it\'s going', V?.offer?.status === 'open' && V.offer.sent_to === 2 && Number(V.offer.price) === 180 && V.offer.days === 3
+    && V.can === false && V.bidders === null, JSON.stringify(r));
+  q = await c.query(`select m.user_id, m.role, m.status from fixed_offer_members m join fixed_offers o on o.id = m.offer_id where o.lot_id = $1 order by m.role`, [LA]);
+  ok('fixed price offers: to the bidder chosen and the member watching, not the other bidder or the suspended account', q.rows.length === 2 && q.rows[0].user_id === U.FB
+    && q.rows[0].role === 'bidder' && q.rows[1].user_id === U.FC && q.rows[1].role === 'watcher', JSON.stringify(q.rows));
+  q = await c.query(`select o.user_id, o.channel, o.kind, o.expires_at = f.ends_at ends from outbox o join fixed_offers f on f.lot_id = $1
+    where o.dedupe_key like 'fixed-offer:' || f.id || ':%' order by o.user_id, o.channel`, [LA]);
+  ok('fixed price offers: its alert (kind fixed_offer) to each, ending when it does', q.rows.length >= 2 && q.rows.every((x) => x.kind === 'fixed_offer' && x.ends)
+    && q.rows.some((x) => x.user_id === U.FB) && q.rows.some((x) => x.user_id === U.FC), JSON.stringify(q.rows));
+  r = await as('FS', `select fixed_offer_send(${LA}, 170, 1, 1, '{}', true, false)`);
+  ok('fixed price offers: one a listing', /there's one a listing/.test(r.error || ''), JSON.stringify(r));
+
+  // while it's open, the listing stays as they have it
+  r = await as('FS', `select seller_relist(${LA})`);
+  ok('fixed price offers: not listed again while it\'s open', /fixed_offer_open:its Fixed Price Offer is still open/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FS', `select seller_answer_question('${QID}', 'Yes, genuine GM-H.')`);
+  ok('fixed price offers: nor its questions answered', /fixed_offer_open:you can't answer questions/.test(r.error || ''), JSON.stringify(r));
+
+  // the members' side
+  const mine = async (who, lot) => (await as(who, `select fixed_offer_mine(${lot}) m`)).rows?.[0]?.m;
+  let M = await mine('FB', LA);
+  ok('fixed price offers: the member sees the offer sent to them', M?.status === 'open' && M.mine === 'sent' && Number(M.price) === 180 && M.left === 1 && M.buy_only === false
+    && M.seller === 'Fern131' && M.state === 'QLD', JSON.stringify(M));
+  ok('fixed price offers: a member it wasn\'t sent to sees none', await mine('FA', LA) === null);
+  r = await as('FA', `select fixed_offer_answer(${LA}, true, 1, 'pickup', null)`);
+  ok('fixed price offers: nor answers it', /that offer wasn't sent to you/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FA', `select fixed_offer_ask_state(${LA}) s`);
+  ok('fixed price offers: and it\'s too late for them to ask for one', r.rows?.[0]?.s?.can === false && r.rows[0].s.asked === false, JSON.stringify(r));
+  r = await as('FC', `select fixed_offer_answer(${LA}, false) m`);
+  ok('fixed price offers: declined', r.rows?.[0]?.m?.mine === 'declined' && r.rows[0].m.status === 'open', JSON.stringify(r));
+  r = await as('FC', `select fixed_offer_answer(${LA}, true, 1, 'pickup', null)`);
+  ok('fixed price offers: once', /answered this offer already/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FB', `select fixed_offer_answer(${LA}, true, 2, 'pickup', null)`);
+  ok('fixed price offers: one of one', /there's only one of these/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FB', `select fixed_offer_answer(${LA}, true, 1, 'pickup', null) m`);
+  const IA = r.rows?.[0]?.m?.invoice_id;
+  ok('fixed price offers: accepted: bought, as Buy Now buys', !!IA && r.rows[0].m.mine === 'accepted' && r.rows[0].m.status === 'sold', JSON.stringify(r));
+  q = await c.query(`select l.status, l.winner_id, l.sold_price, l.sold_via, l.notified_status, i.sold_via iv, i.price, i.quantity, i.pay_method, i.delivery->>'kind' dk
+    from lots l join invoices i on i.lot_id = l.id where l.id = $1 and i.id = $2`, [LA, IA]);
+  ok('fixed price offers: the listing\'s sold, by Fixed Price Offer, and the buyer pays the seller', q.rows[0]?.status === 'sold' && q.rows[0].winner_id === U.FB
+    && Number(q.rows[0].sold_price) === 180 && q.rows[0].sold_via === 'fixed_offer' && q.rows[0].notified_status === 'sold' && q.rows[0].iv === 'fixed_offer'
+    && Number(q.rows[0].price) === 180 && q.rows[0].quantity === 1 && q.rows[0].pay_method === 'direct' && q.rows[0].dk === 'pickup', JSON.stringify(q.rows));
+  q = await c.query(`select title, body from notifications where user_id = $1 and title like 'Sold by Fixed Price Offer:%'`, [U.FS]);
+  ok('fixed price offers: the seller hears, with what the buyer pays them', q.rows[0]?.title === 'Sold by Fixed Price Offer: your Holden VN bonnet for $180'
+    && q.rows[0].body.startsWith('Congratulations. '), JSON.stringify(q.rows));
+  q = await c.query(`select meta from outbox where user_id = $1 and dedupe_key = $2`, [U.FS, `seller-sold:${IA}:email`]);
+  ok('fixed price offers: its email carries the buyer\'s details, as a sale\'s does', !!q.rows[0]?.meta?.reply_to, JSON.stringify(q.rows));
+  q = await c.query(`select count(*)::int n, sum(amount)::numeric s from balance_entries where invoice_id = $1 and kind = 'success_fee'`, [IA]);
+  ok('fixed price offers: a part\'s success fee, as for any sale', q.rows[0].n === 1 && Number(q.rows[0].s) === -17.82, JSON.stringify(q.rows));
+  M = await mine('FC', LA);
+  ok('fixed price offers: the member who declined sees it\'s sold', M?.status === 'sold' && M.mine === 'declined', JSON.stringify(M));
+  r = await as('FS', `select my_listings_report() x`);
+  ok('fixed price offers: the seller\'s spreadsheet says how it sold', (r.rows?.[0]?.x?.rows || []).some((row) => row[0] === String(LA) && row[6] === 'Fixed Price Offer'), JSON.stringify(r.rows?.[0]?.x?.rows?.[0]));
+  r = await as('FS', `select seller_answer_question('${QID}', 'Yes, genuine GM-H.')`);
+  ok('fixed price offers: questions answered again once it\'s closed', !r.error, JSON.stringify(r));
+
+  // a Buy Now listing: what's left of it, members asking for one first, then several bought by several
+  await as('service', `update lots set ends_at = now() - interval '1 second' where id = ${LB}`);
+  q = await c.query(`select close_one_lot($1) s`, [LB]);
+  ok('fixed price offers: the Buy Now listing closed with some sold', q.rows[0].s === 'sold', JSON.stringify(q.rows));
+  r = await as('FC', `select fixed_offer_ask_state(${LB}) s`);
+  ok('fixed price offers: a member watching it can ask for one', r.rows?.[0]?.s?.can === true && r.rows[0].s.asked === false, JSON.stringify(r));
+  r = await as('FA', `select fixed_offer_ask_state(${LB}) s`);
+  ok('fixed price offers: one who neither bid nor watched can\'t', r.rows?.[0]?.s === null, JSON.stringify(r));
+  r = await as('FC', `select fixed_offer_ask(${LB}) s`);
+  ok('fixed price offers: asked', r.rows?.[0]?.s?.asked === true, JSON.stringify(r));
+  r = await as('FC', `select fixed_offer_ask(${LB})`);
+  ok('fixed price offers: once', /asked the seller already/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FD', `select fixed_offer_ask(${LB})`);
+  q = await c.query(`select title, body from notifications where user_id = $1 and title like 'A member asked about your%'`, [U.FS]);
+  ok('fixed price offers: the seller hears once a day, never who', !r.error && q.rows.length === 1 && q.rows[0].title === 'A member asked about your NGK spark plug BKR6E'
+    && /^Someone who bid on it or watched it would like you to send them a Fixed Price Offer, or to list it again\. You can do either from My listings until /.test(q.rows[0].body)
+    && !/Cal|Dot/.test(q.rows[0].body), JSON.stringify(q.rows));
+  r = await as('FS', `select fixed_offer_view(${LB}) v`);
+  ok('fixed price offers: the seller sees how many asked, and what\'s left to offer', r.rows?.[0]?.v?.asks === 2 && r.rows[0].v.left === 4 && r.rows[0].v.watchers === 2
+    && r.rows[0].v.bidders.length === 0, JSON.stringify(r));
+  r = await as('FS', `select fixed_offer_send(${LB}, 35, 1, 5, '{}', true, false)`);
+  ok('fixed price offers: no more than are left', /choose how many, from 1 to 4/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FS', `select fixed_offer_send(${LB}, 35, 1, 3, '{}', true, true) d`);
+  ok('fixed price offers: several: each and how many, each member choosing', /for \$35 each \(3 to sell\), until /.test(r.rows?.[0]?.d?.body || '')
+    && r.rows[0].d.body.includes('Each member who accepts chooses how many, while there are some left.'), JSON.stringify(r));
+  r = await as('FS', `select fixed_offer_send(${LB}, 35, 1, 3, '{}', true, false) v`);
+  ok('fixed price offers: sent to the two watching', r.rows?.[0]?.v?.offer?.sent_to === 2 && r.rows[0].v.offer.quantity === 3, JSON.stringify(r));
+  M = await mine('FC', LB);
+  ok('fixed price offers: the member sees each price and how many', Number(M?.price) === 35 && M.left === 3 && M.quantity === 3 && M.buy_only === true, JSON.stringify(M));
+  r = await as('FC', `select fixed_offer_ask_state(${LB}) s`);
+  ok('fixed price offers: and isn\'t asked to ask once they have one', r.rows?.[0]?.s === null, JSON.stringify(r));
+  r = await as('FC', `select fixed_offer_answer(${LB}, true, 2, 'pickup', null) m`);
+  const IB = r.rows?.[0]?.m?.invoice_id;
+  ok('fixed price offers: two bought', !!IB && r.rows[0].m.bought === 2 && r.rows[0].m.left === 1 && r.rows[0].m.status === 'open', JSON.stringify(r));
+  q = await c.query(`select l.quantity_sold, l.status, l.sold_via, i.price, i.quantity, i.unit_price from lots l join invoices i on i.lot_id = l.id where i.id = $1`, [IB]);
+  ok('fixed price offers: counted as sold on the listing, each purchase a sale of its own', q.rows[0]?.quantity_sold === 3 && q.rows[0].status === 'sold'
+    && q.rows[0].sold_via === 'buy_now' && Number(q.rows[0].price) === 70 && q.rows[0].quantity === 2 && Number(q.rows[0].unit_price) === 35, JSON.stringify(q.rows));
+  q = await c.query(`select title, body from notifications where user_id = $1 and title like 'Sold by Fixed Price Offer: 2 %'`, [U.FS]);
+  ok('fixed price offers: the seller hears what\'s left of the offer', q.rows[0]?.title === 'Sold by Fixed Price Offer: 2 × NGK spark plug BKR6E for $70'
+    && q.rows[0].body.endsWith(' Your offer has 1 left.'), JSON.stringify(q.rows));
+  r = await as('FD', `select fixed_offer_answer(${LB}, true, 2, 'pickup', null)`);
+  ok('fixed price offers: no more than are left of the offer', /buy_now_left:there's only 1 left/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FD', `select fixed_offer_answer(${LB}, true, 1, 'pickup', null) m`);
+  ok('fixed price offers: the last of it', !!r.rows?.[0]?.m?.invoice_id && r.rows[0].m.status === 'sold', JSON.stringify(r));
+  q = await c.query(`select quantity_sold from lots where id = $1`, [LB]);
+  ok('fixed price offers: one still unsold on the listing', q.rows[0].quantity_sold === 4, JSON.stringify(q.rows));
+
+  // withdrawn, then listed again
+  await as('service', `update lots set status = 'passed', ends_at = now() - interval '1 minute' where id = any($1::bigint[])`, [[LC, LD, LF]]);
+  r = await as('FS', `select fixed_offer_send(${LC}, 30, 7, 1, '{}', true, false) v`);
+  ok('fixed price offers: one sent to the member watching', r.rows?.[0]?.v?.offer?.sent_to === 1, JSON.stringify(r));
+  const ADDR = JSON.stringify({ name: 'Abe Offers', line1: '7 Example St', suburb: 'Paddington', state: 'QLD', postcode: '4064' });
+  r = await as('FA', `select fixed_offer_answer(${LC}, true, 1, 'ship:0', $1::jsonb) m`, [ADDR]);
+  q = await c.query(`select delivery->>'kind' k, shipping, ship_to->>'suburb' sub from invoices where id = $1`, [r.rows?.[0]?.m?.invoice_id]);
+  ok('fixed price offers: accepted with the seller\'s shipping, to the address given', q.rows[0]?.k === 'ship' && Number(q.rows[0].shipping) === 15 && q.rows[0].sub === 'Paddington', JSON.stringify([r, q.rows]));
+  r = await as('FS', `select fixed_offer_withdraw(${LC})`);
+  ok('fixed price offers: not withdrawn once it\'s accepted', /isn't open any more/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FS', `select fixed_offer_send(${LF}, 30, 7, 1, '{}', true, false) v`);
+  r = await as('FS', `select fixed_offer_withdraw(${LF}) v`);
+  ok('fixed price offers: withdrawn before anyone answers', r.rows?.[0]?.v?.offer?.status === 'withdrawn' && r.rows[0].v.can === false, JSON.stringify(r));
+  r = await as('FS', `select fixed_offer_withdraw(${LF})`);
+  ok('fixed price offers: once', /isn't open any more/.test(r.error || ''), JSON.stringify(r));
+  await c.query(`select setval('lot_number_seq', (select max(id) from lots) + 1)`);
+  r = await as('FS', `select seller_relist(${LF}) x`);
+  ok('fixed price offers: and then it can be listed again', !!r.rows?.[0]?.x, JSON.stringify(r));
+  ok('fixed price offers: once it\'s listed again, no offer', /listed it again|one a listing/.test(await problem(LF)), await problem(LF));
+
+  // one that runs its time: ended, and its seller told, once
+  r = await as('FS', `select fixed_offer_send(${LD}, 25, 1, 1, '{}', true, false) v`);
+  await c.query(`update fixed_offers set ends_at = now() - interval '1 minute' where lot_id = $1`, [LD]);
+  M = await mine('FA', LD);
+  ok('fixed price offers: past its time it has ended', M?.status === 'ended', JSON.stringify(M));
+  r = await as('FA', `select fixed_offer_answer(${LD}, true, 1, 'pickup', null)`);
+  ok('fixed price offers: and can\'t be accepted', /this offer has ended/.test(r.error || ''), JSON.stringify(r));
+  q = await c.query(`select fixed_offers_sweep() n`);
+  const swept = q.rows[0].n;
+  q = await c.query(`select status, told_at is not null told from fixed_offers where lot_id = $1`, [LD]);
+  const told = await c.query(`select body from notifications where user_id = $1 and title = 'Your Fixed Price Offer has ended: Mazda BT-50 tailgate'`, [U.FS]);
+  ok('fixed price offers: the clock ends it, and tells its seller', swept >= 1 && q.rows[0].status === 'ended' && q.rows[0].told
+    && told.rows[0]?.body === 'Nobody accepted it. You can list it again from My listings.', JSON.stringify([swept, q.rows, told.rows]));
+  q = await c.query(`select fixed_offers_sweep() n`);
+  ok('fixed price offers: once', q.rows[0].n === 0, JSON.stringify(q.rows));
+
+  // what can't have one
+  await as('service', `update lots set status = 'passed', ends_at = now() - interval '46 days' where id = ${LE}`);
+  ok('fixed price offers: not 45 days after it closed', /closed more than 45 days ago/.test(await problem(LE)), await problem(LE));
+  await as('service', `update lots set ends_at = now() - interval '1 day' where id = ${LE}`);
+  await c.query(`update profiles set suspended = true where id = $1`, [U.FS]);
+  ok('fixed price offers: not from a suspended account', (await problem(LE)) === 'your account is suspended', await problem(LE));
+  await c.query(`update profiles set suspended = false where id = $1`, [U.FS]);
+  q = await c.query(`select fixed_offer_problem(l) p from lots l where l.method = 'classified' and l.status = 'live' limit 1`);
+  ok('fixed price offers: never an asking-price listing', !q.rows.length || /for an auction or a Buy Now listing|can't have a Fixed Price Offer/.test(q.rows[0].p), JSON.stringify(q.rows));
+
+  // server only; members reach them only through the functions, as themselves
+  r = await as('FB', `select * from fixed_offers`);
+  ok('fixed price offers: the tables are the server\'s', /permission denied/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FB', `select * from fixed_offer_members`);
+  ok('fixed price offers: who got one too', /permission denied/.test(r.error || ''), JSON.stringify(r));
+  r = await as('anon', `select fixed_offer_mine(${LA})`);
+  ok('fixed price offers: nothing for a visitor', /permission denied/.test(r.error || ''), JSON.stringify(r));
+  r = await as('FB', `select fixed_offer_audience(${LA})`);
+  ok('fixed price offers: nor who a listing\'s audience is', /permission denied/.test(r.error || ''), JSON.stringify(r));
+
+  // who got one goes 90 days after it closed, and the members who asked 90 days after they asked
+  await c.query(`update fixed_offers set closed_at = now() - interval '91 days' where lot_id = $1`, [LD]);
+  await c.query(`update fixed_offer_asks set asked_at = now() - interval '91 days' where lot_id = $1 and user_id = $2`, [LB, U.FC]);
+  q = await c.query(`select fixed_offers_prune() x`);
+  const left = await c.query(`select (select count(*)::int from fixed_offer_members m join fixed_offers o on o.id = m.offer_id where o.lot_id = $1) m,
+    (select count(*)::int from fixed_offer_asks where lot_id = $2) a, (select count(*)::int from fixed_offers where lot_id = $1) o`, [LD, LB]);
+  ok('fixed price offers: tidied', q.rows[0].x.members >= 1 && q.rows[0].x.asks === 1 && left.rows[0].m === 0 && left.rows[0].a === 1 && left.rows[0].o === 1,
+    JSON.stringify([q.rows, left.rows]));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

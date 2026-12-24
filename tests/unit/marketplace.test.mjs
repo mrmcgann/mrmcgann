@@ -20,7 +20,9 @@ ok('passed in: the database sends the same words', `That's below the seller's re
   JSON.stringify([top, MARKET_PASSED_IN_TOP]));
 ok('passed in: with the amount it reached', marketPassedInTop(48000) === `Bidding reached $48,000. ${MARKET_PASSED_IN_TOP}` && marketPassedInTop(null) === MARKET_PASSED_IN_TOP);
 
-const relist = (m47.match(/when platform_mode\(\) then '(You can list it again[^']*)'/) || [])[1];
+// migration 131 (Fixed Price Offers) is the line's latest: it says the seller can send one first
+const m131 = fs.readFileSync(new URL('../../supabase/migrations/20261231000131_fixed_price_offers.sql', import.meta.url), 'utf8');
+const relist = (m131.match(/when platform_mode\(\) then '(Send the members who bid on it[^']*)'/) || [])[1];
 ok('relist: the database sends the same words', relist === MARKET_RELIST_LINE, JSON.stringify([relist, MARKET_RELIST_LINE]));
 
 const viewing = (m44.match(/select case when platform_mode\(\) then\s+('I''m asking Tyrebiter to arrange[\s\S]*?')\s+else/) || [])[1];
@@ -129,7 +131,7 @@ ok('terms: a falling-through sale: the buyer is heard first, and their rights ag
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-23' && /"buyer_version": "2026-12-23", "seller_version": "2026-12-23"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000124_listing_video.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-24' && /"buyer_version": "2026-12-24", "seller_version": "2026-12-24"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000131_fixed_price_offers.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing isn\'t a sale on Tyrebiter: the price, payment and pick-up are between buyer and seller', /An asking-price listing isn’t a sale on Tyrebiter/.test(T) && /Nobody bids, buys or makes an offer on it here/.test(T)

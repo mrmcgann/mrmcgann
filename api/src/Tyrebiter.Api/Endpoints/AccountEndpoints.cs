@@ -19,7 +19,7 @@ public static partial class AccountEndpoints
 {
     private static readonly JsonNode Shared = LoadProfile();
     private static readonly string[] States = Shared["states"]!.AsArray().Select((x) => (string)x!).ToArray();
-    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer"];
+    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer", "fixed_offer"];
 
     /// <summary>shared.json "profile": the states an address can be in, and a business membership's field words (migration 87).</summary>
     private static JsonNode LoadProfile()

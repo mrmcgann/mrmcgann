@@ -36,7 +36,9 @@ public static class BuyingEndpoints
               'items', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} || jsonb_build_object(
                   'watched', w.lot_id is not null, 'remind', coalesce(w.remind, false), 'remind_hours', w.remind_hours, 'note', w.note,
                   'added_at', coalesce(w.created_at, b.updated_at), 'my_max', b.max_amount, 'is_seller', l.seller_id is not distinct from auth.uid(),
-                  'invoice_id', case when l.winner_id = auth.uid() then (select i.id from invoices i where i.lot_id = l.id and i.buyer_id = auth.uid() order by i.created_at desc limit 1) end)
+                  'invoice_id', case when l.winner_id = auth.uid() then (select i.id from invoices i where i.lot_id = l.id and i.buyer_id = auth.uid() order by i.created_at desc limit 1) end,
+                  -- a Fixed Price Offer sent to them on a listing that closed without selling (migration 131)
+                  'fixed_offer', case when l.status in ('passed', 'sold') then fixed_offer_mine(l.id) end)
                   order by coalesce(w.created_at, b.updated_at) desc)
                 from ids join lots l on l.id = ids.lot_id left join w on w.lot_id = l.id left join b on b.lot_id = l.id
                 where w.lot_id is not null or l.status <> 'draft'), '[]'::jsonb),

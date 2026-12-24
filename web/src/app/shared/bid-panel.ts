@@ -20,6 +20,7 @@ import { Modal } from './modal';
 import { WatchButton } from './watch-button';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
 import type { CombineWith, DeliveryChoice, ShipTo } from '@/lib/shipping';
+import type { FixedAsk, FixedOfferView } from '@/lib/fixedOffers';
 import { BidConfirm } from './bid-confirm';
 
 /** A member's own side of a listing (my_lot_state()). */
@@ -35,6 +36,9 @@ export interface LotMe {
   ship_to?: ShipTo | null;
   /** their other purchase from the seller that combined shipping would go with (migration 92) */
   combine?: CombineWith | null;
+  /** a seller's Fixed Price Offer sent to them, or whether they can ask the seller for one (migration 131) */
+  fixed_offer?: FixedOfferView | null;
+  fixed_ask?: FixedAsk | null;
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 
