@@ -65,7 +65,21 @@ screen runs that (`LiveListing`), and `ListingBody` only draws, so the screensho
 A top-up by card is Stripe's own card sheet (`com.stripe:paymentsheet`), so the app never sees the card. Nothing to
 set up in the app: the API gives it Stripe's publishable key (`/api/me`'s `config.stripeKey`, from the API's
 `Stripe:PublishableKey`) once card payments are set up, and records the top-up when Stripe says it's paid (its webhook
-records it too). Google Pay isn't offered yet.
+records it too).
+
+Saved cards (migration 132; `ui/SavedCards.kt`, `data/Cards.kt`), the way Trade Me keeps a member's Payment methods: My
+Tyrebiter's Saved cards lists each card by its brand, last four digits and expiry, adds one in Stripe's card sheet (a
+SetupIntent from `POST /api/cards` `{ op: "add", app: true }`, `StripeCards.save`, then `{ op: "added", setupIntent }`)
+and removes one, asked on the screen (screenshot "Saved cards", from `tests/fixtures/api/cards.json`). The top-up offers
+each card in date first: paying with one asks the phone to check it's them first (`StripeCards.confirm`: Android's
+BiometricPrompt, `androidx.biometric`, with its fingerprint, face or the phone's lock from Android 9; the lock screen's
+own check before that; a phone with no lock has nothing to ask), as Trade Me's app asks, so `MainActivity` is a
+`FragmentActivity`. When the bank wants to check it's them (3D Secure), Stripe's own screen does it
+(`StripeCards.authenticate`, payments-core's `PaymentLauncher`, made in `onCreate`), then the top-up is confirmed. Google
+Pay shows beside a new card once the API says it's set up (`config.googlePay`, from `Stripe:GooglePay`: "production" or
+"test"; the manifest's `com.google.android.gms.wallet.api.enabled`). In the Play Console's Data safety, declare Financial
+info, Payment info (a saved card's brand, last four digits and expiry: collected, not shared, for app functionality;
+Stripe keeps the card).
 
 ## Selling
 

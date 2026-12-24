@@ -9,8 +9,8 @@ public enum Route: Hashable, Codable, Sendable {
     /// Signing in, joining (at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up) and a forgotten password.
     case signIn, join(step: Int), forgot
     /// My Tyrebiter's own screens (`security`: Log-in and security, while our own sign-in is on; `recentlyViewed`: the
-    /// listings they've looked at, migration 122).
-    case details, alerts, balance, deleteAccount, security, recentlyViewed
+    /// listings they've looked at, migration 122; `savedCards`: the cards they pay Tyrebiter's fees with, migration 132).
+    case details, alerts, balance, deleteAccount, security, recentlyViewed, savedCards
     /// Buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page.
     case purchases, purchase(id: String), member(name: String)
     /// Selling: List an item (a new listing, or a draft of theirs to finish), My listings (at a tab), and one of them.
@@ -44,7 +44,7 @@ public enum Route: Hashable, Codable, Sendable {
         switch self {
         case .notifications: .notifications
         case .watchlists: .watchlists
-        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .purchases, .purchase, .myListings, .myListing: .account
+        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .purchases, .purchase, .myListings, .myListing: .account
         default: nil
         }
     }
@@ -80,6 +80,7 @@ public enum Route: Hashable, Codable, Sendable {
         case ["account", "balance"]: return .balance
         case ["account", "security"]: return .security
         case ["account", "recently-viewed"]: return .recentlyViewed
+        case ["account", "cards"]: return .savedCards
         case let p where p.count == 3 && p[0] == "account" && p[1] == "invoices":
             return p[2].isEmpty ? nil : .purchase(id: p[2])
         case let p where p.count == 2 && p[0] == "members":

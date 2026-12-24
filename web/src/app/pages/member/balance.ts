@@ -7,6 +7,7 @@ import {
 } from '@/lib/balance';
 import { money } from '@/lib/format';
 import { safePath } from '@/lib/safePath';
+import { SAVED_CARD_SAID } from '@/lib/savedCards';
 import { Api } from '../../core/api';
 import { Session, type Bank, type Me } from '../../core/session';
 import { errorText } from '../../core/errors';
@@ -53,6 +54,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'n
                 @if (back()) { <a class="blue" [routerLink]="backPath()" [queryParams]="backQuery()" style="font-weight:700">Back to where you were</a> }
               </div>
             }
+            @if (notPaid()) { <div class="notice bad" role="alert" data-testid="balance-not-paid">{{ notPaid() }}</div> }
 
             <div class="dep-hero">
               <div class="paddle" [class.empty]="!(bal() > 0)" data-testid="balance-card">
@@ -176,6 +178,8 @@ export class BalancePage {
   readonly receipts = signal<GstReceiptMonth[]>([]);
   readonly justPaid = signal(false);
   readonly checking = signal(false);
+  /** back from the bank's check on a saved card's payment, and it wasn't paid */
+  readonly notPaid = signal('');
   readonly busy = signal(false);
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
   readonly wAmount = signal('');
@@ -214,6 +218,16 @@ export class BalancePage {
       const d = await firstValueFrom(this.api.post<{ ok: boolean }>('/api/balance', { op: 'confirm', sessionId: sid })).catch(() => ({ ok: false }));
       this.checking.set(false);
       this.justPaid.set(!!d.ok);
+      await this.router.navigateByUrl(this.here(), { replaceUrl: true });
+    }
+    // back from the bank's check on a saved card's payment (migration 132): recorded if Stripe says it's paid
+    const pi = this.query.get('payment_intent');
+    if (pi && /^pi_[A-Za-z0-9_]+$/.test(pi)) {
+      this.checking.set(true);
+      const d = await firstValueFrom(this.api.post<{ ok: boolean }>('/api/balance', { op: 'confirm-intent', intentId: pi })).catch(() => ({ ok: false }));
+      this.checking.set(false);
+      this.justPaid.set(!!d.ok);
+      if (!d.ok) this.notPaid.set(SAVED_CARD_SAID.notCharged);
       await this.router.navigateByUrl(this.here(), { replaceUrl: true });
     }
     await this.reload();

@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { planPrice } from '@/lib/listingPlans';
 import { PLAN_WORDS } from '@/lib/sellWords';
+import type { SavedCard } from '@/lib/savedCards';
 import { Api } from '../core/api';
 import { PlanPicker, type PlanView } from './plan-picker';
 
@@ -70,5 +71,40 @@ describe('PlanPicker, for a business invoiced monthly (migration 82)', () => {
     const { q } = await open(view());
     expect(q('plan-on-account')).toBeNull();
     expect(q('plan-account-note')).toBeNull();
+  });
+});
+
+describe('PlanPicker, with saved cards (migration 132)', () => {
+  const year = new Date().getFullYear();
+  const cards: SavedCard[] = [
+    { id: 9, brand: 'visa', last4: '4242', name: 'Visa ending 4242', exp_month: 12, exp_year: year + 2, funding: 'credit', added_at: '', used_at: '', state: 'ok' },
+    { id: 8, brand: 'mastercard', last4: '4444', name: 'Mastercard ending 4444', exp_month: 1, exp_year: year - 1, funding: 'debit', added_at: '', used_at: '', state: 'expired' },
+  ];
+
+  it('pays by card with the one used last, unless they choose a new card', async () => {
+    const { q, sent, settle } = await open(view({ cards }));
+    expect(q('plan-by-card')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q('plan-cards')!.textContent).toContain('Visa ending 4242');
+    expect(q('plan-card-8')).toBeNull();
+    expect((q('plan-card-9') as HTMLInputElement).checked).toBe(true);
+    (q('pay-listing-7') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toMatchObject({ method: 'card', card: 9 });
+  });
+
+  it("goes to Stripe's page for a new card", async () => {
+    const { q, sent, settle } = await open(view({ cards }));
+    (q('plan-card-new') as HTMLInputElement).click();
+    await settle();
+    (q('pay-listing-7') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toMatchObject({ method: 'card' });
+    expect(sent[0]['card']).toBeUndefined();
+  });
+
+  it('shows no saved cards when paying from the balance', async () => {
+    const { q } = await open(view({ cards, balance: 500 }));
+    expect(q('plan-from-balance')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q('plan-cards')).toBeNull();
   });
 });

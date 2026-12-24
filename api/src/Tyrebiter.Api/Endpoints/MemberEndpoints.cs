@@ -251,6 +251,10 @@ public static partial class MemberEndpoints
         {
             ["stripe"] = stripe,
             ["stripeKey"] = stripe ? config["Stripe:PublishableKey"] : null,
+            // Apple Pay and Google Pay in the apps' card sheet (migration 132), once each is set up: Apple's merchant ID (the
+            // one in the iPhone app's entitlement) and Google Pay's environment ("production" with a live key, "test")
+            ["applePay"] = stripe && config["Stripe:ApplePayMerchant"] is { } merchant && MerchantId().IsMatch(merchant) ? merchant : null,
+            ["googlePay"] = stripe && config["Stripe:GooglePay"] is "production" or "test" ? config["Stripe:GooglePay"] : null,
             ["testMode"] = s.TestMode,
             ["sms"] = TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
             ["payId"] = false,
@@ -459,4 +463,6 @@ public static partial class MemberEndpoints
             return Members.Fail(Members.Words(e, FavouriteWords));
         }
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex("^merchant\\.[A-Za-z0-9.-]{3,120}\\z")] private static partial System.Text.RegularExpressions.Regex MerchantId();
 }

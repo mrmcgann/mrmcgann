@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import LocalAuthentication
 import TyrebiterKit
 @preconcurrency import StripePaymentSheet
 
@@ -61,7 +62,8 @@ struct PayBox: View {
 
 /// Topping up the balance (migration 50): how much, how to pay, and the fee before paying. PayID or a bank transfer shows
 /// our details and the reference that matches it; a card is paid in Stripe's own card sheet (we never see the card), or
-/// at once in test mode without Stripe. Joining's last step and the balance screen.
+/// at once in test mode without Stripe; or (migration 132) a saved card in a tap, Face ID, Touch ID or the phone's own
+/// lock asked first, as Trade Me's app asks. Joining's last step and the balance screen.
 struct TopUpBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -76,8 +78,20 @@ struct TopUpBox: View {
     @State private var error: String?
     @State private var busy = false
     @State private var rules = BalanceRules()
+    /// The member's saved cards in date (migration 132), the one used last first, and the one chosen: nil is the one
+    /// used last, 0 a new card in Stripe's sheet.
+    @State private var saved: [SavedCard] = []
+    @State private var pick: Int64?
+    /// what to tell them while their bank's still processing it
+    @State private var note: String?
 
     private var bank: Bank? { member.me?.config?.bank.flatMap { $0.ready ? $0 : nil } }
+    private var cw: CardsWords? { app.words.cards }
+    /// The saved card it'll be paid with (nil: a new card in Stripe's sheet).
+    private var savedCard: SavedCard? {
+        if pick == 0 { return nil }
+        return saved.first { $0.id == pick } ?? saved.first
+    }
 
     /// A card (Stripe's card sheet, or test mode), PayID and a bank transfer, as they're set up.
     private var methods: [String] {
@@ -110,6 +124,7 @@ struct TopUpBox: View {
             if let settings { rules = BalanceRules(settings) } else if let b = try? await app.api.balance() { rules = b.rules }
             member.minTopup = rules.minTopup
             if amount.isEmpty { amount = Words.plain(rules.minTopup) }
+            if methods.contains("card"), let mine = try? await app.api.savedCards() { saved = mine.payable }
         }
     }
 
@@ -123,6 +138,7 @@ struct TopUpBox: View {
                 Text("Pay by").font(Txt.label).foregroundStyle(Palette.ink)
                 ChipRow(choices: methods.map { (value: $0, label: app.words.balance?.methods[$0] ?? $0) }, selected: chosen ?? "") { method = $0 }
             }
+            if chosen == "card" { cardChoice }
             VStack(spacing: 8) {
                 sumRow("Onto your balance", ok ? Words.moneyAuto(n) : "–")
                 sumRow("Top-up fee", ok ? Words.moneyAuto(fee) : "–")
@@ -133,6 +149,7 @@ struct TopUpBox: View {
             .padding(16)
             .background(Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             if let error { NoticeBox(text: error) }
+            if let note { NoticeBox(text: note, ok: true) }
             if methods.isEmpty { NoticeBox(text: "Topping up isn't available right now. Try again soon.") }
             PillButton(title: busy ? "One moment…" : ok ? "Top up \(Words.moneyAuto(n))" : "Top up", wide: true, height: compact ? 54 : 58) { Task { await go() } }
                 .disabled(busy || !ok || chosen == nil)
@@ -157,8 +174,9 @@ struct TopUpBox: View {
         busy = true
         defer { busy = false }
         error = nil
+        note = nil
         if chosen == "card" {
-            await card()
+            if let c = savedCard { await pay(with: c) } else { await card() }
             return
         }
         do {
@@ -176,6 +194,58 @@ struct TopUpBox: View {
 }
 
 extension TopUpBox {
+    /// Paying by card: each saved card in date (the one used last chosen first), a new card in Stripe's sheet (with
+    /// Apple Pay when it's set up), and Saved cards a tap away.
+    @ViewBuilder
+    fileprivate var cardChoice: some View {
+        if let cw {
+            VStack(alignment: .leading, spacing: 8) {
+                if !saved.isEmpty {
+                    Text(cw.payWord("which")).font(Txt.label).foregroundStyle(Palette.ink)
+                    ForEach(saved) { c in
+                        CardChoiceRow(title: c.name, sub: cw.line(c), on: savedCard?.id == c.id) { pick = c.id }
+                    }
+                    CardChoiceRow(title: cw.payWord(member.me?.config?.applePay == nil ? "newCard" : "newApple"), sub: nil, on: savedCard == nil) { pick = 0 }
+                }
+                // joining's sheet has nowhere to go: Saved cards is on My Tyrebiter
+                if !compact {
+                    NavigationLink(value: Route.savedCards) {
+                        Text((saved.isEmpty ? cw.payWord("save") : cw.payWord("manage")) + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// A saved card: the phone's own check first (Face ID, Touch ID or its passcode), then charged; the bank's own check
+    /// in Stripe's screen when it wants one, then recorded once Stripe says it's paid (its webhook records it too).
+    fileprivate func pay(with c: SavedCard) async {
+        let reason = cw?.payWord("reason", ["amount": Words.moneyAuto(n + fee), "card": c.name]) ?? ""
+        guard await PhoneCheck.ask(reason) else { return }
+        do {
+            let r = try await app.api.savedCardTopUp(amount: n, card: c.id)
+            if r.paid {
+                done(true)
+            } else if r.authenticate, let secret = r.clientSecret, let key = member.me?.config?.stripeKey, !key.isEmpty {
+                switch await CardSheet.authenticate(secret, key: key) {
+                case .paid:
+                    if let intent = r.intentId, (try? await app.api.confirmCardTopUp(intent)) == true { done(true) } else { note = cw?.payWord("checking") }
+                case .cancelled:
+                    break
+                case let .failed(message):
+                    error = message
+                }
+            } else if r.processing {
+                note = r.said
+            } else {
+                error = APIFailure.offline.message
+            }
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+
     /// A card top-up: Stripe's card sheet over the app, then the top-up is recorded once Stripe says it's paid (its
     /// webhook records it too, so it counts once either way). Paid at once in test mode without Stripe.
     fileprivate func card() async {
@@ -193,6 +263,8 @@ extension TopUpBox {
             config.merchantDisplayName = "Tyrebiter"
             config.apiClient = STPAPIClient(publishableKey: key)
             config.allowsDelayedPaymentMethods = false
+            // Apple Pay beside a new card (migration 132), once its merchant id is set up
+            if let merchant = member.me?.config?.applePay { config.applePay = .init(merchantId: merchant, merchantCountryCode: "AU") }
             switch await CardSheet.present(PaymentSheet(paymentIntentClientSecret: secret, configuration: config)) {
             case .paid:
                 if let intent = started.intentId { _ = try? await app.api.confirmCardTopUp(intent) }
@@ -208,16 +280,98 @@ extension TopUpBox {
     }
 }
 
+/// A saved card's payment choice: its name and expiry, chosen like a radio button.
+struct CardChoiceRow: View {
+    let title: String
+    let sub: String?
+    let on: Bool
+    let pick: () -> Void
+
+    var body: some View {
+        Button(action: pick) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().stroke(on ? Palette.ink : Palette.line, lineWidth: 2).frame(width: 22, height: 22)
+                    if on { Circle().fill(Palette.ink).frame(width: 12, height: 12) }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
+                    if let sub, !sub.isEmpty { Text(sub).font(Txt.small).foregroundStyle(Palette.muted) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// The phone's own check before a saved card is charged (migration 132), as Trade Me's app uses Face ID or Touch ID to
+/// pay: Face ID, Touch ID, or the phone's passcode when they can't be used. A phone with no passcode has nothing to ask.
+/// The phone shows its own prompt, so this runs off the main actor with a context of its own.
+enum PhoneCheck {
+    /// Passed (or nothing to ask); false when they cancelled or it didn't recognise them.
+    nonisolated static func ask(_ reason: String) async -> Bool {
+        let context = LAContext()
+        context.localizedCancelTitle = "Cancel"
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return true }
+        do {
+            return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        } catch {
+            return false
+        }
+    }
+}
+
+/// What Stripe shows the bank's own check over (3D Secure): whatever's on top.
+@MainActor
+final class BankCheckContext: NSObject, STPAuthenticationContext {
+    let from: UIViewController
+
+    init(from: UIViewController) {
+        self.from = from
+        super.init()
+    }
+
+    func authenticationPresentingViewController() -> UIViewController { from }
+}
+
 /// Stripe's card sheet, shown over whatever's on screen (joining's sheet included).
 @MainActor
 enum CardSheet {
     enum Outcome: Sendable { case paid, cancelled, failed(String) }
 
-    static func present(_ sheet: PaymentSheet) async -> Outcome {
+    /// The screen on top, to show Stripe's over.
+    static func top() -> UIViewController? {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        guard var top = (windows.first(where: \.isKeyWindow) ?? windows.first)?.rootViewController else { return .failed(APIFailure.offline.message) }
+        guard var top = (windows.first(where: \.isKeyWindow) ?? windows.first)?.rootViewController else { return nil }
         while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-        let from = top
+        return top
+    }
+
+    /// A saved card's payment the bank wants to check (3D Secure, migration 132): Stripe's own screen for it, then paid,
+    /// cancelled, or why it failed.
+    static func authenticate(_ secret: String, key: String) async -> Outcome {
+        guard let from = top() else { return .failed(APIFailure.offline.message) }
+        let handler = STPPaymentHandler.shared()
+        handler.apiClient = STPAPIClient(publishableKey: key)
+        let context = BankCheckContext(from: from)
+        return await withCheckedContinuation { (done: CheckedContinuation<Outcome, Never>) in
+            handler.handleNextAction(paymentIntentClientSecret: secret, authenticationContext: context, returnURL: nil) { @Sendable status, _, error in
+                switch status {
+                case .succeeded: done.resume(returning: .paid)
+                case .canceled: done.resume(returning: .cancelled)
+                default: done.resume(returning: .failed(error?.localizedDescription ?? APIFailure.offline.message))
+                }
+            }
+        }
+    }
+
+    static func present(_ sheet: PaymentSheet) async -> Outcome {
+        guard let from = top() else { return .failed(APIFailure.offline.message) }
         return await withCheckedContinuation { (done: CheckedContinuation<Outcome, Never>) in
             sheet.present(from: from) { result in
                 switch result {

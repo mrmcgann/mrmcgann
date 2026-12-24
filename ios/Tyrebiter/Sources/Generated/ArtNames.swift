@@ -16,6 +16,7 @@ enum Ico: String, CaseIterable {
     case bell = "icon-bell"
     case box = "icon-box"
     case camera = "icon-camera"
+    case card = "icon-card"
     case chat = "icon-chat"
     case check = "icon-check"
     case chevron = "icon-chevron"

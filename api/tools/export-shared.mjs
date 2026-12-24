@@ -110,6 +110,7 @@ import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } 
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
+import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
@@ -387,6 +388,9 @@ const apps = {
     // Recently viewed (migration 122; recentWords.ts; register section 70): the page's words (`keep` with its blanks {max}
     // and {days}, the API's own numbers filling them), the home row's and how many it shows
     recent: { limits: RECENT_LIMITS, page: RECENT_PAGE, lookAgain: LOOK_AGAIN },
+    // saved cards (src/lib/savedCards.ts, migration 132): the Saved cards screen, paying with one (Face ID's or the phone's
+    // own question first), the brands' names; sentences with blanks ({card}, {exp}, {max}, {amount}) as fillCard() fills them
+    cards: { limits: SAVED_CARD_LIMITS, brands: CARD_BRANDS, page: SAVED_CARDS_PAGE, pay: PAY_CARD },
   },
 };
 
@@ -963,6 +967,18 @@ const appCases = {
     [{ price: 1250, quantity: 1, sold: 0, sent_to: 12, ends_at: '2027-01-11T01:00:00Z', status: 'ended', accepted: 0, declined: 3 }, 'NT', false],
     [{ price: 1250, quantity: 5, sold: 1, sent_to: 12, ends_at: '2027-01-11T01:00:00Z', status: 'ended', accepted: 1, declined: 0 }, null, true],
   ].map(([o, state, buyOnly]) => ({ o: { id: 1, days: 3, sent_at: '2026-12-25T05:42:00Z', ...o }, state, buyOnly, out: fixedOfferSentLines({ id: 1, days: 3, sent_at: '2026-12-25T05:42:00Z', ...o }, state, buyOnly) })),
+  // saved cards (migration 132): a card's name, its expiry as printed, the day it stops working, its state on a day, and
+  // its line under its name
+  cards: [
+    ['visa', '4242', 12, 2027, '2026-12-24', 'credit'], ['mastercard', '4444', 1, 2027, '2026-12-24', 'debit'], ['amex', '0005', 2, 2031, '2031-01-29', 'credit'],
+    ['amex', '0005', 2, 2031, '2031-01-30', 'prepaid'], ['eftpos_au', '1234', 2, 2031, '2031-02-28', null], ['diners', '0004', 2, 2031, '2031-03-01', 'unknown'],
+    ['unionpay', '0005', 12, 2030, '2030-12-31', 'credit'], ['Visa', '1881', 6, 2026, '2026-12-24', 'debit'], ['nonsense', '9999', 11, 2040, '2026-12-24', 'credit'],
+    [null, '0000', 1, 2027, '2026-12-02T23:00:00Z', 'debit'],
+  ].map(([brand, last4, month, year, today, funding]) => {
+    const state = cardState(month, year, today);
+    return { brand, last4, month, year, today, funding, name: cardName(brand, last4), expiry: cardExpiry(month, year), ends: cardEnds(month, year), state,
+      line: cardLine({ exp_month: month, exp_year: year, state }), fundingLabel: cardFunding(funding) };
+  }),
   watchOfferLines: [
     { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: 'QLD' },
     { kind: 'discount', price: 30500, was: 32500, asking: 31000, extra: null, last_day: '2026-12-31', state: 'NSW' },
@@ -1191,6 +1207,8 @@ const out = {
     words: { notYouTube: VIDEO_WORDS.notYouTube, cantPlay: VIDEO_WORDS.cantPlay, added: VIDEO_WORDS.added, removed: VIDEO_WORDS.removed } },
   // dispute reports (src/lib/disputes.ts; Words/Disputes.cs, migration 96): how much a report takes, and what the API says
   disputes: { limits: { ...DISPUTE_LIMITS }, words: DISPUTE_ERRORS },
+  // saved cards (src/lib/savedCards.ts; Words/SavedCards.cs, migration 132): how many, and what the API says
+  cards: { limits: { ...SAVED_CARD_LIMITS }, words: SAVED_CARD_SAID },
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
   // it, and when the page and Site health say it's stopped
   statusSite: { times: { ...STATUS_SITE_TIMES } },

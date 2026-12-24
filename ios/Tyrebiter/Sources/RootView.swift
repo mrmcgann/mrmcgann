@@ -130,6 +130,8 @@ struct Screen: View {
             members(.account) { SecurityView() }
         case .recentlyViewed:
             members(.account) { RecentlyViewedView() }
+        case .savedCards:
+            members(.account) { SavedCardsView() }
         case .purchases:
             members(.account) { PurchasesView() }
         case let .purchase(id):

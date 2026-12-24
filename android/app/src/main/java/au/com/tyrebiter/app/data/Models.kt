@@ -410,6 +410,8 @@ data class SharedWords(
     val recent: RecentWords = RecentWords(),
     /** A listing's YouTube video (migration 124): List an item's words, the listing's, and how a link is read. */
     val video: VideoWords = VideoWords(),
+    /** Saved cards (migration 132): the screen's words, the brands' names, and paying with one. */
+    val cards: CardsWords = CardsWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)

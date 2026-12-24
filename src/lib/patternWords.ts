@@ -183,6 +183,10 @@ export const MEMBER_PAGE = {
   /** their card payments to us, each with its card and Stripe's rating (migration 130: admin_member_cards()) */
   cardPayments: "Card payments",
   cardPaymentsLead: "The cards they've paid us with, newest first: top-ups, listing fees, their store and their monthly invoices, each with how Stripe's fraud checks rated the payment. Accounts that pay with one card are linked.",
+  /** the cards they've saved to pay with (migration 132: admin_member_saved_cards()) */
+  savedCards: "Saved cards",
+  savedCardsLead: "The cards they've saved to pay our fees with, newest first: each by its brand, last four digits and expiry (Stripe keeps the card). Accounts that save one card are linked.",
+  savedOn: (added: string, used: string | null) => used ? `saved ${added}, last used ${used}` : `saved ${added}, not used yet`,
   paidFor: (kind: string, what: string | null) =>
     kind === "topup" ? (what ? `Top-up ${what}` : "Top-up")
       : kind === "listing_fee" ? (what ? `Listing fee: ${what}` : "Listing fee")

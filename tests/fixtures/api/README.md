@@ -32,6 +32,11 @@ The member's id and email are replaced with stand-ins too.
 the seed for a member who looked at a boat, then a caravan, then a car while logged in: Trade Me's switch (`remember`),
 what's kept (`max` listings, for `days`) and the listings as cards, newest look first, each with `viewed_at` (stand-ins).
 
+`cards.json` is `GET /api/cards` (migration 132, Trade Me's saved cards), saved from the database on 24 December 2026
+(Brisbane) for a member with three cards: a Visa in date that they used last, a Mastercard expiring at the end of the
+month, and an American Express that's expired (`my_saved_cards()` and the API's `adding`). Only what shows each card
+(its brand, last four digits, expiry, what it is and its `state`); the ids and times are stand-ins.
+
 A seller's own answers (My listings), saved from the API on test data for a seller (a small business, so the private
 sellers' limit of 3 a year doesn't apply) with a listing in each state: a draft, a live auction with a bid below its
 reserve and two questions (one answered), a live asking price, one bought with Buy Now, one that closed below its

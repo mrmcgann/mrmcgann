@@ -233,7 +233,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // Fixed Price Offers (migration 131): sending one, answering it, asking for one, and what waits while one is open
     "fixed_offer", "fixed_offer_open",
     // staff notes on a member (migration 129): writing, pinning and removing one
-    "member_note"]) {
+    "member_note",
+    // saved cards (migration 132): saving one, paying with one, and removing one
+    "saved_card"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

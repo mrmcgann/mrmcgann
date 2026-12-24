@@ -122,6 +122,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
         }
         Column {
             MenuRow("Balance", { nav.go(Route.Balance) }, sub = MemberWords.moneyAuto(p.balance), icon = Ico.Wallet)
+            shared.words.cards.let { w -> MenuRow(w.word("menu"), { nav.go(Route.SavedCards) }, sub = w.word("menuSub"), icon = Ico.Card) }
             MenuRow("Notifications", { nav.go(Route.Notifications) }, icon = Ico.Bell, badge = unread)
             MenuRow("Watchlists", { nav.go(Route.Watchlists) }, sub = "${Words.count(p.watchCount)} watched", icon = Ico.Heart)
             MenuRow("Purchases", { nav.go(Route.Purchases) }, sub = shared.words.account.purchasesTitle, icon = Ico.Tag)

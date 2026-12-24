@@ -57,6 +57,7 @@
                 <data android:path="/account" />
                 <data android:path="/account/notifications" />
                 <data android:path="/account/balance" />
+                <data android:path="/account/cards" />
                 <data android:path="/account/recently-viewed" />
                 <data android:pathPrefix="/account/invoices/" />
                 <data android:pathPrefix="/members/" />
@@ -77,6 +78,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Google Pay beside a new card in Stripe's card sheet (migration 132), once the API says it's set up -->
+        <meta-data
+            android:name="com.google.android.gms.wallet.api.enabled"
+            android:value="true" />
         <!-- Google's push service (Firebase Cloud Messaging): a new token, and an alert while the app is open -->
         <service
             android:name=".push.Messaging"

@@ -34,6 +34,7 @@ import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MyListing
+import au.com.tyrebiter.app.data.SavedCards
 import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.Notice
@@ -93,6 +94,7 @@ import au.com.tyrebiter.app.ui.ResultsActions
 import au.com.tyrebiter.app.ui.ResultsContent
 import au.com.tyrebiter.app.ui.ResultsView
 import au.com.tyrebiter.app.ui.Route
+import au.com.tyrebiter.app.ui.SavedCardsContent
 import au.com.tyrebiter.app.ui.SecurityActions
 import au.com.tyrebiter.app.ui.SecurityContent
 import au.com.tyrebiter.app.ui.SecurityState
@@ -478,6 +480,15 @@ fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
 @Composable
 fun BalancePreview() = Frame(Tab.Account, members, me()) {
     BalanceContent(TyrebiterApi.json.decodeFromString(Balance.serializer(), fixture("balance.json")), shared, nav, null, false, {}) {}
+}
+
+/** Tia's saved cards (migration 132), as the API answered (tests/fixtures/api/cards.json): one in date, one expiring, one expired, its removal asked on the screen. */
+@PreviewTest
+@Preview(name = "Saved cards", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun SavedCardsPreview() = Frame(Tab.Account, members, me()) {
+    val mine = TyrebiterApi.json.decodeFromString(SavedCards.serializer(), fixture("cards.json"))
+    SavedCardsContent(mine, false, false, null, null, 1L, shared.words.cards, {}, {}, {}, {})
 }
 
 /** Tia listing her ute with an asking price (migration 64), at a step: what she's typed so far. */

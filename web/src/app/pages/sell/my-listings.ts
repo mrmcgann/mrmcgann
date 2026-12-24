@@ -379,9 +379,11 @@ export class MyListingsPage {
     const me = await this.session.member('/sell/dashboard');
     if (!me) return;
     // back from paying to list on Stripe's page: confirmed here too (the webhook records it as well; it counts once)
-    const session = this.query.get('session'), fee = Number(this.query.get('fee')) || null;
-    if (session && fee && /^cs_[A-Za-z0-9_]+$/.test(session)) {
-      await firstValueFrom(this.api.post('/api/listing-fee', { sessionId: session, lotId: fee })).catch(() => undefined);
+    // or back from the bank's check on a saved card's payment (migration 132): Stripe's payment_intent
+    const session = this.query.get('session'), intent = this.query.get('payment_intent'), fee = Number(this.query.get('fee')) || null;
+    const back = session && /^cs_[A-Za-z0-9_]+$/.test(session) ? { sessionId: session } : intent && /^pi_[A-Za-z0-9_]+$/.test(intent) ? { intentId: intent } : null;
+    if (back && fee) {
+      await firstValueFrom(this.api.post('/api/listing-fee', { ...back, lotId: fee })).catch(() => undefined);
       this.location.replaceState('/sell/dashboard', 'tab=active');
       this.asked.set('active');
       this.paidNote.set(this.w.paidNote);

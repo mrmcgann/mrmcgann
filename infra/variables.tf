@@ -75,6 +75,26 @@ variable "stripe_publishable_key" {
   default     = ""
 }
 
+variable "stripe_apple_pay_merchant" {
+  description = "The Apple Pay merchant id the iPhone app's card sheet uses (merchant.au.com.tyrebiter.app, with Stripe's Apple Pay certificate for it: infra/README.md step 17). Empty keeps Apple Pay out of the app."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.stripe_apple_pay_merchant == "" || can(regex("^merchant\\.[A-Za-z0-9.-]{3,120}$", var.stripe_apple_pay_merchant))
+    error_message = "An Apple Pay merchant id starts with merchant. (merchant.au.com.tyrebiter.app), or leave it empty."
+  }
+}
+
+variable "stripe_google_pay" {
+  description = "Google Pay in the Android app's card sheet: \"production\", \"test\" (with Stripe's test keys), or empty to keep it out."
+  type        = string
+  default     = ""
+  validation {
+    condition     = contains(["", "production", "test"], var.stripe_google_pay)
+    error_message = "stripe_google_pay is \"production\", \"test\" or empty."
+  }
+}
+
 variable "apns_key_id" {
   description = "The id of the Apple Push Notifications key (developer.apple.com > Keys; 10 characters). Not a secret (the key itself is, in Secret Manager). Empty keeps the iPhone app's alerts off."
   type        = string

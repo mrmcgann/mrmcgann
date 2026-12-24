@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,20 +12,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.fragment.app.FragmentActivity
 import au.com.tyrebiter.app.push.PermissionQuestion
 import au.com.tyrebiter.app.push.Push
 import au.com.tyrebiter.app.ui.LocalCardPayer
 import au.com.tyrebiter.app.ui.TyrebiterApp
 import au.com.tyrebiter.app.ui.TyrebiterTheme
 
-class MainActivity : ComponentActivity() {
+/** A FragmentActivity (a ComponentActivity too): Android's fingerprint and face check before a saved card pays needs one. */
+class MainActivity : FragmentActivity() {
     private val app get() = application as TyrebiterApplication
     private val shared get() = app.shared
     private var link by mutableStateOf<String?>(null)
     private val question = PermissionQuestion()
     /** Android's own question about alerts (Android 13 and later), asked when the member first watches something or from Alerts. */
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { question.answered(it) }
-    /** Stripe's card sheet, for a top-up by card (made in onCreate: it registers for its result before the activity starts). */
+    /** Stripe's card sheet, for a top-up by card and saved cards (made in onCreate: it registers for its results before the activity starts). */
     private lateinit var cards: StripeCards
 
     override fun onCreate(savedInstanceState: Bundle?) {

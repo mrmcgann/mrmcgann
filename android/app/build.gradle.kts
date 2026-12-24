@@ -85,8 +85,10 @@ dependencies {
     implementation(libs.firebase.messaging)
     // Google Play services ask for an old Fragment; asking for alerts (the activity's result API) needs 1.3 or later
     implementation(libs.fragment)
-    // Stripe's card sheet (a top-up by card)
+    // Stripe's card sheet (a top-up by card, saved cards and the bank's check on one: migration 132)
     implementation(libs.stripe.paymentsheet)
+    // the phone's own check before a saved card pays
+    implementation(libs.biometric)
     // passkeys (our own sign-in): Credential Manager, and Google Play services' passkeys below Android 14
     implementation(libs.credentials)
     implementation(libs.credentials.play.services)

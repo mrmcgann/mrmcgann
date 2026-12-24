@@ -42,6 +42,17 @@ internal sealed class FakeStripe : IPayments
     public List<string> CardsAsked { get; } = [];
     /// <summary>Stripe doesn't answer its lists while this is set.</summary>
     public bool Down { get; set; }
+    /// <summary>
+    /// Saved cards (migration 132): members' customers made, card sheets in setup mode, the cards Stripe saved (by the page's
+    /// session or the sheet's setup intent), payments with a saved card (and how the next goes), and cards taken off.
+    /// </summary>
+    public List<Guid> CardCustomers { get; } = [];
+    public List<(string Customer, IReadOnlyDictionary<string, string> Metadata, string Key)> CardSheets { get; } = [];
+    public Dictionary<string, SavedCardFacts> SavedCards { get; } = [];
+    public List<SavedCardCharge> CardCharges { get; } = [];
+    public SavedCardPayment? NextCardPayment { get; set; }
+    public List<string> Detached { get; } = [];
+    public bool DetachFails { get; set; }
     public bool Ready => true;
 
     public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
@@ -150,6 +161,37 @@ internal sealed class FakeStripe : IPayments
     {
         CardsAsked.Add(intentId);
         return Task.FromResult(Cards.GetValueOrDefault(intentId));
+    }
+
+    public Task<string?> CardCustomerAsync(Guid userId, string? email, string? name)
+    {
+        CardCustomers.Add(userId);
+        return Task.FromResult<string?>($"cus_member_{userId:N}");
+    }
+
+    public Task<CardSetupSheet?> CardSetupSheetAsync(string customerId, IReadOnlyDictionary<string, string> metadata, string idempotencyKey)
+    {
+        CardSheets.Add((customerId, metadata, idempotencyKey));
+        return Task.FromResult<CardSetupSheet?>(new($"seti_test_{CardSheets.Count}", $"seti_test_{CardSheets.Count}_secret_x"));
+    }
+
+    public Task<SavedCardFacts?> SavedCardAsync(string id) => Task.FromResult(SavedCards.GetValueOrDefault(id));
+
+    public Task<SavedCardPayment> PayWithSavedCardAsync(SavedCardCharge charge)
+    {
+        CardCharges.Add(charge);
+        var r = NextCardPayment ?? new SavedCardPayment("paid", null, null, null, null);
+        r = r with { IntentId = r.IntentId ?? $"pi_test_card_{CardCharges.Count}" };
+        // Stripe now knows the payment, as it would (the member's return and its webhook read it)
+        if (r.Status == "paid") Known[r.IntentId!] = new PaymentFacts(true, new Dictionary<string, string>(charge.Metadata), r.IntentId!, charge.AmountCents);
+        return Task.FromResult(r);
+    }
+
+    public Task<bool> DetachCardAsync(string paymentMethodId)
+    {
+        if (DetachFails) return Task.FromResult(false);
+        Detached.Add(paymentMethodId);
+        return Task.FromResult(true);
     }
 
     /// <summary>Stripe's paging: 2 a page here (so paging is tested), newest first, after the one named.</summary>

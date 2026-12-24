@@ -180,6 +180,15 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Stripe__PublishableKey"
         value = var.stripe_publishable_key
       }
+      # Apple Pay and Google Pay in the apps' card sheets (migration 132), once they're set up
+      env {
+        name  = "Stripe__ApplePayMerchant"
+        value = var.stripe_apple_pay_merchant
+      }
+      env {
+        name  = "Stripe__GooglePay"
+        value = var.stripe_google_pay
+      }
       # the mobile check (Twilio Verify) and emails sent straight away (Resend)
       env {
         name  = "Twilio__AccountSid"

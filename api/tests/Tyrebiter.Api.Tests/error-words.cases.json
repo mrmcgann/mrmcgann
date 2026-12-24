@@ -30397,6 +30397,90 @@
  },
  {
   "fn": "friendly",
+  "input": "saved_card",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "saved_card",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "saved_card",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "saved_card",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "saved_card:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "saved_card:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "saved_card:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "saved_card:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "saved_card:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "saved_card:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "saved_card:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "saved_card:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "saved_card:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "saved_card:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "saved_card:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "saved_card:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "screen",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

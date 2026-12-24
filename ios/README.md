@@ -40,7 +40,19 @@ left come from the edge's one-second copy, every five seconds (every two in the 
 A top-up by card is Stripe's own card sheet (`StripePaymentSheet` from `stripe-ios-spm`, pinned in `project.yml`), so
 the app never sees the card. Nothing to set up in the app: the API gives it Stripe's publishable key
 (`/api/me`'s `config.stripeKey`, from the API's `Stripe:PublishableKey`) once card payments are set up, and records the
-top-up when Stripe says it's paid (its webhook records it too). Apple Pay isn't offered yet (it needs a merchant id).
+top-up when Stripe says it's paid (its webhook records it too).
+
+Saved cards (migration 132; `SavedCardsView.swift`, the kit's `Cards.swift`), the way Trade Me keeps a member's Payment
+methods: My Tyrebiter's Saved cards lists each card by its brand, last four digits and expiry, adds one in Stripe's
+card sheet (a SetupIntent from `POST /api/cards` `{ op: "add", app: true }`, then `{ op: "added", setupIntent }`) and
+removes one, asked on the screen. The top-up offers each card in date first: paying with one asks for Face ID, Touch
+ID or the phone's passcode first (`PhoneCheck`, `LAContext`'s `.deviceOwnerAuthentication`; `NSFaceIDUsageDescription`
+in `project.yml`; a phone with no passcode has nothing to ask), as Trade Me's app does, and when the bank wants to check
+it's them (3D Secure) Stripe's own screen does it (`CardSheet.authenticate`, `STPPaymentHandler`), then the top-up is
+confirmed. Apple Pay shows beside a new card in the sheet once the API names its merchant id (`config.applePay`, from
+`Stripe:ApplePayMerchant`): the app's `com.apple.developer.in-app-payments` entitlement carries
+`merchant.au.com.tyrebiter.app`, and Stripe needs that merchant id's Apple Pay certificate (Stripe Dashboard, Settings,
+Payment methods, Apple Pay, iOS certificates; `infra/README.md`).
 
 ## Selling
 
@@ -143,7 +155,9 @@ the kit's `AdsTests` (`tests/fixtures/api/ads.json`).
 In App Store Connect's App Privacy, declare Usage Data, Advertising Data (an ad seen or tapped, with the page's
 category, state and the ad's size: not linked to the person, not used for tracking), and User Content, Other User
 Content (a report about an ad, with the member's account when they're logged in: linked to them, for app
-functionality). The app never asks to track (no App Tracking Transparency prompt): it has no advertising identifier.
+functionality), and Financial Info, Payment Info (a saved card's brand, last four digits and expiry: linked to them, for
+app functionality; Stripe, not Tyrebiter, keeps the card). The app never asks to track (no App Tracking Transparency
+prompt): it has no advertising identifier.
 
 ## Links
 

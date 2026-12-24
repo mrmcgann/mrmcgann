@@ -91,6 +91,19 @@ public static class StripeWebhook
             case "payment_intent.succeeded":
                 if (await PaymentSucceededAsync(db, fees, obj, payments)) outbox.Kick(ctx);
                 break;
+            // a card saved in the app's sheet or on Stripe's page (migration 132): kept once, as the member's return keeps it
+            case "setup_intent.succeeded":
+                if ((string?)obj["metadata"]?["kind"] == "saved_card" && (string?)obj["id"] is { } setup) await CardsEndpoints.RecordAsync(db, payments, setup, null);
+                break;
+            // a saved card's new expiry or number from the bank (Stripe's card updater), and a card Stripe says is gone
+            case "payment_method.automatically_updated":
+                if ((string?)obj["id"] is { } updated && obj["card"] is JsonObject card)
+                    await db.ScalarAsync(Caller.Service, "select saved_card_updated($1, $2, $3, $4, $5, $6)::text",
+                        [updated, (string?)card["brand"], (string?)card["last4"], ExpPart(card["exp_month"]), ExpPart(card["exp_year"]), (string?)card["fingerprint"]]);
+                break;
+            case "payment_method.detached":
+                if ((string?)obj["id"] is { } gone) await db.ScalarAsync(Caller.Service, "select saved_card_gone($1)::text", [gone]);
+                break;
             // a direct debit (or card) for a business's monthly invoice that didn't go through (migration 82)
             case "payment_intent.payment_failed":
                 if ((string?)obj["metadata"]?["kind"] == "billing")
@@ -138,6 +151,9 @@ public static class StripeWebhook
         }
         return false;
     }
+
+    /// <summary>A card's expiry month or year as Stripe sends it (a number), or 0 (the database keeps nothing it can't read).</summary>
+    private static int ExpPart(JsonNode? v) => Js.Number(v) is var n && double.IsFinite(n) && n is >= 1 and <= 9999 ? (int)n : 0;
 
     /// <summary>markInvoicePaid(): an invoice still waiting on its card payment is paid (or its deposit is).</summary>
     private static async Task MarkInvoicePaidAsync(Db db, Guid invoiceId, string intent) => await db.ScalarAsync(Caller.Service, """

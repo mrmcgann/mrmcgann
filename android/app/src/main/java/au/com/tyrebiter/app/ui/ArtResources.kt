@@ -29,6 +29,7 @@ enum class Ico(val res: Int, val tint: Boolean = true) {
     Bell(R.drawable.ic_bell),
     Box(R.drawable.ic_box),
     Camera(R.drawable.ic_camera),
+    Card(R.drawable.ic_card),
     Chat(R.drawable.ic_chat),
     Check(R.drawable.ic_check),
     Chevron(R.drawable.ic_chevron),

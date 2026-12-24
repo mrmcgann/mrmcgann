@@ -18,6 +18,7 @@ export const routes: Routes = [
   { path: 'auth/callback', loadComponent: () => import('./pages/member/callback').then((m) => m.CallbackPage) },
   { path: 'account', loadComponent: () => import('./pages/member/account').then((m) => m.AccountPage) },
   { path: 'account/balance', loadComponent: () => import('./pages/member/balance').then((m) => m.BalancePage) },
+  { path: 'account/cards', loadComponent: () => import('./pages/member/cards').then((m) => m.SavedCardsPage) },
   { path: 'account/notifications', loadComponent: () => import('./pages/member/notifications').then((m) => m.NotificationsPage) },
   { path: 'account/teams', loadComponent: () => import('./pages/member/teams').then((m) => m.TeamsPage) },
   { path: 'account/invoicing', loadComponent: () => import('./pages/member/invoicing').then((m) => m.InvoicingPage) },

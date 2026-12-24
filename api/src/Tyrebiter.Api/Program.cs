@@ -395,6 +395,7 @@ app.MapBuyingEndpoints();
 app.MapDisputeEndpoints();
 app.MapTradeEndpoints();
 app.MapBalanceEndpoints();
+app.MapCardsEndpoints();
 app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapShipTemplateEndpoints();

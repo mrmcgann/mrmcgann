@@ -65,6 +65,9 @@ struct MyTyrebiterView: View {
                     }
                     VStack(spacing: 0) {
                         menu("Balance", sub: Words.moneyAuto(p.balance), icon: .wallet) { nav.go(.balance) }
+                        if let w = app.words.cards {
+                            menu(w.word("menu"), sub: w.word("menuSub"), icon: .card) { nav.go(.savedCards) }
+                        }
                         menu("Notifications", icon: .bell, badge: member.unread) { nav.go(.notifications) }
                         menu("Watchlists", sub: "\(Words.count(p.watchCount)) watched", icon: .heart) { nav.go(.watchlists) }
                         menu("Purchases", sub: app.words.account?.purchasesTitle, icon: .tag) { nav.go(.purchases) }

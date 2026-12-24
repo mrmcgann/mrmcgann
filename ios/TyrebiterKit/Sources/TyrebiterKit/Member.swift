@@ -152,8 +152,10 @@ public struct MeConfig: Decodable, Sendable, Equatable {
     public var bank: Bank?
     /// Who signs members in: "own" (ours: passkeys, Log-in and security) or "supabase", until the data move.
     public var signin: String
+    /// Apple Pay's merchant id in Stripe's card sheet (migration 132), while it's set up; nil: no Apple Pay.
+    public var applePay: String?
 
-    enum CodingKeys: String, CodingKey { case stripe, stripeKey, testMode, sms, payMode, bank, signin }
+    enum CodingKeys: String, CodingKey { case stripe, stripeKey, testMode, sms, payMode, bank, signin, applePay }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -164,6 +166,7 @@ public struct MeConfig: Decodable, Sendable, Equatable {
         payMode = c.or(.payMode, "direct")
         bank = c.maybe(.bank)
         signin = c.or(.signin, "supabase")
+        applePay = (c.maybe(.applePay) as String?).flatMap { $0.hasPrefix("merchant.") ? $0 : nil }
     }
 
     /// Our own sign-in is on: passkeys and Log-in and security are offered.

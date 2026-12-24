@@ -36,8 +36,11 @@ import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BalanceRules
 import au.com.tyrebiter.app.data.Bank
 import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.SavedCard
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Topup
+import au.com.tyrebiter.app.data.savedCardTopUp
+import au.com.tyrebiter.app.data.savedCards
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -94,14 +97,25 @@ fun PayBox(shared: Shared, amount: Double, reference: String, bank: Bank, note: 
 /**
  * Topping up the balance (migration 50): how much, how to pay, and the fee before paying. PayID or a bank transfer shows
  * our details and the reference that matches it; a card is paid in Stripe's own card sheet (we never see the card), or
- * at once in test mode without Stripe. Joining's last step and the balance screen. `done(paid)`: on the balance now, or
- * waiting for the transfer.
+ * at once in test mode without Stripe; or (migration 132) a saved card in a tap, the phone's fingerprint, face or lock
+ * asked first, as Trade Me's app asks. Joining's last step and the balance screen (`manage`: Saved cards, from there).
+ * `done(paid)`: on the balance now, or waiting for the transfer.
  */
 @Composable
-fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kotlinx.serialization.json.JsonElement>? = null, done: (Boolean) -> Unit) {
+fun TopUpBox(
+    shared: Shared, compact: Boolean = false, settings: Map<String, kotlinx.serialization.json.JsonElement>? = null, manage: (() -> Unit)? = null,
+    done: (Boolean) -> Unit,
+) {
     val member = LocalMember.current
     val cards = LocalCardPayer.current
     val scope = rememberCoroutineScope()
+    val cw = shared.words.cards
+    // the member's saved cards in date, the one used last first (none where there's no card sheet: the screenshots),
+    // and the one chosen: null is the one used last, 0 a new card in Stripe's sheet
+    var saved by remember { mutableStateOf<List<SavedCard>>(emptyList()) }
+    var pick by rememberSaveable { mutableStateOf<Long?>(null) }
+    // what to tell them while their bank's still processing it
+    var note by remember { mutableStateOf<String?>(null) }
     // the rules the screen has (or the website's defaults until they're read), and the least top-up to start with
     var rules by remember { mutableStateOf(settings?.let { BalanceRules(it) } ?: BalanceRules()) }
     var amount by rememberSaveable { mutableStateOf(MemberWords.plain(rules.minTopup)) }
@@ -118,6 +132,7 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
         if (bank != null) add("bank")
     }
     val chosen = method?.takeIf { it in methods } ?: methods.firstOrNull()
+    val savedCard = if (pick == 0L) null else saved.firstOrNull { it.id == pick } ?: saved.firstOrNull()
     val n = dollars(amount)
     val ok = n >= rules.minTopup && n <= rules.maxTopup
     val fee = if (ok) rules.fee(n) else 0.0
@@ -139,6 +154,17 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
         // still the starting amount: the real least top-up
         if (amount.isEmpty() || amount == MemberWords.plain(before)) amount = MemberWords.plain(rules.minTopup)
     }
+    LaunchedEffect(cards, "card" in methods) {
+        if (cards !== NoCards && "card" in methods) {
+            saved = try {
+                member.api.savedCards().payable
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                saved
+            }
+        }
+    }
 
     val w = waiting
     if (w != null && bank != null) {
@@ -158,6 +184,14 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
             Text("Pay by", style = T.label)
             ChipRow(methods.map { it to (shared.words.balance.methods[it] ?: it) }, chosen ?: "") { method = it }
         }
+        if (chosen == "card" && saved.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(cw.payWord("which"), style = T.label)
+                saved.forEach { c -> CardChoice(c.name, cw.line(c), savedCard?.id == c.id) { pick = c.id } }
+                CardChoice(cw.payWord(if (config?.googlePayOn != null) "newGoogle" else "newCard"), null, savedCard == null) { pick = 0L }
+            }
+        }
+        if (chosen == "card" && manage != null) TextLink((if (saved.isEmpty()) cw.payWord("save") else cw.payWord("manage")) + " ›", manage)
         Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SumRow("Onto your balance", if (ok) MemberWords.moneyAuto(n) else "–")
             SumRow("Top-up fee", if (ok) MemberWords.moneyAuto(fee) else "–")
@@ -166,6 +200,7 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
             Text("${rules.feeLine} Including GST.", style = T.small)
         }
         error?.let { Notice(it) }
+        note?.let { Notice(it, ok = true) }
         if (methods.isEmpty()) Notice("Topping up isn't available right now. Try again soon.")
         PillButton(
             if (busy) "One moment…" else if (ok) "Top up ${MemberWords.moneyAuto(n)}" else "Top up",
@@ -177,8 +212,33 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
                 val how = chosen ?: return@PillButton
                 busy = true
                 error = null
+                note = null
+                val card = savedCard
                 scope.launch {
                     try {
+                        if (how == "card" && card != null) {
+                            // a saved card: the phone's own check first, then charged; the bank's own check in Stripe's
+                            // screen when it wants one, then recorded once Stripe says it's paid (its webhook records it too)
+                            val reason = cw.payWord("reason", mapOf("amount" to MemberWords.moneyAuto(n + fee), "card" to card.name))
+                            if (!cards.confirm(cw.payWord("promptTitle"), reason)) return@launch
+                            val r = member.api.savedCardTopUp(n, card.id)
+                            val secret = r.clientSecret
+                            val key = config?.stripeKey
+                            when {
+                                r.paid -> done(true)
+                                r.authenticate && secret != null && !key.isNullOrEmpty() -> when (val outcome = cards.authenticate(key, secret)) {
+                                    CardOutcome.Paid -> {
+                                        val ok = r.intentId?.let { runCatching { member.api.confirmCardTopUp(it) }.getOrDefault(false) } ?: false
+                                        if (ok) done(true) else note = cw.payWord("checking")
+                                    }
+                                    CardOutcome.Cancelled -> {}
+                                    is CardOutcome.Failed -> error = outcome.message
+                                }
+                                r.processing -> note = r.said
+                                else -> error = "We couldn't reach Tyrebiter. Check your connection and try again."
+                            }
+                            return@launch
+                        }
                         if (how == "card") {
                             // Stripe's card sheet, then the top-up recorded once Stripe says it's paid (its webhook records it too)
                             val sheet = member.api.cardTopUp(n)
@@ -187,7 +247,7 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
                             when {
                                 sheet.paid -> done(true)
                                 secret == null || key.isNullOrEmpty() -> error = "Card top-ups aren't available right now. Use PayID or a bank transfer."
-                                else -> when (val outcome = cards.pay(key, secret)) {
+                                else -> when (val outcome = cards.pay(key, secret, config?.googlePayOn)) {
                                     CardOutcome.Paid -> {
                                         sheet.intentId?.let { runCatching { member.api.confirmCardTopUp(it) } }
                                         done(true)
@@ -340,7 +400,7 @@ fun BalanceContent(
             if (!authed) Text("${rules.authenticateLine} ${shared.words.authFree}", style = T.small)
         }
         Part(if (authed) "Top up." else "Top up ${MemberWords.moneyAuto(rules.minTopup)} or more.") {
-            TopUpBox(shared, settings = b.settings, done = toppedUp)
+            TopUpBox(shared, settings = b.settings, manage = { nav.go(Route.SavedCards) }, done = toppedUp)
         }
         val bank = member.me?.config?.bank?.takeIf { it.ready }
         if (b.pending.isNotEmpty() && bank != null) {

@@ -781,6 +781,12 @@
     "punct": true,
     "trim": true
    },
+   "saved_card": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "screen": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

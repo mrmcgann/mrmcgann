@@ -79,8 +79,12 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
             "/sell/dashboard", $"listing-fee-refund:{intent}:{lotId}");
     }
 
-    /// <summary>Starts paying for a plan: Stripe's page for what's due, or (nothing due, or test mode without Stripe) applies it now.</summary>
-    public async Task<(string? Url, bool Paid, string? Error)> StartAsync(long lotId, Guid sellerId, Plan plan, string? email)
+    /// <summary>
+    /// Starts paying for a plan: Stripe's page for what's due, or with a saved card (migration 132) that card, the seller
+    /// there for their bank's check (Stripe's page for it, back to My listings with ?fee= and Stripe's payment_intent), or
+    /// (nothing due, or test mode without Stripe) applies it now.
+    /// </summary>
+    public async Task<(string? Url, bool Paid, string? Error)> StartAsync(long lotId, Guid sellerId, Plan plan, string? email, long? card = null)
     {
         var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('title', title, 'status', status, 'seller_id', seller_id)::text from lots where id = $1", [lotId]) ?? "null");
         if (lot is null || (string?)lot["seller_id"] != sellerId.ToString()) return (null, false, "We couldn't find that listing in your account.");
@@ -101,6 +105,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
                 return (null, false, "We couldn't change the listing. Try again.");
             }
         }
+        if (card is { } cardId) return await SavedCardAsync(lotId, sellerId, want, q, (string?)lot["title"] ?? "", cardId, email);
         if (!payments.Ready)
         {
             if (!site.Value.TestMode) return (null, false, "Card payments aren't set up yet. Call us and we'll take the fee over the phone.");
@@ -129,6 +134,81 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
             log.LogError(e, "Stripe refused a listing fee");
             return (null, false, "Stripe didn't start the payment. Try again.");
         }
+    }
+
+    /// <summary>
+    /// What's due paid with the seller's saved card (migration 132): theirs and in date (saved_card_pay()), the same metadata
+    /// as Stripe's page carries, so Stripe's message and matching with Stripe record it too (once).
+    /// </summary>
+    private async Task<(string? Url, bool Paid, string? Error)> SavedCardAsync(long lotId, Guid sellerId, Plan want, ListingQuote q, string title, long cardId, string? email)
+    {
+        JsonObject? card;
+        try
+        {
+            card = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select saved_card_pay($1, $2)::text", [sellerId, cardId]) ?? "null") as JsonObject;
+        }
+        catch (PostgresException e)
+        {
+            return (null, false, ErrorWords.Friendly(e.MessageText).Text);
+        }
+        var method = (string?)card?["method"] ?? "";
+        var customer = (string?)card?["customer"];
+        if (method.StartsWith("test_", StringComparison.Ordinal))
+        {
+            if (!site.Value.TestMode) return (null, false, SavedCards.Said("payOff"));
+            await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+            var t = await RecordAsync(lotId, sellerId, q.Due, $"test_listing_card_{lotId}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", want);
+            return t.Ok ? (null, true, null) : (null, false, ErrorWords.Friendly(t.Error).Text);
+        }
+        if (!payments.Ready || string.IsNullOrEmpty(customer)) return (null, false, SavedCards.Said("payOff"));
+        var name = Plans.Name(want);
+        var dueCents = StripePayments.Cents(q.Due);
+        var meta = new Dictionary<string, string>
+        {
+            ["kind"] = "listing_fee", ["lot_id"] = lotId.ToString(CultureInfo.InvariantCulture), ["seller_id"] = sellerId.ToString(), ["plan"] = want.ToJson().ToJsonString(),
+            ["saved_card"] = "1",
+        };
+        SavedCardPayment r;
+        try
+        {
+            r = await payments.PayWithSavedCardAsync(new SavedCardCharge(dueCents, customer, method, meta,
+                $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}. {name} on Tyrebiter, including GST",
+                $"{site.Value.SiteUrl}/sell/dashboard?fee={lotId}", false,
+                $"listing-fee-card-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{cardId}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
+        }
+        catch (Stripe.StripeException e)
+        {
+            log.LogError(e, "Stripe refused a saved card listing fee");
+            return (null, false, SavedCards.Said("notStarted"));
+        }
+        if (r.Status is "paid" or "action" or "processing") await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+        switch (r.Status)
+        {
+            case "paid":
+                var done = await RecordAsync(lotId, sellerId, q.Due, r.IntentId!, want);
+                return done.Ok ? (null, true, null) : (null, false, ErrorWords.Friendly(done.Error).Text);
+            case "action" when r.Redirect is { } url && url.StartsWith("https://", StringComparison.Ordinal):
+                return (url, false, null);
+            case "processing":
+                return (null, false, SavedCards.Said("processing"));
+            case "failed":
+                return (null, false, SavedCards.Declined(r.Failure));
+            default:
+                return (null, false, SavedCards.Said("notStarted"));
+        }
+    }
+
+    /// <summary>
+    /// Back from the bank's check on a saved card's payment (migration 132): records the fee if Stripe says the payment
+    /// intent is paid, is a listing fee, and is this seller's.
+    /// </summary>
+    public async Task<bool> ConfirmIntentAsync(string intentId, Guid sellerId)
+    {
+        if (!payments.Ready || !IntentId().IsMatch(intentId)) return false;
+        var p = await payments.IntentAsync(intentId);
+        if (p is null || !p.Paid || p.Metadata.GetValueOrDefault("kind") != "listing_fee" || p.Metadata.GetValueOrDefault("seller_id") != sellerId.ToString()) return false;
+        var lot = Js.Id(Js.StringToNumber(p.Metadata.GetValueOrDefault("lot_id") ?? ""));
+        return (await RecordAsync(lot, sellerId, p.AmountCents / 100m, p.ProviderRef, Plans.FromMeta(p.Metadata.GetValueOrDefault("plan")))).Ok;
     }
 
     /// <summary>Back from Stripe: records the fee if the session is paid, is a listing fee, and is this seller's.</summary>
@@ -169,4 +249,5 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
     [GeneratedRegex("already_paid|already_listed")] private static partial Regex AlreadyHad();
     [GeneratedRegex("[^A-Za-z0-9_]+")] private static partial Regex NotWord();
     [GeneratedRegex("^cs_[A-Za-z0-9_]+\\z")] private static partial Regex SessionId();
+    [GeneratedRegex("^pi_[A-Za-z0-9_]+\\z")] private static partial Regex IntentId();
 }

@@ -7501,6 +7501,70 @@
         "title": "Look again",
         "all": "Everything you've looked at"
       }
+    },
+    "cards": {
+      "limits": {
+        "max": 5,
+        "soonDays": 30
+      },
+      "brands": {
+        "visa": "Visa",
+        "mastercard": "Mastercard",
+        "amex": "American Express",
+        "diners": "Diners Club",
+        "discover": "Discover",
+        "jcb": "JCB",
+        "unionpay": "UnionPay",
+        "eftpos_au": "eftpos"
+      },
+      "page": {
+        "title": "Saved cards.",
+        "menu": "Saved cards",
+        "menuSub": "Pay your Tyrebiter fees in a tap",
+        "lede": "Save a card to pay Tyrebiter's fees in a tap: a top-up, a listing fee or a promotion. We only charge it when you choose to pay with it.",
+        "keep": "Stripe keeps your card. Tyrebiter never sees or stores your card number, only its type, last four digits and expiry, so you know which card it is.",
+        "own": "Save only cards in your own name.",
+        "add": "Add a card",
+        "adding": "One moment…",
+        "addWeb": "You'll add it on Stripe's secure page, then come back here.",
+        "addApp": "You'll add it in Stripe's secure card sheet.",
+        "none": "No saved cards yet.",
+        "full": "You've saved {max} cards, the most you can. Remove one to save another.",
+        "expires": "Expires {exp}",
+        "soon": "Expires soon ({exp})",
+        "expired": "Expired {exp}",
+        "remove": "Remove",
+        "removeAsk": "Remove your {card}?",
+        "removeLead": "We'll take it off your account and off Stripe. You can save it again any time.",
+        "removeYes": "Remove it",
+        "keepIt": "Keep it",
+        "removing": "Removing…",
+        "removed": "Your {card} is removed.",
+        "added": "Your {card} is saved.",
+        "checking": "Checking your card…",
+        "notSaved": "Your card wasn't saved. Try again.",
+        "off": "Saving a card isn't available right now. You can still pay by card each time, or by PayID or bank transfer.",
+        "wallets": "Apple Pay and Google Pay are there each time you pay with a new card, so there's nothing to save.",
+        "reminder": "We'll remind you 30 days before a saved card expires.",
+        "credit": "Credit",
+        "debit": "Debit",
+        "prepaid": "Prepaid"
+      },
+      "pay": {
+        "which": "Pay with",
+        "newWeb": "A new card, on Stripe's secure page",
+        "newApple": "A new card or Apple Pay",
+        "newGoogle": "A new card or Google Pay",
+        "newCard": "A new card",
+        "manage": "Manage saved cards",
+        "save": "Save a card for next time",
+        "reason": "Pay {amount} with your {card}",
+        "promptTitle": "Confirm it's you",
+        "promptCancel": "Cancel",
+        "bank": "Your bank wants to check it's you. Follow its steps, then you'll come back here.",
+        "checking": "Checking your payment…",
+        "paid": "Paid with your {card}."
+      }
     }
   }
 }

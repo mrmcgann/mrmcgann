@@ -873,5 +873,17 @@ the seller for one, and the seller never learns who. It's an email and a push of
 saying why they got it and who it's from (a business by its legal name and ABN). On the new website and both apps; the
 terms (version 24 December 2026), Help and Privacy say so.
 
+## Stage 6, part 3: saved cards, Apple Pay and Google Pay (built)
+
+Migration 132 (register section 80). Rory (24 December 2026, "Okay next"): Trade Me's saved cards, the plan's row 47. A
+member saves up to 5 credit or debit cards on Stripe's own page (the website) or card sheet (the apps), sees each by its
+brand, last four digits and expiry, and removes one, asked on the page; Stripe keeps the card. Then Tyrebiter's own fees
+are paid with one in a tap: a top-up, and on the website a listing fee or a promotion too. The apps ask the phone to
+check it's the member first (Face ID, Touch ID, a fingerprint or the phone's lock), as Trade Me's app uses Face ID or
+Touch ID to pay, and when the bank wants to check, Stripe's own page or screen does it. Apple Pay and Google Pay sit
+beside a new card. A reminder goes 30 days before a saved card expires, and the bank's new details come through Stripe's
+card updater. A saved card's code joins Linked accounts; staff see a member's saved cards. On the new website and both
+apps; the terms (section 3), Help and Privacy say so.
+
 Next: the next row to Trade Me's standard.
 

@@ -263,3 +263,21 @@ describe('card payments on a member (migration 130)', () => {
     expect(r.q('card-payment-topup-3')).toBeNull();
   });
 });
+
+describe('saved cards on a member (migration 132)', () => {
+  it('lists each card they saved by its brand, last four digits and expiry, never Stripe\'s ids', async () => {
+    const saved = [
+      { id: 7, brand: 'visa', last4: '4242', name: 'Visa ending 4242', exp_month: 12, exp_year: 2028, funding: 'credit', added_at: '2026-12-12T02:14:08Z', used_at: '2026-12-18T05:40:11Z', state: 'ok' as const, country: 'AU' },
+      { id: 6, brand: 'mastercard', last4: '4444', name: 'Mastercard ending 4444', exp_month: 12, exp_year: 2026, funding: 'debit', added_at: '2026-12-10T23:02:51Z', used_at: null, state: 'expiring' as const, country: null },
+    ];
+    const r = await open([history({ saved })]);
+    const box = r.q('admin-member-cashouts')!;
+    expect(box.textContent).toContain(MEMBER_PAGE.savedCards);
+    expect(box.textContent).toContain(MEMBER_PAGE.savedCardsLead);
+    expect(r.q('saved-card-7')!.textContent).toContain('Visa ending 4242 (AU) · Expires 12/2028');
+    expect(r.q('saved-card-7')!.textContent).toContain('last used');
+    expect(r.q('saved-card-6')!.textContent).toContain('Mastercard ending 4444 · Expires soon (12/2026)');
+    expect(r.q('saved-card-6')!.textContent).toContain('not used yet');
+    expect(box.textContent).not.toContain('pm_');
+  });
+});

@@ -8,6 +8,7 @@ import { MEMBERS_PAGE } from '@/lib/staffWords';
 import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, patternLine, riskLine, type CashoutRisk, type LinkKind, type PatternKind } from '@/lib/patternWords';
 import { RISK_PAGE, cardRating, cardRatingLook, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
+import { cardLine, type SavedCard } from '@/lib/savedCards';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { Staff, saidNote, staffData } from '../../core/staff';
@@ -44,6 +45,8 @@ export interface StaffMemberHistory {
   notes?: MemberNote[];
   /** their card payments to us, top-ups included, each with its card and Stripe's rating (migration 130: admin_member_cards()) */
   cards?: StaffCardPayment[];
+  /** the cards they've saved to pay with (migration 132: admin_member_saved_cards(), never Stripe's ids) */
+  saved?: (SavedCard & { country: string | null })[];
 }
 
 /** A card payment to us on a member's page (admin_member_cards()). */
@@ -66,7 +69,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
  * the score, each reason with its points, how it's worked out, and "Looks fine" while it's elevated or high. Our
  * team's notes about them come next (migration 129: member-notes.ts), and the pinned ones show at the very top. Their
  * card payments to us (migration 130) follow their top-ups: what each paid for, the card, and Stripe's rating, elevated
- * and highest in red.
+ * and highest in red; then the cards they've saved (migration 132), each by its brand, last four digits and expiry.
  */
 @Component({
   selector: 'tb-admin-member',
@@ -190,6 +193,11 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
             @if (rating(p); as r) { · <b [style.color]="redFlag(p) ? 'var(--urgent)' : null" [attr.data-testid]="'card-rating-' + p.kind + '-' + p.id">{{ r }}</b> }
             · <span class="muted">{{ when(p.at) }}</span></span>
         } @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.savedCards }}</h2>
+        <p class="hint" style="margin:0">{{ w.savedCardsLead }}</p>
+        @for (c of d.saved ?? []; track c.id) {
+          <span [attr.data-testid]="'saved-card-' + c.id">{{ c.name }}{{ c.country ? ' (' + c.country + ')' : '' }} · {{ cardLine(c) }} · <span class="muted">{{ w.savedOn(when(c.added_at ?? ''), c.used_at ? when(c.used_at) : null) }}</span></span>
+        } @empty { <span class="muted">{{ w.none }}</span> }
       </div>
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="admin-member-trading">
@@ -254,6 +262,7 @@ export class AdminMemberPage {
   });
   readonly money = (n: number | null | undefined, cents = false) => money(n, cents);
   readonly when = dateTime;
+  readonly cardLine = cardLine;
   readonly name = fullName;
   readonly someone = someone;
   readonly label = patternLabel;

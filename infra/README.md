@@ -147,6 +147,24 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       refused, so one run by mistake can never replace what members have done here. Then `none` back into both Supabase
       secrets.
 
+17. **Card payments, saved cards, Apple Pay and Google Pay** (Stripe; docs/legal-basis.md section 80):
+    - **Stripe's messages**: in Stripe, Developers → Webhooks, add `https://tyrebiter.com.au/api/stripe/webhook` with
+      `payment_intent.succeeded`, `payment_intent.payment_failed`, `invoice.paid`, `customer.subscription.deleted`,
+      `identity.verification_session.verified`, `setup_intent.succeeded` (a card saved on Stripe's page or sheet),
+      `payment_method.automatically_updated` (the bank's new expiry or number for a saved card) and
+      `payment_method.detached`, and its signing secret into `stripe-webhook-secret`.
+    - **Apple Pay and Google Pay on the website**: Stripe's own payment page shows them by itself once they're on in
+      Settings → Payment methods (Apple Pay is on by default, Google Pay isn't): turn both on.
+    - **Apple Pay in the iPhone app**: developer.apple.com → Identifiers → Merchant IDs, make `merchant.au.com.tyrebiter.app`
+      and give the app's id the Apple Pay capability with it; in Stripe, Settings → Payment methods → Apple Pay → iOS
+      certificates, make the certificate and upload it to Apple; then `stripe_apple_pay_merchant =
+      "merchant.au.com.tyrebiter.app"` in `terraform.tfvars` (the API's `Stripe:ApplePayMerchant`). Empty keeps Apple Pay
+      out of the app's card sheet.
+    - **Google Pay in the Android app**: `stripe_google_pay = "production"` in `terraform.tfvars` (the API's
+      `Stripe:GooglePay`; `"test"` with test keys, empty keeps it out of the app's card sheet), once the Google Pay &
+      Wallet Console has the app approved for it.
+    - **The reminder before a saved card expires** is the clock's (step 8): nothing to set up.
+
 ## What it costs to run
 
 The database is the biggest cost: it starts at 4 vCPUs with a standby in a second zone and no read-only copies

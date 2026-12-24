@@ -102,6 +102,18 @@
      "A top-up fee of 2.5% of the top-up, at least $1 is added, the same whether you pay by card, PayID or bank transfer, and you see it before you pay. Top up $10 or more."
     ],
     [
+     "Can I save a card?",
+     "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
+    ],
+    [
+     "Can I pay with Apple Pay or Google Pay?",
+     "Yes, when you pay with a new card: Apple Pay in our iPhone app, Google Pay in our Android app, and on Stripe's secure page on the website when your browser has them. You don't need to save them."
+    ],
+    [
+     "Why does the app ask for Face ID or my fingerprint?",
+     "Before it pays with a saved card, our app asks your phone to check it's you, with Face ID, Touch ID, your fingerprint or your phone's own lock, so nobody else holding your phone can pay with your card. The check happens on your phone: nothing about your face or fingerprint is sent to us. Your bank may also ask to check it's you."
+    ],
+    [
      "Can I get a tax invoice for my fees?",
      "Yes. Each listing fee and promotion has its own tax invoice in your seller dashboard, and each month of a store has one on your store page. Your top-up, cash-out and success fees are on a GST receipt for each month, on your balance page once the month has ended."
     ],

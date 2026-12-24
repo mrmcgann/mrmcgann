@@ -14,10 +14,12 @@ screenshotApi = "0.0.1-alpha17"
 coil = "3.7.0"
 firebaseMessaging = "26.0.3"
 fragment = "1.9.2"
-# Stripe's own card sheet for topping up the balance by card (we never see the card)
+# Stripe's own card sheet for topping up the balance by card and saving cards (we never see the card), with Google Pay
 stripe = "23.26.0"
 # passkeys through Android's Credential Manager (our own sign-in)
 credentials = "1.6.0"
+# the phone's own check before a saved card pays (its fingerprint, face or lock), as Trade Me's app asks
+biometric = "1.1.0"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -38,6 +40,7 @@ firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging
 stripe-paymentsheet = { group = "com.stripe", name = "paymentsheet", version.ref = "stripe" }
 credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
+biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshotApi" }

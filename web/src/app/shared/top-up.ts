@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CARD_HINT, balanceRules, topUpFee, topUpFeeLine, type BalanceSettings } from '@/lib/balance';
 import { money } from '@/lib/format';
+import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 import type { Bank } from '../core/session';
@@ -14,12 +16,13 @@ const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
 
 /**
  * Top up the Tyrebiter balance (migration 50): an amount, how to pay, the fee shown before paying. A card goes to
- * Stripe's own page and comes back to `back`; PayID or a bank transfer shows our details and the reference that matches
- * it. The balance page and joining's last step.
+ * Stripe's own page and comes back to `back`, or (migration 132) a saved card pays in a tap, Trade Me's "select your
+ * payment method", the bank's check (when it wants one) on Stripe's page, back to `back`; PayID or a bank transfer shows
+ * our details and the reference that matches it. The balance page and joining's last step.
  */
 @Component({
   selector: 'tb-top-up',
-  imports: [PayBox],
+  imports: [PayBox, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -44,6 +47,21 @@ const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
             </div>
           </div>
         }
+        @if (chosen() === 'card' && saved().length) {
+          <div class="choice" role="radiogroup" [attr.aria-label]="pay.which" data-testid="topup-cards">
+            <b>{{ pay.which }}</b>
+            @for (c of saved(); track c.id) {
+              <label [class.on]="card() === c.id">
+                <input type="radio" name="topup-card" [checked]="card() === c.id" (change)="chooseCard(c.id)" [attr.data-testid]="'topup-card-' + c.id" />
+                <span><b>{{ c.name }}</b><span class="muted">{{ line(c) }}</span></span>
+              </label>
+            }
+            <label [class.on]="card() === 'new'">
+              <input type="radio" name="topup-card" [checked]="card() === 'new'" (change)="chooseCard('new')" data-testid="topup-card-new" />
+              <span><b>{{ pay.newWeb }}</b></span>
+            </label>
+          </div>
+        }
         <div class="plan-sum">
           <div class="row"><span>Onto your balance</span><span>{{ ok() ? cents(n()) : '–' }}</span></div>
           <div class="row"><span>Top-up fee</span><span>{{ ok() ? cents(fee()) : '–' }}</span></div>
@@ -53,7 +71,11 @@ const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
         @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }
         @if (!methods().length) { <div class="notice">Topping up isn't available right now. Try again soon.</div> }
         <button class="btn btn-blue" [disabled]="busy() || !ok() || !chosen()" data-testid="topup-go">{{ busy() ? 'One moment…' : ok() ? 'Top up ' + cents(n()) : 'Top up' }}</button>
-        @if (chosen() === 'card') { <span class="hint" style="margin:0">{{ cardHint }}</span> }
+        @if (chosen() === 'card') {
+          @if (card() === 'new') { <span class="hint" style="margin:0">{{ cardHint }}</span> }
+          <a class="blue" routerLink="/account/cards" style="font-weight:700;font-size:14px;align-self:flex-start" data-testid="topup-manage">{{ saved().length ? pay.manage : pay.save }}</a>
+        }
+        @if (said()) { <div class="notice" role="status">{{ said() }}</div> }
       </form>
     }
   `,
@@ -80,6 +102,33 @@ export class TopUp implements OnInit {
   readonly busy = signal(false);
   readonly err = signal('');
   readonly waiting = signal<StartedTopup | null>(null);
+  readonly said = signal('');
+  readonly pay = PAY_CARD;
+  /** the member's saved cards in date (migration 132), the one used last first: read after the first render */
+  readonly saved = signal<SavedCard[]>([]);
+  private readonly picked = signal<number | 'new' | null>(null);
+  /** the saved card chosen (the one used last, unless they choose another), or a new card on Stripe's page */
+  readonly card = computed<number | 'new'>(() => {
+    const p = this.picked(), list = this.saved();
+    if (p === 'new' || (p != null && list.some((c) => c.id === p))) return p;
+    return list[0]?.id ?? 'new';
+  });
+  line(c: SavedCard): string { return cardLine(c); }
+  chooseCard(c: number | 'new') { this.picked.set(c); }
+
+  constructor() {
+    afterNextRender(() => void this.loadCards());
+  }
+
+  private async loadCards(): Promise<void> {
+    if (!this.cardOn()) return;
+    try {
+      const d = await firstValueFrom(this.api.get<{ cards: SavedCard[] }>('/api/cards'));
+      this.saved.set(payableCards(d.cards));
+    } catch {
+      // no saved cards to offer: a new card on Stripe's page, as before
+    }
+  }
 
   readonly rules = computed(() => balanceRules(this.settings()));
   readonly chips = computed(() => { const min = this.rules().minTopup; return [min, 20, 50, 100].filter((c, i, a) => c >= min && a.indexOf(c) === i); });
@@ -110,8 +159,13 @@ export class TopUp implements OnInit {
     this.busy.set(true);
     this.err.set('');
     try {
-      const d = await firstValueFrom(this.api.post<{ url?: string; paid?: boolean; topup: StartedTopup }>('/api/balance', { op: 'topup', amount: this.n(), method: this.chosen(), back: this.back() }));
+      const card = this.chosen() === 'card' && this.card() !== 'new' ? this.card() : undefined;
+      const d = await firstValueFrom(this.api.post<{ url?: string; redirect?: string; paid?: boolean; processing?: boolean; said?: string; topup: StartedTopup }>(
+        '/api/balance', { op: 'topup', amount: this.n(), method: this.chosen(), back: this.back(), ...(card ? { card } : {}) }));
       if (d.url) { location.href = d.url; return; }
+      // the bank wants to check it's them: its page, then back here
+      if (d.redirect) { location.href = d.redirect; return; }
+      if (d.processing) { this.busy.set(false); this.said.set(d.said || ''); return; }
       this.busy.set(false);
       if (d.paid) { this.done.emit({ paid: true, topup: d.topup }); return; }
       this.waiting.set(d.topup);

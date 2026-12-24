@@ -10,6 +10,7 @@ import {
 import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
 import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { ACCOUNT_PAY } from '@/lib/billing';
+import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
@@ -24,6 +25,8 @@ export interface PlanView {
   covered?: { tier: string; used?: number; limit?: number; now: boolean } | null;
   /** monthly invoicing (migration 82): what's due can go on the business's account (on hold, and the room before its limit) */
   account?: { hold: boolean; room: number | null } | null;
+  /** the seller's saved cards (migration 132), the one used last first */
+  cards?: SavedCard[];
 }
 
 /**
@@ -114,6 +117,20 @@ export interface PlanView {
             <button type="button" [attr.aria-pressed]="method() === 'balance'" [disabled]="v.balance < due()" (click)="how.set('balance')" data-testid="plan-from-balance">{{ w.fromBalance(money(v.balance)) }}</button>
             <button type="button" [attr.aria-pressed]="method() === 'card'" (click)="how.set('card')" data-testid="plan-by-card">{{ w.byCard }}</button>
           </div>
+          @if (method() === 'card' && cards().length) {
+            <div class="choice" role="radiogroup" [attr.aria-label]="pay.which" data-testid="plan-cards">
+              @for (c of cards(); track c.id) {
+                <label [class.on]="card() === c.id">
+                  <input type="radio" name="plan-card" [checked]="card() === c.id" (change)="pickedCard.set(c.id)" [attr.data-testid]="'plan-card-' + c.id" />
+                  <span><b>{{ c.name }}</b><span class="muted">{{ cardLine(c) }}</span></span>
+                </label>
+              }
+              <label [class.on]="card() === 'new'">
+                <input type="radio" name="plan-card" [checked]="card() === 'new'" (change)="pickedCard.set('new')" data-testid="plan-card-new" />
+                <span><b>{{ pay.newWeb }}</b></span>
+              </label>
+            </div>
+          }
           @if (v.account; as acct) {
             <span class="hint" style="margin:0" data-testid="plan-account-note">{{ acct.hold ? a.held : !onAccount() ? a.full(acct.room ?? 0) : a.note }}</span>
           }
@@ -171,6 +188,16 @@ export class PlanPicker {
   readonly sub = signal('');
   readonly how = signal<'balance' | 'card' | 'account'>('balance');
   readonly a = ACCOUNT_PAY;
+  readonly pay = PAY_CARD;
+  readonly cardLine = cardLine;
+  /** the seller's saved cards in date (migration 132), and the one chosen: the one used last, unless they choose another */
+  readonly cards = computed(() => payableCards(this.view()?.cards));
+  readonly pickedCard = signal<number | 'new' | null>(null);
+  readonly card = computed<number | 'new'>(() => {
+    const p = this.pickedCard(), list = this.cards();
+    if (p === 'new' || (p != null && list.some((c) => c.id === p))) return p;
+    return list[0]?.id ?? 'new';
+  });
   readonly busy = signal(false);
   readonly err = signal('');
 
@@ -254,7 +281,10 @@ export class PlanPicker {
         return;
       }
       const method = this.method();
-      const d = await firstValueFrom(this.api.post<{ url?: string; live?: boolean; liveError?: string }>('/api/listing-fee', { lotId: v.lotId, plan: this.plan(), options, method }));
+      // a saved card (migration 132): paid in a tap, the bank's check (when it wants one) on Stripe's page
+      const card = method === 'card' && this.card() !== 'new' ? this.card() : undefined;
+      const d = await firstValueFrom(this.api.post<{ url?: string; live?: boolean; liveError?: string }>('/api/listing-fee',
+        { lotId: v.lotId, plan: this.plan(), options, method, ...(card ? { card } : {}) }));
       if (d.url) { location.href = d.url; return; }
       if (d.liveError) this.err.set(this.w.notLive(d.liveError));
       this.done.emit({ live: !!d.live });

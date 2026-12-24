@@ -515,6 +515,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("fixedOffersPrune", async () => JsonNode.Parse(await CallAsync("fixed_offers_prune") ?? "null"))) await Done("fixed_offers_prune");
         }
+        // saved cards (migration 132): the reminder 30 days before one expires, once a card, in the morning
+        if (Due("cards_expiry", 9, 10) && Left() > 60_000)
+        {
+            if (await Step("cardsExpiry", async () => JsonValue.Create(await CountAsync("saved_cards_expiring")))) await Done("cards_expiry");
+        }
         // recently viewed (migration 122): a member's looks, 90 days after the latest
         if (Due("recent_prune", 3, 45) && Left() > 60_000)
         {

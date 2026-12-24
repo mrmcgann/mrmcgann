@@ -12,8 +12,11 @@ namespace Tyrebiter.Api.Endpoints;
 /// <summary>
 /// The member's Tyrebiter balance (migration 50; register section 27), as src/app/api/balance and
 /// src/lib/balanceServer.ts run it. GET: the balance, authentication, entries, top-ups waiting and withdrawals.
-/// POST { op }: "topup" (Stripe's page for a card, or with sheet: true the app's card sheet; a reference for PayID or a
-/// bank transfer), "confirm" and "confirm-intent" (back from Stripe), "cancel-topup", "withdraw", "cancel-withdrawal".
+/// POST { op }: "topup" (Stripe's page for a card, or with sheet: true the app's card sheet; with card: a saved card's id
+/// (migration 132), that card, the member there for their bank's check: by Stripe's page back to `back` on the website
+/// ({ redirect }), by the app's own Stripe SDK with app: true ({ clientSecret, intentId, authenticate }); a reference for
+/// PayID or a bank transfer), "confirm" and "confirm-intent" (back from Stripe), "cancel-topup", "withdraw",
+/// "cancel-withdrawal".
 /// The balance only ever pays Tyrebiter's own fees; the database keeps it that way.
 /// </summary>
 public static partial class BalanceEndpoints
@@ -71,6 +74,15 @@ public static partial class BalanceEndpoints
                     if (back.Length == 0) back = "/account/balance";
                     var method = b.Truthy("method") ? Js.String(b["method"]) : "card";
                     var sheet = b["sheet"] is JsonValue s && s.GetValueKind() == System.Text.Json.JsonValueKind.True;
+                    var app = sheet || (b["app"] is JsonValue a && a.GetValueKind() == System.Text.Json.JsonValueKind.True);
+                    // a saved card (migration 132): checked as the member's own and in date before anything's started
+                    if (method == "card" && b.Truthy("card"))
+                    {
+                        if (Js.Id(b.Number("card")) is not { } cardId) return Members.Fail(SavedCards.Said("notFound"), 404);
+                        var card = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select saved_card_pay($1, $2)::text", [who.UserId!.Value, cardId]) ?? "null") as JsonObject;
+                        if (card is null) return Members.Fail(SavedCards.Said("notFound"), 404);
+                        return await SavedCardTopupAsync(ctx, db, payments, outbox, site.Value, who, amount, card, back, app, log);
+                    }
                     return await TopupAsync(ctx, db, payments, outbox, site.Value, who, amount, method, back, sheet, log);
                 }
                 case "cancel-topup":
@@ -141,6 +153,70 @@ public static partial class BalanceEndpoints
             log.LogError(e, "Stripe refused a top-up");
             return Members.Fail("Stripe didn't start the payment. Try again.");
         }
+    }
+
+    /// <summary>
+    /// A top-up paid with a saved card (migration 132; Trade Me's "select your payment method"), the member there: paid at
+    /// once (recorded now: Stripe's message records it too, once), or the bank wants to check it's them (the website goes to
+    /// Stripe's page and comes back to `back` with ?topup= and Stripe's payment_intent, then "confirm-intent"; an app's own
+    /// Stripe SDK takes the client secret, then "confirm-intent"), or it's declined (the top-up's cancelled, and Stripe's
+    /// words say why). A test card (test mode without Stripe) is paid at once.
+    /// </summary>
+    private static async Task<IResult> SavedCardTopupAsync(HttpContext ctx, Db db, IPayments payments, Outbox outbox, SiteOptions site, Caller who, double amount,
+        JsonObject card, string back, bool app, ILogger log)
+    {
+        var method = (string?)card["method"] ?? "";
+        var customer = (string?)card["customer"];
+        var test = method.StartsWith("test_", StringComparison.Ordinal);
+        if (test ? !site.TestMode : !payments.Ready || string.IsNullOrEmpty(customer)) return Members.Fail(SavedCards.Said("payOff"));
+        var json = await db.ScalarAsync(who, "select topup_start($1::numeric, 'card')::text", [amount]);
+        var topup = JsonNode.Parse(json!)!.AsObject();
+        var id = (long)topup["id"]!;
+        var total = (decimal)topup["total"]!;
+        if (test)
+        {
+            await RecordAsync(db, id, $"test_topup_{id}", null);
+            await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+            outbox.Kick(ctx);
+            return Results.Json(new { topup, paid = true });
+        }
+        var meta = new Dictionary<string, string>
+        {
+            ["kind"] = "topup", ["topup_id"] = id.ToString(CultureInfo.InvariantCulture), ["user_id"] = who.UserId!.Value.ToString(), ["saved_card"] = "1",
+        };
+        var sep = back.Contains('?', StringComparison.Ordinal) ? '&' : '?';
+        SavedCardPayment r;
+        try
+        {
+            r = await payments.PayWithSavedCardAsync(new SavedCardCharge(StripePayments.Cents(total), customer!, method, meta,
+                $"{ErrorWords.Money((double)(decimal)topup["amount"]!, true)} onto your Tyrebiter balance ({topup["reference"]}), plus the {ErrorWords.Money((double)(decimal)topup["fee"]!, true)} top-up fee including GST",
+                $"{site.SiteUrl}{back}{sep}topup={id}", app, $"topup-card-{id}", who.Email));
+        }
+        catch (Stripe.StripeException e)
+        {
+            log.LogError(e, "Stripe refused a saved card top-up");
+            r = new SavedCardPayment("error", null, null, null, null);
+        }
+        switch (r.Status)
+        {
+            case "paid":
+                await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+                await RecordAsync(db, id, r.IntentId!, total);
+                await CardAsync(db, payments, id, r.IntentId!);
+                outbox.Kick(ctx);
+                return Results.Json(new { topup, paid = true });
+            case "action":
+                await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+                if (app && r.ClientSecret is not null) return Results.Json(new { topup, clientSecret = r.ClientSecret, intentId = r.IntentId, authenticate = true });
+                if (!app && r.Redirect is { } url && url.StartsWith("https://", StringComparison.Ordinal)) return Results.Json(new { topup, redirect = url });
+                break;
+            case "processing":
+                await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+                return Results.Json(new { topup, processing = true, said = SavedCards.Said("processing") });
+        }
+        // declined, or Stripe didn't take it: nothing's on the way, so the top-up isn't left waiting
+        await db.ScalarAsync(who, "select cancel_topup($1)::text", [id]);
+        return r.Status == "failed" ? Members.Fail(SavedCards.Declined(r.Failure), 402) : Members.Fail(SavedCards.Said("notStarted"));
     }
 
     /// <summary>

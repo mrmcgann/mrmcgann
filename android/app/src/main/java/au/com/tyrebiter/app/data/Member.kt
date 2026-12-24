@@ -92,9 +92,14 @@ data class MeConfig(
     val bank: Bank? = null,
     /** Who signs members in: "own" (ours: passkeys, Log-in and security) or "supabase", until the data move. */
     val signin: String = "supabase",
+    /** Google Pay in Stripe's card sheet (migration 132): "production" or "test" while it's set up; null, none. */
+    val googlePay: String? = null,
 ) {
     /** Our own sign-in is on: passkeys and Log-in and security are offered. */
     val ownSignIn: Boolean get() = signin == "own"
+
+    /** Google Pay's environment for Stripe's sheet, only as the API names it. */
+    val googlePayOn: String? get() = googlePay?.takeIf { it == "production" || it == "test" }
 }
 
 /** GET /api/me?watched=1: who's signed in, their profile, the joining steps still to do, what they watch, and the config. */

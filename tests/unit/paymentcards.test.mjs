@@ -101,7 +101,7 @@ ok("members: their own top-ups, never Stripe's code for the card or its rating",
 const privacy = Object.fromEntries(MARKET_PRIVACY);
 ok("privacy: what Stripe tells us when you pay us by card", (privacy['What we collect'] || '').includes('When you pay us by card (a top-up, a listing fee or promotion, your store, or your monthly invoice), our payment provider tells us')
   && (privacy['What we collect'] || '').includes('how risky its fraud checks rated the payment'));
-ok('privacy: the cards used to pay us link accounts', (privacy['Linked accounts'] || '').includes("the cards used to pay us (by our payment provider's code for each)"));
+ok('privacy: the cards used to pay us (or saved to pay with: migration 132) link accounts', (privacy['Linked accounts'] || '').includes("the cards used to pay us or saved to pay with (by our payment provider's code for each)"));
 ok('privacy: and count in the risk score', (privacy['Risk scores'] || '').includes("how risky our payment provider's fraud checks rated their card payments to us")
   && (privacy['Decisions made with computer programs'] || '').includes('your top-ups, card payments and cash-outs'));
 

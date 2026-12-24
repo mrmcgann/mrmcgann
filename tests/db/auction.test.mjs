@@ -12329,6 +12329,149 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     JSON.stringify([q.rows, left.rows]));
 }
 
+// ---------- saved cards (migration 132): a member's cards kept with Stripe, the Trade Me way; never the number ----------
+{
+  const P = { ONE: 'a1320000-0000-4000-8000-000000000021', TWO: 'a1320000-0000-4000-8000-000000000022', GONE: 'a1320000-0000-4000-8000-000000000023',
+    OWN: 'a1320000-0000-4000-8000-000000000024', SUS: 'a1320000-0000-4000-8000-000000000025' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'one.132@x.au'), ($2, 'two.132@x.au'), ($3, 'gone.132@x.au'), ($4, 'own.132@x.au'), ($5, 'sus.132@x.au')`,
+    [P.ONE, P.TWO, P.GONE, P.OWN, P.SUS]);
+  for (const [id, first] of [[P.ONE, 'Olive'], [P.TWO, 'Theo'], [P.GONE, 'Gina'], [P.OWN, 'Oscar'], [P.SUS, 'Sam']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Saved', terms_version = $3 where id = $1`, [id, first, TERMS_REAL.buyer_version]);
+  }
+  await c.query(`update profiles set role = 'admin' where id = $1`, [P.OWN]);
+  const asWho = async (id, sql, params = [], aal = 'aal1') => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal })]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const svc = async (sql, params = []) => { const x = await as('service', sql, params); return x.error ? { error: x.error } : x.rows?.[0]?.x; };
+  const add = (user, method, fp, brand, last4, m, y, funding = 'credit', country = 'au') =>
+    svc(`select saved_card_add($1, $2, $3, $4, $5, $6, $7, $8, $9) x`, [user, method, fp, brand, last4, m, y, funding, country]);
+  const mine = async (user) => (await asWho(user, `select my_saved_cards() x`)).rows?.[0]?.x;
+  const far = new Date().getFullYear() + 4;
+  let q;
+
+  // the rules: a card works to the end of its expiry month; "expiring" within 30 days of then
+  q = await c.query(`select saved_card_ends(2, 2031)::text e, saved_card_state(2, 2031, '2031-01-29') a, saved_card_state(2, 2031, '2031-01-30') b,
+    saved_card_state(2, 2031, '2031-02-28') d, saved_card_state(2, 2031, '2031-03-01') f, saved_card_state(12, 2030, '2030-12-31') g,
+    saved_card_name('amex', '0005') n1, saved_card_name('eftpos_au', '1234') n2, saved_card_name('nonsense', '9999') n3, saved_card_limits() l`);
+  const R0 = q.rows[0];
+  ok('saved cards: a card works to the end of its month, expiring in its last 30 days', R0.e === '2031-03-01'
+    && R0.a === 'ok' && R0.b === 'expiring' && R0.d === 'expiring' && R0.f === 'expired' && R0.g === 'expiring', JSON.stringify(R0));
+  ok('saved cards: named as members know them', R0.n1 === 'American Express ending 0005' && R0.n2 === 'eftpos ending 1234' && R0.n3 === 'Card ending 9999'
+    && R0.l.max === 5 && R0.l.soonDays === 30, JSON.stringify(R0));
+
+  // the member's Stripe customer: kept the first time, never another after
+  ok('saved cards: a customer kept the first time', await svc(`select saved_card_customer($1, 'cus_ONE132aaa') x`, [P.ONE]) === 'cus_ONE132aaa'
+    && await svc(`select saved_card_customer($1, 'cus_OTHER132') x`, [P.ONE]) === 'cus_ONE132aaa'
+    && await svc(`select saved_card_customer($1) x`, [P.ONE]) === 'cus_ONE132aaa'
+    && await svc(`select saved_card_customer($1, 'not a customer') x`, [P.TWO]) === null);
+
+  // saving: kept with what shows it, never Stripe's ids or its code for the card
+  let A = await add(P.ONE, 'pm_card132_one', 'fpSAVED132AAAA', 'Visa', '4242', 12, far, 'Credit', 'au');
+  ok('saved cards: one kept, tidied', A?.card?.brand === 'visa' && A.card.last4 === '4242' && A.card.name === 'Visa ending 4242' && A.card.funding === 'credit'
+    && A.card.exp_month === 12 && A.card.exp_year === far && A.card.state === 'ok' && A.replaced === null && !('method' in A.card) && !('fingerprint' in A.card), JSON.stringify(A));
+  const C1 = A.card.id;
+  ok('saved cards: kept already (the return and Stripe\'s message both record it)', (await add(P.ONE, 'pm_card132_one', 'fpSAVED132AAAA', 'visa', '4242', 12, far))?.card?.id === C1);
+  A = await add(P.ONE, 'pm_card132_again', 'fpSAVED132AAAA', 'visa', '4242', 6, far + 1);
+  let row = (await c.query(`select * from saved_cards where id = $1`, [C1])).rows[0];
+  ok('saved cards: the same card saved again is the one already saved, with its new payment method and expiry, the old one to remove from Stripe',
+    A?.card?.id === C1 && A.replaced === 'pm_card132_one' && row.method === 'pm_card132_again' && row.exp_month === 6 && row.exp_year === far + 1
+    && (await c.query(`select count(*)::int n from saved_cards where user_id = $1`, [P.ONE])).rows[0].n === 1, JSON.stringify([A, row]));
+  const C2 = (await add(P.ONE, 'pm_card132_two', 'fpSAVED132BBBB', 'mastercard', '4444', 1, far, 'debit', 'nz'))?.card?.id;
+  ok('saved cards: an expired card isn\'t saved', /that card has expired/.test((await add(P.ONE, 'pm_card132_old', 'fpSAVED132CCCC', 'visa', '1111', 1, 2020))?.error ?? ''));
+  ok('saved cards: nor one Stripe gave no details for', /Stripe didn't give us that card's details/.test((await add(P.ONE, 'pm_card132_bad', 'fpSAVED132DDDD', 'visa', '42', 1, far))?.error ?? '')
+    && /Stripe didn't give us/.test((await add(P.ONE, 'nonsense', 'fpSAVED132DDDD', 'visa', '4242', 1, far))?.error ?? '')
+    && /Stripe didn't give us/.test((await add(P.ONE, 'pm_card132_bad2', 'fpSAVED132DDDD', 'visa', '4242', 13, far))?.error ?? ''));
+  for (const n of [3, 4, 5]) await add(P.ONE, `pm_card132_n${n}`, `fpSAVED132N${n}N${n}N${n}`, 'visa', `000${n}`, 3, far);
+  ok('saved cards: up to 5', /you can save up to 5 cards\. Remove one to save another/.test((await add(P.ONE, 'pm_card132_six', 'fpSAVED132SSSS', 'visa', '0006', 3, far))?.error ?? '')
+    && (await c.query(`select count(*)::int n from saved_cards where user_id = $1`, [P.ONE])).rows[0].n === 5);
+  ok('saved cards: a payment method is one account\'s', /saved on another account/.test((await add(P.TWO, 'pm_card132_two', 'fpSAVED132BBBB', 'mastercard', '4444', 1, far))?.error ?? ''));
+  await c.query(`update profiles set suspended = true where id = $1`, [P.SUS]);
+  ok('saved cards: not on a suspended account', /account_suspended/.test((await add(P.SUS, 'pm_card132_sus', 'fpSAVED132SUSS', 'visa', '4242', 1, far))?.error ?? ''));
+
+  // the member's own: the one used last first; paying with one
+  let M = await mine(P.ONE);
+  ok('saved cards: the member reads their own, newest first, how many they can save', M?.max === 5 && M.cards.length === 5 && M.cards[0].last4 === '0005'
+    && M.cards.every((x) => !('method' in x) && !('fingerprint' in x)), JSON.stringify(M));
+  let PAY = await svc(`select saved_card_pay($1, $2) x`, [P.ONE, C2]);
+  ok('saved cards: paying with one gives the server its customer and payment method', PAY?.customer === 'cus_ONE132aaa' && PAY.method === 'pm_card132_two' && PAY.name === 'Mastercard ending 4444',
+    JSON.stringify(PAY));
+  await svc(`select saved_card_used('pm_card132_two') x`);
+  M = await mine(P.ONE);
+  ok('saved cards: and once used, it\'s offered first', M?.cards?.[0]?.id === C2 && !!M.cards[0].used_at, JSON.stringify(M?.cards?.[0]));
+  ok('saved cards: only the member\'s own', /we couldn't find that card/.test((await svc(`select saved_card_pay($1, $2) x`, [P.TWO, C2]))?.error ?? ''));
+  await c.query(`update saved_cards set exp_month = 1, exp_year = 2021 where id = $1`, [C2]);
+  ok('saved cards: and in date', /that card has expired/.test((await svc(`select saved_card_pay($1, $2) x`, [P.ONE, C2]))?.error ?? '')
+    && (await mine(P.ONE)).cards.find((x) => x.id === C2)?.state === 'expired');
+  await c.query(`update saved_cards set exp_month = 1, exp_year = $2 where id = $1`, [C2, far]);
+  const S1 = await add(P.SUS, 'pm_card132_sus2', null, 'visa', '4242', 1, far);
+  ok('saved cards: and not on a suspended account', /account_suspended/.test(S1?.error ?? ''));
+
+  // Stripe's card updater, and a card Stripe says is gone
+  ok('saved cards: the bank\'s new expiry comes through', await svc(`select saved_card_updated('pm_card132_two', 'mastercard', '5555', 9, $1) x`, [far + 2]) === true
+    && (await c.query(`select last4, exp_month, exp_year from saved_cards where id = $1`, [C2])).rows[0].last4 === '5555');
+  // a new card number from the bank changes Stripe's code for it: kept, and its key under Linked accounts; never another of theirs
+  ok('saved cards: a new number\'s code comes through too', await svc(`select saved_card_updated('pm_card132_two', 'mastercard', '5556', 9, $1, 'fpSAVED132NEWNUM') x`, [far + 2]) === true
+    && (await c.query(`select fingerprint from saved_cards where id = $1`, [C2])).rows[0].fingerprint === 'fpSAVED132NEWNUM'
+    && (await c.query(`select count(*)::int n from identity_keys where user_id = $1 and kind = 'card' and source = 'saved' and hash = identity_hash('card', 'fpSAVED132NEWNUM')`, [P.ONE])).rows[0].n === 1);
+  const otherFp = (await c.query(`select fingerprint from saved_cards where user_id = $1 and id <> $2 and fingerprint is not null limit 1`, [P.ONE, C2])).rows[0]?.fingerprint;
+  ok('saved cards: but never one another of their cards has', !!otherFp && await svc(`select saved_card_updated('pm_card132_two', 'mastercard', '5556', 9, $1, $2) x`, [far + 2, otherFp]) === true
+    && (await c.query(`select fingerprint from saved_cards where id = $1`, [C2])).rows[0].fingerprint === 'fpSAVED132NEWNUM');
+  ok('saved cards: a card Stripe says is gone goes here', await svc(`select saved_card_gone('pm_card132_n3') x`) === true
+    && (await c.query(`select count(*)::int n from saved_cards where method = 'pm_card132_n3'`)).rows[0].n === 0 && await svc(`select saved_card_gone('pm_card132_n3') x`) === false);
+
+  // removing: its payment method (for the API to take it off Stripe), then gone; only the member's own
+  ok('saved cards: removing one: its payment method, then gone', await svc(`select saved_card_method($1, $2) x`, [P.ONE, C2]) === 'pm_card132_two'
+    && await svc(`select saved_card_method($1, $2) x`, [P.TWO, C2]) === null && await svc(`select saved_card_remove($1, $2) x`, [P.TWO, C2]) === false
+    && await svc(`select saved_card_remove($1, $2) x`, [P.ONE, C2]) === true && (await mine(P.ONE)).cards.length === 3);
+
+  // the reminder 30 days before one expires, once
+  const C3 = (await add(P.TWO, 'pm_card132_exp', 'fpSAVED132EEEE', 'visa', '1881', 2, 2031))?.card?.id;
+  let n = await svc(`select saved_cards_expiring('2031-01-29 12:00+10') x`);
+  ok('saved cards: no reminder more than 30 days before', n === 0 && (await c.query(`select expiry_told_at from saved_cards where id = $1`, [C3])).rows[0].expiry_told_at === null, String(n));
+  n = await svc(`select saved_cards_expiring('2031-02-02 09:00+10') x`);
+  q = await c.query(`select title, body, link from notifications where user_id = $1 and title = 'Your saved card is about to expire'`, [P.TWO]);
+  ok('saved cards: then, once', n === 1 && q.rows.length === 1 && /Visa ending 1881 saved on Tyrebiter expires at the end of February 2031/.test(q.rows[0].body)
+    && q.rows[0].link === '/account/cards', JSON.stringify(q.rows));
+  await svc(`select saved_cards_expiring('2031-02-03 09:00+10') x`);
+  ok('saved cards: not again', (await c.query(`select count(*)::int n from notifications where user_id = $1 and title = 'Your saved card is about to expire'`, [P.TWO])).rows[0].n === 1);
+  await svc(`select saved_card_updated('pm_card132_exp', 'visa', '1881', 2, 2034) x`);
+  ok('saved cards: a new expiry is reminded of again in its time', (await c.query(`select expiry_told_at from saved_cards where id = $1`, [C3])).rows[0].expiry_told_at === null);
+
+  // linked accounts: two accounts saving one card
+  await add(P.TWO, 'pm_card132_twin', 'fpSAVED132AAAA', 'visa', '4242', 6, far + 1);
+  r = await c.query(`select member_link_kinds($1, $2) k, (select array_agg(distinct source) from identity_keys where user_id = $2 and kind = 'card') s`, [P.ONE, P.TWO]);
+  ok('saved cards: two accounts saving one card are linked, by its code', JSON.stringify(r.rows[0].k) === '["card"]' && (r.rows[0].s || []).includes('saved'), JSON.stringify(r.rows));
+
+  // staff see a member's saved cards, never Stripe's ids
+  r = await asWho(P.OWN, `select admin_member_saved_cards($1) x`, [P.ONE], 'aal2');
+  const L = r.rows?.[0]?.x || [];
+  ok('saved cards: staff see them, with the country, never Stripe\'s ids', L.length === 3 && L.every((x) => !('method' in x) && !('fingerprint' in x)) && L.some((x) => x.country === 'AU'), JSON.stringify(r));
+  ok('saved cards: only our team', /not_admin/.test((await asWho(P.ONE, `select admin_member_saved_cards($1)`, [P.ONE])).error ?? ''));
+
+  // a deleted account's go with it
+  await add(P.GONE, 'pm_card132_gone', 'fpSAVED132GGGG', 'visa', '4242', 1, far);
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [P.GONE]);
+  ok('saved cards: a deleted account\'s go with it', (await c.query(`select count(*)::int n from saved_cards where user_id = $1`, [P.GONE])).rows[0].n === 0
+    && /we couldn't find your account/.test((await add(P.GONE, 'pm_card132_gone2', 'fpSAVED132HHHH', 'visa', '4242', 1, far))?.error ?? '')
+    && /we couldn't find your account/.test((await svc(`select saved_card_customer($1, 'cus_GONE132') x`, [P.GONE]))?.error ?? ''));
+
+  // the server's alone: members read their own through my_saved_cards(), nothing else
+  ok('saved cards: the table is the server\'s', /permission denied/.test((await asWho(P.ONE, `select * from saved_cards`)).error ?? ''));
+  ok('saved cards: and so is saving, paying with or removing one', /permission denied/.test((await asWho(P.ONE, `select saved_card_add($1, 'pm_x132', null, 'visa', '4242', 1, 2040, 'credit', 'AU')`, [P.ONE])).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select saved_card_pay($1, 1)`, [P.ONE])).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select saved_card_remove($1, 1)`, [P.ONE])).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select saved_card_customer($1, 'cus_x')`, [P.ONE])).error ?? ''));
+  ok('saved cards: and someone signed out reads none', /permission denied|not_signed_in/.test((await as('anon', `select my_saved_cards()`)).error ?? ''));
+  await c.query(`update profiles set role = 'buyer', suspended = false where id = any($1)`, [[P.OWN, P.SUS]]);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

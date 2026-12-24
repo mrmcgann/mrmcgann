@@ -140,6 +140,8 @@ public static class SellingEndpoints
             ["packagePrices"] = priced["packagePrices"]?.DeepClone(), ["extraPrices"] = priced["extraPrices"]?.DeepClone(),
             // a dealer package covering it (migration 75): its level, how much of it is in use, and whether it's this listing's now
             ["covered"] = q.Covered?.DeepClone(),
+            // the seller's saved cards (migration 132), to pay with in a tap: the one used last first, never Stripe's ids
+            ["cards"] = JsonNode.Parse(await db.ScalarAsync(who, "select (my_saved_cards()->'cards')::text") ?? "[]"),
             // monthly invoicing (migration 82): whether what's due can go on the seller's account (on hold, and the room left)
             ["account"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
                 select jsonb_build_object('hold', a.hold is not null, 'room', billing_numbers(a.id)->'room')::text
@@ -190,9 +192,10 @@ public static class SellingEndpoints
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         var me = who.UserId!.Value;
         if (!await limits.AllowAsync($"listing-fee:{me}", 30, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
-        if (b.Truthy("sessionId"))
+        if (b.Truthy("sessionId") || b.Truthy("intentId"))
         {
-            var ok = await fees.ConfirmAsync(Js.String(b["sessionId"]), me);
+            // back from Stripe's page, or from the bank's check on a saved card's payment (migration 132)
+            var ok = b.Truthy("intentId") ? await fees.ConfirmIntentAsync(Js.String(b["intentId"]), me) : await fees.ConfirmAsync(Js.String(b["sessionId"]), me);
             var lotBack = Positive(b.Number("lotId"));
             (bool Ok, string? Error)? live = ok && lotBack is { } l ? await fees.PublishAsync(l, me) : null;
             var answer = new JsonObject { ["ok"] = ok, ["live"] = live?.Ok ?? false };
@@ -221,7 +224,10 @@ public static class SellingEndpoints
             outbox.Kick(ctx);
             return Paid(await fees.PublishAsync(lotId, me));
         }
-        var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), who.Email);
+        // with a saved card (migration 132): that card, the seller there for their bank's check
+        long? card = b.Truthy("card") ? Js.Id(b.Number("card")) ?? 0 : null;
+        if (card == 0) return Members.Fail(SavedCards.Said("notFound"), 404);
+        var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), who.Email, card);
         if (r.Error is not null) return Members.Fail(r.Error);
         if (r.Paid) return Paid(await fees.PublishAsync(lotId, me));
         return Results.Json(new { url = r.Url });

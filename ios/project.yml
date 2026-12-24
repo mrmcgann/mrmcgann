@@ -10,7 +10,7 @@ options:
 packages:
   TyrebiterKit:
     path: TyrebiterKit
-  # Stripe's own card sheet for topping up the balance by card (we never see the card)
+  # Stripe's own card sheet for topping up the balance by card and saving cards (we never see the card), with Apple Pay
   Stripe:
     url: https://github.com/stripe/stripe-ios-spm
     exactVersion: 26.16.1
@@ -41,6 +41,10 @@ targets:
           - webcredentials:tyrebiter.com.au
         # alerts through Apple's push service (an App Store build's profile makes it "production")
         aps-environment: development
+        # Apple Pay in Stripe's card sheet (migration 132): the merchant id the API's Stripe:ApplePayMerchant names,
+        # with Stripe's Apple Pay certificate for it (infra/README.md)
+        com.apple.developer.in-app-payments:
+          - merchant.au.com.tyrebiter.app
     info:
       path: Tyrebiter/Info.plist
       properties:
@@ -50,6 +54,8 @@ targets:
         NSCameraUsageDescription: Take photos of what you're listing on Tyrebiter.
         # Pick-up near me (migration 125): where the phone is, roughly and just once, to find the nearest suburb; never kept
         NSLocationWhenInUseUsageDescription: Tyrebiter uses where you are, roughly and just this once, to find listings you can pick up near you. It isn't kept.
+        # paying with a saved card (migration 132): Face ID first, as Trade Me's app asks before it pays
+        NSFaceIDUsageDescription: Tyrebiter uses Face ID to check it's you before it pays with a card you've saved.
         LSApplicationCategoryType: public.app-category.shopping
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}

@@ -73,6 +73,33 @@ public sealed record IntentState(string Status, string? Failure, long AmountCent
 public sealed record CardFacts(string Fingerprint, string? Brand, string? Last4, string? Country, string? Risk = null, int? RiskScore = null);
 
 /// <summary>
+/// A card saved for later (migration 132), as Stripe describes it once its page in setup mode or the app's card sheet has
+/// it: whether it's done, the metadata it was started with, the customer and payment method, and the card (Stripe's code
+/// for it, never the number; its brand, last four digits, expiry, credit or debit, the country it was issued in, and the
+/// wallet it came from, if any).
+/// </summary>
+public sealed record SavedCardFacts(bool Done, IReadOnlyDictionary<string, string> Metadata, string? CustomerId, string? PaymentMethodId, string? Fingerprint,
+    string? Brand, string? Last4, int ExpMonth, int ExpYear, string? Funding, string? Country, string? Wallet);
+
+/// <summary>Stripe's card sheet in setup mode (the apps' Add a card): the setup intent's id and its client secret.</summary>
+public sealed record CardSetupSheet(string Id, string ClientSecret);
+
+/// <summary>
+/// Paying for something of ours with a saved card while the member's there (migration 132): how much, from which card, what
+/// it's for (the same metadata Stripe's page carries, so its webhook and matching with Stripe know it), where the website
+/// comes back to after the bank's check (an app's own Stripe SDK does the check instead), and the key that makes a retry the
+/// same payment.
+/// </summary>
+public sealed record SavedCardCharge(long AmountCents, string CustomerId, string PaymentMethodId, IReadOnlyDictionary<string, string> Metadata, string Description,
+    string? ReturnUrl, bool App, string IdempotencyKey, string? Email);
+
+/// <summary>
+/// How paying with a saved card went: "paid"; "action" (the bank wants to check it's them: the website goes to Redirect,
+/// an app's Stripe SDK takes ClientSecret); "processing"; "failed" (and Stripe's words why); or "error" (Stripe didn't answer).
+/// </summary>
+public sealed record SavedCardPayment(string Status, string? IntentId, string? ClientSecret, string? Redirect, string? Failure);
+
+/// <summary>
 /// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
 /// so tests can stand in for Stripe; without a key it's off (<see cref="Ready"/> false), as the website's getStripe().
 /// </summary>
@@ -161,6 +188,21 @@ public interface IPayments
 
     /// <summary>The card a payment intent was paid with and Stripe's rating of it, or null (not a card, or Stripe doesn't know it).</summary>
     Task<CardFacts?> CardAsync(string intentId);
+
+    /// <summary>The member's own customer to save cards under (migration 132; once: the key makes a retry the same customer), or null.</summary>
+    Task<string?> CardCustomerAsync(Guid userId, string? email, string? name);
+
+    /// <summary>Stripe's card sheet in setup mode for a member's customer (the apps' Add a card), or null.</summary>
+    Task<CardSetupSheet?> CardSetupSheetAsync(string customerId, IReadOnlyDictionary<string, string> metadata, string idempotencyKey);
+
+    /// <summary>A card saved on Stripe's page in setup mode (cs_…) or in the app's card sheet (seti_…), or null if Stripe doesn't know it.</summary>
+    Task<SavedCardFacts?> SavedCardAsync(string id);
+
+    /// <summary>Pays for something of ours with a saved card, the member there to answer their bank's check.</summary>
+    Task<SavedCardPayment> PayWithSavedCardAsync(SavedCardCharge charge);
+
+    /// <summary>Takes a saved card off its customer: true once it's off (or Stripe never had it on), false if Stripe didn't answer.</summary>
+    Task<bool> DetachCardAsync(string paymentMethodId);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -583,6 +625,136 @@ public sealed class StripePayments(StripeClient client) : IPayments
         }
     }
 
+    public async Task<string?> CardCustomerAsync(Guid userId, string? email, string? name)
+    {
+        try
+        {
+            var c = await new CustomerService(client).CreateAsync(new CustomerCreateOptions
+            {
+                Email = string.IsNullOrEmpty(email) ? null : email,
+                Name = string.IsNullOrEmpty(name) ? null : name,
+                Metadata = new() { ["user_id"] = userId.ToString(), ["kind"] = "member" },
+            }, new RequestOptions { IdempotencyKey = $"member-customer-{userId}" });
+            return c.Id;
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<CardSetupSheet?> CardSetupSheetAsync(string customerId, IReadOnlyDictionary<string, string> metadata, string idempotencyKey)
+    {
+        try
+        {
+            // a card for the member to pay with while they're there (never charged without them: register section 80)
+            var si = await new SetupIntentService(client).CreateAsync(new SetupIntentCreateOptions
+            {
+                Customer = customerId, AllowedPaymentMethodTypes = ["card"], Usage = "on_session", Metadata = new Dictionary<string, string>(metadata),
+                Description = "A card saved on Tyrebiter",
+            }, new RequestOptions { IdempotencyKey = idempotencyKey });
+            return string.IsNullOrEmpty(si.ClientSecret) ? null : new(si.Id, si.ClientSecret);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<SavedCardFacts?> SavedCardAsync(string id)
+    {
+        try
+        {
+            SetupIntent? si;
+            IReadOnlyDictionary<string, string> meta;
+            string? customer;
+            bool done;
+            if (id.StartsWith("cs_", StringComparison.Ordinal))
+            {
+                var s = await new SessionService(client).GetAsync(id, new SessionGetOptions { Expand = ["setup_intent", "setup_intent.payment_method"] });
+                si = s.SetupIntent;
+                meta = s.Metadata ?? [];
+                customer = s.CustomerId ?? si?.CustomerId;
+                done = s.Status == "complete" && si?.Status == "succeeded";
+            }
+            else
+            {
+                si = await new SetupIntentService(client).GetAsync(id, new SetupIntentGetOptions { Expand = ["payment_method"] });
+                meta = si.Metadata ?? [];
+                customer = si.CustomerId;
+                done = si.Status == "succeeded";
+            }
+            var card = si?.PaymentMethod?.Card;
+            return new(done && card is not null, meta, customer, si?.PaymentMethod?.Id ?? si?.PaymentMethodId, card?.Fingerprint, card?.Brand, card?.Last4,
+                (int)(card?.ExpMonth ?? 0), (int)(card?.ExpYear ?? 0), card?.Funding, card?.Country, card?.Wallet?.Type);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<SavedCardPayment> PayWithSavedCardAsync(SavedCardCharge charge)
+    {
+        ArgumentNullException.ThrowIfNull(charge);
+        try
+        {
+            // confirmed here, with the member there: the website comes back to ReturnUrl after the bank's check; an app's
+            // Stripe SDK answers it (use_stripe_sdk)
+            var pi = await new PaymentIntentService(client).CreateAsync(new PaymentIntentCreateOptions
+            {
+                Amount = charge.AmountCents,
+                Currency = "aud",
+                Customer = charge.CustomerId,
+                PaymentMethod = charge.PaymentMethodId,
+                AllowedPaymentMethodTypes = ["card"],
+                Confirm = true,
+                ReturnUrl = charge.App ? null : charge.ReturnUrl,
+                UseStripeSdk = charge.App ? true : null,
+                Description = charge.Description,
+                Metadata = new Dictionary<string, string>(charge.Metadata),
+                ReceiptEmail = string.IsNullOrEmpty(charge.Email) ? null : charge.Email,
+            }, new RequestOptions { IdempotencyKey = charge.IdempotencyKey });
+            return pi.Status switch
+            {
+                "succeeded" => new("paid", pi.Id, null, null, null),
+                "requires_action" => new("action", pi.Id, pi.ClientSecret, pi.NextAction?.RedirectToUrl?.Url, null),
+                "processing" => new("processing", pi.Id, null, null, null),
+                _ => new("failed", pi.Id, null, null, pi.LastPaymentError?.Message),
+            };
+        }
+        catch (StripeException e) when (e.StripeError?.Type == "card_error" || e.HttpStatusCode == System.Net.HttpStatusCode.PaymentRequired)
+        {
+            return new("failed", e.StripeError?.PaymentIntent?.Id, null, null, e.StripeError?.Message);
+        }
+        catch (StripeException e) when (e.StripeError?.Type == "invalid_request_error")
+        {
+            return new("failed", e.StripeError?.PaymentIntent?.Id, null, null, null);
+        }
+        catch (StripeException)
+        {
+            return new("error", null, null, null, null);
+        }
+    }
+
+    public async Task<bool> DetachCardAsync(string paymentMethodId)
+    {
+        try
+        {
+            await new PaymentMethodService(client).DetachAsync(paymentMethodId);
+            return true;
+        }
+        catch (StripeException e) when (e.StripeError?.Type == "invalid_request_error")
+        {
+            // not on a customer any more, or Stripe never had it: it's off either way
+            return true;
+        }
+        catch (StripeException)
+        {
+            return false;
+        }
+    }
+
     public async Task DeleteCustomerAsync(string customerId)
     {
         try
@@ -639,4 +811,9 @@ public sealed class NoPayments : IPayments
     public Task<ChargeOutcome> ChargeSavedAsync(SavedCharge charge) => Task.FromResult(new ChargeOutcome("error", null, null));
     public Task<IntentState?> IntentStateAsync(string intentId) => Task.FromResult<IntentState?>(null);
     public Task<CardFacts?> CardAsync(string intentId) => Task.FromResult<CardFacts?>(null);
+    public Task<string?> CardCustomerAsync(Guid userId, string? email, string? name) => Task.FromResult<string?>(null);
+    public Task<CardSetupSheet?> CardSetupSheetAsync(string customerId, IReadOnlyDictionary<string, string> metadata, string idempotencyKey) => Task.FromResult<CardSetupSheet?>(null);
+    public Task<SavedCardFacts?> SavedCardAsync(string id) => Task.FromResult<SavedCardFacts?>(null);
+    public Task<SavedCardPayment> PayWithSavedCardAsync(SavedCardCharge charge) => Task.FromResult(new SavedCardPayment("error", null, null, null, null));
+    public Task<bool> DetachCardAsync(string paymentMethodId) => Task.FromResult(true);
 }

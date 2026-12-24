@@ -8771,6 +8771,18 @@
         "a": "A top-up fee of 2.5% of the top-up, at least $1 is added, the same whether you pay by card, PayID or bank transfer, and you see it before you pay. Top up $10 or more."
       },
       {
+        "q": "Can I save a card?",
+        "a": "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
+      },
+      {
+        "q": "Can I pay with Apple Pay or Google Pay?",
+        "a": "Yes, when you pay with a new card: Apple Pay in our iPhone app, Google Pay in our Android app, and on Stripe's secure page on the website when your browser has them. You don't need to save them."
+      },
+      {
+        "q": "Why does the app ask for Face ID or my fingerprint?",
+        "a": "Before it pays with a saved card, our app asks your phone to check it's you, with Face ID, Touch ID, your fingerprint or your phone's own lock, so nobody else holding your phone can pay with your card. The check happens on your phone: nothing about your face or fingerprint is sent to us. Your bank may also ask to check it's you."
+      },
+      {
         "q": "Can I get a tax invoice for my fees?",
         "a": "Yes. Each listing fee and promotion has its own tax invoice in your seller dashboard, and each month of a store has one on your store page. Your top-up, cash-out and success fees are on a GST receipt for each month, on your balance page once the month has ended."
       },
@@ -9063,9 +9075,9 @@
         "hits": [
           1,
           20,
-          22,
-          41,
-          82
+          25,
+          44,
+          85
         ]
       },
       {
@@ -9076,9 +9088,9 @@
         "hits": [
           1,
           20,
-          22,
-          41,
-          82
+          25,
+          44,
+          85
         ]
       },
       {
@@ -9091,14 +9103,15 @@
           1,
           21,
           22,
-          40,
-          53,
-          61,
-          71,
-          76,
-          80,
-          81,
-          86
+          25,
+          43,
+          56,
+          64,
+          74,
+          79,
+          83,
+          84,
+          89
         ]
       },
       {
@@ -9108,7 +9121,7 @@
           "met"
         ],
         "hits": [
-          24
+          27
         ]
       },
       {
@@ -9121,11 +9134,11 @@
           7,
           9,
           11,
-          27,
-          28,
-          46,
-          58,
-          75
+          30,
+          31,
+          49,
+          61,
+          78
         ]
       },
       {
@@ -9135,9 +9148,9 @@
           "gst"
         ],
         "hits": [
-          22,
-          29,
-          63
+          25,
+          32,
+          66
         ]
       },
       {
@@ -9168,18 +9181,18 @@
           "store"
         ],
         "hits": [
-          22,
           25,
-          33,
-          34,
-          47,
-          58,
-          59,
-          60,
+          28,
+          36,
+          37,
+          50,
           61,
           62,
           63,
-          64
+          64,
+          65,
+          66,
+          67
         ]
       },
       {
@@ -9189,8 +9202,8 @@
           "reply"
         ],
         "hits": [
-          33,
-          55
+          36,
+          58
         ]
       },
       {
@@ -9551,6 +9564,18 @@
         },
         {
           "text": ", and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money."
+        }
+      ]
+    },
+    {
+      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
+      "runs": [
+        {
+          "text": "Saved cards.",
+          "bold": true
+        },
+        {
+          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
         }
       ]
     },
@@ -35485,6 +35510,148 @@
         "sent": "Sent to 12 members: $1,250 each for 5, until Mon 11th Jan, 11:00am Brisbane time.",
         "progress": "1 of 5 sold. It has ended. 1 accepted."
       }
+    }
+  ],
+  "cards": [
+    {
+      "brand": "visa",
+      "last4": "4242",
+      "month": 12,
+      "year": 2027,
+      "today": "2026-12-24",
+      "funding": "credit",
+      "name": "Visa ending 4242",
+      "expiry": "12/2027",
+      "ends": "2028-01-01",
+      "state": "ok",
+      "line": "Expires 12/2027",
+      "fundingLabel": "Credit"
+    },
+    {
+      "brand": "mastercard",
+      "last4": "4444",
+      "month": 1,
+      "year": 2027,
+      "today": "2026-12-24",
+      "funding": "debit",
+      "name": "Mastercard ending 4444",
+      "expiry": "01/2027",
+      "ends": "2027-02-01",
+      "state": "ok",
+      "line": "Expires 01/2027",
+      "fundingLabel": "Debit"
+    },
+    {
+      "brand": "amex",
+      "last4": "0005",
+      "month": 2,
+      "year": 2031,
+      "today": "2031-01-29",
+      "funding": "credit",
+      "name": "American Express ending 0005",
+      "expiry": "02/2031",
+      "ends": "2031-03-01",
+      "state": "ok",
+      "line": "Expires 02/2031",
+      "fundingLabel": "Credit"
+    },
+    {
+      "brand": "amex",
+      "last4": "0005",
+      "month": 2,
+      "year": 2031,
+      "today": "2031-01-30",
+      "funding": "prepaid",
+      "name": "American Express ending 0005",
+      "expiry": "02/2031",
+      "ends": "2031-03-01",
+      "state": "expiring",
+      "line": "Expires soon (02/2031)",
+      "fundingLabel": "Prepaid"
+    },
+    {
+      "brand": "eftpos_au",
+      "last4": "1234",
+      "month": 2,
+      "year": 2031,
+      "today": "2031-02-28",
+      "funding": null,
+      "name": "eftpos ending 1234",
+      "expiry": "02/2031",
+      "ends": "2031-03-01",
+      "state": "expiring",
+      "line": "Expires soon (02/2031)",
+      "fundingLabel": ""
+    },
+    {
+      "brand": "diners",
+      "last4": "0004",
+      "month": 2,
+      "year": 2031,
+      "today": "2031-03-01",
+      "funding": "unknown",
+      "name": "Diners Club ending 0004",
+      "expiry": "02/2031",
+      "ends": "2031-03-01",
+      "state": "expired",
+      "line": "Expired 02/2031",
+      "fundingLabel": ""
+    },
+    {
+      "brand": "unionpay",
+      "last4": "0005",
+      "month": 12,
+      "year": 2030,
+      "today": "2030-12-31",
+      "funding": "credit",
+      "name": "UnionPay ending 0005",
+      "expiry": "12/2030",
+      "ends": "2031-01-01",
+      "state": "expiring",
+      "line": "Expires soon (12/2030)",
+      "fundingLabel": "Credit"
+    },
+    {
+      "brand": "Visa",
+      "last4": "1881",
+      "month": 6,
+      "year": 2026,
+      "today": "2026-12-24",
+      "funding": "debit",
+      "name": "Visa ending 1881",
+      "expiry": "06/2026",
+      "ends": "2026-07-01",
+      "state": "expired",
+      "line": "Expired 06/2026",
+      "fundingLabel": "Debit"
+    },
+    {
+      "brand": "nonsense",
+      "last4": "9999",
+      "month": 11,
+      "year": 2040,
+      "today": "2026-12-24",
+      "funding": "credit",
+      "name": "Card ending 9999",
+      "expiry": "11/2040",
+      "ends": "2040-12-01",
+      "state": "ok",
+      "line": "Expires 11/2040",
+      "fundingLabel": "Credit"
+    },
+    {
+      "brand": null,
+      "last4": "0000",
+      "month": 1,
+      "year": 2027,
+      "today": "2026-12-02T23:00:00Z",
+      "funding": "debit",
+      "name": "Card ending 0000",
+      "expiry": "01/2027",
+      "ends": "2027-02-01",
+      "state": "ok",
+      "line": "Expires 01/2027",
+      "fundingLabel": "Debit"
     }
   ],
   "watchOfferLines": [
