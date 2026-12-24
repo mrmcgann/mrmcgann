@@ -6,6 +6,17 @@ namespace Tyrebiter.Api.Tests;
 /// <summary>Stands in for Stripe: records what's asked, and answers with the payments and ID checks set up beforehand.</summary>
 internal sealed class FakeStripe : IPayments
 {
+    private static int made;
+
+    /// <summary>
+    /// This fake's own mark in the payments it makes up that the database keeps once in all (a top-up's provider_ref is
+    /// unique): every test shares one database, so a second fake's first card payment mustn't be the first's.
+    /// </summary>
+    private readonly int mark = Interlocked.Increment(ref made);
+
+    /// <summary>The id of the nth payment with a saved card this fake made up.</summary>
+    public string CardIntent(int n) => $"pi_test_card_{mark}_{n}";
+
     public List<(TopupCharge Charge, string Success, string Cancel)> Pages { get; } = [];
     public List<TopupCharge> Sheets { get; } = [];
     public List<PaymentPage> PaymentPages { get; } = [];
@@ -53,6 +64,13 @@ internal sealed class FakeStripe : IPayments
     public SavedCardPayment? NextCardPayment { get; set; }
     public List<string> Detached { get; } = [];
     public bool DetachFails { get; set; }
+    /// <summary>
+    /// Autobiller (migration 133): each card the bank was asked to check for later charges, and how the next check goes
+    /// ("ok" unless set: then "action" to the bank's own page, "failed" with why, or "error"). A check that passed is a
+    /// setup intent Stripe knows (SavedCards), as it would be when the member comes back.
+    /// </summary>
+    public List<CardCheck> CardChecks { get; } = [];
+    public CardCheckResult? NextCardCheck { get; set; }
     public bool Ready => true;
 
     public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
@@ -181,9 +199,22 @@ internal sealed class FakeStripe : IPayments
     {
         CardCharges.Add(charge);
         var r = NextCardPayment ?? new SavedCardPayment("paid", null, null, null, null);
-        r = r with { IntentId = r.IntentId ?? $"pi_test_card_{CardCharges.Count}" };
+        r = r with { IntentId = r.IntentId ?? CardIntent(CardCharges.Count) };
         // Stripe now knows the payment, as it would (the member's return and its webhook read it)
         if (r.Status == "paid") Known[r.IntentId!] = new PaymentFacts(true, new Dictionary<string, string>(charge.Metadata), r.IntentId!, charge.AmountCents);
+        return Task.FromResult(r);
+    }
+
+    public Task<CardCheckResult> CheckCardForLaterAsync(CardCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        CardChecks.Add(check);
+        var r = NextCardCheck ?? new CardCheckResult("ok", null, null, null);
+        r = r with { Id = r.Id ?? $"seti_test_check_{CardChecks.Count}" };
+        if (r.Status == "action") r = r with { Redirect = r.Redirect ?? $"https://hooks.stripe.com/3d_secure/{r.Id}" };
+        // Stripe knows the check, as it would (the member's return and its webhook read it): done once it passed
+        SavedCards[r.Id!] = new SavedCardFacts(r.Status == "ok", new Dictionary<string, string>(check.Metadata), check.CustomerId, check.PaymentMethodId,
+            null, "visa", "4242", 12, DateTime.UtcNow.Year + 3, "credit", "AU", null);
         return Task.FromResult(r);
     }
 

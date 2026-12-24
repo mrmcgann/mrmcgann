@@ -518,7 +518,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
         val plan: @Composable () -> Unit = {
             val holder = remember(l.id) { PlanState(member, shared.words.sell, l.id, scope) }
             LaunchedEffect(holder) { holder.load() }
-            PlanPicker(holder, nav) { live, message ->
+            PlanPicker(holder, nav, shared.words.autobiller.pay["covers"] ?: "") { live, message ->
                 said = message to live
                 planOpen = false
                 scope.launch { actions.reload() }

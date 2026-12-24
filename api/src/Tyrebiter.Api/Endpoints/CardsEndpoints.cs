@@ -36,6 +36,8 @@ public static partial class CardsEndpoints
         {
             var mine = JsonNode.Parse(await db.ScalarAsync(who, "select my_saved_cards()::text") ?? "{}") as JsonObject ?? [];
             mine["adding"] = payments.Ready || site.Value.TestMode;
+            // the card Autobiller charges while it's on (migration 133): removing it turns Autobiller off
+            mine["autobiller"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select card_id::text from autobiller where user_id = $1 and status = 'on'", [who.UserId!.Value]) ?? "null");
             return Edge.Json(mine.ToJsonString());
         }
         catch (PostgresException)

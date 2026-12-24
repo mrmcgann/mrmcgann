@@ -63,7 +63,8 @@ struct PlanPickerView: View {
         let plan = chosenPlan(v)
         let price = Plans.price(plan, packagePrices: v.packagePrices, extraPrices: v.extraPrices, included: included)
         let due = max(Words.jsRound((price - v.paid) * 100) / 100, 0)
-        let short = max(Words.jsRound((due - v.balance) * 100) / 100, 0)
+        // Autobiller (migration 133): while it's on, a fee can take the balance below zero, as far as its room
+        let short = max(Words.jsRound((due - v.spendable) * 100) / 100, 0)
         let showSub = Plans.has(plan, "subtitle", included: included)
         let rank = { (k: String) in Plans.packageKeys.firstIndex(of: k) ?? 0 }
         return VStack(alignment: .leading, spacing: 16) {
@@ -143,6 +144,8 @@ struct PlanPickerView: View {
             } else if short > 0 {
                 Text("\(Words.planBalanceShort(Words.moneyAuto(v.balance))) \(w?.plan["short"] ?? "")").font(Txt.muted).foregroundStyle(Palette.ink)
                 PillButton(title: w?.plan["topItUp"] ?? "", kind: .soft, wide: true) { nav.push(.balance) }
+            } else if due > v.balance, let covers = app.words.autobiller?.pay["covers"] {
+                Text(covers).font(Txt.muted).foregroundStyle(Palette.ink)
             }
             if let problem { NoticeBox(text: problem) }
             PillButton(title: busy ? (w?.plan["busy"] ?? "") : Words.planGo(due: due, fromBalance: true, live: live), wide: true) {

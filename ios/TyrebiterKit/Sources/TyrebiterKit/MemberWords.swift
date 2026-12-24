@@ -365,6 +365,12 @@ public struct BalanceRules: Sendable, Equatable {
     /// The smallest withdrawal (request_withdrawal()).
     public var leastWithdrawal: Double { max(minWithdrawal, withdrawalFee + 1) }
 
+    /// The least a top-up can be (leastTopUp()): in debt, what's owed when that's less than the usual least (migration 133).
+    public func least(balance: Double?) -> Double {
+        let b = balance ?? 0
+        return b < 0 ? min(minTopup, Words.round2(-b)) : minTopup
+    }
+
     public var authenticateLine: String {
         "Top up your Tyrebiter balance with at least \(Words.moneyAuto(minTopup)) to get authenticated. It's how we know a real person with a real card or bank account is bidding and selling, and the money stays yours to spend on listing fees."
     }

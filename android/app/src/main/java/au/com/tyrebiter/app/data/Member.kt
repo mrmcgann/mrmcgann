@@ -236,6 +236,8 @@ data class Balance(
     val entries: List<BalanceEntry> = emptyList(),
     val pending: List<Topup> = emptyList(),
     val withdrawals: List<Withdrawal> = emptyList(),
+    /** Autobiller (migration 133): whether it's on, its card, and the week's charge. */
+    val autobiller: AutobillerState? = null,
 ) {
     val rules: BalanceRules get() = BalanceRules(settings)
     /** A withdrawal on its way (one at a time). */

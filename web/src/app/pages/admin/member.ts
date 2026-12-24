@@ -9,6 +9,7 @@ import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, pa
 import { RISK_PAGE, cardRating, cardRatingLook, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { cardLine, type SavedCard } from '@/lib/savedCards';
+import { AUTOBILLER_STAFF, chargeLine, staffAutobillerLine, type StaffAutobiller } from '@/lib/autobiller';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { Staff, saidNote, staffData } from '../../core/staff';
@@ -47,6 +48,8 @@ export interface StaffMemberHistory {
   cards?: StaffCardPayment[];
   /** the cards they've saved to pay with (migration 132: admin_member_saved_cards(), never Stripe's ids) */
   saved?: (SavedCard & { country: string | null })[];
+  /** their Autobiller (migration 133: admin_member_autobiller()) */
+  autobiller?: StaffAutobiller | null;
 }
 
 /** A card payment to us on a member's page (admin_member_cards()). */
@@ -198,6 +201,13 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         @for (c of d.saved ?? []; track c.id) {
           <span [attr.data-testid]="'saved-card-' + c.id">{{ c.name }}{{ c.country ? ' (' + c.country + ')' : '' }} · {{ cardLine(c) }} · <span class="muted">{{ w.savedOn(when(c.added_at ?? ''), c.used_at ? when(c.used_at) : null) }}</span></span>
         } @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ ab.title }}</h2>
+        <p class="hint" style="margin:0">{{ ab.lead }}</p>
+        <span data-testid="admin-member-autobiller">{{ abLine(d.autobiller) }}</span>
+        @for (c of d.autobiller?.charges ?? []; track c.id) { <span class="muted" [attr.data-testid]="'admin-autobiller-charge-' + c.id">{{ abCharge(c) }}</span> }
+        @if (d.autobiller?.on && staff.can('autobiller-off')) {
+          <span class="pill-row"><tb-staff-action action="autobiller-off" [payload]="{ userId: d.profile.id }" [label]="ab.turnOff" [field]="{ name: 'why', placeholder: ab.turnOffWhy }" tone="bad" testid="member-autobiller-off" (done)="after($event)" /></span>
+        }
       </div>
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="admin-member-trading">
@@ -263,6 +273,10 @@ export class AdminMemberPage {
   readonly money = (n: number | null | undefined, cents = false) => money(n, cents);
   readonly when = dateTime;
   readonly cardLine = cardLine;
+  /** their Autobiller (migration 133) */
+  readonly ab = AUTOBILLER_STAFF;
+  abLine(a: StaffAutobiller | null | undefined): string { return staffAutobillerLine(a, (iso) => this.when(iso)); }
+  abCharge(c: StaffAutobiller['charges'][number]): string { return chargeLine(c); }
   readonly name = fullName;
   readonly someone = someone;
   readonly label = patternLabel;

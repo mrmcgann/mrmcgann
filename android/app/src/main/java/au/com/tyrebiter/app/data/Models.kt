@@ -412,6 +412,8 @@ data class SharedWords(
     val video: VideoWords = VideoWords(),
     /** Saved cards (migration 132): the screen's words, the brands' names, and paying with one. */
     val cards: CardsWords = CardsWords(),
+    /** Autobiller (migration 133): the balance's lines and the plan picker's, and its limits. */
+    val autobiller: AutobillerWords = AutobillerWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)

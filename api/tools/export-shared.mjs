@@ -111,12 +111,13 @@ import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, 
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
+import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
 import {
   AUTH_UNLOCKS, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CHECK, authenticateLine, balanceRules, gstMonthName,
-  minWithdrawal, topUpFee, topUpFeeLine, withdrawLine, withdrawalPayout,
+  leastTopUp, minWithdrawal, topUpFee, topUpFeeLine, withdrawLine, withdrawalPayout,
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
 import { ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
@@ -391,6 +392,10 @@ const apps = {
     // saved cards (src/lib/savedCards.ts, migration 132): the Saved cards screen, paying with one (Face ID's or the phone's
     // own question first), the brands' names; sentences with blanks ({card}, {exp}, {max}, {amount}) as fillCard() fills them
     cards: { limits: SAVED_CARD_LIMITS, brands: CARD_BRANDS, page: SAVED_CARDS_PAGE, pay: PAY_CARD },
+    // Autobiller (src/lib/autobiller.ts, migration 133): the balance's line and where it's managed (the website, as Trade
+    // Me's), and the plan picker's note while it can take the balance below zero; sentences with blanks ({card}, {total},
+    // {day}) as fillCard() fills them
+    autobiller: { limits: AUTOBILLER_LIMITS, balance: AUTOBILLER_BALANCE, pay: PAY_AUTOBILLER },
   },
 };
 
@@ -775,6 +780,8 @@ const appCases = {
   balance: settingsVariants.map((s) => ({
     settings: s, rules: balanceRules(s), minWithdrawal: minWithdrawal(s), authenticate: authenticateLine(s), feeLine: topUpFeeLine(s), withdraw: withdrawLine(s),
     fees: [0, 10, 39.99, 40, 40.01, 100, 333.33, 10000].map((amount) => ({ amount, fee: topUpFee(amount, s), payout: withdrawalPayout(amount, s) })),
+    // in debt, the least a top-up can be is what's owed (migration 133)
+    least: [null, 0, 25, -1, -7.5, -9.999, -10, -49.5].map((balance) => ({ balance, out: leastTopUp(balance, s) })),
   })),
   gstMonth: ['2026-12', '2027-01', '2026-9', 'nope', '2026-13'].map((m) => ({ month: m, out: gstMonthName(m) })),
   // buying (buyWords.ts): the next bid the database takes, the bid box's lines, confirming, Buy Now, the closed states,
@@ -979,6 +986,19 @@ const appCases = {
     return { brand, last4, month, year, today, funding, name: cardName(brand, last4), expiry: cardExpiry(month, year), ends: cardEnds(month, year), state,
       line: cardLine({ exp_month: month, exp_year: year, state }), fundingLabel: cardFunding(funding) };
   }),
+  // Autobiller (migration 133): the next charge day after a day, a day in the emails' words, and the balance's lines for a
+  // member's Autobiller (on with a charge coming, on and owing, on and owing nothing, off)
+  autobillerDays: ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03', '2027-02-28', '2028-02-28', '2028-02-29', '2026-12-31T23:59:00+10:00', 'not a day']
+    .map((today) => ({ today, next: nextChargeDay(today), day: chargeDay(today) })),
+  autobiller: [
+    { on: true, card: { name: 'Visa ending 4242' }, balance: -49, owe: 49, next_on: '2027-01-07', charge: { status: 'told', due_on: '2027-01-07', owed: 49, fee: 1.23, total: 50.23, charged: null } },
+    { on: true, card: { name: 'Mastercard ending 4444' }, balance: -8, owe: 8, next_on: '2027-01-14', charge: { status: 'charging', due_on: '2027-01-14', owed: 20, fee: 1, total: 21, charged: 9 } },
+    { on: true, card: { name: 'Visa ending 4242' }, balance: -20, owe: 20, next_on: '2027-01-14', charge: null },
+    { on: true, card: { name: 'Visa ending 4242' }, balance: 12.5, owe: 0, next_on: '2027-01-14', charge: null },
+    { on: true, card: null, balance: -3, owe: 3, next_on: null, charge: null },
+    { on: false, card: null, balance: -8, owe: 8, next_on: null, charge: null },
+    { on: false, card: null, balance: 0, owe: 0, next_on: null, charge: null },
+  ].map((a) => ({ a, balance: autobillerBalanceLine(a), owes: autobillerOwesLine(a) })),
   watchOfferLines: [
     { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: 'QLD' },
     { kind: 'discount', price: 30500, was: 32500, asking: 31000, extra: null, last_day: '2026-12-31', state: 'NSW' },
@@ -1209,6 +1229,8 @@ const out = {
   disputes: { limits: { ...DISPUTE_LIMITS }, words: DISPUTE_ERRORS },
   // saved cards (src/lib/savedCards.ts; Words/SavedCards.cs, migration 132): how many, and what the API says
   cards: { limits: { ...SAVED_CARD_LIMITS }, words: SAVED_CARD_SAID },
+  // Autobiller (src/lib/autobiller.ts; Words/Autobiller.cs, migration 133): its rules, and what the API says
+  autobiller: { limits: { ...AUTOBILLER_LIMITS }, words: AUTOBILLER_SAID },
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
   // it, and when the page and Site health say it's stopped
   statusSite: { times: { ...STATUS_SITE_TIMES } },

@@ -131,6 +131,13 @@ struct MemberWordsTests {
             #expect(r.feeMin == Self.num(want?["feeMin"]) && r.withdrawalFee == Self.num(want?["withdrawalFee"]) && r.minWithdrawal == Self.num(want?["minWithdrawal"]))
             #expect(r.leastWithdrawal == Self.num(c["minWithdrawal"]))
             #expect(r.authenticateLine == c["authenticate"]?.string && r.feeLine == c["feeLine"]?.string && r.withdrawLine == c["withdraw"]?.string)
+            // in debt, the least a top-up can be is what's owed (migration 133)
+            if case let .array(least) = c["least"] {
+                for l in least {
+                    let balance: Double? = l["balance"].flatMap { $0.isNull ? nil : $0.number }
+                    #expect(r.least(balance: balance) == Self.num(l["out"]), "\(String(describing: balance))")
+                }
+            }
             guard case let .array(fees) = c["fees"] else { continue }
             for f in fees {
                 let amount = Self.num(f["amount"])!

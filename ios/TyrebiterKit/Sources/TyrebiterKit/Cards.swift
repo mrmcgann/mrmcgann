@@ -63,13 +63,16 @@ public struct SavedCards: Decodable, Sendable, Equatable {
     public var max: Int
     public var adding: Bool
     public var cards: [SavedCard]
+    /// The card Autobiller charges, while it's on (migration 133): removing it turns Autobiller off.
+    public var autobiller: Int64?
 
-    enum CodingKeys: String, CodingKey { case max, adding, cards }
+    enum CodingKeys: String, CodingKey { case max, adding, cards, autobiller }
 
-    public init(max: Int = 5, adding: Bool = true, cards: [SavedCard] = []) {
+    public init(max: Int = 5, adding: Bool = true, cards: [SavedCard] = [], autobiller: Int64? = nil) {
         self.max = max
         self.adding = adding
         self.cards = cards
+        self.autobiller = autobiller
     }
 
     public init(from decoder: Decoder) throws {
@@ -77,6 +80,7 @@ public struct SavedCards: Decodable, Sendable, Equatable {
         max = c.or(.max, 5)
         adding = c.or(.adding, false)
         cards = c.or(.cards, [])
+        autobiller = c.maybe(.autobiller)
     }
 
     /// The cards something can be paid with: those in date, the one used last first (payableCards()).

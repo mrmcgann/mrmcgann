@@ -445,10 +445,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var video: VideoWords?
     /// Saved cards (migration 132): the screen's words, the brands' names, and paying with one.
     public var cards: CardsWords?
+    /// Autobiller (migration 133): the balance's lines and the plan picker's, and its limits.
+    public var autobiller: AutobillerWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads, recent, video, cards
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads, recent, video, cards, autobiller
     }
 
     public init(from decoder: Decoder) throws {
@@ -489,6 +491,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         recent = c.maybe(.recent)
         video = c.maybe(.video)
         cards = c.maybe(.cards)
+        autobiller = c.maybe(.autobiller)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

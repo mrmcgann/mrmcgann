@@ -439,8 +439,10 @@ public struct Balance: Decodable, Sendable {
     public var entries: [BalanceEntry]
     public var pending: [Topup]
     public var withdrawals: [Withdrawal]
+    /// Autobiller (migration 133): whether it's on, its card, and the week's charge.
+    public var autobiller: AutobillerState?
 
-    enum CodingKeys: String, CodingKey { case balance, settings, entries, pending, withdrawals, authenticatedAt = "authenticated_at" }
+    enum CodingKeys: String, CodingKey { case balance, settings, entries, pending, withdrawals, autobiller, authenticatedAt = "authenticated_at" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -450,6 +452,7 @@ public struct Balance: Decodable, Sendable {
         entries = c.or(.entries, [])
         pending = c.or(.pending, [])
         withdrawals = c.or(.withdrawals, [])
+        autobiller = c.maybe(.autobiller)
     }
 
     public var rules: BalanceRules { BalanceRules(settings) }

@@ -34,7 +34,13 @@ data class SavedCard(
 
 /** GET /api/cards: the member's saved cards (the one used last first), how many they can save, and whether one can be added now. */
 @Serializable
-data class SavedCards(val max: Int = 5, val adding: Boolean = false, val cards: List<SavedCard> = emptyList()) {
+data class SavedCards(
+    val max: Int = 5,
+    val adding: Boolean = false,
+    val cards: List<SavedCard> = emptyList(),
+    /** The card Autobiller charges, while it's on (migration 133): removing it turns Autobiller off. */
+    val autobiller: Long? = null,
+) {
     /** The cards something can be paid with: those in date, the one used last first (payableCards()). */
     val payable: List<SavedCard> get() = CardLines.payable(cards)
     /** They've saved as many as they can. */

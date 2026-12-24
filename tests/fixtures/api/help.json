@@ -103,7 +103,7 @@
     ],
     [
      "Can I save a card?",
-     "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
+     "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on Autobiller with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
     ],
     [
      "Can I pay with Apple Pay or Google Pay?",
@@ -112,6 +112,18 @@
     [
      "Why does the app ask for Face ID or my fingerprint?",
      "Before it pays with a saved card, our app asks your phone to check it's you, with Face ID, Touch ID, your fingerprint or your phone's own lock, so nobody else holding your phone can pay with your card. The check happens on your phone: nothing about your face or fingerprint is sent to us. Your bank may also ask to check it's you."
+    ],
+    [
+     "What's Autobiller?",
+     "A way to pay your Tyrebiter fees automatically, as Trade Me's Autobiller does. With it on, a fee can take your balance below zero, by up to $500, and each Thursday we charge what you owe to a saved card you chose, as a top-up with the usual top-up fee. We email you the day before with the amount, and never charge more than that: fees after the email wait for the next week. You can still top up yourself at any time, and then there's less to charge, or nothing."
+    ],
+    [
+     "How do I turn on Autobiller?",
+     "On our website, in My Tyrebiter, go to Autobiller, choose one of your saved cards and agree to its terms. Your balance must be $0.00 or more first, and your bank may ask you to confirm the card. You turn it off, or choose another card, there too. Our apps show whether it's on, and open the website to change it."
+    ],
+    [
+     "What happens if an Autobiller charge doesn't go through?",
+     "We turn Autobiller off and tell you, with what your bank said. What you owe stays on your balance: top up to clear it before you list again, then turn Autobiller back on with a card that works. It also turns off if you remove its card or the card expires, and we remind you 30 days before a saved card expires."
     ],
     [
      "Can I get a tax invoice for my fees?",

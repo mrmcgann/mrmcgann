@@ -112,7 +112,7 @@ ok('both apps\' screens', read('ios/Tyrebiter/Sources/FixedOfferViews.swift').in
 
 // the legal copy says so (version 24 December 2026)
 const text = (d) => JSON.stringify(d);
-ok('the terms\' version', MARKET_TERMS_VERSION === '2026-12-24' && /"buyer_version": "2026-12-24", "seller_version": "2026-12-24"/.test(m131));
+ok('the terms\' version', MARKET_TERMS_VERSION >= '2026-12-24' && /"buyer_version": "2026-12-24", "seller_version": "2026-12-24"/.test(m131));
 ok('the buyer terms: a binding purchase, first to accept, asking for one', /<b>A Fixed Price Offer\.<\/b> Within 45 days/.test(text(MARKET_TERMS)) && /Accepting it is a binding purchase at that price, as Buy Now is/.test(text(MARKET_TERMS))
   && /they’re told someone asked, never who/.test(text(MARKET_TERMS)));
 ok('the seller terms: one a listing, honour it, withdraw it until it\'s accepted, nothing listed again while it\'s open', /It’s one a listing, and once it’s sent you can’t change it: honour it while it’s open/.test(text(MARKET_SELLER_TERMS))

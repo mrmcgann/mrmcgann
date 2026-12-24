@@ -3025,6 +3025,362 @@
  },
  {
   "fn": "friendly",
+  "input": "autobiller",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_over",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_over",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_over",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_over:123",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_over:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_over:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over:123",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over:123",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_over:4500:1200",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_over:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_over:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over:4500:1200",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over:4500:1200",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_over:the seller has until Friday 5pm",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_over:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_over:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over:the seller has until Friday 5pm",
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_over:the seller has until Friday 5pm",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "This needs $0. Autobiller lets your fees take your balance below zero by up to $0 between its Thursday charges, and this would take you past that. Pay it by card, or top up first."
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_owe",
+  "expect": "You owe $0.00 in fees. Pay it first, then turn Autobiller on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_owe",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_owe",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe",
+  "expect": "You owe $0.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "You owe $0.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_owe:123",
+  "expect": "You owe $123.00 in fees. Pay it first, then turn Autobiller on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_owe:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_owe:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe:123",
+  "expect": "You owe $123.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe:123",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "You owe $123.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_owe:4500:1200",
+  "expect": "You owe $4,500.00 in fees. Pay it first, then turn Autobiller on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_owe:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_owe:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe:4500:1200",
+  "expect": "You owe $4,500.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe:4500:1200",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "You owe $4,500.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "friendly",
+  "input": "autobiller_owe:the seller has until Friday 5pm",
+  "expect": "You owe $0.00 in fees. Pay it first, then turn Autobiller on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "autobiller_owe:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "autobiller_owe:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe:the seller has until Friday 5pm",
+  "expect": "You owe $0.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "balance",
+  "input": "autobiller_owe:the seller has until Friday 5pm",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "You owe $0.00 in fees. Pay it first, then turn Autobiller on."
+ },
+ {
+  "fn": "friendly",
   "input": "bad_action",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

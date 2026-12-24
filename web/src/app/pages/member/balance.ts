@@ -8,6 +8,7 @@ import {
 import { money } from '@/lib/format';
 import { safePath } from '@/lib/safePath';
 import { SAVED_CARD_SAID } from '@/lib/savedCards';
+import { AUTOBILLER_BALANCE, balanceLine, owesLine, type AutobillerState } from '@/lib/autobiller';
 import { Api } from '../../core/api';
 import { Session, type Bank, type Me } from '../../core/session';
 import { errorText } from '../../core/errors';
@@ -22,6 +23,8 @@ export interface MyBalance {
   entries: { id: number; kind: string; amount: number; note: string | null; lot_id: number | null; at: string }[];
   pending: { id: number; amount: number; fee: number; total: number; method: string; reference: string; at: string }[];
   withdrawals: { id: number; amount: number; fee: number; payout: number; status: string; account: string; at: string; paid_at: string | null }[];
+  /** Autobiller (migration 133): whether it's on, its card, and the week's charge */
+  autobiller?: AutobillerState | null;
 }
 /** A month with a GST receipt ready (my_gst_receipts()). */
 export interface GstReceiptMonth { month: string; total: number; lines: number }
@@ -60,7 +63,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'n
               <div class="paddle" [class.empty]="!(bal() > 0)" data-testid="balance-card">
                 <span class="lbl">{{ name() ? name() + "'s balance" : 'Your balance' }}</span>
                 <span class="big" data-testid="balance-amount">{{ signed(bal()) }}</span>
-                <span class="sub">{{ bal() < 0 ? 'Top up to clear it before you list again.' : authed() ? 'Spend it on listing fees and promotions, or take it back.' : 'Top up at least ' + cents(rules().minTopup) + ' to get authenticated.' }}</span>
+                <span class="sub" data-testid="balance-sub">{{ bal() < 0 ? (owes() || 'Top up to clear it before you list again.') : authed() ? 'Spend it on listing fees and promotions, or take it back.' : 'Top up at least ' + cents(rules().minTopup) + ' to get authenticated.' }}</span>
                 <span class="authbadge" [class.on]="authed()" data-testid="auth-badge">{{ authed() ? '★ Authenticated since ' + day(b.authenticated_at!) : 'Not authenticated yet' }}</span>
               </div>
               <div class="dep-facts">
@@ -72,7 +75,13 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'n
 
             <section class="dep-sec" aria-labelledby="top-h">
               <h2 id="top-h">{{ authed() ? 'Top up.' : 'Top up ' + cents(rules().minTopup) + ' or more.' }}</h2>
-              <tb-top-up [settings]="b.settings" [bank]="bank()" [cardOn]="cardOn()" [back]="here()" (done)="topupDone($event.paid)" />
+              <tb-top-up [settings]="b.settings" [bank]="bank()" [cardOn]="cardOn()" [back]="here()" [balance]="bal()" (done)="topupDone($event.paid)" />
+            </section>
+
+            <section class="dep-sec" aria-labelledby="ab-h" data-testid="balance-autobiller">
+              <h2 id="ab-h">{{ autobiller.manage }}.</h2>
+              <p class="muted" style="margin:0">{{ abLine() }}</p>
+              <a class="blue" routerLink="/account/autobiller" style="font-weight:700;align-self:flex-start" data-testid="balance-autobiller-link">{{ b.autobiller?.on ? autobiller.manage + ' ›' : autobiller.setUp + ' ›' }}</a>
             </section>
 
             @if (b.pending.length && bank()) {
@@ -170,6 +179,7 @@ export class BalancePage {
   readonly signed = signed;
   readonly day = day;
   readonly monthName = gstMonthName;
+  readonly autobiller = AUTOBILLER_BALANCE;
 
   /** where they came from to top up (List an item, a bid), to go back to after */
   readonly back = signal(this.query.get('back') ? safePath(this.query.get('back'), '') || null : null);
@@ -187,6 +197,9 @@ export class BalancePage {
   readonly rules = computed(() => balanceRules(this.b()?.settings));
   readonly bal = computed(() => Number(this.b()?.balance) || 0);
   readonly authed = computed(() => !!this.b()?.authenticated_at);
+  /** Autobiller (migration 133): its line, and when what's owed is charged */
+  readonly abLine = computed(() => balanceLine(this.b()?.autobiller));
+  readonly owes = computed(() => owesLine(this.b()?.autobiller));
   readonly authLine = computed(() => authenticateLine(this.b()?.settings));
   readonly withdrawText = computed(() => withdrawLine(this.b()?.settings));
   readonly minOut = computed(() => minWithdrawal(this.b()?.settings));

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CARD_HINT, balanceRules, topUpFee, topUpFeeLine, type BalanceSettings } from '@/lib/balance';
+import { METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CARD_HINT, balanceRules, leastTopUp, topUpFee, topUpFeeLine, type BalanceSettings } from '@/lib/balance';
 import { money } from '@/lib/format';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
 import { Api } from '../core/api';
@@ -89,6 +89,8 @@ export class TopUp implements OnInit {
   /** where Stripe's page comes back to */
   readonly back = input.required<string>();
   readonly suggested = input<number | null>(null);
+  /** the balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as Trade Me's) */
+  readonly balance = input<number | null>(null);
   readonly compact = input(false);
   /** paid: on the balance now (test mode); otherwise waiting for a transfer */
   readonly done = output<{ paid: boolean; topup: StartedTopup }>();
@@ -131,9 +133,16 @@ export class TopUp implements OnInit {
   }
 
   readonly rules = computed(() => balanceRules(this.settings()));
-  readonly chips = computed(() => { const min = this.rules().minTopup; return [min, 20, 50, 100].filter((c, i, a) => c >= min && a.indexOf(c) === i); });
+  /** the least that can go on: what's owed when it's less than the usual least */
+  readonly least = computed(() => leastTopUp(this.balance(), this.settings()));
+  /** what's owed, when the balance is below zero (and it can be paid in one top-up) */
+  readonly owed = computed(() => { const b = Number(this.balance()) || 0, o = Math.round(-b * 100) / 100; return b < 0 && o <= this.rules().maxTopup ? o : null; });
+  readonly chips = computed(() => {
+    const least = this.least(), o = this.owed();
+    return [...(o != null ? [o] : []), this.rules().minTopup, 20, 50, 100].filter((c, i, a) => c >= least && a.indexOf(c) === i);
+  });
   readonly n = computed(() => Math.round(Number(this.amount().replace(/[^0-9.]/g, '')) * 100) / 100);
-  readonly ok = computed(() => this.n() >= this.rules().minTopup && this.n() <= this.rules().maxTopup);
+  readonly ok = computed(() => this.n() >= this.least() && this.n() <= this.rules().maxTopup);
   readonly fee = computed(() => (this.ok() ? topUpFee(this.n(), this.settings()) : 0));
   readonly feeLine = computed(() => topUpFeeLine(this.settings()));
   readonly bankOn = computed(() => !!this.bank()?.bsb && !!this.bank()?.account);
@@ -146,8 +155,8 @@ export class TopUp implements OnInit {
   readonly chosen = computed<Method | null>(() => { const m = this.method(); return m && this.methods().includes(m) ? m : this.methods()[0] ?? null; });
 
   ngOnInit() {
-    const min = this.rules().minTopup;
-    this.amount.set(String(Math.max(this.suggested() ?? min, min)));
+    const least = this.least();
+    this.amount.set(String(Math.max(this.suggested() ?? this.owed() ?? this.rules().minTopup, least)));
   }
 
   pick(c: number) { this.amount.set(String(c)); }
@@ -155,7 +164,7 @@ export class TopUp implements OnInit {
   async go(e: Event) {
     e.preventDefault();
     const r = this.rules();
-    if (!this.ok()) { this.err.set(this.n() < r.minTopup ? `Top up at least ${cents(r.minTopup)}.` : `Top up at most ${cents(r.maxTopup)} at a time.`); return; }
+    if (!this.ok()) { this.err.set(this.n() < this.least() ? `Top up at least ${cents(this.least())}.` : `Top up at most ${cents(r.maxTopup)} at a time.`); return; }
     this.busy.set(true);
     this.err.set('');
     try {

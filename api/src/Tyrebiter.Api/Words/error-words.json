@@ -277,6 +277,12 @@
     "punct": true,
     "trim": true
    },
+   "autobiller": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "bad_docs": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -967,7 +973,9 @@
    "withdrawal_over",
    "balance_short",
    "not_authenticated",
-   "edit_fee"
+   "edit_fee",
+   "autobiller_owe",
+   "autobiller_over"
   ]
  },
  "marketplace": {
@@ -1010,7 +1018,9 @@
    "withdrawal_min",
    "withdrawal_over",
    "withdrawal_open",
-   "withdrawal_closed"
+   "withdrawal_closed",
+   "autobiller_owe",
+   "autobiller_over"
   ]
  }
 }

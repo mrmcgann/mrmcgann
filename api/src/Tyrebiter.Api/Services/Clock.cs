@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite)
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -255,6 +255,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // on its way after five days
         if (minute % 5 == 2 && Left() > 120_000)
             await Guard("monthly invoicing", async () => s["invoicing"] = await invoicing.RunAsync(now, askStripe: minute == 22));
+        // Autobiller (migration 133), every five minutes: Wednesday's emails of what Thursday's charge will be, from 9 am
+        // Brisbane, and Thursday's charges from 9 am (each tried again, the same payment, when Stripe didn't answer)
+        if (minute % 5 == 1 && Left() > 120_000)
+            await Guard("autobiller", async () => s["autobiller"] = await autobiller.RunAsync(now));
         // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
         if (minute == 17 && Left() > 120_000)
             await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());

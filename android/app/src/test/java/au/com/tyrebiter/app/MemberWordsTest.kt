@@ -154,6 +154,11 @@ class MemberWordsTest {
                 assertEquals("fee $amount", f.num("fee")!!, r.fee(amount), 0.0)
                 assertEquals("payout $amount", f.num("payout")!!, r.payout(amount), 0.0)
             }
+            // in debt, the least a top-up can be is what's owed (migration 133)
+            for (l in (c["least"] as? JsonArray ?: JsonArray(emptyList())).map { it.jsonObject }) {
+                val balance = l.num("balance")
+                assertEquals("least $balance", l.num("out")!!, r.least(balance), 0.0)
+            }
         }
         for (c in list("gstMonth")) assertEquals(c.str("out"), MemberWords.gstMonthName(c.str("month") ?: ""))
     }

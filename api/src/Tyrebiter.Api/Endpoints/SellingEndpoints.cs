@@ -142,6 +142,9 @@ public static class SellingEndpoints
             ["covered"] = q.Covered?.DeepClone(),
             // the seller's saved cards (migration 132), to pay with in a tap: the one used last first, never Stripe's ids
             ["cards"] = JsonNode.Parse(await db.ScalarAsync(who, "select (my_saved_cards()->'cards')::text") ?? "[]"),
+            // Autobiller (migration 133): while it's on, how far a fee paid from the balance can take it below zero
+            ["autobiller"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
+                "select case when autobiller_room($1) > 0 then jsonb_build_object('on', true, 'room', autobiller_room($1)) end::text", [who.UserId!.Value]) ?? "null"),
             // monthly invoicing (migration 82): whether what's due can go on the seller's account (on hold, and the room left)
             ["account"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
                 select jsonb_build_object('hold', a.hold is not null, 'room', billing_numbers(a.id)->'room')::text

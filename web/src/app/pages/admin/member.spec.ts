@@ -281,3 +281,28 @@ describe('saved cards on a member (migration 132)', () => {
     expect(box.textContent).not.toContain('pm_');
   });
 });
+
+describe('Autobiller on a member (migration 133)', () => {
+  const visa = { id: 7, brand: 'visa', last4: '4242', name: 'Visa ending 4242', exp_month: 12, exp_year: 2028, state: 'ok' as const };
+  const charge = { id: 31, due_on: '2027-01-07', owed: 49, fee: 1.23, total: 50.23, charged: 50.23, status: 'paid' as const, card: 'Visa ending 4242' };
+
+  it("shows theirs, and turns it off saying why (they're told)", async () => {
+    const on = { on: true, card: visa, since: '2026-12-25T01:00:00Z', balance: 0, owe: 0, set_up: true, charges: [charge] };
+    const r = await open([history({ autobiller: on }), history({ autobiller: { ...on, on: false, off: { at: '2027-01-08T01:00:00Z', why: 'staff', note: 'Asked us to by phone' }, off_by: 'Ada Admin' } })],
+      { 'autobiller-off': () => of({ note: 'Autobiller is off on their account. They\'ve been told why.' }) });
+    expect(r.q('admin-member-autobiller')!.textContent).toContain('it charges their Visa ending 4242');
+    expect(r.q('admin-autobiller-charge-31')!.textContent).toContain('Thursday 7 January: charged $50.23');
+    await r.click('member-autobiller-off');
+    await r.fill('member-autobiller-off', 'Asked us to by phone');
+    expect(r.sent[0]).toEqual({ path: '/api/admin/autobiller-off', body: { userId: BEA, why: 'Asked us to by phone' } });
+    expect(r.q('admin-member-autobiller')!.textContent).toContain('Ada Admin turned it off (Asked us to by phone)');
+    expect(r.q('member-autobiller-off')).toBeNull();
+  });
+
+  it('says when it was never set up, and leaves the button to those whose role includes it', async () => {
+    const r = await open([history({ autobiller: { on: false, balance: 0, owe: 0, set_up: false, charges: [] } })]);
+    expect(r.q('admin-member-autobiller')!.textContent).toBe('Never set up.');
+    expect(r.q('member-autobiller-off')).toBeNull();
+  });
+});
+

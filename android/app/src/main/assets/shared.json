@@ -7521,7 +7521,7 @@
         "title": "Saved cards.",
         "menu": "Saved cards",
         "menuSub": "Pay your Tyrebiter fees in a tap",
-        "lede": "Save a card to pay Tyrebiter's fees in a tap: a top-up, a listing fee or a promotion. We only charge it when you choose to pay with it.",
+        "lede": "Save a card to pay Tyrebiter's fees in a tap: a top-up, a listing fee or a promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on Autobiller with it.",
         "keep": "Stripe keeps your card. Tyrebiter never sees or stores your card number, only its type, last four digits and expiry, so you know which card it is.",
         "own": "Save only cards in your own name.",
         "add": "Add a card",
@@ -7536,6 +7536,8 @@
         "remove": "Remove",
         "removeAsk": "Remove your {card}?",
         "removeLead": "We'll take it off your account and off Stripe. You can save it again any time.",
+        "autobiller": "Autobiller charges this card each Thursday.",
+        "removeAutobiller": "Autobiller charges this card, so removing it turns Autobiller off.",
         "removeYes": "Remove it",
         "keepIt": "Keep it",
         "removing": "Removing…",
@@ -7564,6 +7566,28 @@
         "bank": "Your bank wants to check it's you. Follow its steps, then you'll come back here.",
         "checking": "Checking your payment…",
         "paid": "Paid with your {card}."
+      }
+    },
+    "autobiller": {
+      "limits": {
+        "day": 4,
+        "hour": 9,
+        "limit": 500,
+        "least": 1,
+        "tries": 6,
+        "late": 2
+      },
+      "balance": {
+        "on": "Autobiller is on: each Thursday we charge your {card} what you owe in fees.",
+        "off": "Have what you owe in Tyrebiter fees charged to a saved card each Thursday, with an email the day before.",
+        "manage": "Autobiller",
+        "setUp": "Set up Autobiller",
+        "onWebsite": "Manage it on the website",
+        "owesCharge": "Autobiller charges {total} on {day}.",
+        "owesNext": "Autobiller charges what you owe on {day}."
+      },
+      "pay": {
+        "covers": "With Autobiller on, this can take your balance below zero: we charge what you owe on Thursday."
       }
     }
   }

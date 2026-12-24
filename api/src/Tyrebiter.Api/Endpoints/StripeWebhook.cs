@@ -53,7 +53,7 @@ public static class StripeWebhook
     } is { Length: > 0 } id ? id : null;
 
     internal static async Task<IResult> Receive(HttpContext ctx, IPayments payments, IConfiguration config, Db db, ListingFees fees, Outbox outbox,
-        HealthMarks health, ILoggerFactory logs)
+        HealthMarks health, ILoggerFactory logs, Autobiller autobiller)
     {
         var secret = config["Stripe:WebhookSecret"];
         if (!payments.Ready || string.IsNullOrEmpty(secret) || secret == "none") return Results.Text("Not configured", statusCode: 400);
@@ -94,6 +94,12 @@ public static class StripeWebhook
             // a card saved in the app's sheet or on Stripe's page (migration 132): kept once, as the member's return keeps it
             case "setup_intent.succeeded":
                 if ((string?)obj["metadata"]?["kind"] == "saved_card" && (string?)obj["id"] is { } setup) await CardsEndpoints.RecordAsync(db, payments, setup, null);
+                // Autobiller's card check passed (migration 133): on, whether this or the member's return gets there first
+                else if ((string?)obj["metadata"]?["kind"] == "autobiller" && (string?)obj["id"] is { } check)
+                {
+                    await autobiller.CheckedAsync(null, check);
+                    outbox.Kick(ctx);
+                }
                 break;
             // a saved card's new expiry or number from the bank (Stripe's card updater), and a card Stripe says is gone
             case "payment_method.automatically_updated":
@@ -109,6 +115,12 @@ public static class StripeWebhook
                 if ((string?)obj["metadata"]?["kind"] == "billing")
                 {
                     await Invoicing.StripeFailedAsync(db, obj["metadata"] as JsonObject ?? [], (string?)obj["id"] ?? "", (string?)obj["last_payment_error"]?["message"]);
+                    outbox.Kick(ctx);
+                }
+                // an Autobiller charge that didn't go through (migration 133): it goes off, and the member's told
+                else if (obj["metadata"]?["autobiller"] is not null)
+                {
+                    await Autobiller.StripeSaidAsync(db, obj["metadata"] as JsonObject ?? [], (string?)obj["id"] ?? "", "failed", (string?)obj["last_payment_error"]?["message"]);
                     outbox.Kick(ctx);
                 }
                 break;
@@ -139,6 +151,8 @@ public static class StripeWebhook
         {
             await BalanceEndpoints.RecordAsync(db, topupId, intent, received);
             if (payments is not null) await BalanceEndpoints.CardAsync(db, payments, topupId, intent);
+            // an Autobiller charge's top-up (migration 133): the week's charge is paid too
+            if (M("autobiller") is not null) await Autobiller.StripeSaidAsync(db, meta, intent, "paid", null);
             return true;
         }
         // a business's account paid (migration 82): its direct debit or card on the due day, or Pay now on Stripe's page; paid

@@ -348,6 +348,10 @@ public static partial class AdminEndpoints
                 case "risk":
                     return await RiskActionAsync(ctx, db, who, b);
 
+                // ---- Autobiller: turned off on a member's account, saying why (migration 133; AdminEndpoints.Patterns.cs) ----
+                case "autobiller-off":
+                    return await AutobillerOffAsync(ctx, db, who, b);
+
                 // ---- Staff notes on a member: written, pinned, unpinned or removed (migration 129; AdminEndpoints.Patterns.cs) ----
                 case "member-note":
                     return await NoteActionAsync(ctx, db, who, b);

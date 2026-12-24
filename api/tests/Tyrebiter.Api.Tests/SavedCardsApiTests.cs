@@ -204,7 +204,7 @@ public sealed class SavedCardsApiTests(ApiFactory api)
         r = await me.PostAsJsonAsync("/api/listing-fee", new { lotId = lot, plan = new { package = "basic", extras = Array.Empty<string>() }, method = "card", card = cardId });
         Assert.True((bool)(await Json(r))["paid"]!);
         Assert.Equal("listing_fee", stripe.CardCharges[^1].Metadata["kind"]);
-        Assert.Equal("fee", await Row("select kind from listing_fees where lot_id = $1 and stripe_payment_intent = $2", lot, $"pi_test_card_{stripe.CardCharges.Count}"));
+        Assert.Equal("fee", await Row("select kind from listing_fees where lot_id = $1 and stripe_payment_intent = $2", lot, stripe.CardIntent(stripe.CardCharges.Count)));
 
         // or after the bank's check: Stripe's page, then back to My listings with Stripe's payment intent
         var lot2 = await DraftAsync(sam);

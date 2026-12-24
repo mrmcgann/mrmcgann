@@ -32,6 +32,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import au.com.tyrebiter.app.data.AutobillerLines
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BalanceRules
 import au.com.tyrebiter.app.data.Bank
@@ -104,6 +105,8 @@ fun PayBox(shared: Shared, amount: Double, reference: String, bank: Bank, note: 
 @Composable
 fun TopUpBox(
     shared: Shared, compact: Boolean = false, settings: Map<String, kotlinx.serialization.json.JsonElement>? = null, manage: (() -> Unit)? = null,
+    // the balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as Trade Me's)
+    balance: Double? = null,
     done: (Boolean) -> Unit,
 ) {
     val member = LocalMember.current
@@ -134,7 +137,10 @@ fun TopUpBox(
     val chosen = method?.takeIf { it in methods } ?: methods.firstOrNull()
     val savedCard = if (pick == 0L) null else saved.firstOrNull { it.id == pick } ?: saved.firstOrNull()
     val n = dollars(amount)
-    val ok = n >= rules.minTopup && n <= rules.maxTopup
+    // the least that can go on (what's owed, when that's less than the usual least), and what's owed if it fits one top-up
+    val least = rules.least(balance)
+    val owed = balance?.takeIf { it < 0 }?.let { MemberWords.round2(-it) }?.takeIf { it <= rules.maxTopup }
+    val ok = n >= least && n <= rules.maxTopup
     val fee = if (ok) rules.fee(n) else 0.0
 
     LaunchedEffect(settings) {
@@ -152,7 +158,7 @@ fun TopUpBox(
         }
         member.minTopup = rules.minTopup
         // still the starting amount: the real least top-up
-        if (amount.isEmpty() || amount == MemberWords.plain(before)) amount = MemberWords.plain(rules.minTopup)
+        if (amount.isEmpty() || amount == MemberWords.plain(before)) amount = MemberWords.plain(maxOf(owed ?: rules.minTopup, rules.least(balance)))
     }
     LaunchedEffect(cards, "card" in methods) {
         if (cards !== NoCards && "card" in methods) {
@@ -177,7 +183,7 @@ fun TopUpBox(
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("How much", style = T.label)
-        val chips = listOf(rules.minTopup, 20.0, 50.0, 100.0).filter { it >= rules.minTopup }.distinct()
+        val chips = (listOfNotNull(owed) + listOf(rules.minTopup, 20.0, 50.0, 100.0)).filter { it >= least }.distinct()
         ChipRow(chips.map { it to MemberWords.moneyAuto(it) }, n) { amount = MemberWords.plain(it) }
         Field("Amount in dollars", amount, { amount = it }, kind = FieldKind.Decimal)
         if (methods.isNotEmpty()) {
@@ -206,7 +212,7 @@ fun TopUpBox(
             if (busy) "One moment…" else if (ok) "Top up ${MemberWords.moneyAuto(n)}" else "Top up",
             {
                 if (!ok) {
-                    error = if (n < rules.minTopup) "Top up at least ${MemberWords.moneyAuto(rules.minTopup)}." else "Top up at most ${MemberWords.moneyAuto(rules.maxTopup)} at a time."
+                    error = if (n < least) "Top up at least ${MemberWords.moneyAuto(least)}." else "Top up at most ${MemberWords.moneyAuto(rules.maxTopup)} at a time."
                     return@PillButton
                 }
                 val how = chosen ?: return@PillButton
@@ -386,7 +392,7 @@ fun BalanceContent(
             Text(signed(b.balance), style = T.d2.copy(fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-2).sp, color = Color.White))
             Text(
                 when {
-                    b.balance < 0 -> "Top up to clear it before you list again."
+                    b.balance < 0 -> AutobillerLines.owesLine(b.autobiller, shared.words.autobiller) ?: "Top up to clear it before you list again."
                     authed -> "Spend it on listing fees and promotions, or take it back."
                     else -> "Top up at least ${MemberWords.moneyAuto(rules.minTopup)} to get authenticated."
                 },
@@ -400,7 +406,13 @@ fun BalanceContent(
             if (!authed) Text("${rules.authenticateLine} ${shared.words.authFree}", style = T.small)
         }
         Part(if (authed) "Top up." else "Top up ${MemberWords.moneyAuto(rules.minTopup)} or more.") {
-            TopUpBox(shared, settings = b.settings, manage = { nav.go(Route.SavedCards) }, done = toppedUp)
+            TopUpBox(shared, settings = b.settings, manage = { nav.go(Route.SavedCards) }, balance = b.balance, done = toppedUp)
+        }
+        // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as Trade Me's is
+        val ab = shared.words.autobiller
+        Part("${ab.word("manage")}.") {
+            Text(AutobillerLines.balanceLine(b.autobiller, ab), style = T.muted)
+            TextLink("${if (b.autobiller?.on == true) ab.word("onWebsite") else ab.word("setUp")} ›", { nav.web("/account/autobiller") })
         }
         val bank = member.me?.config?.bank?.takeIf { it.ready }
         if (b.pending.isNotEmpty() && bank != null) {

@@ -3183,7 +3183,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (24 December 2026: how a Fixed Price Offer works), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-24' && TERMS_REAL.seller_version === '2026-12-24', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (25 December 2026: Autobiller), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-25' && TERMS_REAL.seller_version === '2026-12-25', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -12065,7 +12065,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`insert into auth.users (id, email) values ($1, 'fern.131@x.example'), ($2, 'abe.131@x.example'), ($3, 'bea.131@x.example'),
     ($4, 'cal.131@x.example'), ($5, 'dot.131@x.example'), ($6, 'wes.131@x.example')`, [U.FS, U.FA, U.FB, U.FC, U.FD, U.FW]);
   const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
-  ok('fixed price offers: the terms say how they work (version 24 December 2026)', TERMS === '2026-12-24', TERMS);
+  ok('fixed price offers: the terms say how they work (version 24 December 2026, or one after it)', TERMS >= '2026-12-24', TERMS);
   for (const [k, first, mobile] of [['FS', 'Fern', '0491570201'], ['FA', 'Abe', '0491570202'], ['FB', 'Bea', '0491570203'], ['FC', 'Cal', '0491570204'],
     ['FD', 'Dot', '0491570205'], ['FW', 'Wes', '0491570206']]) {
     await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Offers', mobile = $3, mobile_verified = true, authenticated_at = now(),
@@ -12470,6 +12470,273 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && /permission denied/.test((await asWho(P.ONE, `select saved_card_customer($1, 'cus_x')`, [P.ONE])).error ?? ''));
   ok('saved cards: and someone signed out reads none', /permission denied|not_signed_in/.test((await as('anon', `select my_saved_cards()`)).error ?? ''));
   await c.query(`update profiles set role = 'buyer', suspended = false where id = any($1)`, [[P.OWN, P.SUS]]);
+}
+
+// ---------- Autobiller (migration 133): what's owed in fees charged to a saved card each Thursday, the Trade Me way ----------
+{
+  const P = { ONE: 'a1330000-0000-4000-8000-000000000031', TWO: 'a1330000-0000-4000-8000-000000000032', NEW: 'a1330000-0000-4000-8000-000000000033',
+    OWN: 'a1330000-0000-4000-8000-000000000034', SUS: 'a1330000-0000-4000-8000-000000000035', OWE: 'a1330000-0000-4000-8000-000000000036' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'one.133@x.au'), ($2, 'two.133@x.au'), ($3, 'new.133@x.au'), ($4, 'own.133@x.au'), ($5, 'sus.133@x.au'), ($6, 'owe.133@x.au')`,
+    [P.ONE, P.TWO, P.NEW, P.OWN, P.SUS, P.OWE]);
+  for (const [id, first] of [[P.ONE, 'Olive'], [P.TWO, 'Theo'], [P.NEW, 'Nina'], [P.OWN, 'Oscar'], [P.SUS, 'Sam'], [P.OWE, 'Owen']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Autobill', mobile_verified = true, terms_version = $3,
+      authenticated_at = case when $1 = $4 then null else now() end where id = $1`, [id, first, TERMS_REAL.buyer_version, P.NEW]);
+  }
+  await c.query(`update profiles set role = 'admin' where id = $1`, [P.OWN]);
+  const asWho = async (id, sql, params = [], aal = 'aal1') => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal })]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const svc = async (sql, params = []) => { const x = await as('service', sql, params); return x.error ? { error: x.error } : x.rows?.[0]?.x; };
+  const bal = async (user) => Number((await c.query(`select balance_of($1)::numeric b`, [user])).rows[0].b);
+  const note = async (user, title) => (await c.query(`select title, body, link from notifications where user_id = $1 and title like $2 order by created_at desc, id desc`, [user, title])).rows;
+  const far = new Date().getFullYear() + 4;
+  const V = TERMS_REAL.buyer_version;
+  const card = async (user, method, fp, brand, last4, m = 12, y = far) =>
+    (await svc(`select saved_card_add($1, $2, $3, $4, $5, $6, $7, 'credit', 'AU') x`, [user, method, fp, brand, last4, m, y]))?.card?.id;
+  const turnOn = async (user, cardId, intent) => {
+    const s = await svc(`select autobiller_check_start($1, $2, $3) x`, [user, cardId, V]);
+    if (s?.error) return s;
+    await svc(`select autobiller_check_intent($1, $2) x`, [user, intent]);
+    return svc(`select autobiller_check_done($1, $2) x`, [user, intent]);
+  };
+  const mkt = async (seller, title) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, ends_at, method, seller_id, registration, year)
+      values ($1, 'draft', $2, 'cars', 'ute', 'ute', 'Toyota', 'HiLux', 'NSW', 'Penrith', '2750', 20000, now() + interval '30 days', 'auction', $3, 'unregistered', 2018)`, [id, title, seller]);
+    await c.query(`insert into lot_private (lot_id, reserve_price, seller_address) values ($1, 25000, 'Sample address, Penrith NSW 2750')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Seller', '{}', '{}')`, [id, seller]);
+    return id;
+  };
+  const live = (id) => as('service', `update lots set status = 'live' where id = ${id} returning status`);
+  let r, q;
+
+  // the rules: Thursday from 9 am Brisbane time, up to $500 owed between charges
+  q = (await c.query(`select autobiller_limits() l, autobiller_next_day('2026-12-30')::text wed, autobiller_next_day('2026-12-31')::text thu,
+    autobiller_next_day('2027-01-01')::text fri, autobiller_next_day('2027-01-03')::text sun`)).rows[0];
+  ok('autobiller: the rules', q.l.day === 4 && q.l.hour === 9 && q.l.limit === 500 && q.l.least === 1 && q.l.tries === 6 && q.l.late === 2, JSON.stringify(q.l));
+  ok('autobiller: its day is the next Thursday, never the day itself', q.wed === '2026-12-31' && q.thu === '2027-01-07' && q.fri === '2027-01-07' && q.sun === '2027-01-07', JSON.stringify(q));
+
+  // turning it on: the member's own card, in date, the terms agreed, nothing owed (Trade Me: "$0.00 or more")
+  await svc(`select saved_card_customer($1, 'cus_AB133one') x`, [P.ONE]);
+  const C1 = await card(P.ONE, 'pm_ab133_one', 'fpAB133AAAAAA', 'visa', '4242');
+  const C2 = await card(P.ONE, 'pm_ab133_two', 'fpAB133BBBBBB', 'mastercard', '4444');
+  const CN = await card(P.NEW, 'pm_ab133_new', 'fpAB133NNNNNN', 'visa', '1111');
+  const CT = await card(P.TWO, 'pm_ab133_tw', 'fpAB133TTTTTT', 'visa', '2222');
+  ok('autobiller: a member who isn\'t authenticated can\'t', /not_authenticated/.test((await svc(`select autobiller_check_start($1, $2, $3) x`, [P.NEW, CN, V]))?.error ?? ''));
+  ok('autobiller: nor with terms they haven\'t seen', /the terms have changed since you opened this page/.test((await svc(`select autobiller_check_start($1, $2, '2020-01-01') x`, [P.ONE, C1]))?.error ?? ''));
+  ok('autobiller: only with one of their own saved cards', /we couldn't find that card/.test((await svc(`select autobiller_check_start($1, $2, $3) x`, [P.ONE, CT, V]))?.error ?? '')
+    && /we couldn't find that card/.test((await svc(`select autobiller_check_start($1, 999999999, $2) x`, [P.ONE, V]))?.error ?? ''));
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -5.40, 'test')`, [P.TWO]);
+  ok('autobiller: and nothing owed first', /autobiller_owe:5\.4/.test((await svc(`select autobiller_check_start($1, $2, $3) x`, [P.TWO, CT, V]))?.error ?? ''));
+  let S = await svc(`select autobiller_check_start($1, $2, $3) x`, [P.ONE, C1, V]);
+  ok('autobiller: started: the customer and card for the bank\'s check', S?.customer === 'cus_AB133one' && S.method === 'pm_ab133_one' && S.name === 'Visa ending 4242', JSON.stringify(S));
+  ok('autobiller: not on until the bank checks the card', Number(await svc(`select autobiller_room($1) x`, [P.ONE])) === 0);
+  ok('autobiller: the check\'s setup intent kept', await svc(`select autobiller_check_intent($1, 'seti_AB133one') x`, [P.ONE]) === true
+    && await svc(`select autobiller_check_intent($1, 'nonsense') x`, [P.ONE]) === false);
+  ok('autobiller: only that check finishes it', /isn't one we're waiting for/.test((await svc(`select autobiller_check_done($1, 'seti_AB133other') x`, [P.ONE]))?.error ?? ''));
+  let D = await svc(`select autobiller_check_done($1, 'seti_AB133one') x`, [P.ONE]);
+  ok('autobiller: on, with the card, since now, agreed to the terms', D?.on === true && D.card?.last4 === '4242' && !!D.since && !!D.agreed_at && D.terms === V
+    && !('method' in D.card) && D.limits?.limit === 500 && D.owe === 0 && D.charge === null && !!D.next_on, JSON.stringify(D));
+  q = await note(P.ONE, 'Autobiller is on');
+  ok('autobiller: the member\'s told, with what it does', q.length === 1 && /Each Thursday we'll charge your Visa ending 4242 what you owe in Tyrebiter fees, plus the top-up fee/.test(q[0].body)
+    && /up to \$500 between charges/.test(q[0].body) && q[0].link === '/account/autobiller', JSON.stringify(q));
+  ok('autobiller: finished once (the return and Stripe\'s message)', (await svc(`select autobiller_check_done($1, 'seti_AB133one') x`, [P.ONE]))?.on === true
+    && (await note(P.ONE, 'Autobiller is on')).length === 1);
+
+  // how far fees can go below zero: its limit, asked by the member, our team or the server, nobody else
+  ok('autobiller: $500 of room for the member', Number((await asWho(P.ONE, `select autobiller_room($1) x`, [P.ONE])).rows?.[0]?.x) === 500
+    && Number(await svc(`select autobiller_room($1) x`, [P.ONE])) === 500 && Number((await asWho(P.OWN, `select autobiller_room($1) x`, [P.ONE], 'aal2')).rows?.[0]?.x) === 500);
+  ok('autobiller: nobody else learns it', Number((await asWho(P.TWO, `select autobiller_room($1) x`, [P.ONE])).rows?.[0]?.x) === 0
+    && Number(await svc(`select autobiller_room($1) x`, [P.TWO])) === 0);
+  r = await asWho(P.ONE, `select my_balance() b, my_autobiller() a`);
+  const MB = r.rows?.[0]?.b, MA = r.rows?.[0]?.a;
+  ok('autobiller: the balance says it\'s on', MB?.autobiller?.on === true && MB.autobiller.card?.name === 'Visa ending 4242', JSON.stringify(MB?.autobiller));
+  ok('autobiller: the member\'s page: the cards to choose, the terms\' version, no charges yet', MA?.on === true && MA.cards?.length === 2 && MA.version === V && MA.authenticated === true
+    && Array.isArray(MA.charges) && MA.charges.length === 0, JSON.stringify(MA));
+
+  // fees can take the balance into debt while it's on, within its limit; listing while it's owed too
+  const K1 = await mkt(P.ONE, '2018 Toyota HiLux SR');
+  r = await asWho(P.ONE, `select pay_listing_from_balance($1, '{"package":"basic"}') q`, [K1]);
+  ok('autobiller: a $49 listing fee from a $0 balance', !r.error && r.rows?.[0]?.q?.has_paid === true && await bal(P.ONE) === -49, JSON.stringify(r.rows || r.error));
+  r = await live(K1); ok('autobiller: and it goes live, owing it', r.rows?.[0]?.status === 'live', r.error);
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -600, 'test')`, [P.ONE]);
+  const K2 = await mkt(P.ONE, '2019 Toyota HiLux SR5');
+  r = await asWho(P.ONE, `select pay_listing_from_balance($1, '{"package":"basic"}') q`, [K2]);
+  ok('autobiller: never past its limit', /autobiller_over:49:-649:500/.test(r.error ?? ''), r.error);
+  await svc(`select record_listing_fee($1, $2, 49, 'pi_ab133_k2') x`, [K2, P.ONE]);
+  r = await live(K2); ok('autobiller: nor listing while more than it covers is owed', /in debt by more than Autobiller covers/.test(r.error ?? ''), r.error);
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 600, 'test')`, [P.ONE]);
+  ok('autobiller: without it, a fee still needs the balance', /balance_short/.test((await asWho(P.TWO, `select pay_listing_from_balance($1, '{"package":"basic"}') q`, [await mkt(P.TWO, '2017 Toyota HiLux')])).error ?? ''));
+
+  // in debt, a top-up of exactly what's owed (Trade Me: no minimum when in debt); else the minimum
+  r = await asWho(P.TWO, `select topup_start(5.40, 'card') t`);
+  ok('autobiller: in debt, exactly what\'s owed can be topped up', !r.error && Number(r.rows?.[0]?.t?.amount) === 5.4 && Number(r.rows[0].t.fee) === 1, JSON.stringify(r.rows || r.error));
+  ok('autobiller: but not less', /topup_min:5\.4/.test((await asWho(P.TWO, `select topup_start(5, 'card') t`)).error ?? ''));
+  ok('autobiller: and not in debt, the minimum', /topup_min:10/.test((await asWho(P.SUS, `select topup_start(5, 'card') t`)).error ?? ''));
+  ok('autobiller: owing more than the minimum, the minimum', /topup_min:10/.test((await asWho(P.ONE, `select topup_start(5, 'card') t`)).error ?? ''));
+
+  // the email the day before: Wednesday from 9 am, what's owed then, once
+  ok('autobiller: no email before Wednesday 9 am', await svc(`select autobiller_notices('2027-01-06 08:59+10') x`) === 0 && await svc(`select autobiller_notices('2027-01-05 12:00+10') x`) === 0);
+  ok('autobiller: Wednesday from 9 am, one member owing', await svc(`select autobiller_notices('2027-01-06 09:01+10') x`) === 1);
+  q = (await c.query(`select *, due_on::text due from autobiller_charges where user_id = $1`, [P.ONE])).rows;
+  ok('autobiller: what\'s owed, its top-up fee, Thursday\'s', q.length === 1 && Number(q[0].owed) === 49 && Number(q[0].fee) === 1.23 && Number(q[0].total) === 50.23
+    && q[0].status === 'told' && q[0].due === '2027-01-07' && q[0].card_name === 'Visa ending 4242', JSON.stringify(q));
+  const X1 = q[0].id;
+  let N = await note(P.ONE, 'Autobiller charges % tomorrow');
+  ok('autobiller: the email says the day, the card and the amount', N.length === 1 && N[0].title === 'Autobiller charges $50.23 tomorrow'
+    && /Tomorrow, Thursday 7 January, we'll charge your Visa ending 4242 \$50\.23: the \$49\.00 you owe in Tyrebiter fees, and the \$1\.23 top-up fee/.test(N[0].body)
+    && /Fees after today wait for next week's charge/.test(N[0].body) && N[0].link === '/account/autobiller', JSON.stringify(N));
+  ok('autobiller: once', await svc(`select autobiller_notices('2027-01-06 15:00+10') x`) === 0 && (await note(P.ONE, 'Autobiller charges % tomorrow')).length === 1);
+  r = await asWho(P.ONE, `select my_autobiller() a`);
+  ok('autobiller: the member sees it coming', r.rows?.[0]?.a?.charge?.id === Number(X1) && Number(r.rows[0].a.charge.total) === 50.23 && r.rows[0].a.next_on === r.rows[0].a.charge.due_on,
+    JSON.stringify(r.rows?.[0]?.a));
+  // a fee after the email waits for the next week
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -20, 'test')`, [P.ONE]);
+
+  // the charge: Thursday from 9 am, a top-up of what's owed (at most what they were told)
+  ok('autobiller: nothing before Thursday 9 am', JSON.stringify(await svc(`select autobiller_take('2027-01-07 08:59+10') x`)) === '[]');
+  let T = await svc(`select autobiller_take('2027-01-07 09:05+10') x`);
+  ok('autobiller: Thursday: the charge to take, as a top-up of what they were told', Array.isArray(T) && T.length === 1 && T[0].id === Number(X1) && Number(T[0].amount) === 49
+    && Number(T[0].total) === 50.23 && T[0].customer === 'cus_AB133one' && T[0].method === 'pm_ab133_one' && T[0].card === 'Visa ending 4242' && /^TU\d{7}$/.test(T[0].reference), JSON.stringify(T));
+  q = (await c.query(`select status, method, source, amount, fee, total from balance_topups where id = $1`, [T[0].topup])).rows[0];
+  ok('autobiller: Autobiller\'s card top-up, waiting', q.status === 'pending' && q.method === 'card' && q.source === 'autobiller' && Number(q.total) === 50.23, JSON.stringify(q));
+  ok('autobiller: taken once at a time', JSON.stringify(await svc(`select autobiller_take('2027-01-07 09:06+10') x`)) === '[]');
+  ok('autobiller: paid: on the balance like any top-up', await svc(`select autobiller_result($1, 'paid', 'pi_AB133paid') x`, [X1]) === 'paid' && await bal(P.ONE) === -20
+    && (await c.query(`select status, provider_ref from balance_topups where id = $1`, [T[0].topup])).rows[0].provider_ref === 'pi_AB133paid');
+  N = await note(P.ONE, 'Autobiller paid your fees');
+  ok('autobiller: the member\'s told what it paid', N.length === 1 && /We charged your Visa ending 4242 \$50\.23: \$49\.00 for the Tyrebiter fees you owed, and the \$1\.23 top-up fee/.test(N[0].body), JSON.stringify(N));
+  ok('autobiller: paid once (the API and Stripe\'s message)', await svc(`select autobiller_result($1, 'paid', 'pi_AB133paid') x`, [X1]) === 'paid' && await bal(P.ONE) === -20);
+  ok('autobiller: the card it paid with is offered first', !!(await c.query(`select used_at from saved_cards where id = $1`, [C1])).rows[0].used_at);
+
+  // paid already by the day: never charged; paid in part: only what's left
+  await svc(`select autobiller_notices('2027-01-13 10:00+10') x`);
+  const X2 = (await c.query(`select id, owed from autobiller_charges where user_id = $1 and due_on = '2027-01-14'`, [P.ONE])).rows[0];
+  ok('autobiller: the next week\'s: what was owed after the last', Number(X2?.owed) === 20, JSON.stringify(X2));
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 12, 'test')`, [P.ONE]);
+  T = await svc(`select autobiller_take('2027-01-14 09:30+10') x`);
+  ok('autobiller: paid in part since: only what\'s left', T?.length === 1 && Number(T[0].amount) === 8 && Number(T[0].total) === 9, JSON.stringify(T));
+  // declined: Autobiller goes off, and the member's told what they owe
+  ok('autobiller: declined', await svc(`select autobiller_result($1, 'failed', 'pi_AB133nope', 'Your card was declined.') x`, [X2.id]) === 'failed');
+  q = (await c.query(`select a.status, a.off_why, a.off_note, t.status ts from autobiller a, balance_topups t where a.user_id = $1 and t.id = $2`, [P.ONE, T[0].topup])).rows[0];
+  ok('autobiller: off, with the bank\'s words, its top-up failed', q.status === 'off' && q.off_why === 'failed' && q.off_note === 'Your card was declined.' && q.ts === 'failed', JSON.stringify(q));
+  N = await note(P.ONE, 'Your Autobiller charge didn%t go through');
+  ok('autobiller: the member\'s told', N.length === 1 && /We couldn't charge your Visa ending 4242 \$9\.00 for your Tyrebiter fees \(Your card was declined\), so Autobiller is off now\. You owe \$8\.00/.test(N[0].body), JSON.stringify(N));
+  ok('autobiller: no room now', Number(await svc(`select autobiller_room($1) x`, [P.ONE])) === 0);
+  r = await asWho(P.ONE, `select my_autobiller() a`);
+  ok('autobiller: the page says why it went off', r.rows?.[0]?.a?.on === false && r.rows[0].a.off?.why === 'failed' && r.rows[0].a.off.note === 'Your card was declined.'
+    && r.rows[0].a.charges?.length === 2 && r.rows[0].a.charges[0].status === 'failed', JSON.stringify(r.rows?.[0]?.a));
+  ok('autobiller: on again once nothing\'s owed', /autobiller_owe:8/.test((await svc(`select autobiller_check_start($1, $2, $3) x`, [P.ONE, C1, V]))?.error ?? ''));
+  r = await asWho(P.ONE, `select topup_start(8, 'card') t`); await svc(`select record_topup($1, 'pi_AB133owe') x`, [r.rows?.[0]?.t?.id]);
+  D = await turnOn(P.ONE, C1, 'seti_AB133again');
+  ok('autobiller: paid, it goes back on', D?.on === true && D.off === null && await bal(P.ONE) === 0, JSON.stringify(D));
+
+  // changing its card: checked with the bank too; a charge already told about goes to it
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -30, 'test')`, [P.ONE]);
+  await svc(`select autobiller_notices('2027-01-20 10:00+10') x`);
+  ok('autobiller: not the card it charges already', /already charges that card/.test((await svc(`select autobiller_check_start($1, $2, $3) x`, [P.ONE, C1, V]))?.error ?? ''));
+  D = await turnOn(P.ONE, C2, 'seti_AB133card');
+  q = (await c.query(`select card_id, card_name from autobiller_charges where user_id = $1 and due_on = '2027-01-21'`, [P.ONE])).rows[0];
+  ok('autobiller: now on the other card, the charge it told them about too', D?.card?.last4 === '4444' && Number(q?.card_id) === C2 && q.card_name === 'Mastercard ending 4444', JSON.stringify([D, q]));
+  N = await note(P.ONE, 'Autobiller now charges your Mastercard ending 4444');
+  ok('autobiller: the member\'s told', N.length === 1 && /The charge we told you about goes to it too/.test(N[0].body), JSON.stringify(N));
+
+  // Stripe not answering: tried again (the same payment), then counted as failed
+  T = await svc(`select autobiller_take('2027-01-21 09:10+10') x`);
+  const X3 = T?.[0]?.id;
+  ok('autobiller: the charge on its new card', T?.length === 1 && T[0].method === 'pm_ab133_two' && T[0].tries === 1, JSON.stringify(T));
+  ok('autobiller: Stripe didn\'t answer: tried again', await svc(`select autobiller_result($1, 'error') x`, [X3]) === 'charging');
+  for (let i = 2; i <= 6; i++) {
+    T = await svc(`select autobiller_take($1) x`, [`2027-01-21 ${String(9 + i).padStart(2, '0')}:00+10`]);
+    if (!(T?.length === 1 && T[0].tries === i)) { ok(`autobiller: try ${i}`, false, JSON.stringify(T)); break; }
+    await svc(`select autobiller_result($1, 'error') x`, [X3]);
+  }
+  await svc(`select autobiller_take('2027-01-21 17:00+10') x`);
+  q = (await c.query(`select status, failure from autobiller_charges where id = $1`, [X3])).rows[0];
+  ok('autobiller: after its tries, it counts as failed', q.status === 'failed' && /Our payment provider didn't answer/.test(q.failure) && (await c.query(`select status from autobiller where user_id = $1`, [P.ONE])).rows[0].status === 'off',
+    JSON.stringify(q));
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 30, 'test')`, [P.ONE]);
+
+  // turning it off: a charge told about but not yet taken never is
+  D = await turnOn(P.ONE, C2, 'seti_AB133three');
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -15, 'test')`, [P.ONE]);
+  await svc(`select autobiller_notices('2027-01-27 10:00+10') x`);
+  r = await asWho(P.ONE, `select autobiller_off() a`);
+  q = (await c.query(`select status, why from autobiller_charges where user_id = $1 and due_on = '2027-01-28'`, [P.ONE])).rows[0];
+  ok('autobiller: off, and the week\'s charge with it', r.rows?.[0]?.a?.on === false && q?.status === 'cancelled' && q.why === 'off', JSON.stringify([r, q]));
+  N = await note(P.ONE, 'Autobiller is off');
+  ok('autobiller: the member\'s told, and what they owe', N.length >= 1 && /We won't charge your card for your fees any more\. You owe \$15\.00/.test(N[0].body), JSON.stringify(N));
+  ok('autobiller: off once', /already off/.test((await asWho(P.ONE, `select autobiller_off() a`)).error ?? ''));
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 15, 'test')`, [P.ONE]);
+
+  // removing its card turns it off; so does a card that won't last till the day
+  await turnOn(P.ONE, C1, 'seti_AB133four');
+  await svc(`select saved_card_remove($1, $2) x`, [P.ONE, C1]);
+  q = (await c.query(`select status, off_why, card_id from autobiller where user_id = $1`, [P.ONE])).rows[0];
+  ok('autobiller: removing its card turns it off', q.status === 'off' && q.off_why === 'card' && q.card_id === null, JSON.stringify(q));
+  ok('autobiller: and says so', (await note(P.ONE, 'Autobiller is off: its card isn%t saved any more')).length === 1);
+  await turnOn(P.ONE, C2, 'seti_AB133five');
+  await c.query(`update saved_cards set exp_month = 12, exp_year = 2026 where id = $1`, [C2]);
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -10, 'test')`, [P.ONE]);
+  ok('autobiller: no email for a card that\'s expired by the day', await svc(`select autobiller_notices('2027-02-03 10:00+10') x`) === 0
+    && (await c.query(`select status, off_why from autobiller where user_id = $1`, [P.ONE])).rows[0].off_why === 'expired'
+    && (await note(P.ONE, 'Autobiller is off: its card has expired')).length === 1);
+  await c.query(`update saved_cards set exp_year = $2 where id = $1`, [C2, far]);
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 10, 'test')`, [P.ONE]);
+
+  // never charged late: the clock down for days waits for the next week's email
+  await turnOn(P.ONE, C2, 'seti_AB133six');
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -25, 'test')`, [P.ONE]);
+  await svc(`select autobiller_notices('2027-02-10 10:00+10') x`);
+  ok('autobiller: Site health sees a charge not taken by noon', Number((await svc(`select autobiller_mark('2027-02-11 12:30+10') x`))?.overdue) === 1
+    && Number((await svc(`select autobiller_mark('2027-02-11 11:30+10') x`))?.overdue) === 0);
+  ok('autobiller: never more than two days late', JSON.stringify(await svc(`select autobiller_take('2027-02-14 10:00+10') x`)) === '[]'
+    && (await c.query(`select status, why from autobiller_charges where user_id = $1 and due_on = '2027-02-11'`, [P.ONE])).rows[0].why === 'late');
+  const MK = await svc(`select autobiller_mark() x`);
+  ok('autobiller: and Site health sees that too', Number(MK?.late) === 1 && Number(MK.on) >= 1 && Number(MK.overdue) === 0, JSON.stringify(MK));
+  q = (await c.query(`select value from health_marks where key = 'autobiller'`)).rows[0];
+  ok('autobiller: kept as Site health\'s mark', Number(q?.value?.late) === 1, JSON.stringify(q));
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 25, 'test')`, [P.ONE]);
+
+  // our team: what they see, and turning it off, saying why
+  r = await asWho(P.OWN, `select admin_member_autobiller($1) x`, [P.ONE], 'aal2');
+  const AM = r.rows?.[0]?.x;
+  ok('autobiller: staff see it, with the charges', AM?.set_up === true && AM.on === true && AM.charges?.length >= 5 && !JSON.stringify(AM).includes('pm_ab133'), JSON.stringify(AM));
+  ok('autobiller: only our team', /not_admin/.test((await asWho(P.ONE, `select admin_member_autobiller($1)`, [P.ONE])).error ?? '')
+    && /not_admin/.test((await asWho(P.ONE, `select admin_autobiller_off($1, 'testing it out')`, [P.ONE])).error ?? ''));
+  ok('autobiller: saying why', /reason_needed/.test((await asWho(P.OWN, `select admin_autobiller_off($1, 'no')`, [P.ONE], 'aal2')).error ?? ''));
+  r = await asWho(P.OWN, `select admin_autobiller_off($1, 'Two chargebacks this month') x`, [P.ONE], 'aal2');
+  ok('autobiller: turned off by our team, who\'s kept', r.rows?.[0]?.x?.on === false && r.rows[0].x.off?.why === 'staff' && r.rows[0].x.off.note === 'Two chargebacks this month' && r.rows[0].x.off_by === 'Oscar Autobill',
+    JSON.stringify(r));
+  N = await note(P.ONE, 'Autobiller is off');
+  ok('autobiller: and the member\'s told why', /Our team turned Autobiller off on your account: Two chargebacks this month\./.test(N[0]?.body ?? ''), JSON.stringify(N[0]));
+
+  // a suspended account's goes off (no notice: the suspension says it)
+  await svc(`select saved_card_customer($1, 'cus_AB133sus') x`, [P.SUS]);
+  const CS = await card(P.SUS, 'pm_ab133_sus', 'fpAB133SSSSSS', 'visa', '3333');
+  await turnOn(P.SUS, CS, 'seti_AB133sus');
+  await c.query(`update profiles set suspended = true where id = $1`, [P.SUS]);
+  q = (await c.query(`select status, off_why from autobiller where user_id = $1`, [P.SUS])).rows[0];
+  ok('autobiller: a suspended account\'s goes off', q.status === 'off' && q.off_why === 'suspended' && (await note(P.SUS, 'Autobiller is off%')).length === 0, JSON.stringify(q));
+  await c.query(`update profiles set suspended = false where id = $1`, [P.SUS]);
+
+  // the server's alone: members read their own through my_autobiller() and my_balance(), and turn it off
+  ok('autobiller: the tables are the server\'s', /permission denied/.test((await asWho(P.ONE, `select * from autobiller`)).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select * from autobiller_charges`)).error ?? ''));
+  ok('autobiller: and so is turning it on, the emails and the charges', /permission denied/.test((await asWho(P.ONE, `select autobiller_check_start($1, 1, 'x')`, [P.ONE])).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select autobiller_check_done($1, 'seti_x')`, [P.ONE])).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select autobiller_take()`)).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select autobiller_result(1, 'paid')`)).error ?? '')
+    && /permission denied/.test((await asWho(P.ONE, `select autobiller_notices()`)).error ?? ''));
+  ok('autobiller: and someone signed out reads none', /permission denied|not_signed_in/.test((await as('anon', `select my_autobiller()`)).error ?? '')
+    && /permission denied/.test((await as('anon', `select autobiller_room('${P.ONE}')`)).error ?? ''));
+  await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

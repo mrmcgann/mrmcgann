@@ -98,3 +98,19 @@ describe('saved cards (migration 132)', () => {
     expect(q('cards-error')!.textContent).toContain('That card is saved on another account.');
   });
 });
+
+describe('saved cards with Autobiller (migration 133)', () => {
+  it('says which card Autobiller charges, and that removing it turns Autobiller off', async () => {
+    const { q, settle } = open(() => of({ ...two(), autobiller: 2 }));
+    await settle();
+    expect(q('card-autobiller-2')!.textContent).toContain(SAVED_CARDS_PAGE.autobiller);
+    expect(q('card-autobiller-1')).toBeNull();
+    (q('card-remove-2') as HTMLButtonElement).click();
+    await settle();
+    expect(q('card-ask-2')!.textContent).toContain(SAVED_CARDS_PAGE.removeAutobiller);
+    (q('card-remove-1') as HTMLButtonElement).click();
+    await settle();
+    expect(q('card-ask-1')!.textContent).not.toContain(SAVED_CARDS_PAGE.removeAutobiller);
+  });
+});
+

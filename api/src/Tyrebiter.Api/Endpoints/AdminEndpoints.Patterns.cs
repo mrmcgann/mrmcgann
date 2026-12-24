@@ -25,6 +25,9 @@ namespace Tyrebiter.Api.Endpoints;
 /// Card payments (migration 130): the member's page carries their card payments to us, top-ups included
 /// (admin_member_cards(): what each paid for, the card's brand, last four digits and country, and Stripe's rating), and
 /// their saved cards (migration 132: admin_member_saved_cards(), never Stripe's ids).
+/// Autobiller (migration 133): the member's page carries theirs (admin_member_autobiller(): on or off, its card, the week's
+/// charge and the charges so far, who turned it off), and staff turn it off saying why ('autobiller-off' { userId, why }:
+/// admin_autobiller_off(); the member is told). The member is the admin log's target.
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -38,7 +41,7 @@ public static partial class AdminEndpoints
         try
         {
             return Edge.Json(await db.ScalarAsync(who!.Value,
-                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'saved', admin_member_saved_cards($1::uuid)))::text",
+                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autobiller', admin_member_autobiller($1::uuid)))::text",
                 [id], ctx.RequestAborted) ?? "null");
         }
         catch (PostgresException e) when (e.MessageText.Contains("member_not_found", StringComparison.Ordinal))
@@ -87,6 +90,13 @@ public static partial class AdminEndpoints
             ["memberNote"] = JsonNode.Parse(done ?? "null"),
             ["note"] = AdminActions.Word(todo switch { "remove" => "noteRemoved", "pin" => "notePinned", _ => "noteUnpinned" }),
         });
+    }
+
+    private static async Task<(int Status, JsonObject Answer)> AutobillerOffAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        if (!Guid.TryParse(Js.String(b["userId"]), out var user)) return Refuse(AdminActions.Word("autobillerMember"), 404);
+        var r = await db.ScalarAsync(who, "select admin_autobiller_off($1::uuid, $2::text)::text", [user, b.Text("why")], ctx.RequestAborted);
+        return Done(new JsonObject { ["autobiller"] = JsonNode.Parse(r ?? "null"), ["note"] = AdminActions.Word("autobillerOff") });
     }
 
     private static async Task<(int Status, JsonObject Answer)> RiskActionAsync(HttpContext ctx, Db db, Caller who, Body b)

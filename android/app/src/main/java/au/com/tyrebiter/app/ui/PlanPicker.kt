@@ -90,7 +90,8 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
 
     fun price(v: PlanView): Double = Plans.price(plan(v), v.packagePrices, v.extraPrices, included)
     fun due(v: PlanView): Double = max(MemberWords.jsRound((price(v) - v.paid) * 100) / 100, 0.0)
-    fun short(v: PlanView): Double = max(MemberWords.jsRound((due(v) - v.balance) * 100) / 100, 0.0)
+    /** What the balance can't cover: while Autobiller's on (migration 133), a fee can take it below zero, as far as its room. */
+    fun short(v: PlanView): Double = max(MemberWords.jsRound((due(v) - v.spendable) * 100) / 100, 0.0)
     fun showSub(v: PlanView): Boolean = Plans.has(plan(v), "subtitle", included)
     fun includes(pkg: String, extra: String): Boolean = extra in included(pkg)
 
@@ -152,18 +153,18 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
 
 /** The plan picker: draws [plan] and passes the taps back (the screen holding it reads it from the API). */
 @Composable
-fun PlanPicker(plan: PlanState, nav: Nav, onDone: (live: Boolean, message: String) -> Unit) {
+fun PlanPicker(plan: PlanState, nav: Nav, covers: String = "", onDone: (live: Boolean, message: String) -> Unit) {
     val v = plan.view
     val problem = plan.loadProblem
     when {
-        v != null -> PlanBody(plan, v, nav, onDone)
+        v != null -> PlanBody(plan, v, nav, covers, onDone)
         problem != null -> Notice(problem)
         else -> Loading()
     }
 }
 
 @Composable
-private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, onDone: (Boolean, String) -> Unit) {
+private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onDone: (Boolean, String) -> Unit) {
     val w = plan.w
     val live = v.status == "live"
     val locked = live || v.hasPaid
@@ -240,6 +241,9 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, onDone: (Boolean, S
         } else if (short > 0) {
             Text("${SellLines.balanceShort(MemberWords.moneyAuto(v.balance))} ${w.plan["short"]}", style = T.muted.copy(color = C.ink))
             PillButton(w.plan["topItUp"], { nav.push(Route.Balance) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+        } else if (due > v.balance && covers.isNotEmpty()) {
+            // Autobiller (migration 133) lets this take the balance below zero: say so
+            Text(covers, style = T.muted.copy(color = C.ink))
         }
         plan.problem?.let { Notice(it) }
         PillButton(

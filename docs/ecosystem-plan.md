@@ -885,5 +885,17 @@ beside a new card. A reminder goes 30 days before a saved card expires, and the 
 card updater. A saved card's code joins Linked accounts; staff see a member's saved cards. On the new website and both
 apps; the terms (section 3), Help and Privacy say so.
 
+## Stage 6, part 4: Autobiller (built)
+
+Migration 133 (register section 81). Rory (25 December 2026, "Okay next" after saved cards): Trade Me's Autobiller, its
+post-paid option for the balance. With it on, a member's fees can take their balance below zero, by up to $500, and each
+Thursday what they owe is charged to the saved card they chose, as a top-up with the usual top-up fee; they're emailed on
+Wednesday with exactly what will be charged, and it's never more than that. It's turned on with the balance at $0.00 or
+more, the terms agreed and the card checked by their bank for later charges; it's changed and turned off on the website,
+as Trade Me's is, and the apps show it on the balance and open the website. A charge that doesn't go through turns it off
+and tells them what they owe, which they pay before listing again; in debt, a top-up can be exactly what's owed. Our team
+can turn it off, saying why, and Site health watches its charges. On the new website and both apps; the terms (section
+3, version 25 December 2026), the seller terms, Help and Privacy say so.
+
 Next: the next row to Trade Me's standard.
 

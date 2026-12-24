@@ -122,7 +122,7 @@ ok('both apps open Saved cards from a link', /"\/account\/cards"/.test(read('src
 // the legal copy says so, as Trade Me's help does
 const legal = read('src/content/marketplace.ts');
 ok('the terms: saved cards in section 3, only when they choose to pay with it, never another member', /<b>Saved cards\.<\/b> You can save up to 5 credit or debit cards in your own name/.test(legal)
-  && /We charge a saved card only when you choose to pay with it, for the amount you see first, and never to pay another member/.test(legal));
+  && /We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while Autobiller is on with it \(below\), and never to pay another member/.test(legal));
 ok('Help: saving a card, Apple Pay and Google Pay, and the phone\'s check', /"Can I save a card\?"/.test(legal) && /"Can I pay with Apple Pay or Google Pay\?"/.test(legal)
   && /"Why does the app ask for Face ID or my fingerprint\?"/.test(legal) && /nothing about your face or fingerprint is sent to us/.test(legal));
 ok('Privacy: what we keep of a saved card, never its number, and for how long', /If you save a card \(Saved cards\)/.test(legal)

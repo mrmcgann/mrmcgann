@@ -11,6 +11,7 @@ import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
 import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
+import { PAY_AUTOBILLER } from '@/lib/autobiller';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
@@ -25,6 +26,8 @@ export interface PlanView {
   covered?: { tier: string; used?: number; limit?: number; now: boolean } | null;
   /** monthly invoicing (migration 82): what's due can go on the business's account (on hold, and the room before its limit) */
   account?: { hold: boolean; room: number | null } | null;
+  /** Autobiller (migration 133): while it's on, a fee from the balance can take it below zero by up to `room` */
+  autobiller?: { on: boolean; room: number } | null;
   /** the seller's saved cards (migration 132), the one used last first */
   cards?: SavedCard[];
 }
@@ -114,7 +117,7 @@ export interface PlanView {
             @if (v.account) {
               <button type="button" [attr.aria-pressed]="method() === 'account'" [disabled]="!onAccount()" (click)="how.set('account')" data-testid="plan-on-account">{{ a.option }}</button>
             }
-            <button type="button" [attr.aria-pressed]="method() === 'balance'" [disabled]="v.balance < due()" (click)="how.set('balance')" data-testid="plan-from-balance">{{ w.fromBalance(money(v.balance)) }}</button>
+            <button type="button" [attr.aria-pressed]="method() === 'balance'" [disabled]="spendable() < due()" (click)="how.set('balance')" data-testid="plan-from-balance">{{ w.fromBalance(money(v.balance)) }}</button>
             <button type="button" [attr.aria-pressed]="method() === 'card'" (click)="how.set('card')" data-testid="plan-by-card">{{ w.byCard }}</button>
           </div>
           @if (method() === 'card' && cards().length) {
@@ -134,7 +137,10 @@ export interface PlanView {
           @if (v.account; as acct) {
             <span class="hint" style="margin:0" data-testid="plan-account-note">{{ acct.hold ? a.held : !onAccount() ? a.full(acct.room ?? 0) : a.note }}</span>
           }
-          @if (v.balance < due() && method() !== 'account') {
+          @if (method() === 'balance' && v.balance < due()) {
+            <span class="hint" style="margin:0" data-testid="plan-autobiller">{{ autobillerCovers }}</span>
+          }
+          @if (spendable() < due() && method() !== 'account') {
             <span class="hint" style="margin:0">{{ w.balanceShort(money(max(v.balance, 0))) }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }">{{ w.topItUp }}</a>{{ w.orCard }}</span>
           }
         }
@@ -224,10 +230,13 @@ export class PlanPicker {
     const v = this.view(), due = this.due();
     if (!v || due <= 0) return 'balance';
     if (this.how() === 'account' && this.onAccount()) return 'account';
-    if (this.how() !== 'card' && v.balance >= due) return 'balance';
+    if (this.how() !== 'card' && this.spendable() >= due) return 'balance';
     return 'card';
   });
   readonly fromBalance = computed(() => this.method() === 'balance');
+  /** what the balance can pay: what's on it, and while Autobiller's on, how far below zero a fee can take it */
+  readonly spendable = computed(() => { const v = this.view(); return v ? v.balance + (v.autobiller?.on ? Number(v.autobiller.room) || 0 : 0) : 0; });
+  readonly autobillerCovers = PAY_AUTOBILLER.covers;
   readonly relistLine = computed(() => (this.view()?.asking ? renewLine(this.view()?.prices) : freeRelistLine(freeRelistDays(this.view()?.prices))));
   readonly askingDays = computed(() => classifiedDays(this.view()?.prices));
 

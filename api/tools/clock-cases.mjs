@@ -194,6 +194,7 @@ export function clockCases() {
   const wr = rng(103);
   const rr = rng(104);
   const tr = rng(128);
+  const abr = rng(133);
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -227,6 +228,9 @@ export function clockCases() {
     { problems: 0, healed: 3, read: 2 }, {}, { problems: '2', healed: null }, { problems: -1, healed: 0.4 }];
   const ledgerChecks = [{ total: 0, unbalanced: 0, unposted: 0, members_off: 0, members_gap: 0, journals: 120, held: 4521.5 }, { total: 0.01, unbalanced: 1, unposted: 0, members_off: 0 },
     { total: 0, unbalanced: 0, unposted: 3, members_off: 1, members_gap: 10 }, { total: 0, unbalanced: 2, unposted: 1, members_off: 2, members_gap: 25.5 }, { total: -0.5 }, {}, { unposted: '2', members_off: null }];
+  const autobillerMarks = [{ on: 12, told: 0, overdue: 0, late: 0, paid: 9, failed: 1 }, { on: 1, told: 3, overdue: 0, late: 0, paid: 1, failed: 0 },
+    { on: 40, told: 2, overdue: 2, late: 0, paid: 30, failed: 3 }, { on: 5, overdue: 0, late: 1 }, { on: 5, overdue: 1, late: 4 }, {}, { on: '3', overdue: '1' },
+    { on: -1, overdue: 0.4, late: 0.6, paid: 1.5 }, { overdue: null, late: 'x' }, 'x', [], null];
   const snapshot = () => {
     const s = {};
     if (chance(0.5)) s.now = pick([iso(0), pgIso(0)]);
@@ -317,6 +321,11 @@ export function clockCases() {
     if (rr() < 0.55) {
       const rpick = (a) => a[Math.floor(rr() * a.length)];
       s.marks = { ...(s.marks || {}), oncall_reply: { at: iso(rpick(ages)), value: rpick(replyMarks) } };
+    }
+    // Autobiller (migration 133), from its own generator too
+    if (abr() < 0.4) {
+      const abpick = (a) => a[Math.floor(abr() * a.length)];
+      s.marks = { ...(s.marks || {}), autobiller: { at: abpick([iso(abpick(ages)), pgIso(abpick(ages)), iso(30 * 60_000), iso(30 * 60_000 + 1), '', null]), value: abpick(autobillerMarks) } };
     }
     // staff roles (migration 128), from its own generator too
     if (tr() < 0.6) {

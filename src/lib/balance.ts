@@ -36,6 +36,13 @@ export function topUpFee(amount: number, s?: BalanceSettings | null): number {
 /** What a withdrawal pays into the member's bank. */
 export const withdrawalPayout = (amount: number, s?: BalanceSettings | null) => round2((Number(amount) || 0) - balanceRules(s).withdrawalFee);
 
+/** The least a top-up can be: the minimum, or what's owed when that's less (migration 133; Trade Me: "when your Trade Me
+ *  account balance is in debt there is no minimum top up"), so it can be paid exactly (topup_start()). */
+export function leastTopUp(balance: number | null | undefined, s?: BalanceSettings | null): number {
+  const min = balanceRules(s).minTopup, b = Number(balance) || 0;
+  return b < 0 ? Math.min(min, round2(-b)) : min;
+}
+
 /** The smallest withdrawal (request_withdrawal()). */
 export const minWithdrawal = (s?: BalanceSettings | null) => { const r = balanceRules(s); return Math.max(r.minWithdrawal, r.withdrawalFee + 1); };
 
@@ -110,6 +117,12 @@ export function balanceError(message: string | null | undefined, s?: BalanceSett
   if (/balance_short/.test(m)) {
     const [, due, bal] = m.match(/balance_short:([\d.]+):(-?[\d.]+)/) || [];
     return `This needs ${cents(Number(due))} and your balance has ${cents(Math.max(Number(bal) || 0, 0))}. Top up first.`;
+  }
+  // Autobiller (migration 133): turning it on with something owed, and a fee past what it covers
+  if (/autobiller_owe/.test(m)) return `You owe ${money(n(/autobiller_owe:([\d.]+)/) || 0, true)} in fees. Pay it first, then turn Autobiller on.`;
+  if (/autobiller_over/.test(m)) {
+    const [, due, , room] = m.match(/autobiller_over:([\d.]+):(-?[\d.]+):([\d.]+)/) || [];
+    return `This needs ${cents(Number(due) || 0)}. Autobiller lets your fees take your balance below zero by up to ${money(Number(room) || 0)} between its Thursday charges, and this would take you past that. Pay it by card, or top up first.`;
   }
   if (/withdrawal_min/.test(m)) return `Withdraw at least ${cents(n(/withdrawal_min:([\d.]+)/) || minWithdrawal(s))}.`;
   if (/withdrawal_over/.test(m)) return `Your balance is ${cents(Math.max(n(/withdrawal_over:(-?[\d.]+)/) || 0, 0))}, so you can't withdraw more than that.`;

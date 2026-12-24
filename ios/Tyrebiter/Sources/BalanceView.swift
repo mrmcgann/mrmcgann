@@ -70,6 +70,8 @@ struct TopUpBox: View {
     var compact = false
     /// The balance's rules, when the screen has them (otherwise they're read here).
     var settings: [String: JSON]?
+    /// The balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as Trade Me's).
+    var balance: Double?
     /// paid: on the balance now; otherwise waiting for the transfer.
     let done: (Bool) -> Void
     @State private var amount = ""
@@ -105,7 +107,15 @@ struct TopUpBox: View {
 
     private var chosen: String? { method.flatMap { methods.contains($0) ? $0 : nil } ?? methods.first }
     private var n: Double { Words.round2(JSON.string(amount.filter { "0123456789.".contains($0) }).jsNumber) }
-    private var ok: Bool { n >= rules.minTopup && n <= rules.maxTopup }
+    /// The least that can go on: what's owed when that's less than the usual least.
+    private var least: Double { rules.least(balance: balance) }
+    /// What's owed, when the balance is below zero and it can be paid in one top-up.
+    private var owed: Double? {
+        guard let b = balance, b < 0 else { return nil }
+        let o = Words.round2(-b)
+        return o <= rules.maxTopup ? o : nil
+    }
+    private var ok: Bool { n >= least && n <= rules.maxTopup }
     private var fee: Double { ok ? rules.fee(n) : 0 }
 
     var body: some View {
@@ -123,7 +133,7 @@ struct TopUpBox: View {
         .task {
             if let settings { rules = BalanceRules(settings) } else if let b = try? await app.api.balance() { rules = b.rules }
             member.minTopup = rules.minTopup
-            if amount.isEmpty { amount = Words.plain(rules.minTopup) }
+            if amount.isEmpty { amount = Words.plain(max(owed ?? rules.minTopup, least)) }
             if methods.contains("card"), let mine = try? await app.api.savedCards() { saved = mine.payable }
         }
     }
@@ -131,7 +141,7 @@ struct TopUpBox: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("How much").font(Txt.label).foregroundStyle(Palette.ink)
-            let chips = [rules.minTopup, 20, 50, 100].reduce(into: [Double]()) { all, c in if c >= rules.minTopup && !all.contains(c) { all.append(c) } }
+            let chips = ((owed.map { [$0] } ?? []) + [rules.minTopup, 20, 50, 100]).reduce(into: [Double]()) { all, c in if c >= least && !all.contains(c) { all.append(c) } }
             ChipRow(choices: chips.map { (value: $0, label: Words.moneyAuto($0)) }, selected: n) { amount = Words.plain($0) }
             FieldBox(label: "Amount in dollars", text: $amount, kind: .decimal)
             if !methods.isEmpty {
@@ -167,7 +177,7 @@ struct TopUpBox: View {
 
     private func go() async {
         guard ok else {
-            error = n < rules.minTopup ? "Top up at least \(Words.moneyAuto(rules.minTopup))." : "Top up at most \(Words.moneyAuto(rules.maxTopup)) at a time."
+            error = n < least ? "Top up at least \(Words.moneyAuto(least))." : "Top up at most \(Words.moneyAuto(rules.maxTopup)) at a time."
             return
         }
         guard let chosen else { return }
@@ -446,7 +456,7 @@ struct BalanceView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(name.isEmpty ? "Your balance" : "\(name)'s balance").font(Txt.label).foregroundStyle(.white.opacity(0.8))
                     Text(signed(b.balance)).font(Txt.jakarta("ExtraBold", 44, .largeTitle)).tracking(-2).foregroundStyle(.white)
-                    Text(b.balance < 0 ? "Top up to clear it before you list again." : authed ? "Spend it on listing fees and promotions, or take it back."
+                    Text(b.balance < 0 ? (owes(b) ?? "Top up to clear it before you list again.") : authed ? "Spend it on listing fees and promotions, or take it back."
                          : "Top up at least \(Words.moneyAuto(rules.minTopup)) to get authenticated.")
                         .font(Txt.small).foregroundStyle(.white.opacity(0.85))
                     TagView(label: authed ? "★ Authenticated since \(Words.day(b.authenticatedAt))" : "Not authenticated yet", colour: authed ? Palette.lime : .white)
@@ -460,12 +470,21 @@ struct BalanceView: View {
                     if !authed { Text("\(rules.authenticateLine) \(app.words.authFree)").font(Txt.small).foregroundStyle(Palette.muted) }
                 }
                 section(authed ? "Top up." : "Top up \(Words.moneyAuto(rules.minTopup)) or more.") {
-                    TopUpBox(settings: b.settings) { paid in
+                    TopUpBox(settings: b.settings, balance: b.balance) { paid in
                         Task {
                             await model.load(app.api)
                             await member.load()
                             if paid { message = ("Your top-up is on your balance.", true) }
                         }
+                    }
+                }
+                if let w = app.words.autobiller {
+                    // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as Trade Me's is
+                    section("\(w.word("manage")).") {
+                        Text(AutobillerLines.balanceLine(b.autobiller, words: w)).font(Txt.muted).foregroundStyle(Palette.muted)
+                        Button("\(b.autobiller?.on == true ? w.word("onWebsite") : w.word("setUp")) ›") { openURL(app.web("/account/autobiller")) }
+                            .font(Txt.strong).foregroundStyle(Palette.blue)
+                            .accessibilityHint(w.word("onWebsite"))
                     }
                 }
                 if !b.pending.isEmpty, let bank = member.me?.config?.bank, bank.ready {
@@ -556,6 +575,12 @@ struct BalanceView: View {
             }
             .disabled(busy)
         }
+    }
+
+    /// When what's owed is charged, while Autobiller's on (owesLine()).
+    private func owes(_ b: Balance) -> String? {
+        guard let w = app.words.autobiller else { return nil }
+        return AutobillerLines.owesLine(b.autobiller, words: w)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

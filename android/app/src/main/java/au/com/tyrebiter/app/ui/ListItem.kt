@@ -990,7 +990,7 @@ private fun ConfirmStep(model: ListItemModel, shared: Shared, nav: Nav) {
             StepHead(w.done["plan"])
             Text(w.done["planLine"], style = T.muted)
             TextLink(w.done["changeDetails"], { model.go("details") })
-            PlanPicker(plan, nav) { live, message -> model.finish(live, message) }
+            PlanPicker(plan, nav, shared.words.autobiller.pay["covers"] ?: "") { live, message -> model.finish(live, message) }
         }
         return
     }

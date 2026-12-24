@@ -37,6 +37,17 @@ describe('TopUp', () => {
     expect(el.querySelector('[data-testid="topup-payid"]')).not.toBeNull();
   });
 
+  it("in debt, what's owed can be paid exactly, below the usual least (migration 133)", async () => {
+    const el = await topUp({ settings: { min_topup: 10, topup_fee_rate: 0.025, topup_fee_min: 1 }, balance: -7.5 });
+    expect((el.querySelector('[data-testid="topup-amount"]') as HTMLInputElement).value).toBe('7.5');
+    expect(el.querySelector('[data-testid="topup-total"]')?.textContent).toBe('$8.50');
+    expect(el.querySelector('.chips button')?.textContent).toBe('$7.50');
+    expect((el.querySelector('[data-testid="topup-go"]') as HTMLButtonElement).disabled).toBe(false);
+    TestBed.resetTestingModule();
+    const owesMore = await topUp({ settings: { min_topup: 10 }, balance: -49 });
+    expect((owesMore.querySelector('[data-testid="topup-amount"]') as HTMLInputElement).value).toBe('49');
+  });
+
   it("says so when there's no way to top up", async () => {
     const el = await topUp({ bank: null, cardOn: false });
     expect(el.textContent).toContain("Topping up isn't available right now");

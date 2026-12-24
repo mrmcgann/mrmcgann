@@ -147,12 +147,15 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       refused, so one run by mistake can never replace what members have done here. Then `none` back into both Supabase
       secrets.
 
-17. **Card payments, saved cards, Apple Pay and Google Pay** (Stripe; docs/legal-basis.md section 80):
+17. **Card payments, saved cards, Autobiller, Apple Pay and Google Pay** (Stripe; docs/legal-basis.md sections 80 and 81):
     - **Stripe's messages**: in Stripe, Developers → Webhooks, add `https://tyrebiter.com.au/api/stripe/webhook` with
-      `payment_intent.succeeded`, `payment_intent.payment_failed`, `invoice.paid`, `customer.subscription.deleted`,
-      `identity.verification_session.verified`, `setup_intent.succeeded` (a card saved on Stripe's page or sheet),
+      `payment_intent.succeeded` (and an Autobiller charge paid), `payment_intent.payment_failed` (and an Autobiller charge
+      that didn't go through), `invoice.paid`, `customer.subscription.deleted`, `identity.verification_session.verified`,
+      `setup_intent.succeeded` (a card saved on Stripe's page or sheet, or Autobiller's card checked by the member's bank),
       `payment_method.automatically_updated` (the bank's new expiry or number for a saved card) and
       `payment_method.detached`, and its signing secret into `stripe-webhook-secret`.
+    - **Autobiller** needs nothing more: it charges saved cards off session with the same Stripe key, from the API's clock
+      (every five minutes; Thursday's charges from 9 am Brisbane, Wednesday's emails before them).
     - **Apple Pay and Google Pay on the website**: Stripe's own payment page shows them by itself once they're on in
       Settings → Payment methods (Apple Pay is on by default, Google Pay isn't): turn both on.
     - **Apple Pay in the iPhone app**: developer.apple.com → Identifiers → Merchant IDs, make `merchant.au.com.tyrebiter.app`

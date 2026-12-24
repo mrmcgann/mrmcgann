@@ -627,6 +627,30 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `Checked ${ago(age)} ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it.` });
   }
 
+  // ---- Autobiller (migration 133): every five minutes the clock emails Wednesday's charges and takes Thursday's. One not
+  // taken on time is a failure (its member was told what we'd charge), one too late to take a warning; nothing shows until
+  // it has run once.
+  const billed = s.marks?.autobiller;
+  if (billed?.at) {
+    const v = billed.value || {};
+    const count = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const overdue = count("overdue"), late = count("late"), on = count("on"), paid = count("paid"), failed = count("failed");
+    const age = now - new Date(billed.at).getTime();
+    add(overdue
+      ? { key: "money.autobiller", area: AREA_MONEY, status: "fail", title: `${plural(overdue, "Autobiller charge")} not taken on time`,
+          detail: "Their members were emailed the day before with what we'd charge on Thursday from 9 am Brisbane, and it hasn't been taken.",
+          fix: "If the clock is running, look for its errors below. A charge more than two days late is never taken, and its member is told again before the next one." }
+      : late
+      ? { key: "money.autobiller", area: AREA_MONEY, status: "warn", title: `${plural(late, "Autobiller charge")} too late to take this week`,
+          detail: "The clock wasn't running when they were due, so they weren't taken. Their members still owe it, and they're told again before next week's charge.",
+          fix: "Look at the clock's last hour below to see when it stopped." }
+      : !(age <= 30 * MIN)
+      ? { key: "money.autobiller", area: AREA_MONEY, status: "warn", title: `Autobiller hasn't run for ${ago(age)}`,
+          detail: "The clock runs it every five minutes: the emails on Wednesday and the charges on Thursday.", fix: "If the clock is running, look for its errors below." }
+      : { key: "money.autobiller", area: AREA_MONEY, status: "ok", title: "Autobiller is up to date",
+          detail: `${plural(on, "member")} with it on. In the last week, ${plural(paid, "charge")} paid and ${plural(failed, "charge")} didn't go through.` });
+  }
+
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.
   // Without them no seller can sign (and nothing can be listed); an expired licence means we can't act at all.
   const f9 = s.form9;

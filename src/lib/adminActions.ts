@@ -38,6 +38,9 @@ export const ACTION_WORDS = {
   notePinned: "Pinned to the top of their page.",
   noteUnpinned: "Unpinned.",
   noteRemoved: "Removed: its words are gone, and who removed it and why are kept.",
+  // Autobiller (migration 133): turned off on a member's account, saying why
+  autobillerMember: "That member isn't there any more.",
+  autobillerOff: "Autobiller is off on their account. They've been told why.",
   // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
   riskMember: "That member isn't there any more.",
   riskDo: "Say what you checked.",

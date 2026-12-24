@@ -368,9 +368,15 @@ public struct PlanView: Decodable, Sendable {
     public var extraPrices: [String: Double]
     /// How long an asking price runs (settings selling.classified_days).
     public var classifiedDays: Int
+    /// Autobiller (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off).
+    public var autobillerRoom: Double
 
     enum CodingKeys: String, CodingKey {
-        case lotId, status, state, band, bandText, current, paid, hasPaid, runDays, endHour, subtitle, balance, authenticated, asking, packagePrices, extraPrices, prices
+        case lotId, status, state, band, bandText, current, paid, hasPaid, runDays, endHour, subtitle, balance, authenticated, asking, packagePrices, extraPrices, prices, autobiller
+    }
+    struct Autobiller: Decodable {
+        var on: Bool?
+        var room: JSON?
     }
     struct Current: Decodable {
         var package: String?
@@ -401,7 +407,13 @@ public struct PlanView: Decodable, Sendable {
         extraPrices = (c.or(.extraPrices, [String: JSON]())).compactMapValues { $0.jsNumber.isFinite ? $0.jsNumber : nil }
         let days = (c.maybe(.prices) as Prices?)?.classified_days?.jsNumber ?? 0
         classifiedDays = days > 0 ? Int(days) : 90
+        let ab: Autobiller? = c.maybe(.autobiller)
+        let room = ab?.on == true ? ab?.room?.jsNumber ?? 0 : 0
+        autobillerRoom = room.isFinite && room > 0 ? room : 0
     }
+
+    /// What the balance can pay: what's on it, and while Autobiller's on, how far below zero a fee can take it.
+    public var spendable: Double { balance + autobillerRoom }
 }
 
 /// What paying for a plan did: live now, or paid and not live yet (and why).

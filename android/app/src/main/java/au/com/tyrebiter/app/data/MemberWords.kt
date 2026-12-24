@@ -8,6 +8,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The website's sums and sentences for members, written here the same way (src/lib/format.ts, memberWords.ts,
@@ -331,6 +332,12 @@ data class BalanceRules(
 
     /** The smallest withdrawal (request_withdrawal()). */
     val leastWithdrawal: Double get() = max(minWithdrawal, withdrawalFee + 1)
+
+    /** The least a top-up can be (leastTopUp()): in debt, what's owed when that's less than the usual least (migration 133). */
+    fun least(balance: Double?): Double {
+        val b = balance ?: 0.0
+        return if (b < 0) min(minTopup, MemberWords.round2(-b)) else minTopup
+    }
 
     val authenticateLine: String get() =
         "Top up your Tyrebiter balance with at least ${MemberWords.moneyAuto(minTopup)} to get authenticated. It's how we know a real person with a real card or bank account is bidding and selling, and the money stays yours to spend on listing fees."

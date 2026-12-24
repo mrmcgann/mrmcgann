@@ -8772,7 +8772,7 @@
       },
       {
         "q": "Can I save a card?",
-        "a": "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
+        "a": "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on Autobiller with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
       },
       {
         "q": "Can I pay with Apple Pay or Google Pay?",
@@ -8781,6 +8781,18 @@
       {
         "q": "Why does the app ask for Face ID or my fingerprint?",
         "a": "Before it pays with a saved card, our app asks your phone to check it's you, with Face ID, Touch ID, your fingerprint or your phone's own lock, so nobody else holding your phone can pay with your card. The check happens on your phone: nothing about your face or fingerprint is sent to us. Your bank may also ask to check it's you."
+      },
+      {
+        "q": "What's Autobiller?",
+        "a": "A way to pay your Tyrebiter fees automatically, as Trade Me's Autobiller does. With it on, a fee can take your balance below zero, by up to $500, and each Thursday we charge what you owe to a saved card you chose, as a top-up with the usual top-up fee. We email you the day before with the amount, and never charge more than that: fees after the email wait for the next week. You can still top up yourself at any time, and then there's less to charge, or nothing."
+      },
+      {
+        "q": "How do I turn on Autobiller?",
+        "a": "On our website, in My Tyrebiter, go to Autobiller, choose one of your saved cards and agree to its terms. Your balance must be $0.00 or more first, and your bank may ask you to confirm the card. You turn it off, or choose another card, there too. Our apps show whether it's on, and open the website to change it."
+      },
+      {
+        "q": "What happens if an Autobiller charge doesn't go through?",
+        "a": "We turn Autobiller off and tell you, with what your bank said. What you owe stays on your balance: top up to clear it before you list again, then turn Autobiller back on with a card that works. It also turns off if you remove its card or the card expires, and we remind you 30 days before a saved card expires."
       },
       {
         "q": "Can I get a tax invoice for my fees?",
@@ -9076,8 +9088,11 @@
           1,
           20,
           25,
-          44,
-          85
+          26,
+          27,
+          28,
+          47,
+          88
         ]
       },
       {
@@ -9089,8 +9104,11 @@
           1,
           20,
           25,
-          44,
-          85
+          26,
+          27,
+          28,
+          47,
+          88
         ]
       },
       {
@@ -9104,14 +9122,14 @@
           21,
           22,
           25,
-          43,
-          56,
-          64,
-          74,
-          79,
-          83,
-          84,
-          89
+          27,
+          28,
+          46,
+          59,
+          67,
+          77,
+          82,
+          86
         ]
       },
       {
@@ -9121,7 +9139,7 @@
           "met"
         ],
         "hits": [
-          27
+          30
         ]
       },
       {
@@ -9134,11 +9152,11 @@
           7,
           9,
           11,
-          30,
-          31,
-          49,
-          61,
-          78
+          33,
+          34,
+          52,
+          64,
+          81
         ]
       },
       {
@@ -9148,9 +9166,9 @@
           "gst"
         ],
         "hits": [
-          25,
-          32,
-          66
+          28,
+          35,
+          69
         ]
       },
       {
@@ -9181,18 +9199,18 @@
           "store"
         ],
         "hits": [
-          25,
           28,
-          36,
-          37,
-          50,
-          61,
-          62,
-          63,
+          31,
+          39,
+          40,
+          53,
           64,
           65,
           66,
-          67
+          67,
+          68,
+          69,
+          70
         ]
       },
       {
@@ -9202,8 +9220,8 @@
           "reply"
         ],
         "hits": [
-          36,
-          58
+          39,
+          61
         ]
       },
       {
@@ -9568,14 +9586,26 @@
       ]
     },
     {
-      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
+      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while Autobiller is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
       "runs": [
         {
           "text": "Saved cards.",
           "bold": true
         },
         {
-          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
+          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while Autobiller is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
+        }
+      ]
+    },
+    {
+      "html": "<b>Autobiller.</b> You can turn on Autobiller with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until Autobiller is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, Autobiller turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why.",
+      "runs": [
+        {
+          "text": "Autobiller.",
+          "bold": true
+        },
+        {
+          "text": " You can turn on Autobiller with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until Autobiller is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, Autobiller turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why."
         }
       ]
     },
@@ -31642,6 +31672,40 @@
           "fee": 250,
           "payout": 9995.9
         }
+      ],
+      "least": [
+        {
+          "balance": null,
+          "out": 10
+        },
+        {
+          "balance": 0,
+          "out": 10
+        },
+        {
+          "balance": 25,
+          "out": 10
+        },
+        {
+          "balance": -1,
+          "out": 1
+        },
+        {
+          "balance": -7.5,
+          "out": 7.5
+        },
+        {
+          "balance": -9.999,
+          "out": 10
+        },
+        {
+          "balance": -10,
+          "out": 10
+        },
+        {
+          "balance": -49.5,
+          "out": 10
+        }
       ]
     },
     {
@@ -31698,6 +31762,40 @@
           "amount": 10000,
           "fee": 250,
           "payout": 9995.9
+        }
+      ],
+      "least": [
+        {
+          "balance": null,
+          "out": 10
+        },
+        {
+          "balance": 0,
+          "out": 10
+        },
+        {
+          "balance": 25,
+          "out": 10
+        },
+        {
+          "balance": -1,
+          "out": 1
+        },
+        {
+          "balance": -7.5,
+          "out": 7.5
+        },
+        {
+          "balance": -9.999,
+          "out": 10
+        },
+        {
+          "balance": -10,
+          "out": 10
+        },
+        {
+          "balance": -49.5,
+          "out": 10
         }
       ]
     },
@@ -31763,6 +31861,40 @@
           "fee": 300,
           "payout": 9995
         }
+      ],
+      "least": [
+        {
+          "balance": null,
+          "out": 20
+        },
+        {
+          "balance": 0,
+          "out": 20
+        },
+        {
+          "balance": 25,
+          "out": 20
+        },
+        {
+          "balance": -1,
+          "out": 1
+        },
+        {
+          "balance": -7.5,
+          "out": 7.5
+        },
+        {
+          "balance": -9.999,
+          "out": 10
+        },
+        {
+          "balance": -10,
+          "out": 10
+        },
+        {
+          "balance": -49.5,
+          "out": 20
+        }
       ]
     },
     {
@@ -31822,6 +31954,40 @@
           "amount": 10000,
           "fee": 250,
           "payout": 9995.9
+        }
+      ],
+      "least": [
+        {
+          "balance": null,
+          "out": 12.5
+        },
+        {
+          "balance": 0,
+          "out": 12.5
+        },
+        {
+          "balance": 25,
+          "out": 12.5
+        },
+        {
+          "balance": -1,
+          "out": 1
+        },
+        {
+          "balance": -7.5,
+          "out": 7.5
+        },
+        {
+          "balance": -9.999,
+          "out": 10
+        },
+        {
+          "balance": -10,
+          "out": 10
+        },
+        {
+          "balance": -49.5,
+          "out": 12.5
         }
       ]
     },
@@ -31884,6 +32050,40 @@
           "fee": 250,
           "payout": 9995.9
         }
+      ],
+      "least": [
+        {
+          "balance": null,
+          "out": 10
+        },
+        {
+          "balance": 0,
+          "out": 10
+        },
+        {
+          "balance": 25,
+          "out": 10
+        },
+        {
+          "balance": -1,
+          "out": 1
+        },
+        {
+          "balance": -7.5,
+          "out": 7.5
+        },
+        {
+          "balance": -9.999,
+          "out": 10
+        },
+        {
+          "balance": -10,
+          "out": 10
+        },
+        {
+          "balance": -49.5,
+          "out": 10
+        }
       ]
     },
     {
@@ -31943,6 +32143,40 @@
           "amount": 10000,
           "fee": 250,
           "payout": 9995.9
+        }
+      ],
+      "least": [
+        {
+          "balance": null,
+          "out": 10
+        },
+        {
+          "balance": 0,
+          "out": 10
+        },
+        {
+          "balance": 25,
+          "out": 10
+        },
+        {
+          "balance": -1,
+          "out": 1
+        },
+        {
+          "balance": -7.5,
+          "out": 7.5
+        },
+        {
+          "balance": -9.999,
+          "out": 10
+        },
+        {
+          "balance": -10,
+          "out": 10
+        },
+        {
+          "balance": -49.5,
+          "out": 10
         }
       ]
     }
@@ -35652,6 +35886,161 @@
       "state": "ok",
       "line": "Expires 01/2027",
       "fundingLabel": "Debit"
+    }
+  ],
+  "autobillerDays": [
+    {
+      "today": "2026-12-30",
+      "next": "2026-12-31",
+      "day": "Wednesday 30 December"
+    },
+    {
+      "today": "2026-12-31",
+      "next": "2027-01-07",
+      "day": "Thursday 31 December"
+    },
+    {
+      "today": "2027-01-01",
+      "next": "2027-01-07",
+      "day": "Friday 1 January"
+    },
+    {
+      "today": "2027-01-03",
+      "next": "2027-01-07",
+      "day": "Sunday 3 January"
+    },
+    {
+      "today": "2027-02-28",
+      "next": "2027-03-04",
+      "day": "Sunday 28 February"
+    },
+    {
+      "today": "2028-02-28",
+      "next": "2028-03-02",
+      "day": "Monday 28 February"
+    },
+    {
+      "today": "2028-02-29",
+      "next": "2028-03-02",
+      "day": "Tuesday 29 February"
+    },
+    {
+      "today": "2026-12-31T23:59:00+10:00",
+      "next": "2027-01-07",
+      "day": "Thursday 31 December"
+    },
+    {
+      "today": "not a day",
+      "next": "",
+      "day": ""
+    }
+  ],
+  "autobiller": [
+    {
+      "a": {
+        "on": true,
+        "card": {
+          "name": "Visa ending 4242"
+        },
+        "balance": -49,
+        "owe": 49,
+        "next_on": "2027-01-07",
+        "charge": {
+          "status": "told",
+          "due_on": "2027-01-07",
+          "owed": 49,
+          "fee": 1.23,
+          "total": 50.23,
+          "charged": null
+        }
+      },
+      "balance": "Autobiller is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
+      "owes": "Autobiller charges $50.23 on Thursday 7 January."
+    },
+    {
+      "a": {
+        "on": true,
+        "card": {
+          "name": "Mastercard ending 4444"
+        },
+        "balance": -8,
+        "owe": 8,
+        "next_on": "2027-01-14",
+        "charge": {
+          "status": "charging",
+          "due_on": "2027-01-14",
+          "owed": 20,
+          "fee": 1,
+          "total": 21,
+          "charged": 9
+        }
+      },
+      "balance": "Autobiller is on: each Thursday we charge your Mastercard ending 4444 what you owe in fees.",
+      "owes": "Autobiller charges $9.00 on Thursday 14 January."
+    },
+    {
+      "a": {
+        "on": true,
+        "card": {
+          "name": "Visa ending 4242"
+        },
+        "balance": -20,
+        "owe": 20,
+        "next_on": "2027-01-14",
+        "charge": null
+      },
+      "balance": "Autobiller is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
+      "owes": "Autobiller charges what you owe on Thursday 14 January."
+    },
+    {
+      "a": {
+        "on": true,
+        "card": {
+          "name": "Visa ending 4242"
+        },
+        "balance": 12.5,
+        "owe": 0,
+        "next_on": "2027-01-14",
+        "charge": null
+      },
+      "balance": "Autobiller is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
+      "owes": null
+    },
+    {
+      "a": {
+        "on": true,
+        "card": null,
+        "balance": -3,
+        "owe": 3,
+        "next_on": null,
+        "charge": null
+      },
+      "balance": "Autobiller is on: each Thursday we charge your card what you owe in fees.",
+      "owes": null
+    },
+    {
+      "a": {
+        "on": false,
+        "card": null,
+        "balance": -8,
+        "owe": 8,
+        "next_on": null,
+        "charge": null
+      },
+      "balance": "Have what you owe in Tyrebiter fees charged to a saved card each Thursday, with an email the day before.",
+      "owes": null
+    },
+    {
+      "a": {
+        "on": false,
+        "card": null,
+        "balance": 0,
+        "owe": 0,
+        "next_on": null,
+        "charge": null
+      },
+      "balance": "Have what you owe in Tyrebiter fees charged to a saved card each Thursday, with an email the day before.",
+      "owes": null
     }
   ],
   "watchOfferLines": [

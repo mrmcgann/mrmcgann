@@ -197,6 +197,7 @@ private data class PlanAnswer(
     val current: JsonObject? = null, val paid: JsonElement? = null, val hasPaid: Boolean = false, val runDays: Int? = null, val endHour: Int? = null,
     val subtitle: String? = null, val balance: JsonElement? = null, val authenticated: Boolean = false, val asking: Boolean = false,
     val packagePrices: Map<String, JsonElement> = emptyMap(), val extraPrices: Map<String, JsonElement> = emptyMap(), val prices: JsonObject? = null,
+    val autobiller: JsonObject? = null,
 )
 
 /** The plan picker's view of a listing (GET /api/listing-fee?lotId=): its band, its own prices, what it has and has paid. */
@@ -204,7 +205,12 @@ data class PlanView(
     val lotId: Long, val status: String, val state: String?, val band: Int, val bandText: String, val current: ListingPlan, val paid: Double,
     val hasPaid: Boolean, val runDays: Int?, val endHour: Int?, val subtitle: String?, val balance: Double, val authenticated: Boolean,
     val asking: Boolean, val packagePrices: Map<String, Double>, val extraPrices: Map<String, Double>, val classifiedDays: Int,
-)
+    /** Autobiller (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off). */
+    val autobillerRoom: Double = 0.0,
+) {
+    /** What the balance can pay: what's on it, and while Autobiller's on, how far below zero a fee can take it. */
+    val spendable: Double get() = balance + autobillerRoom
+}
 
 /** What paying for a plan did: live now, or paid and not live yet (and why). */
 @Serializable
@@ -429,7 +435,15 @@ suspend fun TyrebiterApi.planView(lotId: Long): PlanView {
         a.lotId, a.status, a.state, a.band, a.bandText, current, amount(a.paid) ?: 0.0, a.hasPaid, a.runDays, a.endHour, a.subtitle,
         amount(a.balance) ?: 0.0, a.authenticated, a.asking, a.packagePrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(),
         a.extraPrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(), if (days > 0) days.toInt() else 90,
+        autobillerRoom(a.autobiller),
     )
+}
+
+/** Autobiller's room in the plan picker's answer: how far below zero a fee can take the balance while it's on, else 0. */
+internal fun autobillerRoom(a: JsonObject?): Double {
+    val on = (a?.get("on") as? JsonPrimitive)?.booleanOrNull == true
+    val room = if (on) amount(a?.get("room")) ?: 0.0 else 0.0
+    return if (room.isFinite() && room > 0) room else 0.0
 }
 
 /** Pays for a plan from the balance (how long it runs and its subtitle as [options]): live now, or why not yet. */

@@ -69,7 +69,7 @@ export const SAVED_CARDS_PAGE = {
   menu: "Saved cards",
   /** under it in the apps' My Tyrebiter */
   menuSub: "Pay your Tyrebiter fees in a tap",
-  lede: "Save a card to pay Tyrebiter's fees in a tap: a top-up, a listing fee or a promotion. We only charge it when you choose to pay with it.",
+  lede: "Save a card to pay Tyrebiter's fees in a tap: a top-up, a listing fee or a promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on Autobiller with it.",
   keep: "Stripe keeps your card. Tyrebiter never sees or stores your card number, only its type, last four digits and expiry, so you know which card it is.",
   own: "Save only cards in your own name.",
   add: "Add a card",
@@ -84,6 +84,9 @@ export const SAVED_CARDS_PAGE = {
   remove: "Remove",
   removeAsk: "Remove your {card}?",
   removeLead: "We'll take it off your account and off Stripe. You can save it again any time.",
+  /** the card Autobiller charges (migration 133) */
+  autobiller: "Autobiller charges this card each Thursday.",
+  removeAutobiller: "Autobiller charges this card, so removing it turns Autobiller off.",
   removeYes: "Remove it",
   keepIt: "Keep it",
   removing: "Removing…",
