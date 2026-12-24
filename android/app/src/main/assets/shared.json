@@ -7589,6 +7589,46 @@
       "pay": {
         "covers": "With Autobiller on, this can take your balance below zero: we charge what you owe on Thursday."
       }
+    },
+    "photo": {
+      "limits": {
+        "side": 1568,
+        "bytes": 5000000,
+        "upload": 8000000,
+        "hour": 20,
+        "day": 60,
+        "site": 3000,
+        "seconds": 25,
+        "words": 6,
+        "chars": 60
+      },
+      "words": {
+        "button": "Search with a photo",
+        "title": "Search with a photo.",
+        "lede": "Take a photo of what you’re after, or choose one, and we’ll find listings like it.",
+        "take": "Take a photo",
+        "choose": "Choose a photo",
+        "tips": "Get the whole thing in, in good light. Just the vehicle, boat or part: nobody needs to be in it.",
+        "privacy": "Your photo goes to Anthropic’s Claude to work out what’s in it, and we don’t keep it.",
+        "privacyLink": "How we use it",
+        "looking": "Looking at your photo…",
+        "another": "Try another photo",
+        "close": "Close",
+        "from": "From your photo:",
+        "notQuite": "Not quite right? Change it with Refine, or try another photo.",
+        "widened": "Nothing’s listed that matches all of that right now, so we’ve searched for {now} instead."
+      },
+      "said": {
+        "noPhoto": "Choose a photo.",
+        "notImage": "That photo can’t be read. Use a JPEG, PNG or WebP photo.",
+        "tooBig": "That photo is too big. Use a smaller one.",
+        "notFound": "We couldn’t tell what’s in that photo. Try one closer up, in good light, with the whole thing in view.",
+        "hour": "You’ve searched with a lot of photos. Try again in an hour, or search by typing.",
+        "day": "You’ve searched with a lot of photos today. Try again tomorrow, or search by typing.",
+        "busy": "Searching with a photo is busy right now. Try again later, or search by typing.",
+        "off": "Searching with a photo isn’t available right now. Search by typing instead.",
+        "failed": "We couldn’t look at your photo just now. Try again, or search by typing."
+      }
     }
   }
 }

@@ -8699,6 +8699,10 @@
         "a": "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
       },
       {
+        "q": "Can I search with a photo?",
+        "a": "Yes. Tap the camera in the search bar, on the website or in the Tyrebiter app, then take a photo of what you're after or choose one, and we'll find listings like it: we work out what's in it (the kind of vehicle or boat, its make and model, or what a part is) and search for that, as if you'd typed it. If nothing listed matches all of that, we search a bit wider and say so, and you can change anything with Refine. Photos of the whole thing, in good light, work best, and nobody needs to be in it. Your photo goes to Claude, an AI made by Anthropic, to work out what's in it, and isn't kept: see Searching with a photo in our Privacy policy."
+      },
+      {
         "q": "What's an asking-price listing?",
         "a": "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
       },
@@ -9086,13 +9090,13 @@
         ],
         "hits": [
           1,
-          20,
-          25,
+          21,
           26,
           27,
           28,
-          47,
-          88
+          29,
+          48,
+          89
         ]
       },
       {
@@ -9102,13 +9106,13 @@
         ],
         "hits": [
           1,
-          20,
-          25,
+          21,
           26,
           27,
           28,
-          47,
-          88
+          29,
+          48,
+          89
         ]
       },
       {
@@ -9119,17 +9123,17 @@
         ],
         "hits": [
           1,
-          21,
           22,
-          25,
-          27,
+          23,
+          26,
           28,
-          46,
-          59,
-          67,
-          77,
-          82,
-          86
+          29,
+          47,
+          60,
+          68,
+          78,
+          83,
+          87
         ]
       },
       {
@@ -9139,7 +9143,7 @@
           "met"
         ],
         "hits": [
-          30
+          31
         ]
       },
       {
@@ -9149,14 +9153,14 @@
         ],
         "hits": [
           3,
-          7,
-          9,
-          11,
-          33,
+          8,
+          10,
+          12,
           34,
-          52,
-          64,
-          81
+          35,
+          53,
+          65,
+          82
         ]
       },
       {
@@ -9166,9 +9170,9 @@
           "gst"
         ],
         "hits": [
-          28,
-          35,
-          69
+          29,
+          36,
+          70
         ]
       },
       {
@@ -9199,18 +9203,18 @@
           "store"
         ],
         "hits": [
-          28,
-          31,
-          39,
+          29,
+          32,
           40,
-          53,
-          64,
+          41,
+          54,
           65,
           66,
           67,
           68,
           69,
-          70
+          70,
+          71
         ]
       },
       {
@@ -9220,8 +9224,8 @@
           "reply"
         ],
         "hits": [
-          39,
-          61
+          40,
+          62
         ]
       },
       {

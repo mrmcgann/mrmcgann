@@ -101,12 +101,16 @@ fun SearchScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
         suggestions = try { api.suggest(typed.take(80)) } catch (e: Exception) { if (e is CancellationException) throw e; suggestions }
     }
     val submit = { if (text.isNotBlank()) nav.go(Route.Results("q=${TyrebiterApi.enc(text.trim())}", text.trim())) }
+    // search with a photo, while the API says it's set up (register section 82)
+    var photo by rememberSaveable { mutableStateOf(false) }
+    val photoOn = LocalAppConfig.current?.photoSearch == true
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar("Search", nav)
         TextField(
             value = text, onValueChange = { text = it.take(80) }, singleLine = true,
             placeholder = { Text(shared.words.search["placeholder"], style = T.body.copy(color = C.muted)) },
             leadingIcon = { Glyph(Ico.Search, color = C.muted) },
+            trailingIcon = if (photoOn) ({ PhotoButton(shared.words.photo["button"]) { photo = true } }) else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { submit() }),
             textStyle = T.body, shape = RoundedCornerShape(28.dp),
             colors = TextFieldDefaults.colors(
@@ -130,6 +134,16 @@ fun SearchScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
             }
         }
     }
+    if (photo) PhotoSearchDialog(api, shared, nav) { photo = false }
+}
+
+/** The camera beside a search bar (search by photo, register section 82). */
+@Composable
+fun PhotoButton(label: String, size: androidx.compose.ui.unit.Dp = 22.dp, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Glyph(Ico.Camera, size = size, color = C.ink) }
 }
 
 /** A suggestion: what it is, its kind ("Make", "Store"), and what's live. */
@@ -259,7 +273,11 @@ data class ResultsView(
 )
 
 /** What the results screen does: a new search (the filters changed), the next page, and saving it. */
-class ResultsActions(val change: (Map<String, String>) -> Unit, val more: () -> Unit, val save: () -> Unit, val filter: () -> Unit)
+class ResultsActions(
+    val change: (Map<String, String>) -> Unit, val more: () -> Unit, val save: () -> Unit, val filter: () -> Unit,
+    /** Searching with another photo (the results of a photo search). */
+    val photo: (() -> Unit)? = null,
+)
 
 @Composable
 fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: Nav) {
@@ -267,6 +285,9 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
     val model = viewModel(key = route.key) { ResultsModel(api, SearchQuery.read(route.query, words.keys), words.keys) }
     val member = LocalMember.current
     var filtering by rememberSaveable { mutableStateOf(false) }
+    // the photo search these results came from, while they're still its search (a change in Refine and it's gone)
+    var photo by rememberSaveable { mutableStateOf(false) }
+    val notes = LocalPhotoNotes.current
     // Pick-up near me (migration 125): its permission asked through this screen's activity
     val nearMe = rememberNearMe(api)
     val f = model.filters
@@ -277,12 +298,15 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
         model.search(next)
     }
     val view = ResultsView(model.state, model.lots, model.hasMore, f, model.facets, model.heading, model.chips, model.saving, model.savedFor == f, model.saveError)
+    val note = notes?.note?.takeIf { it.query == route.query && it.found.f == f }
     ResultsContent(view, route.title, shared, nav, ResultsActions(
         change = change,
         more = model::more,
         save = { if (!member.signedIn) nav.signIn(Route.Results(SearchQuery.write(f, words.keys), title)) else model.save(title) },
         filter = { filtering = true },
-    ))
+        photo = { photo = true },
+    ), note)
+    if (photo) PhotoSearchDialog(api, shared, nav) { photo = false }
     if (filtering) {
         FilterDialog(words, shared, f, model.facets, close = { filtering = false }, places = { q -> api.places(q) }, nearMe = nearMe, change = change)
     }
@@ -293,7 +317,7 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
  * the count, the order and the filters, the chips and saving, then the listings a page at a time.
  */
 @Composable
-fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, act: ResultsActions) {
+fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, act: ResultsActions, note: PhotoNote? = null) {
     val words = shared.words.search
     val open = { id: Long -> nav.go(Route.Listing(id)) }
     val f = view.filters
@@ -367,6 +391,8 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                             }
                         }
                         view.saveError?.let { Notice(it, Modifier.padding(horizontal = Shape.gutter)) }
+                        // the results of a photo search say so, with another try
+                        note?.let { PhotoNoteBox(it, shared.words.photo, act.photo ?: {}, Modifier.padding(horizontal = Shape.gutter)) }
                     }
                 }
                 when (view.state) {

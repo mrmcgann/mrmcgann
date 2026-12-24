@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CATEGORIES } from '@/lib/vehicles';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
 import type { Facets, Suggestion } from '@/lib/search';
+import { PHOTO_BUTTON } from '@/lib/photoButton';
 import { Api } from '../core/api';
 
 type Recent = { label: string; href: string };
@@ -39,6 +40,9 @@ let boxes = 0;
           [attr.placeholder]="placeholder() || 'Try “HiLux under 30k”, “tinny in QLD” or “bull bar”'" aria-label="Search cars, trucks, boats, parts and more" [attr.autofocus]="autofocus() ? '' : null"
           role="combobox" [attr.aria-expanded]="open()" [attr.aria-controls]="listId" aria-autocomplete="list" [attr.aria-activedescendant]="active() >= 0 ? listId + '-o' + active() : null" />
         @if (text()) { <button type="button" class="sb-clear" aria-label="Clear search" (click)="clear()">×</button> }
+        <button type="button" class="sb-cam" [attr.aria-label]="photoLabel" [attr.title]="photoLabel" (click)="photo()" data-testid="search-photo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4A1.5 1.5 0 0 1 9.9 5h4.2a1.5 1.5 0 0 1 1.3.6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.5" /></svg>
+        </button>
         <button class="btn btn-blue sb-go">Search</button>
       </form>
       @if (open() && (items().length || empty())) {
@@ -90,6 +94,9 @@ export class SearchBox {
   readonly icon = ICON;
   readonly cats = DISCOVER_ORDER.map((k) => CATEGORIES.find((c) => c.key === k)).filter((c) => !!c);
   readonly listId = `sb-${++boxes}`;
+  /** "Search with a photo" (register section 82): its panel is loaded the first time it's pressed */
+  readonly photoLabel = PHOTO_BUTTON;
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly api = inject(Api);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -133,6 +140,12 @@ export class SearchBox {
     else if (e.key === 'ArrowUp') { e.preventDefault(); this.active.set(Math.max(this.active() - 1, -1)); }
     // Escape closes the list; so does Tab, moving on as Trade Me's search box does (the arrows go through the suggestions)
     else if (e.key === 'Escape' || e.key === 'Tab') { this.open.set(false); this.active.set(-1); }
+  }
+
+  async photo() {
+    this.open.set(false);
+    const { openPhotoSearch } = await import('./photo-search');
+    openPhotoSearch(this.injector);
   }
 
   submit(e: Event) {

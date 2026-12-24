@@ -38,6 +38,20 @@ async function box() {
 }
 
 describe('SearchBox', () => {
+  it('has a camera beside Search that opens search by photo, loaded the first time (register section 82)', async () => {
+    const { el, f } = await box();
+    const cam = el.querySelector('[data-testid="search-photo"]') as HTMLButtonElement;
+    expect(cam.getAttribute('aria-label')).toBe('Search with a photo');
+    expect(cam.type).toBe('button');
+    cam.click();
+    for (let i = 0; i < 20 && !document.querySelector('[data-testid="photo-search"]'); i++) { await wait(25); f.detectChanges(); }
+    const panel = document.querySelector('[data-testid="photo-search"]') as HTMLElement;
+    expect(panel).not.toBeNull();
+    // it's over the page, not inside the header the search box sits in; closed, it's gone
+    expect(el.contains(panel)).toBe(false);
+    (Array.from(panel.querySelectorAll('button')).find((b) => b.textContent === 'Close') as HTMLButtonElement).click();
+    expect(document.querySelector('[data-testid="photo-search"]')).toBeNull();
+  });
   it("drops down the API's suggestions as someone types, a store among them, with what it has live", async () => {
     const { el, type, asked } = await box();
     await type('bea t');

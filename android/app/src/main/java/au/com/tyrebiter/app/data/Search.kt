@@ -274,6 +274,8 @@ data class AppConfig(
     val supportEmail: String? = null,
     /** The status page kept apart from the site (https://status.<domain>), once it's set up: the app keeps it, to send members there when it can't reach Tyrebiter (Reach). */
     val status: String? = null,
+    /** Whether searching with a photo is set up (register section 82): the camera beside the search bar shows only then. */
+    val photoSearch: Boolean = false,
 ) {
     val minAndroid: String get() = minVersion["android"] ?: "1.0.0"
     val androidStore: String? get() = stores["android"]?.takeIf { it.isNotEmpty() }

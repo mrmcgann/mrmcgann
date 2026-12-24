@@ -19,6 +19,8 @@ final class AppModel {
     let reach: Reach?
     /// While Tyrebiter can't be reached but its status page can: what the status page says, over every screen.
     var outage: ReachBanner?
+    /// The last search made with a photo (register section 82): its results say so while they're that search.
+    var photoNote: PhotoNote?
     /// The status page kept apart from the site: where the API last said it is (kept on this phone), else
     /// status.<the site's domain>.
     private(set) var statusPage: URL?

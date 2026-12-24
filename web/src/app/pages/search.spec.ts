@@ -31,6 +31,31 @@ async function page(signedIn: boolean, params: Record<string, string> = { cat: '
 }
 
 describe('SearchPage', () => {
+  it('says what a photo search looked for, and offers another photo (register section 82)', async () => {
+    history.replaceState({ photo: { thumb: 'data:image/jpeg;base64,AAAA', parts: ['Toyota HiLux'],
+      widened: 'Nothing’s listed that matches all of that right now, so we’ve searched for Toyota, Ute instead.' } }, '');
+    try {
+      const { el } = await page(false);
+      const note = el.querySelector('[data-testid="photo-note"]') as HTMLElement;
+      expect(note.textContent).toContain('From your photo: Toyota HiLux');
+      expect(el.querySelector('[data-testid="photo-widened"]')?.textContent).toBe('Nothing’s listed that matches all of that right now, so we’ve searched for Toyota, Ute instead.');
+      expect(note.querySelector('img')?.getAttribute('src')).toBe('data:image/jpeg;base64,AAAA');
+      expect(note.querySelector('button')?.textContent?.trim()).toBe('Try another photo');
+    } finally {
+      history.replaceState(null, '');
+    }
+    // a search that didn't come from a photo has no line, and one whose picture isn't the panel's own shows none
+    TestBed.resetTestingModule();
+    expect((await page(false)).el.querySelector('[data-testid="photo-note"]')).toBeNull();
+    history.replaceState({ photo: { thumb: 'javascript:alert(1)', parts: ['Toyota HiLux'], widened: null } }, '');
+    try {
+      TestBed.resetTestingModule();
+      const odd = (await page(false)).el.querySelector('[data-testid="photo-note"]') as HTMLElement;
+      expect(odd.querySelector('img')).toBeNull();
+    } finally {
+      history.replaceState(null, '');
+    }
+  });
   it('near a place: its chip, and "Nearest first" to sort by (migration 123)', async () => {
     const near = { cat: 'cars', near: 'Toowoomba, QLD 4350', within: '25', sort: 'near' };
     const { el } = await page(false, near, { ...answer, filters: near, chips: [['near', 'Within 25 km of Toowoomba, QLD 4350']] });

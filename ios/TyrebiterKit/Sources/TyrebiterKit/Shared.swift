@@ -447,10 +447,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var cards: CardsWords?
     /// Autobiller (migration 133): the balance's lines and the plan picker's, and its limits.
     public var autobiller: AutobillerWords?
+    /// Search by photo (register section 82): the camera's sheet, the results' line, and what the API says.
+    public var photo: PhotoWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads, recent, video, cards, autobiller
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads, recent, video, cards, autobiller, photo
     }
 
     public init(from decoder: Decoder) throws {
@@ -492,6 +494,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         video = c.maybe(.video)
         cards = c.maybe(.cards)
         autobiller = c.maybe(.autobiller)
+        photo = c.maybe(.photo)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

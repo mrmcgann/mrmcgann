@@ -19,6 +19,8 @@ export interface AppEnv {
   /** the status page kept apart from the site (https://status.<domain>), once it's set up (docs/legal-basis.md
    *  section 56): the apps keep it, to send members there when they can't reach Tyrebiter (section 59) */
   status?: string | null;
+  /** searching with a photo is set up (Claude's key, and not switched off: register section 82) */
+  photo?: boolean;
 }
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
@@ -57,6 +59,8 @@ export function appConfig(raw: Settings, env: AppEnv) {
     stores: { ios: env.iosStore || null, android: env.androidStore || null },
     // the status page kept apart from the site, once it's set up (the apps keep it for when they can't reach us)
     status: env.status || null,
+    // searching with a photo (register section 82): the apps show its camera button only while it's set up
+    photoSearch: env.photo === true,
     // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
     // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"

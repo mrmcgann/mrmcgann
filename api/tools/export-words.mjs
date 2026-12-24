@@ -11,6 +11,7 @@ import { dateLong } from '../../src/lib/format.ts';
 import { buyerBoughtDirectLine, buyerWonDirectLine } from '../../src/lib/shipping.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
+import { photoSearch, photoWords } from '../../src/lib/photoSearch.ts';
 import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { watchNote, WATCH_NOTE_MAX } from '../../src/lib/reminders.ts';
@@ -117,7 +118,8 @@ const settingsWeek = { auction: { weekly: { open_day: '2', open_time: 9, close_d
 const envLive = { siteUrl: 'https://tyrebiter.com.au', phone: '1300 000 000', supportEmail: 'help@tyrebiter.com.au', legalName: 'Tyrebiter Pty Ltd', abn: '12 345 678 901', testMode: false, stripe: true, sms: true,
   iosStore: 'https://apps.apple.com/au/app/tyrebiter/id1', androidStore: '', status: 'https://status.tyrebiter.com.au' };
 const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null, status: null };
-const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev], [settingsNow, { ...envLive, status: '' }]];
+const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev], [settingsNow, { ...envLive, status: '' }],
+  [settingsNow, { ...envLive, photo: true }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
 const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },
@@ -811,6 +813,36 @@ const legals = [
     { legalName: 'Tyrebiter', abn: '', phone: '', email: '', siteUrl: 'https://tyrebiter.com.au' }],
 ];
 
+// search by photo (register section 82): what Claude's answers become, with the plain-English reader's own reading of
+// their words, and the words tidied
+const photoAnswers = [
+  { found: true, category: 'cars', kind: 'ute', search: 'Toyota HiLux' },
+  { found: true, category: 'cars', kind: 'ute', search: 'Toyota HiLux SR5 dual cab' },
+  { found: true, category: 'cars', kind: 'suv', search: 'Toyota' },
+  { found: true, category: 'cars', kind: 'nope', search: 'ute' },
+  { found: true, category: 'motorbikes', kind: 'sport', search: 'Kawasaki Ninja' },
+  { found: true, category: 'car-parts', kind: 'exterior', search: 'Ranger bull bar' },
+  { found: true, category: 'car-parts', search: 'tow bar' },
+  { found: true, category: 'car-parts', kind: 'wheels-tyres', search: 'Ford Ranger alloy wheels' },
+  { found: true, category: 'car-stereos', kind: 'head-unit', search: 'Pioneer head unit' },
+  { found: true, category: 'aircraft', kind: 'aeroplane', search: 'Cessna 172' },
+  { found: true, category: 'trucks', kind: 'prime-mover', search: 'Kenworth T909' },
+  { found: true, category: 'trucks', kind: 'tipper', search: 'Isuzu NPS tipper' },
+  { found: true, category: 'specialist-cars', kind: 'muscle', search: 'Ford Mustang' },
+  { found: true, category: 'boats', kind: 'runabout', search: '' },
+  { found: true, category: 'boats', kind: 'runabout', search: 'Quintrex' },
+  { found: true, category: 'caravans', kind: 'caravan', search: 'Jayco Starcraft' },
+  { found: true, category: 'utes', kind: 'dual-cab', search: 'Ford Ranger' },
+  { found: true, category: 'nope', search: '2019 white Toyota HiLux in QLD $30k' },
+  { found: true, search: 'landcruiser 70 series' },
+  { found: true, category: 'horse-floats', kind: 'two-horse' },
+  { found: true, category: 'wrecked-cars', kind: 'repairable', search: 'Mazda 3' },
+  { found: true }, { found: false, category: 'cars', search: 'Toyota HiLux' }, { found: 'true', category: 'cars' }, {}, null, 'x', [1],
+  { found: true, category: 'cars', search: 12 }, { found: true, category: ['cars'], kind: ['ute'] },
+];
+const photoTexts = ['Toyota HiLux', '  Toyota  HiLux!!! <b>SR5</b> 4x4 dual-cab ute extra words ', 'Citroën C4 Picasso', 'one two three four five six seven',
+  'a'.repeat(80), 'tow-bar / hitch & ball', 'Mazda   BT-50\n\tXTR', '', null, 7, 'Ford F-150 Raptor 4x4 ute (2019)'];
+
 const cases = [
   ...legals.flatMap(([settings, site]) => LEGAL_DOC_NAMES.map((doc) => ({ fn: 'legal', input: { doc, settings, site }, expect: legalDoc(doc, marketplaceSettings(settings), site) }))),
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
@@ -830,6 +862,8 @@ const cases = [
   ...paths.map((input) => ({ fn: 'safePath', input, expect: safePath(input) })),
   ...paths.slice(0, 6).map((input) => ({ fn: 'safePathBalance', input, expect: safePath(input, '/account/balance') })),
   ...configs.map(([settings, env]) => ({ fn: 'appConfig', input: { settings, env }, expect: appConfig(settings, env) })),
+  ...photoAnswers.map((input) => ({ fn: 'photoSearch', input, expect: photoSearch(input) })),
+  ...photoTexts.map((input) => ({ fn: 'photoWords', input, expect: photoWords(input) })),
   ...plans.map((input) => ({ fn: 'cleanPlan', input, expect: JSON.stringify(cleanPlan(input)) })),
   ...plans.map((input) => ({ fn: 'planName', input, expect: planName(input) })),
   ...options.map((input) => ({ fn: 'optionsProblem', input, expect: optionsProblem(input) })),

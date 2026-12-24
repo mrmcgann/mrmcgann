@@ -1114,18 +1114,18 @@ fun SwitchRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
 }
 
 /**
- * A picture redrawn on the phone (upright, at most 2,400 pixels across) and written as a JPEG, so where and when it was
- * taken stays behind; null if it can't be read. (Android 8's own ExifInterface reads the camera's turn: the fixed one,
- * as the app starts at Android 8.)
+ * A picture redrawn on the phone (upright, at most [side] pixels across: 2,400 for a listing, 1,568 to search with) and
+ * written as a JPEG, so where and when it was taken stays behind; null if it can't be read. (Android 8's own
+ * ExifInterface reads the camera's turn: the fixed one, as the app starts at Android 8.)
  */
 @SuppressLint("ExifInterface")
-fun redrawn(context: Context, uri: Uri): ByteArray? = try {
+fun redrawn(context: Context, uri: Uri, side: Int = 2400): ByteArray? = try {
     val resolver = context.contentResolver
     val bitmap: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
             val longest = max(info.size.width, info.size.height)
-            if (longest > 2400) {
-                val s = 2400.0 / longest
+            if (longest > side) {
+                val s = side.toDouble() / longest
                 decoder.setTargetSize((info.size.width * s).roundToInt().coerceAtLeast(1), (info.size.height * s).roundToInt().coerceAtLeast(1))
             }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -1135,7 +1135,7 @@ fun redrawn(context: Context, uri: Uri): ByteArray? = try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2400) sample *= 2
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= side) sample *= 2
         val raw = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
         val turn = resolver.openInputStream(uri)?.use {
             val exif = android.media.ExifInterface(it)
@@ -1150,8 +1150,8 @@ fun redrawn(context: Context, uri: Uri): ByteArray? = try {
     }
     bitmap?.let { b ->
         val longest = max(b.width, b.height)
-        val sized = if (longest > 2400) {
-            val s = 2400.0 / longest
+        val sized = if (longest > side) {
+            val s = side.toDouble() / longest
             b.scale((b.width * s).roundToInt().coerceAtLeast(1), (b.height * s).roundToInt().coerceAtLeast(1))
         } else b
         ByteArrayOutputStream().use { out ->

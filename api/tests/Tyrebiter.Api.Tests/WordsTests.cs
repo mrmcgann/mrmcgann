@@ -36,7 +36,7 @@ public sealed class WordsTests
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
-                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -57,7 +57,7 @@ public sealed class WordsTests
                 "appConfig" => Canon(Services.AppConfig.Build(input!["settings"]!.AsObject(), new Services.AppEnv(
                     (string)input["env"]!["siteUrl"]!, (string)input["env"]!["phone"]!, (string)input["env"]!["supportEmail"]!, (string)input["env"]!["legalName"]!,
                     (string)input["env"]!["abn"]!, (bool)input["env"]!["testMode"]!, (bool)input["env"]!["stripe"]!, (bool)input["env"]!["sms"]!,
-                    (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"]))),
+                    (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"], (bool?)input["env"]!["photo"] ?? false))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
                     (string?)input["site"]!["siteUrl"]))),
@@ -107,6 +107,11 @@ public sealed class WordsTests
                 "consentText" => PartnerWords.ConsentText(input!["partner"]!.AsObject(), (bool)input["withVehicle"]!),
                 "creatorLink" => Canon(CreatorLinkJson((string)input!["code"]!, (string?)input["to"])),
                 "listingEstimate" => Canon(Finance.ListingEstimate((double)input!["price"]!, input["partners"]!.AsArray(), input["settings"] as JsonObject, (bool)input["buyNow"]!)),
+                // search by photo (register section 82): what Claude's answer becomes, and its words tidied
+                "photoSearch" => Canon(Search.PhotoSearch.Find(input) is { } found
+                    ? new JsonObject { ["f"] = FiltersJson(found.F), ["wider"] = new JsonArray([.. found.Wider.Select((w) => (JsonNode?)FiltersJson(w))]) }
+                    : null),
+                "photoWords" => Search.PhotoSearch.Words(input),
                 "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"]),
                 "outboxMail" => Canon(MailJson(OutboxWords.MailFor(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer))),
                 "outboxSms" => OutboxWords.SmsText(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer,
@@ -450,6 +455,8 @@ public sealed class WordsTests
         o["filename"] = r.Filename;
         return o;
     }
+
+    private static JsonObject FiltersJson(IReadOnlyDictionary<string, string> f) => new(f.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value)));
 
     private static string Canon(JsonNode? n) => n switch
     {

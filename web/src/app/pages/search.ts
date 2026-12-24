@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, Injector, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -17,6 +17,8 @@ import { Ads } from '../core/ads';
 import { Session } from '../core/session';
 import { Counters } from '../core/counters';
 import { errorText } from '../core/errors';
+import { PHOTO_SEARCH } from '@/lib/photoSearchWords';
+import { openPhotoSearch, type PhotoNote } from '../shared/photo-search';
 
 /**
  * Search results (/auctions), the way Trade Me's are laid out: the heading ("Cars for sale"), "Search within Cars",
@@ -66,6 +68,17 @@ import { errorText } from '../core/errors';
         </div>
       }
       </div>
+      @if (photo(); as p) {
+        <div class="pn" data-testid="photo-note">
+          @if (p.thumb) { <img [src]="p.thumb" alt="" class="pn-thumb" /> }
+          <div class="pn-words">
+            <span><b>{{ pw.from }}</b> {{ p.parts.join(', ') }}</span>
+            @if (p.widened) { <span data-testid="photo-widened">{{ p.widened }}</span> }
+            <span class="muted">{{ pw.notQuite }}</span>
+          </div>
+          <button type="button" class="btn btn-soft" (click)="photoAgain()">{{ pw.another }}</button>
+        </div>
+      }
       <div class="srch-results" [class.with-rail]="rail()">
         <div style="min-width:0">
           <div class="srch-bar">
@@ -106,6 +119,12 @@ import { errorText } from '../core/errors';
         @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="xwide" [ctx]="adCtx()" /></div> }
       </div>
     </div>
+  `,
+  styles: `
+    .pn{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;margin-bottom:20px;border-radius:24px;background:var(--panel)}
+    .pn-thumb{width:56px;height:56px;object-fit:cover;border-radius:14px;flex-shrink:0}
+    .pn-words{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px;font-size:15px;line-height:1.45}
+    .pn .btn{background:#FFFFFF}
   `,
 })
 export class SearchPage {
@@ -154,6 +173,11 @@ export class SearchPage {
 
   /** what the API understood (it reads plain words into filters), else what's in the address bar */
   readonly filters = computed<SearchFilters>(() => this.result()?.filters || (this.query() as SearchFilters));
+  /** the photo search that brought them here (register section 82: the router's state, never the address), until the
+   *  search changes */
+  readonly pw = PHOTO_SEARCH;
+  readonly photo = toSignal(this.route.queryParamMap.pipe(map(() => this.photoNote())), { initialValue: null });
+  private readonly injector = inject(Injector);
   readonly facets = computed(() => this.result()?.facets || null);
 
   // What was searched and how many matched (none: demand we can't meet yet), for Insights and the dealer dashboard: the
@@ -241,5 +265,16 @@ export class SearchPage {
     for (const [k, v] of Object.entries(patch)) q[k] = v ? String(v) : null;
     void this.router.navigate(['/auctions'], { queryParams: q });
   }
-  sort(v: string) { void this.router.navigate(['/auctions'], { queryParams: { ...this.without('sort'), sort: v === 'featured' ? null : v } }); }
+  /** What a photo search left for this page. */
+  private photoNote(): PhotoNote | null {
+    // a navigation's own state (a refined search has none, so the line goes); with none under way, the history entry's
+    const nav = this.router.getCurrentNavigation();
+    const state = nav ? nav.extras.state : typeof history === 'object' ? history.state : null;
+    const p = (state as { photo?: unknown } | null)?.photo as Partial<PhotoNote> | undefined;
+    if (!p || !Array.isArray(p.parts) || !p.parts.every((x) => typeof x === 'string')) return null;
+    const thumb = typeof p.thumb === 'string' && p.thumb.startsWith('data:image/jpeg;base64,') ? p.thumb : '';
+    return { thumb, parts: p.parts, widened: typeof p.widened === 'string' ? p.widened : null };
+  }
+  photoAgain() { openPhotoSearch(this.injector); }
+    sort(v: string) { void this.router.navigate(['/auctions'], { queryParams: { ...this.without('sort'), sort: v === 'featured' ? null : v } }); }
 }

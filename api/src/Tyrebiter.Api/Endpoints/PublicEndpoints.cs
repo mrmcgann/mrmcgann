@@ -269,7 +269,7 @@ public static class PublicEndpoints
         q.Select((kv) => new KeyValuePair<string, string?>(kv.Key, kv.Value.LastOrDefault()));
 
     /// <summary>The counts beside every filter. They don't depend on the order, so one entry serves every order.</summary>
-    private static Task<string?> FacetsAsync(SearchService search, PublicCache cache, IReadOnlyDictionary<string, string> filters)
+    internal static Task<string?> FacetsAsync(SearchService search, PublicCache cache, IReadOnlyDictionary<string, string> filters)
     {
         var key = System.Text.Json.JsonSerializer.Serialize(filters.Where((kv) => kv.Key != "sort").ToDictionary());
         return cache.GetAsync($"facets:{key}", TimeSpan.FromSeconds(30), () => search.FacetsAsync(key));
@@ -370,18 +370,20 @@ public static class PublicEndpoints
 
     /// <summary>
     /// What the apps read at start-up (AppConfig, as src/lib/appConfig.ts): the public settings as the marketplace means
-    /// them, the business's details, and the status page kept apart from the site once it's set up (the apps keep it, to
-    /// send members there when they can't reach us). Apps keep it for a minute, the edge for five.
+    /// them, the business's details, the status page kept apart from the site once it's set up (the apps keep it, to send
+    /// members there when they can't reach us), and whether searching with a photo is (register section 82). Apps keep it
+    /// for a minute, the edge for five.
     /// </summary>
     internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config,
-        StatusSite statusSite)
+        StatusSite statusSite, IClaudeChat chat)
     {
         var s = site.Value;
         var env = new AppEnv(s.SiteUrl, s.Phone, s.SupportEmail, s.LegalName, s.Abn, s.TestMode,
             Stripe: payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
             Sms: TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
             s.IosStoreUrl, s.AndroidStoreUrl,
-            Status: statusSite.Ready ? statusSite.Url : null);
+            Status: statusSite.Ready ? statusSite.Url : null,
+            Photo: await PhotoSearchEndpoints.ReadyAsync(chat, settings));
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());

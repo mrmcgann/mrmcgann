@@ -46,6 +46,7 @@ struct DiscoverView: View {
     @Environment(Navigator.self) private var nav
     @State private var model = HomeModel()
     @State private var again = LookAgainModel()
+    @State private var photo = false
 
     var body: some View {
         ScrollView {
@@ -87,6 +88,7 @@ struct DiscoverView: View {
         .task { await app.loadAds() }
         .task(id: member.state) { await again.load(app.api, signedIn: member.signedIn, limit: app.words.recent?.limits.home ?? 4) }
         .toolbar(.hidden, for: .navigationBar)
+        .photoSearch(isPresented: $photo)
     }
 
     private var header: some View {
@@ -112,6 +114,8 @@ struct DiscoverView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Search Tyrebiter")
+            // the camera beside the search bar, as Trade Me's app has it (search by photo, register section 82)
+            .overlay(alignment: .trailing) { PhotoSearchButton(size: 22) { photo = true }.padding(.trailing, 8) }
             .padding(.horizontal, Metrics.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {

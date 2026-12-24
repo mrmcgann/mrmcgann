@@ -99,6 +99,17 @@ button to the app's Settings. Nothing about where the phone was is kept, here or
 Privacy, location isn't collected: it's sent only to answer that one request, in real time, and never kept (Apple's
 definition of collecting); the purpose string says so.
 
+Search by photo (register section 82: Trade Me's "Shop with camera", the camera beside its app's search bar): the camera
+beside the search bar, on Discover and Search (`PhotoSearchButton`, only while `/api/app/config`'s `photoSearch` says it's
+set up), opens `PhotoSearchSheet` (`PhotoSearchViews.swift`): what it does and that the photo goes to Anthropic's Claude
+and isn't kept, then Take a photo (`CameraPicker`, `NSCameraUsageDescription`, which says so) or Choose a photo (the
+system's `PhotosPicker`, which asks for no permission). The photo is redrawn on the phone as a JPEG at most 1,568 pixels
+on its longest side (`PhotoPrep`), so where and when it was taken stays behind, and sent once with no sign-in needed
+(`photoSearch(jpeg:)`, `POST /api/lots/search/photo`, the kit's `PhotoSearch.swift`); the search it became opens as any
+search does, by its link, and its results say "From your photo:" while they're that search (`PhotoNoteBox`,
+`AppModel.photoNote`), with "Try another photo". In App Store Connect's App Privacy, declare User Content, Photos or
+Videos: not linked to the person, for app functionality (Tyrebiter keeps nothing; Anthropic deletes it within 30 days).
+
 ## Stores and compare
 
 Stores are the website's own (`StoresViews.swift`; the kit's `Stores.swift`): every store on show (Discover's Stores

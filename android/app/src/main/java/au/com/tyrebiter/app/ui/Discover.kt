@@ -21,6 +21,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -58,14 +61,19 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     // a member's own Look again (migration 122): the latest they've looked at, still for sale
     val member = LocalMember.current
     val again = rememberLookAgain(member.api, member.signedIn, shared.words.recent.limits.home)
-    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, model::reload)
+    // the camera beside the search bar, as Trade Me's app has it (search by photo, register section 82)
+    var photo by rememberSaveable { mutableStateOf(false) }
+    val photoOn = LocalAppConfig.current?.photoSearch == true
+    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, photo = if (photoOn) ({ photo = true }) else null, onRefresh = model::reload)
+    if (photo) PhotoSearchDialog(api, shared, nav) { photo = false }
 }
 
 /** Discover as it's drawn, with a notice for everyone from the site's settings (as the first app shows it). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverContent(
-    state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, lookAgain: List<CardLot> = emptyList(), onRefresh: () -> Unit,
+    state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, lookAgain: List<CardLot> = emptyList(),
+    photo: (() -> Unit)? = null, onRefresh: () -> Unit,
 ) {
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
@@ -83,7 +91,7 @@ fun DiscoverContent(
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        SearchPill(pad, shared.words.search["placeholder"]) { nav.go(Route.Search) }
+                        SearchPill(pad, shared.words.search["placeholder"], photo?.let { p -> shared.words.photo["button"] to p }) { nav.go(Route.Search) }
                         notice?.takeIf { it.isNotBlank() }?.let {
                             Text(it, style = T.strong, modifier = pad.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp))
                         }
@@ -155,15 +163,17 @@ fun DiscoverContent(
 }
 
 @Composable
-private fun SearchPill(modifier: Modifier, placeholder: String, onClick: () -> Unit) {
+private fun SearchPill(modifier: Modifier, placeholder: String, photo: Pair<String, () -> Unit>?, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().height(56.dp).shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
             .background(Color.White, RoundedCornerShape(28.dp)).border(1.dp, C.line, RoundedCornerShape(28.dp))
-            .clickable(role = Role.Button, onClickLabel = "Search Tyrebiter", onClick = onClick).padding(horizontal = 20.dp),
+            .clickable(role = Role.Button, onClickLabel = "Search Tyrebiter", onClick = onClick).padding(start = 20.dp, end = if (photo != null) 6.dp else 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Glyph(Ico.Search, color = C.muted)
-        Text(placeholder, style = T.body.copy(color = C.muted), maxLines = 1)
+        Text(placeholder, style = T.body.copy(color = C.muted), maxLines = 1, modifier = Modifier.weight(1f))
+        // the camera beside the search bar (search by photo)
+        photo?.let { (label, open) -> PhotoButton(label, onClick = open) }
     }
 }
 

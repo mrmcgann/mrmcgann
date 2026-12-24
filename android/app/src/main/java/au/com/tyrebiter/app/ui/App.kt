@@ -103,6 +103,8 @@ fun TyrebiterApp(
     val comparing = remember { Comparing(context.getSharedPreferences("compare", Context.MODE_PRIVATE), shared.words.compare.max) }
     // where the buyer's delivering to, for search results' shipping (migration 94), on this phone only
     val deliverTo = remember { DeliverTo(context.getSharedPreferences("deliver-to", Context.MODE_PRIVATE)) }
+    // the last search made with a photo (register section 82): its results say so
+    val photoNotes = remember { PhotoNotes() }
     // the ad spots (migration 121): what they pick from, loaded when a screen with one shows
     val ads = remember(api) { AdSpots(api, siteUrl) }
 
@@ -182,7 +184,7 @@ fun TyrebiterApp(
 
     CompositionLocalProvider(
         LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo,
-        LocalAds provides ads,
+        LocalAds provides ads, LocalPhotoNotes provides photoNotes,
     ) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(

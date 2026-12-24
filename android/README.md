@@ -134,6 +134,20 @@ isn't collected: it leaves the phone only to answer that one request and is proc
 guidance doesn't count as collected; declared anyway, it's Approximate location, processed ephemerally, not shared, for
 app functionality, optional.
 
+Search by photo (register section 82: Trade Me's "Shop with camera", the camera beside its app's search bar): the camera
+beside the search bar, on Discover and Search (`PhotoButton`, only while `/api/app/config`'s `photoSearch` says it's set
+up), opens `PhotoSearchDialog` (`ui/PhotoSearch.kt`): what it does and that the photo goes to Anthropic's Claude and isn't
+kept, then Take a photo (the camera app writes it into the app's own cache, `camera/search.jpg` through the
+`FileProvider`, where it's read once and deleted: the app asks for no camera permission) or Choose a photo (the system's
+photo picker, no permission). The photo is redrawn on the phone as a JPEG at most 1,568 pixels across (`redrawn()`), so
+where and when it was taken stays behind, and sent once with no sign-in needed (`photoSearch()`,
+`POST /api/lots/search/photo`, `data/PhotoSearch.kt`; `PhotoSearchModel` keeps it through turning the phone); the search
+it became opens as any search does, by its link, and its results say "From your photo:" while they're that search
+(`PhotoNoteBox`, `LocalPhotoNotes`), with "Try another photo". Screenshots "Search with a photo" and "Search results,
+from a photo". In the Play Console's Data safety, declare Photos and videos, Photos: collected (Anthropic may keep it up
+to 30 days, so it isn't only processed ephemerally), not shared (Anthropic is our service provider), for app
+functionality, optional.
+
 ## Stores and compare
 
 Stores are the website's own (`ui/Stores.kt`; `data/Stores.kt`): every store on show (Discover's Stores band), and a

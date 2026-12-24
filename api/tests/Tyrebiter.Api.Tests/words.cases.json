@@ -1085,7 +1085,7 @@
      ],
      [
       "Who sees what",
-      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
      ],
      [
       "Feedback reports",
@@ -1094,6 +1094,10 @@
      [
       "Checking listings",
       "We check what's published on Tyrebiter for anything that might break our terms, such as contact details, scams, things that can't be sold here, and offensive words or pictures. When a listing goes live or changes, and when a question is asked or answered, its words and photos are looked over by Claude, an AI made by Anthropic, a company in the United States, where it may be processed. Claude is sent only the listing (its words, its photos and whether the seller is a business) or the question and its answer, never anything from a member's account, such as their name or contact details. Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What Claude flags goes to our team, who decide: nothing is taken down by it alone."
+     ],
+     [
+      "Searching with a photo",
+      "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
      ],
      [
       "Linked accounts",
@@ -1117,7 +1121,7 @@
      ],
      [
       "How long we keep it",
-      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it."
+      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
      ],
      [
       "Access, correction and deletion",
@@ -1171,6 +1175,10 @@
        [
         "How do I find listings near me?",
         "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+       ],
+       [
+        "Can I search with a photo?",
+        "Yes. Tap the camera in the search bar, on the website or in the Tyrebiter app, then take a photo of what you're after or choose one, and we'll find listings like it: we work out what's in it (the kind of vehicle or boat, its make and model, or what a part is) and search for that, as if you'd typed it. If nothing listed matches all of that, we search a bit wider and say so, and you can change anything with Refine. Photos of the whole thing, in good light, work best, and nobody needs to be in it. Your photo goes to Claude, an AI made by Anthropic, to work out what's in it, and isn't kept: see Searching with a photo in our Privacy policy."
        ],
        [
         "What's an asking-price listing?",
@@ -2267,7 +2275,7 @@
      ],
      [
       "Who sees what",
-      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
      ],
      [
       "Feedback reports",
@@ -2276,6 +2284,10 @@
      [
       "Checking listings",
       "We check what's published on Tyrebiter for anything that might break our terms, such as contact details, scams, things that can't be sold here, and offensive words or pictures. When a listing goes live or changes, and when a question is asked or answered, its words and photos are looked over by Claude, an AI made by Anthropic, a company in the United States, where it may be processed. Claude is sent only the listing (its words, its photos and whether the seller is a business) or the question and its answer, never anything from a member's account, such as their name or contact details. Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What Claude flags goes to our team, who decide: nothing is taken down by it alone."
+     ],
+     [
+      "Searching with a photo",
+      "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
      ],
      [
       "Linked accounts",
@@ -2299,7 +2311,7 @@
      ],
      [
       "How long we keep it",
-      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it."
+      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
      ],
      [
       "Access, correction and deletion",
@@ -2404,6 +2416,10 @@
        [
         "How do I find listings near me?",
         "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+       ],
+       [
+        "Can I search with a photo?",
+        "Yes. Tap the camera in the search bar, on the website or in the Tyrebiter app, then take a photo of what you're after or choose one, and we'll find listings like it: we work out what's in it (the kind of vehicle or boat, its make and model, or what a part is) and search for that, as if you'd typed it. If nothing listed matches all of that, we search a bit wider and say so, and you can change anything with Refine. Photos of the whole thing, in good light, work best, and nobody needs to be in it. Your photo goes to Claude, an AI made by Anthropic, to work out what's in it, and isn't kept: see Searching with a photo in our Privacy policy."
        ],
        [
         "What's an asking-price listing?",
@@ -3484,7 +3500,7 @@
      ],
      [
       "Who sees what",
-      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
      ],
      [
       "Feedback reports",
@@ -3493,6 +3509,10 @@
      [
       "Checking listings",
       "We check what's published on Tyrebiter for anything that might break our terms, such as contact details, scams, things that can't be sold here, and offensive words or pictures. When a listing goes live or changes, and when a question is asked or answered, its words and photos are looked over by Claude, an AI made by Anthropic, a company in the United States, where it may be processed. Claude is sent only the listing (its words, its photos and whether the seller is a business) or the question and its answer, never anything from a member's account, such as their name or contact details. Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What Claude flags goes to our team, who decide: nothing is taken down by it alone."
+     ],
+     [
+      "Searching with a photo",
+      "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
      ],
      [
       "Linked accounts",
@@ -3516,7 +3536,7 @@
      ],
      [
       "How long we keep it",
-      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it."
+      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
      ],
      [
       "Access, correction and deletion",
@@ -3617,6 +3637,10 @@
        [
         "How do I find listings near me?",
         "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+       ],
+       [
+        "Can I search with a photo?",
+        "Yes. Tap the camera in the search bar, on the website or in the Tyrebiter app, then take a photo of what you're after or choose one, and we'll find listings like it: we work out what's in it (the kind of vehicle or boat, its make and model, or what a part is) and search for that, as if you'd typed it. If nothing listed matches all of that, we search a bit wider and say so, and you can change anything with Refine. Photos of the whole thing, in good light, work best, and nobody needs to be in it. Your photo goes to Claude, an AI made by Anthropic, to work out what's in it, and isn't kept: see Searching with a photo in our Privacy policy."
        ],
        [
         "What's an asking-price listing?",
@@ -4613,7 +4637,7 @@
      ],
      [
       "Who sees what",
-      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
      ],
      [
       "Feedback reports",
@@ -4622,6 +4646,10 @@
      [
       "Checking listings",
       "We check what's published on Tyrebiter for anything that might break our terms, such as contact details, scams, things that can't be sold here, and offensive words or pictures. When a listing goes live or changes, and when a question is asked or answered, its words and photos are looked over by Claude, an AI made by Anthropic, a company in the United States, where it may be processed. Claude is sent only the listing (its words, its photos and whether the seller is a business) or the question and its answer, never anything from a member's account, such as their name or contact details. Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What Claude flags goes to our team, who decide: nothing is taken down by it alone."
+     ],
+     [
+      "Searching with a photo",
+      "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
      ],
      [
       "Linked accounts",
@@ -4645,7 +4673,7 @@
      ],
      [
       "How long we keep it",
-      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it."
+      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
      ],
      [
       "Access, correction and deletion",
@@ -4725,6 +4753,10 @@
        [
         "How do I find listings near me?",
         "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+       ],
+       [
+        "Can I search with a photo?",
+        "Yes. Tap the camera in the search bar, on the website or in the Tyrebiter app, then take a photo of what you're after or choose one, and we'll find listings like it: we work out what's in it (the kind of vehicle or boat, its make and model, or what a part is) and search for that, as if you'd typed it. If nothing listed matches all of that, we search a bit wider and say so, and you can change anything with Refine. Photos of the whole thing, in good light, work best, and nobody needs to be in it. Your photo goes to Claude, an AI made by Anthropic, to work out what's in it, and isn't kept: see Searching with a photo in our Privacy policy."
        ],
        [
         "What's an asking-price listing?",
@@ -5665,7 +5697,7 @@
      ],
      [
       "Who sees what",
-      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
      ],
      [
       "Feedback reports",
@@ -5674,6 +5706,10 @@
      [
       "Checking listings",
       "We check what's published on Tyrebiter for anything that might break our terms, such as contact details, scams, things that can't be sold here, and offensive words or pictures. When a listing goes live or changes, and when a question is asked or answered, its words and photos are looked over by Claude, an AI made by Anthropic, a company in the United States, where it may be processed. Claude is sent only the listing (its words, its photos and whether the seller is a business) or the question and its answer, never anything from a member's account, such as their name or contact details. Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What Claude flags goes to our team, who decide: nothing is taken down by it alone."
+     ],
+     [
+      "Searching with a photo",
+      "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
      ],
      [
       "Linked accounts",
@@ -5697,7 +5733,7 @@
      ],
      [
       "How long we keep it",
-      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it."
+      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
      ],
      [
       "Access, correction and deletion",
@@ -5763,6 +5799,10 @@
        [
         "How do I find listings near me?",
         "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+       ],
+       [
+        "Can I search with a photo?",
+        "Yes. Tap the camera in the search bar, on the website or in the Tyrebiter app, then take a photo of what you're after or choose one, and we'll find listings like it: we work out what's in it (the kind of vehicle or boat, its make and model, or what a part is) and search for that, as if you'd typed it. If nothing listed matches all of that, we search a bit wider and say so, and you can change anything with Refine. Photos of the whole thing, in good light, work best, and nobody needs to be in it. Your photo goes to Claude, an AI made by Anthropic, to work out what's in it, and isn't kept: see Searching with a photo in our Privacy policy."
        ],
        [
         "What's an asking-price listing?",
@@ -6707,7 +6747,7 @@
      ],
      [
       "Who sees what",
-      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+      "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
      ],
      [
       "Feedback reports",
@@ -6716,6 +6756,10 @@
      [
       "Checking listings",
       "We check what's published on Tyrebiter for anything that might break our terms, such as contact details, scams, things that can't be sold here, and offensive words or pictures. When a listing goes live or changes, and when a question is asked or answered, its words and photos are looked over by Claude, an AI made by Anthropic, a company in the United States, where it may be processed. Claude is sent only the listing (its words, its photos and whether the seller is a business) or the question and its answer, never anything from a member's account, such as their name or contact details. Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What Claude flags goes to our team, who decide: nothing is taken down by it alone."
+     ],
+     [
+      "Searching with a photo",
+      "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
      ],
      [
       "Linked accounts",
@@ -6739,7 +6783,7 @@
      ],
      [
       "How long we keep it",
-      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it."
+      "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin is deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
      ],
      [
       "Access, correction and deletion",
@@ -6806,6 +6850,10 @@
        [
         "How do I find listings near me?",
         "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
+       ],
+       [
+        "Can I search with a photo?",
+        "Yes. Tap the camera in the search bar, on the website or in the Tyrebiter app, then take a photo of what you're after or choose one, and we'll find listings like it: we work out what's in it (the kind of vehicle or boat, its make and model, or what a part is) and search for that, as if you'd typed it. If nothing listed matches all of that, we search a bit wider and say so, and you can change anything with Refine. Photos of the whole thing, in good light, work best, and nobody needs to be in it. Your photo goes to Claude, an AI made by Anthropic, to work out what's in it, and isn't kept: see Searching with a photo in our Privacy policy."
        ],
        [
         "What's an asking-price listing?",
@@ -10566,6 +10614,7 @@
      "android": null
     },
     "status": "https://status.tyrebiter.com.au",
+    "photoSearch": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -10839,6 +10888,7 @@
      "android": null
     },
     "status": null,
+    "photoSearch": false,
     "liveOnly": true,
     "auctionFormat": "live",
     "weeklyLine": "Bidding opens Wednesday 7:05am and closes Thursday from 12pm (Brisbane time)",
@@ -10985,6 +11035,7 @@
      "android": null
     },
     "status": null,
+    "photoSearch": false,
     "liveOnly": false,
     "auctionFormat": "weekly",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -11100,6 +11151,7 @@
      "android": null
     },
     "status": "https://status.tyrebiter.com.au",
+    "photoSearch": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -11208,6 +11260,7 @@
      "android": null
     },
     "status": null,
+    "photoSearch": false,
     "liveOnly": false,
     "auctionFormat": "weekly",
     "weeklyLine": "Bidding opens Tuesday 11am and closes Sunday from 12am (Brisbane time)",
@@ -11415,6 +11468,7 @@
      "android": null
     },
     "status": null,
+    "photoSearch": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -11511,6 +11565,963 @@
      "store_setup": 359.7
     }
    }
+  },
+  {
+   "fn": "appConfig",
+   "input": {
+    "settings": {
+     "auction": {
+      "format": "weekly",
+      "weekly": {
+       "open_day": 1,
+       "close_day": 4,
+       "open_time": "11:00",
+       "close_time": "20:00",
+       "auctioneer": "",
+       "gap_seconds": 0,
+       "weeks_ahead": 4
+      },
+      "live_only": true,
+      "claim_days": 2,
+      "offer_days": 2,
+      "payout_days": 3,
+      "abandon_days": 10,
+      "payment_days": 3,
+      "referral_days": 2,
+      "extend_minutes": 10,
+      "collection_days": 5,
+      "exclusivity_days": 90
+     },
+     "balance": {
+      "max_topup": 10000,
+      "min_topup": 10,
+      "topup_fee_min": 1,
+      "min_withdrawal": 10,
+      "topup_fee_rate": 0.025,
+      "withdrawal_fee": 4.1
+     },
+     "fees": {
+      "nrd_low": 500,
+      "pay_mode": "hold",
+      "admin_fee": 300,
+      "premium_rate": 0.135,
+      "withdrawal_fee": 250
+     },
+     "selling": {
+      "model": "platform",
+      "parts": {
+       "extras": {
+        "feature": 2.83,
+        "subtitle": 0.45,
+        "highlight": 0.81
+       },
+       "packages": {
+        "basic": 0,
+        "premium": 3.24,
+        "standard": 0.81
+       },
+       "categories": [
+        "car-parts",
+        "car-stereos"
+       ],
+       "success_cap": 409,
+       "success_rate": 0.099
+      },
+      "extras": {
+       "feature": 29,
+       "subtitle": 5,
+       "highlight": 9
+      },
+      "states": [
+       "QLD"
+      ],
+      "mechanic": true,
+      "packages": {
+       "basic": [
+        19,
+        39,
+        49
+       ],
+       "premium": [
+        69,
+        109,
+        149
+       ],
+       "standard": [
+        39,
+        69,
+        89
+       ]
+      },
+      "viewings": true,
+      "categories": [
+       "trucks"
+      ],
+      "collection": "seller",
+      "listing_fee": 49,
+      "store_price": 71.5,
+      "store_setup": 359.7,
+      "mechanic_fee": 495,
+      "package_bands": [
+       5000,
+       20000
+      ],
+      "private_limit": 3,
+      "require_checks": false,
+      "free_relist_days": 90,
+      "unregistered_only": true
+     },
+     "terms": {
+      "buyer_version": "2026-12-11"
+     },
+     "ads": {
+      "spots": {
+       "lot": true
+      }
+     }
+    },
+    "env": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "testMode": false,
+     "stripe": true,
+     "sms": true,
+     "iosStore": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "androidStore": "",
+     "status": "https://status.tyrebiter.com.au",
+     "photo": true
+    }
+   },
+   "expect": {
+    "fees": {
+     "premium_rate": 0,
+     "premium_rate_high": 0,
+     "premium_tier": 0,
+     "premium_min": 0,
+     "admin_fee": 0,
+     "admin_gst": false,
+     "surcharge_rate": 0,
+     "card_limit": 5000,
+     "nrd_low": 500,
+     "nrd_high": 1000,
+     "nrd_split": 20000,
+     "cancel_fee": 250,
+     "cancel_above": 1000,
+     "storage_per_day": 50,
+     "seller_fee_rate": 0,
+     "seller_fee_min": 0,
+     "withdrawal_fee": 0,
+     "late_interest_rate": 10,
+     "pay_mode": "direct",
+     "deposit_rate": 0.1,
+     "deposit_min": 500,
+     "deposit_cap": 5000,
+     "hold_amount": 1000,
+     "hold_high": 5000,
+     "hold_high_from": 100000,
+     "hold_days": 6,
+     "transport": 0
+    },
+    "minVersion": {
+     "ios": "1.0.0",
+     "android": "1.0.0"
+    },
+    "notice": null,
+    "siteUrl": "https://tyrebiter.com.au",
+    "phone": "1300 000 000",
+    "supportEmail": "help@tyrebiter.com.au",
+    "legalName": "Tyrebiter Pty Ltd",
+    "abn": "12 345 678 901",
+    "testMode": false,
+    "stripe": true,
+    "sms": true,
+    "stores": {
+     "ios": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "android": null
+    },
+    "status": "https://status.tyrebiter.com.au",
+    "photoSearch": true,
+    "liveOnly": false,
+    "auctionFormat": "own",
+    "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
+    "payDays": 3,
+    "mechanic": {
+     "on": true,
+     "fee": 495
+    },
+    "sell": {
+     "categories": [
+      "aircraft",
+      "boats",
+      "buses",
+      "car-parts",
+      "car-stereos",
+      "caravans",
+      "cars",
+      "horse-floats",
+      "motorbikes",
+      "specialist-cars",
+      "trailers",
+      "trucks",
+      "wrecked-cars"
+     ],
+     "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT"
+     ],
+     "unregisteredOnly": false
+    },
+    "marketplace": true,
+    "balance": {
+     "minTopup": 10,
+     "maxTopup": 10000,
+     "feeRate": 0.025,
+     "feeMin": 1,
+     "withdrawalFee": 4.1,
+     "minWithdrawal": 10
+    },
+    "prices": {
+     "packages": {
+      "basic": [
+       19,
+       39,
+       49
+      ],
+      "premium": [
+       69,
+       109,
+       149
+      ],
+      "standard": [
+       39,
+       69,
+       89
+      ]
+     },
+     "package_bands": [
+      5000,
+      20000
+     ],
+     "extras": {
+      "feature": 29,
+      "subtitle": 5,
+      "highlight": 9
+     },
+     "parts": {
+      "extras": {
+       "feature": 2.83,
+       "subtitle": 0.45,
+       "highlight": 0.81
+      },
+      "packages": {
+       "basic": 0,
+       "premium": 3.24,
+       "standard": 0.81
+      },
+      "categories": [
+       "car-parts",
+       "car-stereos"
+      ],
+      "success_cap": 409,
+      "success_rate": 0.099
+     },
+     "free_relist_days": 90,
+     "private_limit": 3,
+     "store_price": 71.5,
+     "store_setup": 359.7
+    }
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "cars",
+    "kind": "ute",
+    "search": "Toyota HiLux"
+   },
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "wider": [
+     {
+      "cat": "cars",
+      "type": "ute",
+      "make": "Toyota"
+     },
+     {
+      "cat": "cars",
+      "type": "ute"
+     },
+     {
+      "cat": "cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "cars",
+    "kind": "ute",
+    "search": "Toyota HiLux SR5 dual cab"
+   },
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "wider": [
+     {
+      "cat": "cars",
+      "type": "ute",
+      "make": "Toyota"
+     },
+     {
+      "cat": "cars",
+      "type": "ute"
+     },
+     {
+      "cat": "cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "cars",
+    "kind": "suv",
+    "search": "Toyota"
+   },
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "suv",
+     "make": "Toyota"
+    },
+    "wider": [
+     {
+      "cat": "cars",
+      "type": "suv"
+     },
+     {
+      "cat": "cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "cars",
+    "kind": "nope",
+    "search": "ute"
+   },
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "ute"
+    },
+    "wider": [
+     {
+      "cat": "cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "motorbikes",
+    "kind": "sport",
+    "search": "Kawasaki Ninja"
+   },
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "type": "sport",
+     "make": "Kawasaki",
+     "q": "ninja"
+    },
+    "wider": [
+     {
+      "cat": "motorbikes",
+      "type": "sport",
+      "make": "Kawasaki"
+     },
+     {
+      "cat": "motorbikes",
+      "type": "sport"
+     },
+     {
+      "cat": "motorbikes"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "car-parts",
+    "kind": "exterior",
+    "search": "Ranger bull bar"
+   },
+   "expect": {
+    "f": {
+     "cat": "car-parts",
+     "type": "exterior",
+     "q": "ranger"
+    },
+    "wider": [
+     {
+      "cat": "car-parts",
+      "q": "ranger"
+     },
+     {
+      "cat": "car-parts"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "car-parts",
+    "search": "tow bar"
+   },
+   "expect": {
+    "f": {
+     "cat": "car-parts",
+     "q": "tow bar"
+    },
+    "wider": [
+     {
+      "cat": "car-parts"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "car-parts",
+    "kind": "wheels-tyres",
+    "search": "Ford Ranger alloy wheels"
+   },
+   "expect": {
+    "f": {
+     "cat": "car-parts",
+     "type": "wheels-tyres",
+     "make": "Ford",
+     "model": "Ranger",
+     "q": "alloy wheels"
+    },
+    "wider": [
+     {
+      "cat": "car-parts",
+      "type": "wheels-tyres",
+      "make": "Ford",
+      "q": "alloy wheels"
+     },
+     {
+      "cat": "car-parts",
+      "type": "wheels-tyres",
+      "q": "alloy wheels"
+     },
+     {
+      "cat": "car-parts",
+      "q": "alloy wheels"
+     },
+     {
+      "cat": "car-parts"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "car-stereos",
+    "kind": "head-unit",
+    "search": "Pioneer head unit"
+   },
+   "expect": {
+    "f": {
+     "cat": "car-stereos",
+     "type": "head-unit",
+     "q": "pioneer"
+    },
+    "wider": [
+     {
+      "cat": "car-stereos",
+      "q": "pioneer"
+     },
+     {
+      "cat": "car-stereos"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "aircraft",
+    "kind": "aeroplane",
+    "search": "Cessna 172"
+   },
+   "expect": {
+    "f": {
+     "cat": "aircraft",
+     "type": "aeroplane",
+     "q": "cessna 172"
+    },
+    "wider": [
+     {
+      "cat": "aircraft",
+      "type": "aeroplane"
+     },
+     {
+      "cat": "aircraft"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "trucks",
+    "kind": "prime-mover",
+    "search": "Kenworth T909"
+   },
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "Kenworth",
+     "model": "T909"
+    },
+    "wider": [
+     {
+      "cat": "trucks",
+      "type": "prime-mover",
+      "make": "Kenworth"
+     },
+     {
+      "cat": "trucks",
+      "type": "prime-mover"
+     },
+     {
+      "cat": "trucks"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "trucks",
+    "kind": "tipper",
+    "search": "Isuzu NPS tipper"
+   },
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "Isuzu",
+     "model": "NPS"
+    },
+    "wider": [
+     {
+      "cat": "trucks",
+      "type": "tipper",
+      "make": "Isuzu"
+     },
+     {
+      "cat": "trucks",
+      "type": "tipper"
+     },
+     {
+      "cat": "trucks"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "specialist-cars",
+    "kind": "muscle",
+    "search": "Ford Mustang"
+   },
+   "expect": {
+    "f": {
+     "cat": "specialist-cars",
+     "make": "Ford",
+     "model": "Mustang"
+    },
+    "wider": [
+     {
+      "cat": "specialist-cars",
+      "type": "muscle",
+      "make": "Ford"
+     },
+     {
+      "cat": "specialist-cars",
+      "type": "muscle"
+     },
+     {
+      "cat": "specialist-cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "boats",
+    "kind": "runabout",
+    "search": ""
+   },
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "runabout"
+    },
+    "wider": [
+     {
+      "cat": "boats"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "boats",
+    "kind": "runabout",
+    "search": "Quintrex"
+   },
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "runabout",
+     "make": "Quintrex"
+    },
+    "wider": [
+     {
+      "cat": "boats",
+      "type": "runabout"
+     },
+     {
+      "cat": "boats"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "caravans",
+    "kind": "caravan",
+    "search": "Jayco Starcraft"
+   },
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "make": "Jayco",
+     "model": "Starcraft"
+    },
+    "wider": [
+     {
+      "cat": "caravans",
+      "type": "caravan",
+      "make": "Jayco"
+     },
+     {
+      "cat": "caravans",
+      "type": "caravan"
+     },
+     {
+      "cat": "caravans"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "utes",
+    "kind": "dual-cab",
+    "search": "Ford Ranger"
+   },
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Ford",
+     "model": "Ranger"
+    },
+    "wider": [
+     {
+      "cat": "cars",
+      "make": "Ford"
+     },
+     {
+      "cat": "cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "nope",
+    "search": "2019 white Toyota HiLux in QLD $30k"
+   },
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "wider": [
+     {
+      "cat": "cars",
+      "make": "Toyota"
+     },
+     {
+      "cat": "cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "search": "landcruiser 70 series"
+   },
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser 70"
+    },
+    "wider": [
+     {
+      "cat": "cars",
+      "make": "Toyota"
+     },
+     {
+      "cat": "cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "horse-floats",
+    "kind": "two-horse"
+   },
+   "expect": {
+    "f": {
+     "cat": "horse-floats",
+     "type": "two-horse"
+    },
+    "wider": [
+     {
+      "cat": "horse-floats"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "wrecked-cars",
+    "kind": "repairable",
+    "search": "Mazda 3"
+   },
+   "expect": {
+    "f": {
+     "cat": "wrecked-cars",
+     "make": "Mazda",
+     "model": "Mazda3"
+    },
+    "wider": [
+     {
+      "cat": "wrecked-cars",
+      "type": "repairable",
+      "make": "Mazda"
+     },
+     {
+      "cat": "wrecked-cars",
+      "type": "repairable"
+     },
+     {
+      "cat": "wrecked-cars"
+     }
+    ]
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true
+   },
+   "expect": null
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": false,
+    "category": "cars",
+    "search": "Toyota HiLux"
+   },
+   "expect": null
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": "true",
+    "category": "cars"
+   },
+   "expect": null
+  },
+  {
+   "fn": "photoSearch",
+   "input": {},
+   "expect": null
+  },
+  {
+   "fn": "photoSearch",
+   "input": null,
+   "expect": null
+  },
+  {
+   "fn": "photoSearch",
+   "input": "x",
+   "expect": null
+  },
+  {
+   "fn": "photoSearch",
+   "input": [
+    1
+   ],
+   "expect": null
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": "cars",
+    "search": 12
+   },
+   "expect": {
+    "f": {
+     "cat": "cars"
+    },
+    "wider": []
+   }
+  },
+  {
+   "fn": "photoSearch",
+   "input": {
+    "found": true,
+    "category": [
+     "cars"
+    ],
+    "kind": [
+     "ute"
+    ]
+   },
+   "expect": null
+  },
+  {
+   "fn": "photoWords",
+   "input": "Toyota HiLux",
+   "expect": "Toyota HiLux"
+  },
+  {
+   "fn": "photoWords",
+   "input": "  Toyota  HiLux!!! <b>SR5</b> 4x4 dual-cab ute extra words ",
+   "expect": "Toyota HiLux b SR5 /b 4x4"
+  },
+  {
+   "fn": "photoWords",
+   "input": "Citroën C4 Picasso",
+   "expect": "Citroën C4 Picasso"
+  },
+  {
+   "fn": "photoWords",
+   "input": "one two three four five six seven",
+   "expect": "one two three four five six"
+  },
+  {
+   "fn": "photoWords",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "fn": "photoWords",
+   "input": "tow-bar / hitch & ball",
+   "expect": "tow-bar / hitch & ball"
+  },
+  {
+   "fn": "photoWords",
+   "input": "Mazda   BT-50\n\tXTR",
+   "expect": "Mazda BT-50 XTR"
+  },
+  {
+   "fn": "photoWords",
+   "input": "",
+   "expect": ""
+  },
+  {
+   "fn": "photoWords",
+   "input": null,
+   "expect": ""
+  },
+  {
+   "fn": "photoWords",
+   "input": 7,
+   "expect": ""
+  },
+  {
+   "fn": "photoWords",
+   "input": "Ford F-150 Raptor 4x4 ute (2019)",
+   "expect": "Ford F-150 Raptor 4x4 ute 2019"
   },
   {
    "fn": "cleanPlan",

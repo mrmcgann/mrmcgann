@@ -897,5 +897,16 @@ and tells them what they owe, which they pay before listing again; in debt, a to
 can turn it off, saying why, and Site health watches its charges. On the new website and both apps; the terms (section
 3, version 25 December 2026), the seller terms, Help and Privacy say so.
 
+## Stage 6, part 5: search by photo (built)
+
+Register section 82, no migration. Rory (25 December 2026, "Next" after Autobiller): Trade Me's search by photo ("Shop
+with camera"). The camera beside the search bar, on the new website (every page's search box) and in both apps (Discover
+and Search), takes a photo or picks one; it's redrawn on the device (where and when it was taken stays behind) and sent
+once to the API, which has Claude read it into our own search's terms (its category, kind, make and model, or what a
+part is: `src/lib/photoSearch.ts` = `Search/PhotoSearch.cs`), searches wider in order when nothing matches, and answers
+with the search to open. The results are the ordinary search page with Refine, saying they're from the photo, with
+another try. Nothing is kept; a network gets 20 an hour and 60 a day, and it's offered only while Claude's key is set
+(`/api/app/config`'s `photoSearch`). Help and Privacy ("Searching with a photo") say so; the terms are unchanged.
+
 Next: the next row to Trade Me's standard.
 

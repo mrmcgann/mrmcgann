@@ -112,6 +112,8 @@ import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../.
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
 import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
+import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
+import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/photoSearch.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
@@ -396,6 +398,9 @@ const apps = {
     // Me's), and the plan picker's note while it can take the balance below zero; sentences with blanks ({card}, {total},
     // {day}) as fillCard() fills them
     autobiller: { limits: AUTOBILLER_LIMITS, balance: AUTOBILLER_BALANCE, pay: PAY_AUTOBILLER },
+    // search by photo (src/lib/photoSearchWords.ts, register section 82): the button, the sheet, the results' line (its
+    // {now} filled by the API) and what the API says, and the longest side a photo is redrawn to before it's sent
+    photo: { limits: PHOTO_LIMITS, words: PHOTO_SEARCH, said: PHOTO_SAID },
   },
 };
 
@@ -1231,6 +1236,12 @@ const out = {
   cards: { limits: { ...SAVED_CARD_LIMITS }, words: SAVED_CARD_SAID },
   // Autobiller (src/lib/autobiller.ts; Words/Autobiller.cs, migration 133): its rules, and what the API says
   autobiller: { limits: { ...AUTOBILLER_LIMITS }, words: AUTOBILLER_SAID },
+  // search by photo (src/lib/photoSearch.ts; Search/PhotoSearch.cs, register section 82): what Claude is told and the tool
+  // it answers with, the categories it can answer with and each one's kinds (the marketplace's, utes and vans kinds of
+  // car), the parts categories, its limits, and what the API says
+  photo: { system: photoSystem(), tool: photoTool(), toolName: PHOTO_TOOL, ask: PHOTO_ASK, limits: { ...PHOTO_LIMITS },
+    categories: [...MARKET_CATEGORIES], kinds: Object.fromEntries(MARKET_CATEGORIES.map((k) => [k, (CAT[k]?.kinds ?? []).map(([key]) => key)])),
+    parts: MARKET_CATEGORIES.filter((k) => isPartsCategory(k)), words: { widened: PHOTO_SEARCH.widened }, said: PHOTO_SAID },
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
   // it, and when the page and Site health say it's stopped
   statusSite: { times: { ...STATUS_SITE_TIMES } },

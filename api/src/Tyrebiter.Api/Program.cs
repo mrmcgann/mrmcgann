@@ -202,6 +202,12 @@ builder.Services.Configure<ScreenOptions>((o) =>
     if (config["Anthropic:ScreenModel"] is { Length: > 0 } model) o.Model = model;
 });
 builder.Services.AddSingleton<Screening>();
+// search by photo (register section 82): Claude reads a buyer's photo into an ordinary search, with the same key
+// (Anthropic__PhotoModel; Haiku by default, the quickest)
+builder.Services.Configure<PhotoSearchOptions>((o) =>
+{
+    if (config["Anthropic:PhotoModel"] is { Length: > 0 } model) o.Model = model;
+});
 // The search engine, the way Trade Me's Search team runs search: Elasticsearch or OpenSearch, fed from the database
 // (migration 69: SearchIndexer sends what changed, SearchService asks it and reads the listings back from the database).
 // Without Search:Url (or with "none" in Secret Manager) search is the database's own, as before.
@@ -398,6 +404,7 @@ app.MapTradeEndpoints();
 app.MapBalanceEndpoints();
 app.MapCardsEndpoints();
 app.MapAutobillerEndpoints();
+app.MapPhotoSearchEndpoints();
 app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapShipTemplateEndpoints();

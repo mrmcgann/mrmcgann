@@ -8,6 +8,7 @@ struct SearchView: View {
     @Environment(Navigator.self) private var nav
     @State private var text = ""
     @State private var suggestions: [Suggestion] = []
+    @State private var photo = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -22,6 +23,8 @@ struct SearchView: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .onSubmit(submit)
+                    // search with a photo, while the API says it's set up (register section 82)
+                    PhotoSearchButton { focused = false; photo = true }
                 }
             }
             if !suggestions.isEmpty {
@@ -44,6 +47,7 @@ struct SearchView: View {
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { focused = true }
+        .photoSearch(isPresented: $photo)
         .task(id: text) {
             // a moment's pause while they type, then what matches (the edge keeps each answer 30 seconds)
             let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -170,9 +174,17 @@ struct ResultsView: View {
     @State private var width: CGFloat = 0
     /// which of the ads each spot shows, so a search doesn't always show the same one (the website's roll)
     @State private var adRoll = Int.random(in: 0..<1000)
+    /// searching with another photo
+    @State private var photo = false
 
     private var words: SearchWords? { app.words.search }
     private var keys: [String] { words?.keys ?? [] }
+
+    /// The photo search these results came from, while they're still its search (a change in Refine and it's gone).
+    private var photoNote: PhotoNote? {
+        guard let note = app.photoNote, note.query == query, note.found.f == model.filters else { return nil }
+        return note
+    }
 
     var body: some View {
         ScrollView {
@@ -214,6 +226,7 @@ struct ResultsView: View {
                 } close: { filtering = false }
             }
         }
+        .photoSearch(isPresented: $photo)
     }
 
     /// A run of the listings, or an ad among them.
@@ -307,6 +320,7 @@ struct ResultsView: View {
                 chipsRow
             }
             if let error = model.saveError { NoticeBox(text: error).padding(.horizontal, Metrics.gutter) }
+            if let note = photoNote { PhotoNoteBox(note: note) { photo = true } }
         }
     }
 

@@ -50,8 +50,9 @@ targets:
       properties:
         CFBundleDisplayName: Tyrebiter
         CFBundleDevelopmentRegion: en-AU
-        # a photo of what they're listing (List an item); photos from the library come through the system's picker
-        NSCameraUsageDescription: Take photos of what you're listing on Tyrebiter.
+        # a photo of what they're listing (List an item) or of what they're after (search by photo, register section 82);
+        # photos from the library come through the system's picker
+        NSCameraUsageDescription: Take photos of what you're listing on Tyrebiter, or of what you're after to search with a photo.
         # Pick-up near me (migration 125): where the phone is, roughly and just once, to find the nearest suburb; never kept
         NSLocationWhenInUseUsageDescription: Tyrebiter uses where you are, roughly and just this once, to find listings you can pick up near you. It isn't kept.
         # paying with a saved card (migration 132): Face ID first, as Trade Me's app asks before it pays

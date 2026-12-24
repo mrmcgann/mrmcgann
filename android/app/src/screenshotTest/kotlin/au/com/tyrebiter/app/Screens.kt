@@ -15,6 +15,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.AdLines
@@ -34,6 +38,7 @@ import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MyListing
+import au.com.tyrebiter.app.data.PhotoFound
 import au.com.tyrebiter.app.data.SavedCards
 import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.MemberProfile
@@ -85,6 +90,8 @@ import au.com.tyrebiter.app.ui.NotificationsContent
 import au.com.tyrebiter.app.ui.OutageBanner
 import au.com.tyrebiter.app.ui.PartnerForm
 import au.com.tyrebiter.app.ui.PhotoActions
+import au.com.tyrebiter.app.ui.PhotoNote
+import au.com.tyrebiter.app.ui.PhotoSearchPanel
 import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
@@ -215,6 +222,39 @@ fun NativeAdPreview() = Frame(Tab.Discover) {
             }
         }
     }
+}
+
+/** A stand-in for the buyer's photo (pictures from a phone aren't on the build machine): sky over a road. */
+private fun samplePhoto(): ImageBitmap {
+    val b = ImageBitmap(224, 224)
+    val c = Canvas(b)
+    c.drawRect(0f, 0f, 224f, 150f, Paint().apply { color = Color(0xFF9EC9E8) })
+    c.drawRect(0f, 150f, 224f, 224f, Paint().apply { color = Color(0xFF6B6B6B) })
+    return b
+}
+
+/** Search with a photo (register section 82): what it does, the photo's two ways in, and that it goes to Claude. */
+@PreviewTest
+@Preview(name = "Search with a photo", widthDp = 412, heightDp = 900, showBackground = true)
+@Composable
+fun PhotoSearchPreview() = Frame(Tab.Discover) {
+    PhotoSearchPanel(shared.words.photo, busy = false, thumb = null, problem = null, take = {}, choose = {}, privacy = {}, close = {})
+}
+
+/** The results of a photo of a Ford Ranger: the search it became, with the photo and another try at the top. */
+@PreviewTest
+@Preview(name = "Search results, from a photo", widthDp = 412, heightDp = 1400, showBackground = true)
+@Composable
+fun ResultsPhotoPreview() = Frame(Tab.Discover) {
+    val page = searchPage()
+    val f = mapOf("cat" to "cars", "make" to "Ford", "model" to "Ranger")
+    val lots = page.lots.filter { it.make == "Ford" }
+    val chips = listOf(FilterOption("make", "Ford"), FilterOption("model", "Ranger"))
+    val found = PhotoFound(f, "/auctions?cat=cars&make=Ford&model=Ranger", listOf("Ford Ranger"), "Ford Ranger for sale", lots.size)
+    val note = PhotoNote(found.query, found, remember { samplePhoto() })
+    // the counts as the search for it gives them: the one Ford Ranger, in Cars
+    val facets = page.facets?.copy(total = lots.size, cats = mapOf("cars" to lots.size))
+    ResultsContent(ResultsView(Load.Ready(Unit), lots, false, f, facets, "Ford Ranger for sale", chips), "Search results", shared, nav, ResultsActions({}, {}, {}, {}), note)
 }
 
 @PreviewTest
