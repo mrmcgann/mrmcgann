@@ -121,7 +121,8 @@ struct FellThroughTests {
              "lot": {"title": "Bosch alternator"}, "contacts": {"total": 289},
              "problem": {"id": 7, "reason": "no_pay", "note": "Nothing in my account", "status": "open", "paid": false, "auto_at": "2026-12-28T15:27:00Z"}}
             """.utf8))
-        let lines = try #require(FellThrough.buyerLines(purchase.problem, total: purchase.toPay, words: try #require(try Fixture.shared().words.buy).fellThrough))
+        let buy = try #require(try Fixture.shared().words.buy).fellThrough
+        let lines = try #require(FellThrough.buyerLines(purchase.problem, total: purchase.toPay, words: buy))
         #expect(lines.ask && lines.lines == ["The seller says your payment hasn't arrived.", "They say: \"Nothing in my account.\"",
                                             "If that's right, you don't need to do anything: the sale is cancelled at 1:27am on Tuesday 29 December (Brisbane time). If you still want it, tell us before then."])
     }
