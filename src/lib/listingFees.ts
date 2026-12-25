@@ -55,7 +55,7 @@ async function refundListingPayment(intent: string, sellerId: string, amount: nu
   const r = await stripe.refunds.create({ payment_intent: intent }, { idempotencyKey: `listing-fee-refund-${intent}` }).catch(() => null);
   if (!r) return;
   await notify(sellerId, "seller", "We've refunded a payment",
-    `Your listing already had what you paid for (or had closed), so we've refunded ${money(amount)} to your card. It can take a few business days to show.`,
+    `Your listing already had what you paid for (or had closed), so we've refunded ${money(amount)} to your card. It usually shows within 5 to 14 business days, depending on your bank.`,
     "/sell/dashboard", { dedupe: `listing-fee-refund:${intent}:${lotId}` }).catch(() => undefined);
 }
 

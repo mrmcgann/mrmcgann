@@ -41,7 +41,7 @@ public static partial class AdminEndpoints
         try
         {
             return Edge.Json(await db.ScalarAsync(who!.Value,
-                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autobiller', admin_member_autobiller($1::uuid)))::text",
+                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autobiller', admin_member_autobiller($1::uuid), 'fee_refunds', admin_fees($1::uuid, null)))::text",
                 [id], ctx.RequestAborted) ?? "null");
         }
         catch (PostgresException e) when (e.MessageText.Contains("member_not_found", StringComparison.Ordinal))

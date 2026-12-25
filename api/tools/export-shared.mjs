@@ -118,6 +118,8 @@ import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } 
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
+import { FELL_THROUGH, FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, brisbaneWhen, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine } from '../../src/lib/fellThrough.ts';
+import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } from '../../src/lib/refunds.ts';
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
 import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
 import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
@@ -233,6 +235,8 @@ const apps = {
     balance: {
       unlocks: AUTH_UNLOCKS, pays: BALANCE_PAYS, entries: ENTRY_LABEL, methods: METHOD_LABEL, check: TOPUP_CHECK, arrives: TOPUP_ARRIVES,
       gstLine: GST_RECEIPTS_LINE,
+      // refunds of our fees (migration 142): where each went and where it's written down ({why}, {number}, {month})
+      refunds: { ...REFUNDS_PAGE, limits: FEE_REFUND_LIMITS },
     },
     // deleting an account (pageWords.ts): what has to finish first, and what we keep
     deleteAccount: { confirm: DELETE_PAGE.confirm, waitTitle: DELETE_PAGE.waitTitle, wait: DELETE_PAGE.wait, keepTitle: DELETE_PAGE.keepTitle, keep: DELETE_PAGE.keep },
@@ -268,6 +272,9 @@ const apps = {
       // a seller's Fixed Price Offer (migration 131), on the listing for a member it was sent to: its sentences with their blanks
       // ({seller}, {price}, {left}, {when}, {title}), filled by the apps as fixedOfferLines() fills them (app.json's cases)
       fixedOffer: { ...FIXED_OFFER_BUY, limits: FIXED_OFFER_LIMITS },
+      // the seller told us the sale isn't going ahead (migration 142): what they say, and the buyer's answer; sentences
+      // with blanks ({note}, {when}, {money}, {max}) filled as fellThroughBuyerLines() fills them (app.json's cases)
+      fellThrough: { ...FELL_THROUGH_BUYER, limits: FELL_THROUGH_LIMITS },
       lot: LOT_WORDS, asking: ASKING_WORDS, enquiry: ENQUIRY_WORDS, enquiryKinds: ENQUIRY_KINDS.map(([kind, label]) => ({ kind, label })), onSale: ON_SALE, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
       rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
       rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
@@ -310,6 +317,9 @@ const apps = {
       editLocks: Object.fromEntries(['category', 'state', 'sale', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'].map((k) => [k, editLockHint(k)])),
       // sending a Fixed Price Offer (migration 131): its sentences with their blanks, filled as fixedOfferSentLines() fills them
       fixedOffer: { ...FIXED_OFFER_SEND, limits: FIXED_OFFER_LIMITS },
+      // telling us the sale has fallen through (migration 142): the seller's words and where it's up to, sentences with
+      // blanks ({when}, {days}) filled as fellThroughSellerLine() and fellThroughChoices() fill them
+      fellThrough: { ...FELL_THROUGH, limits: FELL_THROUGH_LIMITS },
     },
     // search (search.ts): the orders, every filter's choices and words, what each category shows (filterGroups() from
     // its usage and extras), every make's models by category (makesFor(), modelsFor()), what changing the category
@@ -913,10 +923,55 @@ const appCases = {
   // cancelling one that isn't sent (migration 96): from when, or now, to the buyer and the seller; who cancelled it; the refund
   cancelLine: [['2027-01-12', false, false], ['2027-01-12', true, false], ['2027-01-12', false, true], [null, true, true], [null, false, false], ['2027-02-30', false, true]]
     .map(([from, can, seller]) => ({ from, can, seller, out: cancelLine(from, can, seller) })),
-  cancelledLine: [['2027-01-12', 'buyer', false], ['2027-01-12', 'buyer', true], ['2027-01-12', 'staff', false], ['2027-01-12', 'seller', false], ['2027-01-12', 'seller', true], [null, null, true], ['nope', 'buyer', false]]
-    .map(([day, by, seller]) => ({ day, by, seller, out: cancelledLine(day, by, seller) })),
+  cancelledLine: [['2027-01-12', 'buyer', false], ['2027-01-12', 'buyer', true], ['2027-01-12', 'staff', false], ['2027-01-12', 'seller', false], ['2027-01-12', 'seller', true], [null, null, true], ['nope', 'buyer', false],
+    // a sale that fell through (migration 142): agreed, or the seller told us and the buyer didn't answer, or our team's
+    ['2027-01-12', 'seller', true, 'agreed'], ['2027-01-12', 'seller', false, 'agreed'], ['2027-01-12', 'staff', false, 'agreed'], ['2027-01-12', 'seller', true, 'buyer_default'],
+    ['2027-01-12', 'seller', false, 'fell_through'], ['2027-01-12', 'staff', true, 'buyer_default'], [null, 'seller', false, 'not_sent']]
+    .map(([day, by, seller, reason]) => ({ day, by, seller, reason: reason ?? null, out: cancelledLine(day, by, seller, reason ?? null) })),
   refundLine: [[150, null, true], [52.5, null, false], [150, '2027-01-14', true], [150, '2027-01-14', false], [null, null, false], [0, null, true]]
     .map(([total, day, seller]) => ({ total, day, seller, out: refundLine(total, day, seller) })),
+  // a sale that falls through (migration 142): a moment on Brisbane's clock, the seller's line, the buyer's lines (and
+  // whether their answer is wanted), the seller's choices, and a note's problem
+  brisbaneWhen: ['2026-12-28T15:27:00Z', '2026-12-29T02:00:00Z', '2026-12-31T14:30:00Z', '2027-06-30T13:59:00Z', null, 'nope'].map((iso) => ({ iso, out: brisbaneWhen(iso) })),
+  fellThroughSellerLine: [
+    { status: 'open', reason: 'no_pay', paid: false, auto_at: '2026-12-29T02:00:00Z', answer: null, staff_at: null },
+    { status: 'open', reason: 'agreed', paid: true, auto_at: null, answer: null, staff_at: '2027-01-02T00:00:00Z' },
+    { status: 'open', reason: 'agreed', paid: true, auto_at: null, answer: null, staff_at: '2026-12-20T00:00:00Z' },
+    { status: 'open', reason: 'pulled_out', paid: false, auto_at: '2026-12-29T02:00:00Z', answer: 'going_ahead', staff_at: null },
+    { status: 'rejected', reason: 'no_pay', decision_note: 'Cal has paid since' }, { status: 'rejected', reason: 'no_pay', decision_note: 'They paid!' },
+    { status: 'rejected', reason: 'no_pay', decision_note: null }, { status: 'withdrawn', reason: 'other' }, { status: 'approved', reason: 'agreed' }, null,
+    { status: 'rejected', reason: 'no_pay', how: 'paid', decision_note: 'The seller confirmed the payment' },
+  ].map((v) => ({ v, now: '2026-12-26T00:00:00Z', out: fellThroughSellerLine(v, Date.parse('2026-12-26T00:00:00Z')) })),
+  fellThroughBuyerLines: [
+    [{ status: 'open', reason: 'no_pay', note: 'Nothing in my account', paid: false, auto_at: '2026-12-29T02:00:00Z', answer: null, staff_at: null }, 200],
+    [{ status: 'open', reason: 'agreed', note: 'We talked: they found another one.', paid: true, auto_at: null, answer: null, staff_at: '2027-01-02T00:00:00Z' }, 212.5],
+    [{ status: 'open', reason: 'agreed', note: null, paid: true, auto_at: null, answer: null, staff_at: '2026-12-20T00:00:00Z' }, 200],
+    [{ status: 'open', reason: 'no_contact', note: null, paid: false, auto_at: '2026-12-29T02:00:00Z', answer: 'going_ahead', staff_at: null }, 50],
+    [{ status: 'open', reason: 'mystery', note: 'Why?', paid: false, auto_at: '2026-12-29T02:00:00Z', answer: null, staff_at: null }, 50],
+    [{ status: 'rejected', reason: 'agreed', decision_note: 'Cal has paid since' }, 1], [{ status: 'withdrawn', reason: 'other' }, 1], [{ status: 'approved', reason: 'no_pay' }, 1], [null, 1],
+    [{ status: 'rejected', reason: 'no_pay', how: 'paid', decision_note: 'The seller confirmed the payment' }, 1],
+  ].map(([v, total]) => ({ v, total, now: '2026-12-26T00:00:00Z', out: fellThroughBuyerLines(v, total, Date.parse('2026-12-26T00:00:00Z')) })),
+  fellThroughCancelledLine: [
+    [{ status: 'approved', how: 'agreed' }, '2027-01-12', true], [{ status: 'approved', how: 'agreed' }, '2027-01-12', false],
+    [{ status: 'approved', how: 'no_answer' }, '2027-01-12', true], [{ status: 'approved', how: 'no_answer' }, '2027-01-12', false],
+    [{ status: 'approved', how: 'closed', decision_note: null }, '2027-01-12', true], [{ status: 'approved', how: 'closed', decision_note: null }, '2027-01-12', false],
+    [{ status: 'approved', how: 'staff', decision_note: 'Cal never paid' }, '2027-01-12', true], [{ status: 'approved', how: 'staff', decision_note: 'They agreed by phone.' }, null, false],
+    [{ status: 'approved', how: 'staff', decision_note: null }, 'nope', true], [{ status: 'open', how: null }, '2027-01-12', true], [{ status: 'rejected', how: 'staff' }, '2027-01-12', false], [null, '2027-01-12', true],
+  ].map(([v, day, seller]) => ({ v, day, seller, out: fellThroughCancelledLine(v, day, seller) })),
+  fellThroughChoices: [
+    { until: '2027-02-08T00:00:00Z', late: false, paid: false, reasons: [{ reason: 'no_contact', from: '2026-12-29T02:00:00Z' }, { reason: 'no_pay', from: null }, { reason: 'pulled_out', from: null },
+      { reason: 'agreed', from: null }, { reason: 'other', from: null }] },
+    { until: '2027-02-08T00:00:00Z', late: false, paid: true, reasons: [{ reason: 'agreed', from: null }] }, { until: '2027-02-08T00:00:00Z', late: true, paid: false, reasons: [] }, null,
+  ].map((o) => ({ o, out: fellThroughChoices(o, FAILED_SALE_REASONS) })),
+  fellThroughNoteProblem: [['', 0], ['', 5], ['ok', 5], ['Paid on Friday', 5], ['x'.repeat(1001), 0], ['  pad  ', 5]].map(([note, min]) => ({ note, min, out: fellThroughNoteProblem(note, min) })),
+  // refunds of our fees (migration 142): where each went, where it's written down, and why
+  refundLines: [
+    { to: 'card', status: 'done', note: 'AN-00018', receipt: null, invoice: null, why: "The Home page spot didn't show" },
+    { to: 'card', status: 'pending', note: null, receipt: null, invoice: null, why: 'Our mistake.' },
+    { to: 'balance', status: 'done', note: null, receipt: '2026-12', invoice: null, why: 'Fee waived' },
+    { to: 'account', status: 'done', note: null, receipt: null, invoice: 'INV-00012', why: 'Partly our mistake!' },
+    { to: 'card', status: 'failed', note: null, receipt: null, invoice: null, why: 'x' }, { to: 'account', status: 'done', note: null, receipt: null, invoice: null, why: 'Not yet' },
+  ].map((r) => ({ r, where: refundWhere(r), paper: refundPaper(r), why: refundWhy(r.why) })),
   // a purchase's or a sale's dispute report (migration 96): open, to either side, or closed with how it ended
   disputeLine: [[{ status: 'open', reason: 'cant_arrange', day: '2027-01-12' }, false], [{ status: 'open', reason: 'faulty', day: '2027-01-12' }, false],
     [{ status: 'open', reason: 'no_refund', day: null }, false], [{ status: 'open', reason: 'not_arrived', day: '2027-01-12' }, true],

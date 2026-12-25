@@ -31,7 +31,7 @@ import { consentText } from '../../src/lib/partners.ts';
 import { mailCards, mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
-import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice } from '../../src/lib/paper.ts';
+import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote } from '../../src/lib/paper.ts';
 import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib/billing.ts';
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
@@ -801,6 +801,29 @@ const receipts = [
   ] },
   { month: '2027-01', who: null, lines: [{ at: '2027-01-05T00:00:00Z', kind: 'success_refund', amount: -44.55, lot_id: 345, title: null }] },
   { month: '2027-02', who: gstWho, lines: [{ at: '2027-02-01T00:00:00Z', kind: 'something_new', amount: 0 }, { at: '2027-02-02T00:00:00Z', kind: 'success_refund', amount: -1.01, lot_id: null, title: 'Mags' }] },
+  // a top-up's and a withdrawal's fee given back (migration 142)
+  { month: '2027-03', who: gstWho, lines: [
+    { at: '2027-03-02T00:00:00Z', kind: 'topup_fee', amount: 2.5, ref: 'TU0000060', base: 100, lot_id: null, title: null },
+    { at: '2027-03-03T00:00:00Z', kind: 'topup_fee_refund', amount: -2.5, ref: 'TU0000060', base: 100, lot_id: null, title: null },
+    { at: '2027-03-04T00:00:00Z', kind: 'cashout_fee_refund', amount: '-4.10', ref: null, base: '20.00', lot_id: null, title: null },
+    { at: '2027-03-05T00:00:00Z', kind: 'topup_fee_refund', amount: -1, ref: null, base: null } ] },
+];
+
+// adjustment notes (adjustmentNote() in src/lib/paper.ts; Invoices.AdjustmentNote): a listing fee back to the card in part,
+// the rest of one onto the balance after an earlier refund, a store's month in full, and odd ones (no tax invoice, a
+// card with no last four, why with and without its full stop, a long what)
+const adjustNotes = [
+  { number: 'AN-00018', issued: '2026-12-26T03:10:00Z', kind: 'listing_fee', ref: 'LF-00119', fee_at: '2026-12-20T01:00:00Z', what: 'Listing fee: #21045 Refund fee by card',
+    fee: 49, fee_gst: 4.45, before: 49, amount: 10, gst: 0.91, after: 39, why: "The Home page spot didn't show", to: 'card', card: { brand: 'visa', last4: '4242' }, store: null, who: gstWho },
+  { number: 'AN-00019', issued: '2026-12-31T13:59:00Z', kind: 'listing_fee', ref: 'LF-00119', fee_at: '2026-12-20T01:00:00Z', what: 'Listing fee: #21045 Refund fee by card',
+    fee: '49.00', fee_gst: '4.45', before: '39.00', amount: '39.00', gst: '3.54', after: '0.00', why: 'On her balance, as she asked.', to: 'balance', card: null, store: null,
+    who: { first_name: 'Tia', last_name: null, email: null, company_name: null, abn: null } },
+  { number: 'AN-00020', issued: '2027-01-02T00:00:00Z', kind: 'store', ref: 'ST-00012', fee_at: '2026-12-20T10:00:00Z',
+    what: 'Premium dealer package, Billie Bizz Wreckers: 20 December 2026 to 20 January 2027', fee: 3256, fee_gst: 296, before: 3256, amount: 3256, gst: 296, after: 0,
+    why: 'Closed the store in its first week', to: 'card', card: { brand: 'amex', last4: null }, store: { name: 'Billie Bizz Wreckers', slug: 'billie', abn: '51824753556' }, who: null },
+  { number: 'AN-00021', issued: null, kind: 'listing_fee', ref: null, fee_at: null, what: 'Listing upgrade: #9 A set of four alloy wheels and tyres off a 2022 Ford Ranger Wildtrak, with the wheel nuts, the caps and a spare ' + ch(0x2013) + ' ' + ch(0x201c) + 'mint' + ch(0x201d),
+    fee: 20, before: 15.5, amount: 0.01, gst: 0, after: 15.49, why: '  Odd  ', to: 'balance',
+    who: { first_name: 'Billie', last_name: 'Bizz', email: 'billie@example.com', company_name: 'Billie Bizz Wreckers Pty Ltd', abn: '51824753556' } },
 ];
 
 // monthly invoicing (src/lib/billing.ts, accountInvoice() in src/lib/paper.ts; Words/Billing.cs, Invoices.Account): every kind
@@ -1058,6 +1081,10 @@ const cases = [
   ...pays.flatMap((pay, i) => people.map((who, j) => ({ who, b: (i + j) % 2 ? shop : shopDev })).map(({ who, b }) => {
     const r = storeInvoice(pay, who, b);
     return { fn: 'storeInvoice', input: { pay, who, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
+  })),
+  ...adjustNotes.flatMap((n) => [shop, shopDev].map((b) => {
+    const r = adjustmentNote(n, b);
+    return { fn: 'adjustmentNote', input: { n, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
   })),
   ...charges.map((input) => ({ fn: 'chargeLine', input, expect: chargeLine(input) })),
   ...payWays.map(([payBy, brand, last4]) => ({ fn: 'methodWords', input: { payBy, brand, last4 }, expect: `${methodWords(payBy, brand, last4)}|${methodLabel(payBy, brand, last4)}` })),

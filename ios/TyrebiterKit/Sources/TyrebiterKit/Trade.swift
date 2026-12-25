@@ -77,10 +77,18 @@ extension Words {
         return seller ? "If it isn't marked as sent, your buyer can cancel the sale from \(d)." : "If it still isn't sent, you can cancel the sale from \(d)."
     }
 
-    /// Who cancelled a sale, and when (its day on the seller's clock), to the buyer or the seller (cancelledLine()).
-    public static func cancelledLine(day: String?, by: String?, seller: Bool) -> String {
+    /// Who cancelled a sale, and when (its day on the seller's clock), to the buyer or the seller (cancelledLine()). A
+    /// sale that fell through (migration 142) says how: both agreed, or the seller told us and the buyer didn't answer.
+    public static func cancelledLine(day: String?, by: String?, seller: Bool, reason: String? = nil) -> String {
         let d = enquiryDay(day ?? "")
         let on = d.isEmpty ? "" : " on \(d)"
+        if reason == "agreed" && by != "staff" {
+            return seller ? "You and your buyer agreed to cancel this sale\(on)." : "You and the seller agreed to cancel this sale\(on)."
+        }
+        if by == "seller" && (reason == "buyer_default" || reason == "fell_through") {
+            return seller ? "This sale was cancelled\(on): you told us it wasn't going ahead, and your buyer didn't answer within 3 days."
+                : "This sale was cancelled\(on): the seller told us it wasn't going ahead, and you didn't answer within 3 days."
+        }
         switch by {
         case "staff": return "Our team cancelled this sale\(on)."
         case "buyer":

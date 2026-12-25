@@ -225,6 +225,32 @@ internal sealed class FakeStripe : IPayments
         return Task.FromResult(true);
     }
 
+    /// <summary>
+    /// The refund flow (migration 142): each refund asked for, as Stripe would keep it (by our refund's id: asked again, the
+    /// same one), and how the next new one goes ("succeeded" unless set: "pending", "failed" with why, or "error"); a pending
+    /// one's state once the clock asks (RefundStates, else still pending).
+    /// </summary>
+    public List<FeeRefundRequest> FeeRefunds { get; } = [];
+    public Dictionary<long, FeeRefundOutcome> FeeRefundsMade { get; } = [];
+    public FeeRefundOutcome? NextFeeRefund { get; set; }
+    public Dictionary<string, FeeRefundOutcome> RefundStates { get; } = [];
+
+    public Task<FeeRefundOutcome> RefundFeeAsync(FeeRefundRequest refund)
+    {
+        ArgumentNullException.ThrowIfNull(refund);
+        FeeRefunds.Add(refund);
+        if (FeeRefundsMade.TryGetValue(refund.RefundId, out var had)) return Task.FromResult(had);
+        var r = NextFeeRefund ?? new FeeRefundOutcome("succeeded", null, null);
+        NextFeeRefund = null;
+        if (r.Status == "error") return Task.FromResult(r);
+        r = r with { Id = r.Id ?? $"re_test_{mark}_{refund.RefundId}" };
+        FeeRefundsMade[refund.RefundId] = r;
+        return Task.FromResult(r);
+    }
+
+    public Task<FeeRefundOutcome> RefundStateAsync(string refundId) =>
+        Task.FromResult(RefundStates.GetValueOrDefault(refundId) ?? new FeeRefundOutcome("pending", refundId, null));
+
     /// <summary>Stripe's paging: 2 a page here (so paging is tested), newest first, after the one named.</summary>
     private static StripePage? Page(IEnumerable<JsonObject> all, string? startingAfter)
     {

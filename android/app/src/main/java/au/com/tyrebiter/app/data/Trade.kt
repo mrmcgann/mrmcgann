@@ -57,10 +57,18 @@ object TradeLines {
         return if (seller) "If it isn't marked as sent, your buyer can cancel the sale from $d." else "If it still isn't sent, you can cancel the sale from $d."
     }
 
-    /** Who cancelled a sale, and when (its day on the seller's clock), to the buyer or the seller (cancelledLine()). */
-    fun cancelledLine(day: String?, by: String?, seller: Boolean): String {
+    /** Who cancelled a sale, and when (its day on the seller's clock), to the buyer or the seller (cancelledLine()). A sale
+     *  that fell through (migration 142) says how: both agreed, or the seller told us and the buyer didn't answer. */
+    fun cancelledLine(day: String?, by: String?, seller: Boolean, reason: String? = null): String {
         val d = BuyLines.enquiryDay(day ?: "")
         val on = if (d.isEmpty()) "" else " on $d"
+        if (reason == "agreed" && by != "staff") {
+            return if (seller) "You and your buyer agreed to cancel this sale$on." else "You and the seller agreed to cancel this sale$on."
+        }
+        if (by == "seller" && (reason == "buyer_default" || reason == "fell_through")) {
+            return if (seller) "This sale was cancelled$on: you told us it wasn't going ahead, and your buyer didn't answer within 3 days."
+            else "This sale was cancelled$on: the seller told us it wasn't going ahead, and you didn't answer within 3 days."
+        }
         return when (by) {
             "staff" -> "Our team cancelled this sale$on."
             "buyer" -> if (seller) "Your buyer cancelled this sale$on: it wasn't marked as sent within a week of their payment." else "You cancelled this sale$on, because it wasn't sent."

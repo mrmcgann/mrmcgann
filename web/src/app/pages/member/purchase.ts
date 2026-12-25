@@ -11,6 +11,7 @@ import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
 import { CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
+import { FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughNoteProblem, type FellThroughView } from '@/lib/fellThrough';
 import { moneyAuto } from '@/lib/format';
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
@@ -45,6 +46,8 @@ type Purchase = {
   lot: { title: string; gst_status: string | null };
   contacts: Contacts;
   feedback: SaleFeedbackView | null;
+  /** the seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer */
+  problem?: FellThroughView | null;
 };
 
 /**
@@ -69,6 +72,43 @@ type Purchase = {
             <span data-testid="purchase-bought">{{ (p.quantity || 1) > 1 && p.unit_price != null ? w.boughtSome(who(), p.quantity!, p.unit_price, p.price) : w.bought(who(), p.price) }}</span>
             <span class="hint">{{ w.gst(d.lot.gst_status === 'inc') }} Listing #{{ p.lot_id }}. <a class="blue" [routerLink]="['/lot', p.lot_id]">See the listing</a>.</span>
           </div>
+
+          <!-- the seller says it isn't going ahead (migration 142, Trade Me's way): what they say, and the buyer's answer -->
+          @if (fellThrough(); as ft) {
+            <div class="soft" [style.background]="ft.ask ? 'var(--sun)' : null" style="gap:10px" role="status" data-testid="purchase-fell-through">
+              <b style="font-size:20px">{{ ft.title }}</b>
+              @for (l of ft.lines; track $index) { <span [attr.data-testid]="'fell-through-line-' + $index">{{ l }}</span> }
+              @if (ft.ask) {
+                @switch (answering()) {
+                  @case ('agree') {
+                    <div class="soft" style="gap:10px;background:#FFFFFF;border:2px solid var(--line)" role="group" [attr.aria-label]="fw.agreeTitle" data-testid="fell-through-agree-ask">
+                      <b>{{ fw.agreeTitle }}</b>
+                      <span>{{ fw.agreeLead }}</span>
+                      <div class="pill-row">
+                        <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="answer(true)" data-testid="fell-through-agree-yes">{{ busy() ? fw.sending : fw.agreeYes }}</button>
+                        <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="answering.set(null)">{{ fw.back }}</button>
+                      </div>
+                    </div>
+                  }
+                  @case ('ahead') {
+                    <label class="field" style="margin:0"><span>{{ fw.noteLabel }}</span>
+                      <textarea class="input" style="background:#FFFFFF" [attr.maxlength]="noteMax" [value]="ftNote()" (input)="ftNote.set($any($event.target).value)" data-testid="fell-through-note"></textarea></label>
+                    <div class="pill-row">
+                      <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="answer(false)" data-testid="fell-through-send">{{ busy() ? fw.sending : fw.send }}</button>
+                      <button type="button" class="btn btn-soft" style="background:#FFFFFF" [disabled]="busy()" (click)="answering.set(null)">{{ fw.back }}</button>
+                    </div>
+                  }
+                  @default {
+                    <div class="pill-row">
+                      <button type="button" class="btn btn-dark" (click)="answering.set('agree')" data-testid="fell-through-agree">{{ fw.agree }}</button>
+                      <button type="button" class="btn btn-soft" style="background:#FFFFFF" (click)="startAhead()" data-testid="fell-through-ahead">{{ d.problem?.reason === 'agreed' ? fw.notAgreed : fw.stillWant }}</button>
+                    </div>
+                  }
+                }
+                @if (fterr()) { <div class="notice bad" role="alert" style="margin:0">{{ fterr() }}</div> }
+              }
+            </div>
+          }
 
           <!-- how they're getting it (migration 90): chosen as they bought, or chosen here once -->
           @if (c && p.status !== 'cancelled' && (c.delivery || (awaiting() && c.choices?.length))) {
@@ -219,7 +259,9 @@ export class PurchasePage {
   tracking(c: NonNullable<Contacts>) { return trackingLine(c.sent_courier, c.sent_number); }
   /** cancelling one that isn't sent (migration 96), a cancelled sale and its refund, and its dispute report */
   cancelText(c: NonNullable<Contacts>) { return cancelLine(c.cancel_from, c.can_cancel, false); }
-  cancelled(c: NonNullable<Contacts>) { return cancelledLine(c.cancelled_day, c.cancelled_by, false); }
+  cancelled(c: NonNullable<Contacts>) {
+    return fellThroughCancelledLine(this.data()?.problem, c.cancelled_day, false) ?? cancelledLine(c.cancelled_day, c.cancelled_by, false, this.data()?.purchase.cancel_reason);
+  }
   refund(c: NonNullable<Contacts>) { return refundLine(c.refund_due, c.refunded_day, false); }
   disputeText(d: NonNullable<NonNullable<Contacts>['dispute']>) { return disputeLine(d, false); }
   /** a report can be filed while there's none open, until its last day */
@@ -229,6 +271,17 @@ export class PurchasePage {
   });
   readonly confirming = signal(false);
   readonly cerr = signal('');
+  /** the seller told us it isn't going ahead (migration 142): their words and what happens, and the buyer's answer
+   *  (agreed, asked on the page first; or it's going ahead, in a few words for our team) */
+  readonly fw = FELL_THROUGH_BUYER;
+  readonly noteMax = FELL_THROUGH_LIMITS.noteMax;
+  readonly fellThrough = computed(() => {
+    const d = this.data();
+    return d ? fellThroughBuyerLines(d.problem, d.contacts?.total ?? d.purchase.price) : null;
+  });
+  readonly answering = signal<'agree' | 'ahead' | null>(null);
+  readonly ftNote = signal('');
+  readonly fterr = signal('');
 
   readonly data = signal<Purchase | null>(null);
   readonly missing = signal(false);
@@ -268,6 +321,32 @@ export class PurchasePage {
       await this.load();
     } catch (x) {
       this.err.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  startAhead() {
+    this.fterr.set('');
+    this.answering.set('ahead');
+  }
+
+  /** Answer the seller who told us the sale isn't going ahead (buyer_answer_failed_sale()): agreed, it's cancelled
+   *  straight away; or it's going ahead, in a few words (if they've paid, when and how), and our team decides. */
+  async answer(agree: boolean) {
+    const id = this.data()?.problem?.id;
+    if (id == null) return;
+    const problem = agree ? null : fellThroughNoteProblem(this.ftNote(), FELL_THROUGH_LIMITS.answerMin);
+    if (problem) { this.fterr.set(problem); return; }
+    this.fterr.set('');
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.api.post('/api/purchase', { action: 'answer', problemId: id, agree, note: agree ? '' : this.ftNote().trim() }));
+      this.answering.set(null);
+      this.ftNote.set('');
+      await this.load();
+    } catch (x) {
+      this.fterr.set(errorText(x));
     } finally {
       this.busy.set(false);
     }

@@ -557,6 +557,19 @@ public static partial class AdminActions
         return Fill("refunded", ("amount", ErrorWords.Money(double.IsNaN(n) ? 0 : n, true)));
     }
 
+    /// <summary>feeRefundNote(): what staff are told once a fee's refund is made (migration 142), by how it went.</summary>
+    public static string FeeRefundNote(JsonNode? raw)
+    {
+        var r = raw as JsonObject;
+        var n = r?["amount"] is { } a ? Js.Number(a) : 0;
+        var amount = ErrorWords.Money(double.IsNaN(n) ? 0 : n, true);
+        string? Str(string k) => r?[k] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? (string)v! : null;
+        if (Str("status") == "failed") return Fill("feeRefundFailed", ("why", Str("failure") is { Length: > 0 } why ? why : "it gave no reason"));
+        if (Str("status") == "pending") return Fill("feeRefundPending", ("amount", amount));
+        var where = Str("to") switch { "card" => Word("feeRefundToCard"), "account" => Word("feeRefundToAccount"), _ => Word("feeRefundToBalance") };
+        return Fill("feeRefundDone", ("amount", amount), ("where", where));
+    }
+
     /// <summary>givePlan(): the promotion staff chose to give, a package and extras, only the ones there are.</summary>
     public static JsonObject GivePlan(JsonNode? raw)
     {

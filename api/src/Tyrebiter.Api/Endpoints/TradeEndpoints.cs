@@ -196,7 +196,9 @@ public static partial class TradeEndpoints
     /// account and confirm it); { action: "delivery", invoiceId, delivery, shipTo? } chooses how they'll get it, once,
     /// when they didn't as they bought (an auction's winner, migration 90), answering the purchase as it is now;
     /// { action: "cancel", invoiceId } cancels one that isn't marked as sent a week after the seller confirmed the payment
-    /// (migration 96: Trade Me's rule), and the seller is told to refund it.
+    /// (migration 96: Trade Me's rule), and the seller is told to refund it; { action: "answer", problemId, agree, note? }
+    /// answers the seller who told us the sale isn't going ahead (migration 142: agreed, it's cancelled at once; or it's
+    /// going ahead, in a few words, for our team), answering where it's up to (failed_sale_view()).
     /// </summary>
     internal static async Task<IResult> Purchase(HttpContext ctx, Db db, Limits limits, Outbox outbox)
     {
@@ -212,6 +214,14 @@ public static partial class TradeEndpoints
                     [b.TextOrEmpty("invoiceId"), b.Text("delivery") ?? "", ShipTo(b)]);
                 outbox.Kick(ctx);
                 return Edge.Json($"{{\"ok\":true,\"sale\":{sale ?? "null"}}}");
+            }
+            if (b.Text("action") == "answer")
+            {
+                var note = b.TextOrEmpty("note");
+                var answer = await db.ScalarAsync(who, "select buyer_answer_failed_sale($1::bigint, $2, $3)::text",
+                    [Js.Id(b.Number("problemId")), b.Truthy("agree"), note.Length > 1000 ? note[..1000] : note]);
+                outbox.Kick(ctx);
+                return Edge.Json($"{{\"ok\":true,\"problem\":{answer ?? "null"}}}");
             }
             if (b.Text("action") == "cancel")
             {

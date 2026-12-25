@@ -127,7 +127,8 @@ struct PurchaseView: View {
         let cw = app.words.buy?.cancel ?? WordSet()
         return VStack(alignment: .leading, spacing: 6) {
             Text(cw["cancelledTitle"]).font(Txt.strong)
-            Text(Words.cancelledLine(day: d.cancelledDay, by: d.cancelledBy, seller: false)).font(Txt.body)
+            Text(FellThrough.cancelledLine(d.problem, day: d.cancelledDay, seller: false, words: app.words.buy?.fellThrough ?? WordSet())
+                 ?? Words.cancelledLine(day: d.cancelledDay, by: d.cancelledBy, seller: false, reason: d.purchase.cancelReason)).font(Txt.body)
             if let refund = Words.refundLine(total: d.refundDue, refundedDay: d.refundedDay, seller: false) { Text(refund).font(Txt.body) }
             if d.refundDue != nil && d.dispute == nil { Text(cw["notBack"]).font(Txt.small) }
         }
@@ -178,6 +179,9 @@ struct PurchaseView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(22)
                 .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
+
+                // the seller says it isn't going ahead (migration 142, Trade Me's way): what they say, and the buyer's answer
+                if let problem = d.problem { FellThroughBox(problem: problem, total: d.toPay) { await model.load(app.api, id) } }
 
                 // how they're getting it (migration 90): chosen as they bought, or chosen here once
                 if !d.cancelled && (d.delivery != nil || (d.awaiting && !d.choices.isEmpty)) {

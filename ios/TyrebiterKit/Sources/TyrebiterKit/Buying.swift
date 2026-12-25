@@ -605,8 +605,10 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var refundedDay: String?
     public var dispute: DisputeSummary?
     public var disputeUntil: String?
+    /// The seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer.
+    public var problem: FellThroughView?
 
-    enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback }
+    enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
         case seller, pay, pickup, delivery, shipping, total, choices, combine
@@ -648,6 +650,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         refundedDay = k?.maybe(.refundedDay)
         dispute = k?.maybe(.dispute)
         disputeUntil = k?.maybe(.disputeUntil)
+        problem = c.maybe(.problem)
     }
 
     /// A dispute report can be filed while none is open, until its last moment (Trade Me's 30 days).

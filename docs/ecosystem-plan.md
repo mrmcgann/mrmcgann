@@ -1019,5 +1019,22 @@ how many are for sale, their average asking price, the days supply, and how quic
 with a tip when its price is well above the rest. Sums only, never who; an average only from 5. Not yet: market data from
 outside Tyrebiter, and pricing tools.
 
+## Stage 6, part 14: sales that fall through, and refunds (built)
+
+Migration 142, register section 91. Rory (26 December 2026 in Auckland, "Okay next please" after market insights): row
+52, Trade Me's refunds. A seller tells us a sale has fallen through from the sale in My listings (on the website and both
+apps), within 45 days: the buyer hasn't paid by the day it was due, has pulled out, or hasn't been in touch for 2 business
+days, they've both agreed to cancel it, or something else. We ask the buyer to confirm, as Trade Me does: before it's
+paid, it's cancelled if they agree or don't answer within 3 days, and our team decides only if they say they still want
+it; once it's paid, only a sale they both agreed to cancel, once the buyer confirms it, and the seller refunds them. When
+it's cancelled, the item is ready to list again free (a Buy Now only purchase's items go back on the listing) and any
+success fee comes back. One refund flow now covers every fee of ours (a listing fee or promotion, a success fee, a month
+of a store, a top-up or cash-out fee, a monthly invoice's charge), in part or in full, back the way it was paid: to the
+balance, to the card through Stripe, or off the monthly invoice, with why, an adjustment note for a fee that had its own
+tax invoice, the month's GST receipt for the rest, and the books and Stripe's record kept in step. Members see their
+refunds on the Balance page; staff refund from a member's or a listing's page, and a card refund that doesn't go through
+comes back to them. The terms' version is 26 December 2026. Not yet: Trade Me's Buyer Protection (row 46: we hold no
+member's money). For Rory: Trade Me stopped charging casual sellers a success fee from 10 March 2026.
+
 Next: the next row to Trade Me's standard.
 

@@ -221,6 +221,35 @@ public sealed class BusinessApiTests(ApiFactory api)
         Assert.Equal("bad_request", (string?)(await Json(await ada1.GetAsync(At("/api/v1/listings?status=everything"))))["code"]);
         Assert.True((await Json(await ada1.GetAsync(At("/api/v1/questions")))).ContainsKey("questions"));
         Assert.True((await Json(await ada1.GetAsync(At("/api/v1/sales")))).ContainsKey("sales"));
+
+        // a sale that falls through, told to us through the API (migration 142): what it can say now, the buyer asked to
+        // confirm, then withdrawn when it's going ahead after all; nothing open to withdraw is a conflict
+        var (bea, _) = await MemberAsync("bea", business: false);
+        var soldLot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, kind, state, suburb, postcode, method, start_price, starts_at, ends_at, seller_id, run_days, end_hour,
+              fees, registration, collect_from, package)
+            values ('sold', 'Hilux tow bar', 'car-parts', 'accessories', 'QLD', 'Eagle Farm', '4009', 'auction', 50, now() - interval '8 days', now() - interval '1 day', $1, 7, 19,
+              '{"pay_mode": "direct"}', 'unregistered', 'seller', 'basic')
+            returning id
+            """, ada))!;
+        var sold = (string)(await api.Database.RunAsync("select create_invoice($1, $2, 120::numeric, 'auction', 1)::text", soldLot, bea))!;
+        await api.Database.RunAsync("update invoices set status = 'deposit_paid', due_at = now() + interval '2 days' where id = $1::uuid", sold);
+        var sale = (await Json(await ada1.GetAsync(At("/api/v1/sales"))))["sales"]!.AsArray().OfType<JsonObject>().Single((x) => (string?)x["id"] == sold);
+        Assert.Null(sale["problem"]);
+        Assert.Equal("no_contact|no_pay|pulled_out|agreed|other", string.Join('|', sale["fall_through"]!["reasons"]!.AsArray().Select((r) => (string?)r!["reason"])));
+        Assert.NotNull(sale["fall_through"]!["reasons"]![0]!["from"]);
+        Assert.Null(sale["fall_through"]!["reasons"]![2]!["from"]);
+        res = await ada1.PostAsJsonAsync(At($"/api/v1/sales/{sold}/problem"), new { reason = "no_contact", note = "" });
+        Assert.Equal((HttpStatusCode.BadRequest, "bad_request"), (res.StatusCode, (string?)(await Json(res))["code"]));
+        var told = await Json(await ada1.PostAsJsonAsync(At($"/api/v1/sales/{sold}/problem"), new { reason = "pulled_out", note = "They found another one" }));
+        Assert.Equal(("open", "pulled_out", "They found another one"), ((string?)told["problem"]!["status"], (string?)told["problem"]!["reason"], (string?)told["problem"]!["note"]));
+        Assert.Null(told["fall_through"]);
+        Assert.Equal(1L, (long)(await api.Database.RunAsync("select count(*) from notifications where user_id = $1 and link = $2", bea, $"/account/invoices/{sold}"))!);
+        var back = await Json(await ada1.PostAsync(At($"/api/v1/sales/{sold}/problem/withdraw"), null));
+        Assert.Equal("withdrawn", (string?)back["problem"]!["status"]);
+        res = await ada1.PostAsync(At($"/api/v1/sales/{sold}/problem/withdraw"), null);
+        var nothing = await Json(res);
+        Assert.Equal((HttpStatusCode.Conflict, "conflict", PublicApi.Words("noProblem")), (res.StatusCode, (string?)nothing["code"], (string?)nothing["error"]));
         Assert.True((await Json(await ada1.GetAsync(At("/api/v1/updates")))).ContainsKey("next"));
 
         // a refresh token traded, asking for less; traded twice, the whole chain stops

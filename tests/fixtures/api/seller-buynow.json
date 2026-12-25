@@ -48,6 +48,33 @@
             "problem": null,
             "quantity": 2,
             "unit_price": 289.0,
+            "fall_through": {
+              "late": false,
+              "paid": false,
+              "until": "2027-02-01T11:12:00+10:00",
+              "reasons": [
+                {
+                  "from": "2026-12-22T11:12:00+10:00",
+                  "reason": "no_contact"
+                },
+                {
+                  "from": "2026-12-21T11:12:00+10:00",
+                  "reason": "no_pay"
+                },
+                {
+                  "from": null,
+                  "reason": "pulled_out"
+                },
+                {
+                  "from": null,
+                  "reason": "agreed"
+                },
+                {
+                  "from": null,
+                  "reason": "other"
+                }
+              ]
+            },
             "buyer_says_paid_at": null
           },
           "price": 578.0,

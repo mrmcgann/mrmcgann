@@ -476,7 +476,7 @@ public sealed class SiteApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Contains("s-maxage=300", res.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
         var terms = JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
-        Assert.Equal("terms|Version 25 December 2026|true|16", $"{terms["doc"]}|{terms["version"]}|{terms["html"]}|{terms["sections"]!.AsArray().Count}");
+        Assert.Equal("terms|Version 26 December 2026|true|16", $"{terms["doc"]}|{terms["version"]}|{terms["html"]}|{terms["sections"]!.AsArray().Count}");
         Assert.Equal("m-about", (string?)terms["sections"]![0]![0]);
         var text = terms.ToJsonString();
         Assert.DoesNotContain("{{", text, StringComparison.Ordinal);

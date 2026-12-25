@@ -18,7 +18,7 @@ const live = (given: MyListing['given']) => ({
   sold_via: null, was_price: null, subtitle: null, given,
 }) as unknown as MyListing;
 
-async function open(listings: MyListing[], tab = 'active') {
+async function open(listings: MyListing[], tab = 'active', posted: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -28,7 +28,7 @@ async function open(listings: MyListing[], tab = 'active') {
         provide: Api,
         useValue: {
           get: (path: string) => of(path === '/api/seller/listings' ? { listings, store: false } : path === '/api/seller/questions' ? { questions: [] } : { prices: null }),
-          post: () => of({}),
+          post: (path: string, body: unknown) => { posted.push([path, body]); return of({}); },
         },
       },
     ],
@@ -145,5 +145,71 @@ describe('My listings: a sale the buyer cancelled because it wasn\'t sent (migra
     const q = await open([parts({ sales: [cancelled('d1', '2026-12-30')] })]);
     expect(q('sale-refund')!.textContent).toBe('You told your buyer you refunded them on Wednesday 30 December.');
     expect(q('sale-refunded')).toBeNull();
+  });
+});
+
+describe('My listings: the sale has fallen through (migration 142, Trade Me\'s way)', () => {
+  /** an auction's sale waiting for payment, as seller_lot_sale() gives it: what can be told now (no answer from when) */
+  const auction = (sale: Record<string, unknown>) => ({
+    ...(live([]) as object), status: 'sold', ends_at: '2026-12-20T09:00:00Z',
+    sale: { invoice: 'e1', ref: 'TB-e1', price: 15500, due_at: '2026-12-23T02:00:00Z', status: 'deposit_paid', buyer_says_paid_at: null, problem: null,
+      buyer: { name: 'Cal Buyer', company: null, mobile: '0491570082', email: 'cal@x.example' }, ...sale },
+  }) as unknown as MyListing;
+  const options = { until: '2027-02-03T00:00:00Z', late: false, paid: false, reasons: [{ reason: 'no_contact', from: '2026-12-28T15:27:00Z' }, { reason: 'no_pay', from: '2026-12-23T02:00:00Z' },
+    { reason: 'pulled_out', from: null }, { reason: 'agreed', from: null }, { reason: 'other', from: null }] };
+
+  it('tells us why, with the reasons not open yet saying from when', async () => {
+    const posted: unknown[] = [];
+    const q = await open([auction({ fall_through: options })], 'sold', posted);
+    q('report-problem')!.click();
+    await wait();
+    const form = q('report-form')!;
+    expect(form.textContent).toContain("Tell us if your buyer hasn't answered you for 2 business days, hasn't paid by the day it was due, or you've both agreed to cancel.");
+    expect((q('report-reason-no_contact') as HTMLInputElement).disabled).toBe(true);
+    expect(form.textContent).toContain("The buyer hasn't answered me (From 1:27am on Tuesday 29 December)");
+    expect((q('report-reason-pulled_out') as HTMLInputElement).checked).toBe(true);
+    const note = q('report-note') as HTMLTextAreaElement;
+    note.value = 'They found another one';
+    note.dispatchEvent(new Event('input'));
+    q('report-send')!.click();
+    await wait();
+    expect(posted).toContainEqual(['/api/seller/sale', { action: 'report', invoiceId: 'e1', reason: 'pulled_out', note: 'They found another one' }]);
+  });
+
+  it('once it\'s paid, only agreeing to cancel', async () => {
+    const q = await open([auction({ status: 'paid', fall_through: { ...options, paid: true, reasons: [{ reason: 'agreed', from: null }] } })], 'sold');
+    expect(q('confirm-paid')).toBeNull();
+    q('report-problem')!.click();
+    await wait();
+    expect(q('report-form')!.textContent).toContain('Your buyer has paid, so the sale can only be cancelled if you\'ve both agreed to.');
+    expect(q('report-reason-agreed')).not.toBeNull();
+    expect(q('report-reason-no_pay')).toBeNull();
+  });
+
+  it('says where it\'s up to, and takes it back when it\'s going ahead after all', async () => {
+    const posted: unknown[] = [];
+    const q = await open([auction({ problem: { id: 7, reason: 'pulled_out', note: null, status: 'open', how: null, at: '2026-12-26T00:00:00Z', paid: false,
+      auto_at: '2026-12-28T15:27:00Z', answer: null, answered_at: null, staff_at: null, decided_at: null, decision_note: null, relist: null }, fall_through: null })], 'sold', posted);
+    expect(q('fell-through-line')!.textContent).toBe("We've asked your buyer to confirm. If they don't answer, the sale is cancelled at 1:27am on Tuesday 29 December (Brisbane time).");
+    expect(q('report-problem')).toBeNull();
+    expect(q('confirm-paid')).not.toBeNull();
+    q('fell-through-withdraw')!.click();
+    await wait();
+    expect(posted).toContainEqual(['/api/seller/sale', { action: 'withdraw', problemId: 7 }]);
+  });
+
+  it('a cancelled one says how, with its free relist', async () => {
+    const q = await open([auction({ status: 'cancelled', cancelled_by: 'seller', cancelled_day: '2026-12-29', cancel_reason: 'buyer_default', refund_due: null, fall_through: null,
+      problem: { id: 7, reason: 'pulled_out', note: null, status: 'approved', how: 'agreed', at: '2026-12-26T00:00:00Z', paid: false, auto_at: '2026-12-28T15:27:00Z',
+        answer: 'agreed', answered_at: '2026-12-27T00:00:00Z', staff_at: null, decided_at: '2026-12-27T00:00:00Z', decision_note: null, relist: 10950 } })], 'sold');
+    expect(q('sale-cancelled-line')!.textContent).toBe("You told us the sale wasn't going ahead and your buyer agreed, so it was cancelled on Tuesday 29 December.");
+    expect(q('sale-relisted')!.textContent).toContain("It's ready to list again with no listing fee");
+    expect(q('sale-relist-open')!.getAttribute('href')).toBe('/sell/new?id=10950');
+  });
+
+  it('past the 45 days, tell us through Contact us', async () => {
+    const q = await open([auction({ fall_through: { ...options, late: true, reasons: [] } })], 'sold');
+    expect(q('report-problem')).toBeNull();
+    expect(q('fell-through-late')!.textContent).toContain("It's more than 45 days since the sale.");
   });
 });

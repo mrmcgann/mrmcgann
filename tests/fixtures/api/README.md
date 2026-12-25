@@ -64,6 +64,11 @@ asking price its seller marked sold. The seller's and buyer's ids and emails are
 - `seller-listings.json`: `GET /api/seller/listings`
 - `seller-questions.json`: `GET /api/seller/questions`
 
+Since migration 142 (a sale that falls through, Trade Me's way) each sale in `seller-listings.json`, `seller-buynow.json`
+and `seller-shipping.json` carries `problem` (the latest time the seller told us it isn't going ahead: none here) and
+`fall_through`: what they can tell us now, as `failed_sale_options()` answered when it was saved (until 45 days after the
+sale; that the buyer hasn't been in touch from 2 business days after it, and hasn't paid from the day it was due).
+
 A store and compare, saved from the API on the seed data with one store added through its own `POST /api/stores` (a
 business, Westside Trucks of Wacol, with its ID checked, two pages of its own and two banners, approved by our team
 and paid for the month) selling seven of the seed's listings (six trucks and a ute); its phone number is from the

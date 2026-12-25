@@ -102,7 +102,7 @@ struct MineTests {
         #expect(mine.words["soldIt"] == "Mark as sold" && mine.words.list("listedAgain").count == 3)
         #expect(mine.status["referred"] == StatusWords(label: "Decision needed", colour: "sun"))
         #expect(mine.statusAsking["cancelled"]?.label == "Taken down")
-        #expect(mine.failedReasons.map(\.value) == ["no_pay", "pulled_out", "no_contact", "other"])
+        #expect(mine.failedReasons.map(\.value) == ["no_contact", "no_pay", "pulled_out", "agreed", "other"])
         #expect(mine.paidSteps.count == 4 && !mine.relistLine.isEmpty)
         #expect(mine.decide["yes"] == "Yes" && !mine.reserve["line"].isEmpty && !mine.sale["tellHint"].isEmpty && !mine.questions["none"].isEmpty)
         #expect(mine.edit["edit_bids"]?.hasPrefix("It has a bid") == true && !mine.editNote.isEmpty && mine.editLocks["year"]?.contains("7 days") == true)

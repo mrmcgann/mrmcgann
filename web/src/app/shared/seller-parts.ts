@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
 import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
 import { CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { FELL_THROUGH, FELL_THROUGH_LIMITS, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine, fill, type FellThroughOptions, type FellThroughReason, type FellThroughView } from '@/lib/fellThrough';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
 import { moneyAuto } from '@/lib/format';
 import { Api } from '../core/api';
@@ -15,7 +16,9 @@ export type SellerQuestion = { id: string; lot_id: number; title: string; questi
 export type SaleView = {
   invoice: string; ref: string; price: number; due_at: string | null; status: string; buyer_says_paid_at: string | null;
   buyer: { name: string; company: string | null; mobile: string | null; email: string | null } | null;
-  problem: { id: number; reason: string; status: string; at: string } | null;
+  /** telling us it's fallen through (migration 142): the latest time, where it's up to, and what can be told now */
+  problem: FellThroughView | null;
+  fall_through?: FellThroughOptions | null;
   /** how many, from a Buy Now only listing (migration 89) */
   quantity?: number; unit_price?: number | null;
   /** how they're getting it (migration 90): the way, its shipping, the total, the note with a cost the seller sent, and
@@ -26,7 +29,7 @@ export type SaleView = {
   send_by?: string | null; sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null; send_state?: string | null;
   /** the day the buyer can cancel it if it isn't marked as sent, and whether they can now; a cancelled sale's who, day and
    *  refund owed, and the day the seller said they'd refunded it; its dispute report (migration 96) */
-  cancel_from?: string | null; can_cancel?: boolean; cancelled_by?: string | null; cancelled_day?: string | null;
+  cancel_from?: string | null; can_cancel?: boolean; cancelled_by?: string | null; cancelled_day?: string | null; cancel_reason?: string | null;
   refund_due?: number | null; refunded_day?: string | null;
   dispute?: { id: number; status: string; reason: string; outcome: string | null; day: string | null; closed_day: string | null } | null;
 };
@@ -185,6 +188,10 @@ export class SellerReserve {
       <div class="notice bad" style="display:flex;flex-direction:column;gap:10px" data-testid="sale-cancelled">
         <b>{{ cw.cancelledTitle }}</b>
         <span data-testid="sale-cancelled-line">{{ cancelled() }}</span>
+        <!-- one that fell through before it was paid (migration 142): listed again free, as a draft -->
+        @if (s.problem?.status === 'approved' && s.problem?.relist; as rl) {
+          <span data-testid="sale-relisted">{{ ft.relisted }} <a class="blue" routerLink="/sell/new" [queryParams]="{ id: rl }" data-testid="sale-relist-open">{{ ft.relistOpen }}</a></span>
+        }
         @if (s.buyer; as b) {
           <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ b.mobile }}</a>}@if (b.email) { · {{ b.email }}}</span>
         }
@@ -254,20 +261,39 @@ export class SellerReserve {
       }
       @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ w.saysPaid }}</span> }
       <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">@for (x of steps; track x) { <li>{{ x }}</li> }</ol>
-      @if (problemOpen()) { <span class="muted">{{ w.problemOpen }}</span> }
-      @if (!paid() && !problemOpen()) {
-        <div class="pill-row">
-          <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="act({ action: 'confirm_paid', invoiceId: s.invoice })" data-testid="confirm-paid">{{ w.confirmPaid }}</button>
-          <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="reporting.set(!reporting())" data-testid="report-problem">{{ w.fellThrough }}</button>
+      <!-- the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back -->
+      @if (ftLine(); as fl) {
+        <div class="notice" [class.ok]="s.problem?.status !== 'open'" style="margin:0;display:flex;flex-direction:column;gap:8px" role="status" data-testid="fell-through">
+          <span data-testid="fell-through-line">{{ fl }}</span>
+          @if (s.problem?.status === 'open') {
+            <button type="button" class="btn btn-soft" style="align-self:flex-start;background:#FFFFFF" [disabled]="busy()" (click)="withdraw()" data-testid="fell-through-withdraw">{{ busy() ? ft.withdrawing : ft.withdraw }}</button>
+          }
         </div>
       }
-      @if (reporting() && !problemOpen()) {
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <label class="field"><span>{{ w.what }}</span>
-            <select class="input" (change)="reason.set($any($event.target).value)" data-testid="report-reason">@for (r of reasons; track r[0]) { <option [value]="r[0]" [selected]="reason() === r[0]">{{ r[1] }}</option> }</select>
-          </label>
-          <label class="field"><span>{{ w.note }}</span><textarea class="input" [value]="note()" (input)="note.set($any($event.target).value)" maxlength="1000"></textarea></label>
-          <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="act({ action: 'report', invoiceId: s.invoice, reason: reason(), note: note() })" data-testid="report-send">{{ w.tell }}</button>
+      @if (!paid() || canTell()) {
+        <div class="pill-row">
+          @if (!paid()) { <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="act({ action: 'confirm_paid', invoiceId: s.invoice })" data-testid="confirm-paid">{{ w.confirmPaid }}</button> }
+          @if (canTell()) { <button type="button" class="btn btn-soft" [disabled]="busy()" [attr.aria-expanded]="reporting()" (click)="startTelling()" data-testid="report-problem">{{ w.fellThrough }}</button> }
+        </div>
+      }
+      @if (s.fall_through?.late) {
+        <span class="hint" style="margin:0" data-testid="fell-through-late">{{ late }} <a class="blue" routerLink="/contact">{{ ft.contact }}</a></span>
+      }
+      @if (reporting() && canTell()) {
+        <div style="display:flex;flex-direction:column;gap:10px" data-testid="report-form">
+          <b>{{ ft.title }}</b>
+          <span>{{ s.fall_through?.paid ? ft.leadPaid : ft.lead }}</span>
+          <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px">
+            <legend style="font-weight:700;margin-bottom:8px">{{ ft.why }}</legend>
+            @for (c of choices(); track c.reason) {
+              <label class="checkrow" [style.opacity]="c.from ? 0.55 : null">
+                <input type="radio" name="fell-through-reason" [value]="c.reason" [checked]="reason() === c.reason" [disabled]="!!c.from" (change)="reason.set(c.reason)" [attr.data-testid]="'report-reason-' + c.reason" />
+                <span>{{ c.label }}@if (c.from) { <span class="muted" style="font-weight:400"> ({{ c.from }})</span> }</span>
+              </label>
+            }
+          </fieldset>
+          <label class="field"><span>{{ ft.note }}</span><textarea class="input" [value]="note()" (input)="note.set($any($event.target).value)" [attr.maxlength]="noteMax" data-testid="report-note"></textarea></label>
+          <button type="button" class="btn btn-dark" style="align-self:flex-start" [disabled]="busy() || !reason()" (click)="tell()" data-testid="report-send">{{ busy() ? ft.sending : ft.send }}</button>
           <span class="hint">{{ s.unit_price != null ? w.tellHintSome : w.tellHint }}</span>
         </div>
       }
@@ -282,13 +308,19 @@ export class MarketSale {
   readonly changed = output<void>();
   readonly w = SALE_WORDS;
   readonly steps = SELLER_PAID_STEPS;
-  readonly reasons = FAILED_SALE_REASONS;
   readonly paid = computed(() => this.sale().status === 'paid');
-  readonly problemOpen = computed(() => this.sale().problem?.status === 'open');
   readonly busy = signal(false);
   readonly err = signal('');
+  /** telling us the sale has fallen through (migration 142): what can be chosen now (one not open yet says from when),
+   *  where it's up to, and the 45 days to tell us in */
+  readonly ft = FELL_THROUGH;
+  readonly noteMax = FELL_THROUGH_LIMITS.noteMax;
+  readonly late = fill(FELL_THROUGH.late, { days: FELL_THROUGH_LIMITS.applyDays });
+  readonly choices = computed(() => fellThroughChoices(this.sale().fall_through, FAILED_SALE_REASONS));
+  readonly canTell = computed(() => { const o = this.sale().fall_through; return !!o && !o.late && o.reasons.length > 0; });
+  readonly ftLine = computed(() => fellThroughSellerLine(this.sale().problem));
   readonly reporting = signal(false);
-  readonly reason = signal<string>('no_pay');
+  readonly reason = signal<FellThroughReason | ''>('');
   readonly note = signal('');
   readonly dw = DELIVERY_WORDS;
   readonly line = shipToLine;
@@ -305,7 +337,8 @@ export class MarketSale {
   readonly cw = CANCEL_WORDS;
   readonly dsw = DISPUTE_WORDS;
   readonly cancelSeller = computed(() => cancelLine(this.sale().cancel_from, this.sale().can_cancel, true));
-  readonly cancelled = computed(() => cancelledLine(this.sale().cancelled_day, this.sale().cancelled_by, true));
+  readonly cancelled = computed(() => fellThroughCancelledLine(this.sale().problem, this.sale().cancelled_day, true)
+    ?? cancelledLine(this.sale().cancelled_day, this.sale().cancelled_by, true, this.sale().cancel_reason));
   readonly refund = computed(() => refundLine(this.sale().refund_due, this.sale().refunded_day, true));
   disputeText(d: NonNullable<SaleView['dispute']>) { return disputeLine(d, true); }
   readonly tracking = computed(() => trackingLine(this.sale().sent_courier, this.sale().sent_number));
@@ -328,6 +361,25 @@ export class MarketSale {
     const n = Number(String(this.amount()).replace(/[^0-9.]/g, ''));
     if (!String(this.amount()).trim() || !Number.isFinite(n) || n < 0 || n > 20000) { this.err.set(DELIVERY_WORDS.amountProblem); return; }
     void this.act({ action: 'shipping', invoiceId: this.sale().invoice, amount: Math.round(n * 100) / 100, note: this.shipNote().trim() }).then(() => this.sending.set(false));
+  }
+
+  /** Open the form, with the first reason that can be chosen now picked. */
+  startTelling() {
+    if (!this.reporting()) {
+      this.reason.set(this.choices().find((c) => !c.from)?.reason ?? '');
+      this.note.set('');
+    }
+    this.reporting.set(!this.reporting());
+  }
+  tell() {
+    const problem = fellThroughNoteProblem(this.note());
+    if (problem) { this.err.set(problem); return; }
+    void this.act({ action: 'report', invoiceId: this.sale().invoice, reason: this.reason(), note: this.note().trim() });
+  }
+  /** It's going ahead after all: what they told us is withdrawn, and the buyer told the sale stands. */
+  withdraw() {
+    const id = this.sale().problem?.id;
+    if (id != null) void this.act({ action: 'withdraw', problemId: id });
   }
 
   async act(body: Record<string, unknown>) {

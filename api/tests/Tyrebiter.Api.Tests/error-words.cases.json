@@ -2360,7 +2360,7 @@
  {
   "fn": "marketplace",
   "input": "already_reported",
-  "expect": "You've already reported this sale. We'll be in touch."
+  "expect": "You've already told us this sale isn't going ahead. See where it's up to on the sale."
  },
  {
   "fn": "feedback",
@@ -5540,7 +5540,7 @@
  {
   "fn": "marketplace",
   "input": "bad_reason",
-  "expect": "Choose why the sale fell through."
+  "expect": "Choose why the sale isn't going ahead."
  },
  {
   "fn": "feedback",
@@ -8857,6 +8857,90 @@
  {
   "fn": "balance",
   "input": "cashout_fee:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashout_fee_refund",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashout_fee_refund",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashout_fee_refund",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "cashout_fee_refund",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashout_fee_refund:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashout_fee_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashout_fee_refund:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "cashout_fee_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashout_fee_refund:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashout_fee_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashout_fee_refund:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "cashout_fee_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashout_fee_refund:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashout_fee_refund:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashout_fee_refund:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "cashout_fee_refund:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -14825,6 +14909,90 @@
  },
  {
   "fn": "friendly",
+  "input": "fee_refund",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fee_refund",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fee_refund",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "fee_refund",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fee_refund:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fee_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fee_refund:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "fee_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fee_refund:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fee_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fee_refund:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "fee_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fee_refund:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fee_refund:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fee_refund:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "fee_refund:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "feedback_closed",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -15073,6 +15241,90 @@
  {
   "fn": "balance",
   "input": "feedback_removed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fell_through",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fell_through",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fell_through",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "fell_through",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fell_through:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fell_through:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fell_through:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "fell_through:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fell_through:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fell_through:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fell_through:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "fell_through:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "fell_through:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "fell_through:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "fell_through:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "fell_through:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -22780,7 +23032,7 @@
  {
   "fn": "marketplace",
   "input": "not_due",
-  "expect": ". Report it after that."
+  "expect": ". Tell us after that."
  },
  {
   "fn": "feedback",
@@ -22801,7 +23053,7 @@
  {
   "fn": "marketplace",
   "input": "not_due:123",
-  "expect": "123. Report it after that."
+  "expect": "123. Tell us after that."
  },
  {
   "fn": "feedback",
@@ -22822,7 +23074,7 @@
  {
   "fn": "marketplace",
   "input": "not_due:4500:1200",
-  "expect": "4500:1200. Report it after that."
+  "expect": "4500:1200. Tell us after that."
  },
  {
   "fn": "feedback",
@@ -22843,7 +23095,7 @@
  {
   "fn": "marketplace",
   "input": "not_due:the seller has until Friday 5pm",
-  "expect": "The seller has until Friday 5pm. Report it after that."
+  "expect": "The seller has until Friday 5pm. Tell us after that."
  },
  {
   "fn": "feedback",
@@ -35509,6 +35761,90 @@
  },
  {
   "fn": "friendly",
+  "input": "topup_fee_refund",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "topup_fee_refund",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "topup_fee_refund",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "topup_fee_refund",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "topup_fee_refund:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "topup_fee_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "topup_fee_refund:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "topup_fee_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "topup_fee_refund:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "topup_fee_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "topup_fee_refund:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "topup_fee_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "topup_fee_refund:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "topup_fee_refund:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "topup_fee_refund:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "topup_fee_refund:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "topup_max",
   "expect": "Top up at most $10,000 at a time.",
   "unexpected": false
@@ -41498,7 +41834,7 @@
  {
   "fn": "marketplace",
   "input": "not_due:the buyer has until Friday",
-  "expect": "The buyer has until Friday. Report it after that."
+  "expect": "The buyer has until Friday. Tell us after that."
  },
  {
   "fn": "feedback",

@@ -71,9 +71,9 @@ struct ShippingTests {
         for c in Self.list("cancelLine") {
             #expect(Words.cancelLine(from: c["from"]?.string, can: c["can"]?.bool ?? false, seller: c["seller"]?.bool ?? false) == c["out"]?.string, "\(c)")
         }
-        #expect(Self.list("cancelledLine").count == 7)
+        #expect(Self.list("cancelledLine").count == 14)
         for c in Self.list("cancelledLine") {
-            #expect(Words.cancelledLine(day: c["day"]?.string, by: c["by"]?.string, seller: c["seller"]?.bool ?? false) == c["out"]?.string, "\(c)")
+            #expect(Words.cancelledLine(day: c["day"]?.string, by: c["by"]?.string, seller: c["seller"]?.bool ?? false, reason: c["reason"]?.string) == c["out"]?.string, "\(c)")
         }
         #expect(Self.list("refundLine").count == 6)
         for c in Self.list("refundLine") {

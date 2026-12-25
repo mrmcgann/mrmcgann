@@ -257,6 +257,9 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     /// A seller's Fixed Price Offer (migration 131), for a member it was sent to, and asking for one: its words, and its
     /// sentences with their blanks ("{seller}", "{price}", "{left}", "{when}", "{title}").
     public var fixedOffer: WordSet
+    /// A sale that falls through (migration 142): what the seller says, and the buyer's answer; its sentences with their
+    /// blanks ("{note}", "{when}", "{money}", "{max}", "{on}", "{days}") and what each reason says ("said").
+    public var fellThrough: WordSet
     /// Buy Now only, with a quantity (migration 89): the listing's box and its confirming step.
     public var buyOnly: WordSet
     /// Shipping (migration 90): choosing how to get it, the address, the totals and the seller sending a cost; and the
@@ -287,7 +290,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, delivery, ship, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
-        case shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer
+        case shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer, fellThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -305,6 +308,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         asking = c.or(.asking, WordSet())
         watchOffer = c.or(.watchOffer, WordSet())
         fixedOffer = c.or(.fixedOffer, WordSet())
+        fellThrough = c.or(.fellThrough, WordSet())
         buyOnly = c.or(.buyOnly, WordSet())
         delivery = c.or(.delivery, WordSet())
         ship = c.or(.ship, WordSet())
@@ -373,8 +377,10 @@ public struct BalanceWords: Decodable, Sendable, Hashable {
     public var check: [String]
     public var arrives: String
     public var gstLine: String
+    /// Refunds of our fees (migration 142): where each went ("to"), and where it's written down ("{number}", "{month}").
+    public var refunds: WordSet
 
-    enum CodingKeys: String, CodingKey { case unlocks, pays, entries, methods, check, arrives, gstLine }
+    enum CodingKeys: String, CodingKey { case unlocks, pays, entries, methods, check, arrives, gstLine, refunds }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -385,6 +391,7 @@ public struct BalanceWords: Decodable, Sendable, Hashable {
         check = c.or(.check, [])
         arrives = c.or(.arrives, "")
         gstLine = c.or(.gstLine, "")
+        refunds = c.or(.refunds, WordSet())
     }
 }
 

@@ -93,6 +93,9 @@ export function gstReceiptLine(l: GstReceiptLine): string {
   if (l.kind === "cashout_fee") return `Cash-out fee on ${money(Number(l.base), true)}`;
   if (l.kind === "success_fee") return `Success fee: ${listing}`;
   if (l.kind === "success_refund") return `Success fee refunded: ${listing}`;
+  // a top-up's or withdrawal's fee given back (migration 142)
+  if (l.kind === "topup_fee_refund") return `Top-up fee refunded, on ${money(Number(l.base), true)}${l.ref ? ` (${l.ref})` : ""}`;
+  if (l.kind === "cashout_fee_refund") return `Cash-out fee refunded, on ${money(Number(l.base), true)}`;
   return "Fee";
 }
 

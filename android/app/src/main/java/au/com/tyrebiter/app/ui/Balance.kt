@@ -36,6 +36,8 @@ import au.com.tyrebiter.app.data.AutobillerLines
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BalanceRules
 import au.com.tyrebiter.app.data.Bank
+import au.com.tyrebiter.app.data.FeeRefund
+import au.com.tyrebiter.app.data.refunds
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.SavedCard
 import au.com.tyrebiter.app.data.Shared
@@ -311,6 +313,8 @@ fun BalanceScreen(shared: Shared, nav: Nav) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     var balance by remember { mutableStateOf<Balance?>(null) }
+    // refunds of our fees (migration 142), newest first
+    var refunds by remember { mutableStateOf<List<FeeRefund>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -324,6 +328,13 @@ fun BalanceScreen(shared: Shared, nav: Nav) {
         } catch (x: Exception) {
             if (balance == null) failed = true
             member.words(x)
+        }
+        try {
+            refunds = member.api.refunds()
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            // kept as they were: the balance stands without them
         }
     }
 
@@ -353,7 +364,7 @@ fun BalanceScreen(shared: Shared, nav: Nav) {
         val b = balance
         when {
             b != null -> Refreshable(::load) {
-                BalanceContent(b, shared, nav, message, busy, ::post) { paid ->
+                BalanceContent(b, shared, nav, message, busy, ::post, refunds) { paid ->
                     scope.launch {
                         load()
                         member.load()
@@ -369,7 +380,8 @@ fun BalanceScreen(shared: Shared, nav: Nav) {
 
 @Composable
 fun BalanceContent(
-    b: Balance, shared: Shared, nav: Nav, message: Pair<String, Boolean>?, busy: Boolean, post: (suspend () -> Unit) -> Unit, toppedUp: (Boolean) -> Unit,
+    b: Balance, shared: Shared, nav: Nav, message: Pair<String, Boolean>?, busy: Boolean, post: (suspend () -> Unit) -> Unit,
+    refunds: List<FeeRefund> = emptyList(), toppedUp: (Boolean) -> Unit,
 ) {
     val member = LocalMember.current
     val rules = b.rules
@@ -481,6 +493,8 @@ fun BalanceContent(
                 }
             }
         }
+        // refunds of our fees (migration 142): where each went, why, and where it's written down
+        if (refunds.isNotEmpty()) RefundsList(refunds, words.refunds, nav.web)
         Part("GST receipts.") {
             Text(words.gstLine, style = T.muted)
             TextLink("See them on the website ›", { nav.web("/account/balance") })

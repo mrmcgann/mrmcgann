@@ -9,11 +9,13 @@ import { PROBLEMS_PAGE as w } from "@/lib/staffWords";
 export const dynamic = "force-dynamic";
 
 type P = { id: number; invoice_id: string; lot_id: number; reported_by: string; reason: string; note: string | null; status: string; created_at: string; decision_note: string | null; banned: boolean; relist_lot_id: number | null;
+  paid?: boolean; auto_at?: string | null; answer?: string | null; answer_note?: string | null; how?: string | null;
   invoices: { ref: string; price: number; due_at: string | null; buyer_id: string; buyer_says_paid_at: string | null; status: string } | null; lots: { title: string } | null };
 
-// Marketplace sales that fell through (migration 44; terms s 7): the seller reported it, the buyer has 2 business
-// days to give their side; then cancel it (a free relist for the seller, and a ban for a buyer who didn't pay or pulled
-// out) or reject the report. It decides Tyrebiter's record only, never their rights against each other.
+// Marketplace sales that fell through (Trade Me's way, migration 142): the seller tells us, the buyer is asked to
+// confirm, and before it's paid it's cancelled by itself if they agree or don't answer within 3 days. Cancel one that's
+// left to us (a free relist for the seller, and a ban for a buyer who didn't pay or pulled out) or say the sale stands.
+// It decides Tyrebiter's record only, never their rights against each other.
 export default async function SalesProblems() {
   await requireAdmin();
   const db = supabaseAdmin();
@@ -23,6 +25,7 @@ export default async function SalesProblems() {
   const { data: people } = ids.length ? await db.from("profiles").select("id, first_name, last_name, mobile").in("id", ids) : { data: [] };
   const who = (u?: string | null) => { const p = ((people || []) as { id: string; first_name: string | null; last_name: string | null; mobile: string | null }[]).find((x) => x.id === u); return p ? w.person(`${p.first_name || ""} ${p.last_name || ""}`.trim(), p.mobile) : "–"; };
   const reason = (r: string) => (FAILED_SALE_REASONS as unknown as [string, string][]).find(([k]) => k === r)?.[1] || r;
+  const bans = (p: P) => (p.reason === "no_pay" || p.reason === "pulled_out") && !p.paid;
   const row = (p: P) => (
     <div key={p.id} className="vw-row" data-testid={`problem-${p.id}`}>
       <span>
@@ -30,13 +33,16 @@ export default async function SalesProblems() {
         <br /><span>{reason(p.reason)}{p.note ? `: ${p.note}` : ""}</span>
         <br /><span className="muted">{w.people(who(p.reported_by), who(p.invoices?.buyer_id), dateTime(p.created_at))}{p.invoices?.due_at ? w.due(dateTime(p.invoices.due_at)) : ""}</span>
         {p.invoices?.buyer_says_paid_at && <><br /><b>{w.saysPaid(dateTime(p.invoices.buyer_says_paid_at))}</b></>}
-        {p.status !== "open" && <><br /><span className="muted">{p.status === "approved" ? `${w.cancelled}${p.banned ? w.banned : ""}${p.relist_lot_id ? w.relisted(p.relist_lot_id) : ""}` : w.rejected}{p.decision_note ? `: ${p.decision_note}` : ""}</span></>}
+        {p.status === "open" && p.answer === "going_ahead" && <><br /><b>{w.buyerSays(p.answer_note || "")}</b></>}
+        {p.status === "open" && p.answer !== "going_ahead" && p.paid && <><br /><span>{w.paid}</span></>}
+        {p.status === "open" && p.answer !== "going_ahead" && !p.paid && p.auto_at && <><br /><span className="muted">{w.autoAt(dateTime(p.auto_at))}</span></>}
+        {p.status !== "open" && <><br /><span className="muted">{p.status === "withdrawn" ? w.withdrawn : p.how === "paid" ? w.paidClosed : p.status === "approved" ? `${w.cancelled}${w.how[p.how ?? ""] ?? ""}${p.banned ? w.banned : ""}${p.relist_lot_id ? w.relisted(p.relist_lot_id) : ""}` : w.rejected}{p.decision_note && p.how !== "paid" ? `: ${p.decision_note}` : ""}</span></>}
       </span>
       {p.status === "open" && (
         <span className="pill-row">
-          <AdminAction action="failed-sale" payload={{ id: p.id, approve: true, ban: p.reason === "no_pay" || p.reason === "pulled_out" }} label={p.reason === "no_pay" || p.reason === "pulled_out" ? w.cancelBan : w.cancel} tone="bad"
+          <AdminAction action="failed-sale" payload={{ id: p.id, approve: true, ban: bans(p) }} label={bans(p) ? w.cancelBan : w.cancel} tone="bad"
             input={{ name: "note", placeholder: w.whatYouSaw }} confirmText={w.twoDays} />
-          {(p.reason === "no_pay" || p.reason === "pulled_out") && <AdminAction action="failed-sale" payload={{ id: p.id, approve: true, ban: false }} label={w.noBan} input={{ name: "note", placeholder: w.noBanWhy }} />}
+          {bans(p) && <AdminAction action="failed-sale" payload={{ id: p.id, approve: true, ban: false }} label={w.noBan} input={{ name: "note", placeholder: w.noBanWhy }} />}
           <AdminAction action="failed-sale" payload={{ id: p.id, approve: false, ban: false }} label={w.reject} input={{ name: "note", placeholder: w.rejectWhy }} />
         </span>
       )}

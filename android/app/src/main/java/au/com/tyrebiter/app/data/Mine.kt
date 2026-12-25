@@ -52,6 +52,9 @@ data class MineWords(
     val editLocks: Map<String, String> = emptyMap(),
     /** Sending a Fixed Price Offer (migration 131): its words, and its sentences with their blanks. */
     val fixedOffer: WordSet = WordSet(),
+    /** Telling us the sale has fallen through (migration 142): its words, and its sentences with their blanks ("{when}",
+     *  "{days}", "{on}"). */
+    val fellThrough: WordSet = WordSet(),
 ) {
     /** A listing's status in words and colour: an asking price's own where it differs (it ends rather than selling here). */
     fun status(of: MyListing): StatusWords =
@@ -83,7 +86,10 @@ data class SellerSale(
     val status: String = "",
     @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
     val buyer: Buyer? = null,
-    val problem: Problem? = null,
+    /** The latest time the seller told us it isn't going ahead, and what they can tell us now (migration 142: Trade Me's
+     *  way, null while there's nothing to tell, or once it's cancelled). */
+    val problem: FellThroughView? = null,
+    @SerialName("fall_through") val fallThrough: FellThroughOptions? = null,
     /** How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise). */
     val quantity: Int = 1,
     @SerialName("unit_price") val unitPrice: Double? = null,
@@ -105,6 +111,8 @@ data class SellerSale(
     @SerialName("can_cancel") val canCancel: Boolean = false,
     @SerialName("cancelled_by") val cancelledBy: String? = null,
     @SerialName("cancelled_day") val cancelledDay: String? = null,
+    /** Why it was cancelled (a sale that fell through: agreed, buyer_default, fell_through). */
+    @SerialName("cancel_reason") val cancelReason: String? = null,
     @SerialName("refund_due") val refundDue: Double? = null,
     @SerialName("refunded_day") val refundedDay: String? = null,
     val dispute: DisputeSummary? = null,
@@ -121,12 +129,9 @@ data class SellerSale(
     @Serializable
     data class Buyer(val name: String = "", val company: String? = null, val mobile: String? = null, val email: String? = null)
 
-    @Serializable
-    data class Problem(val reason: String = "", val status: String = "", val at: String? = null)
-
     /** The buyer's money is in: arrange the pick-up. */
     val paid: Boolean get() = status == "paid"
-    /** The seller has told us it fell through, and we're asking the buyer. */
+    /** The seller has told us it fell through, and it's waiting on the buyer or our team. */
     val problemOpen: Boolean get() = problem?.status == "open"
 }
 

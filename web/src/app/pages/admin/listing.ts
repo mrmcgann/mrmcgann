@@ -21,6 +21,7 @@ import { StaffState } from '../../shared/staff-state';
 import { ListingCorrect } from './listing-correct';
 import { ListingGive } from './listing-give';
 import { ListingChecks } from './listing-checks';
+import { FeeRefunds, type FeeRefundsData } from '../../shared/fee-refunds';
 
 type Person = { first_name: string | null; last_name: string | null };
 type Plan = { package?: string; extras?: string[] };
@@ -46,6 +47,8 @@ export interface StaffListing {
   sales?: { id: string; ref: string; status: string; price: number; quantity: number; created_at: string; buyer_says_paid_at: string | null;
     buyer: (Person & { email: string | null; mobile: string | null; member_name: string | null }) | null }[];
   problems: { id: number; reason: string; note: string | null; status: string; created_at: string; decision_note: string | null }[];
+  /** the fees we took for it, what's left of each, and the refunds (migration 142: admin_fees()) */
+  fee_refunds?: FeeRefundsData | null;
   /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
   has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
 }
@@ -60,7 +63,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
  */
 @Component({
   selector: 'tb-admin-listing',
-  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks],
+  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, FeeRefunds],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
@@ -156,6 +159,8 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
             </tbody></table>
         }
       </div>
+
+      <tb-fee-refunds [data]="d.fee_refunds" (done)="after($event)" />
 
       @if (d.lot.method === 'buynow' && d.sales?.length) {
         <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-sales">

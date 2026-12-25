@@ -108,7 +108,7 @@ public static partial class ErrorWords
         {
             var rest = c.Contains(':', StringComparison.Ordinal) ? c[(c.IndexOf(':', StringComparison.Ordinal) + 1)..] : "";
             if (rest.StartsWith("the", StringComparison.Ordinal)) rest = "The" + rest[3..];
-            return rest + ". Report it after that.";
+            return rest + ". Tell us after that.";
         }
         return Exported.MarketplaceStatic.GetValueOrDefault(c);
     }

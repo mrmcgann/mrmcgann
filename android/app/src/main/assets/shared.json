@@ -854,7 +854,28 @@
         " These are Tyrebiter's own details, for your balance only. We never change them by email, text or phone. Unsure? Call us first."
       ],
       "arrives": "It's on your balance once it arrives: usually within minutes by PayID, or a business day by bank transfer. We'll let you know.",
-      "gstLine": "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions and store payments have their own."
+      "gstLine": "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions and store payments have their own.",
+      "refunds": {
+        "title": "Refunds of our fees",
+        "lede": "Fees we've given back, and where each one went. A listing fee or a store payment gets an adjustment note; a top-up, withdrawal or success fee comes off that month's GST receipt.",
+        "none": "No refunds of our fees.",
+        "to": {
+          "balance": "Back on your balance",
+          "card": "Back to your card",
+          "account": "Off your monthly invoice"
+        },
+        "pending": "On its way to your card",
+        "failed": "This refund didn't go through: our team's on it.",
+        "why": "Why: {why}",
+        "note": "Adjustment note {number}",
+        "receipt": "On your GST receipt for {month}",
+        "invoice": "On invoice {number}",
+        "limits": {
+          "whyMin": 5,
+          "whyMax": 300,
+          "noteDays": 28
+        }
+      }
     },
     "deleteAccount": {
       "confirm": "Type DELETE to confirm. You’re signed out on every device.",
@@ -1221,6 +1242,46 @@
           ],
           "quantityMax": 1000,
           "priceMax": 10000000
+        }
+      },
+      "fellThrough": {
+        "title": "The seller says this sale isn't going ahead",
+        "titleAgreed": "The seller says you've agreed to cancel",
+        "said": {
+          "no_pay": "The seller says your payment hasn't arrived.",
+          "no_contact": "The seller says they haven't heard from you.",
+          "pulled_out": "The seller says you've pulled out of the sale.",
+          "agreed": "The seller says you've both agreed to cancel the sale.",
+          "other": "The seller says the sale isn't going ahead."
+        },
+        "theySay": "They say: \"{note}\"",
+        "unpaid": "If that's right, you don't need to do anything: the sale is cancelled at {when} (Brisbane time). If you still want it, tell us before then.",
+        "paid": "If that's right, confirm it, and the seller refunds your {money} to the account it came from. If you haven't agreed, tell us.",
+        "agree": "That's right, cancel it",
+        "agreeTitle": "Cancel the sale?",
+        "agreeLead": "It's cancelled straight away, and you can't undo it.",
+        "agreeYes": "Yes, cancel it",
+        "stillWant": "I still want it",
+        "notAgreed": "I haven't agreed",
+        "noteLabel": "Tell us what's happening (if you've paid, when and how)",
+        "send": "Send to Tyrebiter",
+        "sending": "Sending…",
+        "back": "Back",
+        "answered": "You've told us you still want it. Our team looks at it within a business day and tells you both.",
+        "staff": "You haven't confirmed it, so our team is looking at it. We'll tell you both what happens.",
+        "withdrawn": "The seller has told us it's going ahead after all, so the sale stands.",
+        "stands": "We've looked into it and the sale stands",
+        "doneAgreed": "You agreed the sale wasn't going ahead, so it was cancelled{on}.",
+        "doneNoAnswer": "The seller told us the sale wasn't going ahead and you didn't answer within {days} days, so it was cancelled{on}.",
+        "doneStaff": "We looked into it and cancelled the sale{on}",
+        "short": "Tell us in a few words what's happening (if you've paid, when and how).",
+        "long": "Keep it under {max} characters.",
+        "limits": {
+          "answerDays": 3,
+          "noContactDays": 2,
+          "applyDays": 45,
+          "noteMax": 1000,
+          "answerMin": 5
         }
       },
       "lot": {
@@ -3361,16 +3422,20 @@
         "paidShip": "Paid. Send it to your buyer's address.",
         "buyer": "Your buyer:",
         "saysPaid": "Your buyer says they've paid. Check your bank account before you confirm.",
-        "problemOpen": "You've told us the sale has fallen through. We've asked the buyer for their side and will let you know what happens next.",
+        "problemOpen": "You've told us the sale isn't going ahead, and we've asked your buyer to confirm.",
         "confirmPaid": "The money's in my account",
         "fellThrough": "The sale has fallen through",
-        "what": "What happened?",
-        "note": "Anything we should know (optional)",
-        "tell": "Tell Tyrebiter",
-        "tellHint": "We ask the buyer for their side (they have 2 business days). If we cancel the sale, you list it again free.",
-        "tellHintSome": "We ask the buyer for their side (they have 2 business days). If we cancel the sale, they go back on your listing, or you relist them with the rest."
+        "what": "Why isn't it going ahead?",
+        "note": "Anything to add? Your buyer sees this.",
+        "tell": "Tell us",
+        "tellHint": "If the sale's cancelled, its success fee comes back to you, and you can list it again free.",
+        "tellHintSome": "If the sale's cancelled, its success fee comes back to you, and the items go back on your listing (or you relist them with the rest)."
       },
       "failedReasons": [
+        {
+          "key": "no_contact",
+          "label": "The buyer hasn't answered me"
+        },
         {
           "key": "no_pay",
           "label": "The buyer hasn't paid"
@@ -3380,8 +3445,8 @@
           "label": "The buyer pulled out"
         },
         {
-          "key": "no_contact",
-          "label": "I can't reach the buyer"
+          "key": "agreed",
+          "label": "We've both agreed to cancel"
         },
         {
           "key": "other",
@@ -3481,6 +3546,42 @@
           ],
           "quantityMax": 1000,
           "priceMax": 10000000
+        }
+      },
+      "fellThrough": {
+        "button": "The sale has fallen through",
+        "title": "The sale has fallen through",
+        "lead": "Tell us if your buyer hasn't answered you for 2 business days, hasn't paid by the day it was due, or you've both agreed to cancel. We ask your buyer to confirm, and if they don't answer within 3 days, the sale is cancelled.",
+        "leadPaid": "Your buyer has paid, so the sale can only be cancelled if you've both agreed to. We ask your buyer to confirm it, then you refund them.",
+        "why": "Why isn't it going ahead?",
+        "from": "From {when}",
+        "note": "Anything to add? Your buyer sees this.",
+        "send": "Tell us",
+        "sending": "Sending…",
+        "late": "It's more than {days} days since the sale. If it's fallen through, tell us and we'll look at it.",
+        "contact": "Contact us",
+        "hint": "If the sale's cancelled, its success fee comes back to you, and you can list it again free.",
+        "hintSome": "If the sale's cancelled, its success fee comes back to you, and the items go back on your listing (or you relist them with the rest).",
+        "waiting": "We've asked your buyer to confirm. If they don't answer, the sale is cancelled at {when} (Brisbane time).",
+        "waitingPaid": "We've asked your buyer to confirm. Once they do, the sale is cancelled and you refund them.",
+        "goingAhead": "Your buyer says the sale is going ahead. Our team looks at it within a business day and tells you both.",
+        "staff": "Your buyer hasn't confirmed, so our team is looking at it. We'll tell you both what happens.",
+        "withdraw": "It's going ahead after all",
+        "withdrawing": "Saving…",
+        "withdrawn": "You told us it's going ahead after all, so the sale stands.",
+        "stands": "Our team looked into it and the sale stands",
+        "relisted": "It's ready to list again with no listing fee: check it, and list it when you're ready.",
+        "relistOpen": "Open the relisted draft",
+        "doneAgreed": "You told us the sale wasn't going ahead and your buyer agreed, so it was cancelled{on}.",
+        "doneNoAnswer": "You told us the sale wasn't going ahead and your buyer didn't answer within {days} days, so it was cancelled{on}.",
+        "doneClosed": "We closed your buyer's account, so the sale was cancelled{on}.",
+        "doneStaff": "Our team looked into it and cancelled the sale{on}",
+        "limits": {
+          "answerDays": 3,
+          "noContactDays": 2,
+          "applyDays": 45,
+          "noteMax": 1000,
+          "answerMin": 5
         }
       }
     },

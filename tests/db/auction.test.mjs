@@ -3226,7 +3226,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (25 December 2026: Autobiller), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-25' && TERMS_REAL.seller_version === '2026-12-25', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (26 December 2026: sales that fall through, and refunds back the way they were paid), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-26' && TERMS_REAL.seller_version === '2026-12-26', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -3650,8 +3650,10 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('PS', `select seller_report_failed_sale('${INV2}', 'no_pay', 'Nothing has arrived') id`); const SP = Number(r.rows?.[0]?.id);
   ok('marketplace: the seller reports the buyer hasn\'t paid', SP > 0, JSON.stringify(r.rows || r.error));
   r = await as('PS', `select seller_report_failed_sale('${INV2}', 'no_pay', 'again')`); ok('marketplace: once', r.error?.includes('already_reported'), r.error);
-  r = await as('service', `select body from outbox where dedupe_key like 'sale-problem:${SP}%' limit 1`);
-  ok('marketplace: the buyer is told and can answer within 2 business days', /payment hasn't arrived/.test(r.rows?.[0]?.body || '') && /2 business days/.test(r.rows[0].body), r.rows?.[0]?.body);
+  r = await as('service', `select body from outbox where dedupe_key like 'fell-through:${SP}%' limit 1`);
+  ok("marketplace: the buyer is told: nothing to do if it's right, or say they still want it within 3 days", /payment hasn't arrived/.test(r.rows?.[0]?.body || '')
+    && /They say: "Nothing has arrived\." If that's right/.test(r.rows[0].body) && /you don't need to do anything: the sale is cancelled at/.test(r.rows[0].body)
+    && /If you still want it, tell us on your purchase page before then\./.test(r.rows[0].body), r.rows?.[0]?.body);
   r = await as('B1', `select count(*)::int n from sale_problems`); ok("marketplace: the report is the seller's and staff's to read", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
   r = await as('PS', `select admin_failed_sale(${SP}, true, true, 'No payment after 3 business days')`); ok('marketplace: staff decide, not the seller', r.error?.includes('not_admin'), r.error);
   r = await as('ADM', `select admin_failed_sale(${SP}, true, true, 'No') x`); ok('marketplace: with a reason', r.error?.includes('reason_needed'), r.error);
@@ -3664,7 +3666,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('marketplace: the relist is a draft for the seller to confirm, its listing fee waived', E.inv === 'cancelled' && E.lot === 'passed' && E.ban === true && E.rs === 'draft'
     && Number(E.rf) === P2 && E.free === true && E.k === 'credit', JSON.stringify(E));
   r = await as('ADM', `select admin_failed_sale(${SP}, true, true, 'Again please')`); ok('marketplace: decided once', r.error?.includes('decided'), r.error);
-  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'sale-cancelled:${INV2}%' or dedupe_key like 'sale-problem-yes:${SP}%'`);
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'sale-cancelled:${INV2}%' or dedupe_key like 'fell-through-done:${SP}%'`);
   ok('marketplace: the buyer and the seller are both told', r.rows?.[0]?.n >= 2, JSON.stringify(r.rows));
 
   // nobody bid: the seller lists it again (free within 90 days of first going live), and a relist doesn't count against the private limit
@@ -4337,7 +4339,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('ADM', `select admin_withdraw_listing(${KSold}, 'Trying to take a sold one down')`); ok("staff tools: a sold listing isn't taken down", r.error?.includes('listing_sold'), r.error);
     r = await as('ADM', `select admin_correct_listing(${KS}, '{"odometer": 183000}', 'Too late to correct this one')`); ok('staff tools: a closed listing isn\'t corrected', r.error?.includes('correct_closed'), r.error);
 
-    // the fee back on the balance (the terms: "When we refund a fee, it goes back on your balance")
+    // the fee back the way it was paid: from the balance, so back on it (the terms, section 3)
     r = await as('service', `select balance_of('${U.T1}')::numeric b, (select sum(amount) from listing_fees where lot_id = ${KS} and status = 'paid')::numeric f`); const B0 = r.rows?.[0] || {};
     r = await as('T1', `select admin_refund_listing_fee(${KS}, 'Our mistake')`); ok('staff tools: only staff refund a fee', r.error?.includes('not_admin'), r.error);
     r = await as('ADM', `select admin_refund_listing_fee(${KS}, 'We took it down by mistake')::numeric a`);
@@ -4345,9 +4347,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('service', `select balance_of('${U.T1}')::numeric b, (select status from listing_fees where lot_id = ${KS}) s,
       (select jsonb_agg(jsonb_build_object('kind', kind, 'amount', amount, 'note', note)) from balance_entries where lot_id = ${KS} and kind = 'refund') e`);
     ok('staff tools: back on the balance, once', Number(r.rows?.[0]?.b) === Number(B0.b) + Number(B0.f) && r.rows[0].s === 'refunded' && r.rows[0].e?.length === 1
-      && r.rows[0].e[0].note === 'Listing fee refunded: 2015 Mazda BT-50 XTR', JSON.stringify([r.rows, B0]));
-    r = await as('service', `select body from notifications where user_id = '${U.T1}' and title = 'We''ve refunded your listing fee' order by created_at desc limit 1`);
-    ok('staff tools: and the seller is told where it went', r.rows?.[0]?.body === `We've put $${Number(B0.f).toFixed(2)} back on your Tyrebiter balance for listing #${KS} (2015 Mazda BT-50 XTR). Why: We took it down by mistake.`, JSON.stringify(r.rows));
+      && r.rows[0].e[0].note === `Refunded: Listing fee: #${KS} 2015 Mazda BT-50 XTR`, JSON.stringify([r.rows, B0]));
+    r = await as('service', `select body from notifications where user_id = '${U.T1}' and title like 'We''ve refunded %' order by created_at desc limit 1`);
+    ok('staff tools: and the seller is told where it went, with its adjustment note', new RegExp(`^Listing fee: #${KS} 2015 Mazda BT-50 XTR\\. It's back on your Tyrebiter balance\\. Why: We took it down by mistake\\. Your adjustment note AN-\\d{5} is on your Balance page\\.$`).test(r.rows?.[0]?.body || ''), JSON.stringify(r.rows));
     r = await as('ADM', `select admin_refund_listing_fee(${KS}, 'We took it down by mistake')`); ok('staff tools: a fee is refunded once', r.error?.includes('nothing_to_refund'), r.error);
 
     // the admin home, the spreadsheets and the sitemap
@@ -4502,7 +4504,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   J = await lines('listing_fee', FB, 'paid');
   ok('ledger: a $49 listing fee by card: in at Stripe, $44.55 and GST $4.45', same(J, { '1110': 49, '4110': -44.55, '2200': -4.45 }), JSON.stringify(J));
   r = await as('ADM', `select admin_refund_listing_fee(${LB}, 'We could not check the papers')::numeric a`);
-  J = await lines('listing_fee', FB, 'refunded');
+  J = await lines('fee_refund', (await c.query(`select id from fee_refunds where kind = 'listing_fee' and fee_id = ${FB}`)).rows[0]?.id, 'refunded');
   ok('ledger: refunded to her balance: the fee and its GST given back', Number(r.rows?.[0]?.a) === 49 && same(J, { '4110': 44.55, '2200': 4.45, '2110:L1': -49 }), JSON.stringify([r.rows || r.error, J]));
 
   // a correction by our team
@@ -6156,7 +6158,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await as('service', `update invoices set status = 'cancelled' where id = '${SF.sale_invoice}'`);
   await as('service', `update invoices set status = 'paid' where id = '${SF.sale_invoice}'`); await as('service', `update invoices set status = 'cancelled' where id = '${SF.sale_invoice}'`);
   q = await c.query(`select kind, amount::numeric a, note, credits from billing_charges where credits = ${SF.id}`);
-  ok('invoicing: the sale fell through, the success fee is given back once', q.rows.length === 1 && Number(q.rows[0].a) === -44.55 && q.rows[0].note === 'the sale fell through', JSON.stringify(q.rows));
+  ok('invoicing: the sale fell through, the success fee is given back once', q.rows.length === 1 && Number(q.rows[0].a) === -44.55 && q.rows[0].note === 'The sale was cancelled', JSON.stringify(q.rows));
   r = await as('service', `select metric, value::numeric v from market_daily_money((now() at time zone 'Australia/Brisbane')::date) where metric = 'success_fees'`);
   ok('invoicing: the day\'s success fees count the account\'s, given back', r.rows?.length === 1, JSON.stringify(r.rows || r.error));
 
@@ -6167,7 +6169,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('ADM', `select admin_refund_listing_fee(${L3}, 'Listed by mistake') x`); const RF = Number(r.rows?.[0]?.x);
   q = await c.query(`select c.amount::numeric a, c.note, (select status from listing_fees where lot_id = ${L3}) s from billing_charges c join billing_charges o on o.id = c.credits where o.lot_id = ${L3}`);
   ok('invoicing: a refunded fee on the account is a credit on it', RF > 0 && Number(q.rows[0]?.a) === -RF && q.rows[0].note === 'Listed by mistake' && q.rows[0].s === 'refunded', JSON.stringify([q.rows, r.error]));
-  ok('invoicing: ...and the business is told it\'s off their account', (await notice("We've refunded your listing fee")).includes('off your account'));
+  ok('invoicing: ...and the business is told it comes off their next monthly invoice',
+    ((await c.query(`select body from notifications where user_id = '${U.BZ}' and title like 'We''ve refunded %' order by created_at desc limit 1`)).rows[0]?.body || '').includes('It comes off your next monthly invoice.'));
   q = await c.query(`select count(*)::int n from ledger_journals where source = 'listing_fee' and lot_id = ${L3}`); ok('invoicing: the refund is posted as the credit only', q.rows[0].n === 0, JSON.stringify(q.rows));
 
   // its store's months on the account: started, a dearer plan's rest of the month, renewed by the clock
@@ -8137,8 +8140,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select l.status, l.quantity_sold, i.status inv from lots l join invoices i on i.lot_id = l.id where l.id = ${Q1} and i.id = '${I1}'`);
   ok('quantity: the purchase is cancelled and its two count as unsold; the rest stand', r.rows?.[0]?.x?.relist === null && r.rows[0].x.back === false && q.rows[0].status === 'sold'
     && q.rows[0].quantity_sold === 4 && q.rows[0].inv === 'cancelled', JSON.stringify([r.error, r.rows, q.rows]));
-  q = await c.query(`select body from notifications where user_id = '${U.QS}' and title = 'The sale of 2 × Bosch alternator 12V 90A is cancelled'`);
-  ok('quantity: the seller can relist them', q.rows[0]?.body === "We've cancelled it. You can relist them with anything else left, from My listings.", JSON.stringify(q.rows));
+  q = await c.query(`select body from notifications where user_id = '${U.QS}' and title = 'The 2 × Bosch alternator 12V 90A sale is cancelled'`);
+  ok('quantity: the seller can relist them', /^We've looked into it and cancelled the sale: The buyer pulled out\. You can relist them with anything else left, from My listings\. Its success fee of \$[0-9.,]+ comes back to you\.$/.test(q.rows[0]?.body || ''), JSON.stringify(q.rows));
   q = await c.query(`select count(*)::int n from balance_entries where invoice_id = '${I1}' and kind = 'refund'`); ok('quantity: its success fee comes back', q.rows[0].n === 1, JSON.stringify(q.rows));
   r = await as('QS', `select seller_relist(${Q1}) x`); const R1 = Number(r.rows?.[0]?.x);
   q = await c.query(`select status, method, quantity, quantity_sold, relisted_from, buy_now_price from lots where id = ${R1}`);
@@ -9356,8 +9359,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     order by i.created_at desc, i.id limit 1`)).rows[0];
   const D = (await c.query(`insert into trade_disputes (invoice_id, lot_id, buyer_id, seller_id, reason, created_at)
     values ($1, $2, $3, $4, 'faulty', $5) returning id`, [INV.id, INV.lot_id, INV.buyer_id, INV.seller_id, T])).rows[0].id;
-  const P = (await c.query(`insert into sale_problems (invoice_id, lot_id, reported_by, reason, note, created_at)
-    values ($1, $2, $3, 'no_pay', 'No word since it sold.', $4) returning id`, [INV.id, INV.lot_id, INV.seller_id, T])).rows[0].id;
+  const P = (await c.query(`insert into sale_problems (invoice_id, lot_id, reported_by, reason, note, created_at, auto_at, answer, answer_note, answered_at)
+    values ($1, $2, $3, 'no_pay', 'No word since it sold.', $4, $4::timestamptz + interval '3 days', 'going_ahead', 'I paid on Thursday.', $4) returning id`, [INV.id, INV.lot_id, INV.seller_id, T])).rows[0].id;
   const F = (await c.query(`select id, to_id from member_feedback where reported_at is null and removed_at is null order by id limit 1`)).rows[0];
   await c.query(`update member_feedback set reported_at = $2, report_note = 'That isn''t what happened.' where id = $1`, [F.id, T]);
   const M_NEW = (await c.query(`insert into contact_messages (user_id, name, email, topic, message, created_at)
@@ -9421,8 +9424,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('queue: reported feedback, due in 7 days', !!it && at(it.came) === at(T) && at(it.due) === at('2027-01-15T15:00:00+10:00') && it.facts.note === "That isn't what happened."
     && !!it.facts.rating && !!it.who, JSON.stringify(it));
   Q = await page('sale'); it = one(Q, 'sale', P);
-  ok('queue: a sale that fell through waits the buyer\'s 2 business days, then is due the next', !!it && at(it.ready) === at('2027-01-12T15:00:00+10:00')
-    && at(it.due) === at('2027-01-13T15:00:00+10:00') && it.facts.reason === 'no_pay' && it.facts.note === 'No word since it sold.', JSON.stringify(it));
+  ok('queue: a sale that fell through is ours once the buyer says it\'s going ahead, due the next business day', !!it && at(it.ready) === at(T)
+    && at(it.due) === at('2027-01-11T15:00:00+10:00') && it.facts.reason === 'no_pay' && it.facts.note === 'No word since it sold.'
+    && it.facts.answer === 'going_ahead' && it.facts.answer_note === 'I paid on Thursday.', JSON.stringify(it));
   Q = await page('message');
   it = one(Q, 'message', M_NEW);
   ok('queue: a message, due the next business day', !!it && at(it.due) === at('2027-01-11T15:00:00+10:00') && it.facts.topic === 'Selling' && it.who?.name === 'Dot Trader', JSON.stringify(it));
@@ -14010,6 +14014,376 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('MIO', `select insight_now('{"cat":"cars"}'::jsonb, current_date)`); ok("market insights: and its parts are the server's", r.error?.includes('permission denied'), r.error);
   ({ x } = await one('anon', `select array[insight_limits()->>'least', (insight_levels())[1], market_age_words(1)] x`));
   ok('market insights: the limits, levels and age groups say nothing about anyone', JSON.stringify(x) === '["5","ultimate","2 to 4 years old"]', JSON.stringify(x));
+}
+
+// ---------- refunds (migration 142): a sale that falls through, Trade Me's way, and one refund flow for every fee of ours ----------
+{
+  // Rita sells privately; Ben, Cal and Dot buy; Zed's business is invoiced monthly and has a store
+  Object.assign(U, { RS: 'f4f4f4f4-0000-4000-8000-0000000004a1', RB: 'f4f4f4f4-0000-4000-8000-0000000004a2', RC: 'f4f4f4f4-0000-4000-8000-0000000004a3',
+    RD: 'f4f4f4f4-0000-4000-8000-0000000004a4', RZ: 'f4f4f4f4-0000-4000-8000-0000000004a5' });
+  for (const [k, email, name] of [['RS', 'rita.refunds@x.example', 'Rita'], ['RB', 'ben.refunds@x.example', 'Ben'], ['RC', 'cal.refunds@x.example', 'Cal'],
+    ['RD', 'dot.refunds@x.example', 'Dot'], ['RZ', 'zed.refunds@x.example', 'Zed']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Refund', mobile = '0400000000' where id = $1`, [U[k], name]);
+  }
+  await c.query(`update profiles set company_name = 'Zed Motors Pty Ltd', abn = '51824753556', membership = 'business' where id = $1`, [U.RZ]);
+  const replica = async (f) => { await c.query(`set session_replication_role = replica`); try { return await f(); } finally { await c.query(`set session_replication_role = origin`); } };
+  const mk = (o) => replica(async () => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, method, seller_id, seller_type, fees, state, suburb, postcode, start_price, published_at, starts_at, ends_at,
+        registration, collect_from, package)
+      values ($1, $2, $3, $4, 'auction', $5, 'private', '{"pay_mode": "direct"}'::jsonb, 'QLD', 'Rocklea', '4106', $6, now() - interval '10 days', now() - interval '10 days',
+        now() + interval '5 days', 'unregistered', 'seller', 'basic')`, [id, o.status || 'sold', o.title, o.cat || 'cars', o.seller || U.RS, o.price || 1000]);
+    return id;
+  });
+  const sale = async (lotId, buyer, price, o = {}) => {
+    const id = (await as('service', `select create_invoice($1, $2, $3, 'auction', 1) id`, [lotId, U[buyer], price])).rows?.[0]?.id;
+    await c.query(`update invoices set status = $2, created_at = now() - make_interval(days => $3::int), due_at = now() + make_interval(hours => $4::int),
+        balance_paid_at = case when $2 = 'paid' then now() end where id = $1`, [id, o.status || 'deposit_paid', o.ago ?? 0, o.dueIn ?? 48]);
+    return id;
+  };
+  const x0 = async (who, sql, params) => { const r = await as(who, sql, params); return { r, x: r.rows?.[0]?.x }; };
+  const outbox = async (key) => (await c.query(`select title, body, link from outbox where dedupe_key like $1 order by id limit 1`, [key + ':%'])).rows[0] || {};
+  const note = async (who, title) => (await c.query(`select body from notifications where user_id = $1 and title = $2 order by id desc limit 1`, [U[who], title])).rows[0]?.body || '';
+  const books0 = (await as('service', `select ledger_check() x`)).rows?.[0]?.x || {};
+
+  // ---- a sale that falls through: Rita applies, Ben agrees, and it's cancelled at once ----
+  const L1 = await mk({ title: 'Refund test ute', price: 9000 });
+  const I1 = await sale(L1, 'RB', 9000);
+  let { r, x } = await x0('RS', `select failed_sale_options($1) x`, [I1]);
+  ok('fell through: the seller sees what they can apply for now, and from when (Trade Me\'s reasons, and ours)', x?.late === false && x.paid === false
+    && x.reasons?.map((y) => y.reason).join() === 'no_contact,no_pay,pulled_out,agreed,other' && x.reasons[0].from !== null && x.reasons[1].from !== null
+    && x.reasons[2].from === null && x.reasons[3].from === null, JSON.stringify(r.rows || r.error));
+  ({ x } = await x0('RB', `select failed_sale_options($1) x`, [I1])); ok("fell through: the buyer has nothing to apply for", x === null, JSON.stringify(x));
+  r = await as('RS', `select seller_report_failed_sale($1, 'no_contact', 'Not a word')`, [I1]); ok('fell through: "no answer" only after two business days', r.error?.includes('two business days'), r.error);
+  r = await as('RS', `select seller_report_failed_sale($1, 'no_pay', 'Nothing yet')`, [I1]); ok("fell through: \"hasn't paid\" only once their time to pay is up", r.error?.includes('not_due'), r.error);
+  r = await as('RS', `select seller_report_failed_sale($1, 'gone', '')`, [I1]); ok('fell through: a reason we know', r.error?.includes('bad_reason'), r.error);
+  r = await as('RB', `select seller_report_failed_sale($1, 'agreed', '')`, [I1]); ok('fell through: only the seller applies', r.error?.includes('not_found'), r.error);
+  r = await as('RS', `select seller_report_failed_sale($1, 'agreed', '  We talked:   they found
+another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
+  ok('fell through: Rita applies: they both agreed to cancel', SP1 > 0, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select paid, auto_at between now() + interval '71 hours' and now() + interval '73 hours' a3, answer, note from sale_problems where id = $1`, [SP1]);
+  ok("fell through: before it's paid, it's cancelled in 3 days if the buyer doesn't answer", r.rows?.[0]?.paid === false && r.rows[0].a3 === true && r.rows[0].answer === null
+    && r.rows[0].note === 'We talked: they found another one.', JSON.stringify(r.rows || r.error));
+  let o = await outbox(`fell-through:${SP1}`);
+  ok('fell through: Ben is asked to confirm, and told nothing needs doing if it\'s right', o.title === 'The seller says you\'ve agreed to cancel: the Refund test ute'
+    && /^The seller says you've both agreed to cancel the sale\. They say: "We talked: they found another one\." If that's right, you don't need to do anything: the sale is cancelled at \d{1,2}:\d{2}[ap]m on \w+ \d{1,2} \w+ \(Brisbane time\)\. If you still want it, tell us on your purchase page before then\.$/.test(o.body || '')
+    && o.link === `/account/invoices/${I1}`, JSON.stringify(o));
+  r = await as('RS', `select seller_report_failed_sale($1, 'other', 'again')`, [I1]); ok('fell through: one at a time', r.error?.includes('already_reported'), r.error);
+  ({ x } = await x0('RS', `select failed_sale_view($1) x`, [I1]));
+  ok("fell through: the seller sees where it's up to", x?.status === 'open' && x.reason === 'agreed' && x.answer === null && !!x.auto_at && x.staff_at === null && x.answer_note === null, JSON.stringify(x));
+  ({ x } = await x0('RS', `select failed_sale_options($1) x`, [I1])); ok('fell through: nothing more to apply for while it\'s open', x === null, JSON.stringify(x));
+  ({ x } = await x0('RC', `select failed_sale_view($1) x`, [I1])); ok('fell through: nobody else sees it', x === null, JSON.stringify(x));
+  // the API for businesses answers each change to a sale with it as GET sales gives it (the seller can't read invoices)
+  ({ x } = await x0('RS', `select api_sale($1) x`, [I1]));
+  ok("fell through: the seller's software reads the sale with where it's up to", x?.id === I1 && x.problem?.status === 'open' && x.fall_through === null
+    && JSON.stringify((await x0('RS', `select api_sales(null, 50) x`)).x?.sales?.find((y) => y.id === I1)) === JSON.stringify(x), JSON.stringify(x));
+  ({ x } = await x0('RB', `select api_sale($1) x`, [I1])); ok("fell through: never the buyer's through it", x === null, JSON.stringify(x));
+  r = await as('anon', `select api_sale($1)`, [I1]); ok('fell through: nor anyone logged out', !!r.error, r.error);
+  r = await as('RS', `select buyer_answer_failed_sale($1, true, null)`, [SP1]); ok('fell through: only the buyer answers', r.error?.includes('not_found'), r.error);
+  ({ r, x } = await x0('RB', `select buyer_answer_failed_sale($1, true, null) x`, [SP1]));
+  ok('fell through: Ben agrees: cancelled at once, and listed again free', x?.status === 'approved' && x.how === 'agreed' && Number(x.relist) > 0 && x.paid === false, JSON.stringify(r.rows || r.error));
+  const RL1 = Number(x?.relist);
+  r = await as('service', `select i.status, i.cancel_reason, i.cancelled_by, l.status ls, (select status from lots where id = $3) rs, listing_fee_ok($3) free,
+      sp.status sps, sp.how, sp.answer from invoices i join lots l on l.id = i.lot_id, sale_problems sp where i.id = $1 and sp.id = $2`, [I1, SP1, RL1]);
+  ok('fell through: the sale cancelled (nothing owed), the listing passed, its relist a draft with no listing fee', r.rows?.[0]?.status === 'cancelled' && r.rows[0].cancel_reason === 'agreed'
+    && r.rows[0].cancelled_by === 'seller' && r.rows[0].ls === 'passed' && r.rows[0].rs === 'draft' && r.rows[0].free === true && r.rows[0].sps === 'approved'
+    && r.rows[0].how === 'agreed' && r.rows[0].answer === 'agreed', JSON.stringify(r.rows || r.error));
+  ok('fell through: Rita is told, and where its relist is', await note('RS', 'The Refund test ute sale is cancelled')
+    === "Your buyer has agreed, so the sale is cancelled. It's ready to list again with no listing fee: check it in My listings, and list it when you're ready.");
+  ok('fell through: and Ben', await note('RB', 'The Refund test ute sale is cancelled') === "You've agreed with the seller, so the sale is cancelled. There's nothing to pay.");
+  r = await as('RB', `select buyer_answer_failed_sale($1, false, 'Changed my mind')`, [SP1]); ok('fell through: settled once', r.error?.includes('settled already'), r.error);
+
+  // ---- no answer within the 3 days: the clock cancels it ----
+  const L2 = await mk({ title: 'Refund test boat', cat: 'boats' });
+  const I2 = await sale(L2, 'RB', 4000, { ago: 5, dueIn: -1 });
+  ({ r, x } = await x0('RS', `select seller_report_failed_sale($1, 'no_pay', 'Nothing in my account') x`, [I2])); const SP2 = Number(x);
+  ok("fell through: once their time to pay is up, \"hasn't paid\"", SP2 > 0, JSON.stringify(r.rows || r.error));
+  ok('fell through: Ben is told what the seller says', /^The seller says your payment hasn't arrived\. They say: "Nothing in my account\." If that's right/.test((await outbox(`fell-through:${SP2}`)).body || ''));
+  await as('service', `select failed_sales_due(now())`);
+  r = await as('service', `select status from sale_problems where id = $1`, [SP2]); ok('fell through: not before the 3 days are up', r.rows?.[0]?.status === 'open', JSON.stringify(r.rows));
+  r = await as('service', `select failed_sales_due(now() + interval '73 hours') n`); ok('fell through: the clock settles those due', Number(r.rows?.[0]?.n) >= 1, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select sp.status, sp.how, sp.decided_by, i.status inv, i.cancel_reason, i.cancelled_by from sale_problems sp join invoices i on i.id = sp.invoice_id where sp.id = $1`, [SP2]);
+  ok('fell through: Ben didn\'t answer: cancelled, as a buyer who didn\'t complete it', r.rows?.[0]?.status === 'approved' && r.rows[0].how === 'no_answer' && r.rows[0].decided_by === null
+    && r.rows[0].inv === 'cancelled' && r.rows[0].cancel_reason === 'buyer_default' && r.rows[0].cancelled_by === 'seller', JSON.stringify(r.rows));
+  ({ x } = await x0('RB', `select sale_contacts($1) x`, [I2]));
+  ok('fell through: both still see the cancelled sale, and nothing to refund', x?.status === 'cancelled' && x.cancelled_by === 'seller' && x.cancel_reason === 'buyer_default'
+    && x.refund_due === null && x.pay === null, JSON.stringify(x));
+  ok('fell through: Ben is told why', await note('RB', 'The Refund test boat sale is cancelled')
+    === "The seller told us it wasn't going ahead and you didn't answer within 3 days, so it's cancelled. There's nothing to pay.");
+  ok('fell through: and Rita', (await note('RS', 'The Refund test boat sale is cancelled')).startsWith("Your buyer didn't answer within 3 days, so the sale is cancelled."));
+
+  // ---- the buyer says it's going ahead: our team decides ----
+  const L3 = await mk({ title: 'Refund test bike', cat: 'motorbikes' });
+  const I3 = await sale(L3, 'RC', 3000, { ago: 5, dueIn: -1 });
+  ({ x } = await x0('RS', `select seller_report_failed_sale($1, 'pulled_out', null) x`, [I3])); const SP3 = Number(x);
+  r = await as('RC', `select buyer_answer_failed_sale($1, false, 'no')`, [SP3]); ok('fell through: going ahead, the buyer says a few words', r.error?.includes('in a few words'), r.error);
+  ({ r, x } = await x0('RC', `select buyer_answer_failed_sale($1, false, 'I still want it: I pay on Friday.') x`, [SP3]));
+  ok("fell through: Cal says it's going ahead", x?.status === 'open' && x.answer === 'going_ahead', JSON.stringify(r.rows || r.error));
+  r = await as('RC', `select buyer_answer_failed_sale($1, true, null)`, [SP3]); ok('fell through: answered once', r.error?.includes('answered already'), r.error);
+  await as('service', `select failed_sales_due(now() + interval '80 hours')`);
+  r = await as('service', `select status from sale_problems where id = $1`, [SP3]); ok("fell through: the clock leaves one the buyer's disputed", r.rows?.[0]?.status === 'open', JSON.stringify(r.rows));
+  ok('fell through: Rita is told our team will look at it', await note('RS', 'Your buyer says the Refund test bike sale is going ahead')
+    === "They've told us they still want it. Our team looks at it within a business day and tells you both. If their payment arrives meanwhile, confirm it in My listings as usual.");
+  r = await as('service', `select body from outbox where dedupe_key = $1 or dedupe_key like $1 || ':%' limit 1`, [`fell-through-staff:${SP3}`]);
+  ok('fell through: and our team, by email, with both sides', r.rows?.[0]?.body === 'The seller says the sale isn\'t going ahead: The buyer pulled out. The buyer says it is: "I still want it: I pay on Friday." Decide on Admin, in Sales that fell through.', JSON.stringify(r.rows));
+  r = await as('service', `select kind, ready <= now() + interval '1 second' rd, facts->>'answer' a, facts->>'answer_note' n from queue_items() where kind = 'sale' and item = $1`, [String(SP3)]);
+  ok("fell through: it's in our queue, ready now, with Cal's side", r.rows?.[0]?.rd === true && r.rows[0].a === 'going_ahead' && r.rows[0].n === 'I still want it: I pay on Friday.', JSON.stringify(r.rows || r.error));
+  ({ x } = await x0('RS', `select failed_sale_view($1) x`, [I3])); ok("fell through: the seller doesn't see the buyer's own words", x?.answer === 'going_ahead' && x.answer_note === null, JSON.stringify(x));
+  ({ x } = await x0('RC', `select failed_sale_view($1) x`, [I3])); ok('fell through: the buyer does', x?.answer_note === 'I still want it: I pay on Friday.', JSON.stringify(x));
+  ({ x } = await x0('RS', `select seller_lot_sale($1) x`, [L3])); ok("fell through: the seller's sale carries it, and nothing more to apply for", x?.problem?.id === SP3 && x.fall_through === null, JSON.stringify(x?.problem));
+  ({ r, x } = await x0('ADM', `select admin_failed_sale($1, false, false, 'Cal has paid since') x`, [SP3]));
+  ok('fell through: our team: the sale stands', x?.status === 'rejected', JSON.stringify(r.rows || r.error));
+  ok('fell through: both are told', await note('RS', 'About the Refund test bike sale') === 'We\'ve looked into it and the sale stands: Cal has paid since'
+    && await note('RC', 'About the Refund test bike sale') === 'We\'ve looked into it and the sale stands: Cal has paid since');
+  ({ x } = await x0('RS', `select failed_sale_options($1) x`, [I3])); ok('fell through: once decided, the seller can apply again', x?.reasons?.length === 5, JSON.stringify(x));
+  // the buyer's payment arrives while the seller's told us again: confirming it closes it as paid (nobody looked into it)
+  ({ x } = await x0('RS', `select seller_report_failed_sale($1, 'other', 'Still nothing') x`, [I3])); const SP3b = Number(x);
+  r = await as('RS', `select seller_confirm_paid($1)`, [I3]); ok('fell through: the seller confirms the payment meanwhile', r.rows?.[0]?.seller_confirm_paid === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select status, how, decision_note from sale_problems where id = $1`, [SP3b]);
+  ok("fell through: it's closed as paid", r.rows?.[0]?.status === 'rejected' && r.rows[0].how === 'paid' && r.rows[0].decision_note === 'The seller confirmed the payment', JSON.stringify(r.rows));
+
+  // ---- the seller withdraws it ----
+  const L4 = await mk({ title: 'Refund test trailer', cat: 'trailers' });
+  const I4 = await sale(L4, 'RB', 800);
+  ({ x } = await x0('RS', `select seller_report_failed_sale($1, 'other', 'Lost the keys') x`, [I4])); const SP4 = Number(x);
+  r = await as('RB', `select seller_withdraw_failed_sale($1)`, [SP4]); ok('fell through: only the seller withdraws it', r.error?.includes('not_found'), r.error);
+  ({ x } = await x0('RS', `select seller_withdraw_failed_sale($1) x`, [SP4])); ok('fell through: Rita withdraws it: the sale goes ahead', x === true, JSON.stringify(x));
+  r = await as('service', `select status, how from sale_problems where id = $1`, [SP4]); ok('fell through: withdrawn', r.rows?.[0]?.status === 'withdrawn' && r.rows[0].how === 'withdrawn', JSON.stringify(r.rows));
+  ok('fell through: Ben is told it stands', await note('RB', 'The Refund test trailer sale is going ahead') === 'The seller has withdrawn what they told us, so the sale stands. Pay as your purchase page says, if you haven\'t already.');
+
+  // ---- once it's paid: only a sale they both agreed to cancel, confirmed by the buyer; the seller refunds them ----
+  const L5 = await mk({ title: 'Refund test alloys', cat: 'car-parts', price: 200 });
+  const I5 = await sale(L5, 'RB', 200, { status: 'paid' });
+  r = await as('service', `select id, -amount a from balance_entries where invoice_id = $1 and kind = 'success_fee'`, [I5]); const SF5 = r.rows?.[0] || {};
+  ok('fell through: parts sold, so a success fee came off Rita\'s balance', Number(SF5.a) > 0, JSON.stringify(r.rows || r.error));
+  r = await as('RS', `select seller_report_failed_sale($1, 'no_pay', 'x')`, [I5]); ok('fell through: paid, only an agreed cancellation', r.error?.includes('only be cancelled if you\'ve both agreed'), r.error);
+  ({ x } = await x0('RS', `select seller_report_failed_sale($1, 'agreed', 'Damaged in the shed') x`, [I5])); const SP5 = Number(x);
+  r = await as('service', `select paid, auto_at from sale_problems where id = $1`, [SP5]); ok("fell through: paid: never cancelled without the buyer's yes", r.rows?.[0]?.paid === true && r.rows[0].auto_at === null, JSON.stringify(r.rows));
+  ok('fell through: Ben is asked to confirm it, and the seller refunds him', /If that's right, confirm it on your purchase page, and the seller refunds your \$200 to the account it came from\. If you haven't agreed, tell us there\.$/.test((await outbox(`fell-through:${SP5}`)).body || ''));
+  await as('service', `select failed_sales_due(now() + interval '80 hours')`);
+  r = await as('service', `select status from sale_problems where id = $1`, [SP5]); ok('fell through: the clock never cancels a paid sale', r.rows?.[0]?.status === 'open', JSON.stringify(r.rows));
+  r = await as('service', `select ready > now() + interval '71 hours' late from queue_items() where kind = 'sale' and item = $1`, [String(SP5)]);
+  ok("fell through: not confirmed in 3 days, it's our team's", r.rows?.[0]?.late === true, JSON.stringify(r.rows || r.error));
+  ({ x } = await x0('RS', `select failed_sale_view($1) x`, [I5])); ok("fell through: the seller sees when it's ours", !!x?.staff_at, JSON.stringify(x));
+  ({ r, x } = await x0('RB', `select buyer_answer_failed_sale($1, true, null) x`, [SP5]));
+  ok('fell through: Ben confirms: cancelled, and the seller owes him a refund', x?.status === 'approved' && x.paid === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select i.status, i.cancelled_by, i.cancel_reason from invoices i where i.id = $1`, [I5]);
+  ok('fell through: cancelled by agreement', r.rows?.[0]?.status === 'cancelled' && r.rows[0].cancelled_by === 'seller' && r.rows[0].cancel_reason === 'agreed', JSON.stringify(r.rows));
+  o = { body: await note('RS', 'The Refund test alloys sale is cancelled') };
+  ok('fell through: Rita is told to refund Ben, and that the success fee comes back', o.body.startsWith('Your buyer has agreed, so the sale is cancelled. Refund your buyer the full $200 straight away, only to the account it came from')
+    && o.body.endsWith(`Its success fee of ${'$' + Number(SF5.a).toFixed(2).replace(/\.00$/, '')} comes back to you.`), JSON.stringify(o));
+  r = await as('service', `select r.kind, r.amount, r.by_staff, r.why, r.to_where, r.status, (select count(*)::int from balance_entries e where e.invoice_id = $1 and e.kind = 'refund') e
+      from fee_refunds r where r.kind = 'success_fee' and r.fee_id = $2`, [I5, SF5.id]);
+  ok('fell through: the success fee came back by itself, through the refund flow', r.rows?.length === 1 && Number(r.rows[0].amount) === Number(SF5.a) && r.rows[0].by_staff === null
+    && r.rows[0].why === 'The sale was cancelled' && r.rows[0].to_where === 'balance' && r.rows[0].status === 'done' && r.rows[0].e === 1, JSON.stringify(r.rows || r.error));
+
+  // ---- the buyer's account closed: cancelled at once (Trade Me's instant refund); and one who said they'd paid ----
+  const L6 = await mk({ title: 'Refund test caravan', cat: 'caravans' });
+  const I6 = await sale(L6, 'RD', 12000, { ago: 5, dueIn: -1 });
+  await c.query(`update profiles set suspended = true, suspended_at = now() where id = $1`, [U.RD]);
+  ({ x } = await x0('RS', `select seller_report_failed_sale($1, 'no_pay', null) x`, [I6])); const SP6 = Number(x);
+  r = await as('service', `select sp.status, sp.how, i.status inv, i.cancelled_by from sale_problems sp join invoices i on i.id = sp.invoice_id where sp.id = $1`, [SP6]);
+  ok("fell through: a buyer whose account we've closed: cancelled at once, by our team", r.rows?.[0]?.status === 'approved' && r.rows[0].how === 'closed' && r.rows[0].inv === 'cancelled'
+    && r.rows[0].cancelled_by === 'staff', JSON.stringify(r.rows));
+  ok("fell through: Rita's told why", (await note('RS', 'The Refund test caravan sale is cancelled')).startsWith("We've closed your buyer's account, so the sale is cancelled."));
+  r = await as('service', `select count(*)::int n from notifications where user_id = $1 and title = 'The Refund test caravan sale is cancelled'`, [U.RD]);
+  ok('fell through: nothing sent to a closed account', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  await c.query(`update profiles set suspended = false, suspended_at = null where id = $1`, [U.RD]);
+  const L7 = await mk({ title: 'Refund test horse float', cat: 'horse-floats' });
+  const I7 = await sale(L7, 'RC', 6000, { ago: 5, dueIn: -1 });
+  ({ x } = await x0('RS', `select seller_report_failed_sale($1, 'no_pay', null) x`, [I7])); const SP7 = Number(x);
+  await c.query(`update invoices set buyer_says_paid_at = now() + interval '1 minute' where id = $1`, [I7]);
+  await as('service', `select failed_sales_due(now() + interval '80 hours')`);
+  r = await as('service', `select status, answer, answer_note like 'They said they''d paid, on %' n from sale_problems where id = $1`, [SP7]);
+  ok("fell through: a buyer who says they've paid since isn't cancelled: our team looks", r.rows?.[0]?.status === 'open' && r.rows[0].answer === 'going_ahead' && r.rows[0].n === true, JSON.stringify(r.rows));
+  const L8 = await mk({ title: 'Refund test truck', cat: 'trucks' });
+  const I8 = await sale(L8, 'RB', 50000, { ago: 46 });
+  r = await as('RS', `select seller_report_failed_sale($1, 'agreed', null)`, [I8]); ok('fell through: within 45 days of the sale', r.error?.includes('more than 45 days'), r.error);
+  ({ x } = await x0('RS', `select failed_sale_options($1) x`, [I8])); ok('fell through: and the seller sees it\'s too late', x?.late === true && x.reasons?.length === 0, JSON.stringify(x));
+  r = await as('RS', `select failed_sale_cancel($1, 'staff', null, null)`, [SP7]); ok('fell through: only the server cancels one', r.error?.includes('permission denied'), r.error);
+  r = await as('RS', `select failed_sales_due(now())`); ok('fell through: only the server runs the clock', r.error?.includes('permission denied'), r.error);
+
+  // ---- one refund flow: a listing fee from the balance, in part and then the rest ----
+  const t1 = (await as('RS', `select topup_start(100, 'card') t`)).rows?.[0]?.t;
+  await as('service', `select record_topup($1, 'pi_refund_topup_rita')`, [t1?.id]);
+  const LF1 = await mk({ title: 'Refund fee draft', status: 'draft' });
+  r = await as('RS', `select pay_listing_from_balance($1, '{"package":"basic"}') q`, [LF1]); ok('refunds: a listing fee paid from the balance', !r.error, r.error);
+  r = await as('service', `select id, amount::numeric a, gst::numeric g from listing_fees where lot_id = $1 and kind = 'fee'`, [LF1]); const F1 = r.rows?.[0] || {};
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const B1 = Number((await c.query(`select balance_of($1) b`, [U.RS])).rows[0].b);
+  r = await as('RS', `select admin_fee_refund('listing_fee', $1, 20, 'The photos didn''t load', null, true)`, [F1.id]); ok('refunds: only our team refunds a fee', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_fee_refund('listing_fee', $1, 20, 'No', null, true)`, [F1.id]); ok('refunds: saying why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_fee_refund('listing_fee', $1, 20.005, 'The photos didn''t load', null, true)`, [F1.id]); ok('refunds: dollars and cents', r.error?.includes('dollars and cents'), r.error);
+  r = await as('ADM', `select admin_fee_refund('listing_fee', $1, 9999, 'The photos didn''t load', null, true)`, [F1.id]); ok('refunds: never more than is left', r.error?.includes('more than is left of it'), r.error);
+  r = await as('ADM', `select admin_fee_refund('listing_fee', $1, 20, 'The photos didn''t load', 'card', true)`, [F1.id]); ok('refunds: back the way it was paid', r.error?.includes("wasn't paid by card"), r.error);
+  r = await as('ADM', `select admin_fee_refund('listing_fee', 987654321, 20, 'The photos didn''t load', null, true)`); ok('refunds: a fee of ours that was paid', r.error?.includes("couldn't find that fee"), r.error);
+  const g1 = r2(20 * Number(F1.g) / Number(F1.a));
+  ({ r, x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, 20, 'The photos didn''t load', null, true) x`, [F1.id]));
+  ok('refunds: checked first: $20 back on the balance, its share of the GST, changing nothing', x?.dry === true && Number(x.amount) === 20 && Number(x.gst) === g1 && x.to === 'balance'
+    && Number(x.left) === r2(Number(F1.a) - 20) && x.note === true, JSON.stringify(r.rows || r.error));
+  ({ r, x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, 20, 'The photos didn''t load', null, false) x`, [F1.id])); const RF1 = Number(x?.id);
+  ok('refunds: $20 back on her balance at once, with its adjustment note', x?.status === 'done' && x.to === 'balance' && x.note === 'AN-' + String(RF1).padStart(5, '0'), JSON.stringify(r.rows || r.error));
+  r = await as('service', `select balance_of($1) b, (select status from listing_fees where id = $2) s, (select note from balance_entries where id = (select balance_entry from fee_refunds where id = $3)) n`, [U.RS, F1.id, RF1]);
+  ok("refunds: on her balance, and the fee still counts (part of it's back)", Number(r.rows?.[0]?.b) === r2(B1 + 20) && r.rows[0].s === 'paid' && r.rows[0].n === `Refunded: Listing fee: #${LF1} Refund fee draft`, JSON.stringify(r.rows));
+  const jl = async (src, ref, ev) => Object.fromEntries((await c.query(`select l.account || coalesce(':' || l.member::text, '') k, l.amount::numeric a from ledger_lines l
+      join ledger_journals j on j.id = l.journal_id where j.source = $1 and j.ref = $2 and j.event = $3`, [src, String(ref), ev])).rows.map((y) => [y.k.replace(U.RS, 'RS').replace(U.RZ, 'RZ'), Number(y.a)]));
+  let J = await jl('fee_refund', RF1, 'refunded');
+  ok('refunds: posted: the fee and its GST back, onto her balance', J['4110'] === r2(20 - g1) && J['2200'] === g1 && J['2110:RS'] === -20, JSON.stringify(J));
+  ({ x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, null, 'The rest, as we took it down', null, false) x`, [F1.id])); const RF1b = Number(x?.id);
+  r = await as('service', `select (select status from listing_fees where id = $1) s, listing_fee_ok($2) ok, (select gst from fee_refunds where id = $3)::numeric g`, [F1.id, LF1, RF1b]);
+  ok('refunds: the rest of it: the fee no longer counts, and the GST adds up to the tax invoice\'s', r.rows?.[0]?.s === 'refunded' && r.rows[0].ok === false
+    && r2(Number(r.rows[0].g) + g1) === Number(F1.g), JSON.stringify(r.rows));
+  J = await jl('listing_fee', F1.id, 'refunded'); ok('refunds: never posted twice', Object.keys(J).length === 0, JSON.stringify(J));
+  r = await as('ADM', `select admin_fee_refund('listing_fee', $1, null, 'Once more please', null, false)`, [F1.id]); ok('refunds: refunded in full once', r.error?.includes('in full already'), r.error);
+
+  // ---- by card: through Stripe (pending until it says it's done), or onto the balance if they'd rather ----
+  const LF2 = await mk({ title: 'Refund fee by card', status: 'draft' });
+  r = await as('service', `select record_listing_fee($1, $2, 49, 'pi_refund_fee_card') id`, [LF2, U.RS]); const F2 = Number(r.rows?.[0]?.id);
+  await c.query(`insert into payment_cards (kind, item, user_id, intent, amount, paid_at, fingerprint, brand, last4, country) values ('listing_fee', $1, $2, 'pi_refund_fee_card', 49, now(), 'fpRefundCard01', 'visa', '4242', 'AU')`, [F2, U.RS]);
+  const B2 = Number((await c.query(`select balance_of($1) b`, [U.RS])).rows[0].b);
+  ({ r, x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, 10, 'The Home page spot didn''t show', null, false) x`, [F2])); const RF2 = Number(x?.id);
+  ok('refunds: by card: waiting on Stripe, with the card payment to refund', x?.status === 'pending' && x.to === 'card' && x.intent === 'pi_refund_fee_card' && x.note === null, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select balance_of($1) b, (fee_refund_of('listing_fee', $2)->>'left')::numeric l`, [U.RS, F2]);
+  ok("refunds: nothing on the balance, and what's waiting counts as given back", Number(r.rows?.[0]?.b) === B2 && Number(r.rows[0].l) === 39, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_fee_refund('listing_fee', $1, 40, 'Too much', null, false)`, [F2]); ok('refunds: so never more than is left ($39)', r.error?.includes('($39)'), r.error);
+  r = await as('RS', `select fee_refund_card_done($1, 're_refund_1')`, [RF2]); ok("refunds: only the server says Stripe's done it", r.error?.includes('permission denied'), r.error);
+  ({ x } = await x0('service', `select fee_refund_card_done($1, 're_refund_1') x`, [RF2]));
+  ok('refunds: Stripe made it: done, with its adjustment note', x?.status === 'done' && x.note === 'AN-' + String(RF2).padStart(5, '0'), JSON.stringify(x));
+  ({ x } = await x0('service', `select fee_refund_card_done($1, 're_refund_1') x`, [RF2])); ok('refunds: once', x?.status === 'done', JSON.stringify(x));
+  J = await jl('fee_refund', RF2, 'refunded'); ok('refunds: posted: out of the card account', J['4110'] === 9.09 && J['2200'] === 0.91 && J['1110'] === -10, JSON.stringify(J));
+  ok("refunds: Rita's told it's going back to her card", await note('RS', "We've refunded $10")
+    === `Listing fee: #${LF2} Refund fee by card. It's going back to your card ending 4242: it usually shows within 5 to 14 business days, depending on your bank. Why: The Home page spot didn't show. Your adjustment note AN-${String(RF2).padStart(5, '0')} is on your Balance page.`);
+  ({ x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, 5, 'Trying again', null, false) x`, [F2])); const RF3 = Number(x?.id);
+  ({ x } = await x0('service', `select fee_refund_card_failed($1, 'charge_expired_for_refund') x`, [RF3]));
+  r = await as('service', `select status, failure, (fee_refund_of('listing_fee', $2)->>'left')::numeric l from fee_refunds where id = $1`, [RF3, F2]);
+  ok("refunds: one Stripe couldn't make: failed, and it's left to refund", x?.status === 'failed' && r.rows?.[0]?.failure === 'charge_expired_for_refund' && Number(r.rows[0].l) === 39, JSON.stringify(r.rows));
+  r = await as('service', `select title, body, link from outbox where kind = 'staff' and dedupe_key like $1`, [`fee-refund-failed:${RF3}%`]);
+  ok('refunds: our team is told, to give it back another way', r.rows?.length > 0 && r.rows[0].title.startsWith("A card refund didn't go through: $5")
+    && r.rows[0].body.includes('(Stripe: charge_expired_for_refund)') && r.rows[0].link === `/admin/users/${U.RS}`, JSON.stringify(r.rows || r.error));
+  ({ x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, null, 'On her balance, as she asked', 'balance', false) x`, [F2]));
+  r = await as('service', `select balance_of($1) b, listing_fee_ok($2) ok`, [U.RS, LF2]);
+  ok('refunds: a card payment onto the balance instead: done at once, and the draft is no longer paid for', x?.status === 'done' && x.to === 'balance'
+    && Number(r.rows?.[0]?.b) === r2(B2 + 39) && r.rows[0].ok === false, JSON.stringify([x, r.rows]));
+  ({ x } = await x0('RS', `select fee_refund_note($1) x`, [RF2]));
+  ok('refunds: the adjustment note says all the determination asks', x?.number === 'AN-' + String(RF2).padStart(5, '0') && x.ref === 'LF-' + String(F2).padStart(5, '0')
+    && Number(x.fee) === 49 && Number(x.before) === 49 && Number(x.amount) === 10 && Number(x.after) === 39 && Number(x.gst) === 0.91 && x.to === 'card'
+    && x.card?.last4 === '4242' && x.why === "The Home page spot didn't show" && x.who?.first_name === 'Rita' && !!x.issued, JSON.stringify(x));
+  ({ x } = await x0('ADM', `select fee_refund_note($1) x`, [RF2])); ok('refunds: our team reads it too', x?.number === 'AN-' + String(RF2).padStart(5, '0'), JSON.stringify(x));
+  ({ x } = await x0('RB', `select fee_refund_note($1) x`, [RF2])); ok('refunds: nobody else', x === null, JSON.stringify(x));
+  ({ x } = await x0('RS', `select fee_refund_note($1) x`, [RF3])); ok("refunds: none for one that didn't go through", x === null, JSON.stringify(x));
+
+  // ---- a live listing given back in full keeps what it shows, given free (saying why) ----
+  const LF3 = await mk({ title: 'Refund fee live', status: 'draft' });
+  r = await as('service', `select record_listing_fee($1, $2, 59, 'pi_refund_fee_live', '{"package":"standard"}'::jsonb) id`, [LF3, U.RS]); const F3 = Number(r.rows?.[0]?.id);
+  await replica(() => c.query(`update lots set status = 'live' where id = $1`, [LF3]));
+  ({ x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, null, 'The Standard spot never showed', 'balance', false) x`, [F3]));
+  r = await as('service', `select (select status from listing_fees where id = $1) s, (select reason from listing_fees where lot_id = $2 and given_by = $3) g, listing_entitled($2)->>'beyond' b`, [F3, LF3, U.ADM]);
+  ok('refunds: a live listing refunded in full keeps what it shows, as given free', x?.status === 'done' && r.rows?.[0]?.s === 'refunded'
+    && r.rows[0].g === 'Given by Tyrebiter: The Standard spot never showed' && r.rows[0].b === 'false', JSON.stringify(r.rows));
+
+  // ---- a success fee: part of it (Trade Me's partial refund), then the rest when the sale's cancelled ----
+  const L9 = await mk({ title: 'Refund test headlights', cat: 'car-parts', price: 300 });
+  const I9 = await sale(L9, 'RC', 300);
+  r = await as('service', `select id, -amount a from balance_entries where invoice_id = $1 and kind = 'success_fee'`, [I9]); const SF9 = r.rows?.[0] || {};
+  ({ x } = await x0('ADM', `select admin_fee_refund('success_fee', $1, 1, 'Combined postage, overcharged', null, false) x`, [SF9.id]));
+  r = await as('service', `select count(*)::int n, sum(amount)::numeric s from balance_entries where invoice_id = $1 and kind = 'refund'`, [I9]);
+  ok('refunds: part of a success fee, on the balance, as its own refund of the sale', x?.status === 'done' && x.to === 'balance' && x.note === null && r.rows?.[0]?.n === 1
+    && Number(r.rows[0].s) === 1, JSON.stringify([x, r.rows]));
+  await as('service', `update invoices set status = 'cancelled' where id = $1`, [I9]);
+  r = await as('service', `select (fee_refund_of('success_fee', $1)->>'left')::numeric l, (select sum(amount)::numeric from balance_entries where invoice_id = $2 and kind = 'refund') s,
+      (select count(*)::int from fee_refunds where kind = 'success_fee' and fee_id = $1) n`, [SF9.id, I9]);
+  ok('refunds: cancelled: the rest comes back by itself, never more than the fee', Number(r.rows?.[0]?.l) === 0 && Number(r.rows[0].s) === Number(SF9.a) && r.rows[0].n === 2, JSON.stringify(r.rows));
+
+  // ---- a business's monthly invoice: credits, in part and the rest ----
+  await replica(() => c.query(`insert into billing_accounts (user_id, status) values ($1, 'open')`, [U.RZ]));
+  const LZ = await mk({ title: 'Refund fee on account', status: 'draft', seller: U.RZ });
+  r = await as('service', `select billing_charge($1, 'listing', 49, '4110', 'Refund fee on account', $2, null, null, null, null, null, true) id`, [U.RZ, LZ]); const CH = Number(r.rows?.[0]?.id);
+  r = await as('service', `select record_listing_fee($1, $2, 49, $3) id`, [LZ, U.RZ, 'account:' + CH]); const FZ = Number(r.rows?.[0]?.id);
+  r = await as('ADM', `select admin_fee_refund('listing_fee', $1, 9, 'Partly our mistake', 'balance', false)`, [FZ]); ok("refunds: on the monthly invoice, it comes off that", r.error?.includes('comes off that'), r.error);
+  ({ x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, 9, 'Partly our mistake', null, false) x`, [FZ]));
+  ({ r } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, null, 'The rest of it', null, false) x`, [FZ]));
+  r = await as('service', `select (select jsonb_agg(jsonb_build_object('a', amount::numeric, 'g', gst::numeric) order by id) from billing_charges where credits = $1) cr,
+      (select status from listing_fees where id = $2) s`, [CH, FZ]);
+  ok('refunds: credits on the account, as many as it takes, adding up to the charge (and its GST)', x?.kind === 'billing' && x.to === 'account' && x.note === null
+    && r.rows?.[0]?.cr?.length === 2 && r.rows[0].cr[0].a === -9 && r.rows[0].cr[0].g === -0.82 && r.rows[0].cr[1].a === -40 && r.rows[0].cr[1].g === -3.63
+    && r.rows[0].s === 'refunded', JSON.stringify([x, r.rows]));
+
+  // ---- a store's month by card, and top-up and withdrawal fees ----
+  const ST = Number((await replica(() => c.query(`insert into stores (owner_id, slug, name, state, status, approval, paid_until) values ($1, 'zed-refunds', 'Zed Motors', 'QLD', 'active', 'approved', now() + interval '20 days') returning id`, [U.RZ]))).rows[0].id);
+  r = await as('service', `select record_store_payment($1, 71.50, 'in_refund_store', now(), now() + interval '1 month') id`, [ST]); const SPY = Number(r.rows?.[0]?.id);
+  ({ x } = await x0('ADM', `select admin_fee_refund('store', $1, null, 'Closed the store in its first week', null, false) x`, [SPY])); const RF4 = Number(x?.id);
+  ok("refunds: a store's month, back to the card it was paid with", x?.status === 'pending' && x.intent === 'in_refund_store' && Number(x.amount) === 71.5 && Number(x.gst) === 6.5, JSON.stringify(x));
+  await as('service', `select fee_refund_card_done($1, 're_refund_store')`, [RF4]);
+  J = await jl('fee_refund', RF4, 'refunded'); ok('refunds: posted: the store fee and its GST back, out of the card account', J['4120'] === 65 && J['2200'] === 6.5 && J['1110'] === -71.5, JSON.stringify(J));
+  r = await as('service', `select id, fee::numeric f from balance_topups where id = $1`, [t1?.id]); const TF = r.rows?.[0] || {};
+  ({ x } = await x0('ADM', `select admin_fee_refund('topup_fee', $1, null, 'Charged twice by mistake', null, false) x`, [TF.id])); const RF5 = Number(x?.id);
+  ok('refunds: a card top-up\'s fee, back to the card', x?.status === 'pending' && x.intent === 'pi_refund_topup_rita' && Number(x.amount) === Number(TF.f), JSON.stringify(x));
+  await as('service', `select fee_refund_card_done($1, 're_refund_topup')`, [RF5]);
+  const t2 = (await as('RB', `select topup_start(20, 'payid') t`)).rows?.[0]?.t;
+  await as('service', `select record_topup($1, 'bank:refund test')`, [t2?.id]);
+  r = await as('ADM', `select admin_fee_refund('topup_fee', $1, null, 'Our mistake', 'card', false)`, [t2?.id]); ok("refunds: a PayID top-up's fee can't go to a card", r.error?.includes("wasn't paid by card"), r.error);
+  ({ x } = await x0('ADM', `select admin_fee_refund('topup_fee', $1, null, 'Our mistake', null, false) x`, [t2?.id])); ok('refunds: it goes on the balance', x?.to === 'balance' && x.status === 'done', JSON.stringify(x));
+  const W = (await as('RS', `select request_withdrawal(20, 'Rita Refund', '062000', '12345678') w`)).rows?.[0]?.w;
+  await as('ADM', `select admin_withdrawal($1, 'paid', 'NAB 1')`, [W?.id]);
+  const WF = Number((await c.query(`select fee from balance_withdrawals where id = $1`, [W?.id])).rows[0]?.fee);
+  ({ x } = await x0('ADM', `select admin_fee_refund('cashout_fee', $1, null, 'Fee waived: our delay', null, false) x`, [W?.id])); const RF6 = Number(x?.id);
+  J = await jl('fee_refund', RF6, 'refunded'); const wg = r2(WF / 11);
+  ok('refunds: a withdrawal fee, back on the balance', WF > 0 && x?.to === 'balance' && J['4150'] === r2(WF - wg) && J['2200'] === wg && J['2110:RS'] === -WF, JSON.stringify([x, J]));
+  r = await as('service', `select kind, amount::numeric a, ref from gst_receipt_rows($1, now() - interval '1 day', now() + interval '1 day') where kind like '%refund%' order by kind`, [U.RS]);
+  ok("refunds: the monthly GST receipt takes off the fees given back that have no tax invoice of their own", r.rows?.some((y) => y.kind === 'topup_fee_refund' && Number(y.a) === -Number(TF.f) && !!y.ref)
+    && r.rows.some((y) => y.kind === 'cashout_fee_refund' && Number(y.a) === -WF) && r.rows.some((y) => y.kind === 'success_refund') && !r.rows.some((y) => y.kind === 'listing_fee_refund'), JSON.stringify(r.rows));
+
+  // ---- Stripe's record: our refund is matched by Stripe's own id for it ----
+  const created = Math.floor(Date.now() / 1000);
+  await as('service', `select stripe_line($1::jsonb)`, [JSON.stringify({ id: 'txn_refund_ok', created, type: 'refund', category: 'refund', amount: -1000, fee: 0, net: -1000, currency: 'aud', source: 're_refund_1', intent: 'pi_refund_fee_card' })]);
+  await as('service', `select stripe_line($1::jsonb)`, [JSON.stringify({ id: 'txn_refund_off', created, type: 'refund', category: 'refund', amount: -900, fee: 0, net: -900, currency: 'aud', source: 're_refund_store', intent: 'pi_store' })]);
+  r = await as('service', `select id, problem from stripe_lines where id in ('txn_refund_ok', 'txn_refund_off') order by id`);
+  ok("refunds: Stripe's refund matches ours; a different amount waits for a person", r.rows?.find((y) => y.id === 'txn_refund_ok')?.problem === null
+    && /our refund was for a different amount/.test(r.rows?.find((y) => y.id === 'txn_refund_off')?.problem || ''), JSON.stringify(r.rows || r.error));
+
+  // ---- a card refund whose call never finished: asked again, and failed after six tries ----
+  const LF4 = await mk({ title: 'Refund fee lost call', status: 'draft' });
+  r = await as('service', `select record_listing_fee($1, $2, 49, 'pi_refund_lost') id`, [LF4, U.RS]); const F4 = Number(r.rows?.[0]?.id);
+  ({ x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, 5, 'Testing the retry', null, false) x`, [F4])); const RF7 = Number(x?.id);
+  await c.query(`update fee_refunds set created_at = now() - interval '5 minutes' where id = $1`, [RF7]);
+  ({ x } = await x0('service', `select fee_refunds_pending() x`));
+  ok('refunds: asked again with the same key', x?.some((y) => y.id === RF7 && y.intent === 'pi_refund_lost' && Number(y.amount) === 5 && y.tries === 1), JSON.stringify(x));
+  await c.query(`update fee_refunds set tries = 5 where id = $1`, [RF7]);
+  await as('service', `select fee_refunds_pending()`);
+  r = await as('service', `select status, failure, (select count(*) from outbox where kind = 'staff' and dedupe_key like $2)::int told from fee_refunds where id = $1`, [RF7, `fee-refund-failed:${RF7}%`]);
+  ok('refunds: no answer after six tries: failed, and our team is told', r.rows?.[0]?.status === 'failed' && r.rows[0].told > 0, JSON.stringify(r.rows || r.error));
+  ({ x } = await x0('ADM', `select admin_fee_refund('listing_fee', $1, 5, 'Testing the wait', null, false) x`, [F4])); const RF8 = Number(x?.id);
+  ({ x } = await x0('service', `select fee_refund_card_waiting($1, 're_waiting_bank') x`, [RF8])); ok("refunds: Stripe says it's on its way", x?.status === 'pending', JSON.stringify(x));
+  await c.query(`update fee_refunds set created_at = now() - interval '3 hours', asked_at = now() - interval '61 minutes' where id = $1`, [RF8]);
+  ({ x } = await x0('service', `select fee_refunds_pending() x`)); ok('refunds: asked about within the hour, never made again', x?.some((y) => y.id === RF8 && y.refund === 're_waiting_bank' && y.tries === 0), JSON.stringify(x));
+  ({ x } = await x0('service', `select fee_refunds_pending() x`)); ok('refunds: and not again for an hour', !x?.some((y) => y.id === RF8), JSON.stringify(x));
+  await c.query(`update fee_refunds set asked_at = now() - interval '2 hours', tries = 9 where id = $1`, [RF8]);
+  await as('service', `select fee_refunds_pending()`);
+  r = await as('service', `select status from fee_refunds where id = $1`, [RF8]); ok("refunds: one on its way is never given up on", r.rows?.[0]?.status === 'pending', JSON.stringify(r.rows));
+  await as('service', `select fee_refund_card_done($1, 're_waiting_bank')`, [RF8]);
+
+  // ---- what members and our team see; the books add up ----
+  ({ x } = await x0('RS', `select my_refunds() x`));
+  ok("refunds: Rita's own refunds, newest first, each saying where it's written down", x?.length >= 6 && x.every((y) => y.status === 'done') && x.some((y) => y.note === 'AN-' + String(RF2).padStart(5, '0'))
+    && x.some((y) => y.kind === 'topup_fee' && y.receipt && !y.note) && !x.some((y) => y.id === RF3), JSON.stringify(x?.map((y) => [y.id, y.kind, y.note, y.receipt])));
+  ({ x } = await x0('RZ', `select my_refunds() x`)); ok("refunds: Zed's on his monthly invoice", x?.filter((y) => y.to === 'account').length === 2, JSON.stringify(x));
+  r = await as('anon', `select my_refunds()`); ok('refunds: signed in only', !!r.error, r.error);
+  ({ x } = await x0('ADM', `select admin_fees($1, null) x`, [U.RS]));
+  ok("refunds: our team sees a member's fees with what's left of each, and their refunds", x?.fees?.some((y) => y.item === 'listing_fee' && y.item_id === Number(F1.id) && Number(y.left) === 0)
+    && x.fees.some((y) => y.item === 'listing_fee' && y.item_id === F4 && Number(y.left) === 44) && x.fees.some((y) => y.item === 'topup_fee' && y.item_id === Number(TF.id)) && x.fees.some((y) => y.item === 'cashout_fee') && x.fees.some((y) => y.item === 'success_fee')
+    && x.refunds?.length >= 6, JSON.stringify(x?.fees?.map((y) => [y.item, y.item_id, y.left])));
+  ({ x } = await x0('ADM', `select admin_fees(null, $1) x`, [L9])); ok("refunds: and a listing's", x?.fees?.length === 1 && x.fees[0].item === 'success_fee' && x.refunds?.length === 2, JSON.stringify(x));
+  r = await as('RS', `select admin_fees($1, null)`, [U.RS]); ok('refunds: our team only', r.error?.includes('not_admin'), r.error);
+  r = await as('RS', `select fee_refund_core('listing_fee', $1, 1, 'Sneaky refund', null, null)`, [F2]); ok('refunds: nobody calls the flow directly', r.error?.includes('permission denied'), r.error);
+  r = await as('RS', `select * from fee_refunds`); ok('refunds: the record is the server\'s', !!r.error || r.rows?.length === 0, JSON.stringify(r.rows || r.error));
+  ({ x } = await x0('service', `select ledger_check() x`));
+  ok('refunds: the books still add up, every refund posted once', Number(x?.unbalanced) === 0 && Number(x.members_off) === Number(books0.members_off)
+    && Number(x.unposted) === Number(books0.unposted), JSON.stringify([books0, x]));
+  r = await as('service', `select u, (select -coalesce(sum(amount), 0) from ledger_lines where account = '2110' and member = u)::numeric l, balance_of(u)::numeric b,
+      (select coalesce(sum(amount), 0) from ledger_lines where account = '1130' and member = u)::numeric a,
+      (select coalesce(sum(amount), 0) from billing_charges where user_id = u)::numeric c from unnest($1::uuid[]) u`, [[U.RS, U.RB, U.RC, U.RZ]]);
+  ok("refunds: each of them: the ledger is their balance, and what's owed on account", r.rows?.length === 4 && r.rows.every((y) => Number(y.l) === Number(y.b) && Number(y.a) === Number(y.c)), JSON.stringify(r.rows || r.error));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

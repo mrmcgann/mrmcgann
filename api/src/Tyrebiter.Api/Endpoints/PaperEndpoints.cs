@@ -20,6 +20,32 @@ public static class PaperEndpoints
         app.MapGet("/api/stores/invoice/{id}", StoreInvoice);
         app.MapGet("/api/balance/gst-receipt", GstReceipt);
         app.MapGet("/api/account/invoicing/{id}", AccountInvoice);
+        // refunds of our fees (migration 142): the member's list, and a refund's adjustment note
+        app.MapGet("/api/refunds", Refunds).RequireRateLimiting("member");
+        app.MapGet("/api/refunds/{id}/note", AdjustmentNote);
+    }
+
+    /// <summary>GET /api/refunds: the member's refunds of our fees, newest first (my_refunds()), each with where it's written down.</summary>
+    internal static async Task<IResult> Refunds(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        return Edge.Json($"{{\"refunds\":{await db.ScalarAsync(who, "select my_refunds()::text", [], ctx.RequestAborted) ?? "[]"}}}");
+    }
+
+    /// <summary>
+    /// GET /api/refunds/{id}/note: a refund's adjustment note (migration 142: a listing fee or a store's month refunded to
+    /// the card or the balance, once it's done), the member's own or any for staff (fee_refund_note(), as the caller).
+    /// </summary>
+    internal static async Task<IResult> AdjustmentNote(HttpContext ctx, string id, Db db, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (Key(id) is not { } key) return NotFound();
+        var doc = JsonNode.Parse(await db.ScalarAsync(who, "select fee_refund_note($1)::text", [key]) ?? "null") as JsonObject;
+        if (doc is null) return NotFound();
+        var (paper, filename) = Invoices.AdjustmentNote(doc, Business(site.Value));
+        return Pdf(ctx, paper, filename);
     }
 
     private static IResult NotFound() => Members.Fail("Not found", 404);

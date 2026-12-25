@@ -485,14 +485,19 @@ export function cancelLine(from: string | null | undefined, can: boolean | null 
   if (!d) return null;
   return seller ? `If it isn't marked as sent, your buyer can cancel the sale from ${d}.` : `If it still isn't sent, you can cancel the sale from ${d}.`;
 }
-/** Who cancelled a sale, and when (its day on the seller's clock): to the buyer, or to the seller. */
-export function cancelledLine(day: string | null | undefined, by: string | null | undefined, seller: boolean): string {
+/** Who cancelled a sale, and when (its day on the seller's clock): to the buyer, or to the seller. A sale that fell
+ *  through (migration 142) says how: both agreed, or the seller told us and the buyer didn't answer. */
+export function cancelledLine(day: string | null | undefined, by: string | null | undefined, seller: boolean, reason?: string | null): string {
   const d = enquiryDay(String(day ?? ""));
   const on = d ? ` on ${d}` : "";
+  if (reason === "agreed" && by !== "staff") return seller ? `You and your buyer agreed to cancel this sale${on}.` : `You and the seller agreed to cancel this sale${on}.`;
   if (by === "staff") return `Our team cancelled this sale${on}.`;
   if (by === "buyer") return seller
     ? `Your buyer cancelled this sale${on}: it wasn't marked as sent within a week of their payment.`
     : `You cancelled this sale${on}, because it wasn't sent.`;
+  if (by === "seller" && (reason === "buyer_default" || reason === "fell_through")) return seller
+    ? `This sale was cancelled${on}: you told us it wasn't going ahead, and your buyer didn't answer within 3 days.`
+    : `This sale was cancelled${on}: the seller told us it wasn't going ahead, and you didn't answer within 3 days.`;
   if (by === "seller") return seller ? `You cancelled this sale${on}.` : `The seller cancelled this sale${on}.`;
   return `This sale was cancelled${on}.`;
 }

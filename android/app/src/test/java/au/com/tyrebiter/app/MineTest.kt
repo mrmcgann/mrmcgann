@@ -130,7 +130,7 @@ class MineTest {
         assertTrue(w.words["soldIt"] == "Mark as sold" && w.words.list("listedAgain").size == 3)
         assertEquals(StatusWords("Decision needed", "sun"), w.status["referred"])
         assertEquals("Taken down", w.statusAsking["cancelled"]?.label)
-        assertEquals(listOf("no_pay", "pulled_out", "no_contact", "other"), w.failedReasons.map { it.id })
+        assertEquals(listOf("no_contact", "no_pay", "pulled_out", "agreed", "other"), w.failedReasons.map { it.id })
         assertTrue(w.paidSteps.size == 4 && w.relistLine.isNotEmpty())
         assertTrue(w.decide["yes"] == "Yes" && w.reserve["line"].isNotEmpty() && w.sale["tellHint"].isNotEmpty() && w.questions["none"].isNotEmpty())
         assertTrue(w.edit["edit_bids"]!!.startsWith("It has a bid") && w.editNote.isNotEmpty() && w.editLocks["year"]!!.contains("7 days"))

@@ -17,6 +17,7 @@ import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 import { MemberNotes } from './member-notes';
+import { FeeRefunds, type FeeRefundsData } from '../../shared/fee-refunds';
 
 type Someone = { id: string; name: string | null; member_name: string | null } | null;
 /** admin_member() (migration 99): a member's history for our team. */
@@ -50,6 +51,8 @@ export interface StaffMemberHistory {
   saved?: (SavedCard & { country: string | null })[];
   /** their Autobiller (migration 133: admin_member_autobiller()) */
   autobiller?: StaffAutobiller | null;
+  /** the fees we took from them, what's left of each, and the refunds (migration 142: admin_fees()) */
+  fee_refunds?: FeeRefundsData | null;
 }
 
 /** A card payment to us on a member's page (admin_member_cards()). */
@@ -76,7 +79,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
  */
 @Component({
   selector: 'tb-admin-member',
-  imports: [RouterLink, RiskChip, StaffAction, StaffState, MemberNotes],
+  imports: [RouterLink, RiskChip, StaffAction, StaffState, MemberNotes, FeeRefunds],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .mh-head { display: flex; flex-direction: column; gap: 10px; }
@@ -209,6 +212,8 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
           <span class="pill-row"><tb-staff-action action="autobiller-off" [payload]="{ userId: d.profile.id }" [label]="ab.turnOff" [field]="{ name: 'why', placeholder: ab.turnOffWhy }" tone="bad" testid="member-autobiller-off" (done)="after($event)" /></span>
         }
       </div>
+
+      <tb-fee-refunds [data]="d.fee_refunds" (done)="after($event)" />
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="admin-member-trading">
         <h2 style="font-size:22px;font-weight:800">{{ w.bids }}</h2>

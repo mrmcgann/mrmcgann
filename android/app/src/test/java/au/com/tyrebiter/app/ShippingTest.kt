@@ -113,9 +113,9 @@ class ShippingTest {
         for (c in list("cancelLine")) {
             assertEquals("$c", c.str("out"), TradeLines.cancelLine(c.str("from"), c["can"]?.jsonPrimitive?.content == "true", c["seller"]?.jsonPrimitive?.content == "true"))
         }
-        assertEquals(7, list("cancelledLine").size)
+        assertEquals(14, list("cancelledLine").size)
         for (c in list("cancelledLine")) {
-            assertEquals("$c", c.str("out"), TradeLines.cancelledLine(c.str("day"), c.str("by"), c["seller"]?.jsonPrimitive?.content == "true"))
+            assertEquals("$c", c.str("out"), TradeLines.cancelledLine(c.str("day"), c.str("by"), c["seller"]?.jsonPrimitive?.content == "true", c.str("reason")))
         }
         assertEquals(6, list("refundLine").size)
         for (c in list("refundLine")) {

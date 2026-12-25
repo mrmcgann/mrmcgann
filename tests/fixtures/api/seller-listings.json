@@ -759,6 +759,33 @@
         "status": "deposit_paid",
         "invoice": "753b04b9-8051-40d7-9804-5569824b4333",
         "problem": null,
+        "fall_through": {
+          "late": false,
+          "paid": false,
+          "until": "2027-02-02T02:07:48.728284+00:00",
+          "reasons": [
+            {
+              "from": "2026-12-22T02:07:48.728284+00:00",
+              "reason": "no_contact"
+            },
+            {
+              "from": "2026-12-23T02:07:48.728284+00:00",
+              "reason": "no_pay"
+            },
+            {
+              "from": null,
+              "reason": "pulled_out"
+            },
+            {
+              "from": null,
+              "reason": "agreed"
+            },
+            {
+              "from": null,
+              "reason": "other"
+            }
+          ]
+        },
         "buyer_says_paid_at": null
       },
       "take": "One owner, serviced on time, towbar and canopy, small dent on the tailgate.",

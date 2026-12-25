@@ -375,7 +375,8 @@ public static class SellingEndpoints
     /// { action: "shipping", invoiceId, amount, note? } (the shipping cost for shipping they arrange after the sale, migration
     /// 90: Trade Me's "Send shipping costs", answering the sale as it is now), { action: "sent", invoiceId, courier?, number? }
     /// (it's sent, with its tracking if it has one, migration 93: the buyer is told), { action: "refunded", invoiceId } (a
-    /// cancelled sale's refund is sent back, migration 96: the buyer is told to check).
+    /// cancelled sale's refund is sent back, migration 96: the buyer is told to check), { action: "withdraw", problemId } (the
+    /// sale's going ahead after all, migration 142: the buyer is told it stands).
     /// </summary>
     internal static async Task<IResult> Sale(HttpContext ctx, Db db, Limits limits, Outbox outbox)
     {
@@ -393,7 +394,12 @@ public static class SellingEndpoints
                 case "report":
                     var note = b.TextOrEmpty("note");
                     var id = await db.ScalarAsync(who, "select seller_report_failed_sale($1::uuid, $2, $3)", [b.TextOrEmpty("invoiceId"), b.TextOrEmpty("reason"), note.Length > 1000 ? note[..1000] : note]);
+                    outbox.Kick(ctx);
                     return Edge.Json($"{{\"ok\":true,\"id\":{id ?? "null"}}}");
+                case "withdraw":
+                    await db.ScalarAsync(who, "select seller_withdraw_failed_sale($1::bigint)::text", [Js.Id(b.Number("problemId"))]);
+                    outbox.Kick(ctx);
+                    return Results.Json(new { ok = true });
                 case "end":
                     await db.ScalarAsync(who, "select seller_end_listing($1, $2)::text", [Js.Id(b.Number("lotId")), b.TextOrEmpty("reason")]);
                     return Results.Json(new { ok = true });

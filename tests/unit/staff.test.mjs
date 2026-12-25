@@ -147,7 +147,7 @@ ok('balances: a movement on a listing says "listing"', BALANCES_PAGE.onListing(1
 ok('balances: the account to pay', BALANCES_PAGE.account('062-000', '12345678') === 'BSB 062-000 · Acct 12345678');
 
 // ----- sales that fell through -----
-ok('fell through: the buyer has 2 business days first', /2 business days/.test(PROBLEMS_PAGE.lede) && /2 business days/.test(PROBLEMS_PAGE.twoDays));
+ok("fell through: the buyer is asked first, and we decide only what's left (migration 142)", /ask the buyer to confirm/.test(PROBLEMS_PAGE.lede) && /within 3 days/.test(PROBLEMS_PAGE.lede) && /both sides/.test(PROBLEMS_PAGE.twoDays));
 ok("fell through: it never decides their rights against each other", /doesn't decide their rights/.test(PROBLEMS_PAGE.lede));
 ok('fell through: relisted as a listing', PROBLEMS_PAGE.relisted(9) === ', relisted as listing 9' && PROBLEMS_PAGE.listing(9) === 'listing 9');
 ok('fell through: a person without a mobile', PROBLEMS_PAGE.person('Ann Lee', null) === 'Ann Lee (no mobile)');

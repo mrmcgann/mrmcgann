@@ -55,12 +55,14 @@ ok('fees: no buyer fees, and listing costs from the cheapest package, with nothi
 ok('reserve: below it the seller decides, and the bid stays binding until then', /seller to accept or decline/.test(MARKET_RESERVE_NOTE) && /stays binding/.test(MARKET_RESERVE_NOTE)
   && !/consultant/i.test(MARKET_RESERVE_NOTE));
 ok('limit: 3 a year for private sellers, and why', /3 vehicles in any 12 months/.test(privateLimitLine(3)) && /dealer's licence/.test(privateLimitLine(3)));
-ok('reasons: the four the database accepts', FAILED_SALE_REASONS.map(([k]) => k).join() === 'no_pay,pulled_out,no_contact,other'
-  && /reason in \('no_pay', 'pulled_out', 'no_contact', 'other'\)/.test(m44));
+// migration 142: Trade Me's order, and "we've both agreed to cancel" (tests/unit/refunds.test.mjs holds the words)
+const m142 = fs.readFileSync(new URL('../../supabase/migrations/20261231000142_refunds.sql', import.meta.url), 'utf8');
+ok('reasons: the five the database accepts', FAILED_SALE_REASONS.map(([k]) => k).join() === 'no_contact,no_pay,pulled_out,agreed,other'
+  && /reason in \('no_pay', 'pulled_out', 'no_contact', 'agreed', 'other'\)/.test(m142));
 ok('settings: the marketplace switch, the fee and the limit', isMarketplace({ model: 'platform' }) && !isMarketplace({ model: 'agent' }) && !isMarketplace(null)
   && listingFee({ listing_fee: '59' }) === 59 && listingFee(null) === 49 && privateLimit({}) === 3);
 ok('errors: friendly words for the database refusals', marketplaceError('already_paid') === 'This listing is already paid for.' && marketplaceError('nope') === null
-  && /Report it after that/.test(marketplaceError('not_due:the buyer has until Thursday 10 December') || ''));
+  && /Tell us after that/.test(marketplaceError('not_due:the buyer has until Thursday 10 December') || ''));
 ok('migration: every listing fee is GST-inclusive, one eleventh GST', /round\(p_amount \/ 11, 2\)/.test(m44));
 
 // ---- the marketplace's legal copy (src/content/marketplace.ts) ----
@@ -127,11 +129,13 @@ ok('terms: no photo ID check or mobile mechanic any more', !/photo ID|mobile mec
 ok('terms: no buyer fees, the buyer pays the seller directly, and never anywhere else', /Buyers pay no fees/.test(T) && /The money never comes to us/.test(T) && /Never pay anywhere else/.test(T));
 ok('terms: the consumer guarantees from a business apply at auction here (not a sale by auction)', /isn’t a “sale by auction” for the consumer guarantees/.test(T));
 ok('terms: nothing takes away the Australian Consumer Law, and our own services carry the guarantees', /Nothing in any of them takes away a right you have under the Australian Consumer Law/.test(T) && /consumer guarantees that come with our services apply/.test(T));
-ok('terms: a falling-through sale: the buyer is heard first, and their rights against each other stay', /2 business days to give us their side/.test(T) && /doesn’t decide the buyer’s and the seller’s legal rights/.test(T));
+ok('terms: a falling-through sale, Trade Me\'s way: the buyer is asked to confirm, and their rights against each other stay', /ask them to confirm it, the way Trade Me does/.test(T)
+  && /the sale is cancelled if the buyer agrees, or doesn’t answer within 3 days/.test(T) && /our team looks at both sides and decides/.test(T)
+  && /they don’t decide the buyer’s and the seller’s legal rights/.test(T));
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-25' && /"buyer_version": "2026-12-25", "seller_version": "2026-12-25"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000133_autobiller.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-26' && /"buyer_version": "2026-12-26", "seller_version": "2026-12-26"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000142_refunds.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing isn\'t a sale on Tyrebiter: the price, payment and pick-up are between buyer and seller', /An asking-price listing isn’t a sale on Tyrebiter/.test(T) && /Nobody bids, buys or makes an offer on it here/.test(T)

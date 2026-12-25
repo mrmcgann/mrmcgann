@@ -518,7 +518,7 @@ struct SaleBox: View {
     let changed: () async -> Void
 
     @State private var reporting = false
-    @State private var reason = "no_pay"
+    @State private var reason = ""
     @State private var note = ""
     @State private var busy = false
     @State private var error: String?
@@ -532,6 +532,8 @@ struct SaleBox: View {
 
     private var w: WordSet { app.words.mine?.sale ?? WordSet() }
     private var dw: WordSet { app.words.buy?.delivery ?? WordSet() }
+    /// Telling us the sale has fallen through (migration 142, Trade Me's way)
+    private var ft: WordSet { app.words.mine?.fellThrough ?? WordSet() }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -557,7 +559,14 @@ struct SaleBox: View {
         let cw = app.words.buy?.cancel ?? WordSet()
         return VStack(alignment: .leading, spacing: 10) {
             Text(cw["cancelledTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
-            Text(Words.cancelledLine(day: sale.cancelledDay, by: sale.cancelledBy, seller: true)).font(Txt.body).foregroundStyle(Palette.ink)
+            Text(FellThrough.cancelledLine(sale.problem, day: sale.cancelledDay, seller: true, words: ft)
+                 ?? Words.cancelledLine(day: sale.cancelledDay, by: sale.cancelledBy, seller: true, reason: sale.cancelReason))
+                .font(Txt.body).foregroundStyle(Palette.ink)
+            // one that fell through before it was paid (migration 142): listed again free, as a draft
+            if sale.problem?.status == "approved", let relist = sale.problem?.relist {
+                Text(ft["relisted"]).font(Txt.body).foregroundStyle(Palette.ink)
+                Button(ft["relistOpen"]) { nav.open(link: "/sell/new?id=\(relist)") }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
             if let b = sale.buyer {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
                     .font(Txt.body).foregroundStyle(Palette.ink)
@@ -643,20 +652,36 @@ struct SaleBox: View {
             ForEach(Array((app.words.mine?.paidSteps ?? []).enumerated()), id: \.offset) { i, step in
                 Text("\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
             }
-            if sale.problemOpen { Text(w["problemOpen"]).font(Txt.muted).foregroundStyle(Palette.muted) }
-            if !sale.paid && !sale.problemOpen {
-                PillButton(title: busy ? "…" : w["confirmPaid"], wide: true) { Task { await act { try await app.api.confirmPaid(invoiceId: sale.invoice) } } }
-                PillButton(title: w["fellThrough"], kind: .white, wide: true) { reporting.toggle() }
+            // the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back
+            if let line = FellThrough.sellerLine(sale.problem, words: ft) {
+                if sale.problemOpen { NoticeBox(text: line) } else { Text(line).font(Txt.body).foregroundStyle(Palette.ink) }
+                if sale.problemOpen, let id = sale.problem?.id {
+                    PillButton(title: busy ? ft["withdrawing"] : ft["withdraw"], kind: .white, wide: true) {
+                        Task { await act { try await app.api.withdrawFellThrough(problemId: id) } }
+                    }
+                }
             }
-            if reporting && !sale.problemOpen {
-                Text(w["what"]).font(Txt.label).foregroundStyle(Palette.ink)
-                ForEach(app.words.mine?.failedReasons ?? [], id: \.value) { r in
-                    RadioRow(label: r.label, on: reason == r.value) { reason = r.value }
+            if !sale.paid {
+                PillButton(title: busy ? "…" : w["confirmPaid"], wide: true) { Task { await act { try await app.api.confirmPaid(invoiceId: sale.invoice) } } }
+            }
+            if sale.fallThrough?.canTell == true {
+                PillButton(title: w["fellThrough"], kind: .white, wide: true) { startTelling() }
+            }
+            if sale.fallThrough?.late == true {
+                Text(Words.fill(ft["late"], ["days": "\(FellThrough.applyDays)"])).font(Txt.small).foregroundStyle(Palette.muted)
+                Button(ft["contact"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            if reporting, let o = sale.fallThrough, o.canTell {
+                Text(ft["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                Text(o.paid ? ft["leadPaid"] : ft["lead"]).font(Txt.body).foregroundStyle(Palette.ink)
+                Text(ft["why"]).font(Txt.label).foregroundStyle(Palette.ink)
+                ForEach(FellThrough.choices(o, labels: app.words.mine?.failedReasons ?? [], words: ft), id: \.reason) { c in
+                    RadioRow(label: c.from.map { "\(c.label) (\($0))" } ?? c.label, on: reason == c.reason) { if c.from == nil { reason = c.reason } }
+                        .opacity(c.from == nil ? 1 : 0.55)
+                        .disabled(c.from != nil)
                 }
-                LongText(label: w["note"], text: $note)
-                PillButton(title: busy ? "…" : w["tell"], wide: true) {
-                    Task { await act { try await app.api.reportFailedSale(invoiceId: sale.invoice, reason: reason, note: note) } }
-                }
+                LongText(label: ft["note"], text: $note)
+                PillButton(title: busy ? ft["sending"] : ft["send"], wide: true) { Task { await tell() } }
                 Text(w[sale.buyOnly ? "tellHintSome" : "tellHint"]).font(Txt.small).foregroundStyle(Palette.muted)
             }
             if let error { NoticeBox(text: error) }
@@ -687,6 +712,23 @@ struct SaleBox: View {
                 Text(dw["waiting"]).font(Txt.body).foregroundStyle(Palette.muted)
             }
         }
+    }
+
+    /// Opens telling us, with the first reason that can be chosen now picked.
+    private func startTelling() {
+        if !reporting {
+            reason = FellThrough.choices(sale.fallThrough, labels: app.words.mine?.failedReasons ?? [], words: ft).first { $0.from == nil }?.reason ?? ""
+            note = ""
+        }
+        reporting.toggle()
+    }
+
+    /// The sale has fallen through (the website's tell()): we ask the buyer to confirm.
+    private func tell() async {
+        guard !reason.isEmpty else { return }
+        if let problem = FellThrough.noteProblem(note, words: app.words.buy?.fellThrough ?? WordSet()) { error = problem; return }
+        let n = note.trimmingCharacters(in: .whitespacesAndNewlines), why = reason
+        await act { try await app.api.reportFailedSale(invoiceId: sale.invoice, reason: why, note: n) }
     }
 
     /// The shipping cost sent to the buyer (the website's sendCost()): from $0 to $20,000, to the cent.

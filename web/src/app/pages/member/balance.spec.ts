@@ -14,12 +14,12 @@ const balance = (more: Partial<MyBalance> = {}): MyBalance => ({
   balance: 0, authenticated_at: '2026-12-01T00:00:00Z', settings: { min_topup: 10 }, entries: [], pending: [], withdrawals: [], ...more,
 });
 
-function open(b: MyBalance) {
+function open(b: MyBalance, refunds: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
       { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me } },
-      { provide: Api, useValue: { get: (path: string) => of(path === '/api/balance' ? b : path === '/api/cards' ? { cards: [] } : []), post: () => of({}) } }],
+      { provide: Api, useValue: { get: (path: string) => of(path === '/api/balance' ? b : path === '/api/cards' ? { cards: [] } : path === '/api/refunds' ? { refunds } : []), post: () => of({}) } }],
   });
   const fixture = TestBed.createComponent(BalancePage);
   fixture.detectChanges();
@@ -49,5 +49,32 @@ describe('the balance with Autobiller (migration 133)', () => {
     expect(q('balance-autobiller')!.textContent).toContain('Autobiller is on: each Thursday we charge your Visa ending 4242 what you owe in fees.');
     expect(q('balance-autobiller-link')!.textContent).toContain(AUTOBILLER_BALANCE.manage);
     expect((q('topup-amount') as HTMLInputElement).value).toBe('49');
+  });
+});
+
+describe('the balance: refunds of our fees (migration 142)', () => {
+  it('lists each, where it went, why, and its adjustment note or GST receipt', async () => {
+    const { q, settle } = open(balance(), [
+      { id: 18, kind: 'listing_fee', fee: 41, what: 'Listing fee: 2018 Mazda CX-5 Maxx (#10842)', ref: 'LF-00041', amount: 10, gst: 0.91, to: 'card', why: "The Home page spot didn't show",
+        status: 'done', at: '2026-12-21T01:00:00Z', lot: 10842, note: 'AN-00018', receipt: null, invoice: null },
+      { id: 19, kind: 'topup_fee', fee: 7, what: 'Top-up fee: TU0000007', ref: 'TU0000007', amount: 1.25, gst: 0.11, to: 'balance', why: 'Our mistake.',
+        status: 'done', at: '2026-12-22T01:00:00Z', lot: null, note: null, receipt: '2026-12', invoice: null },
+      { id: 20, kind: 'store', fee: 3, what: 'Westside Trucks: December', ref: 'ST-00003', amount: 20, gst: 1.82, to: 'card', why: 'Fixed',
+        status: 'pending', at: '2026-12-23T01:00:00Z', lot: null, note: null, receipt: null, invoice: null },
+    ]);
+    await settle();
+    expect(q('balance-refunds')!.textContent).toContain('Refunds of our fees.');
+    expect(q('refund-where-18')!.textContent).toContain('Back to your card');
+    expect(q('refund-18')!.textContent).toContain("Why: The Home page spot didn't show.");
+    expect(q('refund-note-18')!.getAttribute('href')).toBe('/api/refunds/18/note');
+    expect(q('refund-note-18')!.textContent).toContain('Adjustment note AN-00018');
+    expect(q('refund-19')!.textContent).toContain('On your GST receipt for December 2026');
+    expect(q('refund-where-20')!.textContent).toContain('On its way to your card');
+  });
+
+  it('says nothing when there are none', async () => {
+    const { q, settle } = open(balance());
+    await settle();
+    expect(q('balance-refunds')).toBeNull();
   });
 });

@@ -398,6 +398,8 @@ enum CardSheet {
 @Observable
 final class BalanceModel {
     var balance: Balance?
+    /// Refunds of our fees (migration 142), newest first.
+    var refunds: [FeeRefund] = []
     var failed = false
 
     func load(_ api: TyrebiterAPI) async {
@@ -407,6 +409,7 @@ final class BalanceModel {
         } catch {
             if balance == nil { failed = true }
         }
+        if let r = try? await api.refunds() { refunds = r }
     }
 }
 
@@ -547,6 +550,8 @@ struct BalanceView: View {
                         }
                     }
                 }
+                // refunds of our fees (migration 142): where each went, why, and where it's written down
+                if !model.refunds.isEmpty { RefundsList(refunds: model.refunds) }
                 section("GST receipts.") {
                     Text(app.words.balance?.gstLine ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                     Button("See them on the website ›") { openURL(app.web("/account/balance")) }.font(Txt.strong).foregroundStyle(Palette.blue)

@@ -107,6 +107,46 @@ public static class Invoices
         return (p, $"Tyrebiter-{reference}.pdf");
     }
 
+    /// <summary>
+    /// adjustmentNote(): a refund of a fee with a tax invoice of its own (fee_refund_note(), migration 142): everything the
+    /// Adjustment Note Information Requirements Determination 2022 asks, the price before and after, and why.
+    /// </summary>
+    public static (Paper Paper, string Filename) AdjustmentNote(JsonObject n, PaperBusiness b)
+    {
+        ArgumentNullException.ThrowIfNull(n);
+        ArgumentNullException.ThrowIfNull(b);
+        var p = new Paper();
+        p.Letterhead(b);
+        var who = n["who"] as JsonObject;
+        var store = n["store"] as JsonObject;
+        double fee = Js.Number(n["fee"]), before = Js.Number(n["before"]), amount = Js.Number(n["amount"]), gst = Js.Number(n["gst"]), after = Js.Number(n["after"]);
+        var abn = Str(who?["abn"]) ?? Str(store?["abn"]);
+        var reference = Str(n["ref"]);
+        var number = Js.String(n["number"]);
+        Top(p, number, Str(n["issued"]),
+            [Str(who?["company_name"]), FullName(who), abn is not null ? $"ABN {abn}" : null, Str(who?["email"])],
+            [Js.String(n["what"]), reference is not null ? $"Tax invoice {reference}{(Str(n["fee_at"]) is { } at ? $" of {Paper.Day(at)}" : "")}" : null],
+            title: "Adjustment note", number: "Adjustment note");
+        p.Row(reference is not null ? $"Price on tax invoice {reference}" : "Price", Paper.Aud(fee));
+        if (JsRound((fee - before) * 100) > 0) p.Row("Refunded before this note", Signed(-(fee - before)));
+        p.Row("Refunded now", Signed(-amount));
+        p.Rule();
+        p.Row("Price now (AUD, includes GST)", Paper.Aud(after), bold: true);
+        p.Line(6);
+        p.Row("Decrease in the price (includes GST)", Paper.Aud(amount));
+        p.Row("GST adjustment (decreasing)", Signed(-gst));
+        p.Line(10);
+        p.Rule();
+        var why = Js.Trim(Js.String(n["why"]));
+        p.Wrap($"Why: {why}{(why.Length > 0 && why[^1] is '.' or '!' or '?' ? "" : ".")}", 50, 495, 10, Paper.Ink);
+        p.Wrap(Js.String(n["to"]) == "card" ? $"Refunded to the card it was paid with{(Str((n["card"] as JsonObject)?["last4"]) is { } last4 ? $", ending {last4}" : "")}." : "Refunded to the member's Tyrebiter balance.",
+            50, 495, 10, Paper.Ink);
+        p.Line(4);
+        p.Rule();
+        p.Wrap($"Issued by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: a decrease in the price of a taxable supply{(reference is not null ? $" on tax invoice {reference}" : "")} (a decreasing adjustment). The amounts include GST.", 50, 495, 8);
+        return (p, $"Tyrebiter-{number}.pdf");
+    }
+
     private static readonly string[] Months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
     // Math.round(): halves go up (towards positive infinity), as JavaScript rounds
@@ -132,6 +172,9 @@ public static class Invoices
             "cashout_fee" => $"Cash-out fee on {ErrorWords.Money(Js.Number(l["base"]), true)}",
             "success_fee" => $"Success fee: {listing}",
             "success_refund" => $"Success fee refunded: {listing}",
+            // a top-up's or withdrawal's fee given back (migration 142)
+            "topup_fee_refund" => $"Top-up fee refunded, on {ErrorWords.Money(Js.Number(l["base"]), true)}{(Js.Truthy(l["ref"]) ? $" ({Js.String(l["ref"])})" : "")}",
+            "cashout_fee_refund" => $"Cash-out fee refunded, on {ErrorWords.Money(Js.Number(l["base"]), true)}",
             _ => "Fee",
         } : "Fee";
     }

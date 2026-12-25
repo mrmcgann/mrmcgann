@@ -75,7 +75,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
     {
         if (!await payments.RefundAsync(intent, $"listing-fee-refund-{intent}")) return;
         await notices.QueueAsync(sellerId, "seller", "We've refunded a payment",
-            $"Your listing already had what you paid for (or had closed), so we've refunded {ErrorWords.Money((double)amount)} to your card. It can take a few business days to show.",
+            $"Your listing already had what you paid for (or had closed), so we've refunded {ErrorWords.Money((double)amount)} to your card. It usually shows within 5 to 14 business days, depending on your bank.",
             "/sell/dashboard", $"listing-fee-refund:{intent}:{lotId}");
     }
 

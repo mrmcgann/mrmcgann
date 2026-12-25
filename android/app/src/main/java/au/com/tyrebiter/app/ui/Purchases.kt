@@ -44,6 +44,8 @@ import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.NotFound
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.TradeLines
+import au.com.tyrebiter.app.data.FellThrough
+import au.com.tyrebiter.app.data.answerFellThrough
 import au.com.tyrebiter.app.data.cancelSale
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.SaleFeedback
@@ -153,6 +155,9 @@ fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
                 }, chooseDelivery = { body ->
                     member.api.chooseDelivery(s.value.purchase.id, body)
                     load()
+                }, answerFellThrough = { problem, agree, note ->
+                    member.api.answerFellThrough(problem, agree, note)
+                    load()
                 }) { scope.launch { load() } }
             }
         }
@@ -166,6 +171,8 @@ fun PurchaseContent(
     chooseDelivery: suspend (Map<String, JsonElement>) -> Unit = {},
     /** Cancelling one that isn't sent a week after its payment (migration 96). */
     cancelSale: suspend () -> Unit = {},
+    /** Answering the seller who told us it isn't going ahead (migration 142). */
+    answerFellThrough: suspend (problemId: Long, agree: Boolean, note: String) -> Unit = { _, _, _ -> },
     changed: () -> Unit,
 ) {
     val member = LocalMember.current
@@ -188,6 +195,9 @@ fun PurchaseContent(
             Text("${BuyLines.purchaseGst(d.lot.gstStatus == "inc")} Listing #${p.lotId}.", style = T.small)
             TextLink("See the listing", { nav.go(Route.Listing(p.lotId)) })
         }
+
+        // the seller says it isn't going ahead (migration 142, Trade Me's way): what they say, and the buyer's answer
+        d.problem?.let { problem -> FellThroughBox(problem, d.toPay, words.fellThrough) { agree, note -> answerFellThrough(problem.id, agree, note) } }
 
         // how they're getting it (migration 90): chosen as they bought, or chosen here once; a week on and not sent,
         // cancelled here (migration 96)
@@ -250,7 +260,8 @@ fun PurchaseContent(
             val cw = words.cancel
             Column(Modifier.fillMaxWidth().background(C.badBg, RoundedCornerShape(Shape.field)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(cw["cancelledTitle"], style = T.strong.copy(color = C.badInk))
-                Text(TradeLines.cancelledLine(c.cancelledDay, c.cancelledBy, seller = false), style = T.body.copy(color = C.badInk))
+                Text(FellThrough.cancelledLine(d.problem, c.cancelledDay, seller = false, w = words.fellThrough)
+                    ?: TradeLines.cancelledLine(c.cancelledDay, c.cancelledBy, seller = false, reason = p.cancelReason), style = T.body.copy(color = C.badInk))
                 TradeLines.refundLine(c.refundDue, c.refundedDay, seller = false)?.let { Text(it, style = T.body.copy(color = C.badInk)) }
                 if (c.refundDue != null && c.dispute == null) Text(cw["notBack"], style = T.small.copy(color = C.badInk))
             }

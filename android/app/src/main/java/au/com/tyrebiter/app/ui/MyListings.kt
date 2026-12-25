@@ -82,6 +82,8 @@ import au.com.tyrebiter.app.data.endListing
 import au.com.tyrebiter.app.data.listingFeeInvoice
 import au.com.tyrebiter.app.data.relistListing
 import au.com.tyrebiter.app.data.reportFailedSale
+import au.com.tyrebiter.app.data.withdrawFellThrough
+import au.com.tyrebiter.app.data.FellThrough
 import au.com.tyrebiter.app.data.markSent
 import au.com.tyrebiter.app.data.sendShipping
 import au.com.tyrebiter.app.data.sellerListings
@@ -110,6 +112,8 @@ class MineActions(
     val decide: suspend (lotId: Long, action: String, offerId: String?) -> Unit = { _, _, _ -> },
     val confirmPaid: suspend (invoiceId: String) -> Unit = {},
     val report: suspend (invoiceId: String, reason: String, note: String) -> Unit = { _, _, _ -> },
+    /** It's going ahead after all (migration 142): what the seller told us is withdrawn. */
+    val withdrawFellThrough: suspend (problemId: Long) -> Unit = {},
     /** The cost of shipping arranged after the sale, sent to the buyer (migration 90). */
     val sendShipping: suspend (invoiceId: String, amount: Double, note: String) -> Unit = { _, _, _ -> },
     /** Marked as sent, with its courier and tracking number if there are (migration 93). */
@@ -138,6 +142,7 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     decide = { lot, action, offer -> member.api.decide(lot, action, offer) },
     confirmPaid = { member.api.confirmPaid(it) },
     report = { invoice, reason, note -> member.api.reportFailedSale(invoice, reason, note) },
+    withdrawFellThrough = { member.api.withdrawFellThrough(it) },
     sendShipping = { invoice, amount, note -> member.api.sendShipping(invoice, amount, note) },
     markSent = { invoice, courier, number -> member.api.markSent(invoice, courier, number) },
     refunded = { member.api.markRefunded(it) },
@@ -610,7 +615,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 } else {
                     // a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it
                     val cancelled = l.sale
-                    if (cancelled != null) SaleBox(cancelled, shared, actions, nav.web)
+                    if (cancelled != null) SaleBox(cancelled, shared, actions, nav.web, nav.open)
                     else Text((if (l.bidCount > 0) MineLines.passedBids(l.currentBid) else words["passedNone"]) + if (again == null) " ${w.relistLine}" else "", style = T.muted)
                     if (again != null) RelistedLink(again, words, nav) else PillButton(words["listAgain"], { relist() }, enabled = !busy)
                 }
@@ -622,7 +627,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 // each purchase is under Sales; what's left after it closed can be listed again
                 if (l.left > 0) RelistRest(l, words, nav, busy) { relist() }
             } else {
-                l.sale?.let { SaleBox(it, shared, actions, nav.web) }
+                l.sale?.let { SaleBox(it, shared, actions, nav.web, nav.open) }
             }
         }
         // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
@@ -752,7 +757,7 @@ private fun Sales(l: MyListing, words: WordSet, shared: Shared, nav: Nav, action
             ) {
                 Text(MineLines.saleLine(x.quantity, x.price, x.at), style = T.strong)
                 val sale = x.sale
-                if (sale != null) SaleBox(sale, shared, actions, nav.web) else Text(words["saleCancelled"], style = T.muted)
+                if (sale != null) SaleBox(sale, shared, actions, nav.web, nav.open) else Text(words["saleCancelled"], style = T.muted)
                 x.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
             }
         }
@@ -813,15 +818,17 @@ private fun run(l: MyListing, shared: Shared, days: SellingDays) =
 
 /** The seller's side of a sale: who bought it, confirming the money's in, or a sale that fell through. */
 @Composable
-private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web: (String) -> Unit = {}) {
+private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web: (String) -> Unit = {}, open: (String) -> Unit = web) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val mine = shared.words.mine
     val w = mine.sale
     val dw = shared.words.buy.delivery
+    // telling us the sale has fallen through (migration 142, Trade Me's way)
+    val ft = mine.fellThrough
     var reporting by remember { mutableStateOf(false) }
-    var reason by remember { mutableStateOf("no_pay") }
+    var reason by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -867,7 +874,14 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
         val cw = shared.words.buy.cancel
         Column(Modifier.fillMaxWidth().background(C.badBg, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(cw["cancelledTitle"], style = T.title)
-            Text(TradeLines.cancelledLine(sale.cancelledDay, sale.cancelledBy, seller = true), style = T.body)
+            Text(FellThrough.cancelledLine(sale.problem, sale.cancelledDay, seller = true, w = ft)
+                ?: TradeLines.cancelledLine(sale.cancelledDay, sale.cancelledBy, seller = true, reason = sale.cancelReason), style = T.body)
+            // one that fell through before it was paid (migration 142): listed again free, as a draft
+            val relist = sale.problem?.relist
+            if (sale.problem?.status == "approved" && relist != null) {
+                Text(ft["relisted"], style = T.body)
+                TextLink(ft["relistOpen"], { open("/sell/new?id=$relist") })
+            }
             sale.buyer?.let { b ->
                 Text(w["buyer"] + " " + (b.company?.takeIf { it.isNotEmpty() }?.let { "$it (${b.name})" } ?: b.name), style = T.body)
                 b.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
@@ -972,16 +986,45 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
                 Text(step, style = T.muted.copy(color = C.ink))
             }
         }
-        if (sale.problemOpen) Text(w["problemOpen"], style = T.muted)
-        if (!sale.paid && !sale.problemOpen) {
-            PillButton(if (busy) "…" else w["confirmPaid"], { act { actions.confirmPaid(sale.invoice) } }, Modifier.fillMaxWidth(), enabled = !busy)
-            PillButton(w["fellThrough"], { reporting = !reporting }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
+        // the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back
+        FellThrough.sellerLine(sale.problem, LocalNow.current(), ft)?.let { line ->
+            if (sale.problemOpen) Notice(line) else Text(line, style = T.body)
+            val id = sale.problem?.id
+            if (sale.problemOpen && id != null) {
+                PillButton(if (busy) ft["withdrawing"] else ft["withdraw"], { act { actions.withdrawFellThrough(id) } }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !busy)
+            }
         }
-        if (reporting && !sale.problemOpen) {
-            Text(w["what"], style = T.label)
-            mine.failedReasons.forEach { r -> RadioRow(r.label, reason == r.id) { reason = r.id } }
-            LongField(w["note"], note, { note = it.take(1000) })
-            PillButton(if (busy) "…" else w["tell"], { act { actions.report(sale.invoice, reason, note) } }, Modifier.fillMaxWidth(), enabled = !busy)
+        if (!sale.paid) {
+            PillButton(if (busy) "…" else w["confirmPaid"], { act { actions.confirmPaid(sale.invoice) } }, Modifier.fillMaxWidth(), enabled = !busy)
+        }
+        val options = sale.fallThrough
+        val choices = FellThrough.choices(options, mine.failedReasons, ft)
+        if (options?.canTell == true) {
+            PillButton(w["fellThrough"], {
+                if (!reporting) {
+                    reason = choices.firstOrNull { it.from == null }?.reason.orEmpty()
+                    note = ""
+                }
+                reporting = !reporting
+            }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
+        }
+        if (options?.late == true) {
+            Text(MemberWords.fill(ft["late"], mapOf("days" to "${FellThrough.APPLY_DAYS}")), style = T.small)
+            TextLink(ft["contact"], { open("/contact") })
+        }
+        if (reporting && options?.canTell == true) {
+            Text(ft["title"], style = T.strong)
+            Text(if (options.paid) ft["leadPaid"] else ft["lead"], style = T.body)
+            Text(ft["why"], style = T.label)
+            choices.forEach { c ->
+                RadioRow(c.from?.let { "${c.label} ($it)" } ?: c.label, reason == c.reason, enabled = c.from == null) { reason = c.reason }
+            }
+            LongField(ft["note"], note, { note = it.take(FellThrough.NOTE_MAX) })
+            PillButton(if (busy) ft["sending"] else ft["send"], {
+                val problem = FellThrough.noteProblem(note, w = shared.words.buy.fellThrough)
+                if (problem != null) error = problem
+                else if (reason.isNotEmpty()) act { actions.report(sale.invoice, reason, note.trim()) }
+            }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy && reason.isNotEmpty())
             Text(w[if (sale.buyOnly) "tellHintSome" else "tellHint"], style = T.small)
         }
         error?.let { Notice(it) }

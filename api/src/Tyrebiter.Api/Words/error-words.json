@@ -355,6 +355,12 @@
     "punct": true,
     "trim": true
    },
+   "cashout_fee_refund": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "classified_listing": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -488,6 +494,18 @@
     "trim": true
    },
    "extend_closing": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "fee_refund": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "fell_through": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,
@@ -925,6 +943,12 @@
     "punct": true,
     "trim": true
    },
+   "topup_fee_refund": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "trade_cancel": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -1006,8 +1030,8 @@
   "static": {
    "already_listed": "This listing has already gone live.",
    "already_paid": "This listing is already paid for.",
-   "already_reported": "You've already reported this sale. We'll be in touch.",
-   "bad_reason": "Choose why the sale fell through.",
+   "already_reported": "You've already told us this sale isn't going ahead. See where it's up to on the sale.",
+   "bad_reason": "Choose why the sale isn't going ahead.",
    "not_awaiting_payment": "This sale isn't waiting for payment.",
    "not_direct": "This sale isn't paid to the seller directly.",
    "not_relistable": "Only a vehicle that didn't sell can be listed again.",

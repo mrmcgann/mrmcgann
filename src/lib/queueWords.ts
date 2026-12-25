@@ -16,7 +16,7 @@ import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 export type QueueKind = "report" | "check" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp";
 
 /** How long each kind may wait (queue_days(), latest in migration 140, held by unit queue): business days, but a feedback
- *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
+ *  report's are calendar days; a sale that fell through comes to us only once our team's needed (migration 142). */
 export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
@@ -28,7 +28,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "chat", label: "Chat reported", tab: "Chats reported", colour: "coral", basis: "A buyer or a business reported a live chat: we look the next business day, and every report about one chat is one item. Our team reads a chat only once it's reported." },
   { key: "dispute", label: "Dispute report", tab: "Dispute reports", colour: "berry", basis: "We tell members our team looks at both sides within 5 business days." },
   { key: "feedback", label: "Feedback report", tab: "Feedback reports", colour: "coral", basis: "The terms say we decide within 7 days." },
-  { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "The buyer has 2 business days to give their side, then we decide the next business day." },
+  { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "Only once our team's needed: the buyer says it's still going ahead (we tell them both the next business day), or a paid sale the seller says they both agreed to cancel isn't confirmed by the buyer within 3 days." },
   { key: "message", label: "Message", tab: "Messages", colour: "panel", basis: "Contact us says we reply within 1 business day." },
   { key: "store", label: "Store to check", tab: "Stores to check", colour: "sun", basis: "We tell businesses we check a store within two business days." },
   { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
@@ -205,7 +205,10 @@ export function queueDetail(item: QueueItem): string | null {
     case "feedback": return `"${cut(text(f.comment) ?? "")}"${text(f.note) ? ` · Their report: ${cut(text(f.note)!)}` : ""}`;
     case "sale": {
       const reason = FAILED_SALE_REASONS.find(([k]) => k === f.reason)?.[1] ?? text(f.reason) ?? "";
-      return `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reason}${text(f.note) ? `: ${cut(text(f.note)!)}` : ""}`;
+      const said = `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reason}${text(f.note) ? `: ${cut(text(f.note)!)}` : ""}`;
+      // what the buyer answered (migration 142): still going ahead, in their words; or a paid one they haven't confirmed
+      if (f.answer === "going_ahead") return `${said} · The buyer says it's going ahead${text(f.answer_note) ? `: ${cut(text(f.answer_note)!)}` : ""}`;
+      return f.paid ? `${said} · Paid, and the buyer hasn't confirmed` : said;
     }
     case "message": return text(f.message) ? cut(text(f.message)!) : null;
     case "store": return f.licence ? "Asking to go live, with a dealer's licence to check" : "Asking to go live";

@@ -53,6 +53,15 @@ export const ACTION_WORDS = {
   // Autobiller (migration 133): turned off on a member's account, saying why
   autobillerMember: "That member isn't there any more.",
   autobillerOff: "Autobiller is off on their account. They've been told why.",
+  // refunds of our fees (migration 142): one fee, in part or in full, back the way it was paid
+  feeRefundWhat: "Choose the fee to refund.",
+  feeRefundNoCard: "Card refunds need Stripe, which isn't set up here: refund it to their balance instead.",
+  feeRefundDone: "Refunded {amount} {where}. They've been told.",
+  feeRefundPending: "Sent to Stripe: {amount} back to their card. It's done once Stripe says so, and they're told then.",
+  feeRefundFailed: "Stripe didn't make the refund: {why}",
+  feeRefundToBalance: "onto their balance",
+  feeRefundToCard: "back to their card",
+  feeRefundToAccount: "off their monthly invoice",
   // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
   riskMember: "That member isn't there any more.",
   riskDo: "Say what you checked.",
@@ -480,6 +489,17 @@ export function withdrawnNote(r: unknown): string {
 
 /** What staff are told once a fee is refunded (the amount admin_refund_listing_fee put back on the balance). */
 export const refundedNote = (amount: unknown) => fill(ACTION_WORDS.refunded, { amount: money(Number(amount) || 0, true) });
+
+/** What staff are told once a fee's refund is made (migration 142), by how it went: done (and where it went), on its way
+ *  to the card, or Stripe's words why it couldn't be made. */
+export function feeRefundNote(raw: unknown): string {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const amount = money(Number(r.amount) || 0, true);
+  if (r.status === "failed") return fill(ACTION_WORDS.feeRefundFailed, { why: typeof r.failure === "string" && r.failure ? r.failure : "it gave no reason" });
+  if (r.status === "pending") return fill(ACTION_WORDS.feeRefundPending, { amount });
+  const where = r.to === "card" ? ACTION_WORDS.feeRefundToCard : r.to === "account" ? ACTION_WORDS.feeRefundToAccount : ACTION_WORDS.feeRefundToBalance;
+  return fill(ACTION_WORDS.feeRefundDone, { amount, where });
+}
 
 /** The promotion staff chose to give: a package and extras, only the ones there are (the database cleans it again). */
 export function givePlan(raw: unknown): { package: string; extras: string[] } {

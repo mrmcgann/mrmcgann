@@ -65,7 +65,9 @@ public static class BuyingEndpoints
                 'pay_method', i.pay_method, 'quantity', i.quantity, 'unit_price', i.unit_price),
               'lot', jsonb_build_object('title', l.title, 'gst_status', l.gst_status, 'category', l.category, 'state', l.state, 'registration', l.registration),
               'contacts', sale_contacts(i.id),
-              'feedback', sale_feedback(i.id))::text
+              'feedback', sale_feedback(i.id),
+              -- the seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer
+              'problem', failed_sale_view(i.id))::text
               from invoices i join lots l on l.id = i.lot_id
              where i.id = $1 and i.buyer_id = auth.uid()
             """, [id], ctx.RequestAborted);

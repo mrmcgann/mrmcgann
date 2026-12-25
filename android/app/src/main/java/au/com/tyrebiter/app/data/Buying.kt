@@ -343,6 +343,8 @@ data class PurchaseDetail(
     val lot: PurchaseLotFacts = PurchaseLotFacts(),
     val contacts: SaleContacts? = null,
     val feedback: SaleFeedback? = null,
+    /** The seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer. */
+    val problem: FellThroughView? = null,
 ) {
     val awaiting: Boolean get() = purchase.status == "deposit_paid"
     val paid: Boolean get() = purchase.status == "paid"

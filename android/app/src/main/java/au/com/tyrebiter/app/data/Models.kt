@@ -256,6 +256,8 @@ data class BalanceWords(
     val check: List<String> = emptyList(),
     val arrives: String = "",
     val gstLine: String = "",
+    /** Refunds of our fees (migration 142): where each went ("to"), and where it's written down ("{number}", "{month}"). */
+    val refunds: WordSet = WordSet(),
 )
 
 /**
@@ -303,6 +305,9 @@ data class BuyWords(
     /** A seller's Fixed Price Offer (migration 131), for a member it was sent to, and asking for one: its words, and its
      *  sentences with their blanks ("{seller}", "{price}", "{left}", "{when}", "{title}"). */
     val fixedOffer: WordSet = WordSet(),
+    /** A sale that falls through (migration 142): what the seller says, and the buyer's answer; its sentences with their
+     *  blanks ("{note}", "{when}", "{money}", "{max}", "{on}", "{days}") and what each reason says ("said"). */
+    val fellThrough: WordSet = WordSet(),
     /** Buy Now only, with a quantity (migration 89): the listing's box and its confirming step. */
     val buyOnly: WordSet = WordSet(),
     /** A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order. */

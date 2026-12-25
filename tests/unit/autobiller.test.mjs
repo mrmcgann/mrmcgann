@@ -139,7 +139,7 @@ for (const [name, back] of Object.entries(undo)) {
 ok('the room is never told to another member', /\(\(select auth\.uid\(\)\) is null or \(select auth\.uid\(\)\) = p_user or \(select is_admin\(\)\)\)/.test(m133));
 ok('the server\'s functions are closed to members and visitors', /revoke all on function %s from public, anon, authenticated/.test(m133)
   && /'public\.autobiller_take\(timestamptz, int\)'/.test(m133) && /'public\.autobiller_result\(bigint, text, text, text\)'/.test(m133));
-ok('the terms\' version moves, so members agree to them again', MARKET_TERMS_VERSION === '2026-12-25' && /"buyer_version": "2026-12-25", "seller_version": "2026-12-25"/.test(m133));
+ok('the terms\' version moves, so members agree to them again', MARKET_TERMS_VERSION >= '2026-12-25' && /"buyer_version": "2026-12-25", "seller_version": "2026-12-25"/.test(m133));
 
 // ---- the API: the member's routes, the bank's check off session, the clock, Stripe's messages, the plan picker, staff
 const ep = read('api/src/Tyrebiter.Api/Endpoints/AutobillerEndpoints.cs');

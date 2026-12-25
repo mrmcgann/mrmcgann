@@ -215,6 +215,41 @@ export function gstReceipt(r: GstReceiptRow, b: PaperBusiness) {
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
 }
 
+/** A refund of a fee with a tax invoice of its own (fee_refund_note(), migration 142): a listing fee or a store's month. */
+export type AdjustmentNoteRow = {
+  number: string; issued: string | null; kind?: string | null; ref: string | null; fee_at: string | null; what: string;
+  fee: number | string; fee_gst?: number | string | null; before: number | string; amount: number | string; gst: number | string; after: number | string;
+  why: string; to: string; card?: { brand?: string | null; last4?: string | null } | null;
+  store?: { name?: string | null; slug?: string | null; abn?: string | null } | null; who?: BilledTo;
+};
+
+/** The member's adjustment note for a refund of one of our fees: everything the Adjustment Note Information
+ *  Requirements Determination 2022 asks (that it's one, and a decreasing one; who we are and our ABN; who it's for; the
+ *  day; why; the GST adjustment; and the price before and after). */
+export function adjustmentNote(n: AdjustmentNoteRow, b: PaperBusiness) {
+  const p = new Paper();
+  letterhead(p, b);
+  const who = n.who || null;
+  const fee = Number(n.fee), before = Number(n.before), amount = Number(n.amount), gst = Number(n.gst), after = Number(n.after);
+  const abn = who?.abn || n.store?.abn;
+  invoiceTop(p, n.number, n.issued, [who?.company_name, fullName(who), abn ? `ABN ${abn}` : null, who?.email],
+    [n.what, n.ref ? `Tax invoice ${n.ref}${n.fee_at ? ` of ${paperDay(n.fee_at)}` : ""}` : null], { title: "Adjustment note", number: "Adjustment note" });
+  p.row(n.ref ? `Price on tax invoice ${n.ref}` : "Price", aud(fee));
+  if (Math.round((fee - before) * 100) > 0) p.row("Refunded before this note", signed(-(fee - before)));
+  p.row("Refunded now", signed(-amount));
+  p.rule();
+  p.row("Price now (AUD, includes GST)", aud(after), { bold: true });
+  p.line(6);
+  p.row("Decrease in the price (includes GST)", aud(amount));
+  p.row("GST adjustment (decreasing)", signed(-gst));
+  p.line(10); p.rule();
+  p.wrap(`Why: ${n.why.trim()}${/[.!?]$/.test(n.why.trim()) ? "" : "."}`, 50, 495, 10, INK);
+  p.wrap(n.to === "card" ? `Refunded to the card it was paid with${n.card?.last4 ? `, ending ${n.card.last4}` : ""}.` : "Refunded to the member's Tyrebiter balance.", 50, 495, 10, INK);
+  p.line(4); p.rule();
+  p.wrap(`Issued by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: a decrease in the price of a taxable supply${n.ref ? ` on tax invoice ${n.ref}` : ""} (a decreasing adjustment). The amounts include GST.`, 50, 495, 8);
+  return { paper: p, filename: `Tyrebiter-${n.number}.pdf` };
+}
+
 /** A business's monthly invoice (billing_invoice_doc(), migration 82): its charges and credits that month. */
 export type AccountInvoiceRow = {
   id: number | string; month: string; issued_on: string; due_on: string; total: number | string; gst: number | string; status?: string | null;

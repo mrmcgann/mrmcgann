@@ -65,6 +65,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   // listings
   "listing-correct": ["support", "safety"], "listing-give": ["support", "sales"], "listing-withdraw": ["safety"], "listing-video-off": ["safety"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],
+  // refunds of our fees (migration 142): any fee, in part or in full, back the way it was paid
+  "fee-refund": ["finance"],
   // keeping the marketplace safe
   report: ["safety"], "hide-question": ["safety"], feedback: ["safety"], screen: ["safety"], pattern: ["safety"], risk: ["safety"], chat: ["safety"],
   ban: ["safety"], member: ["safety"], membership: ["safety"],

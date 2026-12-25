@@ -245,7 +245,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // API applications (migration 140): registering one, changing it, its secret, deleting it, and stopping one allowed
     "api_app",
     // market insights (migration 141): its spreadsheet, without the package that includes it
-    "market_insights"]) {
+    "market_insights",
+    // refunds (migration 142): a sale that falls through, the buyer's answer, and our team's refunds of our fees
+    "fell_through", "fee_refund"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

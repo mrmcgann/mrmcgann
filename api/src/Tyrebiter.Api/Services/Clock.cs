@@ -28,7 +28,7 @@ public sealed class DatabaseErrorException : Exception
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller, SuggestEmails suggestEmails,
-    ShopSync shops)
+    ShopSync shops, FeeRefunds feeRefunds)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -187,6 +187,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         //     sent, and told the next business day if it's late (every five minutes, at the clock's own time)
         if (minute % 5 == 3)
             await Guard("sending reminders", async () => s["sendReminders"] = await CountAsync("ship_send_reminders", "p_now => $1", now.ToUniversalTime()));
+
+        // 4b. a sale the seller told us isn't going ahead (migration 142): cancelled once the buyer's 3 days to answer are up
+        //     without an answer (Trade Me's), at once when we've closed the buyer's account
+        await Guard("sales that fell through", async () => s["fellThrough"] = await CountAsync("failed_sales_due", "p_now => $1", now.ToUniversalTime()));
+        // and refunds of our fees back to a card (migration 142): one whose call to Stripe never got an answer, asked again
+        // with the same refund, and each hour one Stripe said is on its way
+        await Guard("refunds to cards", async () => s["feeRefunds"] = await feeRefunds.RunAsync(now));
 
         // 4b. a store's sale price that has run its time goes back to the listing's price (migration 67)
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));

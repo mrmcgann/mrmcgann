@@ -350,6 +350,10 @@ public static partial class AdminEndpoints
                 case "risk":
                     return await RiskActionAsync(ctx, db, who, b);
 
+                // ---- Refunds of our fees: any fee, in part or in full, back the way it was paid (migration 142; AdminEndpoints.Refunds.cs) ----
+                case "fee-refund":
+                    return await FeeRefundActionAsync(ctx, db, who, b);
+
                 // ---- Autobiller: turned off on a member's account, saying why (migration 133; AdminEndpoints.Patterns.cs) ----
                 case "autobiller-off":
                     return await AutobillerOffAsync(ctx, db, who, b);
@@ -500,12 +504,16 @@ public static partial class AdminEndpoints
         return Answer(rest);
     }
 
-    /// <summary>GET /api/admin/sales-problems: the latest 200 sales that fell through, their invoice and listing, and the seller and buyer (name and mobile).</summary>
+    /// <summary>
+    /// GET /api/admin/sales-problems: the latest 200 sales the seller told us fell through (migration 142: with whether it was
+    /// paid, when it's cancelled if the buyer doesn't answer, the buyer's answer and how it ended), their invoice and listing,
+    /// and the seller and buyer (name and mobile).
+    /// </summary>
     internal static Task<IResult> SalesProblemsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "sales-problems", """
         with sp as (select * from sale_problems order by created_at desc, id desc limit 200)
         select jsonb_build_object(
           'rows', coalesce((select jsonb_agg(to_jsonb(sp) || jsonb_build_object(
-              'invoices', (select to_jsonb(i) from (select ref, price, due_at, buyer_id, buyer_says_paid_at, status from invoices where id = sp.invoice_id) i),
+              'invoices', (select to_jsonb(i) from (select ref, price, due_at, buyer_id, buyer_says_paid_at, balance_paid_at, status from invoices where id = sp.invoice_id) i),
               'lots', (select jsonb_build_object('title', title) from lots where id = sp.lot_id)) order by sp.created_at desc, sp.id desc) from sp), '[]'),
           'people', coalesce((select jsonb_object_agg(p.id, jsonb_build_object('first_name', p.first_name, 'last_name', p.last_name, 'mobile', p.mobile)) from profiles p
             where p.id in (select reported_by from sp union select i.buyer_id from sp join invoices i on i.id = sp.invoice_id)), '{}'))::text

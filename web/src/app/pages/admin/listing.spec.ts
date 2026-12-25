@@ -6,6 +6,7 @@ import { type Observable, of, throwError } from 'rxjs';
 import { Api } from '../../core/api';
 import { AdminListingPage, type StaffListing } from './listing';
 import { Staff } from '../../core/staff';
+import type { FeeRefundsData } from '../../shared/fee-refunds';
 
 /** the roles the page is opened with (staff roles, migration 128) */
 let staffRoles: string[] = ['owner'];
@@ -258,5 +259,66 @@ describe('a listing for staff: each tool is its role\'s (migration 128)', () => 
     expect(r.el.querySelector('tb-listing-correct')).not.toBeNull();
     expect(r.q('admin-listing-reports')?.querySelector('tb-staff-action') ?? null).toBeNull();
     staffRoles = ['owner'];
+  });
+});
+
+describe('a listing for staff: its fees and refunds (migration 142)', () => {
+  /** admin_fees(null, lot): its listing fee, paid by card, with $10 of it refunded already */
+  const fees: FeeRefundsData = {
+    fees: [{ item: 'listing_fee', item_id: 41, kind: 'listing_fee', fee: 41, amount: 69, gst: 6.27, refunded: 10, refunded_gst: 0.91, left: 59, how: 'card', intent: 'pi_1',
+      lot: 10842, store: null, sale: null, what: 'Listing fee: 2018 Mazda CX-5 Maxx (#10842)', at: '2026-12-20T01:00:00Z', ref: 'LF-00041', note: true, pending: false }],
+    refunds: [{ id: 18, kind: 'listing_fee', fee: 41, what: 'Listing fee: 2018 Mazda CX-5 Maxx (#10842)', ref: 'LF-00041', amount: 10, gst: 0.91, to: 'card', why: 'The Home page spot didn\'t show',
+      status: 'done', at: '2026-12-21T01:00:00Z', lot: 10842, note: 'AN-00018', receipt: null, invoice: null }],
+  };
+
+  it('shows what\'s left of each fee and the refunds made', async () => {
+    const { q } = await open([listing({ fee_refunds: fees })]);
+    expect(q('fee-refunds')!.textContent).toContain('Fees and refunds');
+    expect(q('fee-left-listing_fee-41')!.textContent).toBe('$59 left of $69');
+    expect(q('fee-refund-made-18')!.textContent).toContain('$10.00 Listing fee: 2018 Mazda CX-5 Maxx (#10842) · back to their card · Done');
+    expect(q('fee-refund-made-18')!.textContent).toContain("Why: The Home page spot didn't show.");
+  });
+
+  it('refunds one (finance): checked first, back to the card or onto the balance, then made', async () => {
+    staffRoles = ['finance'];
+    try {
+      const after = listing({ fee_refunds: { ...fees, fees: [{ ...fees.fees[0], refunded: 69, left: 0 }] } });
+      const r = await open([listing({ fee_refunds: fees }), after], {
+        'fee-refund': (b) => of(b['dry'] ? { check: { ok: true, dry: true, kind: 'listing_fee', fee: 41, amount: 59, gst: 5.36, to: b['to'], left: 59, note: true } }
+          : { refund: { id: 19, status: 'done', to: b['to'], amount: 59 }, note: 'Refunded $59.00 onto their balance. They\'ve been told.' }),
+      });
+      await r.click('fee-refund-listing_fee-41');
+      // why, in a few words, before it's checked
+      await r.click('fee-refund-check');
+      expect(r.q('fee-refund-form')!.textContent).toContain('Say why, in 5 to 300 characters: the member sees it.');
+      expect(r.sent).toEqual([]);
+      const why = r.q('fee-refund-why') as HTMLInputElement;
+      why.value = 'Our mistake';
+      why.dispatchEvent(new Event('input'));
+      (r.q('fee-refund-balance') as HTMLInputElement).click();
+      await r.settle();
+      await r.click('fee-refund-check');
+      expect(r.sent[0]).toEqual({ path: '/api/admin/fee-refund', body: { kind: 'listing_fee', feeId: 41, amount: null, why: 'Our mistake', to: 'balance', dry: true } });
+      expect(r.q('fee-refund-checked')!.textContent).toBe('Refunds $59.00 ($5.36 GST) onto their balance. They get an adjustment note for it.');
+      expect(r.q('fee-refund-go')!.textContent).toBe('Refund $59.00');
+      await r.click('fee-refund-go');
+      expect(r.sent[1].body).toEqual({ kind: 'listing_fee', feeId: 41, amount: null, why: 'Our mistake', to: 'balance', dry: false });
+      expect(r.q('admin-listing-notice')!.textContent).toContain("Refunded $59.00 onto their balance. They've been told.");
+      expect(r.q('fee-left-listing_fee-41')!.textContent).toBe('Refunded in full');
+      expect(r.q('fee-refund-listing_fee-41')).toBeNull();
+    } finally {
+      staffRoles = ['owner'];
+    }
+  });
+
+  it('only finance refunds one', async () => {
+    staffRoles = ['support'];
+    try {
+      const { q } = await open([listing({ fee_refunds: fees })]);
+      expect(q('fee-left-listing_fee-41')).not.toBeNull();
+      expect(q('fee-refund-listing_fee-41')).toBeNull();
+    } finally {
+      staffRoles = ['owner'];
+    }
   });
 });

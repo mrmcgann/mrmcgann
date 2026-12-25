@@ -95,6 +95,9 @@ export async function GET(req: Request) {
     await guard("patterns", async () => { s.patterns = await call("pattern_sweep"); });
   }
 
+  // 4b. A sale the seller told us isn't going ahead (migration 142): cancelled once the buyer's 3 days to answer are up
+  //     without an answer (the API's clock runs it too, once it's switched over)
+  await guard("sales that fell through", async () => { s.fellThrough = Number((await call("failed_sales_due")) || 0); });
   // 4b. A store's sale price that has run its time goes back to the listing's price (migration 67)
   await guard("sale prices", async () => { s.salesEnded = Number((await call("end_due_sales")) || 0); });
   // and dealer packages (migration 75): a cheaper plan on its day, a package that ended, covered asking prices kept up

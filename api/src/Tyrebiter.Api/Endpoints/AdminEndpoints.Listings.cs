@@ -52,7 +52,8 @@ public static partial class AdminEndpoints
     {
         var (who, refused) = await GateAsync(ctx, db, "listings");
         if (refused is not null) return refused;
-        var json = await db.ScalarAsync(who!.Value, "select admin_listing($1::bigint)::text", [id], ctx.RequestAborted);
+        // with its fees, what's been given back of each and its refunds (migration 142)
+        var json = await db.ScalarAsync(who!.Value, "select (admin_listing($1::bigint) || jsonb_build_object('fee_refunds', admin_fees(null, $1::bigint)))::text", [id], ctx.RequestAborted);
         return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404) : Edge.Json(json);
     }
 

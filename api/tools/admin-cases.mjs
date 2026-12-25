@@ -6,7 +6,7 @@ import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthS
 import { askMessages, askSystem, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { asData, checkFacts, errorFacts, fillWords, issueBody, issueTitle, readablePath, replyBody, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
 import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, campaignInput, bidsRemovedNote, extendedNote, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
-  givePlan, givenNote, leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, reportNotice, staffReason, topupNote, topupProblem,
+  givePlan, givenNote, leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, feeRefundNote, reportNotice, staffReason, topupNote, topupProblem,
   topupReceived, withdrawalProblem, withdrawnNote } from '../../src/lib/adminActions.ts';
 import { bannerProblem, stripGif } from '../../src/lib/ads.ts';
 import { toCsv } from '../../src/lib/csv.ts';
@@ -276,6 +276,10 @@ export function adminCases() {
       .map((b) => ({ fn: 'staffReason', input: b, expect: staffReason(b, 'reason') })),
     ...[{ bidders: 0 }, { bidders: 1 }, { bidders: 3 }, {}, null, { bidders: '2' }, { bidders: -1 }].map((r) => ({ fn: 'withdrawnNote', input: r, expect: withdrawnNote(r) })),
     ...[49, '19.5', 0, null, 'x', 1234.567].map((a) => ({ fn: 'refundedNote', input: a, expect: refundedNote(a) })),
+    // refunds of our fees (migration 142): done (to the card, the balance or the monthly invoice), on its way, or failed
+    ...[{ amount: 10, to: 'card', status: 'done' }, { amount: '39.00', to: 'balance', status: 'done' }, { amount: 9, to: 'account', status: 'done' },
+      { amount: 71.5, to: 'card', status: 'pending' }, { amount: 5, to: 'card', status: 'failed', failure: 'Stripe: expired or canceled card' },
+      { amount: 5, status: 'failed' }, { amount: 'x', status: 'done' }, {}, null, 'x'].map((r) => ({ fn: 'feeRefundNote', input: r, expect: feeRefundNote(r) })),
     ...[{ extended: true }, { extended: false }, {}, null, { extended: 'true' }].map((r) => ({ fn: 'correctedNote', input: r, expect: correctedNote(r) })),
     // a free promotion (migration 83): the plan staff chose, cleaned, and what they're told
     ...[{ package: 'premium' }, { package: 'standard', extras: ['feature', 'subtitle', 'feature', 'gold'] }, { package: 'gold', extras: 'highlight' }, { extras: [7, null, 'highlight'] }, {}, null,

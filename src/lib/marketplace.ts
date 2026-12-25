@@ -146,10 +146,13 @@ export const MARKET_SELLER_ACKS: [key: string, text: string][] = [
 ];
 
 /** Why a sale fell through, as the seller reports it (sale_problems.reason). */
-export const FAILED_SALE_REASONS: [key: "no_pay" | "pulled_out" | "no_contact" | "other", label: string][] = [
+/** Why a sale isn't going ahead, as the seller tells us (migration 142): Trade Me's three (no answer for two business
+ *  days, not paid on time, agreed to cancel) and ours. failed_sale_reason_label() says the same (unit refunds). */
+export const FAILED_SALE_REASONS: [key: "no_contact" | "no_pay" | "pulled_out" | "agreed" | "other", label: string][] = [
+  ["no_contact", "The buyer hasn't answered me"],
   ["no_pay", "The buyer hasn't paid"],
   ["pulled_out", "The buyer pulled out"],
-  ["no_contact", "I can't reach the buyer"],
+  ["agreed", "We've both agreed to cancel"],
   ["other", "Something else"],
 ];
 
@@ -159,14 +162,14 @@ export const privateLimitLine = (limit: number) =>
 
 /** The friendly words for the marketplace's database errors (used by friendly()). */
 export function marketplaceError(code: string): string | null {
-  if (code.startsWith("not_due")) return code.split(":").slice(1).join(":").replace(/^the/, "The") + ". Report it after that.";
+  if (code.startsWith("not_due")) return code.split(":").slice(1).join(":").replace(/^the/, "The") + ". Tell us after that.";
   switch (code) {
     case "already_paid": return "This listing is already paid for.";
     case "not_seller": return "Only the vehicle's seller can pay for its listing.";
     case "already_listed": return "This listing has already gone live.";
     case "not_awaiting_payment": return "This sale isn't waiting for payment.";
-    case "already_reported": return "You've already reported this sale. We'll be in touch.";
-    case "bad_reason": return "Choose why the sale fell through.";
+    case "already_reported": return "You've already told us this sale isn't going ahead. See where it's up to on the sale.";
+    case "bad_reason": return "Choose why the sale isn't going ahead.";
     case "not_relistable": return "Only a vehicle that didn't sell can be listed again.";
     case "not_direct": return "This sale isn't paid to the seller directly.";
     default: return null;

@@ -503,6 +503,22 @@ fun PurchaseShippingPreview() = Frame(Tab.Account, members, me()) {
 }
 
 @PreviewTest
+@Preview(name = "Purchase, the seller says it isn't going ahead", widthDp = 412, heightDp = 1700, showBackground = true)
+@Composable
+fun PurchaseFellThroughPreview() = Frame(Tab.Account, Instant.parse("2026-12-21T01:00:00Z"), me()) {
+    // the seller told us the sale isn't going ahead (migration 142, Trade Me's way): what they say, what happens if the
+    // buyer doesn't answer, and their answer
+    val told = TyrebiterApi.json.parseToJsonElement(fixture("purchase.json")).jsonObject.let { o ->
+        JsonObject(o + ("problem" to TyrebiterApi.json.parseToJsonElement(
+            """{"id": 7, "reason": "pulled_out", "note": "You texted me to say you'd found another one", "status": "open", "how": null,
+               "at": "2026-12-20T23:00:00Z", "paid": false, "auto_at": "2026-12-23T23:00:00Z", "answer": null, "answered_at": null,
+               "answer_note": null, "staff_at": null, "decided_at": null, "decision_note": null, "relist": null}""",
+        )))
+    }
+    PurchaseContent(TyrebiterApi.json.decodeFromJsonElement(PurchaseDetail.serializer(), told), shared, nav, saidPaid = {}) {}
+}
+
+@PreviewTest
 @Preview(name = "Member", widthDp = 412, heightDp = 2500, showBackground = true)
 @Composable
 fun MemberPreview() = Frame(Tab.Discover, members, me()) {

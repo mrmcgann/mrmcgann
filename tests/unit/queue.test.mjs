@@ -19,7 +19,7 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
-const m97 = fs.readFileSync(new URL('../../supabase/migrations/20261231000097_staff_queue.sql', import.meta.url), 'utf8');
+const m142 = fs.readFileSync(new URL('../../supabase/migrations/20261231000142_refunds.sql', import.meta.url), 'utf8');
 // the automatic checks (migration 98) added a kind, patterns (migration 99) another, risk scores (migration 100) a third,
 // dealers by make (migration 111) a fourth, advertisers' reports (migration 119) a fifth, ads in the apps (migration 121)
 // a sixth, live chat (migration 137) a seventh and API applications (migration 140) an eighth: queue_days() and the
@@ -73,8 +73,10 @@ ok('days: a dispute report within 5 business days, as members are told', QUEUE_D
   && /our team looks at both sides within 5 business days/.test(terms));
 ok('days: reported feedback within 7 days, as the terms say', QUEUE_DAYS.feedback === 7 && /decide within 7 days/.test(terms));
 ok('days: a cash-out the next business day, as the terms say', QUEUE_DAYS.cashout === 1 && /we usually pay it the next business day/.test(terms));
-ok('days: a sale that fell through waits the buyer\'s 2 business days, as the terms say', QUEUE_DAYS.sale === 1 && /who has 2 business days to give us their side/.test(terms)
-  && /business_days_from\(p\.created_at, 2\),\s+business_days_from\(p\.created_at, 2 \+ \(d\.j->>'sale'\)::int\)/.test(m97));
+ok('days: a sale that fell through comes to our team only once it\'s needed, as the terms say (migration 142)', QUEUE_DAYS.sale === 1
+  && /our team looks at both sides and decides/.test(terms) && /if the buyer doesn’t answer within 3 days, our team looks at it/.test(terms)
+  && /business_days_from\(coalesce\(p\.answered_at, p\.created_at \+ make_interval\(days => \(failed_sale_limits\(\)->>'answerDays'\)::int\)\), \(d\.j->>'sale'\)::int\)/.test(m142)
+  && /Our team looks at it within a business day and tells you both/.test(m142));
 ok('days: each kind says why it\'s due when it is', QUEUE_KINDS.every((k) => k.basis.length > 20 && k.label && k.tab && k.colour));
 
 // ----- the menu, the dashboard and the admin log -----

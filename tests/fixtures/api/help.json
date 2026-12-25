@@ -56,6 +56,10 @@
      "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
     ],
     [
+     "The seller says the sale isn't going ahead. What now?",
+     "Your purchase page says what they told us. If it's right, you don't need to do anything: before you've paid, the sale is cancelled when the 3 days are up (or straight away, if you choose That's right, cancel it), and there's nothing to pay. If you still want it, choose I still want it before then and tell us in a few words what's happening (if you've paid, when and how): our team looks at both sides and tells you both what we decide. If you'd paid and you've both agreed to cancel it, confirm it there, and the seller refunds you."
+    ],
+    [
      "It hasn't been sent. Can I cancel?",
      "Yes, if it's being shipped and the seller hasn't marked it as sent within a week (5 business days) of confirming your payment, or by the end of the listing's handling time if that's later: your purchase page says from when. Ask the seller first, since they may have sent it without saying so. Then choose Cancel the sale on your purchase page. We tell the seller to refund everything you paid straight away, to the account it came from, and we tell you when they say they have. If it isn't back with you within 2 business days, file a dispute report. Once it's marked as sent you can't cancel it: if it doesn't arrive, file a dispute report."
     ],
@@ -135,7 +139,11 @@
     ],
     [
      "Can I get a tax invoice for my fees?",
-     "Yes. Each listing fee and promotion has its own tax invoice in your seller dashboard, and each month of a store has one on your store page. Your top-up, cash-out and success fees are on a GST receipt for each month, on your balance page once the month has ended."
+     "Yes. Each listing fee and promotion has its own tax invoice in your seller dashboard, and each month of a store has one on your store page. Your top-up, cash-out and success fees are on a GST receipt for each month, on your balance page once the month has ended. If we refund a fee that had its own tax invoice, you get an adjustment note for it; a refunded top-up, cash-out or success fee comes off that month's GST receipt."
+    ],
+    [
+     "How do refunds of your fees work?",
+     "If we give back one of our fees, in part or in full (a listing fee or promotion, a month of a store, a success fee on a sale that fell through, or a top-up or cash-out fee), it goes back the way you paid it: to your balance, to the card you paid with (it usually shows within 5 to 14 business days, depending on your bank; if your card can't take it back, we put it on your balance and tell you), or off your monthly invoice. We tell you why, and your balance page lists each refund, with where it went and where it's written down."
     ],
     [
      "Can I get my money back?",
@@ -245,7 +253,7 @@
     ],
     [
      "What if my buyer doesn't pay?",
-     "Tell us in My listings once their 3 business days are up. We ask them for their side, and if we cancel the sale, you list it again free and they can't buy on Tyrebiter again."
+     "Once the day they were due to pay has passed, choose The sale has fallen through on the sale in My listings (choose it too if they've pulled out, you haven't heard from them for 2 business days after the sale, or you've both agreed to cancel), within 45 days of the sale. We ask your buyer to confirm it. If they agree, or don't answer within 3 days, the sale is cancelled: it's ready to list again with no listing fee, and any success fee comes back to you. If they say they still want it, our team looks at both sides and decides. If their payment arrives meanwhile, confirm it as usual and the sale goes ahead."
     ]
    ]
   ],

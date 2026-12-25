@@ -2,6 +2,7 @@
 // listing is shown and paying to list, and My listings (questions, the reserve, decisions, a sale, relisting). The
 // seller lists it themselves and the buyer pays them directly; a listing can be anything with tyres, so it's never
 // "vehicle", and the marketplace never texts. Pure: no Next or Node imports.
+import { FELL_THROUGH } from "./fellThrough.ts";
 import { dateLong, dateTime, money, moneyAuto } from "./format.ts";
 import { CLASSIFIED_BAND, EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, classifiedDays, extraPrice, freeRelistDays, packagePrice, renewDays, renewWindowDays } from "./listingPlans.ts";
 import { storePrice, storeSetup } from "./stores.ts";
@@ -470,17 +471,18 @@ export const SALE_WORDS = {
   sold: (price: number, by: string | null | undefined) => `Sold for ${money(price)}. Your buyer pays you directly${by ? ` by ${dateLong(by)}` : ""}.`,
   buyer: "Your buyer:",
   saysPaid: "Your buyer says they've paid. Check your bank account before you confirm.",
-  problemOpen: "You've told us the sale has fallen through. We've asked the buyer for their side and will let you know what happens next.",
+  problemOpen: "You've told us the sale isn't going ahead, and we've asked your buyer to confirm.",
   confirmPaid: "The money's in my account",
-  fellThrough: "The sale has fallen through",
-  what: "What happened?",
-  note: "Anything we should know (optional)",
-  tell: "Tell Tyrebiter",
-  tellHint: "We ask the buyer for their side (they have 2 business days). If we cancel the sale, you list it again free.",
+  /** telling us the sale has fallen through (migration 142): FELL_THROUGH in fellThrough.ts has the rest */
+  fellThrough: FELL_THROUGH.button,
+  what: FELL_THROUGH.why,
+  note: FELL_THROUGH.note,
+  tell: FELL_THROUGH.send,
+  tellHint: FELL_THROUGH.hint,
   /** a purchase from a Buy Now only listing (migration 89) */
   soldSome: (quantity: number, price: number, by: string | null | undefined) =>
     `${quantity} sold for ${money(price)}. Your buyer pays you directly${by ? ` by ${dateLong(by)}` : ""}.`,
-  tellHintSome: "We ask the buyer for their side (they have 2 business days). If we cancel the sale, they go back on your listing, or you relist them with the rest.",
+  tellHintSome: FELL_THROUGH.hintSome,
 };
 
 /** "3 bids", "1 question": counts in words. */

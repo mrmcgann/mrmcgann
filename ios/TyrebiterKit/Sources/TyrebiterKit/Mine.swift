@@ -49,10 +49,13 @@ public struct MineWords: Decodable, Sendable, Hashable {
     public var editLocks: [String: String]
     /// Sending a Fixed Price Offer (migration 131): its words, and its sentences with their blanks.
     public var fixedOffer: WordSet
+    /// Telling us the sale has fallen through (migration 142): its words, and its sentences with their blanks ("{when}",
+    /// "{days}", "{on}").
+    public var fellThrough: WordSet
 
     enum CodingKeys: String, CodingKey {
         case words, tabs, status, statusAsking, decide, reserve, questions, sale, failedReasons, paidSteps, relistLine
-        case edit, editNote, editNoteAsking, editNoteBuy, editLockDays, editLocks, fixedOffer
+        case edit, editNote, editNoteAsking, editNoteBuy, editLockDays, editLocks, fixedOffer, fellThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -75,6 +78,7 @@ public struct MineWords: Decodable, Sendable, Hashable {
         editLockDays = c.or(.editLockDays, 7)
         editLocks = c.or(.editLocks, [:])
         fixedOffer = c.or(.fixedOffer, WordSet())
+        fellThrough = c.or(.fellThrough, WordSet())
     }
 
     /// A listing's status in words and colour: an asking price's own where it differs (it ends rather than selling here).
@@ -136,21 +140,6 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         }
     }
 
-    public struct Problem: Decodable, Sendable, Hashable {
-        public var reason: String
-        public var status: String
-        public var at: String?
-
-        enum CodingKeys: String, CodingKey { case reason, status, at }
-
-        public init(from decoder: Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            reason = c.or(.reason, "")
-            status = c.or(.status, "")
-            at = c.maybe(.at)
-        }
-    }
-
     public var invoice: String
     public var ref: String
     public var price: Double
@@ -158,7 +147,10 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var status: String
     public var buyerSaysPaidAt: String?
     public var buyer: Buyer?
-    public var problem: Problem?
+    /// The latest time the seller told us it isn't going ahead, and what they can tell us now (migration 142: Trade Me's
+    /// way, nil while there's nothing to tell, or once it's cancelled).
+    public var problem: FellThroughView?
+    public var fallThrough: FellThroughOptions?
     /// How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise).
     public var quantity: Int
     public var unitPrice: Double?
@@ -182,13 +174,15 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var canCancel: Bool
     public var cancelledBy: String?
     public var cancelledDay: String?
+    /// Why it was cancelled (a sale that fell through: agreed, buyer_default, fell_through).
+    public var cancelReason: String?
     public var refundDue: Double?
     public var refundedDay: String?
     public var dispute: DisputeSummary?
 
     enum CodingKeys: String, CodingKey {
-        case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day"
-        case refundDue = "refund_due", refundedDay = "refunded_day", dispute
+        case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day", cancelReason = "cancel_reason"
+        case refundDue = "refund_due", refundedDay = "refunded_day", dispute, fallThrough = "fall_through"
         case invoice, ref, price, status, buyer, problem, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
         case delivery, shipping, total, shipNote = "ship_note", shipTo = "ship_to"
         case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
@@ -204,6 +198,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         buyerSaysPaidAt = c.maybe(.buyerSaysPaidAt)
         buyer = c.maybe(.buyer)
         problem = c.maybe(.problem)
+        fallThrough = c.maybe(.fallThrough)
         quantity = Int(c.amount(.quantity) ?? 1)
         unitPrice = c.amount(.unitPrice)
         delivery = c.maybe(.delivery)
@@ -220,6 +215,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         canCancel = c.maybe(.canCancel) ?? false
         cancelledBy = c.maybe(.cancelledBy)
         cancelledDay = c.maybe(.cancelledDay)
+        cancelReason = c.maybe(.cancelReason)
         refundDue = c.amount(.refundDue)
         refundedDay = c.maybe(.refundedDay)
         dispute = c.maybe(.dispute)
@@ -239,7 +235,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
 
     /// The buyer's money is in: arrange the pick-up.
     public var paid: Bool { status == "paid" }
-    /// The seller has told us it fell through, and we're asking the buyer.
+    /// The seller has told us it fell through, and it's waiting on the buyer or our team.
     public var problemOpen: Bool { problem?.status == "open" }
 }
 
@@ -623,7 +619,7 @@ extension TyrebiterAPI {
         _ = try await call("POST", "/api/seller/sale", body: ["action": "confirm_paid", "invoiceId": .string(invoiceId)])
     }
 
-    /// The sale has fallen through: we ask the buyer for their side.
+    /// The sale has fallen through (migration 142, Trade Me's way): we ask the buyer to confirm.
     public func reportFailedSale(invoiceId: String, reason: String, note: String) async throws {
         _ = try await call("POST", "/api/seller/sale", body: ["action": "report", "invoiceId": .string(invoiceId), "reason": .string(reason), "note": .string(note)])
     }

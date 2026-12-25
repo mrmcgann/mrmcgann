@@ -505,7 +505,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
         : { key: "setup.signin", area: AREA_SET, status: "ok", title: "Sign-ins count each member's own address", detail: "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase." });
   }
 
-  // ---- Public holidays (business days: a sale's pay-by date, a buyer's 2 business days to answer when a sale falls through
+  // ---- Public holidays (business days: a sale's pay-by date, the 2 business days before a seller can say their buyer hasn't answered
   // and, in the agent model, a buyer's cooling-off period after an auction)
   // The table has to be topped up each year, and running out is silent: business days simply stop skipping
   // holidays, so a cooling-off period ends a day or two early and a sale could be made before the buyer's right to
@@ -517,7 +517,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     add(daysLeft < 0
       ? { key: "setup.holidays", area: AREA_SET, status: "fail", title: "No public holidays are listed",
           detail: market
-            ? "The date a buyer pays the seller by, and a buyer's 2 business days to answer when a sale falls through, count business days. With nothing listed, both count public holidays as ordinary working days."
+            ? "The date a buyer pays the seller by, and the 2 business days before a seller can tell us their buyer hasn't answered, count business days. With nothing listed, both count public holidays as ordinary working days."
             : "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
           fix: "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state." }
       : daysLeft < 90

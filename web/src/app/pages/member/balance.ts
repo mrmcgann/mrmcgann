@@ -9,6 +9,7 @@ import { money } from '@/lib/format';
 import { safePath } from '@/lib/safePath';
 import { SAVED_CARD_SAID } from '@/lib/savedCards';
 import { AUTOBILLER_BALANCE, balanceLine, owesLine, type AutobillerState } from '@/lib/autobiller';
+import { REFUNDS_PAGE, refundPaper, refundWhere, refundWhy, type FeeRefund } from '@/lib/refunds';
 import { Api } from '../../core/api';
 import { Session, type Bank, type Me } from '../../core/session';
 import { errorText } from '../../core/errors';
@@ -142,6 +143,33 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'n
               }
             </section>
 
+            <!-- our fees given back (migration 142): where each went, why, and where it's written down -->
+            @if (refunds().length) {
+              <section class="dep-sec" id="refunds" aria-labelledby="refunds-h" data-testid="balance-refunds">
+                <h2 id="refunds-h">{{ rw.title }}.</h2>
+                <p class="muted">{{ rw.lede }}</p>
+                <div class="dep-list">
+                  @for (r of refunds(); track r.id) {
+                    <div class="dep-row" style="align-items:flex-start" [attr.data-testid]="'refund-' + r.id">
+                      <span style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                        <b>{{ r.what }}</b>
+                        <span [class.errmsg]="r.status === 'failed'" [class.muted]="r.status !== 'failed'" [attr.data-testid]="'refund-where-' + r.id">{{ where(r) }} · {{ day(r.at) }}</span>
+                        <span class="muted">{{ why(r.why) }}</span>
+                        @if (paper(r); as pp) {
+                          @switch (pp.kind) {
+                            @case ('note') { <a class="blue" [href]="'/api/refunds/' + r.id + '/note'" target="_blank" rel="noreferrer" [attr.data-testid]="'refund-note-' + r.id">{{ pp.label }} ›</a> }
+                            @case ('receipt') { <a class="blue" [href]="'/api/balance/gst-receipt?m=' + r.receipt" target="_blank" rel="noreferrer">{{ pp.label }} ›</a> }
+                            @default { <a class="blue" routerLink="/account/invoicing">{{ pp.label }} ›</a> }
+                          }
+                        }
+                      </span>
+                      <b style="white-space:nowrap">{{ cents(+r.amount) }}</b>
+                    </div>
+                  }
+                </div>
+              </section>
+            }
+
             <section class="dep-sec" aria-labelledby="gst-h">
               <h2 id="gst-h">GST receipts.</h2>
               <p class="muted">{{ gstLine }}</p>
@@ -180,6 +208,13 @@ export class BalancePage {
   readonly day = day;
   readonly monthName = gstMonthName;
   readonly autobiller = AUTOBILLER_BALANCE;
+  /** our fees given back (migration 142) */
+  readonly rw = REFUNDS_PAGE;
+  readonly where = refundWhere;
+  readonly paper = refundPaper;
+  readonly why = refundWhy;
+  readonly refunds = signal<FeeRefund[]>([]);
+  private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
 
   /** where they came from to top up (List an item, a bid), to go back to after */
   readonly back = signal(this.query.get('back') ? safePath(this.query.get('back'), '') || null : null);
@@ -244,15 +279,19 @@ export class BalancePage {
       await this.router.navigateByUrl(this.here(), { replaceUrl: true });
     }
     await this.reload();
+    // a refund's notice comes to its list (#refunds), once it's on the page
+    if (this.fragment === 'refunds') setTimeout(() => document.getElementById('refunds')?.scrollIntoView());
   }
 
   private async reload() {
-    const [b, receipts] = await Promise.all([
+    const [b, receipts, refunds] = await Promise.all([
       firstValueFrom(this.api.get<MyBalance>('/api/balance')),
       firstValueFrom(this.api.get<GstReceiptMonth[]>('/api/balance/gst-receipts')).catch(() => []),
+      firstValueFrom(this.api.get<{ refunds: FeeRefund[] }>('/api/refunds')).catch(() => ({ refunds: [] })),
     ]);
     this.b.set(b);
     this.receipts.set(receipts || []);
+    this.refunds.set(refunds?.refunds ?? []);
   }
 
   async post(body: Record<string, unknown>): Promise<{ withdrawal?: { payout?: number } } | null> {

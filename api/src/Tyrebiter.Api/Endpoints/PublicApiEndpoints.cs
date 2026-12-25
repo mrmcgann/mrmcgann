@@ -59,6 +59,7 @@ public static class PublicApiEndpoints
         v1.MapPost("/sales/{id}/shipping", Shipping);
         v1.MapPost("/sales/{id}/refunded", Refunded);
         v1.MapPost("/sales/{id}/problem", Problem);
+        v1.MapPost("/sales/{id}/problem/withdraw", ProblemWithdraw);
         v1.MapPost("/sales/{id}/feedback", Feedback);
         v1.MapGet("/shipping-templates", Templates);
         v1.MapPost("/shipping-templates", SaveTemplate);
@@ -679,11 +680,8 @@ public static class PublicApiEndpoints
         Hand(ctx, body(sale, b));
         var r = await SellingEndpoints.Sale(ctx, db, limits, outbox);
         if (StatusOf(r) >= 400) return r;
-        return Edge.Json(await db.ScalarAsync(who.Caller, """
-            select (jsonb_build_object('id', i.id, 'ref', i.ref, 'listing_id', i.lot_id, 'title', l.title, 'created_at', i.created_at, 'sold_via', i.sold_via,
-              'quantity', i.quantity, 'price', i.price) || coalesce(sale_contacts(i.id), '{}'::jsonb))::text
-              from invoices i join lots l on l.id = i.lot_id where i.id = $1
-            """, [sale], ctx.RequestAborted));
+        // the sale as it is now, as GET sales gives it (api_sale(): a seller reads their buyers' invoices only through it)
+        return Edge.Json(await db.ScalarAsync(who.Caller, "select api_sale($1)::text", [sale], ctx.RequestAborted));
     }
 
     /// <summary>POST sales/{id}/paid: the buyer's payment is in their account.</summary>
@@ -704,10 +702,20 @@ public static class PublicApiEndpoints
     internal static Task<IResult> Refunded(HttpContext ctx, string id, Db db, Limits limits, Outbox outbox) =>
         SaleActAsync(ctx, db, limits, outbox, id, (sale, _) => new JsonObject { ["action"] = "refunded", ["invoiceId"] = sale.ToString() });
 
-    /// <summary>POST sales/{id}/problem { reason, note }: the sale fell through.</summary>
+    /// <summary>POST sales/{id}/problem { reason, note }: the sale has fallen through (migration 142: we ask the buyer to confirm).</summary>
     internal static Task<IResult> Problem(HttpContext ctx, string id, Db db, Limits limits, Outbox outbox) =>
         SaleActAsync(ctx, db, limits, outbox, id, (sale, b) => new JsonObject
             { ["action"] = "report", ["invoiceId"] = sale.ToString(), ["reason"] = b.TextOrEmpty("reason"), ["note"] = b.TextOrEmpty("note") });
+
+    /// <summary>POST sales/{id}/problem/withdraw: it's going ahead after all (what the seller told us, still open, is withdrawn).</summary>
+    internal static async Task<IResult> ProblemWithdraw(HttpContext ctx, string id, Db db, Limits limits, Outbox outbox)
+    {
+        var (who, sale, refusal) = await SaleAsync(ctx, db, id);
+        if (who is null) return refusal!;
+        var open = await db.ScalarAsync(who.Caller, "select v->>'id' from (select failed_sale_view($1) v) x where v->>'status' = 'open'", [sale], ctx.RequestAborted);
+        if (open is null) return Fail("conflict", PublicApi.Words("noProblem"), 409);
+        return await SaleActAsync(ctx, db, limits, outbox, id, (s, _) => new JsonObject { ["action"] = "withdraw", ["problemId"] = long.Parse(open, System.Globalization.CultureInfo.InvariantCulture) });
+    }
 
     /// <summary>POST sales/{id}/feedback { rating, comment }: feedback for the buyer (or a change to it, within 30 days).</summary>
     internal static async Task<IResult> Feedback(HttpContext ctx, string id, Db db, Limits limits, Outbox outbox)

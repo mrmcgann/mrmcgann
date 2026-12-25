@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Stripe;
@@ -111,6 +112,15 @@ public sealed record CardCheck(string CustomerId, string PaymentMethodId, IReadO
 public sealed record CardCheckResult(string Status, string? Id, string? Redirect, string? Failure);
 
 /// <summary>
+/// Part of a card payment of ours given back (the refund flow, migration 142): the payment, how much, our refund's id (in
+/// the refund's metadata, so it's found again) and its key.
+/// </summary>
+public sealed record FeeRefundRequest(string IntentId, long AmountCents, long RefundId, string IdempotencyKey);
+
+/// <summary>Where a refund is up to: "succeeded", "pending" (the bank's taking its time), "failed" (and Stripe's words why), or "error" (Stripe didn't answer).</summary>
+public sealed record FeeRefundOutcome(string Status, string? Id, string? Failure);
+
+/// <summary>
 /// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
 /// so tests can stand in for Stripe; without a key it's off (<see cref="Ready"/> false), as the website's getStripe().
 /// </summary>
@@ -217,6 +227,15 @@ public interface IPayments
 
     /// <summary>Has the member's bank check a saved card for charges later, without them there (Autobiller, migration 133).</summary>
     Task<CardCheckResult> CheckCardForLaterAsync(CardCheck check);
+
+    /// <summary>
+    /// Gives back part of a payment of ours (the refund flow, migration 142): Stripe's own refund for this one first (by its
+    /// metadata), so a call that never got an answer is never made twice; else a new one, with the key.
+    /// </summary>
+    Task<FeeRefundOutcome> RefundFeeAsync(FeeRefundRequest refund);
+
+    /// <summary>Where a refund Stripe's making is up to (the clock asks each hour).</summary>
+    Task<FeeRefundOutcome> RefundStateAsync(string refundId);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -318,6 +337,52 @@ public sealed class StripePayments(StripeClient client) : IPayments
             return false;
         }
     }
+
+    public async Task<FeeRefundOutcome> RefundFeeAsync(FeeRefundRequest refund)
+    {
+        ArgumentNullException.ThrowIfNull(refund);
+        try
+        {
+            var service = new RefundService(client);
+            var ours = refund.RefundId.ToString(CultureInfo.InvariantCulture);
+            var made = await service.ListAsync(new RefundListOptions { PaymentIntent = refund.IntentId, Limit = 100 });
+            var r = made.Data.FirstOrDefault((x) => x.Metadata?.GetValueOrDefault("fee_refund") == ours)
+                ?? await service.CreateAsync(new RefundCreateOptions
+                {
+                    PaymentIntent = refund.IntentId, Amount = refund.AmountCents, Reason = "requested_by_customer",
+                    Metadata = new Dictionary<string, string> { ["kind"] = "fee_refund", ["fee_refund"] = ours },
+                }, new RequestOptions { IdempotencyKey = refund.IdempotencyKey });
+            return RefundOutcome(r);
+        }
+        catch (StripeException e) when (e.StripeError?.Type is "invalid_request_error" or "card_error" or "idempotency_error")
+        {
+            // Stripe said no (more than is left of the payment, a payment it can't refund): it won't change, so it's failed
+            return new("failed", null, e.StripeError?.Message is { Length: > 0 } m ? (m.Length > 300 ? m[..300] : m) : "Stripe didn't make the refund");
+        }
+        catch (StripeException)
+        {
+            return new("error", null, null);
+        }
+    }
+
+    public async Task<FeeRefundOutcome> RefundStateAsync(string refundId)
+    {
+        try
+        {
+            return RefundOutcome(await new RefundService(client).GetAsync(refundId));
+        }
+        catch (StripeException)
+        {
+            return new("error", refundId, null);
+        }
+    }
+
+    private static FeeRefundOutcome RefundOutcome(Refund r) => r.Status switch
+    {
+        "succeeded" => new("succeeded", r.Id, null),
+        "failed" or "canceled" => new("failed", r.Id, r.FailureReason is { Length: > 0 } why ? $"Stripe: {why.Replace('_', ' ')}" : "Stripe couldn't make the refund"),
+        _ => new("pending", r.Id, null),
+    };
 
     public async Task<IdentityFacts?> IdentityAsync(string sessionId)
     {
@@ -844,6 +909,8 @@ public sealed class NoPayments : IPayments
     public Task<PaymentFacts?> IntentAsync(string intentId) => Task.FromResult<PaymentFacts?>(null);
     public Task<string?> PaymentPageAsync(PaymentPage page) => Task.FromResult<string?>(null);
     public Task<bool> RefundAsync(string intentId, string idempotencyKey) => Task.FromResult(false);
+    public Task<FeeRefundOutcome> RefundFeeAsync(FeeRefundRequest refund) => Task.FromResult(new FeeRefundOutcome("error", null, null));
+    public Task<FeeRefundOutcome> RefundStateAsync(string refundId) => Task.FromResult(new FeeRefundOutcome("error", refundId, null));
     public Task<IdentityFacts?> IdentityAsync(string sessionId) => Task.FromResult<IdentityFacts?>(null);
     public Task<string?> SubscriptionPageAsync(SubscriptionPage page) => Task.FromResult<string?>(null);
     public Task<JsonObject?> CheckoutJsonAsync(string sessionId) => Task.FromResult<JsonObject?>(null);

@@ -22,8 +22,8 @@ const purchase = (contacts: Record<string, unknown>) => ({
   feedback: null,
 });
 
-async function open(contacts: Record<string, unknown>, status = 'paid', posted: unknown[] = []) {
-  const data = purchase(contacts);
+async function open(contacts: Record<string, unknown>, status = 'paid', posted: unknown[] = [], problem: Record<string, unknown> | null = null) {
+  const data = { ...purchase(contacts), problem };
   data.purchase.status = status;
   TestBed.configureTestingModule({
     providers: [
@@ -94,5 +94,59 @@ describe('Your purchase: cancelling one that isn\'t sent, and dispute reports (m
     expect(q('purchase-dispute-line')!.textContent).toBe("You filed a dispute report on Tuesday 22 December: it's faulty.");
     expect(q('purchase-dispute-see')!.getAttribute('href')).toBe('/account/disputes/41');
     expect(q('purchase-file')).toBeNull();
+  });
+});
+
+describe('Your purchase: the seller says it isn\'t going ahead (migration 142, Trade Me\'s way)', () => {
+  /** what the seller told us, as failed_sale_view() gives it to the buyer */
+  const told = (o: Record<string, unknown> = {}) => ({ id: 7, reason: 'no_pay', note: 'Nothing in my account', status: 'open', how: null, at: '2026-12-26T00:00:00Z', paid: false,
+    auto_at: '2026-12-28T15:27:00Z', answer: null, answered_at: null, answer_note: null, staff_at: null, decided_at: null, decision_note: null, relist: null, ...o });
+
+  it('what the seller says, when it\'s cancelled, and agreeing, asked on the page first', async () => {
+    const posted: unknown[] = [];
+    const q = await open({ delivery: null, total: 289 }, 'deposit_paid', posted, told());
+    expect(q('purchase-fell-through')!.textContent).toContain('The seller says this sale isn\'t going ahead');
+    expect(q('fell-through-line-0')!.textContent).toBe("The seller says your payment hasn't arrived.");
+    expect(q('fell-through-line-1')!.textContent).toBe('They say: "Nothing in my account."');
+    expect(q('fell-through-line-2')!.textContent).toBe("If that's right, you don't need to do anything: the sale is cancelled at 1:27am on Tuesday 29 December (Brisbane time). If you still want it, tell us before then.");
+    q('fell-through-agree')!.click();
+    q.fixture.detectChanges();
+    expect(q('fell-through-agree-ask')!.textContent).toContain("It's cancelled straight away, and you can't undo it.");
+    q('fell-through-agree-yes')!.click();
+    await wait();
+    expect(posted).toContainEqual(['/api/purchase', { action: 'answer', problemId: 7, agree: true, note: '' }]);
+  });
+
+  it('still wanting it takes a few words for our team', async () => {
+    const posted: unknown[] = [];
+    const q = await open({ delivery: null, total: 289 }, 'deposit_paid', posted, told());
+    q('fell-through-ahead')!.click();
+    q.fixture.detectChanges();
+    const note = q('fell-through-note') as HTMLTextAreaElement;
+    note.value = 'ok';
+    note.dispatchEvent(new Event('input'));
+    q('fell-through-send')!.click();
+    q.fixture.detectChanges();
+    expect(q('purchase-fell-through')!.textContent).toContain("Tell us in a few words what's happening (if you've paid, when and how).");
+    expect(posted).toEqual([]);
+    note.value = 'I paid on Friday by PayID';
+    note.dispatchEvent(new Event('input'));
+    q('fell-through-send')!.click();
+    await wait();
+    expect(posted).toContainEqual(['/api/purchase', { action: 'answer', problemId: 7, agree: false, note: 'I paid on Friday by PayID' }]);
+  });
+
+  it('a paid one they agreed to cancel: the refund, and "I haven\'t agreed"', async () => {
+    const q = await open({}, 'paid', [], told({ reason: 'agreed', note: null, paid: true, auto_at: null, staff_at: '2099-01-01T00:00:00Z' }));
+    expect(q('purchase-fell-through')!.textContent).toContain("The seller says you've agreed to cancel");
+    expect(q('fell-through-line-1')!.textContent).toBe("If that's right, confirm it, and the seller refunds your $304 to the account it came from. If you haven't agreed, tell us.");
+    expect(q('fell-through-ahead')!.textContent).toBe("I haven't agreed");
+  });
+
+  it('a cancelled one says how, and nothing more to answer', async () => {
+    const q = await open({ cancelled_by: 'seller', cancelled_day: '2026-12-29', refund_due: null, dispute: null, dispute_until: null }, 'cancelled', [],
+      told({ status: 'approved', how: 'no_answer' }));
+    expect(q('purchase-cancelled-line')!.textContent).toBe("The seller told us the sale wasn't going ahead and you didn't answer within 3 days, so it was cancelled on Tuesday 29 December.");
+    expect(q('purchase-fell-through')).toBeNull();
   });
 });
