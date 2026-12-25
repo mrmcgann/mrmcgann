@@ -11,8 +11,9 @@ namespace Tyrebiter.Api.Endpoints;
 /// The dealer dashboard (migration 76; Trade Me's DealerBase): a business's own numbers, read as its owner for the last
 /// 7, 14, 30 or 90 days. The dashboard (views and leads against the days before, each day's, the store and its package,
 /// the stock and who looked from where), the stock (each listing's numbers, how long it's been up and how it's doing
-/// against similar listings), the market (how quickly its stock sells against similar listings, what buyers searched
-/// for and looked at) and the stock as a spreadsheet. The database works it all out and decides who may see it: a
+/// against similar listings, and its market: MyListings, migration 141), the market (how quickly its stock sells against
+/// similar listings, what buyers searched for and looked at), the stock as a spreadsheet, and market insights (migration
+/// 141, Trade Me Motors' Delve: an Ultimate package's, with their spreadsheet). The database works it all out and decides who may see it: a
 /// member with a store, their own only, and everyone on its team (migration 80: every role sees these). Never kept
 /// anywhere: each answer is the member's alone.
 /// </summary>
@@ -24,6 +25,23 @@ public static class DealerEndpoints
         app.MapGet("/api/dealer/stock", Stock).RequireRateLimiting("member");
         app.MapGet("/api/dealer/market", Market).RequireRateLimiting("member");
         app.MapGet("/api/dealer/stock.csv", StockSheet).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/insights", Insights).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/insights.csv", InsightsSheet).RequireRateLimiting("member");
+    }
+
+    /// <summary>
+    /// Market insights' filters as they're asked (?cat=&amp;state=&amp;kind=&amp;make=&amp;model=&amp;age=&amp;fuel=&amp;seller=&amp;months=),
+    /// each one given (80 characters at most); the database cleans them (insight_filters(): a state not given is the
+    /// store's own, "all" is all of Australia).
+    /// </summary>
+    internal static string InsightFilters(HttpContext ctx)
+    {
+        var f = new JsonObject();
+        foreach (var k in new[] { "cat", "state", "kind", "make", "model", "age", "fuel", "seller", "months" })
+        {
+            if (ctx.Request.Query[k].FirstOrDefault() is { } v) f[k] = v.Length > 80 ? v[..80] : v;
+        }
+        return f.ToJsonString();
     }
 
     /// <summary>?days=: 30 when it isn't given, else the whole number asked (the database takes only 7, 14, 30 or 90).</summary>
@@ -69,6 +87,26 @@ public static class DealerEndpoints
     /// <summary>GET ?days=: dealer_market(days).</summary>
     internal static Task<IResult> Market(HttpContext ctx, Db db) =>
         Read(ctx, db, "select dealer_market($1)::text", [Days(ctx)]);
+
+    /// <summary>GET the market insights page (migration 141; Trade Me Motors' Delve): dealer_insights(filters), for a store on
+    /// show with an Ultimate package (else what it would need: can false), and everyone on its team.</summary>
+    internal static Task<IResult> Insights(HttpContext ctx, Db db) =>
+        Read(ctx, db, "select dealer_insights($1::jsonb)::text", [InsightFilters(ctx)]);
+
+    /// <summary>GET market insights' groups as a spreadsheet (dealer_insights_csv(filters): the database's own cells).</summary>
+    internal static async Task<IResult> InsightsSheet(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Results.Text("Log in first", "text/plain; charset=utf-8", statusCode: 401);
+        try
+        {
+            return Sheets.File(ctx, JsonNode.Parse(await db.ScalarAsync(who, "select dealer_insights_csv($1::jsonb)::text", [InsightFilters(ctx)], ctx.RequestAborted) ?? "null") as JsonObject);
+        }
+        catch (PostgresException e)
+        {
+            return Refused(ctx, e);
+        }
+    }
 
     /// <summary>GET ?days=: the stock as a spreadsheet (dealer_stock_csv(days): the database's own cells).</summary>
     internal static async Task<IResult> StockSheet(HttpContext ctx, Db db)

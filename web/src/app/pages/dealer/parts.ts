@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { STOCK_PAGE, dealerChange, ratingTips, ratingWords, stockStatus, type StockRow } from '@/lib/dealerWords';
+import { marketCell } from '@/lib/marketInsights';
 import { Spark } from '../../shared/charts';
 
 /**
@@ -60,19 +61,45 @@ export class StockCell {
   readonly status = computed(() => stockStatus(this.row()).toLowerCase());
 }
 
-/** How a listing is doing against similar ones, in words and colour, with what might help (in fact only). */
+/** How a listing is doing against similar ones, in words and colour, with what might help (in fact only): both, or
+ *  (the stock page) its words in a column and what might help on the line under the listing. */
 @Component({
   selector: 'tb-dealer-rating',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (r().label) {
-      <span [class]="'dl-rating ' + r().tone" [title]="r().note">{{ r().label }}</span>
-      @if (tips().length) { <ul class="dl-tips">@for (t of tips(); track t) { <li>{{ t }}</li> }</ul> }
+      @if (part() !== 'tips') { <span [class]="'dl-rating ' + r().tone" [title]="r().note">{{ r().label }}</span> }
+      @if (part() !== 'label' && tips().length) { <ul class="dl-tips" [class.wide]="part() === 'tips'">@for (t of tips(); track t) { <li>{{ t }}</li> }</ul> }
     }
   `,
+  styles: `.dl-tips.wide{max-width:72ch}`,
 })
 export class DealerRating {
   readonly row = input.required<StockRow>();
+  readonly part = input<'all' | 'label' | 'tips'>('all');
   readonly r = computed(() => ratingWords(this.row().rating));
-  readonly tips = computed(() => (this.row().rating?.is === 'below' ? ratingTips(this.row()) : []));
+  /** on the stock page the market's line under the listing says how its price sits, so the tips leave that out */
+  readonly tips = computed(() => (this.row().rating?.is === 'below' ? ratingTips(this.part() === 'tips' ? { ...this.row(), market: null } : this.row()) : []));
+}
+
+/**
+ * A listing against the market (MyListings, migration 141): how its price sits with similar listings for sale (the same
+ * category, make, model and age group), how many there are and the days supply, and how quickly similar ones sold; for
+ * one that came down, the market the month it did. Facts only, by the night's figures.
+ */
+@Component({
+  selector: 'tb-market-cell',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <span class="dl-market" [attr.data-testid]="'market-' + row().id">
+      @for (l of cell().lines; track $index; let first = $first) {
+        @if (first) { <b>{{ l }}</b> } @else { <span class="muted">{{ l }}</span> }
+      }
+    </span>
+  `,
+  styles: `.dl-market{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:13px}`,
+})
+export class MarketCell {
+  readonly row = input.required<StockRow>();
+  readonly cell = computed(() => marketCell(this.row().market, this.row().price));
 }

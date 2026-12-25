@@ -69,12 +69,14 @@ const DEALER_LEVEL_NAMES: Record<DealerTier, string> = { lite: "Lite", standard:
  *  107), the Watchlist Activator from Premium (migration 84)). */
 const BRANDED = "Branded listing pages: your store's banner, logo and words on each listing, your dealer services, and your own banners in place of ads";
 const BRANDED_OFFERS = "Branded listing pages with your dealer services, and offers to the members watching your listings";
+/** Ultimate's: Trade Me's Ultimate dealers have Delve too (migration 141, INSIGHT_LEVELS in src/lib/marketInsights.ts). */
+const BRANDED_OFFERS_INSIGHTS = "Branded listing pages with your dealer services, offers to the members watching your listings, and market insights: what's selling, what's sitting and where the gaps are";
 export const DEALER_LEVELS: Record<DealerTier, { name: string; place: string; shown: string; extras: string }> = {
   lite: { name: DEALER_LEVEL_NAMES.lite, place: "Placed above private sellers' Basic listings in the default search order", shown: "Each listing on Basic", extras: "" },
   standard: { name: DEALER_LEVEL_NAMES.standard, place: "Placed above Lite, with Standard listings", shown: "Each listing on Standard: up to 20 photos and videos, and a subtitle on the search card", extras: "" },
   enhanced: { name: DEALER_LEVEL_NAMES.enhanced, place: "Placed above Standard", shown: "Each listing on Standard with Highlight: a coloured card with a bold title", extras: BRANDED },
   premium: { name: DEALER_LEVEL_NAMES.premium, place: "Placed above Enhanced, with Premium listings", shown: "Each listing on Premium: a larger card with three photos in search, highlighted, a subtitle and a spot on the home page", extras: BRANDED_OFFERS },
-  ultimate: { name: DEALER_LEVEL_NAMES.ultimate, place: "Shown first in the default search order, above every other listing", shown: "Each listing on Premium", extras: BRANDED_OFFERS },
+  ultimate: { name: DEALER_LEVEL_NAMES.ultimate, place: "Shown first in the default search order, above every other listing", shown: "Each listing on Premium", extras: BRANDED_OFFERS_INSIGHTS },
 };
 /** The levels whose listings carry the business's branding (branded_levels(), migration 85). */
 export const BRANDED_LEVELS: DealerTier[] = ["enhanced", "premium", "ultimate"];

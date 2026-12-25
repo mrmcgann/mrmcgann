@@ -51,6 +51,8 @@ export class TrendChart {
   readonly kind = input<TrendKind>('column');
   readonly unit = input<TrendUnit>('days');
   readonly empty = input<string | null>(null);
+  /** whether the caption gives the total (counts and money) or the latest (a level, as a month's stock): trendCaption() */
+  readonly total = input<boolean | undefined>(undefined);
   readonly testid = input<string | null>(null);
   readonly words = CHART_WORDS;
   readonly c = CHART_COLOURS;
@@ -58,7 +60,7 @@ export class TrendChart {
   readonly width = signal(640);
   readonly hover = signal<number | null>(null);
   readonly layout = computed(() => trendLayout(this.points(), this.width(), this.fmt(), this.kind(), this.unit()));
-  readonly caption = computed(() => trendCaption(this.points(), this.fmt()));
+  readonly caption = computed(() => trendCaption(this.points(), this.fmt(), this.total()));
 
   constructor() {
     const el = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;

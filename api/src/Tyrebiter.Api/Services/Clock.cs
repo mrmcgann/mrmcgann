@@ -37,7 +37,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
-        ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
+        ["dealerNumbers"] = "dealer numbers", ["marketInsights"] = "market insights", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
         ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up",
         ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
@@ -452,6 +452,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("dealer_numbers", 1, 20) && Left() > 60_000)
         {
             if (await Step("dealerNumbers", async () => JsonNode.Parse(await CallAsync("dealer_numbers_fill") ?? "null")?["benchmarks"]?.DeepClone())) await Done("dealer_numbers");
+        }
+        // market insights (migration 141, Trade Me Motors' Delve): the month's figures for the market, worked out each night
+        // for the night before (this month's are the latest night's; 25 months kept)
+        if (Due("market_insights", 1, 35) && Left() > 60_000)
+        {
+            if (await Step("marketInsights", async () => JsonNode.Parse(await CallAsync("market_months_fill") ?? "null")?["rows"]?.DeepClone())) await Done("market_insights");
         }
         // stock files (migration 77): finished files' actions, old files and old photos' records tidied away
         if (Due("stock_prune", 3, 40) && Left() > 60_000)

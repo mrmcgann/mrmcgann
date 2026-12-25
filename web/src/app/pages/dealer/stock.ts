@@ -6,7 +6,7 @@ import { STOCK_PAGE, leadsOf, stockTab, type StockRow, type StockTab } from '@/l
 import { money } from '@/lib/format';
 import { fmtValue } from '@/lib/metrics';
 import { DealerData } from './data';
-import { DealerRating, StockCell } from './parts';
+import { DealerRating, MarketCell, StockCell } from './parts';
 
 type Sort = 'newest' | 'views' | 'fewest' | 'oldest' | 'leads';
 const SORTS: [Sort, string][] = [['newest', 'Newest first'], ['views', 'Most views'], ['fewest', 'Fewest views'], ['oldest', 'Up longest'], ['leads', 'Most leads']];
@@ -15,14 +15,16 @@ const TABS: StockTab[] = ['live', 'drafts', 'ended'];
 /**
  * The stock (DealerBase's current stock): every listing of the business, live, drafts and ended in the last 90 days
  * (?tab=), found by title or number, in the order chosen, each with its price, how long it's been up, its views and
- * leads in the period and how it's doing against similar listings. Changes are made where they always are, on My
- * listings.
+ * leads in the period, how it's doing against similar listings, and its market (MyListings, migration 141: how its price
+ * sits with similar listings for sale, how many and the days supply, how quickly similar ones sold; for one that came
+ * down, the market that month). Changes are made where they always are, on My listings.
  */
 @Component({
   selector: 'tb-dealer-stock',
-  imports: [RouterLink, StockCell, DealerRating],
+  imports: [RouterLink, StockCell, DealerRating, MarketCell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
+  styles: `.st-main td{border-bottom:0;padding-bottom:6px} .st-more td{padding-top:0;padding-left:94px}`,
   template: `
     <div style="display:flex;flex-direction:column;gap:8px">
       <h2>{{ w.title }}</h2>
@@ -46,15 +48,16 @@ const TABS: StockTab[] = ['live', 'drafts', 'ended'];
         <thead><tr>@for (c of w.columns; track c; let i = $index) { <th [class.n]="i > 0 && i < 6">{{ c }}</th> }</tr></thead>
         <tbody>
           @for (r of shown(); track r.id) {
-            <tr [attr.data-testid]="'stock-row-' + r.id">
+            <tr class="st-main" [attr.data-testid]="'stock-row-' + r.id">
               <td><tb-stock-cell [row]="r" /></td>
               <td class="n">{{ price(r) }}@if (r.was_price) {<br /><s class="muted">{{ money(r.was_price) }}</s>}</td>
               <td class="n">{{ w.days(r.age) }}</td>
               <td class="n">{{ n(r.views) }}<br /><span class="muted">{{ w.viewsTotal(r.views_total) }}</span></td>
               <td class="n">{{ n(r.watchers) }}</td>
               <td class="n">{{ n(leads(r)) }}</td>
-              <td><tb-dealer-rating [row]="r" /></td>
+              <td><tb-dealer-rating [row]="r" part="label" /></td>
             </tr>
+            <tr class="st-more" [attr.data-testid]="'stock-more-' + r.id"><td colspan="7"><tb-market-cell [row]="r" /><tb-dealer-rating [row]="r" part="tips" /></td></tr>
           } @empty {
             <tr><td colspan="7" class="muted">{{ find() ? w.none : w.empty[tab()] }}</td></tr>
           }

@@ -243,7 +243,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // a business's online shop (migration 139): connecting it, its settings, its products and disconnecting it
     "online_shop",
     // API applications (migration 140): registering one, changing it, its secret, deleting it, and stopping one allowed
-    "api_app"]) {
+    "api_app",
+    // market insights (migration 141): its spreadsheet, without the package that includes it
+    "market_insights"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

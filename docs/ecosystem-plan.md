@@ -1005,5 +1005,19 @@ Me's; tokens kept as hashes, traded each time, and stopped by a new password, si
 it. The reference is /developers/api. Not yet: a sandbox site of its own, and the first website's and the Expo app's
 pages.
 
+## Stage 6, part 13: market insights (built)
+
+Migration 141, register section 90. Rory (26 December 2026 in Auckland, "Okay next please" after Trade Me's API): rows 43
+and 77, Trade Me Motors' Delve and MyListings. With the Ultimate dealer package, a business's dashboard has Market
+insights: the market around it from every listing on Tyrebiter, worked out each night (what's for sale and how long it's
+been up, what sold and how quickly, the days supply, prices, views and watchlist adds), for its own state or all of
+Australia, by category, type, make and model, age group, fuel and dealer or private; beside it the business's own, and
+how quickly it sells against similar listings; what's selling, what's sitting and where the gaps are (a model opens its
+age groups); each month's trends for 12 or 24 months; what changed between the last two full months; by state, type and
+fuel; and a spreadsheet. Every store's stock page and spreadsheet now show each listing against similar ones (MyListings):
+how many are for sale, their average asking price, the days supply, and how quickly similar ones sold and for how much,
+with a tip when its price is well above the rest. Sums only, never who; an average only from 5. Not yet: market data from
+outside Tyrebiter, and pricing tools.
+
 Next: the next row to Trade Me's standard.
 

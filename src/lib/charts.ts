@@ -31,6 +31,11 @@ export function chartShort(v: number, fmt: Fmt): string {
 
 /** A day ("2026-12-18"): "18 Dec". */
 export const chartDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+/** A month ("2026-11-01"): "Nov 2026" (the dealer dashboard's market insights, migration 141). */
+export function chartMonth(d: string): string {
+  const [y, m] = d.slice(0, 7).split("-").map(Number);
+  return y && m ? `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}` : d;
+}
 /** An hour ("2026-12-18T15", Brisbane time): "Fri 3 pm". */
 export function chartHour(k: string): string {
   const h = Number(k.slice(11, 13));
@@ -40,19 +45,20 @@ export function chartHour(k: string): string {
 
 export interface TrendPoint { day: string; value: number }
 export type TrendKind = "column" | "line";
-export type TrendUnit = "days" | "hours";
+export type TrendUnit = "days" | "hours" | "months";
 
-/** What the chart's caption says without hovering: the total for money and counts, else the latest value. */
-export function trendCaption(points: TrendPoint[], fmt: Fmt): string {
-  const total = points.reduce((a, p) => a + p.value, 0);
+/** What the chart's caption says without hovering: the total for money and counts (unless they're levels, as a month's
+ *  stock or average price is: then the latest), else the latest value. */
+export function trendCaption(points: TrendPoint[], fmt: Fmt, total?: boolean): string {
+  const sum = points.reduce((a, p) => a + p.value, 0);
   const last = points[points.length - 1];
-  return fmt === "money" || fmt === "count" ? `${fmtValue(total, fmt)} in total` : last ? `Latest ${fmtValue(last.value, fmt)}` : "";
+  return (total ?? (fmt === "money" || fmt === "count")) ? `${fmtValue(sum, fmt)} in total` : last ? `Latest ${fmtValue(last.value, fmt)}` : "";
 }
 
 /** Everything a trend chart draws at a width: the grid with its labels, the columns or the line, and the dates. */
 export function trendLayout(points: TrendPoint[], w: number, fmt: Fmt, kind: TrendKind = "column", unit: TrendUnit = "days") {
   const h = 190, padL = 46, padR = 12, padT = 12, padB = 26;
-  const label = unit === "hours" ? chartHour : chartDay;
+  const label = unit === "hours" ? chartHour : unit === "months" ? chartMonth : chartDay;
   const n = points.length;
   const ticks = chartTicks(Math.max(0, ...points.map((p) => p.value)));
   const top = ticks[ticks.length - 1] || 1;

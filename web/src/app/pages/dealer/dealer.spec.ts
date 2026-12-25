@@ -33,7 +33,8 @@ const row = (o: Partial<StockRow>): StockRow => ({
 });
 const stock: StockRow[] = [
   row({ id: 11, title: 'Busy float', views: 60, emails: 2, calls: 1, rating: { is: 'above', mine: 6, similar: 2, listings: 9, photos: 12, words: 80 } }),
-  row({ id: 12, title: 'Quiet float', views: 3, photos: 4, words: 20, rating: { is: 'below', mine: 0.3, similar: 2, listings: 9, photos: 12, words: 80 } }),
+  row({ id: 12, title: 'Quiet float', views: 3, photos: 4, words: 20, rating: { is: 'below', mine: 0.3, similar: 2, listings: 9, photos: 12, words: 80 },
+    market: { now: true, month: '2026-12-01', day: '2026-12-25', similar: 15, asking: 13500, sold: 9, days: 19.4, price: 13222, supply: 107 } }),
   row({ id: 13, title: 'Old boat', category: 'boats', age: 70, aged: 'aged', views: 5, rating: { is: null, why: 'few' } }),
   row({ id: 14, title: 'Nearly old float', age: 50, aged: 'soon', views: 4 }),
   row({ id: 15, title: 'A draft', status: 'draft', published_at: null, age: null, views: 0, rating: null }),
@@ -84,8 +85,17 @@ describe('the dealer dashboard', () => {
     expect(q('stock-tab-ended')!.textContent).toContain('Ended (1)');
     expect(el.querySelectorAll('[data-testid^="stock-row-"]').length).toBe(4);
     expect(q('stock-row-11')!.textContent).toContain('More views than similar listings');
-    expect(q('stock-row-12')!.textContent).toContain('Similar listings have about 12 photos; this one has 4.');
+    expect(q('stock-more-12')!.textContent).toContain('Similar listings have about 12 photos; this one has 4.');
     expect(q('stock-row-11')!.textContent).toContain('Covered by your package');
+    // each listing's market (MyListings): its price against similar listings for sale, how many and the days supply, how quickly similar ones sold
+    expect(q('market-12')!.textContent).toContain('11% above similar listings ($13,500 on average)');
+    expect(q('market-12')!.textContent).toContain('15 similar for sale, 107 days supply');
+    expect(q('market-12')!.textContent).toContain('Similar ones sold in 19.4 days on average, for $13,222');
+    // its market's line says how its price sits, so the tips don't say it again
+    expect(q('stock-more-12')!.textContent).not.toContain("It's 11% above");
+    expect(q('stock-row-12')!.textContent).toContain('Fewer views than similar listings');
+    expect(q('stock-row-12')!.textContent).not.toContain('Similar listings have about');
+    expect(q('market-11')!.textContent).toContain('No market figures yet');
     const find = q('stock-find') as HTMLInputElement;
     find.value = 'quiet';
     find.dispatchEvent(new Event('input'));
@@ -110,6 +120,8 @@ describe('the dealer dashboard', () => {
     page = open(DealerPopularPage);
     expect(page.q('popular-top')!.textContent).toContain('Busy float');
     expect(page.q('popular-attention')!.textContent!.indexOf('Quiet float')).toBeGreaterThan(-1);
+    // what might help says how its price sits against similar listings for sale, where the market's line isn't beside it
+    expect(page.q('popular-attention')!.textContent).toContain("It's 11% above the $13,500 similar listings for sale ask on average.");
     TestBed.resetTestingModule();
     page = open(DealerTimeToSellPage);
     expect(page.q('sell-yours')!.textContent).toContain('Your listings took 12.0 days to sell (the middle of your 1 sale).');

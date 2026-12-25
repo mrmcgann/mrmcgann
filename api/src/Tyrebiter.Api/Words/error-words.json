@@ -553,6 +553,12 @@
     "punct": true,
     "trim": true
    },
+   "market_insights": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "member_note": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

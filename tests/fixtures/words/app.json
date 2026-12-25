@@ -9020,7 +9020,11 @@
       },
       {
         "q": "What's the dealer dashboard?",
-        "a": "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet. You can give the people who work for you their own log-ins to it, and connect your dealer software, too."
+        "a": "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how each one's price sits against similar listings for sale (the same make, model and age) with how many there are and how quickly similar ones sell, how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet. You can give the people who work for you their own log-ins to it, and connect your dealer software, too. With an Ultimate dealer package, it has market insights as well."
+      },
+      {
+        "q": "What are market insights?",
+        "a": "The market around your business on the dealer dashboard, the way Trade Me Motors' Delve shows its dealers, included with an Ultimate dealer package while your store is on show: what's selling (the makes and models that sold most in the last 60 days, and how quickly), what's sitting (the most for sale against how many are selling), and where the gaps are (what's selling with little left for sale, that you don't have), for any category, state, type, make, model, age, fuel and seller. Each month's for sale, sales, days to sell, days online and prices, set beside your own, and what changed between the last two full months. Every figure is from listings on Tyrebiter only (what sells here, not across all of Australia), worked out each night, and is a guide to the market, not a valuation. Days supply is how long what's for sale would take to sell at the pace of the last 60 days. You see totals and averages, never who listed or bought what, and an average only from 5 listings or more."
       },
       {
         "q": "Can I load my stock from a spreadsheet or my dealer software?",
@@ -9124,8 +9128,8 @@
           29,
           30,
           49,
-          88,
-          96
+          89,
+          97
         ]
       },
       {
@@ -9141,8 +9145,8 @@
           29,
           30,
           49,
-          88,
-          96
+          89,
+          97
         ]
       },
       {
@@ -9163,7 +9167,7 @@
           63,
           71,
           81,
-          86
+          87
         ]
       },
       {
@@ -9190,7 +9194,7 @@
           36,
           54,
           68,
-          85
+          86
         ]
       },
       {
@@ -9225,7 +9229,7 @@
         ],
         "hits": [
           0,
-          88
+          89
         ]
       },
       {

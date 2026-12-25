@@ -7,6 +7,7 @@ import { dealerName, isDealerTier } from "./dealers.ts";
 import { dateTime, money } from "./format.ts";
 import { enquiryWhen, tradeLines, type EnquiryKind, type TradeIn } from "./enquiries.ts";
 import { SUBTITLE_MAX } from "./listingWords.ts";
+import type { StockMarket } from "./marketInsights.ts";
 
 /** The periods the dashboard reads: the last 7, 14, 30 or 90 days (the database's dealer_days rule). */
 export const DEALER_DAYS = [7, 14, 30, 90] as const;
@@ -48,6 +49,8 @@ export interface StockRow {
   published_at: string | null; ends_at: string | null; age: number | null; aged: "aged" | "soon" | null;
   views: number; views_total: number; watchers: number; emails: number; chats: number; calls: number; questions: number; bidders: number; offers: number;
   photos: number; words: number; ended: string | null; rating: Rating | null;
+  /** against similar listings on the market (migration 141, MyListings): the latest night's, or when it came down */
+  market?: StockMarket | null;
 }
 export interface DealerMarket {
   period: { days: number; from: string; to: string };
@@ -61,7 +64,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/shop", "Online shop"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/shop", "Online shop"], ["/dealer/spins", "360° spins"], ["/dealer/insights", "Market insights"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -156,7 +159,7 @@ export const stockTab = (r: Pick<StockRow, "status">): StockTab =>
 
 export const STOCK_PAGE = {
   title: "Stock",
-  lede: "Every listing of yours: what's live, waiting and ended in the last 90 days, each with its numbers for the period.",
+  lede: "Every listing of yours: what's live, waiting and ended in the last 90 days, each with its numbers for the period, and against the market: how its price sits with similar listings for sale, how many there are and how quickly similar ones sell.",
   tabs: { live: "Live", drafts: "Drafts", ended: "Ended" } as Record<StockTab, string>,
   find: "Find a listing by its title, number or stock number",
   columns: ["Listing", "Price", "Days listed", "Views", "Watchers", "Leads", "Against similar listings"],
@@ -184,13 +187,18 @@ export function ratingWords(r: Rating | null | undefined): { label: string; tone
   return { label: RATING_WORDS[r.is], tone: r.is === "above" ? "good" : r.is === "below" ? "bad" : "flat", note };
 }
 
-/** What might help a listing with fewer views: how its photos and words compare with similar listings', in fact only. */
-export function ratingTips(row: Pick<StockRow, "photos" | "words" | "rating">): string[] {
+/** What might help a listing with fewer views: how its photos, words and price compare with similar listings', in fact
+ *  only (Trade Me's tips: more detail, more photos and video, priced in line with the market). */
+export function ratingTips(row: Pick<StockRow, "photos" | "words" | "rating"> & Partial<Pick<StockRow, "price" | "market">>): string[] {
   const r = row.rating;
   if (!r || !r.is) return [];
   const tips: string[] = [];
   if (r.photos != null && row.photos < r.photos * 0.75) tips.push(`Similar listings have about ${r.photos} photos; this one has ${row.photos}.`);
   if (r.words != null && row.words < r.words * 0.75) tips.push(`Similar listings' descriptions run to about ${r.words} words; this one's is ${row.words}.`);
+  const m = row.market, price = row.price;
+  if (m?.now && m.asking && price && price > m.asking * 1.1) {
+    tips.push(`It's ${Math.round((price / m.asking - 1) * 100)}% above the ${money(m.asking)} similar listings for sale ask on average.`);
+  }
   return tips;
 }
 

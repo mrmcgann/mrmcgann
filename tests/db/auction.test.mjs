@@ -5196,9 +5196,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // the spreadsheet: the database's own cells
   r = await as('DD', `select dealer_stock_csv(30) x`); const X = r.rows?.[0]?.x || {};
   const xr = (id) => (X.rows || []).find((x) => x[0] === String(id)) || [];
-  ok('dealer dashboard: the stock as a spreadsheet', X.name === `tyrebiter-stock-${T}.csv` && X.head?.length === 20 && X.head[1] === 'Stock number' && X.head[7] === 'Views (last 30 days)' && X.head[11] === 'Chats' && X.rows?.length === 7
+  ok('dealer dashboard: the stock as a spreadsheet', X.name === `tyrebiter-stock-${T}.csv` && X.head?.length === 24 && X.head[1] === 'Stock number' && X.head[7] === 'Views (last 30 days)' && X.head[11] === 'Chats' && X.rows?.length === 7
     && xr(G)[3] === 'Sold' && xr(A)[19] === 'More views than similar listings' && xr(D)[4] === 'Auction' && xr(F)[3] === 'Draft' && xr(C)[19] === 'Too new to compare'
-    && xr(A)[1] === '', JSON.stringify(X).slice(0, 1500));
+    && xr(A)[1] === '' && X.head[20] === 'Similar for sale' && X.head[23] === 'Similar sold in (days, on average)' && xr(A).slice(20).join('|') === '|||', JSON.stringify(X).slice(0, 1500));
 
   // the menu: me() says who has a store
   r = await as('DD', `select me()->'has_store' a`); const r2 = await as('DV', `select me()->'has_store' a`);
@@ -13808,6 +13808,208 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ({ x } = await one('service', `select api_prune() x`)); ok('api: tidied: its record two years on', x?.apps === 1, JSON.stringify(x));
   r = await as('AS', `select * from api_apps`); ok('api: its tables are the server\'s', !!r.error || r.rows.length === 0, JSON.stringify(r));
   r = await as('AS', `select api_token_check('x')`); ok('api: its token checks are the server\'s', r.error?.includes('permission denied'), r.error);
+}
+
+// ---------- market insights (migration 141): Trade Me Motors' Delve for Ultimate dealers, and each listing against the market (MyListings) ----------
+{
+  // Mia's business (an Ultimate package, its store on show in Queensland) and Tia on its team; Oz sells privately; Pete's business has Premium; Nat has none
+  Object.assign(U, { MIO: 'e3e3e3e3-0000-4000-8000-0000000003e1', MIX: 'e3e3e3e3-0000-4000-8000-0000000003e2', MIT: 'e3e3e3e3-0000-4000-8000-0000000003e3',
+    MIP: 'e3e3e3e3-0000-4000-8000-0000000003e4', MIN: 'e3e3e3e3-0000-4000-8000-0000000003e5' });
+  for (const [k, email] of [['MIO', 'mia.insights@x.example'], ['MIX', 'oz.insights@x.example'], ['MIT', 'tia.insights@x.example'], ['MIP', 'pete.insights@x.example'],
+    ['MIN', 'nat.insights@x.example']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+  }
+  await c.query(`update profiles set details_done = true, first_name = 'Mia', last_name = 'Insight', company_name = 'Mia Motors Pty Ltd', abn = '51824753556', membership = 'business' where id = $1`, [U.MIO]);
+  await c.query(`update profiles set details_done = true, first_name = 'Pete', last_name = 'Premium', company_name = 'Pete Premium Pty Ltd', abn = '51824753556', membership = 'business' where id = $1`, [U.MIP]);
+  await c.query(`update profiles set details_done = true, first_name = $2 where id = $1`, [U.MIX, 'Oz']);
+  await c.query(`update profiles set details_done = true, first_name = $2 where id = $1`, [U.MIT, 'Tia']);
+  await c.query(`update profiles set details_done = true, first_name = $2 where id = $1`, [U.MIN, 'Nat']);
+  await c.query(`insert into stores (owner_id, slug, name, state, status, approval, paid_until) values ($1, 'mia-insights', 'Mia Motors', 'QLD', 'active', 'approved', now() + interval '20 days'),
+    ($2, 'pete-insights', 'Pete Premium', 'NSW', 'active', 'approved', now() + interval '20 days')`, [U.MIO, U.MIP]);
+  await c.query(`insert into store_private (store_id, plan, listing_limit) select id, case when slug = 'mia-insights' then 'ultimate' else 'premium' end, 20 from stores
+    where slug in ('mia-insights', 'pete-insights') on conflict (store_id) do update set plan = excluded.plan, listing_limit = excluded.listing_limit`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) select id, 'tia.insights@x.example', $1, 'stock', 'active', now() from stores where slug = 'mia-insights'`, [U.MIT]);
+  const one = async (who, sql, params) => { const r = await as(who, sql, params); return { r, x: r.rows?.[0]?.x }; };
+  const D = (await c.query(`select t::text today, date_trunc('month', t)::date::text m0, (date_trunc('month', t) - interval '1 month')::date::text m1,
+      (date_trunc('month', t) - interval '2 months')::date::text m2, (date_trunc('month', t) - interval '6 months')::date::text m6,
+      (date_trunc('month', t) - interval '24 months')::date::text m24, (date_trunc('month', t) - interval '26 months')::date::text m26,
+      (date_trunc('month', t) - interval '1 day')::date::text m1last, (date_trunc('month', t) - interval '1 month' - interval '1 day')::date::text m2last,
+      t = (date_trunc('month', t) + interval '1 month' - interval '1 day')::date last, extract(year from t)::int yr
+    from (select (now() at time zone 'Australia/Brisbane')::date t) x`)).rows[0];
+  const W = (await c.query(`select (($1::date + 4)::timestamp at time zone 'Australia/Brisbane')::text pub, (($1::date + 14)::timestamp + interval '12 hours') at time zone 'Australia/Brisbane' gone`,
+    [D.m1])).rows[0];
+
+  // the market, put in without the publishing triggers so its dates can be set: Delvemark Rangers (2 to 4 years old), Oz's twelve for sale in Queensland
+  // and eight sold in New South Wales 20 days after going live; Mia's four for sale, and one she sold in 15 days; five Swifts (5 to 7 years old) sold in
+  // Queensland in 5 days, and one left; and a Hilux Mia took down in the middle of last month
+  await c.query(`set session_replication_role = replica`);
+  const put = async (o) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    const sold = o.status === 'sold';
+    await c.query(`insert into lots (id, status, title, category, kind, year, make, model, fuel, state, suburb, postcode, start_price, asking_price, current_bid, sold_price,
+        method, seller_id, seller_type, fees, published_at, starts_at, ends_at, withdrawn_at, registration, collect_from)
+      values ($1, $2, $3, 'cars', $4, $5, 'Delvemark', $6, $7, $8, 'Rocklea', '4106', $9, $10, coalesce($11::numeric, 0), $11, $12, $13, $14, '{"pay_mode": "direct"}'::jsonb,
+        coalesce($15::timestamptz, now() - make_interval(days => $16::int)), coalesce($15::timestamptz, now() - make_interval(days => $16::int)),
+        now() + make_interval(days => $17::int), $18::timestamptz, 'unregistered', 'seller')`,
+      [id, o.status || 'live', `${o.model} for the market`, o.kind, o.year, o.model, o.fuel, o.state || 'QLD', sold ? 30000 : o.price, sold ? null : o.price, sold ? o.price : null,
+        sold ? 'auction' : 'classified', o.seller, o.seller === U.MIO ? 'business' : 'private', o.pubAt || null, o.pub || 0, o.ends ?? 30, o.gone || null]);
+    if (o.reason) await c.query(`insert into lot_private (lot_id, withdrawn_by, withdrawn_reason) values ($1, $2, $3)`, [id, o.seller, o.reason]);
+    return id;
+  };
+  const RG = { kind: 'ute', year: D.yr - 3, model: 'Ranger', fuel: 'Diesel' }, SW = { kind: 'hatch', year: D.yr - 6, model: 'Swift', fuel: 'Petrol' };
+  const others = [], mine = [];
+  for (let i = 1; i <= 12; i++) others.push(await put({ ...RG, seller: U.MIX, price: 40000 + i * 100, pub: i }));
+  for (let i = 1; i <= 8; i++) await put({ ...RG, seller: U.MIX, status: 'sold', state: 'NSW', price: 41000, pub: 30, ends: -10 });
+  for (let i = 1; i <= 4; i++) mine.push(await put({ ...RG, seller: U.MIO, price: 45000, pub: 50 }));
+  for (let i = 1; i <= 5; i++) await put({ ...SW, seller: U.MIX, status: 'sold', price: 15000, pub: 20, ends: -15 });
+  await put({ ...SW, seller: U.MIX, price: 15500, pub: 3 });
+  await put({ ...RG, seller: U.MIO, status: 'sold', price: 43000, pub: 25, ends: -10 });
+  const GONE = await put({ kind: 'ute', year: D.yr - 3, model: 'Hilux', fuel: 'Diesel', seller: U.MIO, status: 'cancelled', price: 44000, pubAt: W.pub, gone: W.gone, reason: 'Not selling' });
+  await c.query(`insert into lot_daily (lot_id, day, views) values ($1, $2::date - 2, 7), ($1, $2::date - 40, 5)`, [others[0], D.today]);
+  await c.query(`set session_replication_role = origin`);
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [U.MIN, others[0]]);
+
+  // before the first night: nothing yet, but the page knows what to ask; a listing has no market yet
+  let { r, x } = await one('MIO', `select dealer_insights('{}'::jsonb) x`);
+  ok('market insights: before the first night, nothing yet, for the business\'s own category and state', x?.can === true && x.as_of === null && x.plan === 'ultimate'
+    && x.filters?.cat === 'cars' && x.filters.state === 'QLD' && JSON.stringify(x.mine) === '["cars"]' && x.store_state === 'QLD' && !('now' in x), JSON.stringify(r.error || x));
+  ({ r, x } = await one('MIO', `select dealer_stock(30) x`));
+  ok('market insights: MyListings has no market until the first night', (x || []).find((row) => Number(row.id) === mine[0])?.market === null, JSON.stringify(r.error || x?.[0]));
+
+  // each night: the month's figures, by what each listing is; only the clock works them out; 25 months kept, never put back to an earlier night
+  await c.query(`insert into market_months (month, day, category, make, model) values ($1, ($1::date + interval '1 month' - interval '1 day')::date, 'cars', 'oldmark', 'x'),
+    ($2, ($2::date + interval '1 month' - interval '1 day')::date, 'cars', 'oldmark', 'x')`, [D.m26, D.m24]);
+  r = await as('MIO', `select market_months_fill() x`); ok('market insights: only the clock works out the market', r.error?.includes('permission denied'), r.error);
+  ({ r, x } = await one('service', `select market_months_fill($1::date) x`, [D.today]));
+  ok('market insights: each night, the month\'s figures', x?.day === D.today && x.month === D.m0 && x.rows > 0 && x.pruned === 1, JSON.stringify(r.error || x));
+  let q = await c.query(`select month::text m from market_months where make = 'oldmark'`);
+  ok('market insights: 25 months kept', q.rows.map((y) => y.m).join() === D.m24, JSON.stringify(q.rows));
+  await c.query(`delete from market_months where make = 'oldmark'`);
+  await c.query(`insert into market_months (month, day, category, make, model) values ($1, $1::date + 20, 'cars', 'skipmark', 'x')`, [D.m6]);
+  ({ x } = await one('service', `select market_months_fill($1::date + 10) x`, [D.m6]));
+  q = await c.query(`select count(*)::int n from market_months where make = 'skipmark'`);
+  ok("market insights: a month's figures are never put back to an earlier night's", x?.skipped === true && q.rows[0].n === 1, JSON.stringify([x, q.rows]));
+  await c.query(`delete from market_months where make = 'skipmark'`);
+  q = await c.query(`select model, state, seller, age, fuel, kind, make_name, model_name, for_sale, sold60, round(sold60_days)::int d, priced, views, watches
+    from market_months where month = $1 and make = 'delvemark' order by model, state, seller`, [D.m0]);
+  const mrow = (model, state, seller) => q.rows.find((y) => y.model === model && y.state === state && y.seller === seller) || {};
+  ok('market insights: a row for each kind, make, model, age group, fuel, state and seller, with sums: never who', q.rows.length === 4
+    && mrow('ranger', 'QLD', 'private').for_sale === 12 && mrow('ranger', 'QLD', 'private').views === 7 && mrow('ranger', 'QLD', 'private').watches === 1
+    && mrow('ranger', 'QLD', 'business').for_sale === 4 && mrow('ranger', 'QLD', 'business').sold60 === 1 && mrow('ranger', 'QLD', 'business').d === 15
+    && mrow('ranger', 'NSW', 'private').sold60 === 8 && mrow('ranger', 'NSW', 'private').d === 160 && mrow('ranger', 'NSW', 'private').for_sale === 0
+    && mrow('swift', 'QLD', 'private').age === 2 && mrow('swift', 'QLD', 'private').fuel === 'petrol' && mrow('swift', 'QLD', 'private').kind === 'hatch'
+    && mrow('swift', 'QLD', 'private').sold60 === 5 && mrow('swift', 'QLD', 'private').d === 25 && mrow('ranger', 'QLD', 'private').age === 1
+    && mrow('ranger', 'QLD', 'private').make_name === 'Delvemark' && mrow('ranger', 'QLD', 'private').model_name === 'Ranger', JSON.stringify(q.rows));
+
+  // the page: the market now, the business's own, how quickly it sells, what's selling, sitting and the gaps, by state, kind and fuel
+  ({ r, x } = await one('MIO', `select dealer_insights('{"make":"Delvemark"}'::jsonb) x`)); const P = x || {};
+  ok('market insights: as of last night, in the business\'s own state, by model', P.can === true && P.as_of === D.today && P.month === D.m0 && P.filters?.cat === 'cars'
+    && P.filters.state === 'QLD' && P.filters.make === 'delvemark' && P.by === 'model', JSON.stringify(r.error || P).slice(0, 800));
+  const N = P.now || {};
+  ok("market insights: the market now (Delve's for sale, sold, days to sell and days supply)", N.for_sale === 17 && N.sold === 6 && Number(N.days) === 6.7 && Number(N.supply) === 170
+    && Number(N.asking) === 40194 && Number(N.price) === 19667 && Number(N.online) === 16.5 && Number(N.business_for_sale) === 0.235 && Number(N.business_sold) === 0.167
+    && N.views === 7 && N.watches === 1, JSON.stringify(N));
+  ok("market insights: the business's own", P.you?.for_sale === 4 && Number(P.you.online) === 50 && P.you.sold === 1 && Number(P.you.days) === 15 && Number(P.you.price) === 43000,
+    JSON.stringify(P.you));
+  ok('market insights: how quickly it sells against similar listings across the market (every state, from 5 sales)', P.pace?.sold === 1 && Number(P.pace.yours) === 15
+    && Number(P.pace.market) === 19.4 && P.pace.of === 1, JSON.stringify(P.pace));
+  const keyed = (list) => (list || []).map((g) => g.key).join();
+  ok("market insights: what's selling, what's sitting (5 or more for sale) and the gaps (3 sold, 30 days supply, none of the business's own)",
+    keyed(P.selling) === 'delvemark|swift,delvemark|ranger' && keyed(P.sitting) === 'delvemark|ranger' && keyed(P.gaps) === 'delvemark|swift',
+    JSON.stringify([P.selling, P.sitting, P.gaps]));
+  const gR = (P.selling || []).find((g) => g.key === 'delvemark|ranger') || {}, gS = (P.selling || []).find((g) => g.key === 'delvemark|swift') || {};
+  ok('market insights: each group\'s figures, an average only from 5', gR.for_sale === 16 && gR.sold === 1 && gR.days === null && gR.price === null && Number(gR.supply) === 960
+    && Number(gR.asking) === 41738 && Number(gR.online) === 17.4 && gR.yours === 4 && gR.views === 7 && gR.watches === 1 && gR.make_name === 'Delvemark' && gR.model_name === 'Ranger'
+    && gS.for_sale === 1 && gS.sold === 5 && Number(gS.days) === 5 && Number(gS.supply) === 12 && gS.asking === null && gS.online === null && Number(gS.price) === 15000 && gS.yours === 0,
+    JSON.stringify([gR, gS]));
+  ok('market insights: by state (every state read), kind and fuel', (P.states || []).map((s) => `${s.key}:${s.for_sale}:${s.sold}:${s.yours}`).join() === 'QLD:17:6:4,NSW:0:8:0'
+    && (P.kinds || []).map((s) => `${s.key}:${s.for_sale}:${s.sold}`).join() === 'ute:16:1,hatch:1:5'
+    && (P.fuels || []).map((s) => `${s.key}:${s.for_sale}:${s.sold}`).join() === 'diesel:16:1,petrol:1:5', JSON.stringify([P.states, P.kinds, P.fuels]));
+  ok('market insights: what can be asked for', (P.choices?.makes || []).some((m) => m.key === 'delvemark' && m.name === 'Delvemark')
+    && (P.choices?.models || []).map((m) => m.key).join() === 'ranger,swift' && (P.choices?.ages || []).some((a) => a.key === 1) && (P.choices?.cats || []).some((k) => k.key === 'cars')
+    && (P.choices?.states || []).some((s) => s.key === 'NSW'), JSON.stringify(P.choices).slice(0, 800));
+  ({ x } = await one('MIO', `select dealer_insights('{"make":"delvemark","state":"all"}'::jsonb) x`));
+  const aR = (x?.selling || []).find((g) => g.key === 'delvemark|ranger') || {};
+  ok('market insights: all of Australia', x?.filters?.state === '' && x.now?.for_sale === 17 && x.now.sold === 14 && keyed(x.selling) === 'delvemark|ranger,delvemark|swift'
+    && aR.sold === 9 && Number(aR.days) === 19.4 && Number(aR.supply) === 107 && Number(aR.price) === 41222, JSON.stringify(x?.selling));
+  ({ x } = await one('MIO', `select dealer_insights('{"make":"delvemark","model":"Ranger","state":"all"}'::jsonb) x`));
+  ok('market insights: one model by its age groups', x?.by === 'age' && keyed(x.selling) === '1' && x.now?.for_sale === 16 && x.now.sold === 9, JSON.stringify(x?.selling));
+  for (const [p, fs, sold] of [[{ make: 'delvemark', kind: 'hatch' }, 1, 5], [{ make: 'delvemark', seller: 'business' }, 4, 1], [{ make: 'delvemark', fuel: 'Diesel' }, 16, 1],
+    [{ make: 'delvemark', age: '2' }, 1, 5]]) {
+    ({ x } = await one('MIO', `select dealer_insights($1::jsonb) x`, [JSON.stringify(p)]));
+    ok(`market insights: narrowed by ${Object.keys(p)[1]}`, x?.now?.for_sale === fs && x.now.sold === sold, JSON.stringify([p, x?.now]));
+  }
+  ({ x } = await one('MIO', `select dealer_insights($1::jsonb) x`, [JSON.stringify({ cat: 'nonsense', state: 'all', make: '  DelveMark ', model: ' Ranger ', age: '9', fuel: 'Diesel',
+    seller: 'dealer', months: '24' })]));
+  const F = x?.filters || {};
+  ok("market insights: what's asked, cleaned", F.cat === 'cars' && F.state === '' && F.make === 'delvemark' && F.model === 'ranger' && F.age === null && F.fuel === 'diesel'
+    && F.seller === '' && F.months === 24 && F.kind === '', JSON.stringify(F));
+
+  // each month, and what changed between the last two full months (one a group, the biggest moves first; small ones aren't moves)
+  await c.query(`insert into market_months (month, day, category, kind, make, model, age, fuel, state, seller, make_name, model_name, for_sale, online_days, priced, price_sum,
+      listed, sold, sold_days, sold_sum, sold60, sold60_days, sold60_sum, views, watches) values
+    ($1, $2, 'cars', 'ute', 'delvemark', 'hilux', 1, 'diesel', 'QLD', 'private', 'Delvemark', 'Hilux', 15, 300, 15, 630000, 10, 30, 600, 1290000, 50, 1250, 2125000, 300, 20),
+    ($1, $2, 'cars', 'hatch', 'delvemark', 'swift', 2, 'petrol', 'QLD', 'private', 'Delvemark', 'Swift', 2, 40, 2, 31000, 2, 12, 60, 180000, 12, 60, 180000, 40, 4),
+    ($1, $2, 'cars', 'sedan', 'delvemark', 'corolla', 1, 'petrol', 'QLD', 'private', 'Delvemark', 'Corolla', 10, 100, 10, 200000, 5, 10, 100, 200000, 10, 100, 200000, 20, 2),
+    ($3, $4, 'cars', 'ute', 'delvemark', 'hilux', 1, 'diesel', 'QLD', 'private', 'Delvemark', 'Hilux', 20, 400, 20, 820000, 15, 20, 600, 800000, 40, 1200, 1600000, 250, 15),
+    ($3, $4, 'cars', 'hatch', 'delvemark', 'swift', 2, 'petrol', 'QLD', 'private', 'Delvemark', 'Swift', 2, 40, 2, 31000, 1, 0, 0, 0, 0, 0, 0, 30, 2),
+    ($3, $4, 'cars', 'sedan', 'delvemark', 'corolla', 1, 'petrol', 'QLD', 'private', 'Delvemark', 'Corolla', 9, 90, 9, 180000, 5, 9, 90, 180000, 9, 90, 180000, 18, 2)`,
+    [D.m1, D.m1last, D.m2, D.m2last]);
+  ({ r, x } = await one('MIO', `select dealer_insights('{"make":"delvemark"}'::jsonb) x`)); const P2 = x || {};
+  const MS = P2.months || [], mo = (m) => MS.find((y) => y.month === m) || {};
+  ok('market insights: each month (for sale at its last night, its sales, how quickly and for how much), this one as it goes', MS.length === 3
+    && mo(D.m2).for_sale === 31 && mo(D.m2).sold === 29 && Number(mo(D.m2).days) === 23.8 && Number(mo(D.m2).price) === 33793 && mo(D.m2).partial === false
+    && mo(D.m1).for_sale === 27 && mo(D.m1).sold === 52 && Number(mo(D.m1).days) === 14.6 && Number(mo(D.m1).price) === 32115 && mo(D.m1).partial === false
+    && mo(D.m0).for_sale === 17 && mo(D.m0).partial === !D.last && MS.reduce((a, m) => a + m.you_sold, 0) === 1, JSON.stringify(MS));
+  ok('market insights: the last two full months', P2.complete === (D.last ? D.m0 : D.m1) && P2.previous === (D.last ? D.m1 : D.m2), JSON.stringify([P2.complete, P2.previous]));
+  ({ r, x } = await one('service', `select insight_highlights(insight_filters('{"make":"delvemark"}'::jsonb, $1::uuid, 'QLD'), $2::date, $3::date) x`, [U.MIO, D.m1, D.m2]));
+  const HL = x || [];
+  ok('market insights: what changed: one a group, the biggest moves first, small ones left out', JSON.stringify(HL.map((h) => [h.what, h.dir, h.key, Number(h.now), Number(h.was)]))
+    === JSON.stringify([['sales', 'up', 'delvemark|swift', 12, 0], ['speed', 'down', 'delvemark|hilux', 20, 30]]) && HL[1]?.make_name === 'Delvemark' && HL[1].model_name === 'Hilux',
+    JSON.stringify(r.error || HL));
+  if (!D.last) ok('market insights: and on the page', JSON.stringify(P2.highlights) === JSON.stringify(HL), JSON.stringify(P2.highlights));
+  ({ x } = await one('service', `select insight_highlights('{"cat":"cars","make":"delvemark"}'::jsonb, $1::date, null) x`, [D.m1]));
+  ok('market insights: nothing changed without two months', JSON.stringify(x) === '[]', JSON.stringify(x));
+
+  // MyListings: each listing against similar ones for sale (itself left out), how many sold and how quickly; one taken down, the market the month it was
+  ({ r, x } = await one('MIO', `select dealer_stock(30) x`));
+  const st = (id) => (x || []).find((row) => Number(row.id) === id)?.market || {};
+  const m0 = st(mine[0]), mg = st(GONE);
+  ok('market insights: a listing against similar ones for sale (itself left out), and similar sales', m0.now === true && m0.month === D.m0 && m0.day === D.today && m0.similar === 15
+    && Number(m0.asking) === 41520 && m0.sold === 9 && Number(m0.days) === 19.4 && Number(m0.price) === 41222 && Number(m0.supply) === 107, JSON.stringify(r.error || m0));
+  ok('market insights: one taken down: the market the month it was', mg.now === false && mg.month === D.m1 && mg.similar === 15 && Number(mg.asking) === 42000 && mg.sold === 50
+    && Number(mg.days) === 25 && Number(mg.price) === 42500 && Number(mg.supply) === 18, JSON.stringify(mg));
+  ({ x } = await one('MIO', `select dealer_stock_csv(30) x`));
+  ok('market insights: and in the stock spreadsheet', ((x?.rows || []).find((row) => row[0] === String(mine[0])) || []).slice(20).join('|') === '15|41520|107|19.4'
+    && ((x?.rows || []).find((row) => row[0] === String(GONE)) || []).slice(20).join('|') === '15|42000|18|25', JSON.stringify(x?.rows?.slice(0, 2)));
+
+  // the groups as a spreadsheet: the database's own cells
+  ({ r, x } = await one('MIO', `select dealer_insights_csv('{"make":"delvemark"}'::jsonb) x`));
+  ok('market insights: the groups as a spreadsheet', x?.name === `tyrebiter-market-cars-qld-${D.today}.csv` && (x.head || []).join('|')
+    === 'Make|Model|For sale|Sold (last 60 days)|Average days to sell|Days supply|Average price sold|Average asking price|Average days online|Views (last 30 days)|Watchlist adds (last 30 days)|Yours for sale'
+    && (x.rows || []).map((row) => row.join('|')).join('/') === 'Delvemark|Swift|1|5|5|12|15000|||0|0|0/Delvemark|Ranger|16|1||960||41738|17.4|7|1|4', JSON.stringify(r.error || x));
+  ({ x } = await one('MIO', `select dealer_insights_csv('{"make":"delvemark","model":"ranger","state":"all"}'::jsonb) x`));
+  ok('market insights: one model\'s by age group', x?.name === `tyrebiter-market-cars-${D.today}.csv` && x.head?.[0] === 'Age' && x.rows?.[0]?.[0] === '2 to 4 years old'
+    && x.rows[0][2] === '9' && x.rows[0][3] === '19.4', JSON.stringify(x));
+
+  // who sees it: the business's team (every role); only with Ultimate while the store's on show; nobody else, and the parts are the server's
+  ({ r, x } = await one('MIT', `select dealer_insights('{"make":"delvemark"}'::jsonb) x`));
+  ok("market insights: everyone on the business's team sees it", x?.can === true && x.now?.for_sale === 17 && x.you?.for_sale === 4, JSON.stringify(r.error || x?.now));
+  ({ r, x } = await one('MIP', `select dealer_insights('{}'::jsonb) x`));
+  ok('market insights: only with the Ultimate dealer package', x?.can === false && x.plan === 'premium' && x.live === true && (x.levels || []).join() === 'ultimate' && !('now' in x),
+    JSON.stringify(r.error || x));
+  r = await as('MIP', `select dealer_insights_csv('{}'::jsonb)`);
+  ok('market insights: its spreadsheet refused in words', r.error?.includes("market_insights:market insights come with the Ultimate dealer package, while your store's on show"), r.error);
+  await c.query(`update stores set paid_until = now() - interval '1 day' where slug = 'mia-insights'`);
+  ({ x } = await one('MIO', `select dealer_insights('{}'::jsonb) x`));
+  ok("market insights: and only while the store's on show", x?.can === false && x.live === false && x.plan === 'ultimate', JSON.stringify(x));
+  await c.query(`update stores set paid_until = now() + interval '20 days' where slug = 'mia-insights'`);
+  r = await as('MIN', `select dealer_insights('{}'::jsonb)`); ok('market insights: a member without a business has none', r.error?.includes('no_store'), r.error);
+  r = await as('anon', `select dealer_insights('{}'::jsonb)`); ok('market insights: closed to visitors', r.error?.includes('permission denied'), r.error);
+  r = await as('MIO', `select * from market_months`); ok("market insights: the market's figures are read only through the page", r.error?.includes('permission denied'), r.error);
+  r = await as('MIO', `select insight_now('{"cat":"cars"}'::jsonb, current_date)`); ok("market insights: and its parts are the server's", r.error?.includes('permission denied'), r.error);
+  ({ x } = await one('anon', `select array[insight_limits()->>'least', (insight_levels())[1], market_age_words(1)] x`));
+  ok('market insights: the limits, levels and age groups say nothing about anyone', JSON.stringify(x) === '["5","ultimate","2 to 4 years old"]', JSON.stringify(x));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

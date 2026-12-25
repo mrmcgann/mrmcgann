@@ -16,6 +16,7 @@ export const DEALER_ROUTES: Routes = [
   { path: 'upload', loadComponent: () => import('./upload').then((m) => m.DealerUploadPage) },
   { path: 'shop', loadComponent: () => import('./shop').then((m) => m.DealerShopPage) },
   { path: 'spins', loadComponent: () => import('./spins').then((m) => m.DealerSpinsPage) },
+  { path: 'insights', loadComponent: () => import('./insights').then((m) => m.DealerInsightsPage) },
   { path: 'leads', loadComponent: () => import('./reports').then((m) => m.DealerLeadsPage) },
   { path: 'aged', loadComponent: () => import('./reports').then((m) => m.DealerAgedPage) },
   { path: 'popular', loadComponent: () => import('./reports').then((m) => m.DealerPopularPage) },
