@@ -21,6 +21,8 @@ export interface AppEnv {
   status?: string | null;
   /** searching with a photo is set up (Claude's key, and not switched off: register section 82) */
   photo?: boolean;
+  /** writing a listing's description with Claude is set up (Claude's key, and not switched off: register section 92) */
+  describe?: boolean;
 }
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
@@ -61,6 +63,8 @@ export function appConfig(raw: Settings, env: AppEnv) {
     status: env.status || null,
     // searching with a photo (register section 82): the apps show its camera button only while it's set up
     photoSearch: env.photo === true,
+    // writing a listing's description with Claude (register section 92): List an item offers it only while it's set up
+    describe: env.describe === true,
     // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
     // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"

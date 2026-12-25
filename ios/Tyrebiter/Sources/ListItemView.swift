@@ -209,6 +209,8 @@ struct ListItemView: View {
                 }
             }
             LongText(label: w?.list["description"] ?? "", hint: w?.list["descriptionHint"] ?? "", text: text("description"))
+            // "Write it for me" (register section 92): Claude writes one from what's picked, for the seller to check
+            DescribeButton(form: $form)
             FieldBox(label: w?.list["suburb"] ?? "", text: text("suburb"), kind: .suburb)
             VStack(alignment: .leading, spacing: 8) {
                 Text(w?.list["state"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
@@ -268,6 +270,10 @@ struct ListItemView: View {
                     .opacity(isLocked("sale") ? 0.6 : 1)
                 Text((isLocked("sale") ? w?.list["saleStays"] : kinds.first { $0.key == sale }?.detail) ?? "")
                     .font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            if !editing {
+                // the price guide (register section 92): what similar listings sold for, and the price it suggests
+                PriceGuideBox(form: form, id: id, sale: sale) { u in form.set(u.key, Words.plain(u.amount)) }
             }
             if asking {
                 FieldBox(label: w?.list["asking"] ?? "", text: text("asking_price"), hint: w?.list["askingHint"], kind: .number)

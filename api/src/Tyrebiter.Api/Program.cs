@@ -211,6 +211,12 @@ builder.Services.Configure<PhotoSearchOptions>((o) =>
 {
     if (config["Anthropic:PhotoModel"] is { Length: > 0 } model) o.Model = model;
 });
+// help writing a listing (register section 92): Claude writes a listing's description from what the seller picks, with
+// the same key (Anthropic__DescribeModel; Haiku by default)
+builder.Services.Configure<DescribeOptions>((o) =>
+{
+    if (config["Anthropic:DescribeModel"] is { Length: > 0 } model) o.Model = model;
+});
 // The search engine, the way Trade Me's Search team runs search: Elasticsearch or OpenSearch, fed from the database
 // (migration 69: SearchIndexer sends what changed, SearchService asks it and reads the listings back from the database).
 // Without Search:Url (or with "none" in Secret Manager) search is the database's own, as before.
@@ -427,6 +433,7 @@ app.MapBalanceEndpoints();
 app.MapCardsEndpoints();
 app.MapAutobillerEndpoints();
 app.MapPhotoSearchEndpoints();
+app.MapListingHelpEndpoints();
 app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapShipTemplateEndpoints();

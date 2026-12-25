@@ -148,6 +148,18 @@ from a photo". In the Play Console's Data safety, declare Photos and videos, Pho
 to 30 days, so it isn't only processed ephemerally), not shared (Anthropic is our service provider), for app
 functionality, optional.
 
+Help writing a listing (migration 143; register section 92: Trade Me Motors' AI description tool and its Price
+Suggester): on List an item's details step, "Write it for me" under the description while `/api/app/config`'s `describe`
+is on (`DescribeBox`, `ui/ListingHelp.kt`): the seller picks what's true about it (`DescribeWords.groups()`, the condition
+one at most, 8 in all) and adds notes, the API has Claude write a description from that and the form (`describe()`,
+`POST /api/listings/describe`), and the draft is used only when they say (in place of what's written, said first); on the
+price step, the price guide (`PriceGuideBox`, `priceGuide()`, `POST /api/listings/price-guide`), shown once it answers,
+with "Use $X as my starting price" (or asking or Buy Now price) and the website's searches for similar listings. The
+words are shared.json's `words.listHelp`, held by app.json's `describeTags` and `priceGuideView` cases (`ListingHelpTest`).
+Screenshots "List an item, write my description" and "List an item, price guide". In the Play Console's Data safety,
+what's typed into the notes is App activity, Other user-generated content: collected (Anthropic may keep it up to 30
+days), not shared (Anthropic is our service provider), for app functionality, optional.
+
 Listings you might like (migration 134; register section 83: Trade Me's home page stripe "Recommended for You"): a
 member's own on Discover, after the featured listings (`rememberSuggestions`, `suggestions()`, `GET /api/suggestions`;
 screenshot "Discover, for a member"), worked out by the API from the listings they've looked at (Recently viewed),

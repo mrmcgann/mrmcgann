@@ -7909,6 +7909,348 @@
         "endedIdle": "This chat ended after 30 days with no messages.",
         "ended": "This chat has ended."
       }
+    },
+    "listHelp": {
+      "describe": {
+        "words": {
+          "open": "Write it for me",
+          "title": "Write my description.",
+          "lede": "Pick what's true about it and add anything else buyers should know. Claude writes a description from that and its details, for you to check and change before you use it.",
+          "pickOne": "Choose one",
+          "pickAny": "Choose any",
+          "notes": "Anything else buyers should know? (optional)",
+          "notesHint": "Like work done on it, what comes with it, or marks and faults. No phone numbers, emails or websites.",
+          "usesYours": "It uses what you've written in the description too.",
+          "write": "Write my description",
+          "writing": "Writing…",
+          "draft": "Here's a description:",
+          "check": "Check it's all true and change anything that isn't before you use it: what your listing says is up to you.",
+          "use": "Use this description",
+          "replace": "Replace my description",
+          "replaceNote": "This replaces what's in your description now.",
+          "again": "Write another",
+          "close": "Close",
+          "privacy": "Its details, what you pick and your notes go to Anthropic's Claude to write it. We don't keep what it writes unless you use it.",
+          "privacyLink": "How we use it",
+          "used": "Description added. Check it and change anything that isn't right."
+        },
+        "said": {
+          "details": "Choose a category and add a title first.",
+          "tags": "Choose up to 8 things about it.",
+          "notes": "Keep your notes to 500 characters.",
+          "contact": "Leave phone numbers, emails and websites out of your notes: buyers ask through Tyrebiter.",
+          "contactWritten": "Take the phone numbers, emails and websites out of your description first: buyers ask through Tyrebiter.",
+          "hour": "You've written a lot of descriptions. Try again in an hour, or write your own.",
+          "day": "You've written a lot of descriptions today. Try again tomorrow, or write your own.",
+          "busy": "Writing descriptions is busy right now. Try again later, or write your own.",
+          "off": "Writing a description isn't available right now. Write your own instead.",
+          "failed": "We couldn't write a description just now. Try again, or write your own."
+        },
+        "limits": {
+          "tags": 8,
+          "notes": 500,
+          "written": 3000,
+          "fact": 120,
+          "chars": 6000,
+          "min": 20,
+          "hour": 10,
+          "day": 30,
+          "site": 3000,
+          "seconds": 25,
+          "tokens": 800
+        },
+        "groups": [
+          {
+            "key": "condition",
+            "label": "Its condition",
+            "one": true,
+            "tags": [
+              {
+                "key": "excellent",
+                "label": "Excellent condition",
+                "cats": null
+              },
+              {
+                "key": "good",
+                "label": "Good condition",
+                "cats": null
+              },
+              {
+                "key": "wear",
+                "label": "Some wear and tear",
+                "cats": null
+              },
+              {
+                "key": "work",
+                "label": "Needs some work",
+                "cats": null
+              },
+              {
+                "key": "repair",
+                "label": "For parts or repair",
+                "cats": null
+              }
+            ]
+          },
+          {
+            "key": "history",
+            "label": "Its history",
+            "one": false,
+            "tags": [
+              {
+                "key": "owner",
+                "label": "One owner",
+                "cats": [
+                  "aircraft",
+                  "boats",
+                  "buses",
+                  "caravans",
+                  "cars",
+                  "horse-floats",
+                  "motorbikes",
+                  "specialist-cars",
+                  "trailers",
+                  "trucks",
+                  "wrecked-cars"
+                ]
+              },
+              {
+                "key": "service",
+                "label": "Service history",
+                "cats": [
+                  "aircraft",
+                  "boats",
+                  "buses",
+                  "caravans",
+                  "cars",
+                  "motorbikes",
+                  "specialist-cars",
+                  "trucks",
+                  "wrecked-cars"
+                ]
+              },
+              {
+                "key": "serviced",
+                "label": "Recently serviced",
+                "cats": [
+                  "aircraft",
+                  "boats",
+                  "buses",
+                  "caravans",
+                  "cars",
+                  "motorbikes",
+                  "specialist-cars",
+                  "trucks",
+                  "wrecked-cars"
+                ]
+              },
+              {
+                "key": "tyres",
+                "label": "New tyres",
+                "cats": [
+                  "buses",
+                  "caravans",
+                  "cars",
+                  "horse-floats",
+                  "motorbikes",
+                  "specialist-cars",
+                  "trailers",
+                  "trucks",
+                  "wrecked-cars"
+                ]
+              },
+              {
+                "key": "covered",
+                "label": "Kept under cover",
+                "cats": [
+                  "aircraft",
+                  "boats",
+                  "buses",
+                  "caravans",
+                  "cars",
+                  "horse-floats",
+                  "motorbikes",
+                  "specialist-cars",
+                  "trailers",
+                  "trucks",
+                  "wrecked-cars"
+                ]
+              },
+              {
+                "key": "smoke",
+                "label": "Non-smoker",
+                "cats": [
+                  "buses",
+                  "caravans",
+                  "cars",
+                  "specialist-cars",
+                  "trucks"
+                ]
+              },
+              {
+                "key": "tested",
+                "label": "Tested and working",
+                "cats": [
+                  "car-parts",
+                  "car-stereos"
+                ]
+              },
+              {
+                "key": "genuine",
+                "label": "Genuine part",
+                "cats": [
+                  "car-parts"
+                ]
+              },
+              {
+                "key": "boxed",
+                "label": "In its original box",
+                "cats": [
+                  "car-parts",
+                  "car-stereos"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "use",
+            "label": "What it's good for",
+            "one": false,
+            "tags": [
+              {
+                "key": "family",
+                "label": "Family car",
+                "cats": [
+                  "cars"
+                ]
+              },
+              {
+                "key": "first",
+                "label": "First car",
+                "cats": [
+                  "cars"
+                ]
+              },
+              {
+                "key": "daily",
+                "label": "Daily driver",
+                "cats": [
+                  "cars",
+                  "motorbikes"
+                ]
+              },
+              {
+                "key": "towing",
+                "label": "Good for towing",
+                "cats": [
+                  "cars",
+                  "trucks"
+                ]
+              },
+              {
+                "key": "offroad",
+                "label": "Off-road ready",
+                "cats": [
+                  "caravans",
+                  "cars",
+                  "motorbikes",
+                  "trailers"
+                ]
+              },
+              {
+                "key": "worker",
+                "label": "Ready for work",
+                "cats": [
+                  "buses",
+                  "cars",
+                  "trailers",
+                  "trucks"
+                ]
+              },
+              {
+                "key": "touring",
+                "label": "Good for touring",
+                "cats": [
+                  "caravans",
+                  "motorbikes"
+                ]
+              },
+              {
+                "key": "fishing",
+                "label": "Ready to fish",
+                "cats": [
+                  "boats"
+                ]
+              },
+              {
+                "key": "trailer",
+                "label": "Comes with its trailer",
+                "cats": [
+                  "boats"
+                ]
+              },
+              {
+                "key": "project",
+                "label": "A good project",
+                "cats": [
+                  "boats",
+                  "cars",
+                  "motorbikes",
+                  "specialist-cars",
+                  "wrecked-cars"
+                ]
+              },
+              {
+                "key": "fit",
+                "label": "Easy to fit",
+                "cats": [
+                  "car-parts",
+                  "car-stereos"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "guide": {
+        "words": {
+          "title": "Price guide",
+          "loading": "Looking at similar listings…",
+          "failed": "The price guide isn't available just now.",
+          "many": "You've looked at a lot of price guides. Try again in an hour.",
+          "sold": "Similar listings sold for {low} to {high} on Tyrebiter in the last 12 months (the middle half of {n} sales), and the middle price was {mid}.",
+          "few": "There aren't enough similar sales on Tyrebiter yet to guide your price.",
+          "details": "Add the make and model to see what similar listings sold for.",
+          "detailsParts": "Add a title that says what it is to see what similar listings sold for.",
+          "auctions": "{sold} of {closed} similar auctions in the last 12 months sold.",
+          "started": "Those that sold started at about {start}.",
+          "forSale": "{n} similar listings are for sale now, the middle half priced {low} to {high}.",
+          "note": "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you.",
+          "forSaleLink": "See similar listings for sale",
+          "closedLink": "See similar listings that have closed"
+        },
+        "how": {
+          "near": "Similar means the same make and model, within {near} years of yours and with about the same kilometres.",
+          "model": "Similar means the same make and model, within {wide} years of yours.",
+          "any": "Similar means the same make and model, of any year.",
+          "words_make": "Similar means the same kind of part, for the same make, with words in common in their titles.",
+          "words": "Similar means the same kind of part, with words in common in their titles."
+        },
+        "use": {
+          "start_price": "Use {money} as my starting price",
+          "asking_price": "Use {money} as my asking price",
+          "buy_now": "Use {money} as my Buy Now price"
+        },
+        "limits": {
+          "least": 5,
+          "days": 365,
+          "yearsNear": 2,
+          "yearsWide": 4,
+          "kmShare": 0.4,
+          "words": 3,
+          "hour": 120
+        }
+      }
     }
   }
 }

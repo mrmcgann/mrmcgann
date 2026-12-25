@@ -18,7 +18,8 @@ const FORM: ListingForm = { ...BLANK_LISTING, category: 'car-parts', kind: 'engi
   pickup: 'allowed', shipping: [{ label: 'Own courier', cost: 20 }], pay_methods: ['bank'] };
 const ME = { user: { id: 'u1' }, profile: { first_name: 'Tia', last_name: 'Template', membership: 'personal', mobile: '0491570096' }, missing: [] } as unknown as Me;
 
-async function open(shipTemplate: number | null = null, o: { step?: string; me?: Me; form?: ListingForm; draft?: Record<string, unknown>; answer?: (path: string, body: Record<string, unknown>) => unknown } = {}) {
+async function open(shipTemplate: number | null = null, o: { step?: string; me?: Me; form?: ListingForm; draft?: Record<string, unknown>; answer?: (path: string, body: Record<string, unknown>) => unknown;
+  config?: Record<string, unknown> } = {}) {
   const sent: Record<string, unknown>[] = [];
   const paths: string[] = [];
   const me = o.me ?? ME;
@@ -30,7 +31,7 @@ async function open(shipTemplate: number | null = null, o: { step?: string; me?:
       {
         provide: Api,
         useValue: {
-          get: (path: string) => of(path === '/api/seller/shipping-templates' ? { max: 20, templates: [COURIER] }
+          get: (path: string) => of(path === '/api/seller/shipping-templates' ? { max: 20, templates: [COURIER] } : path === '/api/app/config' ? o.config ?? {}
             : { id: 501, status: 'draft', form: o.form ?? FORM, photos: [], confirmed: false, address: '', addressNotes: '', bank: null, mediaMax: 10, edit: null, shipTemplate, ...o.draft }),
           post: (path: string, body: Record<string, unknown>) => { sent.push(body); paths.push(path); return of(o.answer?.(path, body) ?? { id: 501 }); },
         },
@@ -172,5 +173,45 @@ describe("List an item: a listing's video (migration 124)", () => {
     ({ q } = await open(null, { draft: { status: 'live', videoStore: true, edit: { state: 'closed', locks: [], closes: null } } }));
     expect(q('li-edit-locked')).not.toBeNull();
     expect(q('li-video')).toBeNull();
+  });
+});
+
+describe('List an item: help writing it (register section 92)', () => {
+  it('writes a description from what the seller picks, and replaces theirs only once they use it', async () => {
+    const answer = (path: string) => (path === '/api/listings/describe' ? { ok: true, description: 'A tested Bosch alternator to suit a HiLux.' } : undefined);
+    let { q, settle, paths } = await open(null, { step: 'details', answer });
+    expect(q('describe-open')).toBeNull();
+    TestBed.resetTestingModule();
+    ({ q, settle, paths } = await open(null, { step: 'details', answer, config: { describe: true } }));
+    q('describe-open')!.click();
+    await settle();
+    q('describe-tag-tested')!.click();
+    await settle();
+    q('describe-write')!.click();
+    await settle();
+    expect(paths).toEqual(['/api/listings/describe']);
+    expect((q('li-description') as HTMLTextAreaElement).value).toBe(FORM.description);
+    q('describe-use')!.click();
+    await settle();
+    expect((q('li-description') as HTMLTextAreaElement).value).toBe('A tested Bosch alternator to suit a HiLux.');
+  });
+
+  it("puts the guide's price in its field, and isn't there while a live listing is changed", async () => {
+    const guide = { parts: true, how: 'words_make', sold: { n: 5, low: 210, mid: 220, high: 230 }, auctions: null, for_sale: null,
+      search: '/auctions?q=bosch+alternator+hilux&cat=car-parts&type=engine', closed: '/auctions?q=bosch+alternator+hilux&cat=car-parts&type=engine&view=closed' };
+    let { q, settle, paths } = await open(null, { step: 'price', answer: (path) => (path === '/api/listings/price-guide' ? guide : undefined) });
+    await new Promise((r) => setTimeout(r, 400));
+    await settle();
+    expect(paths).toEqual(['/api/listings/price-guide']);
+    expect(q('price-guide-use')!.textContent!.trim()).toBe('Use $220 as my Buy Now price');
+    q('price-guide-use')!.click();
+    await settle();
+    expect((q('li-buy-price') as HTMLInputElement).value).toBe('220');
+    TestBed.resetTestingModule();
+    ({ q, settle, paths } = await open(null, { step: 'price', draft: { status: 'live', edit: { state: 'open', locks: [], closes: null } } }));
+    await new Promise((r) => setTimeout(r, 400));
+    await settle();
+    expect(q('price-guide')).toBeNull();
+    expect(paths).toEqual([]);
   });
 });

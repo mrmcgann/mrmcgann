@@ -379,7 +379,8 @@ public static class PublicEndpoints
     /// <summary>
     /// What the apps read at start-up (AppConfig, as src/lib/appConfig.ts): the public settings as the marketplace means
     /// them, the business's details, the status page kept apart from the site once it's set up (the apps keep it, to send
-    /// members there when they can't reach us), and whether searching with a photo is (register section 82). Apps keep it
+    /// members there when they can't reach us), whether searching with a photo is (register section 82) and writing a
+    /// listing's description with Claude (section 92). Apps keep it
     /// for a minute, the edge for five.
     /// </summary>
     internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config,
@@ -391,7 +392,8 @@ public static class PublicEndpoints
             Sms: TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
             s.IosStoreUrl, s.AndroidStoreUrl,
             Status: statusSite.Ready ? statusSite.Url : null,
-            Photo: await PhotoSearchEndpoints.ReadyAsync(chat, settings));
+            Photo: await PhotoSearchEndpoints.ReadyAsync(chat, settings),
+            Describe: await ListingHelpEndpoints.ReadyAsync(chat, settings));
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());

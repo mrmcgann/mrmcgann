@@ -371,13 +371,15 @@ public struct AppConfig: Decodable, Sendable, Hashable {
     public var status: URL?
     /// Searching with a photo is set up (register section 82): the search screen shows its camera only then.
     public var photoSearch: Bool
+    /// Writing a listing's description is set up (register section 92): List an item shows "Write it for me" only then.
+    public var describe: Bool
 
-    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch }
+    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe }
 
     public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil,
-                phone: String? = nil, supportEmail: String? = nil, status: URL? = nil, photoSearch: Bool = false) {
+                phone: String? = nil, supportEmail: String? = nil, status: URL? = nil, photoSearch: Bool = false, describe: Bool = false) {
         self.minIOS = minIOS; self.minAndroid = minAndroid; self.iosStore = iosStore; self.androidStore = androidStore; self.notice = notice
-        self.phone = phone; self.supportEmail = supportEmail; self.status = status; self.photoSearch = photoSearch
+        self.phone = phone; self.supportEmail = supportEmail; self.status = status; self.photoSearch = photoSearch; self.describe = describe
     }
 
     public init(from decoder: Decoder) throws {
@@ -394,6 +396,7 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         // only ever a web page of our own
         status = (c.maybe(.status) as String?).flatMap { $0.hasPrefix("https://") ? URL(string: $0) : nil }
         photoSearch = c.or(.photoSearch, false)
+        describe = c.or(.describe, false)
     }
 
     /// Whether version `a` is older than `b` (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing

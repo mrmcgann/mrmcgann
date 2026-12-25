@@ -17,6 +17,9 @@ public static partial class Js
     /// <summary>s.replace(/\s*$/, ""): JavaScript's spaces gone from the end.</summary>
     public static string TrimEnd(string s) => s.TrimEnd(Space);
 
+    /// <summary>s.trimStart(): JavaScript's spaces gone from the start.</summary>
+    public static string TrimStart(string s) => s.TrimStart(Space);
+
     /// <summary>A JSON number's value, whatever holds it (a parsed element, or a long or double the API made).</summary>
     public static double Double(JsonValue v) => double.Parse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture);
 

@@ -92,7 +92,7 @@ const section = MARKET_PRIVACY.find(([h]) => h === 'Searching with a photo')?.[1
 ok('privacy: made smaller first, sent to Anthropic in the United States, nothing else with it, never kept or trained on', /made smaller on your phone or in your browser first/.test(section)
   && /a company in the United States/.test(section) && /Nothing else goes with it: not your name, your account or where you are/.test(section)
   && /We don't keep your photo/.test(section) && /doesn't use it to train its models/.test(section) && /within 30 days/.test(section), section);
-ok('privacy: Anthropic among the service providers for it', /Anthropic for the automated checks of listings and for searching with a photo/.test(MARKET_PRIVACY.find(([h]) => h === 'Who sees what')?.[1] ?? ''));
+ok('privacy: Anthropic among the service providers for it', /Anthropic for the automated checks of listings, for searching with a photo/.test(MARKET_PRIVACY.find(([h]) => h === 'Who sees what')?.[1] ?? ''));
 ok("privacy: how long: not at all", /A photo you search with isn't kept at all/.test(MARKET_PRIVACY.find(([h]) => h === 'How long we keep it')?.[1] ?? ''));
 ok('register: section 82', /^## 82\. Search by photo/m.test(read('docs/legal-basis.md')));
 

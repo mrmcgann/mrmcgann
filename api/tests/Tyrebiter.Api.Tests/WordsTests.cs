@@ -37,7 +37,7 @@ public sealed class WordsTests
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
-                or "suggestEmailCards" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "suggestEmailCards" or "describeFacts" or "describeTagLabels" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -58,7 +58,8 @@ public sealed class WordsTests
                 "appConfig" => Canon(Services.AppConfig.Build(input!["settings"]!.AsObject(), new Services.AppEnv(
                     (string)input["env"]!["siteUrl"]!, (string)input["env"]!["phone"]!, (string)input["env"]!["supportEmail"]!, (string)input["env"]!["legalName"]!,
                     (string)input["env"]!["abn"]!, (bool)input["env"]!["testMode"]!, (bool)input["env"]!["stripe"]!, (bool)input["env"]!["sms"]!,
-                    (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"], (bool?)input["env"]!["photo"] ?? false))),
+                    (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"], (bool?)input["env"]!["photo"] ?? false,
+                    (bool?)input["env"]!["describe"] ?? false))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
                     (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false))),
@@ -115,6 +116,16 @@ public sealed class WordsTests
                     ? new JsonObject { ["f"] = FiltersJson(found.F), ["wider"] = new JsonArray([.. found.Wider.Select((w) => (JsonNode?)FiltersJson(w))]) }
                     : null),
                 "photoWords" => Search.PhotoSearch.Words(input),
+                // help writing a listing (register section 92): what's sent, what's picked, why it can't ask yet, and Claude's
+                // answer tidied and checked as List an item checks a description
+                "describeFacts" => Canon(new JsonArray([.. Describe.Facts(ListItem.Form.From(input)).Select((x) => (JsonNode?)new JsonArray(x.Label, x.Value))])),
+                "describeTagLabels" => Canon(Describe.TagLabels((string)input!["category"]!, input["tags"]!.AsArray()) is { } labels
+                    ? new JsonArray([.. labels.Select((x) => (JsonNode?)x)]) : null),
+                "describeAsk" => Describe.Ask(ListItem.Form.From(input!["form"]), Describe.TagLabels((string?)input["form"]!["category"] ?? "", input["tags"]!.AsArray()) ?? [],
+                    (string)input["notes"]!, ListItem.Form.From(input["form"]).S("description")),
+                "describeProblem" => Describe.Problem(ListItem.Form.From(input!["form"]), input["tags"]!.AsArray(), (string)input["notes"]!),
+                "describeClean" => Describe.Clean(input),
+                "describeDraftProblem" => Describe.DraftProblem((string)input!["text"]!, (bool)input["business"]!),
                 "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"],
                     input["cards"] is JsonNode cards ? OutboxWords.MailCards(new JsonObject { ["cards"] = cards.DeepClone() }) : null),
                 "suggestEmailLine" => SuggestEmailWords.Line(input!.AsObject()),

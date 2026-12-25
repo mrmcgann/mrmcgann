@@ -125,7 +125,8 @@ export function cleanShipping(list: unknown): ShipOption[] {
 }
 
 const CONTACT = /(@|https?:\/\/|www\.|\.com\b|\.au\b)/i;
-const hasContact = (s: string) => CONTACT.test(s) || /\d{8,}/.test(String(s).replace(/[\s().+-]/g, ""));
+/** A phone number, email or website in a seller's words (buyers contact them through Tyrebiter). */
+export const hasContact = (s: string) => CONTACT.test(s) || /\d{8,}/.test(String(s).replace(/[\s().+-]/g, ""));
 
 /** Who's selling, for the rules that depend on it: a business never says its buyers have no refunds, returns, warranty or
  *  guarantees, or that it's sold as is (migration 112; a member's membership, migration 87; a stock file's is a business's). */

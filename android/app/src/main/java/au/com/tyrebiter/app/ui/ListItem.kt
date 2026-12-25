@@ -657,6 +657,8 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
             if (suggestion.isNotEmpty() && suggestion != form.text("title")) TextLink(SellLines.takeTitle(suggestion), { model.form = model.form.with("title", suggestion) })
         }
         LongField(w.list["description"], form.text("description"), set("description"), hint = w.list["descriptionHint"])
+        // "Write it for me" (register section 92): Claude writes one from what's picked, for the seller to check
+        DescribeBox(form, shared, nav) { model.form = model.form.with("description", it) }
         Field(w.list["suburb"], form.text("suburb"), set("suburb"), kind = FieldKind.Suburb)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(w.list["state"], style = T.label)
@@ -817,6 +819,11 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             val locked = model.isLocked("sale")
             ChipRow(kinds.map { it.key to it.label }, kind, enabled = !locked) { model.form = model.form.with("sale", it) }
             Text(if (locked) w.list["saleStays"] else kinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
+        }
+        if (!model.editing) {
+            // the price guide (register section 92): what similar listings sold for, and the price it suggests
+            val sale = if (asking) "classified" else if (buyOnly) "buynow" else "auction"
+            PriceGuideBox(form, model.id, sale, shared, nav) { u -> model.form = model.form.with(u.key, MemberWords.plain(u.amount)) }
         }
         if (buyOnly) {
             // Buy Now only (migration 89): its price each, and how many (Trade Me's "Add a quantity to the listing")
@@ -1052,9 +1059,9 @@ private fun DoneView(model: ListItemModel, done: ListDone, nav: Nav) {
     }
 }
 
-/** A box of longer text (a description), in the website's style. */
+/** A box of longer text (a description), in the website's style: grey, or white on a grey panel ([fill]). */
 @Composable
-fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null) {
+fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null, fill: Color = C.panel) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = T.label)
         TextField(
@@ -1062,7 +1069,7 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             shape = RoundedCornerShape(Shape.field),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel,
+                focusedContainerColor = fill, unfocusedContainerColor = fill,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
             ),

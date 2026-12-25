@@ -1036,5 +1036,20 @@ refunds on the Balance page; staff refund from a member's or a listing's page, a
 comes back to them. The terms' version is 26 December 2026. Not yet: Trade Me's Buyer Protection (row 46: we hold no
 member's money). For Rory: Trade Me stopped charging casual sellers a success fee from 10 March 2026.
 
+## Stage 6, part 15: help writing a listing (built)
+
+Migration 143, register section 92. Rory (26 December 2026 in Auckland, "Okay next on the plan" after refunds): Start a
+listing's "a suggested price and an AI-written description". On List an item's details step, on the website and both
+apps, "Write it for me", as Trade Me Motors' AI description tool works: the seller picks what's true about it (its
+condition, its history, what it's good for: each category's own, up to 8) and adds anything else buyers should know, and
+Claude writes a description from that and the details they've entered, for them to check, change and use (or write
+again); it uses only what it's given, never the price, shipping, payment or contact details, and a business's never says
+its buyers have no rights. Nothing is kept. On the price step, the price guide, as Trade Me's Price Suggester and Motors
+price guide work: what similar listings sold for on Tyrebiter in the last 12 months, how many similar auctions sold and
+what those that sold started at, and what's for sale now, each from 5 listings or more, with what "similar" means, a
+button to use the starting, asking or Buy Now price it suggests, and the searches to look at them; a guide, never a
+valuation. Help and Privacy say so; the terms are unchanged. Not yet: a description from the photos, and the first
+website's and the Expo app's List an item.
+
 Next: the next row to Trade Me's standard.
 

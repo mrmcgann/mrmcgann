@@ -31,6 +31,11 @@ import au.com.tyrebiter.app.data.FixedOfferBrief
 import au.com.tyrebiter.app.data.FixedOfferDoc
 import au.com.tyrebiter.app.data.FixedOfferView
 import au.com.tyrebiter.app.data.FilterOption
+import au.com.tyrebiter.app.data.GuideAuctions
+import au.com.tyrebiter.app.data.GuideForSale
+import au.com.tyrebiter.app.data.GuideLines
+import au.com.tyrebiter.app.data.GuideSold
+import au.com.tyrebiter.app.data.PriceGuide
 import au.com.tyrebiter.app.data.HelpDoc
 import au.com.tyrebiter.app.data.LegalDoc
 import au.com.tyrebiter.app.data.ListingForm
@@ -66,6 +71,8 @@ import au.com.tyrebiter.app.ui.BidModel
 import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.ChatContent
 import au.com.tyrebiter.app.ui.CompareContent
+import au.com.tyrebiter.app.ui.DescribeActions
+import au.com.tyrebiter.app.ui.DescribePanel
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.FeedAd
 import au.com.tyrebiter.app.ui.FilterPanel
@@ -77,6 +84,7 @@ import au.com.tyrebiter.app.ui.LegalContent
 import au.com.tyrebiter.app.ui.ListItemContent
 import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
+import au.com.tyrebiter.app.ui.PriceGuidePanel
 import au.com.tyrebiter.app.ui.Load
 import au.com.tyrebiter.app.ui.LocalAds
 import au.com.tyrebiter.app.ui.LocalMember
@@ -609,6 +617,35 @@ private fun Listing(step: String, plan: PlanView? = null) = Frame(Tab.Account, m
         }
     }
     ListItemContent(model, shared, nav, PhotoActions({}, null))
+}
+
+/** "Write it for me" (register section 92) on her ute's details: its condition, history and what it's good for picked, and her notes. */
+@PreviewTest
+@Preview(name = "List an item, write my description", widthDp = 412, heightDp = 1400, showBackground = true)
+@Composable
+fun DescribePreview() = Frame(Tab.Account, members, me()) {
+    val w = shared.words.listHelp.describe
+    Column(Modifier.padding(20.dp)) {
+        DescribePanel(
+            w, w.groups("cars", shared.categories.map { it.key }), setOf("excellent", "owner", "service", "towing"), "New tyres in May. Comes with a canopy and a towbar.",
+            written = false, busy = false, draft = null, problem = null, actions = DescribeActions({ _, _ -> }, {}, {}, {}, {}, {}),
+        )
+    }
+}
+
+/** The price guide (register section 92) on her ute's price step, sold at auction: what similar utes sold for, how similar auctions went, and the starting price to use. */
+@PreviewTest
+@Preview(name = "List an item, price guide", widthDp = 412, heightDp = 700, showBackground = true)
+@Composable
+fun PriceGuidePreview() = Frame(Tab.Account, members, me()) {
+    val w = shared.words.listHelp.guide
+    val guide = PriceGuide(
+        parts = false, how = "near", sold = GuideSold(12, 19000.0, 20500.0, 22500.0), auctions = GuideAuctions(9, 6, 11000.0), forSale = GuideForSale(14, 21000.0, 25500.0),
+        search = "/auctions?cat=cars&make=Toyota&model=HiLux", closed = "/auctions?cat=cars&make=Toyota&model=HiLux&view=closed",
+    )
+    Column(Modifier.padding(20.dp)) {
+        PriceGuidePanel(w, GuideLines.view(guide, "auction", w), guide, null, {}, {})
+    }
 }
 
 @PreviewTest

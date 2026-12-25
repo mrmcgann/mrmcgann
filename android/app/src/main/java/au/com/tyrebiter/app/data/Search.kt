@@ -276,6 +276,8 @@ data class AppConfig(
     val status: String? = null,
     /** Whether searching with a photo is set up (register section 82): the camera beside the search bar shows only then. */
     val photoSearch: Boolean = false,
+    /** Whether writing a listing's description is set up (register section 92): List an item shows "Write it for me" only then. */
+    val describe: Boolean = false,
 ) {
     val minAndroid: String get() = minVersion["android"] ?: "1.0.0"
     val androidStore: String? get() = stores["android"]?.takeIf { it.isNotEmpty() }

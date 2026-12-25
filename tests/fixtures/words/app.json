@@ -8859,6 +8859,14 @@
         "a": "Phone numbers, emails and websites, in your listing or your answers to questions: buyers contact you through Tyrebiter. Words in a title or subtitle are up to 20 characters each, and a subtitle is up to 50 characters, with no angle brackets, the way Trade Me's are. Selling as a business, you can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your live chats, your watchlist offers, the shipping details you send a buyer after a sale, or your feedback and replies to feedback: their rights under the Australian Consumer Law apply whatever you write, and we tell you what to change when you save it. \"No refunds for change of mind\" is fine. A private seller can sell as is, and still tells buyers the faults they know about."
       },
       {
+        "q": "Can Tyrebiter write my description for me?",
+        "a": "Yes. On the Details step of List an item, on the website or in the Tyrebiter app, press Write it for me, pick what's true about it (its condition, its history and what it's good for), add anything else buyers should know, and press Write my description: Claude, an AI made by Anthropic, writes one from that and the details you've entered, and you can write another. It uses only what you give it, and leaves out the price, shipping, payment and your contact details, which have their own places. Check it and change anything that isn't right before you use it: what your listing says is up to you, and it has to be true. Up to 10 an hour. Your listing's details, what you pick and your notes go to Anthropic to write it, and we don't keep what it writes unless you use it: see Writing your description in our Privacy policy."
+      },
+      {
+        "q": "How do I choose a price?",
+        "a": "On the Price step of List an item, the price guide shows what similar listings sold for on Tyrebiter in the last 12 months (the middle half of their prices, and the middle price), how many similar auctions sold and what those that sold started at, and what similar listings are for sale for now, once there are at least 5 to go on. Similar means the same make and model, within a couple of years of yours and with about the same kilometres (or within a few more years, or any year, when there aren't enough), and for a part, the same kind of part with words in common in their titles. Press Use to put its price in, or look at the listings yourself. It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+      },
+      {
         "q": "How do I add a video to my listing?",
         "a": "Upload it to YouTube first, as Public or Unlisted with Allow embedding on (both in YouTube Studio). Then press Share, Copy, and paste the link on the Photos step of List an item, or on your listing's photos once it's live (you can still change them after the first bid). We check YouTube lets it play on other sites, and it shows after your photos (and any 360° spin) with a Video tag. One a listing, and it counts as one of your photos and videos (10, or 20 with Standard or Premium). Like your photos, it shows the item itself and any faults: no phone numbers, emails, website addresses or other advertising, and only your own video or one you're allowed to use. A car part or car stereo can have one from a business with a store. A business can also add one from its stock file or dealer software, by the video's link or key. We take off a video that breaks these rules, and tell you why (and it can't go back on that listing)."
       },
@@ -9136,9 +9144,9 @@
           30,
           31,
           32,
-          51,
-          91,
-          99
+          53,
+          93,
+          101
         ]
       },
       {
@@ -9154,9 +9162,9 @@
           30,
           31,
           32,
-          51,
-          91,
-          99
+          53,
+          93,
+          101
         ]
       },
       {
@@ -9173,11 +9181,11 @@
           30,
           31,
           32,
-          50,
-          63,
+          52,
           65,
-          73,
-          83
+          67,
+          75,
+          85
         ]
       },
       {
@@ -9202,9 +9210,9 @@
           14,
           37,
           38,
-          56,
-          70,
-          88
+          58,
+          72,
+          90
         ]
       },
       {
@@ -9216,7 +9224,7 @@
         "hits": [
           31,
           39,
-          75
+          77
         ]
       },
       {
@@ -9239,7 +9247,7 @@
         ],
         "hits": [
           0,
-          91
+          93
         ]
       },
       {
@@ -9252,14 +9260,14 @@
           32,
           35,
           43,
-          44,
-          57,
-          70,
-          71,
+          46,
+          59,
           72,
           73,
           74,
-          75
+          75,
+          76,
+          77
         ]
       },
       {
@@ -9270,7 +9278,7 @@
         ],
         "hits": [
           43,
-          67
+          69
         ]
       },
       {
@@ -38553,6 +38561,973 @@
       },
       "now": "2026-12-18T05:00:00Z",
       "out": null
+    }
+  ],
+  "describeTags": [
+    {
+      "cat": "aircraft",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "covered"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "boats",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "covered"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "fishing",
+            "trailer",
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "buses",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "tyres",
+            "covered",
+            "smoke"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "worker"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "car-parts",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "tested",
+            "genuine",
+            "boxed"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "fit"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "car-stereos",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "tested",
+            "boxed"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "fit"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "caravans",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "tyres",
+            "covered",
+            "smoke"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "offroad",
+            "touring"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "cars",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "tyres",
+            "covered",
+            "smoke"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "family",
+            "first",
+            "daily",
+            "towing",
+            "offroad",
+            "worker",
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "horse-floats",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "tyres",
+            "covered"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "motorbikes",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "tyres",
+            "covered"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "daily",
+            "offroad",
+            "touring",
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "specialist-cars",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "tyres",
+            "covered",
+            "smoke"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "trailers",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "tyres",
+            "covered"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "offroad",
+            "worker"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "trucks",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "tyres",
+            "covered",
+            "smoke"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "towing",
+            "worker"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "wrecked-cars",
+      "out": [
+        {
+          "key": "condition",
+          "tags": [
+            "excellent",
+            "good",
+            "wear",
+            "work",
+            "repair"
+          ]
+        },
+        {
+          "key": "history",
+          "tags": [
+            "owner",
+            "service",
+            "serviced",
+            "tyres",
+            "covered"
+          ]
+        },
+        {
+          "key": "use",
+          "tags": [
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "cat": "utes",
+      "out": []
+    },
+    {
+      "cat": "nope",
+      "out": []
+    },
+    {
+      "cat": "",
+      "out": []
+    }
+  ],
+  "priceGuideView": [
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "near",
+        "sold": {
+          "n": 12,
+          "low": 19000,
+          "mid": 20000,
+          "high": 22000
+        },
+        "auctions": {
+          "closed": 9,
+          "sold": 6,
+          "start": 10000
+        },
+        "for_sale": {
+          "n": 1234,
+          "low": 21000,
+          "high": 25000
+        }
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "Similar listings sold for $19,000 to $22,000 on Tyrebiter in the last 12 months (the middle half of 12 sales), and the middle price was $20,000.",
+          "6 of 9 similar auctions in the last 12 months sold. Those that sold started at about $10,000.",
+          "1,234 similar listings are for sale now, the middle half priced $21,000 to $25,000.",
+          "Similar means the same make and model, within 2 years of yours and with about the same kilometres.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "start_price",
+          "amount": 10000,
+          "label": "Use $10,000 as my starting price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "near",
+        "sold": {
+          "n": 12,
+          "low": 19000,
+          "mid": 20000,
+          "high": 22000
+        },
+        "auctions": {
+          "closed": 9,
+          "sold": 6,
+          "start": 10000
+        },
+        "for_sale": {
+          "n": 1234,
+          "low": 21000,
+          "high": 25000
+        }
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "Similar listings sold for $19,000 to $22,000 on Tyrebiter in the last 12 months (the middle half of 12 sales), and the middle price was $20,000.",
+          "1,234 similar listings are for sale now, the middle half priced $21,000 to $25,000.",
+          "Similar means the same make and model, within 2 years of yours and with about the same kilometres.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "asking_price",
+          "amount": 20000,
+          "label": "Use $20,000 as my asking price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "near",
+        "sold": {
+          "n": 12,
+          "low": 19000,
+          "mid": 20000,
+          "high": 22000
+        },
+        "auctions": {
+          "closed": 9,
+          "sold": 6,
+          "start": 10000
+        },
+        "for_sale": {
+          "n": 1234,
+          "low": 21000,
+          "high": 25000
+        }
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "Similar listings sold for $19,000 to $22,000 on Tyrebiter in the last 12 months (the middle half of 12 sales), and the middle price was $20,000.",
+          "1,234 similar listings are for sale now, the middle half priced $21,000 to $25,000.",
+          "Similar means the same make and model, within 2 years of yours and with about the same kilometres.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "buy_now",
+          "amount": 20000,
+          "label": "Use $20,000 as my Buy Now price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "sold": {
+          "n": 5,
+          "low": 8600,
+          "mid": 9100,
+          "high": 12500.5
+        },
+        "auctions": {
+          "closed": 6,
+          "sold": 3,
+          "start": null
+        },
+        "for_sale": null
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "Similar listings sold for $8,600 to $12,500.50 on Tyrebiter in the last 12 months (the middle half of 5 sales), and the middle price was $9,100.",
+          "3 of 6 similar auctions in the last 12 months sold.",
+          "Similar means the same make and model, within 4 years of yours.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "sold": {
+          "n": 5,
+          "low": 8600,
+          "mid": 9100,
+          "high": 12500.5
+        },
+        "auctions": {
+          "closed": 6,
+          "sold": 3,
+          "start": null
+        },
+        "for_sale": null
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "Similar listings sold for $8,600 to $12,500.50 on Tyrebiter in the last 12 months (the middle half of 5 sales), and the middle price was $9,100.",
+          "Similar means the same make and model, within 4 years of yours.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "asking_price",
+          "amount": 9100,
+          "label": "Use $9,100 as my asking price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "sold": {
+          "n": 5,
+          "low": 8600,
+          "mid": 9100,
+          "high": 12500.5
+        },
+        "auctions": {
+          "closed": 6,
+          "sold": 3,
+          "start": null
+        },
+        "for_sale": null
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "Similar listings sold for $8,600 to $12,500.50 on Tyrebiter in the last 12 months (the middle half of 5 sales), and the middle price was $9,100.",
+          "Similar means the same make and model, within 4 years of yours.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "buy_now",
+          "amount": 9100,
+          "label": "Use $9,100 as my Buy Now price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": true,
+        "how": "words_make",
+        "sold": {
+          "n": 5,
+          "low": 210,
+          "mid": 220,
+          "high": 230
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "Similar listings sold for $210 to $230 on Tyrebiter in the last 12 months (the middle half of 5 sales), and the middle price was $220.",
+          "Similar means the same kind of part, for the same make, with words in common in their titles.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": true,
+        "how": "words_make",
+        "sold": {
+          "n": 5,
+          "low": 210,
+          "mid": 220,
+          "high": 230
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "Similar listings sold for $210 to $230 on Tyrebiter in the last 12 months (the middle half of 5 sales), and the middle price was $220.",
+          "Similar means the same kind of part, for the same make, with words in common in their titles.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "asking_price",
+          "amount": 220,
+          "label": "Use $220 as my asking price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": true,
+        "how": "words_make",
+        "sold": {
+          "n": 5,
+          "low": 210,
+          "mid": 220,
+          "high": 230
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "Similar listings sold for $210 to $230 on Tyrebiter in the last 12 months (the middle half of 5 sales), and the middle price was $220.",
+          "Similar means the same kind of part, for the same make, with words in common in their titles.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "buy_now",
+          "amount": 220,
+          "label": "Use $220 as my Buy Now price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": true,
+        "how": "words",
+        "sold": null,
+        "auctions": null,
+        "for_sale": {
+          "n": 7,
+          "low": 35,
+          "high": 49.5
+        }
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price.",
+          "7 similar listings are for sale now, the middle half priced $35 to $49.50.",
+          "Similar means the same kind of part, with words in common in their titles.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": true,
+        "how": "words",
+        "sold": null,
+        "auctions": null,
+        "for_sale": {
+          "n": 7,
+          "low": 35,
+          "high": 49.5
+        }
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price.",
+          "7 similar listings are for sale now, the middle half priced $35 to $49.50.",
+          "Similar means the same kind of part, with words in common in their titles.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": true,
+        "how": "words",
+        "sold": null,
+        "auctions": null,
+        "for_sale": {
+          "n": 7,
+          "low": 35,
+          "high": 49.5
+        }
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price.",
+          "7 similar listings are for sale now, the middle half priced $35 to $49.50.",
+          "Similar means the same kind of part, with words in common in their titles.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "any",
+        "sold": null,
+        "auctions": {
+          "closed": 4,
+          "sold": 4,
+          "start": 900
+        },
+        "for_sale": null
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "any",
+        "sold": null,
+        "auctions": {
+          "closed": 4,
+          "sold": 4,
+          "start": 900
+        },
+        "for_sale": null
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "any",
+        "sold": null,
+        "auctions": {
+          "closed": 4,
+          "sold": 4,
+          "start": 900
+        },
+        "for_sale": null
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "details",
+        "parts": false
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "Add the make and model to see what similar listings sold for."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "details",
+        "parts": false
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "Add the make and model to see what similar listings sold for."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "details",
+        "parts": false
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "Add the make and model to see what similar listings sold for."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "details",
+        "parts": true
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "Add a title that says what it is to see what similar listings sold for."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "details",
+        "parts": true
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "Add a title that says what it is to see what similar listings sold for."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "details",
+        "parts": true
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "Add a title that says what it is to see what similar listings sold for."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "category"
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "category"
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": "category"
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [],
+        "use": null
+      }
+    },
+    {
+      "g": null,
+      "sale": "auction",
+      "out": {
+        "lines": [],
+        "use": null
+      }
+    },
+    {
+      "g": null,
+      "sale": "classified",
+      "out": {
+        "lines": [],
+        "use": null
+      }
+    },
+    {
+      "g": null,
+      "sale": "buynow",
+      "out": {
+        "lines": [],
+        "use": null
+      }
     }
   ],
   "textOn": [

@@ -110,6 +110,18 @@ search does, by its link, and its results say "From your photo:" while they're t
 `AppModel.photoNote`), with "Try another photo". In App Store Connect's App Privacy, declare User Content, Photos or
 Videos: not linked to the person, for app functionality (Tyrebiter keeps nothing; Anthropic deletes it within 30 days).
 
+Help writing a listing (migration 143; register section 92: Trade Me Motors' AI description tool and its Price
+Suggester): on List an item's details step, "Write it for me" under the description while `/api/app/config`'s `describe`
+is on (`DescribeButton`, `ListingHelpViews.swift`), opening `DescribeSheet`: the seller picks what's true about it
+(`DescribeWords.groups(for:sold:)`, the condition one at most, 8 in all, in a `FlowLayout`) and adds notes, the API has
+Claude write a description from that and the form (`describe(_:tags:notes:)`, `POST /api/listings/describe`), and the
+draft is used only when they say (in place of what's written, said first); on the price step, the price guide
+(`PriceGuideBox`, `priceGuide(_:id:)`, `POST /api/listings/price-guide`), shown once it answers, with "Use $X as my
+starting price" (or asking or Buy Now price) and the website's searches for similar listings in Safari. The words are
+shared.json's `words.listHelp`, held by app.json's `describeTags` and `priceGuideView` cases (the kit's
+`ListingHelpTests`). In App Store Connect's App Privacy, what's typed into the notes is User Content, Other User Content:
+linked to the person, for app functionality (Tyrebiter keeps nothing; Anthropic deletes it within 30 days).
+
 Listings you might like (migration 134; register section 83: Trade Me's home page stripe "Recommended for You"): a
 member's own on Discover, after the featured listings (`SuggestModel`, the kit's `suggestions(limit:)`, `GET
 /api/suggestions`), worked out by the API from the listings they've looked at (Recently viewed), watched and bid on, and

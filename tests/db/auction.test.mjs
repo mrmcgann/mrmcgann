@@ -14386,6 +14386,112 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok("refunds: each of them: the ledger is their balance, and what's owed on account", r.rows?.length === 4 && r.rows.every((y) => Number(y.l) === Number(y.b) && Number(y.a) === Number(y.c)), JSON.stringify(r.rows || r.error));
 }
 
+// ---------- the price guide (migration 143): what similar listings sold for, the way Trade Me's Price Suggester and Motors price guide work ----------
+{
+  Object.assign(U, { PGS: 'e3e3e3e3-0000-4000-8000-000000000431', PGM: 'e3e3e3e3-0000-4000-8000-000000000432', PGB: 'e3e3e3e3-0000-4000-8000-000000000433' });
+  for (const [k, email] of [['PGS', 'sam.guide@x.example'], ['PGM', 'meg.guide@x.example'], ['PGB', 'bo.guide@x.example']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = $2 where id = $1`, [U[k], k]);
+  }
+  const x0 = async (who, sql, params) => { const r = await as(who, sql, params); return { r, x: r.rows?.[0]?.x }; };
+
+  // the pieces: rounded to two significant figures; a part's title words, each once, in order, without words that say nothing
+  let q = await c.query(`select price_guide_round(8567) a, price_guide_round(12400) b, price_guide_round(285) c, price_guide_round(7.4) d, price_guide_round(0) e,
+      price_guide_round(99.6) f, price_guide_round(142000) g, price_guide_words('Genuine BOSCH alternator, to suit HiLux (2015) alternator') w, price_guide_limits() l`);
+  ok('price guide: figures rounded to two significant figures', q.rows[0].a === '8600' && q.rows[0].b === '12000' && q.rows[0].c === '290' && q.rows[0].d === '7'
+    && q.rows[0].e === null && q.rows[0].f === '100' && q.rows[0].g === '140000', JSON.stringify(q.rows[0]));
+  ok("price guide: a part's title words, each once, in order, without words that say nothing", q.rows[0].w.join() === 'bosch,alternator,hilux,2015', JSON.stringify(q.rows[0].w));
+  ok('price guide: its limits (PRICE_GUIDE_LIMITS)', q.rows[0].l.least === 5 && q.rows[0].l.days === 365 && q.rows[0].l.yearsNear === 2 && q.rows[0].l.yearsWide === 4
+    && q.rows[0].l.kmShare === 0.4 && q.rows[0].l.words === 3 && q.rows[0].l.hour === 120, JSON.stringify(q.rows[0].l));
+
+  // the market, put in without the publishing triggers so its dates can be set: five Guidemark Roamers sold at auction in the last 12 months (2019 to
+  // 2022, 60,000 to 100,000 km) and two passed in; one an owner marked sold with its asking price (a 2012); one sold too long ago, one of another make and
+  // one sold before the marketplace; six for sale now (one of them the seller's own, being edited); and Bosch alternators bought from a Buy Now only listing
+  await c.query(`set session_replication_role = replica`);
+  const put = async (o) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, year, odometer, make, model, state, suburb, postcode, start_price, asking_price, buy_now_price, current_bid,
+        sold_price, method, seller_id, seller_type, fees, published_at, starts_at, ends_at, withdrawn_at, registration, collect_from, quantity)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'QLD', 'Rocklea', '4106', $10, $11, $12, coalesce($13::numeric, 0), $13, $14, $15, 'private', $16::jsonb,
+        now() - make_interval(days => $17::int), now() - make_interval(days => $17::int), now() + make_interval(days => $18::int), $19::timestamptz, 'unregistered', 'seller', $20)`,
+      [id, o.status, o.title || `${o.model || 'Part'} for the guide`, o.cat || 'cars', o.kind || 'ute', o.year ?? null, o.km ?? null, o.make ?? 'Guidemark', o.model ?? 'Roamer',
+        o.start ?? 1, o.asking ?? null, o.buyNow ?? null, o.sold ?? null, o.method || 'auction', U.PGS, o.fees || '{"pay_mode": "direct"}', o.pub ?? 30, o.ends ?? -10,
+        o.gone || null, o.qty ?? 1]);
+    if (o.reason) await c.query(`insert into lot_private (lot_id, withdrawn_by, withdrawn_reason) values ($1, $2, $3)`, [id, U.PGS, o.reason]);
+    return id;
+  };
+  for (const [year, km, sold, start] of [[2020, 80000, 20000, 10000], [2021, 70000, 22000, 12000], [2019, 90000, 18000, 9000], [2020, 100000, 19000, 10000], [2022, 60000, 24000, 15000]]) {
+    await put({ status: 'sold', year, km, sold, start });
+  }
+  await put({ status: 'passed', year: 2020, km: 85000, start: 25000, ends: -5 });
+  await put({ status: 'passed', year: 2021, km: 75000, start: 26000, ends: -5 });
+  const SOLDASK = await put({ status: 'cancelled', method: 'classified', year: 2012, km: 200000, asking: 9000, gone: new Date(Date.now() - 5 * 864e5).toISOString(), reason: 'Sold' });
+  await put({ status: 'cancelled', method: 'classified', year: 2020, km: 80000, asking: 1000, gone: new Date(Date.now() - 5 * 864e5).toISOString(), reason: 'Not selling' });
+  await put({ status: 'sold', year: 2020, km: 80000, sold: 50000, start: 1, pub: 420, ends: -400 });
+  await put({ status: 'sold', make: 'Othermark', year: 2020, km: 80000, sold: 90000 });
+  await put({ status: 'sold', year: 2020, km: 80000, sold: 70000, fees: '{"pay_mode": "hold"}' });
+  for (const asking of [21000, 22000, 23000, 24000, 25000]) await put({ status: 'live', method: 'classified', year: 2020, km: 80000, asking, ends: 60 });
+  const OWN = await put({ status: 'live', method: 'classified', year: 2020, km: 82000, asking: 30000, ends: 60 });
+  await put({ status: 'live', method: 'auction', year: 2020, km: 80000, start: 5000, ends: 6 });
+  const ALT = await put({ status: 'live', method: 'buynow', cat: 'car-parts', kind: 'engine', make: 'Guidemake', model: 'Hauler', title: 'Genuine Guidetronic alternator to suit Hauler',
+    buyNow: 240, start: 240, qty: 20, ends: 20 });
+  await put({ status: 'sold', cat: 'car-parts', kind: 'engine', make: 'Guidemake', model: 'Hauler', title: 'Alternator pulley', sold: 60 });
+  for (const [unit, st] of [[200, 'paid'], [210, 'paid'], [220, 'deposit_paid'], [230, 'paid'], [240, 'paid'], [5, 'cancelled']]) {
+    await c.query(`insert into invoices (lot_id, buyer_id, price, premium, gst, admin_fee, subtotal, card_amount, surcharge, balance_due, total, sold_via, mode, pay_method, status,
+        quantity, unit_price) values ($1, $2, $3, 0, 0, 0, $3, 0, 0, $3, $3, 'buy_now', 'card', 'direct', $4, 1, $3)`, [ALT, U.PGB, unit, st]);
+  }
+  await c.query(`set session_replication_role = origin`);
+
+  // asked as a signed-in member, never a visitor; nothing for a category not sold here, a vehicle without its make and model, or a part whose title says nothing
+  let r = await as('anon', `select price_guide('{"category": "cars", "make": "Guidemark", "model": "Roamer"}'::jsonb)`);
+  ok('price guide: signed in only', r.error?.includes('permission denied'), r.error);
+  let { x } = await x0('PGM', `select price_guide('{"category": "nonsense"}'::jsonb) x`);
+  ok("price guide: none for a category that isn't sold here", x?.why === 'category', JSON.stringify(x));
+  ({ x } = await x0('PGM', `select price_guide('{"category": "cars", "make": "Guidemark"}'::jsonb) x`));
+  ok('price guide: a vehicle needs its make and model', x?.why === 'details' && x.parts === false, JSON.stringify(x));
+  ({ x } = await x0('PGM', `select price_guide('{"category": "car-parts", "kind": "engine", "title": "Genuine set of the"}'::jsonb) x`));
+  ok('price guide: a part needs a title that says what it is', x?.why === 'details' && x.parts === true, JSON.stringify(x));
+
+  // a 2020 with 80,000 km: the same make and model within 2 years and about the same kilometres (any case and spacing), the middle half and the middle
+  // price of the five sold, 5 of 7 auctions sold and what those that sold started at, and the six for sale now (the five without the seller's own)
+  ({ x } = await x0('PGM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'cars', kind: 'ute', make: ' guidemark ', model: 'ROAMER', year: '2020', odometer: '80,000 km' })]));
+  ok('price guide: the narrowest way with 5 sales: the same make and model, within 2 years and about the same kilometres', x?.why === null && x.how === 'near' && x.parts === false
+    && x.sold?.n === 5 && x.sold.low === 19000 && x.sold.mid === 20000 && x.sold.high === 22000 && x.days === 365 && x.least === 5 && JSON.stringify(x.words) === '[]', JSON.stringify(x));
+  ok('price guide: how many similar auctions sold, and what those that sold started at', x?.auctions?.closed === 7 && x.auctions.sold === 5 && x.auctions.start === 10000,
+    JSON.stringify(x?.auctions));
+  ok("price guide: what's for sale now (asking and Buy Now prices; an auction without a Buy Now has none)", x?.for_sale?.n === 6 && x.for_sale.low === 22000 && x.for_sale.high === 25000,
+    JSON.stringify(x?.for_sale));
+  ({ x } = await x0('PGM', `select price_guide($1::jsonb) x`, [JSON.stringify({ id: String(OWN), category: 'cars', make: 'Guidemark', model: 'Roamer', year: '2020', odometer: '82000' })]));
+  ok("price guide: never the seller's own listing among what's for sale", x?.for_sale?.n === 5 && x.for_sale.low === 22000 && x.for_sale.high === 24000, JSON.stringify(x?.for_sale));
+
+  // a 2005: nothing within 2 or 4 years, so any year (the asking price its owner marked sold counts; one too old, another make's and one before the marketplace never)
+  ({ x } = await x0('PGM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'cars', make: 'Guidemark', model: 'Roamer', year: '2005' })]));
+  ok('price guide: wider when there are too few, to any year; an asking price marked sold counts, never one taken down for anything else', x?.how === 'any' && x.sold?.n === 6
+    && x.sold.low === 18000 && x.sold.mid === 20000 && x.sold.high === 22000, JSON.stringify(x));
+  ({ x } = await x0('PGM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'cars', make: 'Nobodymark', model: 'Roamer', year: '2020' })]));
+  ok('price guide: too few to go on, nothing made up', x?.how === 'any' && x.sold === null && x.auctions === null && x.for_sale === null, JSON.stringify(x));
+
+  // a part: the same kind for the make it suits, sharing title words (2, or its one); each purchase from a Buy Now only listing is a sale, never a cancelled one
+  ({ x } = await x0('PGM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'car-parts', kind: 'engine', make: 'Guidemake', title: 'Guidetronic alternator for a Hauler' })]));
+  ok('price guide: a part by its kind, the make it suits and its title words; each purchase a sale', x?.how === 'words_make' && x.parts === true && x.sold?.n === 5
+    && x.sold.low === 210 && x.sold.mid === 220 && x.sold.high === 230 && JSON.stringify(x.words) === '["guidetronic","alternator","hauler"]', JSON.stringify(x));
+  ({ x } = await x0('PGM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'car-parts', kind: 'engine', title: 'Guidetronic alternator' })]));
+  ok("price guide: a part with no make, by its kind and title words; the one that's for sale is too few", x?.how === 'words' && x.sold?.n === 5 && x.for_sale === null, JSON.stringify(x));
+  ({ x } = await x0('PGM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'car-parts', kind: 'wheels-tyres', title: 'Guidetronic alternator' })]));
+  ok('price guide: never another kind of part', x?.sold === null, JSON.stringify(x));
+
+  // only the marketplace's: nothing at all in the agent model
+  await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
+  ({ x } = await x0('PGM', `select price_guide('{"category": "cars", "make": "Guidemark", "model": "Roamer"}'::jsonb) x`));
+  await c.query(`update settings set value = jsonb_set(value, '{model}', '"platform"') where key = 'selling'`);
+  ok("price guide: only the marketplace's", x === null, JSON.stringify(x));
+  r = await as('PGM', `select * from price_guide_sold('cars', now() - interval '1 year', 'any', null, 'guidemark', 'roamer', null, null, '{}')`);
+  ok('price guide: its pieces are the server\'s', r.error?.includes('permission denied'), r.error);
+  q = await c.query(`select count(*)::int n from pg_indexes where indexname = 'lots_guide_key'`);
+  ok('price guide: similar vehicles found by their category, make and model', q.rows[0].n === 1, JSON.stringify(q.rows));
+  void SOLDASK;
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

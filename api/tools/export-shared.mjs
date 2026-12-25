@@ -124,6 +124,8 @@ import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_
 import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
 import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
 import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/photoSearch.ts';
+import { DESCRIBE_AGAIN, DESCRIBE_ASK, DESCRIBE_FACTS, DESCRIBE_GROUPS, DESCRIBE_LIMITS, DESCRIBE_SAID, DESCRIBE_SENT, DESCRIBE_TOOL, DESCRIBE_WORDS, describeSystem, describeTagsFor, describeTool } from '../../src/lib/describe.ts';
+import { PRICE_GUIDE, PRICE_GUIDE_LIMITS, priceGuideView } from '../../src/lib/priceGuide.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
@@ -133,6 +135,20 @@ import {
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
 import { ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
+
+// what a seller can pick about it, by group, with the categories each is for (null: every category), as the API and the
+// apps read them (src/lib/describe.ts)
+const describeGroups = () => DESCRIBE_GROUPS.map((g) => ({ key: g.key, label: g.label, one: !!g.one,
+  tags: g.tags.map((t) => ({ key: t.key, label: t.label, cats: t.cats ? [...t.cats] : null })) }));
+// the price guides priceGuideView()'s cases say (price_guide()'s answers, migration 143)
+const GUIDE_CASES = [
+  { why: null, parts: false, how: 'near', sold: { n: 12, low: 19000, mid: 20000, high: 22000 }, auctions: { closed: 9, sold: 6, start: 10000 }, for_sale: { n: 1234, low: 21000, high: 25000 } },
+  { why: null, parts: false, how: 'model', sold: { n: 5, low: 8600, mid: 9100, high: 12500.5 }, auctions: { closed: 6, sold: 3, start: null }, for_sale: null },
+  { why: null, parts: true, how: 'words_make', sold: { n: 5, low: 210, mid: 220, high: 230 }, auctions: null, for_sale: null },
+  { why: null, parts: true, how: 'words', sold: null, auctions: null, for_sale: { n: 7, low: 35, high: 49.5 } },
+  { why: null, parts: false, how: 'any', sold: null, auctions: { closed: 4, sold: 4, start: 900 }, for_sale: null },
+  { why: 'details', parts: false }, { why: 'details', parts: true }, { why: 'category' }, null,
+];
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
 const rx = (re) => ({ source: re.source, flags: re.flags });
@@ -442,6 +458,14 @@ const apps = {
         endedStaff: chatEndedLine('staff', 'buyer', '{store}', null), endedIdle: chatEndedLine('idle', 'buyer', '{store}', null),
         ended: chatEndedLine(null, 'buyer', '{store}', null),
       },
+    },
+    // help writing a listing (src/lib/describe.ts and priceGuide.ts, register section 92): the description panel's words,
+    // what the API says, its limits and what can be picked, by group, with the categories each is for (describeTagsFor(),
+    // held by app.json's describeTags); the price guide's sentences with their blanks ({n}, {low}, {mid}, {high}, {sold},
+    // {closed}, {start}, {near}, {wide}, {money}), filled as priceGuideView() fills them (app.json's priceGuideView)
+    listHelp: {
+      describe: { words: DESCRIBE_WORDS, said: DESCRIBE_SAID, limits: DESCRIBE_LIMITS, groups: describeGroups() },
+      guide: { words: Object.fromEntries(Object.entries(PRICE_GUIDE).filter(([, v]) => typeof v === 'string')), how: PRICE_GUIDE.how, use: PRICE_GUIDE.use, limits: PRICE_GUIDE_LIMITS },
     },
   },
 };
@@ -1166,6 +1190,10 @@ const appCases = {
     { method: 'classified', asking_price: 9000, was_price: 10000, sale_ends_at: 'not a date' },
   ].map((lot) => ({ lot, now: '2026-12-18T05:00:00Z', out: saleLines(lot, Date.parse('2026-12-18T05:00:00Z')) })),
   // white or dark words on a store's own colour
+  // help writing a listing (register section 92): what each category's seller can pick (describeTagsFor()), and the price
+  // guide as it's said for each way of selling, with the price it suggests (priceGuideView())
+  describeTags: [...MARKET_CATEGORIES, 'utes', 'nope', ''].map((cat) => ({ cat, out: describeTagsFor(cat).map((g) => ({ key: g.key, tags: g.tags.map((t) => t.key) })) })),
+  priceGuideView: GUIDE_CASES.flatMap((g) => ['auction', 'classified', 'buynow'].map((sale) => ({ g, sale, out: priceGuideView(g, sale) }))),
   textOn: ['#FFFFFF', '#1D1D1F', '#FF7A2F', '#3558F0', '#B8E62E', '#7a42e0', 'FFC93C', '#777777', '#767676', null, 'nope', '#FFF'].map((hex) => ({ hex, out: textOn(hex) })),
   // List an item (sellWords.ts, listItem.ts, listingPlans.ts): the sentences with a number or a name in them, a suggested
   // title, the hours, when a listing listed now would close (each state's own clock, daylight saving included), and the
@@ -1365,6 +1393,14 @@ const out = {
   photo: { system: photoSystem(), tool: photoTool(), toolName: PHOTO_TOOL, ask: PHOTO_ASK, limits: { ...PHOTO_LIMITS },
     categories: [...MARKET_CATEGORIES], kinds: Object.fromEntries(MARKET_CATEGORIES.map((k) => [k, (CAT[k]?.kinds ?? []).map(([key]) => key)])),
     parts: MARKET_CATEGORIES.filter((k) => isPartsCategory(k)), words: { widened: PHOTO_SEARCH.widened }, said: PHOTO_SAID },
+  // writing a listing's description with Claude (src/lib/describe.ts; Words/Describe.cs, register section 92): what
+  // Claude is told and the tool it answers with, what's asked, the limits, what each detail is called, each category's
+  // name and its kinds' names, the gearboxes' names, what can be picked, what's added when a description broke a rule,
+  // and what the API says; and the price guide's limits (src/lib/priceGuide.ts, migration 143)
+  describe: { system: describeSystem(), tool: describeTool(), toolName: DESCRIBE_TOOL, ask: DESCRIBE_ASK, sent: DESCRIBE_SENT, limits: { ...DESCRIBE_LIMITS }, facts: DESCRIBE_FACTS,
+    categories: Object.fromEntries(MARKET_CATEGORIES.map((k) => [k, { label: CAT[k].label, kinds: Object.fromEntries(CAT[k].kinds) }])),
+    transmissions: Object.fromEntries(SELL_TRANSMISSIONS), groups: describeGroups(), again: DESCRIBE_AGAIN, said: DESCRIBE_SAID },
+  priceGuide: { limits: { ...PRICE_GUIDE_LIMITS }, said: { many: PRICE_GUIDE.many } },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own
   chat: { limits: { ...CHAT_LIMITS }, said: CHAT_SAID },
   // a business's online shop (src/lib/shopWords.ts; Words/Shops.cs, migration 139): its limits, what it reads and does in

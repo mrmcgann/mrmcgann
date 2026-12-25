@@ -10,7 +10,7 @@ namespace Tyrebiter.Api.Services;
 /// <summary>The site's own details for the apps (configuration, not settings). Status: the status page kept apart from the
 /// site, once it's set up (docs/legal-basis.md sections 56 and 59: the apps keep it, for when they can't reach us).</summary>
 public sealed record AppEnv(string SiteUrl, string Phone, string SupportEmail, string LegalName, string Abn, bool TestMode, bool Stripe, bool Sms,
-    string? IosStore, string? AndroidStore, string? Status = null, bool Photo = false);
+    string? IosStore, string? AndroidStore, string? Status = null, bool Photo = false, bool Describe = false);
 
 /// <summary>
 /// What the apps read at start-up (/api/app/config): appConfig() in src/lib/appConfig.ts, worked out the same way from the
@@ -125,6 +125,7 @@ public static partial class AppConfig
             ["stores"] = new JsonObject { ["ios"] = string.IsNullOrEmpty(env.IosStore) ? null : env.IosStore, ["android"] = string.IsNullOrEmpty(env.AndroidStore) ? null : env.AndroidStore },
             ["status"] = string.IsNullOrEmpty(env.Status) ? null : env.Status,
             ["photoSearch"] = env.Photo,
+            ["describe"] = env.Describe,
             ["liveOnly"] = IsTrue(auction["live_only"]),
             ["auctionFormat"] = IsString(auction["format"], "live") ? "live" : IsString(auction["format"], "own") ? "own" : "weekly",
             ["weeklyLine"] = WeeklyLine(auction),

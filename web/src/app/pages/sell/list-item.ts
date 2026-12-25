@@ -25,6 +25,9 @@ import { errorCode, errorText } from '../../core/errors';
 import { CarArt } from '../../shared/car-art';
 import { ListPhotos, type ListPhoto } from '../../shared/list-photos';
 import { PlanPicker } from '../../shared/plan-picker';
+import { DescribeBox } from '../../shared/describe-box';
+import type { GuideUse } from '@/lib/priceGuide';
+import { PriceGuideBox } from '../../shared/price-guide';
 
 type Step = (typeof LIST_STEPS)[number][0];
 type Key = keyof ListingForm;
@@ -57,7 +60,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
  */
 @Component({
   selector: 'tb-list-item-page',
-  imports: [RouterLink, NgTemplateOutlet, CarArt, ListPhotos, PlanPicker],
+  imports: [RouterLink, NgTemplateOutlet, CarArt, ListPhotos, PlanPicker, DescribeBox, PriceGuideBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(32px,5vw,64px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -248,6 +251,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
               <textarea class="input" [value]="f().description" maxlength="6000" (input)="set('description', $any($event.target).value)" style="min-height:180px" data-testid="li-description"></textarea>
               <span class="hint">{{ w.descriptionHint }}</span>
             </label>
+            <tb-describe-box [form]="f()" (use)="set('description', $event)" />
             <div class="li-grid">
               <ng-container *ngTemplateOutlet="text; context: { k: 'suburb', label: w.suburb, auto: 'address-level2' }" />
               <label class="field"><span>{{ w.state }}</span>
@@ -280,6 +284,9 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
               </div>
               <span class="hint">{{ isLocked('sale') ? w.saleStays : saleLine() }}</span>
             </div>
+            @if (!editing()) {
+              <tb-price-guide [form]="f()" [lotId]="id()" [sale]="sale()" (use)="useGuide($event)" />
+            }
             @if (asking()) {
               <div class="li-grid">
                 <label class="field"><span>{{ w.asking }}</span>
@@ -630,6 +637,11 @@ export class ListItemPage {
   }
 
   // ---- the form
+  /** the price the guide suggests, in its field (register section 92) */
+  useGuide(u: GuideUse) {
+    this.set(u.key, String(u.amount));
+  }
+
   set<K extends Key>(k: K, v: ListingForm[K]) {
     // its own pick-up or shipping, changed: off its template
     if (k === 'pickup' || k === 'shipping' || k === 'ship_free' || k === 'ship_arrange' || k === 'ship_per') this.tpl.set(null);

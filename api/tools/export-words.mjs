@@ -12,6 +12,7 @@ import { buyerBoughtDirectLine, buyerWonDirectLine } from '../../src/lib/shippin
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
 import { photoSearch, photoWords } from '../../src/lib/photoSearch.ts';
+import { describeAsk, describeClean, describeDraftProblem, describeFacts, describeProblem, describeTagLabels } from '../../src/lib/describe.ts';
 import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { watchNote, WATCH_NOTE_MAX } from '../../src/lib/reminders.ts';
@@ -121,7 +122,7 @@ const envLive = { siteUrl: 'https://tyrebiter.com.au', phone: '1300 000 000', su
   iosStore: 'https://apps.apple.com/au/app/tyrebiter/id1', androidStore: '', status: 'https://status.tyrebiter.com.au' };
 const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null, status: null };
 const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev], [settingsNow, { ...envLive, status: '' }],
-  [settingsNow, { ...envLive, photo: true }]];
+  [settingsNow, { ...envLive, photo: true }], [settingsNow, { ...envLive, describe: true }], [settingsNow, { ...envLive, photo: true, describe: true }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
 const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },
@@ -915,6 +916,30 @@ const photoAnswers = [
 const photoTexts = ['Toyota HiLux', '  Toyota  HiLux!!! <b>SR5</b> 4x4 dual-cab ute extra words ', 'Citroën C4 Picasso', 'one two three four five six seven',
   'a'.repeat(80), 'tow-bar / hitch & ball', 'Mazda   BT-50\n\tXTR', '', null, 7, 'Ford F-150 Raptor 4x4 ute (2019)'];
 
+// help writing a listing (src/lib/describe.ts; Words/Describe.cs, register section 92): the forms a description is asked
+// for, what's picked and the notes, and Claude's answers
+const describeForms = [
+  { category: 'cars', kind: 'ute', title: '2018 Toyota HiLux SR5', subtitle: 'One owner,   towbar', make: 'Toyota', model: 'HiLux', variant: 'SR5', year: '2018',
+    odometer: '84000', transmission: 'Auto', fuel: 'Diesel', colour: 'White', registration: 'registered', rego_plate: 'ABC123', suburb: 'Rocklea', state: 'QLD',
+    postcode: '4106', asking_price: '42000', description: 'Selling my ute.\r\n\r\n\r\nIt <b>runs</b> well.' },
+  { category: 'car-parts', kind: 'engine', title: 'Bosch alternator', condition: 'used', make: 'Toyota', model: 'HiLux' },
+  { category: 'car-stereos', kind: 'nope', title: 'Pioneer head unit', condition: 'new' },
+  { category: 'boats', kind: 'tinnie', title: 'Quintrex 420', make: 'Quintrex', model: '420', year: '2015', hours: '1234.6', length_m: '4.2', colour: '  Silver \n blue ' },
+  { category: 'motorbikes', kind: 'road', title: 'Yamaha MT-07', make: 'Yamaha', model: 'MT-07', year: '1899', odometer: '12,345 km', engine_cc: '689', lams: 'yes' },
+  { category: 'trucks', kind: 'prime', title: 'Kenworth T909', make: 'Kenworth', model: 'T909', year: 2016, odometer: 1234567, transmission: 'Nope', gvm_kg: '26000',
+    registration: 'unregistered', colour: `Red ${'very '.repeat(40)}` },
+  { category: 'caravans', kind: 'caravan', title: 'Jayco Starcraft', make: 'Jayco', model: 'Starcraft', year: '2019', berths: '4', length_m: '6.5' },
+  { category: 'horse-floats', kind: 'float', title: 'Two horse float', make: 'Bird', model: 'Classic', year: '', registration: '' },
+  { category: 'utes', kind: 'ute', title: 'A ute in a category not sold here' }, { category: '', title: 'Nothing' }, { category: 'cars', title: 'Ute' },
+  { category: 'cars', kind: 'ute', title: 'A tidy ute', description: 'Call 0412 345 678' },
+];
+const describeTagSets = [[], ['good'], ['family', 'good', 'excellent', 'owner', 'fishing', 42, 'owner'], ['good', 'owner', 'service', 'serviced', 'tyres', 'covered', 'smoke', 'family'],
+  ['good', 'owner', 'service', 'serviced', 'tyres', 'covered', 'smoke', 'family', 'first'], ['tested', 'genuine', 'boxed', 'fit', 'repair', 'excellent'], ['fishing', 'trailer', 'nope', null]];
+const describeNotes = ['', 'New tyres <script> in May', 'Timing belt done at 120,000 km.\u0000\u0007 Some scratches.', 'email me at a@b.com', 'x'.repeat(501), 'y'.repeat(600)];
+const describeAnswers = ['## A great ute\r\n\r\n\r\n**One owner**, well kept.  \n• Towbar\n* Canopy\n\n\n', 'Too short.', 'A tidy ute, ring me on 0412 345 678 to see it.',
+  'A tidy ute, sold as is, where is.', 'A tidy ute with one owner, a towbar and a canopy, well looked after.', '\u00a0\ufeff  ### \t Headline\nText  \t', 'x'.repeat(7000),
+  '***bold***\n\n\n\n- item', 42, null, ''];
+
 const cases = [
   ...legals.flatMap(([settings, site]) => LEGAL_DOC_NAMES.map((doc) => ({ fn: 'legal', input: { doc, settings, site }, expect: legalDoc(doc, marketplaceSettings(settings), site) }))),
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
@@ -936,6 +961,18 @@ const cases = [
   ...configs.map(([settings, env]) => ({ fn: 'appConfig', input: { settings, env }, expect: appConfig(settings, env) })),
   ...photoAnswers.map((input) => ({ fn: 'photoSearch', input, expect: photoSearch(input) })),
   ...photoTexts.map((input) => ({ fn: 'photoWords', input, expect: photoWords(input) })),
+  ...describeForms.map((input) => ({ fn: 'describeFacts', input, expect: describeFacts({ ...BLANK_LISTING, ...input }) })),
+  ...describeForms.flatMap((form) => describeTagSets.map((tags) => ({ fn: 'describeTagLabels', input: { category: form.category, tags }, expect: describeTagLabels(form.category, tags) }))),
+  ...describeForms.flatMap((form, i) => describeNotes.map((notes, j) => {
+    const tags = describeTagSets[(i + j) % describeTagSets.length];
+    const labels = describeTagLabels(form.category, tags) ?? [];
+    const f = { ...BLANK_LISTING, ...form };
+    return [{ fn: 'describeAsk', input: { form, tags, notes }, expect: describeAsk(f, labels, notes, f.description) },
+      { fn: 'describeProblem', input: { form, tags, notes }, expect: describeProblem(f, tags, notes) }];
+  })).flat(),
+  ...describeAnswers.map((input) => ({ fn: 'describeClean', input, expect: describeClean(input) })),
+  ...describeAnswers.filter((x) => typeof x === 'string').flatMap((input) => [false, true].map((business) => ({ fn: 'describeDraftProblem', input: { text: input, business },
+    expect: describeDraftProblem(input, business) }))),
   ...plans.map((input) => ({ fn: 'cleanPlan', input, expect: JSON.stringify(cleanPlan(input)) })),
   ...plans.map((input) => ({ fn: 'planName', input, expect: planName(input) })),
   ...options.map((input) => ({ fn: 'optionsProblem', input, expect: optionsProblem(input) })),
