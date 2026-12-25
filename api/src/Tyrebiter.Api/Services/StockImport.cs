@@ -45,7 +45,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
     /// <paramref name="feed"/>, listings left out of it come down only while that's half of them or fewer (or 5).
     /// </summary>
     public static JsonObject Decide(Stock.StockFile file, JsonObject store, JsonArray current, JsonObject ended, bool removeMissing, bool feed, double now,
-        JsonArray? templates = null)
+        JsonArray? templates = null, bool shop = false)
     {
         var place = store["settings"] as JsonObject;
         // the business's shipping templates, by name, for the rows that name one (migration 92)
@@ -95,7 +95,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
                 else skipped++;
                 continue;
             }
-            var problem = Stock.Problem(r, form, byName);
+            var problem = Stock.Problem(r, form, byName, shop);
             // the template a part's row puts its listing on (its id), to link once it's added or changed
             var template = parts && Stock.TemplateOf(r, byName) is { } tpl ? (long?)(long)Js.Number(tpl["id"]) : null;
             // a Buy Now only listing that has sold some: only how many are left changes (Trade Me's rule; migration 89)
@@ -702,6 +702,84 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
             if (Js.Number(result[k]) > 0) return new(k, Problem: note);
         // a listing a file already took down (or a change that came to nothing) leaves it as it is
         return new("unchanged", Problem: note);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // An online shop (migration 139): its products as a stock file's rows, brought in as a "shop" import
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>The columns a shop's rows have (shop_rows()).</summary>
+    public static readonly string[] ShopColumns = ["category", "kind", "title", "description", "asking_price", "quantity", "condition", "ship_template"];
+
+    /// <summary>
+    /// A business's online shop's listings brought in (migration 139): its products as rows of a stock file, checked with a
+    /// file's own rules (each stock number SHOP- and its product's number), against the shop's own listings only
+    /// (shop_current(): a file's never change, and never change these), with the listings to take down besides (not
+    /// listed now, no longer in the shop, its stock not counted, or the shop held back). Started as a "shop" import named
+    /// for the shop and applied for as long as <paramref name="budget"/> allows (the clock carries on). What stops the
+    /// business listing (its store, its stock settings: <c>cant</c>) adds and changes nothing, but what should come down
+    /// still does. What it did: the import, the counts, and the problems by stock number.
+    /// </summary>
+    public async Task<JsonObject> ShopAsync(Guid seller, long link, string name, List<Stock.Row> rows, List<JsonObject> downs, TimeSpan budget, CancellationToken ct = default)
+    {
+        var store = await StoreAsync(seller, ct);
+        var current = await CallAsync("select shop_current($1)::text", [link], ct) as JsonArray ?? [];
+        var open = current.OfType<JsonObject>().ToDictionary((l) => (long)Js.Number(l["id"]));
+        var cant = store["cant"] is JsonValue c ? Js.String(c) : null;
+        JsonObject plan;
+        if (cant is null)
+        {
+            var templates = await CallAsync("select shipping_templates_of($1)::text", [seller], ct) as JsonArray ?? [];
+            var file = new Stock.StockFile([.. ShopColumns], rows.Any((r) => r.Photos.Count > 0), rows);
+            plan = Decide(file, store, current, [], removeMissing: false, feed: false, NowMs(), templates, shop: true);
+        }
+        else
+        {
+            plan = new JsonObject { ["checked"] = new JsonObject { ["rows"] = rows.Count }, ["actions"] = new JsonArray(), ["problems"] = new JsonArray() };
+        }
+        var actions = plan["actions"] as JsonArray ?? [];
+        var problems = plan["problems"] as JsonArray ?? [];
+        var checkedCounts = plan["checked"] as JsonObject ?? [];
+        // what comes down besides, before anything else
+        var downing = actions.OfType<JsonObject>().Where((a) => Js.String(a["act"]) == "down").Select((a) => (long)Js.Number(a["lot"])).ToHashSet();
+        var more = new List<JsonNode?>();
+        foreach (var d in downs)
+        {
+            var lot = (long)Js.Number(d["lot"]);
+            if (!open.TryGetValue(lot, out var l) || !downing.Add(lot)) continue;
+            more.Add(Action("down", null, Js.String(l["stock_ref"]), Title(l, Js.String(l["stock_ref"])), l, sold: false));
+        }
+        if (more.Count > 0)
+        {
+            actions = new JsonArray([.. more, .. actions.Select((a) => a?.DeepClone())]);
+            checkedCounts["down"] = (int)Js.Number(checkedCounts["down"] ?? 0) + more.Count;
+        }
+        var answer = new JsonObject { ["checked"] = checkedCounts.DeepClone(), ["cant"] = cant };
+        if (actions.Count == 0)
+        {
+            answer["problems"] = problems.DeepClone();
+            return answer;
+        }
+        long id;
+        try
+        {
+            id = long.Parse(await db.ScalarAsync(Caller.Service, "select stock_import_start($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)::text",
+                [(long)Js.Number(store["store"]), seller, null, "shop", name, false, Db.Json(actions.ToJsonString()), Db.Json(checkedCounts.ToJsonString()),
+                 Db.Json(problems.ToJsonString()), null, null], ct) ?? "", CultureInfo.InvariantCulture);
+        }
+        catch (PostgresException e) when (e.MessageText.Contains("stock_running", StringComparison.Ordinal))
+        {
+            // the last one is still being brought in: this waits for the next check
+            answer["running"] = true;
+            answer["problems"] = problems.DeepClone();
+            return answer;
+        }
+        var finished = await ApplyAsync(id, budget, ct);
+        answer["import"] = id;
+        answer["finished"] = finished;
+        // once it's done, its problems in words (a listing left a draft says why), by stock number
+        answer["problems"] = finished && await ViewAsync(seller, id, ct) is { } view ? view["problems"]?.DeepClone() ?? new JsonArray() : problems.DeepClone();
+        return answer;
     }
 
     // -----------------------------------------------------------------------------------------------------------------

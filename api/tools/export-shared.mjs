@@ -84,6 +84,7 @@ import {
 } from '../../src/lib/memberWords.ts';
 import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
 import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_SAID, CHAT_WHY, CHAT_WORDS, chatClean, chatEndedLine, chatFrom, chatLastLine, chatProblem, chatWhen } from '../../src/lib/chatWords.ts';
+import { SHOP_LIMITS, SHOP_SAID, SHOPIFY, WOOCOMMERCE } from '../../src/lib/shopWords.ts';
 import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideStart, insideTurn, insideZoom } from '../../src/lib/insides.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
@@ -1307,6 +1308,10 @@ const out = {
     parts: MARKET_CATEGORIES.filter((k) => isPartsCategory(k)), words: { widened: PHOTO_SEARCH.widened }, said: PHOTO_SAID },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own
   chat: { limits: { ...CHAT_LIMITS }, said: CHAT_SAID },
+  // a business's online shop (src/lib/shopWords.ts; Words/Shops.cs, migration 139): its limits, what it reads and does in
+  // each shop, and what the API says
+  shops: { limits: { ...SHOP_LIMITS }, shopify: { ...SHOPIFY, scopes: [...SHOPIFY.scopes], topics: [...SHOPIFY.topics] },
+    woo: { ...WOOCOMMERCE, topics: [...WOOCOMMERCE.topics] }, said: SHOP_SAID },
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
   // it, and when the page and Site health say it's stopped
   statusSite: { times: { ...STATUS_SITE_TIMES } },

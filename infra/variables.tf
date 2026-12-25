@@ -148,6 +148,12 @@ variable "twilio_whatsapp" {
   default     = false
 }
 
+variable "shopify_client_id" {
+  description = "Our Shopify app's client ID (Shopify's Partner Dashboard, infra/README.md step 19), for businesses connecting their Shopify shop. Empty: connecting a Shopify shop is off (WooCommerce needs nothing)."
+  type        = string
+  default     = ""
+}
+
 variable "twilio_messaging_service_sid" {
   description = "The Twilio Messaging Service staff alerts are texted from (MG…; the registered \"Tyrebiter\" sender). Members are never texted."
   type        = string

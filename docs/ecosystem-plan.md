@@ -973,5 +973,20 @@ WhatsApp sender, once it's set up (`Twilio:WhatsApp`, infra/README.md step 18): 
 and Privacy now say how our own sign-in works (marked so they show only once it signs members in, at the data move). On
 the new website and both apps.
 
+## Stage 6, part 11: a business's own online shop (built)
+
+Migration 139, register section 88. Rory (25 December 2026, "okay next please" after WhatsApp codes): row 40, Trade Me's
+e-commerce integrations (its Trade Runner app connects a seller's own online store to Trade Me). A business with a store
+on show connects its Shopify or WooCommerce shop on the dealer dashboard's Online shop page, free: its owner or a manager
+approves Tyrebiter in the shop, and its stock person chooses which products list on Tyrebiter (or has new ones list by
+themselves), as car parts or car stereos, Buy Now only with how many are left, with one of its shipping templates. It can
+change a product's title, description, price (by a whole percentage, rounded) or category for Tyrebiter without changing
+its shop. We read the shop every hour, and as it tells us of a change; stock stays in step both ways: each sale on
+Tyrebiter goes to the shop as an order for the business to send (waiting for payment, as the buyer pays the seller
+directly), a cancelled sale is cancelled there too, and a product that sells out in the shop comes off Tyrebiter. Each
+listing goes through the stock files' own checks; tokens are sealed, and forgotten when it's disconnected. Shopify needs
+our own Shopify app, reviewed by Shopify before launch (infra/README.md step 19); WooCommerce needs nothing set up. The
+dashboard is the new website's, as the rest of it is. Not yet: BigCommerce, Magento and Maropost.
+
 Next: the next row to Trade Me's standard.
 

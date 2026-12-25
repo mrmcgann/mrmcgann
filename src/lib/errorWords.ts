@@ -239,7 +239,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // Autobiller (migration 133): turning it on, changing its card, turning it off, and its charges
     "autobiller",
     // live chat (migration 137): starting one, writing in it, sharing details, reporting it, and a business's settings
-    "live_chat"]) {
+    "live_chat",
+    // a business's online shop (migration 139): connecting it, its settings, its products and disconnecting it
+    "online_shop"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

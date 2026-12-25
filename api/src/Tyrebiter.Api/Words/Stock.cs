@@ -404,11 +404,16 @@ public static partial class Stock
         return form;
     }
 
-    /// <summary>Why the row can't be listed (or change its listing), if it can't: its stock number, then List an item's checks.</summary>
-    public static string? Problem(Row r, ListItem.Form f, IReadOnlyDictionary<string, JsonObject>? templates = null)
+    /// <summary>
+    /// Why the row can't be listed (or change its listing), if it can't: its stock number, then List an item's checks. A
+    /// stock number like SHOP-123 is an online shop's product's own (migration 139): only the shop's own rows
+    /// (<paramref name="shop"/>) have one.
+    /// </summary>
+    public static string? Problem(Row r, ListItem.Form f, IReadOnlyDictionary<string, JsonObject>? templates = null, bool shop = false)
     {
         if (r.Ref.Length == 0) return Words("noRef");
         if (r.Ref.Length > Shared.Limits.RefChars || r.Ref.Any(char.IsControl)) return Words("longRef");
+        if (!shop && ShopRef(r.Ref)) return Words("shopRef");
         if (f.S("category").Length == 0) return Words("noCategory");
         if (f.S("kind").Length == 0) return Words("noKind");
         if (ListItem.IsParts(f.S("category")))
@@ -425,6 +430,10 @@ public static partial class Stock
             if (ListItem.StepProblem(step, f, business: true) is { } p) return p;
         return null;
     }
+
+    /// <summary>An online shop's product's stock number (migration 139): SHOP- and its number, in any case.</summary>
+    public static bool ShopRef(string reference) =>
+        reference.Length is > 5 and <= 24 && reference.StartsWith("SHOP-", StringComparison.OrdinalIgnoreCase) && reference[5..].All(char.IsAsciiDigit);
 
     /// <summary>A business's shipping templates by name (migration 92), as shipping_templates_of() gives them.</summary>
     public static Dictionary<string, JsonObject> Templates(JsonArray? list)

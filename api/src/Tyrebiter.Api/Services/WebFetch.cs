@@ -87,12 +87,13 @@ public sealed class GuardedWebFetch : IWebFetch, IDisposable
     }
 
     /// <summary>A refusal of where a name led: the address isn't on the public internet.</summary>
-    private sealed class NotPublicException : Exception
+    internal sealed class NotPublicException : Exception
     {
         public NotPublicException() : base("not a public address") { }
     }
 
-    private static async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancel)
+    /// <summary>The connection, made only to an address on the public internet that the name resolved to (shops use it too).</summary>
+    internal static async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancel)
     {
         var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, cancel);
         // every address it resolves to, not just the first: one name with a private address beside public ones is refused

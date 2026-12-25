@@ -196,6 +196,8 @@ export const STOCK_WORDS = {
   // a row
   noRef: "Add its stock number.",
   longRef: "Its stock number is up to 40 characters.",
+  // stock numbers like SHOP-123 are an online shop's products' own (migration 139)
+  shopRef: "Stock numbers like SHOP-123 are kept for your online shop's products. Give this one another.",
   sameRef: "It has the same stock number as row {row}.",
   noCategory: "Check its category: Cars, Motorbikes, Boats & marine, Caravans & motorhomes, Trucks and so on.",
   noKind: "Add its body style (Sedan, Hatchback, SUV, Ute and so on), or for anything but a car, its type.",

@@ -184,6 +184,27 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       member whose WhatsApp code doesn't come uses "Send it by text instead").
     - **Test it**: with your own account, add codes by WhatsApp on Log-in and security, log out, and log in.
 
+19. **A business's own online shop** (docs/legal-basis.md section 88; Trade Me's Trade Runner connects a seller's own
+    shop to Trade Me): a business connects its Shopify or WooCommerce shop on the dealer dashboard's Online shop page.
+    WooCommerce needs nothing here (each shop approves Tyrebiter in its own WordPress, which gives us a key). Shopify
+    shops connect through our own Shopify app:
+    - **The app**: in Shopify's Dev Dashboard (under the Partner organisation), create the app "Tyrebiter". Its App URL is
+      `https://tyrebiter.com.au/dealer/shop` (Shopify adds the shop's address, and the page fills it in), and its allowed
+      redirection URL `https://tyrebiter.com.au/api/shops/shopify/callback`. Its access scopes are `read_products`,
+      `read_inventory` and `write_orders` (`SHOPIFY.scopes` in `src/lib/shopWords.ts`): never more.
+    - **Protected customer data**: each sale goes to the business's shop as an order with the buyer's name, email, phone
+      and address, so ask for that data under API access, Protected customer data, saying why ("each sale on Tyrebiter
+      goes to the seller's own shop as an order for it to send").
+    - **Compliance webhooks**: `customers/data_request`, `customers/redact` and `shop/redact` all go to
+      `https://tyrebiter.com.au/api/shops/shopify/webhook` (it checks Shopify's signature with the client secret).
+    - **The keys**: `shopify_client_id` in `terraform.tfvars`, and the client secret into Secret Manager's
+      `shopify-client-secret`. Terraform makes the key shops' tokens are sealed with (`shop-token-key`). Without the
+      client ID, connecting a Shopify shop is off (the page says so) and WooCommerce still works.
+    - **Distribution**: public, and unlisted (businesses find it from their dashboard, not Shopify's App Store): Shopify
+      reviews a public app before any shop but a development store can install it, so submit it in good time before
+      launch. Until then, test it on a development store: connect it, list a product, buy it with another account, and
+      see the order arrive in the store, waiting for payment.
+
 ## What it costs to run
 
 The database is the biggest cost: it starts at 4 vCPUs with a standby in a second zone and no read-only copies

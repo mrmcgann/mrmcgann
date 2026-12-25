@@ -203,6 +203,29 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Twilio__WhatsApp"
         value = tostring(var.twilio_whatsapp)
       }
+      # a business's own online shop (README step 19): our Shopify app, and the key shops' tokens are sealed with
+      env {
+        name  = "Shops__ShopifyClientId"
+        value = var.shopify_client_id
+      }
+      env {
+        name = "Shops__ShopifyClientSecret"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["shopify-client-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name = "Shops__TokenKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["shop-token-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # texts from the outbox (staff alerts only)
       env {
         name  = "Twilio__MessagingServiceSid"
@@ -414,7 +437,7 @@ resource "google_cloud_run_v2_service" "api" {
     ignore_changes = [template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret, google_secret_manager_secret_version.auth_factor_key]
+  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret, google_secret_manager_secret_version.auth_factor_key, google_secret_manager_secret_version.shop_token_key]
 }
 
 resource "google_cloud_run_v2_service" "web" {

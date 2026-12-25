@@ -44,6 +44,10 @@ locals {
     # the outside watcher (GitHub, README.md step 14) checks in with this; Terraform makes it, and it's copied once into
     # the repository's Actions secrets as WATCH_SECRET
     "watch-secret" = "api"
+    # a business's own online shop (README.md, step 19): our Shopify app's client secret, from Shopify's Partner Dashboard
+    # ("none" leaves connecting a Shopify shop off), and the key shops' tokens and keys are sealed with, which Terraform makes
+    "shopify-client-secret" = "api"
+    "shop-token-key"        = "api"
   }
 }
 
@@ -88,6 +92,16 @@ resource "random_bytes" "auth_factor" {
 resource "google_secret_manager_secret_version" "auth_factor_key" {
   secret      = google_secret_manager_secret.all["auth-factor-key"].id
   secret_data = random_bytes.auth_factor.base64
+}
+
+# the key a connected online shop's tokens and keys are sealed with (AES-256-GCM) before they're kept in the database
+resource "random_bytes" "shop_tokens" {
+  length = 32
+}
+
+resource "google_secret_manager_secret_version" "shop_token_key" {
+  secret      = google_secret_manager_secret.all["shop-token-key"].id
+  secret_data = random_bytes.shop_tokens.base64
 }
 
 # the outside watcher's secret: GitHub checks in with it every 5 minutes and gets the on-call rota back

@@ -5556,7 +5556,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let X = r.rows?.[0] || {};
   // (360° spins since migration 88: every role)
   ok('team log-ins: each role\'s rights', X.o?.join() === 'reports,leads,stock,spins,settings,team,store' && X.m?.join() === 'reports,leads,stock,spins,settings,team'
-    && X.s?.join() === 'reports,leads,spins' && X.k?.join() === 'reports,stock,spins' && X.x?.length === 0 && X.n === 'Sales' && X.can === 'the dashboard and reports, stock uploads, top picks and 360° spins',
+    && X.s?.join() === 'reports,leads,spins' && X.k?.join() === 'reports,stock,spins' && X.x?.length === 0 && X.n === 'Sales' && X.can === 'the dashboard and reports, stock uploads, the online shop, top picks and 360° spins',
     JSON.stringify(X));
 
   // nobody's on the team yet: the owner is the business; anyone else has no business to work on
@@ -5670,7 +5670,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'stock') t`);
   ok('team log-ins: a manager changes a role', r.rows?.[0]?.t?.members?.find((m) => Number(m.team) === Number(SUE))?.role === 'stock', JSON.stringify(r.rows || r.error));
   q = await c.query(`select body from notifications where user_id = '${U.TS}' and title = 'Your role on the ${SNAME} team is now Stock'`);
-  ok('team log-ins: and she\'s told what she can use now', q.rows[0]?.body === 'You can now use the dashboard and reports, stock uploads, top picks and 360° spins.', JSON.stringify(q.rows));
+  ok('team log-ins: and she\'s told what she can use now', q.rows[0]?.body === 'You can now use the dashboard and reports, stock uploads, the online shop, top picks and 360° spins.', JSON.stringify(q.rows));
   r = await as('TS', `select dealer_inbox() i`); ok('team log-ins: her new role straight away', r.error?.includes('dealer_right:'), r.error);
   r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'owner') t`); ok('team log-ins: never the owner\'s role', r.error?.includes('store_team:choose Manager, Sales or Stock'), r.error);
   r = await as('DD', `select dealer_team_change(${SUE}, 'remove') t`); ok('team log-ins: another business can\'t touch them', r.error?.includes('store_team:they\'re not on your team'), r.error);
@@ -13349,6 +13349,302 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // tidied away: its listings (the business stays, for nothing later reads it)
   await c.query(`delete from chats where store_id = ${ST}`);
   await c.query(`delete from lots where id in (${LIVE}, ${LIVE2}, ${DONE})`);
+}
+
+// ---------- a business's own online shop (migration 139): Trade Me's Trade Runner, a Shopify or WooCommerce shop's products on Tyrebiter ----------
+{
+  // Kai's Car Bits, its store on show; Kit on its team for stock, Sue in sales; Bea buying
+  Object.assign(U, { SO: 'e1e1e1e1-0000-4000-8000-0000000001e1', SK: 'e1e1e1e1-0000-4000-8000-0000000001e2', SS: 'e1e1e1e1-0000-4000-8000-0000000001e3',
+    SB: 'e1e1e1e1-0000-4000-8000-0000000001e4' });
+  for (const [k, email] of [['SO', 'kai@x.example'], ['SK', 'kit.shop@x.example'], ['SS', 'sue.shop@x.example'], ['SB', 'bea.shop@x.example']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+  }
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  const V = (await c.query(`select value->>'seller_version' v from settings where key = 'terms'`)).rows[0]?.v || 'v';
+  await c.query(`update profiles set details_done = true, first_name = 'Kai', last_name = 'Bits', mobile = '0491570110', mobile_verified = true, id_status = 'verified',
+    company_name = 'Kai''s Car Bits Pty Ltd', abn = '61000000002', terms_version = $2 where id = $1`, [U.SO, TERMS]);
+  for (const [k, first, mobile] of [['SK', 'Kit', '0491570111'], ['SS', 'Sue', '0491570112'], ['SB', 'Bea', '0491570113']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Shop', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  { const t0 = await as('SO', `select topup_start(50, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_SO_shop')`); }
+  let r = await as('SO', `select store_save('{"slug":"kais-car-bits","name":"Kai''s Car Bits"}'::jsonb) id`); const ST = Number(r.rows?.[0]?.id);
+  await as('ADM', `select admin_store(${ST}, 'approve')`);
+  await as('service', `select record_store_payment(${ST}, 431.2, 'in_kai_1', now(), now() + interval '30 days', 'cus_kai', 'sub_kai') id`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${ST}, 'kit.shop@x.example', '${U.SK}', 'stock', 'active', now()),
+    (${ST}, 'sue.shop@x.example', '${U.SS}', 'sales', 'active', now())`);
+  const one = async (who, sql, params) => { const r = await as(who, sql, params); return { r, x: r.rows?.[0]?.x }; };
+  ok('online shop: a business with its store on show, Kit on its team for stock and Sue in sales', ST > 0, JSON.stringify(r.rows || r.error));
+
+  // its limits, its prices and titles (shopPrice() and shopTitle(), word for word: unit shops)
+  let { x } = await one('SO', `select shop_limits() x`);
+  ok('online shop: its limits', x?.items === 5000 && x.title === 80 && x.adjust_min === -50 && x.adjust_max === 100 && x.stale_hours === 24 && x.order_tries === 8
+    && x.keep_days === 30 && x.page === 50, JSON.stringify(x));
+  ({ x } = await one('service', `select array[shop_price(59.95, 'nearest', 0), shop_price(59.49, 'nearest', 0), shop_price(59.01, 'up', 0), shop_price(59.99, 'down', 0),
+      shop_price(100, 'nearest', 10), shop_price(0.4, 'nearest', 0), shop_price(0, 'nearest', 0), shop_price(10.005, 'nearest', -50)] x`));
+  ok('online shop: a price on Tyrebiter, in whole dollars', JSON.stringify(x) === JSON.stringify([60, 59, 60, 59, 110, 1, null, 5]), JSON.stringify(x));
+  ({ x } = await one('service', `select array[shop_title('Brake pads', 'Front'), shop_title('  Brake   pads ', ''), shop_title(repeat('Long word ', 12), null)] x`));
+  ok('online shop: a title with its options, cut at a word to 80', x?.[0] === 'Brake pads – Front' && x[1] === 'Brake pads' && x[2].length <= 80 && !x[2].endsWith(' ')
+    && x[2].endsWith('word'), JSON.stringify(x));
+
+  // who: its stock person sees it and chooses; its owner (and managers) connect it; sales can't use it
+  r = await as('SS', `select dealer_shop()`); ok('online shop: not for sales', !!r.error && r.error.includes('dealer_right:'), r.error);
+  r = await as('SB', `select dealer_shop()`); ok('online shop: nobody without a business', !!r.error && r.error.includes('no_store'), r.error);
+  ({ r, x } = await one('SK', `select dealer_shop() x`));
+  ok('online shop: its stock person sees it, nothing connected yet', x?.link === null && x.access?.role === 'stock' && x.templates?.length === 0, JSON.stringify(r.error || x));
+  const HASH = 'a'.repeat(64);
+  r = await as('SK', `select dealer_shop_connect('shopify', 'kais-car-bits.myshopify.com', '${HASH}', '${V}')`);
+  ok('online shop: connected by its owner or a manager', !!r.error && r.error.includes('dealer_right:'), r.error);
+  r = await as('SO', `select dealer_shop_connect('ebay', 'kais-car-bits.myshopify.com', '${HASH}', '${V}')`);
+  ok('online shop: Shopify or WooCommerce', !!r.error && r.error.includes('online_shop:choose Shopify or WooCommerce'), r.error);
+  ({ r, x } = await one('SO', `select dealer_shop_connect('shopify', 'kais-car-bits.myshopify.com', '${HASH}', '${V}') x`)); const LINK = Number(x?.id || 0);
+  ok('online shop: waiting for its owner to approve Tyrebiter in the shop', LINK > 0 && x.status === 'connecting' && !('token' in x) && x.made_by?.name, JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_link_by_state('${HASH}') x`));
+  ok('online shop: found by its one-time token, never its secrets', Number(x?.id) === LINK && !('token' in x) && !('hook_secret' in x) && x.owner_id === U.SO, JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_link_by_state('${'b'.repeat(64)}') x`)); ok('online shop: not by another token', x === null, JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_link_keys(${LINK}, 'on', '\\x01'::bytea, '\\x02'::bytea, now() + interval '1 hour', 'Kai''s Car Bits', 'AUD') x`));
+  ok('online shop: on, with its name and currency', x?.status === 'on' && x.name === "Kai's Car Bits" && x.currency === 'AUD' && x.reading === true, JSON.stringify(r.error || x));
+  r = await as('service', `select shop_link_keys(${LINK}, 'on', '\\x01'::bytea, null, null, null, null)`);
+  ok('online shop: its token used once', !!r.error && r.error.includes('online_shop:that connection has run out'), r.error);
+  r = await as('SO', `select dealer_shop_connect('woocommerce', 'https://www.kaiscarbits.com.au', '${'c'.repeat(64)}', '${V}')`);
+  ok('online shop: one at a time', !!r.error && r.error.includes('online_shop:your shop is connected already'), r.error);
+  let q = await c.query(`select token, state_hash from shop_links where id = ${LINK}`);
+  ok('online shop: its token kept as the API sealed it, the one-time token gone', q.rows[0]?.token?.toString('hex') === '01' && q.rows[0].state_hash === null, JSON.stringify(q.rows));
+
+  // its settings: what its products are, a shipping template of its own, and its prices
+  r = await as('SO', `select shipping_template_save($1::jsonb) s`, [JSON.stringify({ name: 'Courier parcel', pickup: 'allowed', shipping: [{ label: 'Courier Australia-wide', cost: 15 }], ship_per: 'item' })]);
+  const T1 = Number(r.rows?.[0]?.s?.id || 0);
+  const SET = { category: 'car-parts', kind: 'engine', condition: 'new', template: T1, auto: false, round: 'nearest', adjust: 0, map: { Audio: { category: 'car-stereos', kind: 'head-unit' } } };
+  for (const [what, p, words] of [
+    ['a category of parts', { ...SET, category: 'cars' }, 'online_shop:choose a category: car parts or car stereos'],
+    ['a kind', { ...SET, kind: 'Engine Parts!' }, 'online_shop:choose what kind of part they are'],
+    ['new or used', { ...SET, condition: 'mint' }, "online_shop:say whether they're new or used"],
+    ['one of its own templates', { ...SET, template: 999999 }, 'online_shop:choose one of your shipping templates'],
+    ['a whole percentage', { ...SET, adjust: 10.5 }, 'online_shop:change prices by a whole percentage from -50 to 100'],
+    ['from -50% to 100%', { ...SET, adjust: 101 }, 'online_shop:change prices by a whole percentage'],
+    ['a rounding', { ...SET, round: 'sideways' }, 'online_shop:choose how prices are rounded'],
+    ['each type with a category', { ...SET, map: { Audio: { category: 'boats', kind: 'x' } } }, "online_shop:check the categories for your shop's product types"],
+  ]) {
+    r = await as('SK', `select dealer_shop_settings($1::jsonb)`, [JSON.stringify(p)]); ok(`online shop: settings need ${what}`, !!r.error && r.error.includes(words), r.error);
+  }
+  ({ r, x } = await one('SK', `select dealer_shop_settings($1::jsonb) x`, [JSON.stringify({ ...SET, extra: 'kept?' })]));
+  ok('online shop: its settings saved by its stock person, kept as they are', x?.settings?.category === 'car-parts' && Number(x.settings.template) === T1 && x.settings.adjust === 0
+    && x.settings.map?.Audio?.kind === 'head-unit' && !('extra' in x.settings), JSON.stringify(r.error || x));
+
+  // its products as they came from the shop: kept, none listed (it doesn't list new ones by itself)
+  const PRODUCTS = [
+    { product: '101', variant: '1011', inventory: '5011', sku: 'BP-F', title: 'Brake pads', options: 'Front', body: 'Genuine brake pads, brand new in the box. Fits a HiLux from 2005 to 2015.',
+      price: 59.95, tracked: true, stock: 5, photos: [], url: 'https://kais-car-bits.myshopify.com/products/brake-pads', type: 'Brakes', active: true },
+    { product: '102', variant: '', title: 'Seat covers', body: 'A set of seat covers for the front seats.', price: 79, tracked: false, stock: null, type: 'Interior', active: true },
+    { product: '103', variant: '', title: 'Pioneer head unit', body: 'Short', price: 289, tracked: true, stock: 2, type: 'Audio', active: true },
+  ];
+  ({ r, x } = await one('service', `select shop_items_save(${LINK}, $1::jsonb) x`, [JSON.stringify(PRODUCTS)]));
+  ok('online shop: its products kept', x?.ok === true && x.new === 3 && x.seen === 0, JSON.stringify(r.error || x));
+  const ITEM = Object.fromEntries((await c.query(`select product, id from shop_items where link_id = ${LINK}`)).rows.map((i) => [i.product, Number(i.id)]));
+  ({ r, x } = await one('SK', `select dealer_shop_items('all', null, 1) x`));
+  const I1 = x?.items?.find((i) => Number(i.id) === ITEM['101']);
+  ok('online shop: its products as they\'ll be on Tyrebiter, none on it yet', x?.total === 3 && x.counts?.off === 3 && I1?.title_here === 'Brake pads – Front' && I1.price_here === 60
+    && I1.category_here === 'car-parts' && I1.state === 'off' && x.items.find((i) => Number(i.id) === ITEM['103'])?.category_here === 'car-stereos', JSON.stringify(r.error || x));
+  ({ r, x } = await one('SK', `select dealer_shop_items('all', 'bp-f', 1) x`)); ok('online shop: found by its SKU', x?.total === 1 && Number(x.items[0].id) === ITEM['101'], JSON.stringify(r.error || x));
+  r = await as('SK', `select dealer_shop_items('everything', null, 1)`); ok('online shop: a page of what it can show', !!r.error && r.error.includes('online_shop:choose which products to show'), r.error);
+
+  // nothing lists until its stock has been read in full (a day old at most)
+  ({ r, x } = await one('service', `select shop_rows(${LINK}) x`)); ok('online shop: held back until its shop has been read', x?.held === 'stale' && x.rows.length === 0, JSON.stringify(r.error || x));
+  await as('service', `select shop_read_step(${LINK}, 'page:2', now())`);
+  await as('service', `select shop_items_save(${LINK}, $1::jsonb)`, [JSON.stringify(PRODUCTS)]);
+  ({ r, x } = await one('service', `select shop_read_done(${LINK}) x`)); ok('online shop: a full read done', x?.ok === true && x.gone === 0 && x.seen === 3, JSON.stringify(r.error || x));
+
+  // chosen: one, then two more at once; one its shop doesn't count, so it can't be kept in step
+  ({ r, x } = await one('SK', `select dealer_shop_item(${ITEM['101']}, '{"listed": true}'::jsonb) x`)); ok('online shop: Kit lists one', x?.ok === true, JSON.stringify(r.error || x));
+  ({ r, x } = await one('SK', `select dealer_shop_items_list(array[${ITEM['102']}, ${ITEM['103']}]::bigint[], true) x`)); ok('online shop: and two more at once', x?.changed === 2, JSON.stringify(r.error || x));
+  for (const [what, p, words] of [['a title of 5 to 80', { title: 'Pads' }, 'online_shop:the title is 5 to 80 characters'],
+    ['a description of 20 or more', { body: 'Too short' }, 'online_shop:the description is 20 to 6,000 characters'],
+    ['a price in whole dollars', { price: 59.5 }, 'online_shop:set the price in whole dollars, from $1'],
+    ['a category with its kind', { category: 'car-parts', kind: '' }, 'online_shop:choose its category and what kind of part it is']]) {
+    r = await as('SK', `select dealer_shop_item(${ITEM['103']}, $1::jsonb)`, [JSON.stringify(p)]); ok(`online shop: its own words for Tyrebiter need ${what}`, !!r.error && r.error.includes(words), r.error);
+  }
+  ({ r, x } = await one('SK', `select dealer_shop_item(${ITEM['103']}, $1::jsonb) x`, [JSON.stringify({ body: 'Pioneer head unit with Apple CarPlay, brand new in its box.', price: 279 })]));
+  ok('online shop: its own description and price for Tyrebiter, its shop unchanged', x?.ok === true
+    && (await c.query(`select body, my_body, my_price from shop_items where id = ${ITEM['103']}`)).rows[0]?.my_price === 279, JSON.stringify(r.error || x));
+  r = await as('SK', `select dealer_shop_item(${ITEM['101']} + 999999, '{"listed": true}'::jsonb)`); ok('online shop: only its own products', !!r.error && r.error.includes("online_shop:we couldn't find that product"), r.error);
+
+  ({ r, x } = await one('service', `select shop_rows(${LINK}) x`)); const ROWS = x?.rows || [];
+  const R1 = ROWS.find((w) => w.item === ITEM['101']); const R3 = ROWS.find((w) => w.item === ITEM['103']);
+  ok('online shop: its rows: each product it lists, as its settings and its own words say', x?.held === null && ROWS.length === 2 && R1?.ref === `SHOP-${ITEM['101']}`
+    && R1.title === 'Brake pads – Front' && R1.price === 60 && R1.quantity === 5 && R1.category === 'car-parts' && R1.kind === 'engine' && R1.condition === 'new'
+    && R1.template === 'Courier parcel' && R3?.price === 279 && R3.category === 'car-stereos' && R3.kind === 'head-unit' && R3.description.startsWith('Pioneer head unit with')
+    && !ROWS.some((w) => w.item === ITEM['102']), JSON.stringify(r.error || x));
+  ({ r, x } = await one('SK', `select dealer_shop_items('problems', null, 1) x`));
+  ok('online shop: one its shop doesn\'t count is a problem to see', x?.total === 1 && x.items[0].state === 'untracked', JSON.stringify(r.error || x));
+
+  // listed as a stock file's listing is, with its stock number: its own, never a file's or another seller's
+  await as('service', `select stock_settings_save('${U.SO}', 'Eagle Farm', 'QLD', '4009', true, true, null, array['stock','price','duties','true','handover'], '${V}') s`);
+  r = await as('service', `select stock_import_start(${ST}, '${U.SO}', null, 'shop', 'Kai''s Car Bits', false, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, null, null) id`); const IM = Number(r.rows?.[0]?.id || 0);
+  r = await as('service', `select stock_import_start(${ST}, '${U.SO}', '${U.SO}', 'upload', 'parts.csv', false, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, null, null) id`);
+  const FILE = Number(r.rows?.[0]?.id || 0);
+  ok('online shop: its sync beside a file, one of each at a time', IM > 0 && FILE > 0
+    && !!(await as('service', `select stock_import_start(${ST}, '${U.SO}', null, 'shop', 'again', false, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, null, null)`)).error, JSON.stringify([IM, FILE]));
+  await c.query(`update stock_imports set status = 'done', finished_at = now() where id = ${FILE}`);
+  const form = (w) => JSON.stringify({ method: 'buynow', asking_price: null, near_offer: false, show_phone: true, category: w.category, kind: w.kind, vehicle_type: 'part', backdrop: 'lilac',
+    title: w.title, subtitle: null, take: w.description, condition: w.condition, make: null, model: null, variant: null, year: null, odometer: null, hours: null, transmission: null,
+    fuel: null, colour: null, engine_cc: null, gvm_kg: null, berths: null, length_m: null, lams: null, registration: null, rego_plate: null, rego_state: null, rego_expiry: null,
+    suburb: 'Eagle Farm', state: 'QLD', postcode: '4009', start_price: w.price, buy_now_price: w.price, quantity: w.quantity, run_days: 30, end_hour: 19, pickup: 'allowed',
+    shipping: [{ label: 'Courier Australia-wide', cost: 15 }], ship_arrange: false, ship_free: false, ship_per: 'item', pay_methods: ['bank'], pay_note: null });
+  r = await as('service', `select stock_add(${IM}, '${U.SO}', $2, $1::jsonb, '{}') a`, [form(R1), R1.ref]); const LOT = Number(r.rows?.[0]?.a?.id || 0);
+  q = await c.query(`select status, method, quantity, shop_item, stock_ref, buy_now_price::int p from lots where id = ${LOT}`);
+  ok('online shop: its product listed, Buy Now only, as its product', r.rows?.[0]?.a?.state === 'live' && q.rows[0]?.method === 'buynow' && q.rows[0].quantity === 5
+    && Number(q.rows[0].shop_item) === ITEM['101'] && q.rows[0].p === 60, JSON.stringify([r.error || r.rows, q.rows]));
+  ({ r, x } = await one('service', `select stock_current('${U.SO}') x`)); ok('online shop: never a stock file\'s listing', !(x || []).some((l) => Number(l.id) === LOT), JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_current(${LINK}) x`)); ok('online shop: its shop\'s', (x || []).length === 1 && Number(x[0].id) === LOT, JSON.stringify(r.error || x));
+  const N = Number((await c.query(`select nextval('lot_number_seq')::bigint n`)).rows[0].n);
+  q = await c.query(`insert into lots (id, status, title, seller_id, stock_ref) values (${N}, 'draft', 'Not hers', '${U.SB}', 'SHOP-${ITEM['101']}') returning shop_item`);
+  ok('online shop: another seller\'s stock number never takes its product', q.rows[0]?.shop_item === null, JSON.stringify(q.rows));
+  await c.query(`delete from lots where id = ${N}`);
+  ({ r, x } = await one('SK', `select dealer_shop_items('listed', null, 1) x`));
+  ok('online shop: on Tyrebiter, as its page shows it', x?.items?.find((i) => Number(i.id) === ITEM['101'])?.state === 'on'
+    && Number(x.items.find((i) => Number(i.id) === ITEM['101']).lot) === LOT && x.counts.on === 1, JSON.stringify(r.error || x));
+
+  // a sale goes to its shop as an order for it to send; its stock follows
+  r = await as('SB', `select buy_now(${LOT}, 2, 'pickup', null) x`); ok('online shop: Bea buys two', !r.error, r.error);
+  q = await c.query(`select o.id, o.status, o.quantity, o.link_id, o.item_id from shop_orders o join invoices v on v.id = o.invoice_id where v.lot_id = ${LOT}`);
+  const O1 = Number(q.rows[0]?.id || 0);
+  ok('online shop: the sale waiting to go to its shop', q.rows.length === 1 && q.rows[0].status === 'waiting' && q.rows[0].quantity === 2 && Number(q.rows[0].item_id) === ITEM['101'], JSON.stringify(q.rows));
+  ({ r, x } = await one('service', `select shop_rows(${LINK}) x`));
+  ok('online shop: how many are left, less what\'s on its way to the shop', x?.rows?.find((w) => w.item === ITEM['101'])?.quantity === 3, JSON.stringify(r.error || x?.rows));
+  ({ r, x } = await one('service', `select shop_orders_due(${LINK}) x`)); const D1 = (x || [])[0] || {};
+  ok('online shop: what the order needs: the product, how many at what price, the buyer', Number(D1.id) === O1 && D1.product === '101' && D1.variant === '1011' && D1.quantity === 2
+    && Number(D1.unit_price) === 60 && D1.buyer?.first === 'Bea' && D1.buyer.email === 'bea.shop@x.example' && D1.buyer.mobile === '+61491570113' && D1.delivery?.kind === 'pickup'
+    && Number(D1.shipping) === 0 && /^TB-/.test(D1.ref || ''), JSON.stringify(r.error || x));
+  await as('service', `select shop_order_done(${O1}, true, 'gid://shopify/Order/9001', '#1001', null, false)`);
+  q = await c.query(`select o.status, o.shop_number, i.stock from shop_orders o join shop_items i on i.id = o.item_id where o.id = ${O1}`);
+  ok('online shop: in its shop, its stock down straight away', q.rows[0]?.status === 'sent' && q.rows[0].shop_number === '#1001' && q.rows[0].stock === 3, JSON.stringify(q.rows));
+  ({ r, x } = await one('SK', `select dealer_shop() x`));
+  ok('online shop: the sales sent to its shop, on its page', x?.orders?.[0]?.status === 'sent' && x.orders[0].number === '#1001' && x.orders[0].title === 'Brake pads – Front', JSON.stringify(r.error || x?.orders));
+  // cancelled on Tyrebiter: cancelled in the shop too, its stock back
+  await c.query(`update invoices set status = 'cancelled' where id = (select invoice_id from shop_orders where id = ${O1})`);
+  q = await c.query(`select status from shop_orders where id = ${O1}`); ok('online shop: a cancelled sale to cancel in its shop', q.rows[0]?.status === 'cancel', JSON.stringify(q.rows));
+  ({ r, x } = await one('service', `select shop_orders_due(${LINK}) x`)); ok('online shop: due to cancel, with its shop\'s order', x?.[0]?.status === 'cancel' && x[0].shop_order === 'gid://shopify/Order/9001', JSON.stringify(r.error || x));
+  await as('service', `select shop_order_done(${O1}, true, null, null, null, false)`);
+  q = await c.query(`select o.status, i.stock from shop_orders o join shop_items i on i.id = o.item_id where o.id = ${O1}`);
+  ok('online shop: cancelled there, its stock back', q.rows[0]?.status === 'cancelled' && q.rows[0].stock === 5, JSON.stringify(q.rows));
+  // one that won't go: tried again later, then the business told to add it itself
+  r = await as('SB', `select buy_now(${LOT}, 1, 'pickup', null) x`);
+  const O2 = Number((await c.query(`select o.id from shop_orders o join invoices v on v.id = o.invoice_id where v.lot_id = ${LOT} and o.status = 'waiting'`)).rows[0]?.id || 0);
+  await as('service', `select shop_order_done(${O2}, false, null, null, 'it answered with an error.', false)`);
+  q = await c.query(`select status, tries, next_at > now() + interval '1 minute' later from shop_orders where id = ${O2}`);
+  ok('online shop: one that didn\'t go is tried again later', q.rows[0]?.status === 'waiting' && q.rows[0].tries === 1 && q.rows[0].later === true, JSON.stringify(q.rows));
+  await as('service', `select shop_order_done(${O2}, false, null, null, 'it answered with an error.', true)`);
+  q = await c.query(`select status, told_at is not null told from shop_orders where id = ${O2}`);
+  let n = await c.query(`select title, body from notifications where user_id = '${U.SO}' and title like 'Add the order to your shop:%'`);
+  ok('online shop: after its last try, its business told to add it itself', q.rows[0]?.status === 'failed' && q.rows[0].told === true && n.rows[0]?.title === 'Add the order to your shop: 1 × Brake pads – Front'
+    && n.rows[0].body.includes("so you don't sell it twice") && n.rows[0].body.includes('(it answered with an error.)'), JSON.stringify([q.rows, n.rows]));
+
+  // taken down on Tyrebiter by hand: its product off Tyrebiter until it's listed again here
+  r = await as('SO', `select seller_end_listing(${LOT}, 'not_selling')`); ok('online shop: Kai takes the listing down on Tyrebiter', !r.error, r.error);
+  ({ r, x } = await one('service', `select shop_rows(${LINK}) x`)); q = await c.query(`select listed, problem from shop_items where id = ${ITEM['101']}`);
+  ok('online shop: taken off by hand: off, and why', !(x?.rows || []).some((w) => w.item === ITEM['101']) && q.rows[0]?.listed === false
+    && q.rows[0].problem === "You took it off Tyrebiter. List it again here when you're ready.", JSON.stringify([r.error || x?.rows, q.rows]));
+  await as('SK', `select dealer_shop_item(${ITEM['101']}, '{"listed": true}'::jsonb)`);
+  ({ r, x } = await one('service', `select shop_rows(${LINK}) x`)); ok('online shop: listed again, a row again', (x?.rows || []).some((w) => w.item === ITEM['101']), JSON.stringify(r.error || x?.rows));
+  r = await as('service', `select stock_add(${IM}, '${U.SO}', $2, $1::jsonb, '{}') a`, [form(R1), R1.ref]); const LOT2 = Number(r.rows?.[0]?.a?.id || 0);
+  r = await as('ADM', `select admin_withdraw_listing(${LOT2}, 'Breaks our listing rules.')`); ok('online shop: our team takes it down', !r.error, r.error);
+  await as('service', `select shop_rows(${LINK})`); q = await c.query(`select listed, problem from shop_items where id = ${ITEM['101']}`);
+  ok('online shop: taken off by our team: off, and why', q.rows[0]?.listed === false && q.rows[0].problem === 'Our team took it off Tyrebiter: Breaks our listing rules.', JSON.stringify(q.rows));
+
+  // what changed in the shop: checked again soon; a product it hasn't got, read with the rest
+  ({ r, x } = await one('service', `select shop_webhook('shopify', 'KAIS-CAR-BITS.myshopify.com', null, 'products/update', array['102'], null) x`));
+  ok('online shop: a change in its shop, checked again soon', x?.ok === true && x.marked === 1 && x.new === 0, JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_items_to_check(${LINK}) x`)); ok('online shop: the products to read again', JSON.stringify(x) === '["102"]', JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_webhook('shopify', 'kais-car-bits.myshopify.com', null, 'inventory_levels/update', null, array['5011']) x`));
+  ok('online shop: a stock level, by its stock item', x?.marked === 1, JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_webhook('shopify', 'kais-car-bits.myshopify.com', null, 'products/create', array['999'], null) x`));
+  ok('online shop: a new product, read with the rest', x?.new === 1 && (await c.query(`select full_due from shop_links where id = ${LINK}`)).rows[0].full_due === true, JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_items_save(${LINK}, $1::jsonb, array['101']) x`, [JSON.stringify([PRODUCTS[0]])]));
+  ok('online shop: a product read again whole', x?.seen === 1, JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_items_gone(${LINK}, array['102']) x`)); q = await c.query(`select active, check_due from shop_items where id = ${ITEM['102']}`);
+  ok('online shop: one its shop no longer sells', x === 1 && q.rows[0]?.active === false && q.rows[0].check_due === false, JSON.stringify([r.error || x, q.rows]));
+  ({ r, x } = await one('service', `select shop_webhook('shopify', 'someone-else.myshopify.com', null, 'products/update', array['101'], null) x`));
+  ok('online shop: never another shop\'s', x?.ok === false, JSON.stringify(r.error || x));
+
+  // a full read that saw far fewer than before marks none gone
+  await c.query(`insert into shop_items (link_id, product, title, price, tracked, stock, seen_at) select ${LINK}, 'x' || g, 'Spare ' || g, 10, true, 1, now() from generate_series(1, 12) g`);
+  await as('service', `select shop_read_step(${LINK}, null, now())`);
+  await as('service', `select shop_items_save(${LINK}, $1::jsonb)`, [JSON.stringify([PRODUCTS[0]])]);
+  ({ r, x } = await one('service', `select shop_read_done(${LINK}) x`));
+  ok('online shop: a read that saw far fewer than before marks none gone', x?.ok === false && x.seen === 1 && x.was > 10
+    && Number((await c.query(`select count(*) n from shop_items where link_id = ${LINK} and active`)).rows[0].n) > 10, JSON.stringify(r.error || x));
+  await c.query(`delete from shop_items where link_id = ${LINK} and product like 'x%'`);
+
+  // the clock: a connection that wants a sync, leased so it's done once, with its tokens as they're kept
+  await c.query(`update shop_links set due_at = now() - interval '1 minute', lease_until = null where id = ${LINK}`);
+  ({ r, x } = await one('service', `select shop_links_claim(3) x`)); const L1 = (x || []).find((k) => Number(k.id) === LINK);
+  ok('online shop: the clock takes it, its token sealed as it was given', L1?.token === 'AQ==' && L1.refresh === 'Ag==' && !('state_hash' in L1), JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_links_claim(3) x`)); ok('online shop: once', !(x || []).some((k) => Number(k.id) === LINK), JSON.stringify(r.error || x));
+  await as('service', `select shop_link_release(${LINK}, false, 'it didn''t answer.', null)`);
+  q = await c.query(`select problem, failing_since is not null f, due_at > now() + interval '9 minutes' later, lease_until from shop_links where id = ${LINK}`);
+  ok('online shop: a sync that failed: why, and tried again in 10 minutes', q.rows[0]?.problem === "it didn't answer." && q.rows[0].f && q.rows[0].later && q.rows[0].lease_until === null, JSON.stringify(q.rows));
+  await as('service', `select shop_link_release(${LINK}, true, null, '{"added": 1}'::jsonb)`);
+  q = await c.query(`select problem, failing_since, synced_at is not null s, sync from shop_links where id = ${LINK}`);
+  ok('online shop: then one that worked', q.rows[0]?.problem === null && q.rows[0].failing_since === null && q.rows[0].s && q.rows[0].sync?.added === 1, JSON.stringify(q.rows));
+  ({ r, x } = await one('SK', `select dealer_shop_check() x`)); ok('online shop: "Check my shop now"', x?.reading === true, JSON.stringify(r.error || x));
+
+  // disconnected: its owner's (or a manager's) to do; its tokens forgotten; its listings come down on the clock
+  r = await as('SK', `select dealer_shop_disconnect()`); ok('online shop: disconnected by its owner or a manager', !!r.error && r.error.includes('dealer_right:'), r.error);
+  await c.query(`update shop_links set hooks = '[{"id": "7", "topic": "product.updated"}]'::jsonb where id = ${LINK}`);
+  ({ r, x } = await one('SO', `select dealer_shop_disconnect() x`));
+  q = await c.query(`select token, refresh, off_why from shop_links where id = ${LINK}`);
+  ok('online shop: off, its tokens forgotten, its webhooks given back to tidy', x?.status === 'off' && x.off_why === 'owner' && x.hooks?.[0]?.id === '7' && q.rows[0]?.token === null
+    && q.rows[0].refresh === null, JSON.stringify([r.error || x, q.rows]));
+  ({ r, x } = await one('service', `select shop_rows(${LINK}) x`)); ok('online shop: once off, nothing listed from it', x?.held === 'off' && x.rows.length === 0, JSON.stringify(r.error || x));
+  q = await c.query(`select string_agg(action, ',' order by id) a from store_activity where store_id = ${ST} and action like 'shop_%'`);
+  ok('online shop: in the team\'s activity', q.rows[0]?.a === 'shop_connect,shop_settings,shop_disconnect', JSON.stringify(q.rows));
+  r = await as('SK', `select dealer_shop_settings($1::jsonb)`, [JSON.stringify(SET)]); ok('online shop: nothing to change once it\'s off', !!r.error && r.error.includes('online_shop:connect your shop first'), r.error);
+
+  // connected again, then removed from the shop: off, and its business told
+  ({ r, x } = await one('SO', `select dealer_shop_connect('woocommerce', 'https://www.kaiscarbits.com.au', '${'d'.repeat(64)}', '${V}') x`)); const LINK2 = Number(x?.id || 0);
+  ({ r, x } = await one('service', `select shop_link_keys(${LINK2}, 'checking', '\\x03'::bytea, '\\x04'::bytea, null, null, null) x`));
+  ok('online shop: WooCommerce\'s keys to check first', x?.status === 'checking', JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_link_checked(${LINK2}, 'Kai''s Car Bits', 'AUD', '\\x05'::bytea, '[{"id": "11"}]'::jsonb) x`));
+  ok('online shop: checked: on', x?.status === 'on' && x.name === "Kai's Car Bits", JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_link_secret(${LINK2}) x`)); ok('online shop: its webhooks\' secret, sealed', x === 'BQ==', JSON.stringify(r.error || x));
+  ({ r, x } = await one('service', `select shop_webhook('woocommerce', null, ${LINK2}, 'uninstalled', null, null) x`));
+  n = await c.query(`select title from notifications where user_id = '${U.SO}' and title = 'Your online shop isn''t connected any more'`);
+  ok('online shop: removed from its shop: off, and its business told', x?.off === true && n.rows.length === 1
+    && (await c.query(`select off_why from shop_links where id = ${LINK2}`)).rows[0]?.off_why === 'uninstalled', JSON.stringify([r.error || x, n.rows]));
+
+  // who can call what: the business's through the functions, everything else the API's
+  for (const [who, sql, what] of [['SB', `select shop_rows(${LINK})`, 'its rows, by a member'], ['SO', `select shop_link_by_state('${HASH}')`, 'a connection by its token, by a member'],
+    ['SO', `select shop_links_claim(1)`, 'the clock, by a member'], ['SO', `select shop_items_save(${LINK}, '[]'::jsonb)`, 'saving products, by a member'],
+    ['SO', `select shop_order_done(${O1}, true, null, null, null, false)`, 'an order\'s result, by a member'], ['SO', `select shop_link_keys(${LINK}, 'on', null, null, null, null, null)`, 'its keys, by a member'],
+    ['SO', `select * from shop_links`, 'the connections table'], ['SO', `select * from shop_items`, 'the products table'], ['SO', `select * from shop_orders`, 'the orders table'],
+    ['anon', `select dealer_shop()`, 'its page, signed out'], ['anon', `select shop_limits()`, 'its limits, signed out']]) {
+    r = await as(who, sql); ok(`online shop: not ${what}`, !!r.error || (r.rows || []).length === 0, r.error || JSON.stringify(r.rows));
+  }
+
+  // its account deleted: off; Shopify's own request removes a shop's data; and the tidy-up
+  ({ r, x } = await one('SO', `select dealer_shop_connect('shopify', 'kais-car-bits.myshopify.com', '${'e'.repeat(64)}', '${V}') x`)); const LINK3 = Number(x?.id || 0);
+  await as('service', `select shop_link_keys(${LINK3}, 'on', '\\x06'::bytea, null, null, null, 'AUD')`);
+  await as('service', `select shop_items_save(${LINK3}, $1::jsonb)`, [JSON.stringify([PRODUCTS[1]])]);
+  ({ r, x } = await one('service', `select shop_redact('Kais-Car-Bits.myshopify.com') x`)); q = await c.query(`select status, token from shop_links where id = ${LINK3}`);
+  ok('online shop: Shopify asks us to remove a shop\'s data: off, its products gone', x >= 1 && q.rows[0]?.status === 'off' && q.rows[0].token === null
+    && Number((await c.query(`select count(*) n from shop_items where link_id = ${LINK3}`)).rows[0].n) === 0, JSON.stringify([r.error || x, q.rows]));
+  ({ r, x } = await one('SO', `select dealer_shop_connect('shopify', 'kais-car-bits.myshopify.com', '${'f'.repeat(64)}', '${V}') x`)); const LINK4 = Number(x?.id || 0);
+  await as('service', `select shop_link_keys(${LINK4}, 'on', '\\x07'::bytea, null, null, null, 'AUD')`);
+  // (Shopify's request removed the first connection's products too: the same shop)
+  q = await c.query(`select count(*)::int n from shop_items where link_id = ${LINK}`); ok('online shop: Shopify\'s request covers every connection to that shop', q.rows[0].n === 0, q.rows[0].n);
+  await c.query(`insert into shop_items (link_id, product, title, price) values (${LINK2}, 'w1', 'Wiper blades', 25)`);
+  await c.query(`update shop_links set off_at = now() - interval '31 days' where id in (${LINK}, ${LINK2}, ${LINK3})`);
+  ({ r, x } = await one('service', `select shops_prune() x`));
+  q = await c.query(`select id from shop_links where store_id = ${ST} order by id`);
+  ok('online shop: a connection off for 30 days: its products go, the connection kept while a sale sent to it is on record', x?.orders === 0 && x.products === 1
+    && x.links === 2 && q.rows.map((k) => Number(k.id)).join() === [LINK, LINK4].join(), JSON.stringify([r.error || x, q.rows]));
+  await c.query(`update shop_orders set made_at = now() - interval '400 days' where link_id = ${LINK}`);
+  ({ r, x } = await one('service', `select shops_prune() x`));
+  ok('online shop: the record of each sale sent a year on, then the connection', x?.orders === 2 && x.links === 1
+    && Number((await c.query(`select count(*) n from shop_links where store_id = ${ST}`)).rows[0].n) === 1, JSON.stringify(r.error || x));
+  await c.query(`update profiles set deleted_at = now() where id = '${U.SO}'`);
+  q = await c.query(`select status, off_why from shop_links where id = ${LINK4}`); ok('online shop: its account deleted: off', q.rows[0]?.status === 'off' && q.rows[0].off_why === 'account', JSON.stringify(q.rows));
+  q = await c.query(`select count(*)::int n from lots where seller_id = '${U.SO}' and status in ('draft', 'scheduled', 'live')`); ok('online shop: none of its listings left up', q.rows[0].n === 0, q.rows[0].n);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

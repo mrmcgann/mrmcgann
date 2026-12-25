@@ -231,6 +231,18 @@ builder.Services.AddSingleton<StripeMatching>();
 // stock uploads and dealer feeds (migration 77): photos and feeds fetched only from the public internet
 builder.Services.AddSingleton<IWebFetch>((_) => new GuardedWebFetch($"TyrebiterStock/1.0 (+{builder.Configuration["Site:SiteUrl"] ?? ""}/help)"));
 builder.Services.AddSingleton<StockImport>();
+// a business's own online shop (migration 139): Tyrebiter's Shopify app and WooCommerce's keys, each shop reached only on
+// the public internet, its tokens sealed (Shops__TokenKey); "none" in Secret Manager leaves Shopify off
+builder.Services.Configure<ShopOptions>(config.GetSection("Shops"));
+builder.Services.PostConfigure<ShopOptions>((o) =>
+{
+    o.ShopifyClientId = Set(o.ShopifyClientId);
+    o.ShopifyClientSecret = Set(o.ShopifyClientSecret);
+    o.TokenKey = Set(o.TokenKey);
+});
+builder.Services.AddSingleton<ShopVault>();
+builder.Services.AddSingleton<IShopWeb>((_) => new GuardedShopWeb($"Tyrebiter/1.0 (+{builder.Configuration["Site:SiteUrl"] ?? ""}/help)"));
+builder.Services.AddSingleton<ShopSync>();
 builder.Services.AddSingleton<SpinStore>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
@@ -418,6 +430,7 @@ app.MapShipTemplateEndpoints();
 app.MapStoreEndpoints();
 app.MapDealerEndpoints();
 app.MapStockEndpoints();
+app.MapShopEndpoints();
 app.MapInboxEndpoints();
 app.MapLocationsEndpoints();
 app.MapMakesEndpoints();

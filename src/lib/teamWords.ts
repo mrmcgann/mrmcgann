@@ -13,10 +13,10 @@ export type TeamRight = "reports" | "leads" | "stock" | "spins" | "settings" | "
 
 export const TEAM_ROLES: { id: TeamRole; name: string; can: string; rights: TeamRight[] }[] = [
   { id: "owner", name: "Owner", can: "everything, with the store page, the package and paying for it", rights: ["reports", "leads", "stock", "spins", "settings", "team", "store"] },
-  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, live chat, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team",
+  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, live chat, watchlist offers, stock uploads, the online shop, top picks, 360° spins, the enquiry forms and the team",
     rights: ["reports", "leads", "stock", "spins", "settings", "team"] },
   { id: "sales", name: "Sales", can: "the dashboard and reports, the inbox and live chat (the emails, chats and questions buyers send), watchlist offers and 360° spins", rights: ["reports", "leads", "spins"] },
-  { id: "stock", name: "Stock", can: "the dashboard and reports, stock uploads, top picks and 360° spins", rights: ["reports", "stock", "spins"] },
+  { id: "stock", name: "Stock", can: "the dashboard and reports, stock uploads, the online shop, top picks and 360° spins", rights: ["reports", "stock", "spins"] },
 ];
 
 /** The roles someone can be invited with (the owner is the business's own account). */
@@ -32,7 +32,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/chat", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/makes", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
+  ["/dealer/inbox", "leads"], ["/dealer/chat", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/makes", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"], ["/dealer/shop", "stock"],
   ["/dealer/spins", "spins"], ["/dealer/software", "settings"],
 ];
 

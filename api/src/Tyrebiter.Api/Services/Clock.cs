@@ -27,7 +27,8 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller, SuggestEmails suggestEmails)
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller, SuggestEmails suggestEmails,
+    ShopSync shops)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -218,6 +219,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var n = await stock.PullAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
             if (n > 0) s["stockFeeds"] = n;
+        });
+        // a business's own online shop (migration 139): each connection that wants it (just connected, changed, a webhook,
+        // a sale to send, or an hour since the last), its products read and its listings brought in as a stock file's are
+        await Guard("online shops", async () =>
+        {
+            var r = await shops.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
+            if (Js.Number(r["links"]) > 0) s["shops"] = r;
         });
         await Guard("stock photos", async () =>
         {
@@ -528,6 +536,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("fixed_offers_prune", 5, 0) && Left() > 60_000)
         {
             if (await Step("fixedOffersPrune", async () => JsonNode.Parse(await CallAsync("fixed_offers_prune") ?? "null"))) await Done("fixed_offers_prune");
+        }
+        // online shops (migration 139): sales sent to a shop, a year on; a shop disconnected 30 days ago, with its products
+        if (Due("shops_prune", 5, 10) && Left() > 60_000)
+        {
+            if (await Step("shopsPrune", async () => JsonNode.Parse(await CallAsync("shops_prune") ?? "null"))) await Done("shops_prune");
         }
         // live chat (migration 137): a chat 12 months after its last message, unless a report on it is still waiting
         if (Due("chats_prune", 5, 5) && Left() > 60_000)

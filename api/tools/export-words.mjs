@@ -38,6 +38,7 @@ import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newslett
 import { suggestEmailBody, suggestEmailCards, suggestEmailLine, suggestEmailTitle } from '../../src/lib/suggestEmails.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { youtubeId } from '../../src/lib/listingVideo.ts';
+import { shopDomain, wooAddress } from '../../src/lib/shopWords.ts';
 import { clockCases } from './clock-cases.mjs';
 import { authCases } from './auth-cases.mjs';
 import { adminCases } from './admin-cases.mjs';
@@ -946,6 +947,20 @@ const cases = [
     'javascript:alert(1)//youtu.be/dQw4w9WgXcQ', 'ftp://youtu.be/dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ/extra', 'https://www.youtube.com/watch/dQw4w9WgXcQ',
     'x'.repeat(301), 'data:text/html,dQw4w9WgXcQ', 'https://[::1]/watch?v=dQw4w9WgXcQ', 'https://youtu.be/', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ+']
     .map((input) => ({ fn: 'youtubeId', input, expect: youtubeId(input) })),
+  // a business's online shop (migration 139): its Shopify address and its WooCommerce site's, read as the website reads them
+  ...['pia-parts', 'Pia-Parts', ' pia-parts.myshopify.com ', 'https://pia-parts.myshopify.com/', 'https://pia-parts.myshopify.com/products/brake-pads?x=1',
+    'http://PIA-PARTS.myshopify.com', 'admin.shopify.com/store/pia-parts', 'https://admin.shopify.com/store/pia-parts/products', 'pia2.myshopify.com#top',
+    'www.piaparts.com.au', 'pia_parts', '-pia', 'pia parts', 'pia\tparts', 'pia-parts.myshopify.com.evil.example', 'myshopify.com', '.myshopify.com', 'xn--pia.myshopify.com',
+    'pia-parts.myshopify.co', '', '   ', 'a'.repeat(95), 'a'.repeat(201), 'pïa-parts', 'https://user@pia-parts.myshopify.com', 'admin.shopify.com/store/', 'admin.shopify.com/store/Pia',
+    'pia-parts.myshopify.com:443', 'https://pia-parts.myshopify.com:8443/']
+    .map((input) => ({ fn: 'shopDomain', input, expect: shopDomain(input) })),
+  ...['www.piaparts.com.au', 'https://www.piaparts.com.au', 'https://www.piaparts.com.au/', 'http://www.piaparts.com.au/shop/', 'https://piaparts.com.au/shop/wp-admin/',
+    'https://piaparts.com.au/wp-admin/admin.php?page=wc-settings', 'https://piaparts.com.au/wp-login.php', 'HTTPS://WWW.PIAPARTS.COM.AU/Shop', 'https://piaparts.com.au/a/b/c',
+    'https://piaparts.com.au/product/brake-pads/?x=1#y', 'https://piaparts.com.au:8443', 'https://user:pw@piaparts.com.au', 'https://192.168.1.10', 'https://10.0.0.1/shop',
+    'https://localhost', 'https://shop.internal', 'https://my.local', 'https://[::1]', 'ftp://piaparts.com.au', 'javascript:alert(1)', 'https://pia parts.com.au', '',
+    'https://piaparts.com.au/' + 'a'.repeat(120), 'https://piaparts.com.au/sh%20op', 'https://piaparts.com.au/sh op', 'https://piaparts.com.au/(shop)', 'https://bücher.example',
+    'https://piaparts.com.au:443/', 'piaparts', 'https://piaparts.com.au/.', 'https://piaparts.com.au/./shop/../store']
+    .map((input) => ({ fn: 'wooAddress', input, expect: wooAddress(input) })),
   ...abns.map((input) => ({ fn: 'isAbn', input, expect: String(isAbn(input)) })),
   ...abns.map((input) => ({ fn: 'cleanAbn', input, expect: cleanAbn(input) })),
   ...images.map((a) => { const r = stripImageMetadata(Uint8Array.from(a)); return { fn: 'stripImage', input: b64(a), expect: r ? `${r.kind}:${b64(r.bytes)}` : null }; }),
