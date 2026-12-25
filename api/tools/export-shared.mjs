@@ -88,7 +88,9 @@ import {
 import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
 import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_SAID, CHAT_WHY, CHAT_WORDS, chatClean, chatEndedLine, chatFrom, chatLastLine, chatProblem, chatWhen } from '../../src/lib/chatWords.ts';
 import { SHOP_LIMITS, SHOP_SAID, SHOPIFY, WOOCOMMERCE } from '../../src/lib/shopWords.ts';
-import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideStart, insideTurn, insideZoom } from '../../src/lib/insides.ts';
+import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideProject, insideStart, insideTurn, insideZoom } from '../../src/lib/insides.ts';
+import { SPOT_KINDS, SPOT_KIND_KEYS, SPOT_LIMITS, SPOT_WORDS, spotAt, spotOffset } from '../../src/lib/spinSpots.ts';
+import { BLUR_LIMITS, BLUR_WORDS } from '../../src/lib/spinBlur.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
@@ -230,6 +232,11 @@ const apps = {
       turnedRight: INSIDE_VIEW.turnedRight('{deg}'), turnedLeft: INSIDE_VIEW.turnedLeft('{deg}') },
     // the inside's view (insides.ts): how wide it starts, how far it zooms, how far it looks up and down
     insides: { fovStart: INSIDE_LIMITS.fovStart, fovMin: INSIDE_LIMITS.fovMin, fovMax: INSIDE_LIMITS.fovMax, pitchMax: INSIDE_LIMITS.pitchMax },
+    // hotspots on a spin and its inside (src/lib/spinSpots.ts, migration 144): each kind's name and colour (the palette's
+    // own: blue and urgent), in order, and the viewer's words (a sentence's blanks in braces)
+    spots: { kinds: SPOT_KIND_KEYS.map((key) => ({ key, name: SPOT_KINDS[key].name, colour: SPOT_KINDS[key].colour })),
+      words: { ...Object.fromEntries(Object.entries(SPOT_WORDS).filter(([, v]) => typeof v === 'string')), dot: SPOT_WORDS.dot('{kind}', '{label}'),
+        count: SPOT_WORDS.count(2).replace('2', '{n}'), one: SPOT_WORDS.count(1), photo: SPOT_WORDS.photo('{label}'), turnTo: SPOT_WORDS.turnTo('{label}') } },
     // a listing's video (src/lib/listingVideo.ts, migration 124): List an item's field, the page in the listing's photos,
     // and the links a seller pastes (the patterns, run with JavaScript's meaning: app.json's youtubeId cases)
     video: { words: { ...Object.fromEntries(Object.entries(VIDEO_WORDS).filter(([, v]) => typeof v === 'string')), noRoom: VIDEO_WORDS.noRoom('{max}'),
@@ -1034,6 +1041,22 @@ const appCases = {
   insideFacing: [[90, 90], [120, 90], [10, 350], [270, 0], [180.2, 0]].map(([yaw, heading]) => ({ yaw, heading, out: insideFacing(yaw, heading) })),
   insideFacingLine: [0, 1, 90, 179, 180, 181, 270, 359, 360].map((facing) => ({ facing, out: insideFacingLine(facing) })),
   insideFocal: [[75, 390, 700], [75, 1200, 800], [40, 800, 800], [100, 0, 0], [200, 600, 300]].map(([fov, width, height]) => ({ fov, width, height, out: insideFocal(fov, width, height) })),
+  // hotspots (spinSpots.ts and insides.ts, migration 144): how many pictures on one is the shorter way round, where one on
+  // the outside is on a picture (between its places, or not on it), and where one inside shows in a view (or not)
+  spotOffset: [[30, 32, 36], [30, 2, 36], [2, 30, 36], [0, 18, 36], [0, 19, 36], [5, 5, 36], [10, 4, 0], [71, 0, 72]]
+    .map(([from, at, frames]) => ({ from, at, frames, out: spotOffset(from, at, frames) })),
+  spotAt: [[30, [{ d: -2, x: 0.4, y: 0.6 }, { d: 0, x: 0.5, y: 0.55 }, { d: 2, x: 0.6123, y: 0.5 }], 30, 36],
+    [30, [{ d: -2, x: 0.4, y: 0.6 }, { d: 0, x: 0.5, y: 0.55 }, { d: 2, x: 0.6123, y: 0.5 }], 31, 36],
+    [30, [{ d: -2, x: 0.4, y: 0.6 }, { d: 0, x: 0.5, y: 0.55 }, { d: 2, x: 0.6123, y: 0.5 }], 29, 36],
+    [30, [{ d: -2, x: 0.4, y: 0.6 }, { d: 0, x: 0.5, y: 0.55 }, { d: 2, x: 0.6123, y: 0.5 }], 33, 36],
+    [35, [{ d: 0, x: 0.2, y: 0.3 }, { d: 3, x: 0.5, y: 0.3 }], 1, 36], [35, [{ d: 0, x: 0.2, y: 0.3 }, { d: 3, x: 0.5, y: 0.3 }], 2, 36],
+    [0, [{ d: 0, x: 0.33335, y: 0.66665 }], 0, 12], [0, [{ d: 0, x: 0.5, y: 0.5 }], 1, 12], [4, [{ d: 3, x: 0.2, y: 0.2 }, { d: 0, x: 0.8, y: 0.8 }], 6, 24],
+    [null, [{ d: 0, x: 0.5, y: 0.5 }], 0, 36], [0, [], 0, 36], [0, [{ d: 0, x: 0.5, y: 0.5 }], 0, 0]]
+    .map(([frame, track, at, frames]) => ({ frame, track, at, frames, out: spotAt({ frame, track }, at, frames) })),
+  insideProject: [[0, 0, { yaw: 0, pitch: 0, fov: 75 }, 800, 600], [30, 10, { yaw: 0, pitch: 0, fov: 75 }, 800, 600], [330, -20.5, { yaw: 300, pitch: -10, fov: 60 }, 390, 700],
+    [180, 0, { yaw: 0, pitch: 0, fov: 75 }, 800, 600], [90, 0, { yaw: 0, pitch: 0, fov: 75 }, 800, 600], [10, 80, { yaw: 10, pitch: 60, fov: 90 }, 600, 600],
+    [355.5, 4, { yaw: 2, pitch: 0, fov: 40 }, 1200, 800], [0, 0, { yaw: 0, pitch: 0, fov: 75 }, 0, 0]]
+    .map(([yaw, pitch, look, width, height]) => ({ yaw, pitch, look, width, height, out: insideProject(yaw, pitch, look, width, height) })),
   // live chat (chatWords.ts, migration 137): a message as it's kept, what's wrong with one, when it was sent on the reader's
   // clock, who wrote it and how it ended as each side reads it, and a list's line
   chatClean: ['  Is it still\tavailable?  ', 'a\r\nb\rc', 'a\n\n\n\nb', '\n\n hi \n\n', 'a\u0007b\u0000c\u007fd', 'a\n\u0007\n\nb', '', '   ', '😀 ok']
@@ -1375,6 +1398,10 @@ const out = {
   spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
   // 360° spins of the inside (src/lib/insides.ts; Words/Insides.cs, migration 136): the two pictures' sizes and limits, and what the API says
   insides: { limits: { ...INSIDE_LIMITS, qualities: [...INSIDE_LIMITS.qualities] }, words: INSIDE_WORDS },
+  // the background blur (src/lib/spinBlur.ts; Words/SpinBlur.cs, migration 144): the pictures sent to find it, how many a
+  // member and the site can blur, and what the API says
+  spinBlur: { limits: { pictures: BLUR_LIMITS.pictures, side: BLUR_LIMITS.side, pictureBytes: BLUR_LIMITS.pictureBytes, totalBytes: BLUR_LIMITS.totalBytes,
+    score: BLUR_LIMITS.score, hour: BLUR_LIMITS.hour, day: BLUR_LIMITS.day, site: BLUR_LIMITS.site }, words: BLUR_WORDS },
   // a listing's video (src/lib/listingVideo.ts; Words/ListingVideo.cs, migration 124): the links a seller pastes (run with
   // JavaScript's meaning), and what the API says before the database does
   video: { rx: { ...VIDEO_RX }, hosts: [...VIDEO_HOSTS], shortHosts: [...VIDEO_SHORT_HOSTS],

@@ -33,7 +33,8 @@ struct SpinPage: View {
 /// (never on its own). The first picture shows straight away; the rest load once it's open, with how far along. Each is
 /// drawn no bigger than the screen needs, so a spin of 72 pictures fits in memory. A spin with a 360° photo of the inside
 /// (migration 136) has Outside and Inside under its bar, as Trade Me's Dealer 360° puts its interior spin with its
-/// exterior one: the inside is looked round there (InsidePane).
+/// exterior one: the inside is looked round there (InsidePane). Its hotspots (migration 144) are dots on the pictures
+/// they're on and a list under it (the list turns it to one and opens its card); Hide hotspots takes the dots away.
 struct SpinViewer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -47,6 +48,8 @@ struct SpinViewer: View {
     @State private var playing = false
     @State private var moved = false
     @State private var insideOn = false
+    @State private var openSpot: Int?
+    @State private var dotsShown = true
 
     private var count: Int { spin.urls.count }
     private var ready: Bool { count > 0 && loaded >= count }
@@ -56,6 +59,9 @@ struct SpinViewer: View {
         if images.indices.contains(frame), let image = images[frame] { return image }
         return images.first ?? nil
     }
+    /// The hotspot whose card is open.
+    private var card: ListingSpot? { spin.spots.first { $0.id == openSpot } }
+
     /// How far along the loading is, then "Drag to spin" until it's been turned.
     private var note: String? {
         if !ready { return words.spin("loading", ["pct": String(count > 0 ? min(100, loaded * 100 / count) : 0)]) }
@@ -78,6 +84,18 @@ struct SpinViewer: View {
                         }
                     }
                     .aspectRatio(CGFloat(spin.width) / CGFloat(max(spin.height, 1)), contentMode: .fit)
+                    .overlay {
+                        if ready && dotsShown {
+                            GeometryReader { box in
+                                ForEach(Array(spin.spots.enumerated()), id: \.element.id) { n, s in
+                                    if let at = Spots.at(s, at: frame, frames: count) {
+                                        SpotDot(spot: s, number: n + 1, on: s.id == openSpot) { playing = false; openSpot = s.id }
+                                            .position(x: at.x * box.size.width, y: at.y * box.size.height)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 2).onChanged { v in
@@ -124,6 +142,13 @@ struct SpinViewer: View {
                     .accessibilityLabel(words.spin("views"))
                 }
                 Spacer()
+                if !insideOn && ready && !spin.spots.isEmpty {
+                    if let s = card {
+                        SpotCard(spot: s) { openSpot = nil }.padding(.horizontal, 16)
+                    }
+                    SpotBar(spots: spin.spots, label: words.spots?.word("outside") ?? "", open: openSpot, shown: $dotsShown) { pick($0) }
+                        .padding(.bottom, note == nil ? 24 : 6)
+                }
                 if insideOn {
                     EmptyView()
                 } else if failed {
@@ -150,6 +175,14 @@ struct SpinViewer: View {
                 frame = Spin.frame(start: frame, dx: step, step: step, count: count, reverse: spin.reverse)
             }
         }
+    }
+
+    /// A hotspot from the list: the spin turned to where it is, and its card opened (again, closed).
+    private func pick(_ s: ListingSpot) {
+        playing = false
+        if openSpot == s.id { openSpot = nil; return }
+        if Spots.at(s, at: frame, frames: count) == nil, let f = s.frame { frame = ((f % max(count, 1)) + max(count, 1)) % max(count, 1); moved = true }
+        openSpot = s.id
     }
 
     /// Outside or Inside: the one showing filled in white.

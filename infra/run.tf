@@ -395,6 +395,11 @@ resource "google_cloud_run_v2_service" "api" {
           }
         }
       }
+      # the background blur of 360° spins (README.md, step 20): Cloud Vision, signed in as this service's own account
+      env {
+        name  = "Vision__On"
+        value = var.spin_blur ? "true" : "false"
+      }
       # Claude's summary of the week in the weekly briefing
       env {
         name = "Anthropic__ApiKey"

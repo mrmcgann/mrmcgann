@@ -77,7 +77,7 @@
     ],
     [
      "What's a 360° spin?",
-     "Pictures taken all the way round a listing's item, which you turn by dragging (or with the arrow keys). It's second in the listing's photos, and listings with one have a 360° tag in search. Some have the inside too: press Inside in the spin and drag to look all the way round it (pinch, scroll or use the zoom buttons to look closer). The business selling it made it: like its photos, it's of the item listed and part of what the listing tells you."
+     "Pictures taken all the way round a listing's item, which you turn by dragging (or with the arrow keys). It's second in the listing's photos, and listings with one have a 360° tag in search. Some have the inside too: press Inside in the spin and drag to look all the way round it (pinch, scroll or use the zoom buttons to look closer). Some have hotspots: press a dot, or its name under the spin, to see a feature, or wear or damage, the business points out. Some have the background blurred, to keep your eyes on the item. The business selling it made it: like its photos, it's of the item listed and part of what the listing tells you, hotspots included."
     ],
     [
      "Why does a video play from YouTube?",
@@ -383,7 +383,7 @@
     ],
     [
      "How do I add a 360° spin?",
-     "With a dealer package, on the dealer dashboard's 360° spins page: choose a listing, then film one slow walk all the way round it with your phone (about 45 seconds to a minute, 2 to 3 metres away, ending where you started) or choose 12 to 72 photos taken all the way round. Line up where it starts and finishes, check it turns the way you drag it, and save it. The video stays on your phone: only the still pictures are sent. It shows second in the listing's photos with a 360° tag, and anyone on your team can make one. For the inside, take one photo with a 360° camera (such as a Ricoh Theta or an Insta360) in the middle, on a small tripod, with nobody in it and nothing personal in sight, then on the same page press Add the inside, choose the photo its app saved, turn it to face the front and save it. It shows in the spin once the listing has one."
+     "With a dealer package, on the dealer dashboard's 360° spins page: choose a listing, then film one slow walk all the way round it with your phone (about 45 seconds to a minute, 2 to 3 metres away, ending where you started) or choose 12 to 72 photos taken all the way round. Line up where it starts and finishes, check it turns the way you drag it, and save it. The video stays on your phone: only the still pictures are sent. It shows second in the listing's photos with a 360° tag, and anyone on your team can make one. For the inside, take one photo with a 360° camera (such as a Ricoh Theta or an Insta360) in the middle, on a small tripod, with nobody in it and nothing personal in sight, then on the same page press Add the inside, choose the photo its app saved, turn it to face the front and save it. It shows in the spin once the listing has one. To blur the background of the outside, tick Blur the background as you save the spin, or press Blur the background beside it later: small copies of some of its pictures go to Google Cloud Vision to find the item in each, the blur is drawn on your device, and you check it before saving it (Take the blur off puts it back). Your store's owner or a manager can tick Blur the background of new spins on the same page. For hotspots, press Add hotspots beside a spin, turn it to a feature or a mark and tap it, say what it shows and what it is in a few words, add one of the listing's photos if it helps, and save it: up to 12 on the spin and 12 inside. Mark the wear and damage you know of too: a hotspot never hides a fault, and we take down one that breaks the listing rules, and tell you why."
     ],
     [
      "Can I add the same words to all my listings?",
@@ -469,7 +469,7 @@
     ],
     [
      "How do you check listings?",
-     "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. It won't catch everything, so if something looks wrong, report it from the listing."
+     "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words (its 360° spin's hotspots too) and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. It won't catch everything, so if something looks wrong, report it from the listing."
     ],
     [
      "Why am I seeing an ad, and how do I report one?",

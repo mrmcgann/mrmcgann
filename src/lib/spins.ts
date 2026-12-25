@@ -5,6 +5,7 @@
 // maker's and the viewer's, on the website and in both apps (app.json's spinFrame and spinStep cases). Pure.
 import { securityDate } from "./authWords.ts";
 import type { DealerInside, ListingInside } from "./insides.ts";
+import type { ListingSpot } from "./spinSpots.ts";
 
 export const SPIN_LIMITS = {
   minFrames: 12, maxFrames: 72, minWidth: 320, maxWidth: 2400, minHeight: 240, maxHeight: 2400, keepDays: 90,
@@ -97,24 +98,34 @@ export const SPIN_VIEW = {
 } as const;
 
 /** A listing's spin as the API gives it with the listing (GET /api/lots/{id}: `spin`, while it shows one), with its 360°
- *  photo of the inside when it has one (migration 136: src/lib/insides.ts). */
-export interface ListingSpin { frames: number; width: number; height: number; reverse: boolean; urls: string[]; inside?: ListingInside | null }
+ *  photo of the inside when it has one (migration 136: src/lib/insides.ts), and its hotspots (migration 144:
+ *  src/lib/spinSpots.ts). Its pictures are the blurred ones while its background is blurred. */
+export interface ListingSpin { frames: number; width: number; height: number; reverse: boolean; urls: string[]; inside?: ListingInside | null; spots?: ListingSpot[] }
 
 /** A spin as the dealer dashboard's page has it (dealer_spins(); the API adds the pictures' addresses). */
 export interface DealerSpin {
   key: string; frames: number; width: number; height: number; reverse: boolean; source: "video" | "photos"; made_at: string; by: string | null;
+  /** the pictures buyers see: the blurred ones while its background is blurred (migration 144) */
   urls?: string[];
+  /** its blurred pictures' key and when, while its background is blurred, and its own pictures then (the API's) */
+  blur_key?: string | null; blurred_at?: string | null; plain?: string[];
 }
 export interface SpinListing {
   id: number; title: string; status: string; method: string; category: string; stock_ref: string | null; cover_path: string | null; cover_url?: string | null;
   spin: DealerSpin | null;
   /** its 360° photo of the inside (migration 136) */
   inside?: DealerInside | null;
+  /** how many hotspots it has on its spin and inside (migration 144) */
+  spots?: { outside: number; inside: number };
 }
 export interface DealerSpins {
   store: string; plan: string; live: boolean; role: string; can: boolean;
   limits: { min_frames: number; max_frames: number; min_width: number; max_width: number; min_height: number; max_height: number; keep_days: number };
   inside_limits?: { width: number; height: number; small_width: number; small_height: number; keep_days: number };
+  spot_limits?: { max: number; label_min: number; label_max: number; note_max: number; points: number; reach: number; pitch_max: number };
+  /** the background blur (migration 144): whether the business's new spins are blurred, whether this member can change
+   *  that, and (the API's) whether the blur can be made here at all */
+  blur?: { on: boolean; set: boolean; ready?: boolean };
   listings: SpinListing[];
 }
 

@@ -116,7 +116,8 @@ private struct InsideCanvas: UIViewRepresentable {
 /// A listing's 360° photo of the inside (migration 136), Dealer 360°'s interior spin, in its spin's viewer: looked round
 /// by dragging, pinched to zoom (or the zoom buttons), by VoiceOver (it's adjustable, saying where it's facing), or "Look
 /// round" (never on its own). It starts facing the business's front. Where the graphics card can't draw it, the photo
-/// shows flat, whole.
+/// shows flat, whole. Its hotspots (migration 144) are dots where they are while they're in view (not on the flat photo),
+/// and a list over it: the list turns it to face one and opens its card.
 struct InsidePane: View {
     @Environment(AppModel.self) private var app
     let inside: SpinInside
@@ -129,6 +130,8 @@ struct InsidePane: View {
     @State private var moved = false
     @State private var playing = false
     @State private var attempt = 0
+    @State private var openSpot: Int?
+    @State private var dotsShown = true
 
     /// Whether this phone's graphics card can draw the view (it can on every iPhone the app runs on).
     private static let canDraw: Bool = MTLCreateSystemDefaultDevice() != nil
@@ -145,6 +148,14 @@ struct InsidePane: View {
                 if let image = picture?.image {
                     if Self.canDraw {
                         InsideCanvas(image: image, look: now)
+                        if dotsShown {
+                            ForEach(Array(inside.spots.enumerated()), id: \.element.id) { n, s in
+                                if let at = Inside.project(yaw: s.yaw ?? 0, pitch: s.pitch ?? 0, look: now, width: geo.size.width, height: geo.size.height) {
+                                    SpotDot(spot: s, number: n + 1, on: s.id == openSpot) { playing = false; openSpot = s.id }
+                                        .position(x: at.x, y: at.y)
+                                }
+                            }
+                        }
                     } else {
                         Image(decorative: image, scale: 1).resizable().scaledToFit()
                     }
@@ -159,6 +170,17 @@ struct InsidePane: View {
             .accessibilityAdjustableAction { direction in
                 guard picture != nil else { return }
                 look = Inside.turn(now, yaw: direction == .increment ? 30 : -30, pitch: 0, rules: rules)
+            }
+        }
+        .overlay(alignment: .top) {
+            if picture != nil && !inside.spots.isEmpty {
+                VStack(spacing: 8) {
+                    SpotBar(spots: inside.spots, label: words.spots?.word("inside") ?? "", open: openSpot, shown: $dotsShown) { pick($0) }
+                    if let s = inside.spots.first(where: { $0.id == openSpot }) {
+                        SpotCard(spot: s) { openSpot = nil }.padding(.horizontal, 16)
+                    }
+                }
+                .padding(.top, 8)
             }
         }
         .overlay(alignment: .bottom) { note }
@@ -187,6 +209,18 @@ struct InsidePane: View {
                 look = Inside.turn(now, yaw: 0.5, pitch: 0, rules: rules)
             }
         }
+    }
+
+    /// A hotspot from the list: turned to face it, and its card opened (again, closed).
+    private func pick(_ s: ListingSpot) {
+        playing = false
+        if openSpot == s.id { openSpot = nil; return }
+        if let yaw = s.yaw, let pitch = s.pitch {
+            let round = ((yaw - now.yaw).truncatingRemainder(dividingBy: 360) + 540).truncatingRemainder(dividingBy: 360) - 180
+            look = Inside.turn(now, yaw: round, pitch: pitch - now.pitch, rules: rules)
+            moved = true
+        }
+        openSpot = s.id
     }
 
     @ViewBuilder private var note: some View {

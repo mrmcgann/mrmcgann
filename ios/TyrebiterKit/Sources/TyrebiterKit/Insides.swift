@@ -2,16 +2,17 @@ import Foundation
 
 /// A listing's 360° photo of the inside (migration 136), Dealer 360°'s interior spin, inside its spin: its two pictures'
 /// addresses (the larger 4,096 by 2,048, the smaller half that) and where it starts facing, in degrees round from the
-/// photo's middle. GET /api/lots/{id}'s `spin.inside`, while the spin shows.
+/// photo's middle. GET /api/lots/{id}'s `spin.inside`, while the spin shows, with its hotspots (migration 144).
 public struct SpinInside: Decodable, Sendable, Hashable {
     public var url: String
     public var small: String
     public var heading: Int
+    public var spots: [ListingSpot]
 
-    enum CodingKeys: String, CodingKey { case url, small, heading }
+    enum CodingKeys: String, CodingKey { case url, small, heading, spots }
 
-    public init(url: String, small: String, heading: Int) {
-        self.url = url; self.small = small; self.heading = heading
+    public init(url: String, small: String, heading: Int, spots: [ListingSpot] = []) {
+        self.url = url; self.small = small; self.heading = heading; self.spots = spots
     }
 
     public init(from decoder: Decoder) throws {
@@ -19,6 +20,7 @@ public struct SpinInside: Decodable, Sendable, Hashable {
         url = try c.decodeIfPresent(String.self, forKey: .url) ?? ""
         small = try c.decodeIfPresent(String.self, forKey: .small) ?? url
         heading = try c.decodeIfPresent(Int.self, forKey: .heading) ?? 0
+        spots = c.or(.spots, [])
     }
 }
 

@@ -1,0 +1,114 @@
+import SwiftUI
+import TyrebiterKit
+
+/// A hotspot's colour by its kind (migration 144; Trade Me's are set by their type): blue for a feature, urgent for wear
+/// or damage, as on the website.
+func spotColour(_ s: ListingSpot) -> Color { s.isDamage ? Palette.urgent : Palette.blue }
+
+/// A hotspot's dot on the spin or the inside: its number in the list, in its kind's colour. VoiceOver reaches hotspots
+/// through the list (SpotBar), so the dots are for eyes and fingers alone.
+struct SpotDot: View {
+    let spot: ListingSpot
+    let number: Int
+    let on: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            Text(String(number))
+                .font(Txt.jakarta("ExtraBold", 13, .caption))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(spotColour(spot), in: Circle())
+                .overlay(Circle().stroke(.white, lineWidth: 3))
+                .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+                .scaleEffect(on ? 1.18 : 1)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHidden(true)
+    }
+}
+
+/// What a hotspot shows: its kind (in its colour), what it is, more about it and its photo, with Close.
+struct SpotCard: View {
+    @Environment(AppModel.self) private var app
+    let spot: ListingSpot
+    let close: () -> Void
+
+    private var words: SpotWords? { app.shared.words.spots }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top) {
+                TagView(label: words?.name(spot.kind) ?? spot.kind, colour: spotColour(spot), ink: .white)
+                Spacer()
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.ink)
+                        .frame(width: 34, height: 34).background(Palette.panel2, in: Circle())
+                }
+                .accessibilityLabel(words?.word("close") ?? "Close")
+            }
+            Text(spot.label).font(Txt.jakarta("Bold", 16, .headline)).foregroundStyle(Palette.ink)
+            if let note = spot.note {
+                Text(note).font(Txt.jakarta("Medium", 14, .subheadline)).foregroundStyle(Palette.ink2)
+            }
+            if let photo = spot.photo, let url = URL(string: photo) {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image { image.resizable().scaledToFill() } else { Palette.panel2 }
+                }
+                .frame(maxWidth: .infinity, maxHeight: 160)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityLabel(words?.word("photo", ["label": spot.label]) ?? spot.label)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: 340, alignment: .leading)
+        .background(.white, in: RoundedRectangle(cornerRadius: 14))
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(words?.dot(spot) ?? spot.label)
+    }
+}
+
+/// The list of a viewer's hotspots, numbered as their dots are: how VoiceOver reaches them (each opens its card, and the
+/// viewer turns to it), with Hide hotspots for the dots.
+struct SpotBar: View {
+    @Environment(AppModel.self) private var app
+    let spots: [ListingSpot]
+    let label: String
+    let open: Int?
+    @Binding var shown: Bool
+    let pick: (ListingSpot) -> Void
+
+    private var words: SpotWords? { app.shared.words.spots }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Array(spots.enumerated()), id: \.element.id) { n, s in
+                    Button { pick(s) } label: {
+                        HStack(spacing: 7) {
+                            Text(String(n + 1)).font(Txt.jakarta("ExtraBold", 12, .caption)).foregroundStyle(.white)
+                                .frame(width: 24, height: 24).background(spotColour(s), in: Circle())
+                            Text(s.label).font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(Palette.ink).lineLimit(1)
+                        }
+                        .padding(.leading, 5).padding(.trailing, 12).frame(minHeight: 36)
+                        .background(.white, in: Capsule())
+                        .overlay(Capsule().stroke(s.id == open ? Palette.ink : .clear, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(words?.dot(s) ?? s.label)
+                    .accessibilityAddTraits(s.id == open ? .isSelected : [])
+                }
+                Button(shown ? (words?.word("hide") ?? "") : (words?.word("show") ?? "")) { shown.toggle() }
+                    .font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(.white).underline()
+                    .frame(minHeight: 36).padding(.horizontal, 8)
+            }
+            .padding(.horizontal, 16)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+}

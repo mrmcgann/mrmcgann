@@ -170,6 +170,10 @@ export const ACTION_WORDS = {
   // A listing's video (migration 124)
   videoOffWhy: "Say why, in a few words: the seller is told.",
   videoOff: "The video's off the listing. The seller's been told why.",
+  // A hotspot on a 360° spin (migration 144)
+  spotNumber: "Choose the hotspot.",
+  spotOffWhy: "Say why, in a few words: the seller is told.",
+  spotOff: "The hotspot's off the spin. The seller's been told why.",
   // A free promotion (migration 83)
   giveWhy: "Say why, in a few words: the seller is told.",
   given: "Given: {plan}, free. The seller's been told.",

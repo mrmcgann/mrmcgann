@@ -430,6 +430,8 @@ data class SharedWords(
     val chat: ChatWords = ChatWords(),
     /** Help writing a listing (register section 92): "Write it for me" and the price guide in List an item. */
     val listHelp: ListHelpWords = ListHelpWords(),
+    /** Hotspots on 360° spins (migration 144): each kind's name and colour, and the viewer's words. */
+    val spots: SpotWords = SpotWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)

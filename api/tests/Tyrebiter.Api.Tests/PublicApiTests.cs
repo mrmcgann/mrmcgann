@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Endpoints;
 
 namespace Tyrebiter.Api.Tests;
 
@@ -91,15 +94,24 @@ public sealed class PublicApiTests(ApiFactory api)
     [Fact]
     public async Task SearchKeepsToTheCategoryAndCountsIt()
     {
+        // the home page's counts are kept a few seconds, and the tests before this one change listings: count them now
+        api.Services.GetRequiredService<PublicCache>().Forget("home");
         var cats = (await GetAsync("/api/home"))["cats"]!.AsObject();
         var cat = cats.First((kv) => (int)kv.Value! > 0).Key;
-        var found = await GetAsync($"/api/lots/search?cat={cat}");
-        var lots = found["lots"]!.AsArray();
-        Assert.NotEmpty(lots);
-        Assert.All(lots, (l) => Assert.Equal(cat, (string?)l!["category"]));
-        Assert.Equal(cat, (string?)found["filters"]!["cat"]);
-        Assert.Equal((int)cats[cat]!, lots.Count);
-        Assert.False((bool)found["hasMore"]!);
+        // every page of it (the tests before this one may have listed more than a page's worth), each full but the last
+        var seen = 0;
+        for (var page = 1; ; page++)
+        {
+            var found = await GetAsync($"/api/lots/search?cat={cat}&page={page}");
+            var lots = found["lots"]!.AsArray();
+            Assert.NotEmpty(lots);
+            Assert.All(lots, (l) => Assert.Equal(cat, (string?)l!["category"]));
+            Assert.Equal(cat, (string?)found["filters"]!["cat"]);
+            seen += lots.Count;
+            if (!(bool)found["hasMore"]!) break;
+            Assert.Equal(PublicEndpoints.PageSize, lots.Count);
+        }
+        Assert.Equal((int)cats[cat]!, seen);
     }
 
     [Fact]

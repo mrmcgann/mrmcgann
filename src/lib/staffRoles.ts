@@ -63,7 +63,7 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   // notes on a member (migration 129): whoever opens a member's page writes them
   "member-note": ["support", "safety", "finance"],
   // listings
-  "listing-correct": ["support", "safety"], "listing-give": ["support", "sales"], "listing-withdraw": ["safety"], "listing-video-off": ["safety"],
+  "listing-correct": ["support", "safety"], "listing-give": ["support", "sales"], "listing-withdraw": ["safety"], "listing-video-off": ["safety"], "spin-spot-off": ["safety"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],
   // refunds of our fees (migration 142): any fee, in part or in full, back the way it was paid
   "fee-refund": ["finance"],

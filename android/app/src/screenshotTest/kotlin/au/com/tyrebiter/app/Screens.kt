@@ -1,10 +1,13 @@
 package au.com.tyrebiter.app
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -63,6 +67,7 @@ import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.StoreCard
 import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Spots
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.ui.AdOptions
 import au.com.tyrebiter.app.ui.AdSpots
@@ -119,6 +124,10 @@ import au.com.tyrebiter.app.ui.SecurityState
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
+import au.com.tyrebiter.app.ui.SpotBar
+import au.com.tyrebiter.app.ui.SpotCard
+import au.com.tyrebiter.app.ui.SpotDots
+import au.com.tyrebiter.app.ui.SpotPlaced
 import au.com.tyrebiter.app.ui.StoreContent
 import au.com.tyrebiter.app.ui.StoresContent
 import au.com.tyrebiter.app.ui.T
@@ -408,6 +417,27 @@ fun SpinPreview() = Frame(Tab.Discover, members, me()) {
     // its tag and "Tap to spin it" (its pictures aren't fetched in a screenshot)
     val listing = TyrebiterApi.parseListing(fixture("lot-spin.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "Spin, hotspots", widthDp = 412, heightDp = 640, showBackground = true)
+@Composable
+fun SpinHotspotsPreview() {
+    // the business's spin once it's marked its hotspots (migration 144), in its viewer on the picture the tow bar was placed
+    // on (its pictures aren't fetched in a screenshot): the dots, the tow bar's card open, and the list of them
+    val spin = TyrebiterApi.parseListing(fixture("lot-spots.json")).bundle.spin!!
+    val words = shared.words.spots
+    TyrebiterTheme {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(spin.width.toFloat() / spin.height).background(Color(0xFF1F1F22))) {
+                SpotDots(spin.spots.mapIndexedNotNull { n, s -> Spots.at(s, 18, spin.frames)?.let { (x, y) -> SpotPlaced(s, n + 1, x, y) } }, 41, {})
+            }
+            Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SpotCard(spin.spots[0], words, {}, Modifier.padding(horizontal = 16.dp))
+                SpotBar(spin.spots, words, words.word("outside"), 41, true, {}, {})
+            }
+        }
+    }
 }
 
 @PreviewTest

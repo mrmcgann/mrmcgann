@@ -17,6 +17,9 @@ resource "google_project_service" "apis" {
     "servicenetworking.googleapis.com",
     "storage.googleapis.com",
     "sts.googleapis.com",
+    # the background blur of 360° spins: Cloud Vision finds what's listed in a spin's pictures (register section 93;
+    # the API signs in as its own service account, which needs no role for it)
+    "vision.googleapis.com",
   ])
   service            = each.value
   disable_on_destroy = false

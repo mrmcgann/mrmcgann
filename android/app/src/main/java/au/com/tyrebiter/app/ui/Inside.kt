@@ -44,8 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.layout.BoxWithConstraints
 import au.com.tyrebiter.app.data.Inside
 import au.com.tyrebiter.app.data.InsideLook
+import au.com.tyrebiter.app.data.ListingSpot
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.SpinInside
 import coil3.SingletonImageLoader
@@ -200,6 +202,24 @@ fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modi
     var most by remember { mutableIntStateOf(0) }
     val renderer = remember { InsideRenderer { most = it } }
     var surface by remember { mutableStateOf<GLSurfaceView?>(null) }
+    var openSpot by remember(inside) { mutableStateOf<Int?>(null) }
+    var dotsShown by remember { mutableStateOf(true) }
+    // a hotspot from the list: turned to face it, and its card opened (again, closed)
+    val pick: (ListingSpot) -> Unit = { s ->
+        playing = false
+        if (openSpot == s.id) {
+            openSpot = null
+        } else {
+            val yaw = s.yaw
+            val pitch = s.pitch
+            if (yaw != null && pitch != null) {
+                val round = (((yaw - look.yaw) % 360.0 + 540.0) % 360.0) - 180.0
+                look = Inside.turn(look, round, pitch - look.pitch, rules)
+                moved = true
+            }
+            openSpot = s.id
+        }
+    }
 
     LaunchedEffect(inside, most, attempt) {
         if (most == 0 || still) return@LaunchedEffect
@@ -265,6 +285,22 @@ fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modi
                     }
                 },
         )
+        if (ready && dotsShown && !still && inside.spots.isNotEmpty()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = maxWidth.value.toDouble()
+                val h = maxHeight.value.toDouble()
+                SpotDots(inside.spots.mapIndexedNotNull { n, s ->
+                    if (s.yaw == null || s.pitch == null) null
+                    else Inside.project(s.yaw, s.pitch, look, w, h)?.let { (x, y) -> SpotPlaced(s, n + 1, x / w, y / h) }
+                }, openSpot, { playing = false; openSpot = it.id })
+            }
+        }
+        if (ready && inside.spots.isNotEmpty()) {
+            Column(Modifier.align(Alignment.TopCenter).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                SpotBar(inside.spots, words.spots, words.spots.word("inside"), openSpot, dotsShown, { dotsShown = it }, pick)
+                inside.spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp)) }
+            }
+        }
         val note = when {
             failed -> null
             !ready -> words.spin("insideLoading")

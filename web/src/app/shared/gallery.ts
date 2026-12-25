@@ -21,7 +21,8 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
  * a tile of its own with "Play video" beside "Show all": in the viewer it waits behind our own Play button, and YouTube's
  * privacy-enhanced player is loaded only once it's pressed (nothing from YouTube before), with "Watch on YouTube" too.
  * A spin with a 360° photo of the inside (migration 136) has Outside and Inside above it in the viewer, as Trade Me's
- * Dealer 360° puts its interior spin with its exterior one: the inside is looked round there, the same way.
+ * Dealer 360° puts its interior spin with its exterior one: the inside is looked round there, the same way. Each has its
+ * hotspots (migration 144), with the list of them under it, so the viewer leaves them room.
  */
 @Component({
   selector: 'tb-gallery',
@@ -50,7 +51,8 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
     .spin-switch button[aria-pressed='true']{background:#FFFFFF;color:#1D1D1F}
     .spin-switch button:focus-visible{outline:3px solid #FFFFFF;outline-offset:2px}
     .inside-box{width:min(100%, calc((100dvh - 250px) * 16 / 9))}
-    @media (max-width:600px) and (orientation:portrait){.inside-box{width:min(100%, calc((100dvh - 250px) * 4 / 5))}}
+    .inside-box.with-spots{width:min(100%, calc((100dvh - 300px) * 16 / 9))}
+    @media (max-width:600px) and (orientation:portrait){.inside-box{width:min(100%, calc((100dvh - 250px) * 4 / 5))}.inside-box.with-spots{width:min(100%, calc((100dvh - 300px) * 4 / 5))}}
   `,
   template: `
     <div class="gallery" style="padding-top:40px" data-testid="gallery">
@@ -101,15 +103,15 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
                     <button type="button" [attr.aria-pressed]="insideOn()" (click)="insideOn.set(true)" data-testid="gallery-inside">{{ iw.inside }}</button>
                   </div>
                   @if (insideOn()) {
-                    <tb-inside-view class="inside-box" [large]="inside.url" [small]="inside.small" [heading]="inside.heading" [title]="title()" ratio="fit" />
+                    <tb-inside-view class="inside-box" [class.with-spots]="!!inside.spots?.length" [large]="inside.url" [small]="inside.small" [heading]="inside.heading" [title]="title()" [spots]="inside.spots ?? []" ratio="fit" />
                   } @else {
-                    <tb-spin-view [urls]="s.urls" [reverse]="s.reverse" [title]="title()" [width]="s.width" [height]="s.height"
-                      [style.width]="'min(100%, calc((100dvh - 250px) * ' + s.width + ' / ' + s.height + '))'" />
+                    <tb-spin-view [urls]="s.urls" [reverse]="s.reverse" [title]="title()" [width]="s.width" [height]="s.height" [spots]="s.spots ?? []"
+                      [style.width]="'min(100%, calc((100dvh - ' + (s.spots?.length ? 300 : 250) + 'px) * ' + s.width + ' / ' + s.height + '))'" />
                   }
                 </div>
               } @else {
-                <tb-spin-view [urls]="s.urls" [reverse]="s.reverse" [title]="title()" [width]="s.width" [height]="s.height"
-                  [style.width]="'min(100%, calc((100dvh - 190px) * ' + s.width + ' / ' + s.height + '))'" />
+                <tb-spin-view [urls]="s.urls" [reverse]="s.reverse" [title]="title()" [width]="s.width" [height]="s.height" [spots]="s.spots ?? []"
+                  [style.width]="'min(100%, calc((100dvh - ' + (s.spots?.length ? 240 : 190) + 'px) * ' + s.width + ' / ' + s.height + '))'" />
               }
             } @else {
               <img [src]="items()[i()]?.url" [alt]="label(i())" />

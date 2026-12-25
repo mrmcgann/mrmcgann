@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, PLATFORM_ID, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { INSIDE_LIMITS, INSIDE_VIEW, insideCrop, insideDrag, insideFacing, insideFacingLine, insideFocal, insideStart, insideTurn, insideZoom, type InsideLook } from '@/lib/insides';
+import { INSIDE_LIMITS, INSIDE_VIEW, insideAim, insideCrop, insideDrag, insideFacing, insideFacingLine, insideFocal, insideProject, insideStart, insideTurn, insideZoom, type InsideLook } from '@/lib/insides';
+import { SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
+import { SpotCard, SpotList } from './spot-parts';
 
 // The view: one triangle over the whole canvas, and for each point on it the way it looks (up and round), as a place on
 // the 360° photo (its middle straight ahead, its left and right edges behind). The photo's width wraps round.
@@ -32,9 +34,14 @@ interface Gl {
  * picture where the device can take it, else the smaller; a device that can't draw the view shows that part of the photo
  * flat. Read as a slider (how far it's turned from where it starts, in words), so a screen reader can turn it too, and it
  * keeps its drags and keys to itself, so the photo viewer round it doesn't move to another photo.
+ *
+ * Its hotspots (migration 144): a dot where each is while it's in view (not on the flat photo), the list of them under it
+ * (the list turns it to face one, and opens what it shows), and "Hide hotspots" for the dots. In the dealer's editor
+ * (`editing`) a tap says where it landed, as degrees round from the photo's middle and up.
  */
 @Component({
   selector: 'tb-inside-view',
+  imports: [SpotCard, SpotList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block;min-width:0' },
   styles: `
@@ -51,9 +58,20 @@ interface Gl {
     .iv-zoom button{width:40px;height:40px;border-radius:20px;border:0;background:#FFFFFF;color:var(--ink);font-size:22px;font-weight:700;line-height:1}
     .iv-flat{position:absolute;left:12px;right:64px;bottom:14px;color:#FFFFFF;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
     .iv-fail{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:rgba(255,255,255,.9);color:var(--ink)}
+    .iv-box{position:relative;border-radius:inherit}
+    .iv.editing{cursor:crosshair}
+    .iv-dots{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+    .iv-dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:3px solid #FFFFFF;border-radius:50%;background:var(--blue);color:#FFFFFF;font:800 13px/24px inherit;
+      text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:auto;cursor:pointer}
+    .iv-dot.damage{background:var(--urgent)}
+    .iv-dot.draft{background:#FFFFFF;color:var(--ink);border-color:var(--ink);pointer-events:none}
+    .iv-dot.on{transform:scale(1.18)}
+    tb-spot-card{position:absolute;left:12px;bottom:12px;width:min(340px,calc(100% - 76px));max-height:calc(100% - 24px);display:block}
+    tb-spot-list{display:block;margin-top:10px}
   `,
   template: `
-    <div class="iv" #box tabindex="0" role="slider" [attr.aria-label]="w.insideLabel(title())" aria-valuemin="0" aria-valuemax="359" [attr.aria-valuenow]="facing()"
+    <div class="iv-box">
+    <div class="iv" #box [class.editing]="editing()" tabindex="0" role="slider" [attr.aria-label]="w.insideLabel(title())" aria-valuemin="0" aria-valuemax="359" [attr.aria-valuenow]="facing()"
       [attr.aria-valuetext]="facingText()" [attr.aria-describedby]="hintId" [attr.aria-busy]="!ready()" [class.iv-fit]="ratio() === 'fit'" [style.aspect-ratio]="ratio() === 'fit' ? null : ratio()"
       (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="up($event)" (keydown)="key($event)" (wheel)="wheel($event)"
       (touchstart)="$event.stopPropagation()" (touchend)="$event.stopPropagation()" data-testid="inside-view">
@@ -65,17 +83,32 @@ interface Gl {
       } @else if (!ready()) {
         <span class="iv-hint" role="status" data-testid="inside-loading">{{ w.insideLoading }}</span>
       } @else {
-        @if (!still()) {
+        @if (!still() && !editing()) {
           <button type="button" class="iv-play" (pointerdown)="$event.stopPropagation()" (click)="toggle()" [attr.aria-pressed]="playing()" data-testid="inside-play">{{ playing() ? w.stopLooking : w.lookRound }}</button>
         }
         <span class="iv-zoom">
           <button type="button" (pointerdown)="$event.stopPropagation()" (click)="zoom(1.25)" [attr.aria-label]="w.zoomIn" data-testid="inside-zoom-in">+</button>
           <button type="button" (pointerdown)="$event.stopPropagation()" (click)="zoom(0.8)" [attr.aria-label]="w.zoomOut" data-testid="inside-zoom-out">−</button>
         </span>
-        @if (flat()) { <span class="iv-flat" data-testid="inside-flat">{{ w.flat }}</span> } @else if (!moved()) { <span class="iv-hint" aria-hidden="true">{{ w.insideHint }}</span> }
+        @if (flat()) { <span class="iv-flat" data-testid="inside-flat">{{ w.flat }}</span> } @else if (!moved() && !openSpot()) { <span class="iv-hint" aria-hidden="true">{{ w.insideHint }}</span> }
       }
       <span class="sr-only" [id]="hintId">{{ w.insideKeys }}</span>
     </div>
+    @if (dots().length) {
+      <div class="iv-dots" aria-hidden="true" (touchstart)="$event.stopPropagation()" (touchend)="$event.stopPropagation()">
+        @for (d of dots(); track d.id) {
+          <button type="button" tabindex="-1" class="iv-dot" [class.damage]="d.kind === 'damage'" [class.draft]="d.id <= 0" [class.on]="d.id === openSpot()"
+            [style.left.%]="d.x" [style.top.%]="d.y" (click)="pick(d.id, false)" [attr.data-testid]="'inside-dot-' + d.id">{{ d.id > 0 ? d.n : '+' }}</button>
+        }
+      </div>
+    }
+    @if (card(); as c) {
+      <tb-spot-card [spot]="c" (closed)="closeSpot()" (touchstart)="$event.stopPropagation()" (touchend)="$event.stopPropagation()" />
+    }
+    </div>
+    @if (listed().length && !editing()) {
+      <tb-spot-list [spots]="listed()" [open]="openSpot()" [shown]="shown()" [label]="sw.inside" (picked)="pick($event, true)" (toggled)="shown.set(!shown())" />
+    }
   `,
 })
 export class InsideView {
@@ -92,7 +125,33 @@ export class InsideView {
   readonly still = input(false);
   /** where it's facing, degrees round from the photo's middle, each time it turns (the dealer dashboard keeps it) */
   readonly turned = output<number>();
+  /** its hotspots (the listing's spin.inside.spots); one with an id of 0 or less is the editor's, being placed */
+  readonly spots = input<ListingSpot[]>([]);
+  /** the dealer's hotspot editor: a tap says where it landed */
+  readonly editing = input(false);
+  readonly tapped = output<{ yaw: number; pitch: number }>();
   readonly w = INSIDE_VIEW;
+  readonly sw = SPOT_WORDS;
+  /** the dots showing ("Hide hotspots" takes them away; the list stays) */
+  readonly shown = signal(true);
+  /** the hotspot whose card is open */
+  readonly openSpot = signal<number | null>(null);
+  /** the box's size in the page, kept as it's drawn (the dots are placed in it) */
+  readonly size = signal({ w: 0, h: 0 });
+  readonly listed = computed(() => this.spots().filter((s) => s.id > 0));
+  readonly card = computed(() => this.listed().find((s) => s.id === this.openSpot()) ?? null);
+  /** each hotspot in view, where it is in the box (percentages across and down); none on the flat photo */
+  readonly dots = computed(() => {
+    const { w, h } = this.size();
+    if (!this.ready() || this.flat() || !w || !h || (!this.shown() && !this.editing())) return [];
+    const look = this.look();
+    const numbers = new Map(this.listed().map((s, k) => [s.id, k + 1]));
+    return this.spots().flatMap((s) => {
+      if (s.yaw == null || s.pitch == null) return [];
+      const p = insideProject(s.yaw, s.pitch, look, w, h);
+      return p ? [{ id: s.id, kind: s.kind, n: numbers.get(s.id) ?? 0, x: Math.round((p.x / w) * 10000) / 100, y: Math.round((p.y / h) * 10000) / 100 }] : [];
+    });
+  });
   readonly hintId = `iv-${Math.random().toString(36).slice(2, 9)}`;
   readonly look = signal<InsideLook>(insideStart(0));
   readonly ready = signal(false);
@@ -112,7 +171,12 @@ export class InsideView {
   private frame = 0;
   private play = 0;
   private resize: ResizeObserver | null = null;
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly cardPart = viewChild(SpotCard);
   private readonly pointers = new Map<number, { x: number; y: number }>();
+  /** where a press started, while it might still be a tap (the editor's) */
+  private tap: { id: number; x: number; y: number } | null = null;
   private drag: { from: InsideLook; x: number; y: number } | null = null;
   private pinch: { from: InsideLook; gap: number } | null = null;
 
@@ -245,6 +309,8 @@ export class InsideView {
     const scale = Math.min(2, window.devicePixelRatio || 1);
     const width = Math.max(1, Math.round(box.clientWidth * scale));
     const height = Math.max(1, Math.round(box.clientHeight * scale));
+    const size = this.size();
+    if (size.w !== box.clientWidth || size.h !== box.clientHeight) this.size.set({ w: box.clientWidth, h: box.clientHeight });
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     const look = this.look();
     if (g) {
@@ -282,8 +348,8 @@ export class InsideView {
     this.stop();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.pointers.size === 1) this.drag = { from: this.look(), x: e.clientX, y: e.clientY };
-    else if (this.pointers.size === 2) { this.drag = null; this.pinch = { from: this.look(), gap: this.gap() }; }
+    if (this.pointers.size === 1) { this.drag = { from: this.look(), x: e.clientX, y: e.clientY }; this.tap = { id: e.pointerId, x: e.clientX, y: e.clientY }; }
+    else if (this.pointers.size === 2) { this.drag = null; this.tap = null; this.pinch = { from: this.look(), gap: this.gap() }; }
   }
 
   move(e: PointerEvent): void {
@@ -297,11 +363,19 @@ export class InsideView {
       const dx = e.clientX - this.drag.x;
       const dy = e.clientY - this.drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) this.moved.set(true);
+      if (Math.abs(dx) + Math.abs(dy) > 6) this.tap = null;
       this.set(insideDrag(this.drag.from, dx, dy, box.clientWidth, box.clientHeight));
     }
   }
 
   up(e: PointerEvent): void {
+    // a tap (not a drag or a pinch) in the editor: where it landed, round from the photo's middle and up
+    const t = this.tap;
+    if (t && t.id === e.pointerId && this.editing() && e.type === 'pointerup' && !this.flat()) {
+      const r = this.box().nativeElement.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) this.tapped.emit(insideAim(e.clientX - r.left, e.clientY - r.top, this.look(), r.width, r.height));
+    }
+    if (t?.id === e.pointerId) this.tap = null;
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
     const [rest] = [...this.pointers.values()];
@@ -337,9 +411,33 @@ export class InsideView {
     this.set(insideZoom(this.look(), factor));
   }
 
+  /** A hotspot opened from its dot, or from the list (which turns it to face the hotspot first, and puts the keyboard on
+   *  its card). */
+  pick(id: number, fromList: boolean): void {
+    if (this.openSpot() === id && fromList) { this.openSpot.set(null); return; }
+    const s = this.listed().find((x) => x.id === id);
+    if (!s) return;
+    this.stop();
+    if (fromList && s.yaw != null && s.pitch != null) {
+      const look = this.look();
+      const round = ((((s.yaw - look.yaw) % 360) + 540) % 360) - 180;
+      this.moved.set(true);
+      this.set(insideTurn(look, round, s.pitch - look.pitch));
+    }
+    this.openSpot.set(id);
+    if (fromList) afterNextRender(() => this.cardPart()?.focus(), { injector: this.injector });
+  }
+
+  closeSpot(): void {
+    const id = this.openSpot();
+    this.openSpot.set(null);
+    if (id != null && this.browser) afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-testid="spot-${id}"]`)?.focus(), { injector: this.injector });
+  }
+
   /** "Look round": turning slowly to the right, until stopped. */
   toggle(): void {
     if (this.play) { this.stop(); return; }
+    this.openSpot.set(null);
     this.moved.set(true);
     this.playing.set(true);
     let last = performance.now();

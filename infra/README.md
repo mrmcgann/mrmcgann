@@ -204,6 +204,13 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       reviews a public app before any shop but a development store can install it, so submit it in good time before
       launch. Until then, test it on a development store: connect it, list a product, buy it with another account, and
       see the order arrive in the store, waiting for payment.
+20. **The background blur of 360° spins** (docs/legal-basis.md section 93; Trade Me's Dealer 360° offers it as an
+    add-on): `apis.tf` turns on Cloud Vision (`vision.googleapis.com`) and `spin_blur` (true) gives the API `Vision__On`.
+    The API asks Cloud Vision's object localization where what's listed is in small copies of a spin's pictures, signed
+    in as its own service account: that needs no role, as Cloud Vision bills the project the account belongs to. Set
+    `spin_blur = false` and apply to stop offering it (the settings row `spin_blur` `{ "on": false }` stops it too,
+    without a deploy). Try it once: on the dealer dashboard's 360° spins page, press Blur the
+    background beside a spin, check the preview, and save it.
 
 ## What it costs to run
 
@@ -215,7 +222,8 @@ Fastly's quote. The status page's load balancer is Google's minimum for forwardi
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on
 GitHub Actions, which is free for a public repository; its texts are Twilio's usual price, only when the site's down.
 The on-call number is Twilio's monthly price for an Australian mobile number, and each reply Twilio's price for a text
-received.
+received. The spin blur is Cloud Vision's price for object localization (the first 1,000 pictures a month free, then
+US$2.25 a thousand), up to 24 pictures a spin, and at most 600 spins a day across the site (`BLUR_LIMITS`).
 
 ## Checks
 

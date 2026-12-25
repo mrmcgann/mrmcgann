@@ -46,8 +46,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import au.com.tyrebiter.app.data.ListingSpin
+import au.com.tyrebiter.app.data.ListingSpot
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Spin
+import au.com.tyrebiter.app.data.Spots
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
@@ -85,7 +87,8 @@ fun SpinPage(spin: ListingSpin, title: String, shared: Shared, modifier: Modifie
  * its own). The pictures load once it's open, six at a time, with how far along, each drawn at most 960 pixels on its
  * longer side (720 for a spin of more than 40), so even 72 of them fit in memory. A spin with a 360° photo of the inside
  * (migration 136) has Outside and Inside under its bar, as Trade Me's Dealer 360° puts its interior spin with its
- * exterior one: the inside is looked round there (InsidePane).
+ * exterior one: the inside is looked round there (InsidePane). Its hotspots (migration 144) are dots on the pictures
+ * they're on and a list under it (the list turns it to one and opens its card); Hide hotspots takes the dots away.
  */
 @Composable
 fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Unit) {
@@ -99,6 +102,8 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
     var moved by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var insideOn by remember(spin) { mutableStateOf(false) }
+    var openSpot by remember(spin) { mutableStateOf<Int?>(null) }
+    var dotsShown by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     val ready = count > 0 && loaded >= count
     val words = shared.words
@@ -160,6 +165,10 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
                 val image = images.getOrNull(frame) ?: images.firstOrNull()
                 if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 else Box(Modifier.fillMaxSize().background(Color(0xFF1F1F22)))
+                if (ready && dotsShown) {
+                    SpotDots(spin.spots.mapIndexedNotNull { n, s -> Spots.at(s, frame, count)?.let { (x, y) -> SpotPlaced(s, n + 1, x, y) } }, openSpot,
+                        { playing = false; openSpot = it.id })
+                }
             }
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -184,6 +193,25 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
                 !ready -> words.spin("loading", mapOf("pct" to (if (count > 0) minOf(100, loaded * 100 / count) else 0).toString()))
                 !moved -> words.spin("hint")
                 else -> null
+            }
+            if (!insideOn && ready && spin.spots.isNotEmpty()) {
+                val pick: (ListingSpot) -> Unit = { s ->
+                    playing = false
+                    if (openSpot == s.id) {
+                        openSpot = null
+                    } else {
+                        if (Spots.at(s, frame, count) == null) s.frame?.let { frame = it.mod(count.coerceAtLeast(1)); moved = true }
+                        openSpot = s.id
+                    }
+                }
+                Column(
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = if (note == null) 24.dp else 80.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    spin.spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp)) }
+                    SpotBar(spin.spots, words.spots, words.spots.word("outside"), openSpot, dotsShown, { dotsShown = it }, pick)
+                }
             }
             if (insideOn) {
                 // the inside's own notes are its pane's

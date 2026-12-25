@@ -141,6 +141,15 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "inside": return `added a 360° photo of the inside to the ${s("title") || "listing"}`;
       case "inside_again": return `took the 360° photo of the inside of the ${s("title") || "listing"} again`;
       case "inside_remove": return `took the 360° photo of the inside off the ${s("title") || "listing"}`;
+      // hotspots and the background blur (migration 144)
+      case "spot": {
+        const where = s("place") === "inside" ? `the inside of the ${s("title") || "listing"}` : `the 360° spin of the ${s("title") || "listing"}`;
+        return s("op") === "change" ? `changed the hotspot "${s("label")}" on ${where}` : `added the hotspot "${s("label")}" to ${where}`;
+      }
+      case "spot_remove": return `took the hotspot "${s("label")}" off ${s("place") === "inside" ? "the inside of" : "the 360° spin of"} the ${s("title") || "listing"}`;
+      case "spin_blur": return `blurred the background of the 360° spin of the ${s("title") || "listing"}`;
+      case "spin_blur_off": return `took the blur off the 360° spin of the ${s("title") || "listing"}`;
+      case "spin_blur_setting": return d.on === true ? "set new 360° spins to be blurred" : "set new 360° spins not to be blurred";
       // live chat (migration 137): on or off, and stopping a member chatting with the business
       case "chat_settings": return d.on === true ? "turned live chat on" : "turned live chat off";
       case "chat_block": return `stopped a member chatting with the business${about}`;

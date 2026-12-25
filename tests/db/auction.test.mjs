@@ -14492,6 +14492,227 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   void SOLDASK;
 }
 
+// ---------- hotspots and the background blur (migration 144): the rest of Trade Me's Dealer 360° ----------
+{
+  // a business with a dealer package and its store on show (Hana's Hire), Hal on its team in sales
+  Object.assign(U, { SPO: 'e3e3e3e3-0000-4000-8000-000000000441', SPS: 'e3e3e3e3-0000-4000-8000-000000000442' });
+  for (const [k, email, first] of [['SPO', 'ho@x.au', 'Hana'], ['SPS', 'hs@x.au', 'Hal']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set first_name = $2, last_name = 'Hotspot', details_done = true where id = $1`, [U[k], first]);
+  }
+  await c.query(`update profiles set company_name = 'Hana''s Hire Pty Ltd', abn = '51824753556', membership = 'business' where id = '${U.SPO}'`);
+  const STD = Number((await c.query(`insert into stores (owner_id, slug, name, approval, status, paid_until, colour)
+    values ('${U.SPO}', 'hanas-hire', 'Hana''s Hire', 'approved', 'active', now() + interval '30 days', '#2F5BFF') returning id`)).rows[0]?.id);
+  await c.query(`insert into store_private (store_id, plan, listing_limit) values (${STD}, 'premium', 30)
+    on conflict (store_id) do update set plan = 'premium', listing_limit = 30`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'hs@x.au', '${U.SPS}', 'sales', 'active', now())`);
+  const [LIVE, DRAFT, ENDED] = (await c.query(`select nextval('lot_number_seq')::int n from generate_series(1, 3)`)).rows.map((x) => Number(x.n));
+  const OTHER = Number((await c.query(`select id from lots where status = 'live' and seller_id is not null and seller_id <> '${U.SPO}' order by id limit 1`)).rows[0]?.id || 0);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`insert into lots (id, status, title, category, kind, seller_id, gst_status, seller_type, state, suburb, postcode, start_price, asking_price, method, fees,
+      published_at, starts_at, ends_at, registration, collect_from) values (${LIVE}, 'live', '2021 Toyota LandCruiser GXL', 'cars', 'suv', '${U.SPO}', 'inc', 'business', 'QLD', 'Eagle Farm', '4009', 89990, 89990,
+      'classified', '{"pay_mode": "direct"}'::jsonb, now() - interval '2 days', now() - interval '2 days', now() + interval '30 days', 'unregistered', 'seller')`);
+  await c.query(`set session_replication_role = origin`);
+  await c.query(`insert into lots (id, status, title, category, seller_id, gst_status) values (${DRAFT}, 'draft', '2019 Isuzu MU-X', 'cars', '${U.SPO}', 'inc'),
+    (${ENDED}, 'draft', '2016 Toyota Prado', 'cars', '${U.SPO}', 'inc')`);
+  const [P1, P2] = (await c.query(`insert into lot_photos (lot_id, path, sort) values (${LIVE}, '${LIVE}/tow-bar.jpg', 1), (${LIVE}, '${LIVE}/seat.jpg', 2) returning id`)).rows.map((x) => x.id);
+  const OTHERP = (await c.query(`insert into lot_photos (lot_id, path, sort) values (${OTHER}, '${OTHER}/x.jpg', 9) returning id`)).rows[0].id;
+  ok('hotspots: a business with a dealer package, its live listing with photos, and another\'s', STD > 0 && OTHER > 0 && P1 && P2, JSON.stringify([STD, OTHER]));
+  const key = () => crypto.randomUUID();
+  const K1 = key(), I1 = key();
+  let r = await as('SPO', `select spin_save(${LIVE}, '${K1}', 36, 1280, 720, false, 'video') x, inside_save(${LIVE}, '${I1}', 4096, 2048, 90) y`);
+  ok('hotspots: the listing has a spin and an inside', r.rows?.[0]?.x?.ok === true && r.rows[0].y?.ok === true, r.error);
+  const spot = (who, lot, p) => as(who, `select spin_spot_save(${lot}, $1::jsonb) x`, [JSON.stringify(p)]);
+  const tow = { place: 'outside', kind: 'feature', label: '  Tow   bar ', note: 'Rated to 3,500 kg.', photo: P1, frame: 30,
+    track: [{ d: 2, x: 0.612345, y: 0.5 }, { d: 0, x: 0.5, y: 0.55 }, { d: -2, x: 0.4, y: 0.6 }] };
+
+  // the page: the listing's spin, its inside, its photos to choose from, and no hotspots yet
+  r = await as('SPS', `select dealer_spin_spots(${LIVE}) d`); let D = r.rows?.[0]?.d || {};
+  ok('hotspots: the page has the spin, the inside, the photos and the limits', D.spin?.key === K1 && D.spin.frames === 36 && D.spin.blur_key === null
+    && D.inside?.key === I1 && D.inside.heading === 90 && D.photos?.length === 2 && D.photos[0].id === P1 && D.spots?.length === 0
+    && D.limits?.max === 12 && D.limits.label_max === 60 && D.limits.note_max === 300 && D.limits.points === 5 && D.limits.reach === 0.25 && D.limits.pitch_max === 85
+    && D.can === true, JSON.stringify(r.error || D));
+  r = await as('B1', `select dealer_spin_spots(${LIVE})`); ok('hotspots: not someone outside the business', !!r.error && r.error.includes('no_store'), r.error);
+  r = await as('SPO', `select dealer_spin_spots(${OTHER})`); ok('hotspots: not another business\'s listing', !!r.error && r.error.includes("couldn't find"), r.error);
+
+  // what can't be saved
+  const long = 'x'.repeat(61), track = (n) => Array.from({ length: n }, (_, i) => ({ d: i, x: 0.5, y: 0.5 }));
+  for (const [lot, p, words, what] of [
+    [LIVE, { ...tow, place: 'roof' }, 'on the spin or the inside', 'no place'],
+    [LIVE, { ...tow, kind: 'good' }, 'a feature, or wear or damage', 'no kind'],
+    [LIVE, { ...tow, label: ' x ' }, 'say what the hotspot shows', 'too little'],
+    [LIVE, { ...tow, label: long }, 'to 60 characters', 'too much'],
+    [LIVE, { ...tow, note: 'y'.repeat(301) }, 'to 300 characters', 'a note too long'],
+    [LIVE, { ...tow, note: 'Call Hana on 0412 345 678' }, 'leave phone numbers', 'a phone number'],
+    [LIVE, { ...tow, note: 'Sold as is, no returns' }, 'leave out of a hotspot anything saying buyers have no refunds', 'no rights'],
+    [LIVE, { ...tow, photo: OTHERP }, "the listing's own photos", 'another listing\'s photo'],
+    [LIVE, { ...tow, photo: 'not-a-photo' }, "the listing's own photos", 'not a photo'],
+    [LIVE, { ...tow, photo: 7 }, "the listing's own photos", 'a number for a photo'],
+    [LIVE, { ...tow, frame: 36 }, 'tap the spin where the hotspot is', 'past the last picture'],
+    [LIVE, { ...tow, frame: 1.5 }, 'tap the spin where the hotspot is', 'half a picture'],
+    [LIVE, { ...tow, track: [{ d: 1, x: 0.5, y: 0.5 }] }, 'tap the spin where the hotspot is', 'not on its own picture'],
+    [LIVE, { ...tow, track: [{ d: 0, x: 0.5, y: 0.5 }, { d: 10, x: 0.5, y: 0.5 }] }, 'a quarter of the way round', 'too far round'],
+    [LIVE, { ...tow, track: track(6) }, 'on 5 pictures at most', 'too many pictures'],
+    [LIVE, { ...tow, track: [{ d: 0, x: 1.5, y: 0.5 }] }, "didn't come through", 'off the picture'],
+    [LIVE, { ...tow, track: [{ d: 0, x: 0.5, y: 0.5 }, { d: 0, x: 0.4, y: 0.5 }] }, "didn't come through", 'one picture twice'],
+    [LIVE, { place: 'inside', kind: 'damage', label: 'Seat', yaw: 10, pitch: 86 }, 'no more than 85 degrees', 'too far up'],
+    [LIVE, { place: 'inside', kind: 'damage', label: 'Seat', yaw: '10', pitch: 0 }, 'tap the inside where the hotspot is', 'no place on the inside'],
+    [DRAFT, { ...tow, photo: null }, 'that listing has no spin', 'no spin'],
+    [DRAFT, { place: 'inside', kind: 'feature', label: 'Seats', yaw: 0, pitch: 0 }, 'no 360° photo of the inside', 'no inside'],
+    [OTHER, tow, "couldn't find", 'another business\'s listing'],
+    [LIVE, { ...tow, id: 999999999 }, "couldn't find that hotspot", 'a hotspot that isn\'t there']]) {
+    r = await spot('SPO', lot, p);
+    ok(`hotspots: refused (${what})`, !!r.error && r.error.includes('spin:') && r.error.includes(words), r.error);
+  }
+
+  // saved by its sales person: tidied, in order, rounded; anyone sees it on the listing, but not who on the team put it there
+  r = await spot('SPS', LIVE, tow); let X = r.rows?.[0]?.x || {};
+  const S1 = Number(X.spot?.id);
+  ok('hotspots: saved by sales on its team, its words tidied and its places in order', X.ok === true && X.spot?.label === 'Tow bar' && X.spot.note === 'Rated to 3,500 kg.'
+    && X.spot.photo_id === P1 && X.spot.frame === 30 && X.spot.track?.map((t) => `${t.d}:${t.x}:${t.y}`).join() === '-2:0.4:0.6,0:0.5:0.55,2:0.6123:0.5',
+    JSON.stringify(r.error || X));
+  r = await spot('SPO', LIVE, { place: 'inside', kind: 'damage', label: "Tear in the driver's seat", note: null, photo: P2, yaw: -30, pitch: -20.54 }); X = r.rows?.[0]?.x || {};
+  const S2 = Number(X.spot?.id);
+  ok('hotspots: on the inside, round from the photo\'s middle and up', X.ok === true && Number(X.spot?.yaw) === 330 && Number(X.spot.pitch) === -20.5 && X.spot.frame === null && X.spot.track === null,
+    JSON.stringify(r.error || X));
+  r = await as('anon', `select id, place, kind, label, note, photo_id, frame, track, yaw, pitch from lot_spin_spots where lot_id = ${LIVE} order by id`);
+  ok('hotspots: anyone sees them on a listing they can see', r.rows?.length === 2 && r.rows[0].label === 'Tow bar' && r.rows[1].kind === 'damage', JSON.stringify(r.error || r.rows));
+  r = await as('anon', `select made_by from lot_spin_spots where lot_id = ${LIVE}`); ok('hotspots: not who on the team put them there', !!r.error, r.error);
+  r = await as('anon', `select spin_spot_save(${LIVE}, '{}'::jsonb)`); ok('hotspots: not saved signed out', !!r.error, r.error);
+
+  // changed by its owner (it stays where it was put: the spin or the inside), never another listing's
+  r = await spot('SPO', LIVE, { ...tow, id: S1, label: 'Tow bar and tongue', kind: 'feature', photo: null }); X = r.rows?.[0]?.x || {};
+  ok('hotspots: changed, by its id', X.ok === true && Number(X.spot?.id) === S1 && X.spot.label === 'Tow bar and tongue' && X.spot.photo_id === null, JSON.stringify(r.error || X));
+  r = await spot('SPO', LIVE, { place: 'inside', kind: 'feature', label: 'Moved', yaw: 0, pitch: 0, id: S1 });
+  ok('hotspots: a spin\'s stays on the spin', !!r.error && r.error.includes('stays on the spin or the inside'), r.error);
+  let q = await c.query(`select action, detail->>'op' op, detail->>'label' label, detail->>'place' place from store_activity where store_id = ${STD} and action like 'spot%' order by id`);
+  ok('hotspots: each change in the team\'s activity', q.rows.map((x) => `${x.action}:${x.op}:${x.place}`).join() === 'spot:add:outside,spot:add:inside,spot:change:outside'
+    && q.rows[0].label === 'Tow bar', JSON.stringify(q.rows));
+
+  // the automatic checks read them with the rest of the listing
+  q = await c.query(`select screen_listing_doc($1) d`, [LIVE]);
+  ok('hotspots: the automatic checks read them', q.rows[0]?.d?.text?.includes("Hotspots on its 360° spin: feature, Tow bar and tongue: Rated to 3,500 kg.; wear or damage, Tear in the driver's seat")
+    && q.rows[0].d.text.indexOf('Hotspots on its 360° spin') < q.rows[0].d.text.indexOf('Description:'), q.rows[0]?.d?.text);
+  q = await c.query(`select count(*)::int n from screen_checks where kind = 'listing' and item = $1 and current`, [String(LIVE)]);
+  ok('hotspots: a change checks the listing again', q.rows[0].n === 1, JSON.stringify(q.rows));
+
+  // 12 a spin at most
+  r = await as('SPO', `select count(spin_spot_save(${LIVE}, jsonb_build_object('place', 'outside', 'kind', 'feature', 'label', 'Spot ' || g, 'frame', g, 'track', '[{"d": 0, "x": 0.5, "y": 0.5}]'::jsonb)))::int n
+    from generate_series(1, 11) g`);
+  ok('hotspots: up to 12 on a spin', r.rows?.[0]?.n === 11, JSON.stringify(r.error || r.rows));
+  r = await spot('SPO', LIVE, { ...tow, label: 'One more' }); ok('hotspots: not 13', !!r.error && r.error.includes('a spin has 12 hotspots at most'), r.error);
+  r = await spot('SPO', LIVE, { place: 'inside', kind: 'feature', label: 'Sunroof', yaw: 0, pitch: 60 }); ok('hotspots: the inside counts its own', r.rows?.[0]?.x?.ok === true, r.error);
+  const S3 = Number(r.rows?.[0]?.x?.spot?.id);
+
+  // taken off by sales; another business can't
+  r = await as('SPS', `select spin_spot_remove(${LIVE}, ${S3}) x`); ok('hotspots: taken off', r.rows?.[0]?.x?.ok === true, r.error);
+  r = await as('SPS', `select spin_spot_remove(${LIVE}, ${S3})`); ok('hotspots: not twice', !!r.error && r.error.includes("couldn't find that hotspot"), r.error);
+  r = await as('B1', `select spin_spot_remove(${LIVE}, ${S2})`); ok('hotspots: not by someone outside the business', !!r.error && r.error.includes('no_store'), r.error);
+
+  // the blur: the business's setting is its owner's or a manager's; the page says so
+  r = await as('SPS', `select dealer_spins() d`); D = r.rows?.[0]?.d || {};
+  let row = D.listings?.find((l) => Number(l.id) === LIVE);
+  ok('blur: the page has the business\'s setting, and each listing\'s hotspots counted', D.blur?.on === false && D.blur.set === false && D.spot_limits?.max === 12
+    && row?.spots?.outside === 12 && row.spots.inside === 1 && row.spin?.blur_key === null, JSON.stringify(r.error || [D.blur, row]));
+  r = await as('SPS', `select spin_blur_default(true)`); ok('blur: sales can\'t change the setting', !!r.error && r.error.includes('dealer_right'), r.error);
+  r = await as('SPO', `select spin_blur_default(true) x`); ok('blur: its owner sets new spins to be blurred', r.rows?.[0]?.x?.on === true, r.error);
+  r = await as('SPO', `select dealer_spins() d`); ok('blur: and the page says so', r.rows?.[0]?.d?.blur?.on === true && r.rows[0].d.blur.set === true, JSON.stringify(r.rows?.[0]?.d?.blur));
+
+  // the blurred pictures, beside the spin's own: the same number and size
+  const B1 = key(), B2 = key(), B3 = key();
+  const blur = (who, lot, k, frames = 36, w = 1280, h = 720) => as(who, `select spin_blur_save(${lot}, ${k === null ? 'null' : `'${k}'`}, ${frames}, ${w}, ${h}) x`);
+  for (const [lot, k, frames, w, h, words, what] of [[LIVE, B1, 35, 1280, 720, "aren't the spin's", 'fewer pictures'], [LIVE, B1, 36, 1280, 700, "aren't the spin's", 'another size'],
+    [LIVE, null, 36, 1280, 720, "didn't come through", 'no pictures'], [DRAFT, B1, 36, 1280, 720, 'no spin', 'no spin'], [LIVE, K1, 36, 1280, 720, 'saved already', 'the spin\'s own pictures'],
+    [OTHER, B1, 36, 1280, 720, "couldn't find", 'another business\'s listing']]) {
+    r = await blur('SPO', lot, k, frames, w, h);
+    ok(`blur: refused (${what})`, !!r.error && r.error.includes('spin:') && r.error.includes(words), r.error);
+  }
+  r = await blur('SPS', LIVE, B1); X = r.rows?.[0]?.x || {};
+  q = await c.query(`select blur_key, blurred_by from lot_spins where lot_id = ${LIVE}`);
+  ok('blur: saved by sales, beside the spin\'s own', X.ok === true && X.gone === null && q.rows[0]?.blur_key === B1 && q.rows[0].blurred_by === U.SPS, JSON.stringify(r.error || [X, q.rows]));
+  r = await as('anon', `select key, blur_key from lot_spins where lot_id = ${LIVE}`);
+  ok('blur: anyone sees which pictures show', r.rows?.[0]?.blur_key === B1 && r.rows[0].key === K1, JSON.stringify(r.error || r.rows));
+  r = await blur('SPO', LIVE, B2); X = r.rows?.[0]?.x || {};
+  ok('blur: blurred again, the earlier blurred pictures go', X.ok === true && X.gone?.key === B1 && X.gone.frames === 36, JSON.stringify(r.error || X));
+  q = await c.query(`select count(*)::int n from lot_spin_spots where lot_id = ${LIVE}`);
+  ok('blur: the hotspots stay (the same pictures, blurred)', q.rows[0].n === 13, q.rows[0].n);
+  r = await as('SPO', `select spin_turn(${LIVE}, true) x`); q = await c.query(`select count(*)::int n from lot_spin_spots where lot_id = ${LIVE} and place = 'outside'`);
+  ok('hotspots: turning the spin the other way keeps them', r.rows?.[0]?.x?.reverse === true && q.rows[0].n === 12, JSON.stringify(r.error || q.rows));
+  r = await as('SPO', `select inside_turn(${LIVE}, 180) x`); q = await c.query(`select count(*)::int n from lot_spin_spots where lot_id = ${LIVE} and place = 'inside'`);
+  ok('hotspots: so does turning where the inside starts', r.rows?.[0]?.x?.heading === 180 && q.rows[0].n === 1, JSON.stringify(r.error || q.rows));
+
+  // a relist keeps the hotspots (each photo the relist's copy) and the blurred pictures
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lots set status = 'passed', ends_at = now() - interval '1 day' where id = ${LIVE}`);
+  await c.query(`set session_replication_role = origin`);
+  r = await as('service', `select relist_core(${LIVE}) n`); const RELIST = Number(r.rows?.[0]?.n || 0);
+  q = await c.query(`select s.label, s.place, p.path, p.lot_id from lot_spin_spots s left join lot_photos p on p.id = s.photo_id where s.lot_id = ${RELIST} order by s.id`);
+  let q2 = await c.query(`select key, blur_key from lot_spins where lot_id = ${RELIST}`);
+  ok('hotspots: a relist keeps them, each photo its own copy', RELIST > 0 && q.rows.length === 13 && q.rows.find((x) => x.place === 'inside')?.path === `${LIVE}/seat.jpg`
+    && Number(q.rows.find((x) => x.place === 'inside')?.lot_id) === RELIST && q2.rows[0]?.key === K1 && q2.rows[0].blur_key === B2, JSON.stringify(r.error || [q.rows.slice(0, 2), q2.rows]));
+  await c.query(`delete from lots where id = ${RELIST}`);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lots set status = 'live', ends_at = now() + interval '30 days' where id = ${LIVE}`);
+  await c.query(`set session_replication_role = origin`);
+
+  // a spin made again takes its hotspots and its blur (named to go); the inside's stay
+  const K2 = key();
+  r = await as('SPO', `select spin_save(${LIVE}, '${K2}', 36, 1280, 720, false, 'video') x`); X = r.rows?.[0]?.x || {};
+  q = await c.query(`select place, count(*)::int n from lot_spin_spots where lot_id = ${LIVE} group by place order by place`);
+  q2 = await c.query(`select blur_key from lot_spins where lot_id = ${LIVE}`);
+  ok('hotspots: a spin made again takes its own, and its blurred pictures go', X.ok === true && X.gone?.key === K1 && X.blur_gone?.key === B2 && q2.rows[0]?.blur_key === null
+    && q.rows.length === 1 && q.rows[0].place === 'inside', JSON.stringify(r.error || [X, q.rows]));
+  const I2 = key();
+  r = await as('SPO', `select inside_save(${LIVE}, '${I2}', 4096, 2048, 0) x`); q = await c.query(`select count(*)::int n from lot_spin_spots where lot_id = ${LIVE}`);
+  ok('hotspots: an inside taken again takes its own', r.rows?.[0]?.x?.ok === true && q.rows[0].n === 0, JSON.stringify(r.error || q.rows));
+
+  // the blur taken off; a spin taken off names its blurred pictures to go
+  r = await blur('SPO', LIVE, B3); ok('blur: blurred', r.rows?.[0]?.x?.ok === true, r.error);
+  r = await as('SPS', `select spin_blur_off(${LIVE}) x`); X = r.rows?.[0]?.x || {}; q = await c.query(`select blur_key from lot_spins where lot_id = ${LIVE}`);
+  ok('blur: taken off by sales, its pictures named to go', X.ok === true && X.gone?.key === B3 && q.rows[0]?.blur_key === null, JSON.stringify(r.error || X));
+  r = await as('SPO', `select spin_blur_off(${LIVE})`); ok('blur: not twice', !!r.error && r.error.includes("isn't blurred"), r.error);
+  const B4 = key();
+  r = await blur('SPO', LIVE, B4);
+  r = await as('SPO', `select spin_remove(${LIVE}) x`); X = r.rows?.[0]?.x || {};
+  ok('blur: a spin taken off names its blurred pictures to go too', X.ok === true && X.gone?.key === K2 && X.blur_gone?.key === B4, JSON.stringify(r.error || X));
+
+  // tidied away 90 days after its listing ends: the blurred pictures with the spin's own
+  const K3 = key(), B5 = key();
+  r = await as('SPO', `select spin_save(${ENDED}, '${K3}', 24, 960, 540, false, 'photos') x`);
+  let r2 = await as('SPO', `select spin_blur_save(${ENDED}, '${B5}', 24, 960, 540) y`);
+  ok('blur: on a draft too', r.rows?.[0]?.x?.ok === true && r2.rows?.[0]?.y?.ok === true, r.error || r2.error);
+  await c.query(`update lots set status = 'cancelled', ends_at = now() - interval '91 days' where id = ${ENDED}`);
+  r = await as('service', `select spins_prune() x`); X = r.rows?.[0]?.x || {};
+  ok('blur: tidied away with the spin, both its pictures', X.gone?.some((g) => g.key === K3 && g.frames === 24) && X.gone.some((g) => g.key === B5 && g.frames === 24),
+    JSON.stringify(r.error || X));
+
+  // our team takes one down, saying why; its business is told
+  const K4 = key();
+  r = await as('SPO', `select spin_save(${LIVE}, '${K4}', 36, 1280, 720, false, 'video') x`);
+  r = await spot('SPO', LIVE, { ...tow, note: null, photo: null }); const S4 = Number(r.rows?.[0]?.x?.spot?.id);
+  r = await as('SPO', `select admin_spin_spot_off(${S4}, 'It names the price.')`); ok('staff: only our team takes one down', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_spin_spot_off(${S4}, 'no')`); ok('staff: saying why', !!r.error && r.error.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_spin_spot_off(${S4}, '  It names   a price. ') x`);
+  q = await c.query(`select count(*)::int n from lot_spin_spots where id = ${S4}`);
+  q2 = await c.query(`select title, body, link from notifications where user_id = '${U.SPO}' and title = 'We''ve taken a hotspot off your 360° spin' order by created_at desc limit 1`);
+  ok('staff: taken down, and the business told why', r.rows?.[0]?.x?.ok === true && q.rows[0].n === 0 && q2.rows[0]?.body?.includes('"Tow bar" off the 360° spin of your listing "2021 Toyota LandCruiser GXL": It names a price.')
+    && q2.rows[0].link === '/dealer/spins', JSON.stringify(r.error || q2.rows));
+  r = await as('ADM', `select admin_spin_spot_off(${S4}, 'Again, please.')`); ok('staff: not twice', !!r.error && r.error.includes("couldn't find that hotspot"), r.error);
+
+  // who can call what
+  for (const [who, sql, what] of [['SPO', `select spot_track_clean('[]'::jsonb, 36)`, 'cleaning a place, by a member'],
+    ['SPO', `select spot_doc(s) from lot_spin_spots s limit 1`, 'a hotspot\'s doc, by a member'], ['anon', `select spin_blur_save(${LIVE}, '${key()}', 36, 1280, 720)`, 'blurring, signed out'],
+    ['anon', `select spin_blur_off(${LIVE})`, 'taking the blur off, signed out'], ['anon', `select spin_blur_default(true)`, 'the setting, signed out'],
+    ['anon', `select dealer_spin_spots(${LIVE})`, 'the page, signed out'], ['anon', `select spin_spot_remove(${LIVE}, 1)`, 'taking one off, signed out']]) {
+    r = await as(who, sql); ok(`hotspots: not ${what}`, !!r.error, r.error);
+  }
+  r = await as('anon', `select spot_limits() l`); ok('hotspots: the limits are anyone\'s to read', r.rows?.[0]?.l?.max === 12, JSON.stringify(r.rows));
+
+  // tidied away: its listings and the photo on the other listing (the business stays, for nothing later reads it)
+  await c.query(`delete from lot_photos where id = $1`, [OTHERP]);
+  await c.query(`delete from lots where id in (${LIVE}, ${DRAFT}, ${ENDED})`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

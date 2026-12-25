@@ -148,6 +148,12 @@ variable "twilio_whatsapp" {
   default     = false
 }
 
+variable "spin_blur" {
+  description = "Businesses can blur the background of their 360° spins: the API asks Google Cloud Vision (vision.googleapis.com, enabled in apis.tf) where what's listed is in a spin's pictures (infra/README.md, step 20). False: the blur isn't offered."
+  type        = bool
+  default     = true
+}
+
 variable "shopify_client_id" {
   description = "Our Shopify app's client ID (Shopify's Partner Dashboard, infra/README.md step 19), for businesses connecting their Shopify shop. Empty: connecting a Shopify shop is off (WooCommerce needs nothing)."
   type        = string

@@ -141,6 +141,12 @@ export const LISTING_PAGE = {
   videoOff: "Take the video off",
   videoOffWhy: "Why (the seller is told)",
   videoOffConfirm: "The seller is told why, and can add another that follows the rules.",
+  // the hotspots on its 360° spin and inside (migration 144): one that breaks the rules taken down, the seller told why
+  spots: "Its hotspots",
+  spotPlace: (place: string) => (place === "inside" ? "Inside" : "On the spin"),
+  spotOff: "Take it down",
+  spotOffWhy: "Why (the seller is told)",
+  spotOffConfirm: "The seller is told why. Its other hotspots stay.",
   tools: "What staff can do",
   takeDown: "Take it down",
   takeDownWhy: "Why (the seller is told)",

@@ -1,7 +1,8 @@
 import { HttpEventType } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { lastValueFrom, tap } from 'rxjs';
 import { SPINS_PAGE, SPIN_LIMITS, SPIN_WORDS, spinProblem, type DealerSpin, type SpinListing } from '@/lib/spins';
+import { BLUR_PAGE } from '@/lib/spinBlur';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { SpinView } from '../../shared/spin-view';
@@ -13,7 +14,9 @@ type Step = 'choose' | 'reading' | 'trim' | 'taking' | 'preview' | 'saving';
  * Making a listing's 360° spin (migration 88), on the phone in the dealer's hand or a computer: from a walk-around video
  * (where it starts and where it's back where it started, then 36 still pictures taken on the device) or from 12 to 72
  * photos taken all the way round, then a look at the spin (turned the other way round if it goes the wrong way) and it's
- * sent: only the pictures, each with a share of how far the sending has got.
+ * sent: only the pictures, each with a share of how far the sending has got. Where the background blur can be made here
+ * (migration 144), "Blur the background" is ticked as the business chose for its new spins, and the spin's own pictures
+ * go on to be blurred once it's saved.
  */
 @Component({
   selector: 'tb-spin-maker',
@@ -85,6 +88,10 @@ type Step = 'choose' | 'reading' | 'trim' | 'taking' | 'preview' | 'saving';
             <p class="muted" style="margin:0">{{ source() === 'photos' ? w.photosCount(f.blobs.length) : '' }} {{ w.preview }}</p>
             <div class="sm-view"><tb-spin-view [urls]="urls()" [reverse]="reverse()" [title]="listing().title" [width]="f.width" [height]="f.height" /></div>
             <label class="sm-row" style="gap:10px"><input type="checkbox" [checked]="reverse()" (change)="reverse.set($any($event.target).checked)" style="width:20px;height:20px" data-testid="spin-reverse" /><span>{{ w.otherWay }}</span></label>
+            @if (blurOffer() !== null) {
+              <label class="sm-row" style="gap:10px"><input type="checkbox" [checked]="blurIt()" (change)="blurIt.set($any($event.target).checked)" style="width:20px;height:20px" data-testid="spin-blur-tick" /><span>{{ bw.tick }}</span></label>
+              <p class="muted" style="margin:-8px 0 0;font-size:13px;max-width:72ch">{{ bw.how }}</p>
+            }
             @if (step() === 'saving') {
               <p class="muted" role="status" style="margin:0" data-testid="spin-saving">{{ w.saving(sent()) }}</p>
               <div class="sm-bar" aria-hidden="true"><i [style.width.%]="sent()"></i></div>
@@ -104,10 +111,15 @@ type Step = 'choose' | 'reading' | 'trim' | 'taking' | 'preview' | 'saving';
 })
 export class SpinMaker {
   readonly listing = input.required<SpinListing>();
-  readonly saved = output<DealerSpin & { urls: string[] }>();
+  /** the background blur, where it can be made here: whether the business's new spins are blurred (null: not offered) */
+  readonly blurOffer = input<boolean | null>(null);
+  /** the spin as saved, with its own pictures when they're to be blurred next */
+  readonly saved = output<DealerSpin & { urls: string[]; blurFrom?: Blob[] }>();
   readonly cancelled = output<void>();
   readonly w = SPINS_PAGE;
+  readonly bw = BLUR_PAGE;
   readonly count = SPIN_LIMITS.videoFrames;
+  readonly blurIt = linkedSignal(() => this.blurOffer() === true);
   readonly step = signal<Step>('choose');
   readonly error = signal<string | null>(null);
   readonly duration = signal(0);
@@ -230,7 +242,7 @@ export class SpinMaker {
       const spin = done.type === HttpEventType.Response ? done.body?.spin : null;
       if (!spin) throw new Error(this.w.again);
       this.sent.set(100);
-      this.saved.emit(spin);
+      this.saved.emit(this.blurOffer() !== null && this.blurIt() ? { ...spin, blurFrom: f.blobs } : spin);
     } catch (x) {
       this.step.set('preview');
       this.error.set(errorText(x));

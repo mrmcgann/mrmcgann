@@ -600,6 +600,33 @@
       "fovMax": 100,
       "pitchMax": 85
     },
+    "spots": {
+      "kinds": [
+        {
+          "key": "feature",
+          "name": "Feature",
+          "colour": "blue"
+        },
+        {
+          "key": "damage",
+          "name": "Wear or damage",
+          "colour": "urgent"
+        }
+      ],
+      "words": {
+        "title": "Hotspots",
+        "outside": "Hotspots on the spin",
+        "inside": "Hotspots inside",
+        "hide": "Hide hotspots",
+        "show": "Show hotspots",
+        "close": "Close",
+        "dot": "{kind}: {label}",
+        "count": "{n} hotspots",
+        "one": "1 hotspot",
+        "photo": "A photo of the hotspot: {label}",
+        "turnTo": "Turn to {label}"
+      }
+    },
     "video": {
       "words": {
         "title": "Video",

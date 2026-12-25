@@ -82,6 +82,8 @@ export const STORE_WORDS_WHERE = {
   /** what its team writes in a live chat, and the greeting a buyer sees first in one (migration 137) */
   chat: "your message",
   chatGreeting: "your greeting",
+  /** a hotspot on a listing's 360° spin or its inside: what it shows and more about it (migration 144) */
+  spot: "a hotspot",
 };
 
 /** Whether the words have one longer than WORD_MAX. */

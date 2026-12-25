@@ -12,6 +12,7 @@ import { planName } from '@/lib/listingPlans';
 import { FAILED_SALE_REASONS } from '@/lib/marketplace';
 import { LISTING_PAGE } from '@/lib/staffWords';
 import { youtubeId, youtubeWatch } from '@/lib/listingVideo';
+import { SPOT_KINDS, type SpotKind } from '@/lib/spinSpots';
 import { Api } from '../../core/api';
 import { Site } from '../../core/site';
 import { privatePage } from '../../core/page';
@@ -49,6 +50,8 @@ export interface StaffListing {
   problems: { id: number; reason: string; note: string | null; status: string; created_at: string; decision_note: string | null }[];
   /** the fees we took for it, what's left of each, and the refunds (migration 142: admin_fees()) */
   fee_refunds?: FeeRefundsData | null;
+  /** the hotspots on its spin and its inside (migration 144), each for staff to take down */
+  spin_spots?: { id: number; place: string; kind: string; label: string; note: string | null }[];
   /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
   has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
 }
@@ -100,6 +103,17 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center" data-testid="admin-listing-video">
             <span><b>{{ w.video }}</b>&nbsp;<a class="blue" [href]="watch(v)" target="_blank" rel="noopener noreferrer">{{ watch(v) }}</a></span>
             @if (staff.can('listing-video-off')) { <tb-staff-action action="listing-video-off" [payload]="{ lotId: d.lot.id }" [label]="w.videoOff" tone="bad" [field]="{ name: 'why', placeholder: w.videoOffWhy }" [confirmText]="w.videoOffConfirm" testid="video-off" (done)="after($event)" /> }
+          </div>
+        }
+        @if (d.spin_spots?.length) {
+          <div style="display:flex;flex-direction:column;gap:8px" data-testid="admin-listing-spots">
+            <b>{{ w.spots }}</b>
+            @for (h of d.spin_spots; track h.id) {
+              <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center" [attr.data-testid]="'admin-spot-' + h.id">
+                <span>{{ w.spotPlace(h.place) }} · {{ kindName(h.kind) }}: <b>{{ h.label }}</b>@if (h.note) { · {{ h.note }}}</span>
+                @if (staff.can('spin-spot-off')) { <tb-staff-action action="spin-spot-off" [payload]="{ lotId: d.lot.id, spotId: h.id }" [label]="w.spotOff" tone="bad" [field]="{ name: 'why', placeholder: w.spotOffWhy }" [confirmText]="w.spotOffConfirm" [testid]="'spot-off-' + h.id" (done)="after($event)" /> }
+              </div>
+            }
           </div>
         }
         <details><summary style="cursor:pointer;font-weight:700">{{ w.description }}</summary><p style="white-space:pre-wrap">{{ str(d.lot['take']) }}</p></details>
@@ -257,6 +271,8 @@ export class AdminListingPage {
   str(v: unknown): string {
     return v == null ? '' : String(v);
   }
+  /** a hotspot's kind, as its dot says it (migration 144) */
+  kindName(kind: string) { return SPOT_KINDS[kind as SpotKind]?.name ?? kind; }
   /** its YouTube video (migration 124): only as YouTube's ids are written, and its page there */
   videoId(v: string) { return youtubeId(v); }
   watch(id: string) { return youtubeWatch(id); }

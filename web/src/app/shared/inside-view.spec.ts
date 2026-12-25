@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { INSIDE_VIEW, insideDrag, insideFacing, insideFacingLine, insideStart } from '@/lib/insides';
+import { INSIDE_VIEW, insideAim, insideDrag, insideFacing, insideFacingLine, insideStart } from '@/lib/insides';
+import { SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
 import { InsideView } from './inside-view';
 
 const LARGE = 'https://photos.example/lot-photos/insides/k/large.jpg';
@@ -47,8 +48,10 @@ function graphicsCard(most: number | null) {
   return uniforms;
 }
 
-async function view(opts: { large?: string; small?: string; heading?: number; still?: boolean; ratio?: string } = {}) {
+async function view(opts: { large?: string; small?: string; heading?: number; still?: boolean; ratio?: string; spots?: ListingSpot[]; editing?: boolean } = {}) {
   const fixture = TestBed.createComponent(InsideView);
+  if (opts.spots) fixture.componentRef.setInput('spots', opts.spots);
+  if (opts.editing) fixture.componentRef.setInput('editing', true);
   fixture.componentRef.setInput('large', opts.large ?? LARGE);
   fixture.componentRef.setInput('small', opts.small ?? SMALL);
   fixture.componentRef.setInput('heading', opts.heading ?? 0);
@@ -221,3 +224,74 @@ describe('a 360° photo of the inside', () => {
 function el(fixture: { nativeElement: unknown }): HTMLElement {
   return fixture.nativeElement as HTMLElement;
 }
+
+describe('a 360° photo of the inside\'s hotspots (migration 144)', () => {
+  const spots: ListingSpot[] = [
+    { id: 3, kind: 'feature', label: 'Leather seats', note: null, photo: null, yaw: 0, pitch: 0 },
+    { id: 4, kind: 'damage', label: 'Tear in the headlining', note: 'Small, above the driver.', photo: null, yaw: 180, pitch: 30 },
+  ];
+  beforeEach(() => {
+    asked = [];
+    crossOrigins = [];
+    failing = false;
+    vi.stubGlobal('Image', FakeImage);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('marks those in view where they are, and turns to one from the list, opening its card', async () => {
+    graphicsCard(8192);
+    const { q, fixture } = await view({ spots });
+    await frame();
+    fixture.detectChanges();
+    const dot = q('inside-dot-3')!;
+    expect(dot.style.left).toBe('50%');
+    expect(dot.style.top).toBe('50%');
+    expect(dot.closest('[role="slider"]')).toBeNull();
+    // behind, out of view
+    expect(q('inside-dot-4')).toBeNull();
+    q('spot-4')!.click();
+    fixture.detectChanges();
+    await frame();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.look().yaw).toBe(180);
+    expect(fixture.componentInstance.look().pitch).toBe(30);
+    expect(q('inside-dot-4')!.style.left).toBe('50%');
+    expect(q('spot-card')!.textContent).toContain('Small, above the driver.');
+    expect(q('spot-card')!.getAttribute('aria-label')).toBe(SPOT_WORDS.dot('Wear or damage', 'Tear in the headlining'));
+    fixture.destroy();
+  });
+
+  it('lists them, but marks none on the flat photo', async () => {
+    graphicsCard(null);
+    const { q, fixture } = await view({ spots });
+    await frame();
+    fixture.detectChanges();
+    expect(q('inside-flat')).not.toBeNull();
+    expect(q('inside-dot-3')).toBeNull();
+    expect(q('spot-3')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('in the editor, says where a tap landed (round from the photo\'s middle and up)', async () => {
+    graphicsCard(8192);
+    const { c, q, box, fixture } = await view({ spots, editing: true, heading: 40 });
+    expect(q('spot-list')).toBeNull();
+    expect(q('inside-play')).toBeNull();
+    box.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 219, right: 390, bottom: 219, x: 0, y: 0, toJSON: () => null });
+    const taps: { yaw: number; pitch: number }[] = [];
+    c.tapped.subscribe((t) => taps.push(t));
+    const at = (type: string, x: number, y: number) => ({ type, pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y, currentTarget: box }) as unknown as PointerEvent;
+    c.down(at('pointerdown', 100, 50));
+    c.up(at('pointerup', 101, 50));
+    expect(taps).toEqual([insideAim(101, 50, insideStart(40), 390, 219)]);
+    // a drag isn't a tap
+    c.down(at('pointerdown', 100, 50));
+    c.move(at('pointermove', 160, 50));
+    c.up(at('pointerup', 160, 50));
+    expect(taps.length).toBe(1);
+    fixture.destroy();
+  });
+});

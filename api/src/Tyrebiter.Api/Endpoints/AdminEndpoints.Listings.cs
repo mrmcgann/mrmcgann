@@ -52,8 +52,13 @@ public static partial class AdminEndpoints
     {
         var (who, refused) = await GateAsync(ctx, db, "listings");
         if (refused is not null) return refused;
-        // with its fees, what's been given back of each and its refunds (migration 142)
-        var json = await db.ScalarAsync(who!.Value, "select (admin_listing($1::bigint) || jsonb_build_object('fee_refunds', admin_fees(null, $1::bigint)))::text", [id], ctx.RequestAborted);
+        // with its fees, what's been given back of each and its refunds (migration 142), and the hotspots on its spin
+        // and its inside (migration 144), each for staff to take down
+        var json = await db.ScalarAsync(who!.Value, """
+            select (admin_listing($1::bigint) || jsonb_build_object('fee_refunds', admin_fees(null, $1::bigint),
+              'spin_spots', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'place', h.place, 'kind', h.kind, 'label', h.label, 'note', h.note)
+                order by h.place desc, h.id) from lot_spin_spots h where h.lot_id = $1::bigint), '[]'::jsonb)))::text
+            """, [id], ctx.RequestAborted);
         return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404) : Edge.Json(json);
     }
 
@@ -177,6 +182,17 @@ public static partial class AdminEndpoints
                 await db.ScalarAsync(who, "select admin_listing_video_off($1::bigint, $2::text)::text", [lot, why], cancel);
                 ForgetListing(ctx, lot);
                 return Done(new JsonObject { ["note"] = AdminActions.Word("videoOff") });
+            }
+
+            // a hotspot on a 360° spin that breaks the rules (migration 144): taken off, the seller told why
+            case "spin-spot-off":
+            {
+                if (b["spotId"] is not JsonValue v || !v.TryGetValue<double>(out var spot) || spot != Math.Floor(spot) || spot <= 0 || spot > 9e15)
+                    return Refuse(AdminActions.Word("spotNumber"));
+                if (AdminActions.StaffReason(b.Root, "why") is not { } why) return Refuse(AdminActions.Word("spotOffWhy"));
+                var off = await db.ScalarAsync(who, "select (admin_spin_spot_off($1::bigint, $2::text)->>'lot')", [(long)spot, why], cancel);
+                if (Js.Id(Js.StringToNumber(off ?? "")) is { } l) ForgetListing(ctx, l);
+                return Done(new JsonObject { ["note"] = AdminActions.Word("spotOff") });
             }
 
             // shill bidding, or a bidder who asked out after a correction: the price worked out again, the bidder told why

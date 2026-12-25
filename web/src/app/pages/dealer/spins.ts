@@ -3,13 +3,21 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SPINS_PAGE, spinLine, type DealerSpin, type DealerSpins, type SpinListing } from '@/lib/spins';
 import { INSIDES_PAGE, insideLine, type DealerInside } from '@/lib/insides';
+import { BLUR_PAGE } from '@/lib/spinBlur';
+import { SPOTS_PAGE } from '@/lib/spinSpots';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { InsideView } from '../../shared/inside-view';
 import { SpinView } from '../../shared/spin-view';
 import { DealerData } from './data';
 import { InsideMaker } from './inside-maker';
+import type { BlurSource } from './spin-blur';
+import { SpinBlurPanel, type BlurSaved } from './spin-blur-panel';
 import { SpinMaker } from './spin-maker';
+import { SpinSpotsEditor } from './spin-spots';
+
+/** A spin being blurred: its listing, its own pictures, its size and which way it turns. */
+interface Blurring { listing: SpinListing; sources: BlurSource[]; width: number; height: number; reverse: boolean; fromMaker: boolean }
 
 /**
  * 360° spins (/dealer/spins; migration 88, Trade Me Motors' Dealer 360°): the business's open listings (drafts, and
@@ -17,11 +25,14 @@ import { SpinMaker } from './spin-maker';
  * photos (SpinMaker), looked at, turned the other way round, made again or taken off (asked on the page). Each can also
  * have a 360° photo of the inside (migration 136, Dealer 360°'s interior spin: InsideMaker), shown in its spin once it
  * has one: looked round, turned to start facing the front, taken again or off. With a dealer package while the store is
- * on show; for everyone on its team, as each of Trade Me's roles with the app can.
+ * on show; for everyone on its team, as each of Trade Me's roles with the app can. Hotspots (migration 144) mark its
+ * features and its wear or damage on the spin and the inside (SpinSpotsEditor); where the background blur can be made
+ * here, a spin's background is blurred (SpinBlurPanel) or the blur taken off, and the owner or a manager chooses whether
+ * the business's new spins are blurred.
  */
 @Component({
   selector: 'tb-dealer-spins',
-  imports: [RouterLink, InsideView, InsideMaker, SpinView, SpinMaker],
+  imports: [RouterLink, InsideView, InsideMaker, SpinBlurPanel, SpinView, SpinMaker, SpinSpotsEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -35,6 +46,11 @@ import { SpinMaker } from './spin-maker';
     .sp-open{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--panel);margin:4px 0 12px;list-style:none}
     .sp-open .sp-view{max-width:760px;border-radius:14px;overflow:hidden}
     .sp-chip{font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;background:var(--panel2);align-self:flex-start}
+    .sp-blurred{margin-left:8px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;background:var(--panel2);color:var(--ink);white-space:nowrap}
+    .sp-setting{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:var(--panel);max-width:760px}
+    .sp-setting label{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+    .sp-setting input{width:20px;height:20px;flex:none;margin-top:2px}
+    .sp-setting span{display:flex;flex-direction:column;gap:4px}
     @media (max-width:760px){.sp-item,.sp-part{grid-template-columns:minmax(0,1fr)}.sp-acts{justify-content:flex-start}}
   `,
   template: `
@@ -54,10 +70,24 @@ import { SpinMaker } from './spin-maker';
       } @else if (!p.can) {
         <div class="empty" data-testid="sp-no-package"><span>{{ noPackage() }}</span>@if (owner()) {<a class="btn btn-dark" routerLink="/account/store" data-testid="sp-package-link">{{ w.noPackageOwner }}</a>}</div>
       }
+      @if (p.blur?.ready && p.can) {
+        <div class="sp-setting" data-testid="sp-blur-setting">
+          @if (p.blur!.set) {
+            <label><input type="checkbox" [checked]="p.blur!.on" [disabled]="busy()" (change)="setBlur($any($event.target).checked)" data-testid="sp-blur-on" />
+              <span><b>{{ bw.setting }}</b><span class="muted">{{ bw.settingHint }}</span></span></label>
+          } @else {
+            <p style="margin:0" data-testid="sp-blur-team">{{ p.blur!.on ? bw.settingOn : bw.settingOff }} {{ bw.settingTeam }}</p>
+          }
+        </div>
+      }
       @if (said(); as s) { <p class="notice ok" role="status" style="margin:0" data-testid="sp-said">{{ s }}</p> }
 
       @if (making(); as m) {
-        <tb-spin-maker [listing]="m" (saved)="saved(m, $event)" (cancelled)="making.set(null)" />
+        <tb-spin-maker [listing]="m" [blurOffer]="p.blur?.ready ? p.blur!.on : null" (saved)="saved(m, $event)" (cancelled)="making.set(null)" />
+      } @else if (blurring(); as b) {
+        <tb-spin-blur [listing]="b.listing" [sources]="b.sources" [width]="b.width" [height]="b.height" [reverse]="b.reverse" (saved)="blurSaved(b, $event)" (cancelled)="blurCancelled(b)" />
+      } @else if (spotting(); as m) {
+        <tb-spin-spots [listing]="m" (closed)="spotsClosed(m, $event)" />
       } @else if (insideMaking(); as m) {
         <tb-inside-maker [listing]="m" (saved)="insideSaved(m, $event)" (cancelled)="insideMaking.set(null)" />
       } @else {
@@ -75,7 +105,9 @@ import { SpinMaker } from './spin-maker';
                 </a>
                 <div class="sp-parts">
                   <div class="sp-part">
-                    @if (l.spin; as s) { <span class="sp-has" [attr.data-testid]="'sp-has-' + l.id">{{ line(s) }}</span> } @else { <span class="muted">{{ w.noSpin }}</span> }
+                    @if (l.spin; as s) {
+                      <span><span class="sp-has" [attr.data-testid]="'sp-has-' + l.id">{{ line(s) }}</span>@if (s.blur_key) {<span class="sp-blurred" [attr.data-testid]="'sp-blurred-' + l.id">{{ bw.blurred }}</span>}</span>
+                    } @else { <span class="muted">{{ w.noSpin }}</span> }
                     <span class="sp-acts">
                       @if (l.spin) {
                         <button type="button" class="btn btn-soft sp-small" [attr.aria-expanded]="open() === l.id" (click)="toggle(l.id)" [attr.data-testid]="'sp-look-' + l.id">{{ w.look }}</button>
@@ -100,6 +132,16 @@ import { SpinMaker } from './spin-maker';
                       }
                     </span>
                   </div>
+                  @if (l.spin || l.inside) {
+                    <div class="sp-part">
+                      <span [class.muted]="!spotCount(l)" [attr.data-testid]="'sp-spots-' + l.id">{{ spotLine(l) }}</span>
+                      <span class="sp-acts">
+                        @if (p.can || spotCount(l)) {
+                          <button type="button" class="btn btn-soft sp-small" (click)="spot(l)" [attr.data-testid]="'sp-spots-open-' + l.id">{{ sw.open(spotCount(l)) }}</button>
+                        }
+                      </span>
+                    </div>
+                  }
                 </div>
               </li>
               @if (insideOpen() === l.id && l.inside; as i) {
@@ -135,6 +177,11 @@ import { SpinMaker } from './spin-maker';
                   } @else {
                     <div class="sp-acts" style="justify-content:flex-start">
                       <button type="button" class="btn btn-soft sp-small" style="background:#FFFFFF" [disabled]="busy()" (click)="turn(l, s)" [attr.data-testid]="'sp-turn-' + l.id">{{ w.turn }}</button>
+                      @if (s.blur_key) {
+                        <button type="button" class="btn btn-soft sp-small" style="background:#FFFFFF" [disabled]="busy()" (click)="blurOff(l, s)" [attr.data-testid]="'sp-blur-off-' + l.id">{{ bw.off }}</button>
+                      } @else if (p.blur?.ready && p.can) {
+                        <button type="button" class="btn btn-soft sp-small" style="background:#FFFFFF" (click)="blur(l, s)" [attr.data-testid]="'sp-blur-' + l.id">{{ bw.blur }}</button>
+                      }
                       <button type="button" class="btn btn-soft sp-small" style="background:#FFFFFF" (click)="asking.set(l.id)" [attr.data-testid]="'sp-remove-' + l.id">{{ w.remove }}</button>
                     </div>
                   }
@@ -153,6 +200,11 @@ export class DealerSpinsPage {
   readonly data = inject(DealerData);
   readonly w = SPINS_PAGE;
   readonly iw = INSIDES_PAGE;
+  readonly bw = BLUR_PAGE;
+  readonly sw = SPOTS_PAGE;
+  /** the spin being blurred, and the listing whose hotspots are being changed */
+  readonly blurring = signal<Blurring | null>(null);
+  readonly spotting = signal<SpinListing | null>(null);
   readonly page = signal<DealerSpins | null>(null);
   readonly failed = signal(false);
   readonly busy = signal(false);
@@ -180,6 +232,76 @@ export class DealerSpinsPage {
   line(s: DealerSpin): string { return spinLine(s); }
 
   insideText(i: DealerInside): string { return insideLine(i); }
+
+  spotCount(l: SpinListing): number { return (l.spots?.outside ?? 0) + (l.spots?.inside ?? 0); }
+
+  spotLine(l: SpinListing): string { return this.sw.line(l.spots?.outside ?? 0, l.spots?.inside ?? 0); }
+
+  spot(l: SpinListing): void {
+    this.said.set(null);
+    this.open.set(null);
+    this.insideOpen.set(null);
+    this.spotting.set(l);
+  }
+
+  spotsClosed(l: SpinListing, counts: { outside: number; inside: number }): void {
+    const p = this.page();
+    if (p) this.page.set({ ...p, listings: p.listings.map((x) => (x.id === l.id ? { ...x, spots: counts } : x)) });
+    this.spotting.set(null);
+  }
+
+  /** Whether the business's new spins are blurred (its owner or a manager). */
+  async setBlur(on: boolean): Promise<void> {
+    const p = this.page();
+    if (!p?.blur) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const r = await firstValueFrom(this.api.post<{ on: boolean }>('/api/dealer/spins/settings', { blur: on }));
+      this.page.set({ ...p, blur: { ...p.blur, on: r.on } });
+      this.said.set(r.on ? this.bw.settingOn : this.bw.settingOff);
+    } catch (x) {
+      this.said.set(null);
+      this.error.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** A spin's background blurred from its own pictures (as they were before any blur). */
+  blur(l: SpinListing, s: DealerSpin): void {
+    this.said.set(null);
+    this.open.set(null);
+    this.blurring.set({ listing: l, sources: s.plain?.length ? s.plain : s.urls ?? [], width: s.width, height: s.height, reverse: s.reverse, fromMaker: false });
+  }
+
+  blurSaved(b: Blurring, saved: BlurSaved): void {
+    const s = this.page()?.listings.find((x) => x.id === b.listing.id)?.spin;
+    if (s) this.update(b.listing.id, { ...s, blur_key: saved.blur_key, blurred_at: new Date().toISOString(), plain: s.plain?.length ? s.plain : s.urls, urls: saved.urls });
+    this.blurring.set(null);
+    this.open.set(b.listing.id);
+    this.said.set(this.bw.saved);
+    void this.load();
+  }
+
+  blurCancelled(b: Blurring): void {
+    this.blurring.set(null);
+    if (b.fromMaker) { this.open.set(b.listing.id); this.said.set(this.w.saved); }
+  }
+
+  async blurOff(l: SpinListing, s: DealerSpin): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await firstValueFrom(this.api.post(`/api/dealer/spins/${l.id}`, { op: 'blur-off' }));
+      this.update(l.id, { ...s, blur_key: null, blurred_at: null, urls: s.plain?.length ? s.plain : s.urls, plain: undefined });
+      this.said.set(this.bw.offDone);
+    } catch (x) {
+      this.error.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
   async load(): Promise<void> {
     this.failed.set(false);
@@ -270,9 +392,17 @@ export class DealerSpinsPage {
     if (p) this.page.set({ ...p, listings: p.listings.map((x) => (x.id === id ? { ...x, spin } : x)) });
   }
 
-  saved(l: SpinListing, spin: DealerSpin & { urls: string[] }): void {
+  saved(l: SpinListing, made: DealerSpin & { urls: string[]; blurFrom?: Blob[] }): void {
+    const { blurFrom, ...spin } = made;
     this.update(l.id, { ...spin, made_at: new Date().toISOString(), by: null });
     this.making.set(null);
+    // its background blurred next, from the pictures just made (the business chose it)
+    if (blurFrom?.length) {
+      this.said.set(null);
+      this.blurring.set({ listing: { ...l, spin: { ...spin, made_at: new Date().toISOString(), by: null } }, sources: blurFrom, width: spin.width, height: spin.height,
+        reverse: spin.reverse, fromMaker: true });
+      return;
+    }
     this.open.set(l.id);
     this.said.set(this.w.saved);
     void this.load();

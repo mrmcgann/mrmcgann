@@ -315,7 +315,7 @@ public static partial class AdminEndpoints
                     return Done();
 
                 // ---- The partners editor and the staff's tools for listings (migration 58; AdminEndpoints.Listings.cs) ----
-                case "partner-save" or "listing-withdraw" or "listing-correct" or "listing-fee-refund" or "listing-give" or "listing-video-off" or "remove-bidder":
+                case "partner-save" or "listing-withdraw" or "listing-correct" or "listing-fee-refund" or "listing-give" or "listing-video-off" or "spin-spot-off" or "remove-bidder":
                     return await ListingToolsAsync(ctx, db, who, action, b, Friendly);
 
                 // ---- Money: an account's Xero code, the ledger's check, matching with Stripe (migrations 71 and 72; AdminEndpoints.Money.cs) ----

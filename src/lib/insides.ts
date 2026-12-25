@@ -6,6 +6,7 @@
 // inside_limits() (tests/unit/insides.test.mjs); the sums are the viewer's on the website and in both apps (app.json's
 // inside cases). Pure.
 import { securityDate } from "./authWords.ts";
+import type { ListingSpot } from "./spinSpots.ts";
 
 export const INSIDE_LIMITS = {
   /** the two pictures kept: the larger for computers and most phones, the smaller where a phone can't take the larger */
@@ -68,6 +69,45 @@ export function insideFocal(fov: number, width: number, height: number): { x: nu
   return width >= height ? { x: (t * width) / height, y: t } : { x: t, y: (t * height) / width };
 }
 
+const RAD = Math.PI / 180;
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Where a point on the 360° photo (yaw: degrees round from its middle, to the right; pitch: degrees up) shows in a view
+ *  of width by height looking `look`: pixels from its top left, or null when it's behind the view or outside it. The
+ *  drawing programs' sums the other way round, so a hotspot inside (migration 144) sits where the photo shows it. */
+export function insideProject(yaw: number, pitch: number, look: InsideLook, width: number, height: number): { x: number; y: number } | null {
+  if (!(width > 0) || !(height > 0)) return null;
+  const la = yaw * RAD, ph = pitch * RAD;
+  let x = Math.cos(ph) * Math.sin(la), y = Math.sin(ph), z = -Math.cos(ph) * Math.cos(la);
+  // back by the view's turn round (the programs turn by it last), then by how far up it looks
+  const cy = Math.cos(look.yaw * RAD), sy = Math.sin(look.yaw * RAD);
+  [x, z] = [x * cy + z * sy, -x * sy + z * cy];
+  const cp = Math.cos(look.pitch * RAD), sp = Math.sin(look.pitch * RAD);
+  [y, z] = [y * cp + z * sp, -y * sp + z * cp];
+  if (z > -1e-6) return null;
+  const f = insideFocal(look.fov, width, height);
+  const vx = x / -z / f.x, vy = y / -z / f.y;
+  if (Math.abs(vx) > 1 || Math.abs(vy) > 1) return null;
+  return { x: round2(((vx + 1) / 2) * width), y: round2(((1 - vy) / 2) * height) };
+}
+
+/** The point on the 360° photo a tap at (x, y) pixels from a view's top left looks at: its yaw (0 to 359.9) and pitch
+ *  (never past INSIDE_LIMITS.pitchMax either way), to a tenth of a degree, as the database keeps a hotspot inside. */
+export function insideAim(x: number, y: number, look: InsideLook, width: number, height: number): { yaw: number; pitch: number } {
+  const f = insideFocal(look.fov, width, height);
+  const vx = width > 0 ? (2 * x) / width - 1 : 0, vy = height > 0 ? 1 - (2 * y) / height : 0;
+  let dx = vx * f.x, dy = vy * f.y, dz = -1;
+  const n = Math.hypot(dx, dy, dz);
+  dx /= n; dy /= n; dz /= n;
+  const cp = Math.cos(look.pitch * RAD), sp = Math.sin(look.pitch * RAD);
+  [dy, dz] = [dy * cp - dz * sp, dy * sp + dz * cp];
+  const cy = Math.cos(look.yaw * RAD), sy = Math.sin(look.yaw * RAD);
+  [dx, dz] = [dx * cy - dz * sy, dx * sy + dz * cy];
+  const yaw = Math.round(norm(Math.atan2(dx, -dz) / RAD) * 10) / 10;
+  const pitch = Math.round(clamp(Math.asin(clamp(dy, -1, 1)) / RAD, -INSIDE_LIMITS.pitchMax, INSIDE_LIMITS.pitchMax) * 10) / 10;
+  return { yaw: yaw >= 360 ? 0 : yaw, pitch };
+}
+
 /** Where a device that can't draw the view shows the photo from instead: the part of it the view would cover (x may run
  *  past the photo's right edge, where it carries on from the left). */
 export function insideCrop(look: InsideLook, width: number, height: number, imageWidth: number, imageHeight: number): { x: number; y: number; w: number; h: number } {
@@ -126,8 +166,9 @@ export const INSIDE_VIEW = {
   turnedLeft: (deg: number) => `Turned ${deg}° left`,
 } as const;
 
-/** A listing's inside, as the API gives it inside its spin (GET /api/lots/{id}: spin.inside, while the spin shows). */
-export interface ListingInside { url: string; small: string; heading: number }
+/** A listing's inside, as the API gives it inside its spin (GET /api/lots/{id}: spin.inside, while the spin shows), with
+ *  its hotspots (migration 144). */
+export interface ListingInside { url: string; small: string; heading: number; spots?: ListingSpot[] }
 
 /** The inside as the dealer dashboard's page has it (dealer_spins(); the API adds the pictures' addresses). */
 export interface DealerInside {

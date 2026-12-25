@@ -8,7 +8,8 @@ import { Gallery } from './gallery';
 const photos = [1, 2, 3, 4, 5, 6].map((n) => ({ url: `https://photos.example/lot-photos/1/${n}.jpg`, angle: n === 1 ? 'Front' : null }));
 const spin = { frames: 36, width: 1280, height: 720, reverse: false, urls: Array.from({ length: 36 }, (_, i) => `https://photos.example/lot-photos/spins/k/${String(i).padStart(2, '0')}.jpg`) };
 
-type Spin = typeof spin & { inside?: { url: string; small: string; heading: number } | null };
+type Spot = { id: number; kind: 'feature' | 'damage'; label: string; note: string | null; photo: string | null; frame?: number; track?: { d: number; x: number; y: number }[]; yaw?: number; pitch?: number };
+type Spin = typeof spin & { inside?: { url: string; small: string; heading: number; spots?: Spot[] } | null; spots?: Spot[] };
 const inside = { url: 'https://photos.example/lot-photos/insides/k/large.jpg', small: 'https://photos.example/lot-photos/insides/k/small.jpg', heading: 90 };
 
 function gallery(s: Spin | null, list = photos, video: string | null = null) {
@@ -153,6 +154,20 @@ describe("a spin's 360° photo of the inside (migration 136)", () => {
     expect(el.querySelector('[data-testid="gallery-outside"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('tb-inside-view')).toBeNull();
     expect(el.querySelector('tb-spin-view')).not.toBeNull();
+  });
+
+  it('lists the hotspots on the spin and on the inside, each under its own view (migration 144)', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const { el, fixture } = gallery({ ...spin, spots: [{ id: 7, kind: 'feature', label: 'Tow bar', note: null, photo: null, frame: 0, track: [{ d: 0, x: 0.5, y: 0.6 }] }],
+      inside: { ...inside, spots: [{ id: 8, kind: 'damage', label: 'Seat wear', note: null, photo: null, yaw: 0, pitch: 0 }] } });
+    (el.querySelector('[data-testid="gallery-spin"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('tb-spin-view [data-testid="spot-7"]')?.textContent).toContain('Tow bar');
+    expect(el.querySelector('[data-testid="spot-8"]')).toBeNull();
+    (el.querySelector('[data-testid="gallery-inside"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('tb-inside-view [data-testid="spot-8"]')?.textContent).toContain('Seat wear');
+    expect(el.querySelector('tb-inside-view')?.classList).toContain('with-spots');
   });
 
   it('has no Outside and Inside for a spin without one', () => {

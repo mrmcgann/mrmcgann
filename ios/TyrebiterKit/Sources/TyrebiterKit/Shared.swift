@@ -465,10 +465,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var chat: ChatWords?
     /// Help writing a listing (register section 92): "Write it for me" and the price guide in List an item.
     public var listHelp: ListHelpWords?
+    /// Hotspots on 360° spins (migration 144): each kind's name and colour, and the viewer's words.
+    public var spots: SpotWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, video, cards, autobiller, photo, suggest, chat, listHelp
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, video, cards, autobiller, photo, suggest, chat, listHelp, spots
     }
 
     public init(from decoder: Decoder) throws {
@@ -515,6 +517,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         suggest = c.maybe(.suggest)
         chat = c.maybe(.chat)
         listHelp = c.maybe(.listHelp)
+        spots = c.maybe(.spots)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

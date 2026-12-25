@@ -245,6 +245,40 @@ describe("a listing for staff: its video (migration 124)", () => {
   });
 });
 
+describe("a listing for staff: its hotspots (migration 144)", () => {
+  it('lists its hotspots, and takes one down saying why, the seller told', async () => {
+    const spots = [{ id: 7, place: 'outside', kind: 'feature', label: 'Tow bar', note: 'Rated to 3,500 kg.' }, { id: 8, place: 'inside', kind: 'damage', label: 'Seat wear', note: null }];
+    const r = await open([listing({ spin_spots: spots }), listing({ spin_spots: [spots[1]] })],
+      { 'spin-spot-off': () => of({ ok: true, note: "The hotspot's off the spin. The seller's been told why." }) });
+    expect(r.q('admin-listing-spots')!.textContent).toContain('Its hotspots');
+    expect(r.q('admin-spot-7')!.textContent).toContain('On the spin · Feature: Tow bar · Rated to 3,500 kg.');
+    expect(r.q('admin-spot-8')!.textContent).toContain('Inside · Wear or damage: Seat wear');
+    await r.click('spot-off-7');
+    expect(r.q('spot-off-7-open')!.textContent).toContain('Its other hotspots stay');
+    const why = r.q('spot-off-7-open')!.querySelector('input') as HTMLInputElement;
+    why.value = 'It covers a dent';
+    why.dispatchEvent(new Event('input'));
+    r.f.detectChanges();
+    (r.q('spot-off-7-open')!.querySelectorAll('button')[0] as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/spin-spot-off', body: { lotId: 10842, spotId: 7, why: 'It covers a dent' } }]);
+    expect(r.q('admin-listing-notice')!.textContent).toContain("The hotspot's off the spin.");
+    expect(r.q('admin-spot-7')).toBeNull();
+    expect(r.q('admin-spot-8')).not.toBeNull();
+  });
+
+  it('shows nothing for a listing with no hotspots, and only safety takes one down', async () => {
+    let r = await open([listing()]);
+    expect(r.q('admin-listing-spots')).toBeNull();
+    TestBed.resetTestingModule();
+    staffRoles = ['support'];
+    r = await open([listing({ spin_spots: [{ id: 7, place: 'outside', kind: 'feature', label: 'Tow bar', note: null }] })]);
+    expect(r.q('admin-spot-7')).not.toBeNull();
+    expect(r.q('spot-off-7')).toBeNull();
+    staffRoles = ['owner'];
+  });
+});
+
 describe('a listing for staff: each tool is its role\'s (migration 128)', () => {
   it('shows customer support correcting and giving, never taking down, refunding or removing bids', async () => {
     const live = listing({ bidders: [{ user_id: 'b-1', first_name: 'Bea', last_name: 'Bidder', email: 'bea@example.com', mobile: null, member_name: 'bea', max: 12500, leading: true } as never],

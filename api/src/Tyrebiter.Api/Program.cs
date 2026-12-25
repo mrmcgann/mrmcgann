@@ -251,6 +251,19 @@ builder.Services.AddSingleton<ShopVault>();
 builder.Services.AddSingleton<IShopWeb>((_) => new GuardedShopWeb($"Tyrebiter/1.0 (+{builder.Configuration["Site:SiteUrl"] ?? ""}/help)"));
 builder.Services.AddSingleton<ShopSync>();
 builder.Services.AddSingleton<SpinStore>();
+// the background blur for 360° spins (migration 144; register section 93): Google Cloud Vision's object localization,
+// signed in as the API's own service account (Vision__On "true" from Terraform once vision.googleapis.com is enabled;
+// Vision__ServiceAccount, a key's JSON, only off Google Cloud). Without it, the blur isn't offered.
+var vision = new VisionOptions
+{
+    On = string.Equals(config["Vision:On"], "true", StringComparison.OrdinalIgnoreCase),
+    ServiceAccount = Set(config["Vision:ServiceAccount"]),
+};
+if (config["Vision:Endpoint"] is { Length: > 0 } visionAt) vision.Endpoint = visionAt;
+builder.Services.AddHttpClient("vision", (c) => c.Timeout = TimeSpan.FromSeconds(25));
+builder.Services.AddSingleton<IVehicleFinder>((sp) => vision.On
+    ? new VisionVehicleFinder(sp.GetRequiredService<IHttpClientFactory>().CreateClient("vision"), vision)
+    : new NoVehicleFinder());
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)

@@ -2,7 +2,8 @@ import Foundation
 
 /// A listing's 360° spin (migration 88): its pictures' addresses in order, their size, and whether dragging right goes
 /// forwards through them (the walk-around went the other way round). GET /api/lots/{id}'s `spin`, while it shows one,
-/// with its 360° photo of the inside when it has one (migration 136).
+/// with its 360° photo of the inside when it has one (migration 136), and its hotspots (migration 144). Its pictures are
+/// the blurred ones while its background is blurred.
 public struct ListingSpin: Decodable, Sendable, Hashable {
     public var frames: Int
     public var width: Int
@@ -10,11 +11,12 @@ public struct ListingSpin: Decodable, Sendable, Hashable {
     public var reverse: Bool
     public var urls: [String]
     public var inside: SpinInside?
+    public var spots: [ListingSpot]
 
-    enum CodingKeys: String, CodingKey { case frames, width, height, reverse, urls, inside }
+    enum CodingKeys: String, CodingKey { case frames, width, height, reverse, urls, inside, spots }
 
-    public init(frames: Int, width: Int, height: Int, reverse: Bool, urls: [String], inside: SpinInside? = nil) {
-        self.frames = frames; self.width = width; self.height = height; self.reverse = reverse; self.urls = urls; self.inside = inside
+    public init(frames: Int, width: Int, height: Int, reverse: Bool, urls: [String], inside: SpinInside? = nil, spots: [ListingSpot] = []) {
+        self.frames = frames; self.width = width; self.height = height; self.reverse = reverse; self.urls = urls; self.inside = inside; self.spots = spots
     }
 
     public init(from decoder: Decoder) throws {
@@ -25,6 +27,7 @@ public struct ListingSpin: Decodable, Sendable, Hashable {
         height = try c.decodeIfPresent(Int.self, forKey: .height) ?? 9
         reverse = try c.decodeIfPresent(Bool.self, forKey: .reverse) ?? false
         inside = try c.decodeIfPresent(SpinInside.self, forKey: .inside).flatMap { $0.url.isEmpty ? nil : $0 }
+        spots = c.or(.spots, [])
     }
 }
 

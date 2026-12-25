@@ -1051,5 +1051,20 @@ button to use the starting, asking or Buy Now price it suggests, and the searche
 valuation. Help and Privacy say so; the terms are unchanged. Not yet: a description from the photos, and the first
 website's and the Expo app's List an item.
 
+## Stage 6, part 16: hotspots and the background blur on 360° spins (built)
+
+Migration 144, register section 93. Rory (26 December 2026 in Auckland, "Okay next please" after help writing a
+listing): the rest of Trade Me's Dealer 360°, the plan's Photos row. Feature hotspots: a business marks up to 12 on a
+spin and 12 on its inside, each a feature (blue) or wear and damage (in the urgent colour), in its own words with one of
+the listing's photos if it likes; on the spin a hotspot follows what it marks round a few pictures, inside it sits where
+it was placed. Buyers press a dot, or its name in the list under the spin, on the new website and in both apps; the
+words follow the listing's rules (no contact details, and never that buyers have no rights), the automatic checks read
+them, and our team can take one down, saying why. The background blur, as Trade Me's optional add-on: a business blurs
+a spin of the outside as it saves it (or its owner or a manager makes that the choice for every new spin), or later;
+small copies of the spin's pictures go to Google Cloud Vision, which finds what's listed in each, the blur is drawn on
+the dealer's device, checked in a preview, and kept beside the plain pictures, so it comes off at any time. The seller
+terms, Help and Privacy say so (the terms keep their version). Not yet: a video on a hotspot, hotspots through stock
+files and dealer software, and the first website's and the Expo app's.
+
 Next: the next row to Trade Me's standard.
 
