@@ -113,7 +113,9 @@ class LegalTest {
         val runs = terms.sections.flatMap { it.paras }.flatMap { LegalText.runs(it) }
         assertTrue(runs.any { it.bold } && runs.none { "<" in it.text })
         val links = api.legal("website-terms").sections.flatMap { it.paras }.flatMap { LegalText.runs(it) }.mapNotNull { it.href }
-        assertTrue(links.contains("/terms") && links.contains("/privacy") && links.all { Route.fromLink(it)?.reading == true })
+        assertTrue(links.contains("/terms") && links.contains("/privacy") && links.filter { it != "/api-terms" }.all { Route.fromLink(it)?.reading == true })
+        // the API terms (migration 140) are the website's, for developers: they open there
+        assertTrue(links.contains("/api-terms") && Route.fromLink("/api-terms")?.reading != true)
         // the privacy policy: a heading and its text each
         val privacy = api.legal("privacy")
         assertTrue(!privacy.html && privacy.version == null && privacy.sections.size >= 8 && privacy.sections.all { it.id == it.title && it.paras.size == 1 })

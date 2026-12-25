@@ -945,6 +945,7 @@
       "terms": "legal",
       "privacy": "legal",
       "website-terms": "legal",
+      "api-terms": "legal",
       "seller-agreement": "legal",
       "listing-promise": "legal",
       "contact": "help",
@@ -4366,6 +4367,1138 @@
         "perMinute": 300
       }
     }
+  },
+  "publicApi": {
+    "limits": {
+      "apps": 5,
+      "callbacks": 5,
+      "name": [
+        2,
+        40
+      ],
+      "purpose": [
+        40,
+        1000
+      ],
+      "per_hour": 1000,
+      "access_seconds": 3600,
+      "code_seconds": 600,
+      "idle_days": 182,
+      "grace_seconds": 10,
+      "page_size": 50,
+      "max_page_size": 100,
+      "updates": 100
+    },
+    "words": {
+      "oauth": {
+        "invalid_request": "Send grant_type with what it needs, as a form: a code, its redirect_uri and code_verifier, or a refresh_token; and your client ID and secret.",
+        "unsupported_grant_type": "Use grant_type=authorization_code or grant_type=refresh_token.",
+        "invalid_client": "That client ID and secret aren't an application of ours (or it's been deleted, or has a new secret).",
+        "invalid_grant": "That code or refresh token isn't one we gave this application, or it's been used, run out or stopped. Send the member to allow it again.",
+        "invalid_scope": "Ask for read, or read and write, as the application may.",
+        "unauthorized_client": "This application can't be allowed at the moment.",
+        "access_denied": "The member didn't allow it.",
+        "slow_down": "Too many token requests. Keep each access token for its hour, and trade the refresh token only when it runs out.",
+        "login": "Log in to allow it.",
+        "suspended": "Your account is suspended, so it can't allow applications.",
+        "personal": "Only business members can allow applications.",
+        "not_approved": "Our team hasn't approved this application yet, so only its own business can allow it.",
+        "unavailable": "This application can't be used at the moment.",
+        "terms": "Tick the box to agree to the seller terms for the listings it makes.",
+        "challenge": "That link is missing something we need. Go back to the application and start again.",
+        "bad_client": "We don't know that application.",
+        "bad_redirect": "That application didn't say where to come back to properly."
+      },
+      "noToken": "Send the member's access token: Authorization: Bearer <token>.",
+      "badToken": "That access token isn't one of ours, or it's run out or been stopped. Trade the refresh token for a new one.",
+      "scope": "The member let this application read only. Send them to allow it to write.",
+      "limited": "That's {n} calls this hour for this member through this application. Wait for the next hour.",
+      "badStatus": "Ask for selling, drafts, sold, unsold, withdrawn or all.",
+      "badPage": "page and page_size are whole numbers from 1 (page_size up to {n}).",
+      "badSince": "since is a time, as an ISO 8601 date and time.",
+      "badAfter": "after is the next value an earlier answer gave you.",
+      "badBody": "Send a JSON object.",
+      "badListing": "Send listing: a JSON object of the listing's fields.",
+      "badField": "{field} isn't one of a listing's fields. GET /api/v1/catalogue lists them.",
+      "badValue": "{field} is text, a number, true or false{list}.",
+      "notFound": "We couldn't find that listing in the member's account.",
+      "noSale": "We couldn't find that sale in the member's account.",
+      "noQuestion": "We couldn't find that question.",
+      "noTemplate": "We couldn't find that shipping template.",
+      "noPhoto": "Send the photo as form data: photo.",
+      "notDraft": "Only a draft can be listed this way. Promote a live listing instead.",
+      "notLive": "Only a live listing can be promoted.",
+      "terms": "The seller terms have changed since the member allowed this application. Send them to allow it again before it lists.",
+      "readOnly": "The member let this application read only. Send them to allow it to write.",
+      "badPay": "pay is balance or account.",
+      "due": "Listing it costs {due}, and there isn't enough on the member's balance. They can top up, or use their monthly invoice.",
+      "unknown": "Unknown request."
+    },
+    "fields": [
+      "category",
+      "kind",
+      "title",
+      "subtitle",
+      "description",
+      "condition",
+      "make",
+      "model",
+      "variant",
+      "year",
+      "odometer",
+      "hours",
+      "transmission",
+      "fuel",
+      "colour",
+      "engine_cc",
+      "gvm_kg",
+      "berths",
+      "length_m",
+      "lams",
+      "registration",
+      "rego_plate",
+      "rego_expiry",
+      "suburb",
+      "state",
+      "postcode",
+      "sale",
+      "start_price",
+      "reserve",
+      "buy_now",
+      "quantity",
+      "asking_price",
+      "near_offer",
+      "show_phone",
+      "run_days",
+      "end_hour",
+      "pickup",
+      "shipping",
+      "ship_free",
+      "ship_arrange",
+      "ship_per",
+      "pay_methods",
+      "pay_note"
+    ],
+    "acks": [
+      "owner",
+      "handover",
+      "viewings",
+      "true"
+    ],
+    "catalogue": {
+      "version": "1",
+      "categories": [
+        {
+          "key": "cars",
+          "name": "Cars",
+          "kinds": [
+            {
+              "key": "sedan",
+              "name": "Sedan"
+            },
+            {
+              "key": "hatch",
+              "name": "Hatchback"
+            },
+            {
+              "key": "wagon",
+              "name": "Wagon"
+            },
+            {
+              "key": "suv",
+              "name": "SUV"
+            },
+            {
+              "key": "coupe",
+              "name": "Coupe"
+            },
+            {
+              "key": "convertible",
+              "name": "Convertible"
+            },
+            {
+              "key": "people-mover",
+              "name": "People mover"
+            },
+            {
+              "key": "ute",
+              "name": "Ute"
+            },
+            {
+              "key": "van",
+              "name": "Van"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "odometer",
+            "transmission",
+            "fuel",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "motorbikes",
+          "name": "Motorbikes",
+          "kinds": [
+            {
+              "key": "road",
+              "name": "Road"
+            },
+            {
+              "key": "sport",
+              "name": "Sport"
+            },
+            {
+              "key": "cruiser",
+              "name": "Cruiser"
+            },
+            {
+              "key": "adventure",
+              "name": "Adventure"
+            },
+            {
+              "key": "dirt",
+              "name": "Dirt & off-road"
+            },
+            {
+              "key": "scooter",
+              "name": "Scooter"
+            },
+            {
+              "key": "atv",
+              "name": "Quad / ATV"
+            },
+            {
+              "key": "utv",
+              "name": "Side-by-side"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "odometer",
+            "engine_cc",
+            "lams",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "boats",
+          "name": "Boats & marine",
+          "kinds": [
+            {
+              "key": "runabout",
+              "name": "Runabout"
+            },
+            {
+              "key": "tinny",
+              "name": "Tinny"
+            },
+            {
+              "key": "fishing",
+              "name": "Fishing boat"
+            },
+            {
+              "key": "cabin",
+              "name": "Cabin cruiser"
+            },
+            {
+              "key": "jet-ski",
+              "name": "Jet ski"
+            },
+            {
+              "key": "yacht",
+              "name": "Yacht"
+            },
+            {
+              "key": "pontoon",
+              "name": "Pontoon"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "hours",
+            "length_m",
+            "colour"
+          ]
+        },
+        {
+          "key": "car-parts",
+          "name": "Car parts & accessories",
+          "kinds": [
+            {
+              "key": "wheels-tyres",
+              "name": "Wheels & tyres"
+            },
+            {
+              "key": "engine",
+              "name": "Engine & drivetrain"
+            },
+            {
+              "key": "exterior",
+              "name": "Body & exterior"
+            },
+            {
+              "key": "lighting",
+              "name": "Lights"
+            },
+            {
+              "key": "interior",
+              "name": "Interior"
+            },
+            {
+              "key": "performance",
+              "name": "Performance"
+            },
+            {
+              "key": "towing",
+              "name": "Towing & racks"
+            },
+            {
+              "key": "accessories",
+              "name": "Accessories"
+            },
+            {
+              "key": "tools",
+              "name": "Tools & car care"
+            },
+            {
+              "key": "other",
+              "name": "Other parts"
+            }
+          ],
+          "sale": [
+            "auction",
+            "buynow"
+          ],
+          "details": [
+            "condition",
+            "make",
+            "model"
+          ]
+        },
+        {
+          "key": "aircraft",
+          "name": "Aircraft",
+          "kinds": [
+            {
+              "key": "aeroplane",
+              "name": "Aeroplanes"
+            },
+            {
+              "key": "helicopter",
+              "name": "Helicopters"
+            },
+            {
+              "key": "glider",
+              "name": "Gliders"
+            },
+            {
+              "key": "microlight",
+              "name": "Microlights & gyrocopters"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "hours"
+          ]
+        },
+        {
+          "key": "buses",
+          "name": "Buses",
+          "kinds": [
+            {
+              "key": "minibus",
+              "name": "Minibus"
+            },
+            {
+              "key": "bus",
+              "name": "Bus"
+            },
+            {
+              "key": "coach",
+              "name": "Coach"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "odometer",
+            "transmission",
+            "fuel",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "car-stereos",
+          "name": "Car stereos",
+          "kinds": [
+            {
+              "key": "head-unit",
+              "name": "Head units"
+            },
+            {
+              "key": "speakers",
+              "name": "Speakers"
+            },
+            {
+              "key": "amplifiers",
+              "name": "Amplifiers"
+            },
+            {
+              "key": "subwoofers",
+              "name": "Subwoofers"
+            },
+            {
+              "key": "navigation",
+              "name": "GPS & navigation"
+            },
+            {
+              "key": "other",
+              "name": "Other"
+            }
+          ],
+          "sale": [
+            "auction",
+            "buynow"
+          ],
+          "details": [
+            "condition",
+            "make",
+            "model"
+          ]
+        },
+        {
+          "key": "caravans",
+          "name": "Caravans & motorhomes",
+          "kinds": [
+            {
+              "key": "caravan",
+              "name": "Caravan"
+            },
+            {
+              "key": "pop-top",
+              "name": "Pop-top"
+            },
+            {
+              "key": "camper",
+              "name": "Camper trailer"
+            },
+            {
+              "key": "motorhome",
+              "name": "Motorhome"
+            },
+            {
+              "key": "campervan",
+              "name": "Campervan"
+            },
+            {
+              "key": "fifth-wheeler",
+              "name": "Fifth wheeler"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "berths",
+            "length_m",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "horse-floats",
+          "name": "Horse floats",
+          "kinds": [
+            {
+              "key": "one-horse",
+              "name": "1 horse"
+            },
+            {
+              "key": "two-horse",
+              "name": "2 horse"
+            },
+            {
+              "key": "three-plus",
+              "name": "3 horse or more"
+            },
+            {
+              "key": "gooseneck",
+              "name": "Gooseneck"
+            },
+            {
+              "key": "horse-truck",
+              "name": "Horse truck"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "gvm_kg",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "specialist-cars",
+          "name": "Specialist cars",
+          "kinds": [
+            {
+              "key": "classic",
+              "name": "Classic"
+            },
+            {
+              "key": "muscle",
+              "name": "Muscle & performance"
+            },
+            {
+              "key": "hot-rod",
+              "name": "Hot rods & customs"
+            },
+            {
+              "key": "race",
+              "name": "Race & rally"
+            },
+            {
+              "key": "kit",
+              "name": "Kit & replica"
+            },
+            {
+              "key": "vintage",
+              "name": "Vintage"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "odometer",
+            "transmission",
+            "fuel",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "trailers",
+          "name": "Trailers",
+          "kinds": [
+            {
+              "key": "box",
+              "name": "Box trailer"
+            },
+            {
+              "key": "car",
+              "name": "Car trailer"
+            },
+            {
+              "key": "plant",
+              "name": "Plant trailer"
+            },
+            {
+              "key": "tipping",
+              "name": "Tipping trailer"
+            },
+            {
+              "key": "flat-top",
+              "name": "Flat top"
+            },
+            {
+              "key": "semi",
+              "name": "Semi-trailer"
+            },
+            {
+              "key": "horse",
+              "name": "Horse float"
+            },
+            {
+              "key": "boat",
+              "name": "Boat trailer"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "gvm_kg",
+            "length_m",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "trucks",
+          "name": "Trucks",
+          "kinds": [
+            {
+              "key": "prime-mover",
+              "name": "Prime mover"
+            },
+            {
+              "key": "tipper",
+              "name": "Tipper"
+            },
+            {
+              "key": "curtainsider",
+              "name": "Curtainsider"
+            },
+            {
+              "key": "tray",
+              "name": "Tray / tabletop"
+            },
+            {
+              "key": "pantech",
+              "name": "Pantech"
+            },
+            {
+              "key": "refrigerated",
+              "name": "Refrigerated"
+            },
+            {
+              "key": "cab-chassis",
+              "name": "Cab chassis"
+            },
+            {
+              "key": "tilt-tray",
+              "name": "Tilt tray"
+            },
+            {
+              "key": "beavertail",
+              "name": "Beavertail"
+            },
+            {
+              "key": "crane",
+              "name": "Crane truck"
+            },
+            {
+              "key": "tanker",
+              "name": "Tanker"
+            },
+            {
+              "key": "agitator",
+              "name": "Concrete agitator"
+            },
+            {
+              "key": "hook-lift",
+              "name": "Hook lift / skip"
+            },
+            {
+              "key": "waste",
+              "name": "Waste / compactor"
+            },
+            {
+              "key": "vacuum",
+              "name": "Vacuum / sucker"
+            },
+            {
+              "key": "service",
+              "name": "Service body"
+            },
+            {
+              "key": "livestock",
+              "name": "Livestock"
+            },
+            {
+              "key": "car-carrier",
+              "name": "Car carrier"
+            },
+            {
+              "key": "light",
+              "name": "Light truck"
+            },
+            {
+              "key": "rigid",
+              "name": "Rigid truck"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "odometer",
+            "transmission",
+            "fuel",
+            "gvm_kg",
+            "colour",
+            "registration"
+          ]
+        },
+        {
+          "key": "wrecked-cars",
+          "name": "Wrecked cars",
+          "kinds": [
+            {
+              "key": "repairable",
+              "name": "Repairable"
+            },
+            {
+              "key": "parts",
+              "name": "For parts"
+            },
+            {
+              "key": "statutory",
+              "name": "Statutory write-off"
+            }
+          ],
+          "sale": [
+            "auction",
+            "classified"
+          ],
+          "details": [
+            "make",
+            "model",
+            "variant",
+            "year",
+            "odometer",
+            "transmission",
+            "fuel",
+            "colour",
+            "registration"
+          ]
+        }
+      ],
+      "states": [
+        {
+          "key": "QLD",
+          "name": "Queensland"
+        },
+        {
+          "key": "NSW",
+          "name": "New South Wales"
+        },
+        {
+          "key": "VIC",
+          "name": "Victoria"
+        },
+        {
+          "key": "WA",
+          "name": "Western Australia"
+        },
+        {
+          "key": "SA",
+          "name": "South Australia"
+        },
+        {
+          "key": "TAS",
+          "name": "Tasmania"
+        },
+        {
+          "key": "NT",
+          "name": "Northern Territory"
+        },
+        {
+          "key": "ACT",
+          "name": "Australian Capital Territory"
+        }
+      ],
+      "conditions": [
+        "new",
+        "used"
+      ],
+      "transmissions": [
+        {
+          "key": "Auto",
+          "name": "Automatic"
+        },
+        {
+          "key": "Manual",
+          "name": "Manual"
+        },
+        {
+          "key": "CVT",
+          "name": "CVT (automatic)"
+        },
+        {
+          "key": "Automated manual",
+          "name": "Dual-clutch or automated manual"
+        }
+      ],
+      "fuels": [
+        "Petrol",
+        "Diesel",
+        "Hybrid",
+        "Electric",
+        "LPG",
+        "Other"
+      ],
+      "pickups": [
+        {
+          "key": "allowed",
+          "name": "The buyer can pick it up"
+        },
+        {
+          "key": "must",
+          "name": "The buyer must pick it up"
+        },
+        {
+          "key": "none",
+          "name": "No pick-ups: I'll send it"
+        }
+      ],
+      "pay_methods": [
+        {
+          "key": "bank",
+          "name": "Bank transfer"
+        },
+        {
+          "key": "payid",
+          "name": "PayID"
+        },
+        {
+          "key": "cash",
+          "name": "Cash on pick-up"
+        },
+        {
+          "key": "other",
+          "name": "Other (say how)"
+        }
+      ],
+      "ship_per": [
+        "item",
+        "order"
+      ],
+      "packages": [
+        {
+          "key": "basic",
+          "name": "Basic"
+        },
+        {
+          "key": "standard",
+          "name": "Standard"
+        },
+        {
+          "key": "premium",
+          "name": "Premium"
+        }
+      ],
+      "extras": [
+        {
+          "key": "subtitle",
+          "name": "Subtitle"
+        },
+        {
+          "key": "highlight",
+          "name": "Highlight"
+        },
+        {
+          "key": "feature",
+          "name": "Home page"
+        }
+      ],
+      "quantity_max": 1000,
+      "fields": [
+        {
+          "key": "category",
+          "type": "text",
+          "what": "Its category's key (the catalogue's categories)."
+        },
+        {
+          "key": "kind",
+          "type": "text",
+          "what": "What kind it is, in its category (the catalogue's kinds)."
+        },
+        {
+          "key": "title",
+          "type": "text",
+          "what": "5 to 80 characters, no contact details."
+        },
+        {
+          "key": "subtitle",
+          "type": "text",
+          "what": "Up to 50 characters, shown with a subtitle extra."
+        },
+        {
+          "key": "description",
+          "type": "text",
+          "what": "What it is, its condition and its faults, 20 to 6,000 characters."
+        },
+        {
+          "key": "condition",
+          "type": "text",
+          "what": "new or used."
+        },
+        {
+          "key": "make",
+          "type": "text",
+          "what": "A vehicle's make, as the catalogue names it."
+        },
+        {
+          "key": "model",
+          "type": "text",
+          "what": "Its model."
+        },
+        {
+          "key": "variant",
+          "type": "text",
+          "what": "Its variant or badge."
+        },
+        {
+          "key": "year",
+          "type": "number",
+          "what": "Its year of manufacture."
+        },
+        {
+          "key": "odometer",
+          "type": "number",
+          "what": "Kilometres."
+        },
+        {
+          "key": "hours",
+          "type": "number",
+          "what": "Engine hours (boats, machinery)."
+        },
+        {
+          "key": "transmission",
+          "type": "text",
+          "what": "Its gearbox (the catalogue's choices)."
+        },
+        {
+          "key": "fuel",
+          "type": "text",
+          "what": "Its fuel (the catalogue's choices)."
+        },
+        {
+          "key": "colour",
+          "type": "text",
+          "what": "Its colour."
+        },
+        {
+          "key": "engine_cc",
+          "type": "number",
+          "what": "Engine size in cc."
+        },
+        {
+          "key": "gvm_kg",
+          "type": "number",
+          "what": "Gross vehicle mass in kg."
+        },
+        {
+          "key": "berths",
+          "type": "number",
+          "what": "Berths (caravans, motorhomes)."
+        },
+        {
+          "key": "length_m",
+          "type": "number",
+          "what": "Length in metres (boats, caravans)."
+        },
+        {
+          "key": "lams",
+          "type": "text",
+          "what": "yes or no: approved for learner motorcyclists."
+        },
+        {
+          "key": "registration",
+          "type": "text",
+          "what": "registered or unregistered."
+        },
+        {
+          "key": "rego_plate",
+          "type": "text",
+          "what": "Its plate, when registered."
+        },
+        {
+          "key": "rego_expiry",
+          "type": "date",
+          "what": "When its registration runs out (YYYY-MM-DD)."
+        },
+        {
+          "key": "suburb",
+          "type": "text",
+          "what": "Where it is."
+        },
+        {
+          "key": "state",
+          "type": "text",
+          "what": "Its state or territory (QLD, NSW, VIC, TAS, SA, WA, NT, ACT)."
+        },
+        {
+          "key": "postcode",
+          "type": "text",
+          "what": "Its postcode."
+        },
+        {
+          "key": "sale",
+          "type": "text",
+          "what": "How it sells: auction, classified (an asking price) or buynow (Buy Now only, car parts and car stereos)."
+        },
+        {
+          "key": "start_price",
+          "type": "number",
+          "what": "An auction's starting price, whole dollars."
+        },
+        {
+          "key": "reserve",
+          "type": "number",
+          "what": "An auction's reserve (only the seller sees it), whole dollars."
+        },
+        {
+          "key": "buy_now",
+          "type": "number",
+          "what": "A Buy Now price, whole dollars (an auction's, or a Buy Now only listing's)."
+        },
+        {
+          "key": "quantity",
+          "type": "number",
+          "what": "Buy Now only: how many, 1 to 1,000."
+        },
+        {
+          "key": "asking_price",
+          "type": "number",
+          "what": "An asking price, whole dollars."
+        },
+        {
+          "key": "near_offer",
+          "type": "boolean",
+          "what": "An asking price: or near offer."
+        },
+        {
+          "key": "show_phone",
+          "type": "boolean",
+          "what": "An asking price: show their checked mobile to logged-in members."
+        },
+        {
+          "key": "run_days",
+          "type": "number",
+          "what": "An auction's days, 2 to 30 (set when it's listed)."
+        },
+        {
+          "key": "end_hour",
+          "type": "number",
+          "what": "The hour it closes, 0 to 23, on its state's clock (set when it's listed)."
+        },
+        {
+          "key": "pickup",
+          "type": "text",
+          "what": "allowed, must or none."
+        },
+        {
+          "key": "shipping",
+          "type": "list",
+          "what": "Up to 10 shipping costs: each { label, cost }."
+        },
+        {
+          "key": "ship_free",
+          "type": "boolean",
+          "what": "Free shipping Australia-wide."
+        },
+        {
+          "key": "ship_arrange",
+          "type": "boolean",
+          "what": "Shipping arranged after the sale."
+        },
+        {
+          "key": "ship_per",
+          "type": "text",
+          "what": "item or order: a Buy Now only listing's shipping, each item's or the order's."
+        },
+        {
+          "key": "pay_methods",
+          "type": "list",
+          "what": "How the buyer pays: bank, payid, cash, other."
+        },
+        {
+          "key": "pay_note",
+          "type": "text",
+          "what": "With other: how."
+        }
+      ],
+      "access": {
+        "read": {
+          "name": "Read",
+          "what": "See your listings, their questions and your sales (with your buyers' details), and what's happened to them."
+        },
+        "write": {
+          "name": "Read and write",
+          "what": "See your listings, their questions and your sales (with your buyers' details), and list, change and take down your listings, answer questions, update your sales and pay for listings from your Tyrebiter balance or monthly invoice."
+        }
+      },
+      "limits": {
+        "apps": 5,
+        "callbacks": 5,
+        "name": [
+          2,
+          40
+        ],
+        "purpose": [
+          40,
+          1000
+        ],
+        "per_hour": 1000,
+        "access_seconds": 3600,
+        "code_seconds": 600,
+        "idle_days": 182,
+        "grace_seconds": 10,
+        "page_size": 50,
+        "max_page_size": 100,
+        "updates": 100
+      }
+    },
+    "termsVersion": "2026-12-25"
   },
   "billing": {
     "said": {
@@ -13157,7 +14290,8 @@
       "incidentId",
       "postId",
       "campaignId",
-      "chatId"
+      "chatId",
+      "appId"
     ],
     "staff": {
       "pages": {
@@ -13267,6 +14401,9 @@
           "tech"
         ],
         "site-status": [
+          "tech"
+        ],
+        "api-apps": [
           "tech"
         ],
         "security": [],
@@ -13507,6 +14644,9 @@
         "status-notice": [
           "tech"
         ],
+        "api-app": [
+          "tech"
+        ],
         "staff-add": [],
         "staff-roles": [],
         "staff-remove": [],
@@ -13545,6 +14685,12 @@
         "complaintDo": "Say whether it looks fine or comes down.",
         "complaintFine": "Done: the reports are closed, and the ad keeps running.",
         "complaintStopped": "Done: the ad is down, and the reports are closed.",
+        "apiAppItem": "We couldn't find that application.",
+        "apiAppDo": "Choose approve, decline, suspend or set it going again.",
+        "apiApproved": "Approved: its business is told.",
+        "apiDeclined": "Declined: its business is told why.",
+        "apiSuspended": "Suspended: every member's access through it stopped, and its business is told why.",
+        "apiReinstated": "It can be used again: its business is told.",
         "chatItem": "We couldn't find that chat.",
         "chatDo": "Say whether it looks fine or the chat ends.",
         "chatFine": "Done: the reports are closed, and the chat goes on.",
@@ -14101,7 +15247,8 @@
           "7. If you’re selling as a business",
           [
             "Selling in trade needs a business membership. You choose it when you sign up, or switch to it under Membership on your account page, giving your business’s name, its ABN if it has one, and whether it’s registered for GST. From then on every one of your listings shows you’re a business, and the membership can’t be changed back to personal. A personal membership is for selling your own things: don’t use one to sell in trade. Keep your business’s details up to date, and if it’s clear from your selling that you sell in trade, we can make your membership a business one, telling you why.",
-            "When you sell to a consumer, the consumer guarantees apply to the sale and are yours to meet. If you’re registered for GST, your price includes GST and you give the buyer your tax invoice."
+            "When you sell to a consumer, the consumer guarantees apply to the sale and are yours to meet. If you’re registered for GST, your price includes GST and you give the buyer your tax invoice.",
+            "<b>Applications you allow.</b> As a business member you can let software use your account through our API (Help, “Can I use my own software to list on Tyrebiter?”), on our page that asks you, for reading only or for reading and writing. When you let one write, you agree to these terms and the declarations you’d tick listing by hand for each listing it makes: what it lists, changes, answers and does for you is yours, as if you’d done it yourself, and its listing fees come from your balance or monthly invoice. Allow only software you trust, from a business you know. You can stop one any time on API applications in My Tyrebiter; every one you’ve allowed stops when you change your password, when you’re no longer a business member, or when it hasn’t been used for six months. An application your business registers is under our <a class=\"blue\" href=\"/api-terms\">API terms</a>."
           ]
         ],
         [
@@ -14176,7 +15323,7 @@
       ]
     },
     "website-terms": {
-      "version": "Version 23 December 2026",
+      "version": "Version 25 December 2026",
       "html": true,
       "content": [
         [
@@ -14201,7 +15348,7 @@
           "w-use",
           "3. Using the website and app fairly",
           [
-            "Don’t: copy or scrape listings, photos or prices with software, bots or scripts (personal use, like sharing a listing link, is fine); bid with automated tools or for anyone else; interfere with a listing, the website or other people’s accounts; give false information or pretend to be someone else; or upload anything unlawful, offensive or that isn’t yours to share.",
+            "Don’t: copy or scrape listings, photos or prices with software, bots or scripts (personal use, like sharing a listing link, is fine, and so is software a business member allows through our API, under our <a class=\"blue\" href=\"/api-terms\">API terms</a>); bid with automated tools or for anyone else; interfere with a listing, the website or other people’s accounts; give false information or pretend to be someone else; or upload anything unlawful, offensive or that isn’t yours to share.",
             "Don’t use details you get through Tyrebiter (such as a member’s name, mobile or email after a sale, or the address for a pick-up) for anything other than the sale they were given for, and don’t pass them on. Don’t put phone numbers, emails or websites in listings, questions or answers, or use them to arrange a sale off Tyrebiter.",
             "Questions, answers, reports and anything else you send must be honest and about the item or the sale. We may take down a question or answer that breaks these terms, or remove personal details from it."
           ]
@@ -14264,7 +15411,89 @@
             "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
             "Complaints: contact us on {{PHONE}} or {{EMAIL}}. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
             "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-            "This version: 23 December 2026."
+            "This version: 25 December 2026."
+          ]
+        ]
+      ]
+    },
+    "api-terms": {
+      "version": "Version 25 December 2026",
+      "html": true,
+      "content": [
+        [
+          "a-about",
+          "1. About these terms",
+          [
+            "These terms cover using the Tyrebiter API: the ways software lists and manages listings on Tyrebiter for a business, described at {{DOMAIN}}/developers/api. They’re between your business and {{LEGAL_NAME}} (ABN {{ABN}}) (“Tyrebiter”, “we”), and your business agrees to them for each application it registers, and again for each change our team checks.",
+            "Our <a class=\"blue\" href=\"/website-terms\">website terms</a> and <a class=\"blue\" href=\"/privacy\">privacy policy</a> apply too. If they and these terms conflict about the API, these terms apply.",
+            "Nothing in these terms excludes, restricts or changes any right you have under the Australian Consumer Law that can’t lawfully be excluded."
+          ]
+        ],
+        [
+          "a-who",
+          "2. Who it’s for, and what we approve",
+          [
+            "The API is for businesses on Tyrebiter (members with a business membership) to list and manage their own listings and get updates on them, and for software built to do that for businesses. It isn’t for personal use, buyer tools (bidding, buying, watching listings or monitoring prices), copying or collecting listings or members’ details, comparing prices, a service that competes with Tyrebiter, or training or testing other systems.",
+            "Register each application on API applications in My Tyrebiter, saying truly what it does and who uses it. That’s what our team approves it for (its approved purpose), and it uses the API only for that: tell us before it does anything else, by changing what it says, and we’ll check it again. We decide whether to approve an application, can ask you about it at any time, and can stop approving it if it changes. Until we approve it, only your business can allow it."
+          ]
+        ],
+        [
+          "a-keys",
+          "3. Your client ID and secret",
+          [
+            "Keep your application’s client secret secret: on your server, never in an app on a phone, in a web page or anywhere someone else can read it, and never use it for another application. If you think someone else has it, make a new one straight away on API applications and tell us on {{PHONE}}.",
+            "Your application is your business’s: you’re responsible for what it does, and for everyone who builds or runs it for you."
+          ]
+        ],
+        [
+          "a-members",
+          "4. Members’ accounts",
+          [
+            "Your application acts for a member only after they’ve allowed it on our page, and only within what they allowed. Never ask a member for their Tyrebiter password or sign-in codes, never let anyone else use their access, and stop acting for a member as soon as they stop your application.",
+            "What it does for a member is theirs: a listing it makes is the member’s own, under our seller terms, and its listing fees come from their balance or monthly invoice. Make sure each listing is true and complete and follows our rules for listings, and that the member has seen and agreed to what your application lists for them."
+          ]
+        ],
+        [
+          "a-data",
+          "5. Members’ details, and what’s on Tyrebiter",
+          [
+            "Through the API you’ll get personal information about members: a seller’s own, and, after a sale, their buyer’s name, contact details and delivery address. Use it only to do what the member allowed your application to do. Handle it as the Privacy Act 1988 and the Australian Privacy Principles require of a business they apply to, whether or not they apply to yours, and have a privacy policy that tells members what you do with it.",
+            "Keep everything you get through the API safe from loss and from being seen, changed or used by anyone who shouldn’t, with security at least as good as the OWASP Top 10 asks of a web application. Tell us within 72 hours if you think any of it has been lost or got out, and help us and the member deal with it.",
+            "Keep it only as long as you need it for the member: delete it when they stop your application, when they ask you to, when these terms end for your application, or when we ask you to. Don’t sell, rent or pass it on, and don’t combine it with other information about them without their agreement.",
+            "Listings, photos and everything else on Tyrebiter stay ours and our members’. Show them only as they are, and keep what you show current, getting it again from the API rather than relying on an old copy."
+          ]
+        ],
+        [
+          "a-limits",
+          "6. Fair use",
+          [
+            "Each member can make 1,000 calls an hour through each application, and each method keeps its own limits. We may change the limits, for every application or for one, and an application that needs more can ask us. Don’t try to get around a limit, overload Tyrebiter, reach anything the API doesn’t offer, or use the website or app with software instead of the API."
+          ]
+        ],
+        [
+          "a-changes",
+          "7. Changes, suspension and ending",
+          [
+            "We may change the API and these terms. We’ll email your application’s contact at least 30 days before a change that would stop it working or gives you more to do, unless we must make it sooner to protect members or Tyrebiter, or the law requires it. Using the API after a change takes effect means you accept it.",
+            "We may suspend an application, or a member’s access through it, straight away if it breaks these terms, puts members or Tyrebiter at risk, or the law requires us to, and we’ll tell you why. Your business can stop using the API at any time by deleting its application.",
+            "When an application is deleted or suspended, every member’s access through it ends straight away. Sections 5 and 8 still apply after that."
+          ]
+        ],
+        [
+          "a-liability",
+          "8. Fees and liability",
+          [
+            "The API is free to use. Fees for what an application does for a member (listing fees, say) are the member’s, as our seller terms set out.",
+            "We provide the API as it is, and can’t promise it’ll always be available or free of faults. To the extent the law allows, we’re not liable for any loss your business, your application or its users suffer from using it, and our total liability to your business for the API is limited to $100.",
+            "Your business is responsible for its application, and makes good any loss we suffer because it, or your business, broke these terms or the law, except to the extent we caused it."
+          ]
+        ],
+        [
+          "a-law",
+          "9. Law and questions",
+          [
+            "Queensland law governs these terms, and Queensland’s courts can decide any dispute about them. Questions about the API or these terms: {{PHONE}} or {{EMAIL}}.",
+            "This version: 25 December 2026."
           ]
         ]
       ]
@@ -14279,7 +15508,7 @@
         ],
         [
           "What we collect",
-          "Your name, date of birth, address, email and mobile, whether your membership is personal or business (and since when), and for a business membership its name, its ABN if it has one and whether it's registered for GST, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter (with the viewing times you ask for, your trade-in's details and your mobile, if you send them), when you're shown a seller's number, and your live chats with businesses (what you and they write, when each side read it, whether you shared your mobile and email with them, and any report about a chat). Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases (with how you chose to get each one and, for shipping, the address to send it to, its cost, the day it's to be sent by, and when it was sent with its courier and tracking number if the seller gave them) and listings, the listings you watch (and when to remind you, and any offers businesses send you on them), the listings you look at while logged in (your Recently viewed, unless you turn it off), the searches and the sellers you save, the alerts and emails you choose (with a record of when and how you said yes or no to our marketing emails), dispute reports you file or answer (with their photos and screenshots), messages with us, and our team's notes about your account (what you asked us and what we did about it). The state you choose to see shipping for (under Refine, Delivering to) stays in your browser or on your phone: it isn't sent to us. If you open a store: what you put on it (with its street address and postcode if you give them, which we show on its page and in our dealer directory, and your opening hours, enquiry forms, automatic reply, live chat greeting and dealer services), the other locations it's linked with and the asks to link them (with who on your team asked or answered), the makes you ask us to show it's an authorised dealer for (with the maker's page you give us, who on your team asked, and when and how we checked each one), our decisions on it (and why, if we can't approve it, we suspend it, we stop its watchlist offers, we take it out of a group of locations, or we decline or take off one of its makes), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). If your business loads its stock from files: your stock settings and declarations, a record of each file and what it did (with when, and the internet address and browser an upload came from), the web addresses of your feed and your photos (we fetch each photo from its address), and your feed's key, kept so it can't be read back. If a business invites you to its team: the invitation, your role and when you joined or left, and a list of what you do on its dealer dashboard (emails you mark, questions you answer, files you bring in, settings you change), with what you write in its live chats and when you're answering them. If your business sends watchlist offers: each offer, who on your team sent it and how many members it went to. A seller's Fixed Price Offer: who it went to, and whether each accepted it or said no thanks; and that you asked a seller for one. If your business adds 360° spins: each spin's pictures and its photo of the inside (stripped of everything but the picture, such as where they were taken), and who on your team made each and when. When a spin is made from a video, the video and its sound stay on the device: only still pictures from it are sent to us. A photo of the inside is drawn afresh on the device, so only the picture is sent, never the camera's own file. If your business connects its dealer software: each connection's name, what it can use, who connected it and when it was last used, its secret (kept so it can't be read back), what it listed, changed or took down, and why, if we switch one off. If your business connects its online shop: the shop's address and name, the access it gave us (kept so it can't be read back), its products (their titles, descriptions, prices, stock, photos and web addresses), your choices for each, and each sale we sent to it. If your business is invoiced monthly: how it pays (a bank account's or a card's last digits and a card's brand: the full details, and your Direct Debit Request, are kept by our payment provider, Stripe), its limit, and its invoices and payments. When you pay us by card (a top-up, a listing fee or promotion, your store, or your monthly invoice), our payment provider tells us the card's brand, its last four digits, the country it's from, a code for it (the same for that card wherever it's used, never the card number) and how risky its fraud checks rated the payment. If you save a card (Saved cards): the same, with its expiry and whether it's credit, debit or prepaid, and when you saved it and last paid with it; the card itself is kept by our payment provider, Stripe, and we only charge it when you choose to pay with it, or each Thursday while Autobiller is on with it. If you turn on Autobiller: the card it charges, when you agreed to it, each week's charge (how much, and whether it went through, with what your bank said if it didn't), and when and why it went off. We don't see or keep your card number: card payments are taken by our payment provider. When you pay with a saved card in our app, your phone checks it's you (Face ID, Touch ID, your fingerprint or your phone's lock): that happens on your phone, and nothing about it is sent to us."
+          "Your name, date of birth, address, email and mobile, whether your membership is personal or business (and since when), and for a business membership its name, its ABN if it has one and whether it's registered for GST, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter (with the viewing times you ask for, your trade-in's details and your mobile, if you send them), when you're shown a seller's number, and your live chats with businesses (what you and they write, when each side read it, whether you shared your mobile and email with them, and any report about a chat). Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases (with how you chose to get each one and, for shipping, the address to send it to, its cost, the day it's to be sent by, and when it was sent with its courier and tracking number if the seller gave them) and listings, the listings you watch (and when to remind you, and any offers businesses send you on them), the listings you look at while logged in (your Recently viewed, unless you turn it off), the searches and the sellers you save, the alerts and emails you choose (with a record of when and how you said yes or no to our marketing emails), dispute reports you file or answer (with their photos and screenshots), messages with us, and our team's notes about your account (what you asked us and what we did about it). The state you choose to see shipping for (under Refine, Delivering to) stays in your browser or on your phone: it isn't sent to us. If you open a store: what you put on it (with its street address and postcode if you give them, which we show on its page and in our dealer directory, and your opening hours, enquiry forms, automatic reply, live chat greeting and dealer services), the other locations it's linked with and the asks to link them (with who on your team asked or answered), the makes you ask us to show it's an authorised dealer for (with the maker's page you give us, who on your team asked, and when and how we checked each one), our decisions on it (and why, if we can't approve it, we suspend it, we stop its watchlist offers, we take it out of a group of locations, or we decline or take off one of its makes), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). If your business loads its stock from files: your stock settings and declarations, a record of each file and what it did (with when, and the internet address and browser an upload came from), the web addresses of your feed and your photos (we fetch each photo from its address), and your feed's key, kept so it can't be read back. If a business invites you to its team: the invitation, your role and when you joined or left, and a list of what you do on its dealer dashboard (emails you mark, questions you answer, files you bring in, settings you change), with what you write in its live chats and when you're answering them. If your business sends watchlist offers: each offer, who on your team sent it and how many members it went to. A seller's Fixed Price Offer: who it went to, and whether each accepted it or said no thanks; and that you asked a seller for one. If your business adds 360° spins: each spin's pictures and its photo of the inside (stripped of everything but the picture, such as where they were taken), and who on your team made each and when. When a spin is made from a video, the video and its sound stay on the device: only still pictures from it are sent to us. A photo of the inside is drawn afresh on the device, so only the picture is sent, never the camera's own file. If your business connects its dealer software: each connection's name, what it can use, who connected it and when it was last used, its secret (kept so it can't be read back), what it listed, changed or took down, and why, if we switch one off. If you allow an application to use your account through our API: which one, what you allowed it to do, when, the internet address and browser you allowed it from, and when it last used your account. If your business registers an application: what it says about it (its name, what it does, its website, contact email and the addresses it comes back to), its secret (kept so it can't be read back), and our decisions on it. If your business connects its online shop: the shop's address and name, the access it gave us (kept so it can't be read back), its products (their titles, descriptions, prices, stock, photos and web addresses), your choices for each, and each sale we sent to it. If your business is invoiced monthly: how it pays (a bank account's or a card's last digits and a card's brand: the full details, and your Direct Debit Request, are kept by our payment provider, Stripe), its limit, and its invoices and payments. When you pay us by card (a top-up, a listing fee or promotion, your store, or your monthly invoice), our payment provider tells us the card's brand, its last four digits, the country it's from, a code for it (the same for that card wherever it's used, never the card number) and how risky its fraud checks rated the payment. If you save a card (Saved cards): the same, with its expiry and whether it's credit, debit or prepaid, and when you saved it and last paid with it; the card itself is kept by our payment provider, Stripe, and we only charge it when you choose to pay with it, or each Thursday while Autobiller is on with it. If you turn on Autobiller: the card it charges, when you agreed to it, each week's charge (how much, and whether it went through, with what your bank said if it didn't), and when and why it went off. We don't see or keep your card number: card payments are taken by our payment provider. When you pay with a saved card in our app, your phone checks it's you (Face ID, Touch ID, your fingerprint or your phone's lock): that happens on your phone, and nothing about it is sent to us."
         ],
         [
           "How you use the site",
@@ -14303,7 +15532,7 @@
         ],
         [
           "Who sees what",
-          "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). In a live chat with a business, the people on its team who answer its chats see your member name and what you write, and your mobile and email only if you share them; the chat is a lead in its inbox too, and any dealer software it connects to collect its leads gets the chat's first message (and your mobile and email once you share them). Our team reads a chat only once someone in it reports it. When you buy from a business that has connected its own online shop, we send your name, email, mobile and, for shipping, the address you gave to that shop as an order, so the business can send it from there: the business keeps it in its shop on Shopify or WooCommerce (which may be kept outside Australia) under its own privacy policy, and uses it only for that sale. We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers, Recently viewed and the listings we suggest you might like are yours alone: a seller isn't told who saved them, who looked at their listings or who they're suggested to, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
+          "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it, and the emails we send for a business (its automatic replies, watchlist offers and Fixed Price Offers) give the business's name and ABN, as the law asks. A seller who sends a Fixed Price Offer sees its bidders only by the made-up names bid history shows them by, with their highest bids, and how many others are watching it, never who; they're told when someone asks them for one, never who; and each member it went to sees only their own. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). On an asking-price listing, signed-in members see the seller's mobile number if the seller chooses to show it. When you email a seller from a listing, we send them your message, your first name, your member name and your email address, so they can reply to you, with anything you choose to add (your mobile, the time you'd like to see it, your trade-in's details). If the seller is a business with a store, it also has them in its leads inbox on Tyrebiter for 12 months (deleting your account takes them out), where the people on its team who answer its emails see them too, as does any dealer software it connects to collect them, and if it has an automatic reply, we email it to you for the business, at most once a day from each business (stop them in your notification settings or with the link in the email). In a live chat with a business, the people on its team who answer its chats see your member name and what you write, and your mobile and email only if you share them; the chat is a lead in its inbox too, and any dealer software it connects to collect its leads gets the chat's first message (and your mobile and email once you share them). Our team reads a chat only once someone in it reports it. An application a seller allows through our API gets what they let it: their listings, their questions and their sales, with their buyers' names, contact details and delivery addresses as the seller sees them; the business that runs it must keep them safe and use them only for that seller, under our API terms and its own privacy policy. When you buy from a business that has connected its own online shop, we send your name, email, mobile and, for shipping, the address you gave to that shop as an order, so the business can send it from there: the business keeps it in its shop on Shopify or WooCommerce (which may be kept outside Australia) under its own privacy policy, and uses it only for that sale. We give the address only to the buyer, for a pick-up, once the seller confirms payment. After an auction sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. A buyer's delivery address goes only to that seller, for that sale (and to us, if something goes wrong with it), and we fill it in for you the next time you buy. At Tyrebiter, each person on our team sees and does only what their job needs (the roles an owner gives them), signs in with a code from their phone as well as their password, and what they do in our staff tools is logged. Our service providers (hosting, payments, ID checks, email and text messages, and Anthropic for the automated checks of listings and for searching with a photo) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches, favourite sellers, Recently viewed and the listings we suggest you might like are yours alone: a seller isn't told who saved them, who looked at their listings or who they're suggested to, and a business that sends an offer to the members watching its listing is told how many it went to, never who. If you're on a business's team, the others on it see your name, member name and role, and its owner and managers also see your email and what you did on its dealer dashboard, never your own buying, selling or balance."
         ],
         [
           "Feedback reports",
@@ -14343,7 +15572,7 @@
         ],
         [
           "How long we keep it",
-          "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The listings we suggest you might like aren't kept: they're worked out each time you look (and for an email, when it's sent). When we last emailed you some is kept until you've stopped them for 30 days, or your account is deleted. The record of when and how you said yes or no to our marketing emails is kept while your account is open and for 2 years after it's deleted. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. A live chat is kept for 12 months after its last message (and while a report about it waits for our team), and when you delete your account, what you wrote in chats is deleted. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. When a business disconnects its online shop, the access the shop gave us is deleted straight away, and the shop's products 30 days later; the record of each sale sent to the shop is kept for a year. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin and its photo of the inside are deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
+          "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. The listings we suggest you might like aren't kept: they're worked out each time you look (and for an email, when it's sent). When we last emailed you some is kept until you've stopped them for 30 days, or your account is deleted. The record of when and how you said yes or no to our marketing emails is kept while your account is open and for 2 years after it's deleted. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. A live chat is kept for 12 months after its last message (and while a report about it waits for our team), and when you delete your account, what you wrote in chats is deleted. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. An application you've allowed through our API keeps its access until you stop it, change your password or stop being a business member, or it goes unused for six months; an application's record is kept for 2 years after its business deletes it. When a business disconnects its online shop, the access the shop gave us is deleted straight away, and the shop's products 30 days later; the record of each sale sent to the shop is kept for a year. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. A listing's 360° spin and its photo of the inside are deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. Autobiller's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. A photo you search with isn't kept at all: it's used for that one search."
         ],
         [
           "Access, correction and deletion",
@@ -14748,6 +15977,14 @@
             [
               "Can I connect my online shop?",
               "Yes, if your business sells car parts or car stereos in its own online shop on Shopify or WooCommerce, at no extra cost, once your store is on show. On the dealer dashboard's Online shop page, you (or a manager) choose your shop, agree to the seller terms for it and approve Tyrebiter in your shop. Your stock settings (GST and your business's declarations) and a shipping template come first, as for stock files. Then choose which products to list, or have new ones list by themselves, what they are, and whether to change their prices; you can also change a product's title, description, price or category for Tyrebiter without changing your shop. Their stock stays in step: each sale on Tyrebiter goes to your shop as an order for you to send, and a product that sells out in your shop comes off Tyrebiter. Disconnect it there any time, and its listings come off Tyrebiter."
+            ],
+            [
+              "Can I use my own software to list on Tyrebiter?",
+              "Yes, if you're a business member, through our API, the way Trade Me's in-trade sellers can. Software your business or another builds can list your auctions, asking prices and Buy Now only car parts and car stereos, change and take them down, add photos, answer questions and update your sales. Its business registers it on API applications in My Tyrebiter, and our team checks it first. To let it use your account, it sends you to our page, where you log in, see what it does and what it can do, and say yes or no. If you let it write, you agree to the seller terms and the declarations for each listing it makes, as if you'd listed it yourself, and its listing fees come from your balance or monthly invoice. It never sees your password, and it can't bid, buy or take money out of your balance. The API isn't for buyers' tools. Developers: {{DOMAIN}}/developers/api."
+            ],
+            [
+              "How do I stop an application using my account?",
+              "On API applications in My Tyrebiter, under Applications you've allowed, choose Stop it: it can't use your account any more, straight away. Every application you've allowed also stops when you change your password, when you're no longer a business member, or when it hasn't been used for six months."
             ],
             [
               "What's the leads inbox?",

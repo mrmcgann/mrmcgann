@@ -80,7 +80,7 @@ public static class SiteEndpoints
             ? path : $"{photoBase.TrimEnd('/')}/{AdminEndpoints.AdImageFolder}/{path}";
 
     /// <summary>
-    /// GET /api/legal/{doc} (terms, seller-terms, website-terms, privacy, help): the document filled with the live
+    /// GET /api/legal/{doc} (terms, seller-terms, website-terms, api-terms, privacy, help): the document filled with the live
     /// settings and the business's details, the way the website fills it (Legal.Doc; legalDoc() in
     /// src/content/marketplace.ts), with our own sign-in's words while it signs members in. The same for everyone: kept
     /// here and at the edge for five minutes.

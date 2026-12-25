@@ -9338,8 +9338,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // the times each kind may wait, as the copy tells members
   q = await c.query(`select queue_days() d`);
   // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
-  // listing report does, and migration 137's chats reported)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ chat: 1, make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, adcomplaint: 1 }),
+  // listing report does, migration 137's chats reported, and migration 140's API applications)
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ chat: 1, make: 2, risk: 1, sale: 1, check: 1, store: 2, apiapp: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, adcomplaint: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -9453,7 +9453,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 16 && ['report', 'check', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'campaign', 'adcomplaint', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 17 && ['report', 'check', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'campaign', 'adcomplaint', 'invoicing', 'cashout', 'apiapp'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -11764,7 +11764,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let sup = await kindsOf(S.SUP), fin = await kindsOf(S.FIN), own = await kindsOf(U.ADM);
   ok("staff roles: the queue shows support's kinds to support", JSON.stringify(sup.map((x) => x.c).sort()) === JSON.stringify(['dispute', 'message', 'sale']) && (sup[0]?.k || []).includes('message'),
     JSON.stringify(sup));
-  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 16,
+  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 17,
     JSON.stringify([fin, own.length]));
   r = await c.query(`select item from queue_items() where kind = 'message' order by came desc limit 1`);
   const msg = r.rows[0].item;
@@ -13645,6 +13645,169 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.SO}'`);
   q = await c.query(`select status, off_why from shop_links where id = ${LINK4}`); ok('online shop: its account deleted: off', q.rows[0]?.status === 'off' && q.rows[0].off_why === 'account', JSON.stringify(q.rows));
   q = await c.query(`select count(*)::int n from lots where seller_id = '${U.SO}' and status in ('draft', 'scheduled', 'live')`); ok('online shop: none of its listings left up', q.rows[0].n === 0, q.rows[0].n);
+}
+
+// ---------- Trade Me's API (migration 140): applications businesses register, and business members allow, to list and manage their own listings ----------
+{
+  // Ada builds software (a business); Sam sells (a business) and allows it; Pip is a personal member
+  Object.assign(U, { AO: 'e2e2e2e2-0000-4000-8000-0000000002e1', AS: 'e2e2e2e2-0000-4000-8000-0000000002e2', AP: 'e2e2e2e2-0000-4000-8000-0000000002e3' });
+  for (const [k, email] of [['AO', 'ada.api@x.example'], ['AS', 'sam.api@x.example'], ['AP', 'pip.api@x.example']]) {
+    await c.query(`insert into auth.users (id, email, encrypted_password) values ($1, $2, 'old')`, [U[k], email]);
+  }
+  await c.query(`update profiles set details_done = true, first_name = 'Ada', last_name = 'Soft', company_name = 'Ada Software Pty Ltd', membership = 'business' where id = $1`, [U.AO]);
+  await c.query(`update profiles set details_done = true, first_name = 'Sam', last_name = 'Sells', company_name = 'Sam''s Spares', membership = 'business' where id = $1`, [U.AS]);
+  await c.query(`update profiles set details_done = true, first_name = 'Pip', last_name = 'Own' where id = $1`, [U.AP]);
+  const one = async (who, sql, params) => { const r = await as(who, sql, params); return { r, x: r.rows?.[0]?.x }; };
+  const ID = 'tba_' + 'a'.repeat(30), SECRET = 'e'.repeat(64), CB = 'https://app.adasoft.example/back';
+  const app = (o = {}) => JSON.stringify({ name: 'Ada Lister', purpose: 'Lists our customers\u2019 car parts on Tyrebiter from their own stock systems, and keeps them in step.',
+    website: 'https://adasoft.example', contact: 'API@AdaSoft.example', access: 'write', callbacks: [CB, ' ' + CB + ' ', 'https://app.adasoft.example/two?x=1'],
+    terms: '2026-12-25', client_id: ID, secret_hash: SECRET, secret_hint: 'wxyz', ...o });
+
+  let { r, x } = await one('service', `select api_limits() x`);
+  ok('api: its limits (Trade Me\'s 1,000 calls an hour, six months unused)', x?.apps === 5 && x.callbacks === 5 && x.per_hour === 1000 && x.access_seconds === 3600
+    && x.code_seconds === 600 && x.idle_days === 182 && x.grace_seconds === 10, JSON.stringify(x));
+  ({ x } = await one('service', `select array[api_callback_ok('https://a.example/back'), api_callback_ok('https://a.example:8443/b?x=1'), api_callback_ok('http://a.example/b'),
+      api_callback_ok('https://a.example/b#x'), api_callback_ok('https://localhost/b'), api_callback_ok('https://user@a.example/b')] x`));
+  ok('api: an address it comes back to is https, with no # part', JSON.stringify(x) === '[true,true,false,false,false,false]', JSON.stringify(x));
+
+  // registering: a business member only, in words, each part checked
+  r = await as('AP', `select api_app_save($1::jsonb)`, [app()]); ok('api: only business members register an application', r.error?.includes('api_app:only business members'), r.error);
+  for (const [o, said] of [[{ name: 'Tyrebiter Sync' }, 'can\'t say Tyrebiter'], [{ purpose: 'Too short.' }, '40 to 1,000'], [{ website: 'http://adasoft.example' }, 'starting https://'],
+    [{ contact: 'nobody' }, 'email address'], [{ access: 'everything' }, 'choose what it does'], [{ callbacks: [] }, '1 to 5 addresses'],
+    [{ callbacks: ['https://a.example/#x'] }, 'no # part'], [{ terms: '' }, 'API terms']]) {
+    r = await as('AO', `select api_app_save($1::jsonb)`, [app(o)]); ok(`api: refused in words (${said})`, r.error?.includes(said), r.error);
+  }
+  ({ r, x } = await one('AO', `select api_app_save($1::jsonb) x`, [app()])); const APP = Number(x?.saved || 0);
+  const A0 = x?.apps?.[0];
+  ok('api: registered, waiting for our team, never its secret', APP > 0 && A0?.status === 'waiting' && A0.client_id === ID && A0.secret_hint === 'wxyz' && !('secret_hash' in A0)
+    && A0.contact === 'api@adasoft.example' && A0.callbacks.join() === [CB, 'https://app.adasoft.example/two?x=1'].join() && A0.access === 'write' && x.business === true,
+    JSON.stringify(r.error || x));
+  let q = await c.query(`select kind, item, who from queue_items() where kind = 'apiapp'`);
+  ok('api: in the queue for tech, two business days', q.rows.length === 1 && q.rows[0].item === String(APP) && q.rows[0].who === U.AO, JSON.stringify(q.rows));
+  ({ x } = await one('service', `select array[staff_queue_roles()->'apiapp', staff_page_roles()->'api-apps', queue_days()->'apiapp'] x`));
+  ok('api: the queue\'s kind and page are tech\'s', JSON.stringify(x) === '[["tech"],["tech"],2]', JSON.stringify(x));
+
+  // allowing it: an unknown one, or an address it doesn't come back to, is never sent anywhere
+  r = await as('AS', `select api_authorise_view('tba_nobody', '${CB}', 'write')`); ok('api: an unknown application', r.error?.includes('api_oauth:bad_client'), r.error);
+  r = await as('AS', `select api_authorise_view('${ID}', 'https://evil.example/back', 'write')`); ok('api: an address it doesn\'t come back to', r.error?.includes('api_oauth:bad_redirect'), r.error);
+  ({ x } = await one('AS', `select api_authorise_view('${ID}', '${CB}', 'write') x`));
+  ok('api: before it\'s approved, only its own business can allow it', x?.can === false && x.why === 'not_approved' && x.app.name === 'Ada Lister' && x.app.business === 'Ada Software Pty Ltd', JSON.stringify(x));
+  ({ x } = await one('AP', `select api_authorise_view('${ID}', '${CB}', 'read') x`)); ok('api: a personal member can\'t', x?.why === 'personal', JSON.stringify(x));
+  ({ x } = await one('AO', `select api_authorise_view('${ID}', '${CB}', 'bogus') x`)); ok('api: what it asks for, as OAuth says it\'s wrong', x?.error === 'invalid_scope', JSON.stringify(x));
+  ({ x } = await one('AO', `select api_authorise_view('${ID}', '${CB}', null) x`)); ok('api: its own business can, to build and test it', x?.can === true && x.access === 'write' && x.app.mine === true, JSON.stringify(x));
+  const CH = 'A'.repeat(43), C1 = '1'.repeat(64), C2 = '2'.repeat(64), C3 = '3'.repeat(64);
+  r = await as('AO', `select api_authorise('${ID}', '${CB}', 'write', '${CH}', '${C1}', null, null, '203.0.113.9', 'test')`);
+  ok('api: writing needs the seller terms and declarations', r.error?.includes('api_oauth:terms'), r.error);
+  r = await as('AO', `select api_authorise('${ID}', '${CB}', 'write', 'short', '${C1}', '2026-12-25', array['owner'], '203.0.113.9', 'test')`);
+  ok('api: PKCE\'s challenge', r.error?.includes('api_oauth:challenge'), r.error);
+  ({ r, x } = await one('AO', `select api_authorise('${ID}', '${CB}', 'write', '${CH}', '${C1}', '2026-12-25', array['owner', 'true'], '203.0.113.9', 'test') x`));
+  ok('api: allowed: a code for ten minutes', x?.ok === true, JSON.stringify(r.error || x));
+  const T = (n) => String(n).repeat(64).slice(0, 64);
+  ({ x } = await one('service', `select api_code_redeem('${ID}', '${'f'.repeat(64)}', '${C1}', '${CB}', '${CH}', '${T(4)}', '${T(5)}') x`)); ok('api: a wrong secret', x?.error === 'invalid_client', JSON.stringify(x));
+  ({ x } = await one('service', `select api_code_redeem('${ID}', '${SECRET}', '${C1}', '${CB}', '${'B'.repeat(43)}', '${T(4)}', '${T(5)}') x`));
+  ok('api: a verifier that doesn\'t match', x?.error === 'invalid_grant', JSON.stringify(x));
+  ({ x } = await one('service', `select api_code_redeem('${ID}', '${SECRET}', '${C1}', '${CB}', '${CH}', '${T(4)}', '${T(5)}') x`));
+  ok('api: and the code can\'t be tried again', x?.error === 'invalid_grant', JSON.stringify(x));
+  await as('AO', `select api_authorise('${ID}', '${CB}', 'write', '${CH}', '${C2}', '2026-12-25', array['owner', 'true'], '203.0.113.9', 'test')`);
+  ({ r, x } = await one('service', `select api_code_redeem('${ID}', '${SECRET}', '${C2}', '${CB}', '${CH}', '${T(6)}', '${T(7)}') x`));
+  ok('api: a code traded for an hour\'s access and a refresh token', x?.expires_in === 3600 && x.scopes.join() === 'read,write', JSON.stringify(r.error || x));
+  ({ x } = await one('service', `select api_token_check('${T(6)}') x`));
+  ok('api: the token is its business\'s own, for now', x?.user === U.AO && x.name === 'Ada Lister' && x.scopes.join() === 'read,write' && x.terms === '2026-12-25'
+    && x.acks.join() === 'owner,true' && x.limit === 1000 && x.remaining === 999 && x.allowed === true, JSON.stringify(x));
+  ({ x } = await one('service', `select api_code_redeem('${ID}', '${SECRET}', '${C2}', '${CB}', '${CH}', '${T(8)}', '${T(9)}') x`));
+  q = await c.query(`select count(*)::int n from api_tokens where hash in ('${T(6)}', '${T(7)}')`);
+  ok('api: a code used twice takes back everything it gave (RFC 6749 4.1.2)', x?.error === 'invalid_grant' && q.rows[0].n === 0, JSON.stringify([x, q.rows]));
+
+  // our team approves it; Sam allows it; tokens traded each time
+  r = await as('AO', `select admin_api_app_decide(${APP}, 'approve', 'Checked its purpose and site')`); ok('api: only our team decides', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_api_app_decide(${APP}, 'approve', 'ok')`); ok('api: saying how it was checked', r.error?.includes('reason_needed'), r.error);
+  ({ r, x } = await one('ADM', `select admin_api_app_decide(${APP}, 'approve', 'Checked its purpose, site and contact') x`));
+  ok('api: approved, its business told', x?.status === 'approved' && x.owner.company === 'Ada Software Pty Ltd', JSON.stringify(r.error || x));
+  q = await c.query(`select title from notifications where user_id = '${U.AO}' and title like 'Your API application is approved%'`); ok('api: told', q.rows.length === 1, JSON.stringify(q.rows));
+  q = await c.query(`select count(*)::int n from queue_items() where kind = 'apiapp'`); ok('api: out of the queue', q.rows[0].n === 0, q.rows[0].n);
+  ({ x } = await one('AS', `select api_authorise_view('${ID}', '${CB}', 'write') x`)); ok('api: approved: any business member can allow it', x?.can === true && x.allowed === null, JSON.stringify(x));
+  await as('AS', `select api_authorise('${ID}', '${CB}', 'write', '${CH}', '${C3}', '2026-12-25', array['owner', 'true'], '203.0.113.10', 'test')`);
+  ({ x } = await one('service', `select api_code_redeem('${ID}', '${SECRET}', '${C3}', '${CB}', '${CH}', '${T('a')}', '${T('b')}') x`)); ok('api: Sam\'s tokens', x?.expires_in === 3600, JSON.stringify(x));
+  ({ x } = await one('service', `select api_token_refresh('${ID}', '${SECRET}', '${T('b')}', 'read', '${T('c')}', '${T('d')}') x`));
+  ok('api: a refresh token traded, asking for less', x?.scopes?.join() === 'read', JSON.stringify(x));
+  ({ x } = await one('service', `select api_token_refresh('${ID}', '${SECRET}', '${T('d')}', 'write', '${T('e')}', '${T('0')}') x`)); ok('api: never for more than it has', x?.error === 'invalid_scope', JSON.stringify(x));
+  await c.query(`update api_tokens set replaced_at = now() - interval '1 minute' where hash = '${T('b')}'`);
+  ({ x } = await one('service', `select api_token_refresh('${ID}', '${SECRET}', '${T('b')}', null, '${T('e')}', '${T('0')}') x`));
+  q = await c.query(`select count(*)::int n from api_tokens t join api_grants g on g.id = t.grant_id where g.user_id = '${U.AS}'`);
+  ok('api: a refresh token traded twice stops the whole chain (RFC 9700)', x?.error === 'invalid_grant' && q.rows[0].n === 0, JSON.stringify([x, q.rows]));
+  const C4 = '4'.repeat(64);
+  await as('AS', `select api_authorise('${ID}', '${CB}', 'write', '${CH}', '${C4}', '2026-12-25', array['owner', 'true'], '203.0.113.10', 'test')`);
+  await as('service', `select api_code_redeem('${ID}', '${SECRET}', '${C4}', '${CB}', '${CH}', '${T('a')}', '${T('b')}')`);
+  ({ x } = await one('service', `select api_token_check('${T('a')}') x`)); ok('api: Sam\'s token, as Sam', x?.user === U.AS && x.allowed === true, JSON.stringify(x));
+  await c.query(`update api_grants set hour_calls = 1000, hour_start = date_trunc('hour', now()) where user_id = '${U.AS}'`);
+  ({ x } = await one('service', `select api_token_check('${T('a')}') x`)); ok('api: 1,000 calls an hour, then refused until the next', x?.allowed === false && x.remaining === 0, JSON.stringify(x));
+  await c.query(`update api_grants set hour_calls = 0 where user_id = '${U.AS}'`);
+
+  // what it reads: Sam's own listings, sales and updates
+  const [L1] = (await c.query(`select nextval('lot_number_seq')::int n`)).rows.map((k) => Number(k.n));
+  await c.query(`insert into lots (id, status, title, category, kind, seller_id, method, start_price, buy_now_price, state, suburb, postcode) values
+    (${L1}, 'draft', 'Hilux bull bar, black', 'car-parts', 'accessories', '${U.AS}', 'auction', 150, 400, 'QLD', 'Eagle Farm', '4009')`);
+  ({ r, x } = await one('AS', `select api_listings('drafts', 1, 50) x`));
+  ok('api: their drafts, as the API says them', x?.total === 1 && x.listings[0].id === L1 && x.listings[0].status === 'draft' && x.listings[0].how === 'auction'
+    && x.listings[0].start_price === 150 && x.listings[0].buy_now === 400 && x.listings[0].bids === 0, JSON.stringify(r.error || x));
+  r = await as('AS', `select api_listings('everything', 1, 50)`); ok('api: a status there is', r.error?.includes('api_listings:status'), r.error);
+  ({ x } = await one('AS', `select api_listing(${L1}, 'https://media.example') x`)); ok('api: one of theirs, with its photos and sales', x?.id === L1 && Array.isArray(x.photos) && Array.isArray(x.sales), JSON.stringify(x));
+  ({ x } = await one('AO', `select api_listing(${L1}, 'https://media.example') x`)); ok('api: never another member\'s', x === null, JSON.stringify(x));
+  ({ x } = await one('AS', `select api_sales(null, 50) x`)); ok('api: their sales', Array.isArray(x?.sales), JSON.stringify(x));
+  await c.query(`insert into notifications (user_id, kind, title, link, created_at) values ('${U.AS}', 'seller', 'A bid on your Hilux bull bar', '/lot/${L1}', now() - interval '2 minutes'),
+    ('${U.AS}', 'outbid', 'You\u2019ve been outbid', '/lot/1', now() - interval '1 minute'), ('${U.AS}', 'question', 'A question about the bull bar', '/lot/${L1}', now())`);
+  ({ x } = await one('AS', `select api_updates(null, null, 100) x`));
+  ok('api: updates about their listings and sales only, oldest first', x?.updates?.map((u) => u.title).join('|') === 'A bid on your Hilux bull bar|A question about the bull bar'
+    && x.updates[1].listing_id === L1, JSON.stringify(x));
+  const last = x.updates[0];
+  ({ x } = await one('AS', `select api_updates($1::timestamptz, $2::uuid, 100) x`, [last.at, last.id])); ok('api: after the last one it has', x?.updates?.length === 1, JSON.stringify(x));
+
+  // a change to what it is goes back to our team; those who allowed it keep it meanwhile
+  ({ x } = await one('AO', `select api_app_save($1::jsonb) x`, [app({ id: APP, name: 'Ada Lister Pro', client_id: undefined, secret_hash: undefined, secret_hint: undefined })]));
+  ok('api: changed: checked again', x?.apps?.[0]?.status === 'waiting' && x.apps[0].approved === true, JSON.stringify(x));
+  ({ x } = await one('service', `select api_token_check('${T('a')}') x`)); ok('api: Sam keeps it while it waits', x?.user === U.AS, JSON.stringify(x));
+  ({ x } = await one('AP', `select api_authorise_view('${ID}', '${CB}', 'read') x`)); ok('api: nobody new allows it meanwhile', x?.can === false, JSON.stringify(x));
+  ({ x } = await one('AO', `select api_app_save($1::jsonb) x`, [app({ id: APP, name: 'Ada Lister Pro', contact: 'help@adasoft.example', terms: '' })]));
+  ok('api: a new contact needs nothing more', x?.apps?.[0]?.contact === 'help@adasoft.example', JSON.stringify(x));
+  await as('ADM', `select admin_api_app_decide(${APP}, 'approve', 'The new name is fine')`);
+  ({ x } = await one('AO', `select api_app_save($1::jsonb) x`, [app({ id: APP, name: 'Ada Lister Pro', access: 'read' })]));
+  q = await c.query(`select scopes, terms from api_grants where user_id = '${U.AS}'`);
+  ok('api: one that only reads now: members who let it write, only read', q.rows[0]?.scopes?.join() === 'read' && q.rows[0].terms === null, JSON.stringify(q.rows));
+  await as('ADM', `select admin_api_app_decide(${APP}, 'approve', 'Reads only now')`);
+  ({ x } = await one('AO', `select api_app_secret(${APP}, '${'d'.repeat(64)}', 'abcd') x`));
+  ({ x } = await one('service', `select api_code_redeem('${ID}', '${SECRET}', '${'9'.repeat(64)}', '${CB}', '${CH}', '${T('1')}', '${T('2')}') x`)); ok('api: a new secret: the old one stops', x?.error === 'invalid_client', JSON.stringify(x));
+
+  // access stops: a new password, a suspension, leaving business membership; the member stops it; our team suspends it
+  ({ x } = await one('AS', `select my_api() x`));
+  ok('api: Sam sees what Sam allowed', x?.grants?.length === 1 && x.grants[0].app === 'Ada Lister Pro' && x.grants[0].access === 'read' && x.grants[0].working === true && x.apps.length === 0,
+    JSON.stringify(x));
+  await c.query(`update auth.users set encrypted_password = 'new' where id = '${U.AS}'`);
+  q = await c.query(`select count(*)::int n from api_grants where user_id = '${U.AS}'`); ok('api: a new password stops every application (Trade Me\'s rule)', q.rows[0].n === 0, q.rows[0].n);
+  const C5 = '5'.repeat(64);
+  await as('AS', `select api_authorise('${ID}', '${CB}', 'read', '${CH}', '${C5}', null, null, '203.0.113.10', 'test')`);
+  q = await c.query(`select id from api_grants where user_id = '${U.AS}'`); const G = Number(q.rows[0]?.id || 0);
+  r = await as('AO', `select api_grant_revoke(${G})`); ok('api: only the member stops their own', r.error?.includes('api_app:we couldn'), r.error);
+  ({ x } = await one('AS', `select api_grant_revoke(${G}) x`)); ok('api: stopped', x?.grants?.length === 0, JSON.stringify(x));
+  await as('AS', `select api_authorise('${ID}', '${CB}', 'read', '${CH}', '${'6'.repeat(64)}', null, null, '203.0.113.10', 'test')`);
+  await c.query(`update profiles set membership = 'personal', company_name = null, abn = null where id = '${U.AS}'`);
+  q = await c.query(`select count(*)::int n from api_grants where user_id = '${U.AS}'`); ok('api: no longer a business member: stopped', q.rows[0].n === 0, q.rows[0].n);
+  await c.query(`update profiles set membership = 'business', company_name = 'Sam''s Spares' where id = '${U.AS}'`);
+  await as('AS', `select api_authorise('${ID}', '${CB}', 'read', '${CH}', '${'7'.repeat(64)}', null, null, '203.0.113.10', 'test')`);
+  r = await as('ADM', `select admin_api_app_decide(${APP}, 'suspend', 'Listing for sellers who never allowed it')`);
+  q = await c.query(`select count(*)::int n from api_grants where app_id = ${APP}`);
+  ok('api: suspended by our team: every member\'s access gone, its business told why', !r.error && q.rows[0].n === 0, JSON.stringify([r.error, q.rows]));
+  ({ x } = await one('AO', `select my_api() x`)); ok('api: and it says why', x?.apps?.[0]?.status === 'suspended' && x.apps[0].note === 'Listing for sellers who never allowed it', JSON.stringify(x));
+  r = await as('AO', `select api_app_save($1::jsonb)`, [app({ id: APP })]); ok('api: a suspended one can\'t be changed', r.error?.includes('suspended'), r.error);
+  ({ x } = await one('ADM', `select admin_api_app_decide(${APP}, 'reinstate', 'They\u2019ve fixed it') x`)); ok('api: set going again', x?.status === 'approved', JSON.stringify(x));
+  ({ x } = await one('ADM', `select admin_api_apps(null) x`)); ok('api: our team\'s list', x?.apps?.some((a) => a.id === APP && a.owner.company === 'Ada Software Pty Ltd'), JSON.stringify(x));
+  r = await as('AO', `select admin_api_apps(null)`); ok('api: our team\'s only', r.error?.includes('not_admin'), r.error);
+  ({ x } = await one('AO', `select api_app_delete(${APP}) x`)); ok('api: deleted by its business', x?.apps?.length === 0, JSON.stringify(x));
+  await c.query(`update api_apps set deleted_at = now() - interval '3 years' where id = ${APP}`);
+  await c.query(`insert into api_codes (hash, grant_id, redirect_uri, challenge, scopes, family, expires_at)
+    select '${'8'.repeat(64)}', g.id, '${CB}', '${CH}', array['read'], gen_random_uuid(), now() - interval '2 days' from api_grants g limit 1`);
+  ({ x } = await one('service', `select api_prune() x`)); ok('api: tidied: its record two years on', x?.apps === 1, JSON.stringify(x));
+  r = await as('AS', `select * from api_apps`); ok('api: its tables are the server\'s', !!r.error || r.rows.length === 0, JSON.stringify(r));
+  r = await as('AS', `select api_token_check('x')`); ok('api: its token checks are the server\'s', r.error?.includes('permission denied'), r.error);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

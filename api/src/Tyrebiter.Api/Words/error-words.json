@@ -259,6 +259,12 @@
     "punct": true,
     "trim": true
    },
+   "api_app": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "appointment": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

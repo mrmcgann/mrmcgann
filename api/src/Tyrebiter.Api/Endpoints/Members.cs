@@ -13,8 +13,9 @@ public static class Members
     {
         var user = ctx.User;
         if (user.Identity?.IsAuthenticated != true) return null;
+        // an application a member allowed (the API for businesses, migration 140) calls as them, with its name ("via")
         return Guid.TryParse(user.FindFirstValue("sub"), out var id)
-            ? Caller.Member(id, user.FindFirstValue("aal") ?? "aal1", user.FindFirstValue("email"))
+            ? Caller.Member(id, user.FindFirstValue("aal") ?? "aal1", user.FindFirstValue("email")) with { Via = user.FindFirstValue("via") }
             : null;
     }
 

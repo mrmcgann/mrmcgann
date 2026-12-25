@@ -56,6 +56,7 @@ public static partial class AdminEndpoints
         MapAds(app);
         MapStaff(app);
         MapChats(app);
+        MapApiApps(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -356,6 +357,10 @@ public static partial class AdminEndpoints
                 // ---- Live chat: a chat someone reported, dealt with (migration 137; AdminEndpoints.Chats.cs) ----
                 case "chat":
                     return await ChatActionAsync(ctx, db, who, b);
+
+                // ---- API applications: approved, declined, suspended or set going again (migration 140; AdminEndpoints.ApiApps.cs) ----
+                case "api-app":
+                    return await ApiAppActionAsync(ctx, db, who, b);
 
                 // ---- Staff notes on a member: written, pinned, unpinned or removed (migration 129; AdminEndpoints.Patterns.cs) ----
                 case "member-note":

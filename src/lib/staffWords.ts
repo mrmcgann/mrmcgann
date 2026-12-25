@@ -11,11 +11,11 @@ export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
-  ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
+  ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/staff"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {

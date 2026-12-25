@@ -44,7 +44,7 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   creators: ["sales", "finance"],
   ads: ["sales"], partners: ["sales"], leads: ["sales"],
   insights: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
-  health: ["tech"], "site-status": ["tech"],
+  health: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
   security: [], staff: [],
 };
 
@@ -85,6 +85,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   queue: ANYONE, "incident-ack": ANYONE,
   // keeping the site up
   health: ["tech"], ask: ["tech"], "oncall-shift": ["tech"], "status-post": ["tech"], "extend-closing": ["tech"], "status-notice": ["tech"],
+  // the API for businesses (migration 140): its applications approved, declined, suspended or set going again
+  "api-app": ["tech"],
   // the team itself: owners only
   "staff-add": [], "staff-roles": [], "staff-remove": [], "staff-confirm": [],
 };
@@ -99,7 +101,7 @@ export const QUEUE_ROLES: Record<string, readonly StaffRole[]> = {
   report: ["safety"], check: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"],
   dispute: ["support"], sale: ["support"], message: ["support"],
   store: ["sales", "safety"], licence: ["sales", "safety"], make: ["sales"], campaign: ["sales"], adcomplaint: ["sales"],
-  invoicing: ["finance"], cashout: ["finance"],
+  invoicing: ["finance"], cashout: ["finance"], apiapp: ["tech"],
 };
 
 /**

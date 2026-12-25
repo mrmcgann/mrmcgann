@@ -27,7 +27,7 @@ public static partial class Legal
 
     private static readonly Dictionary<string, Raw> Docs = Load();
 
-    /// <summary>The documents there are, by name (terms, seller-terms, website-terms, privacy, help).</summary>
+    /// <summary>The documents there are, by name (terms, seller-terms, website-terms, api-terms, privacy, help).</summary>
     public static IReadOnlyCollection<string> Names => Docs.Keys;
 
     private static Dictionary<string, Raw> Load()

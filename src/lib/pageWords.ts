@@ -54,6 +54,16 @@ export const LEGAL_PAGES: Record<LegalPageName, LegalPage> = {
     notice: (version) => `${version ? `${version}. ` : ""}${DRAFT}`,
     links: [["Marketplace terms", "/terms"], ["Privacy policy", "/privacy"]],
   },
+  "api-terms": {
+    path: "/api-terms",
+    title: "API terms",
+    description: "What a business agrees to when it registers an application to use the Tyrebiter API: what it's for, members' accounts and details, and fair use.",
+    eyebrow: "For developers",
+    heading: "API terms.",
+    lede: () => "What your business agrees to for each application it registers to use our API: what it's for, members' accounts and details, fair use, and when we can suspend one.",
+    notice: (version) => `${version ? `${version}. ` : ""}${DRAFT}`,
+    links: [["The Tyrebiter API", "/developers/api"], ["Website terms", "/website-terms"]],
+  },
   privacy: {
     path: "/privacy",
     title: "Privacy policy",

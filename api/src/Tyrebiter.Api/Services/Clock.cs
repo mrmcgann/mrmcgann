@@ -542,6 +542,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("shopsPrune", async () => JsonNode.Parse(await CallAsync("shops_prune") ?? "null"))) await Done("shops_prune");
         }
+        // the API for businesses (migration 140): codes and tokens that ran out, access unused for six months (Trade Me's),
+        // and a deleted application's record two years on
+        if (Due("api_prune", 5, 15) && Left() > 60_000)
+        {
+            if (await Step("apiPrune", async () => JsonNode.Parse(await CallAsync("api_prune") ?? "null"))) await Done("api_prune");
+        }
         // live chat (migration 137): a chat 12 months after its last message, unless a report on it is still waiting
         if (Due("chats_prune", 5, 5) && Left() > 60_000)
         {

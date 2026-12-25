@@ -62,7 +62,7 @@ export const LOT_PATH = /^\/lot\/(\d{1,12})(\/|$)/;
 export const PAGES: Record<string, string> = {
   auctions: "auctions", "for-sale": "for-sale", makes: "for-sale", sold: "sold", sell: "sell", sales: "sales", help: "help", join: "join", signin: "account",
   account: "account", watchlist: "account", finance: "partners", insurance: "partners", warranty: "partners", terms: "legal", privacy: "legal",
-  "website-terms": "legal", "seller-agreement": "legal", "listing-promise": "legal", contact: "help", offers: "account",
+  "website-terms": "legal", "api-terms": "legal", "seller-agreement": "legal", "listing-promise": "legal", contact: "help", offers: "account",
 };
 
 export function pageOf(path: string): { page: string; lotId: number | null } {
@@ -83,7 +83,7 @@ export const PRIVATE = /^\/(u|handover|sell\/agreement|reset|auth|account\/invoi
  * Tracker): the staff pages and two-step sign-in, and pages reached through a private link (unsubscribe, a seller's
  * handover or agreement, a password reset, an emailed sign-in).
  */
-export const NOT_COUNTED = /^\/(admin|security|u|handover|sell\/agreement|reset|auth)(\/|$)/;
+export const NOT_COUNTED = /^\/(admin|security|u|handover|sell\/agreement|reset|auth|oauth)(\/|$)/;
 export const counted = (path: string) => !NOT_COUNTED.test(path);
 
 /** A path safe to store: path only, at most 200 characters, no query string, fragment or private token. */

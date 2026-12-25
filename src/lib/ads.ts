@@ -440,7 +440,7 @@ export function bannerStatus(b: { active: boolean; starts_at: string; ends_at: s
 // signing, offers, help with money, and staff pages. No spot is placed on them; AdSlot also checks, belt and braces.
 // ---------------------------------------------------------------------------------------------------------------------
 export const AD_FREE = ["/live", "/join", "/signin", "/forgot", "/reset", "/auth", "/account", "/admin", "/security", "/sell",
-  "/seller-agreement", "/offers", "/handover", "/u", "/c", "/go", "/terms", "/privacy", "/website-terms", "/delete-account", "/finance", "/insurance", "/warranty", "/advertise"];
+  "/seller-agreement", "/offers", "/handover", "/u", "/c", "/go", "/terms", "/privacy", "/website-terms", "/api-terms", "/delete-account", "/finance", "/insurance", "/warranty", "/advertise"];
 export const adFreePath = (path: string) => AD_FREE.some((p) => path === p || path.startsWith(`${p}/`));
 
 // ---------------------------------------------------------------------------------------------------------------------

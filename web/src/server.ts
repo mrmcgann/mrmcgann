@@ -128,7 +128,7 @@ app.use(express.static(browserDistFolder, { maxAge: '1y', immutable: true, index
 // Pages only for the person on them (signing in, joining, an emailed link, an alert's /u/ link, their account and
 // listings, a business's dealer dashboard, two-step sign-in and the staff pages): never kept at the edge or in a
 // browser's cache, so an address carrying a code (a link's, or Stripe's on the way back) isn't stored.
-export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|account|watchlist|u|admin|security|dealer)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement|shipping-templates)(?:\/|$)/;
+export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|oauth|account|watchlist|u|admin|security|dealer)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement|shipping-templates)(?:\/|$)/;
 // Public, but kept out of search engines: a member's profile (member names can be people's own).
 export const NOINDEX_PAGES = /^\/members\//;
 

@@ -9035,6 +9035,14 @@
         "a": "Yes, if your business sells car parts or car stereos in its own online shop on Shopify or WooCommerce, at no extra cost, once your store is on show. On the dealer dashboard's Online shop page, you (or a manager) choose your shop, agree to the seller terms for it and approve Tyrebiter in your shop. Your stock settings (GST and your business's declarations) and a shipping template come first, as for stock files. Then choose which products to list, or have new ones list by themselves, what they are, and whether to change their prices; you can also change a product's title, description, price or category for Tyrebiter without changing your shop. Their stock stays in step: each sale on Tyrebiter goes to your shop as an order for you to send, and a product that sells out in your shop comes off Tyrebiter. Disconnect it there any time, and its listings come off Tyrebiter."
       },
       {
+        "q": "Can I use my own software to list on Tyrebiter?",
+        "a": "Yes, if you're a business member, through our API, the way Trade Me's in-trade sellers can. Software your business or another builds can list your auctions, asking prices and Buy Now only car parts and car stereos, change and take them down, add photos, answer questions and update your sales. Its business registers it on API applications in My Tyrebiter, and our team checks it first. To let it use your account, it sends you to our page, where you log in, see what it does and what it can do, and say yes or no. If you let it write, you agree to the seller terms and the declarations for each listing it makes, as if you'd listed it yourself, and its listing fees come from your balance or monthly invoice. It never sees your password, and it can't bid, buy or take money out of your balance. The API isn't for buyers' tools. Developers: tyrebiter.com.au/developers/api."
+      },
+      {
+        "q": "How do I stop an application using my account?",
+        "a": "On API applications in My Tyrebiter, under Applications you've allowed, choose Stop it: it can't use your account any more, straight away. Every application you've allowed also stops when you change your password, when you're no longer a business member, or when it hasn't been used for six months."
+      },
+      {
         "q": "What's the leads inbox?",
         "a": "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings and the live chats buyers start (each opens in Live chat). Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you and your team see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
       },
@@ -9116,7 +9124,8 @@
           29,
           30,
           49,
-          94
+          88,
+          96
         ]
       },
       {
@@ -9132,7 +9141,8 @@
           29,
           30,
           49,
-          94
+          88,
+          96
         ]
       },
       {
@@ -9214,7 +9224,8 @@
           "fees"
         ],
         "hits": [
-          0
+          0,
+          88
         ]
       },
       {
@@ -9880,6 +9891,25 @@
       ]
     },
     {
+      "html": "<b>Applications you allow.</b> As a business member you can let software use your account through our API (Help, “Can I use my own software to list on Tyrebiter?”), on our page that asks you, for reading only or for reading and writing. When you let one write, you agree to these terms and the declarations you’d tick listing by hand for each listing it makes: what it lists, changes, answers and does for you is yours, as if you’d done it yourself, and its listing fees come from your balance or monthly invoice. Allow only software you trust, from a business you know. You can stop one any time on API applications in My Tyrebiter; every one you’ve allowed stops when you change your password, when you’re no longer a business member, or when it hasn’t been used for six months. An application your business registers is under our <a class=\"blue\" href=\"/api-terms\">API terms</a>.",
+      "runs": [
+        {
+          "text": "Applications you allow.",
+          "bold": true
+        },
+        {
+          "text": " As a business member you can let software use your account through our API (Help, “Can I use my own software to list on Tyrebiter?”), on our page that asks you, for reading only or for reading and writing. When you let one write, you agree to these terms and the declarations you’d tick listing by hand for each listing it makes: what it lists, changes, answers and does for you is yours, as if you’d done it yourself, and its listing fees come from your balance or monthly invoice. Allow only software you trust, from a business you know. You can stop one any time on API applications in My Tyrebiter; every one you’ve allowed stops when you change your password, when you’re no longer a business member, or when it hasn’t been used for six months. An application your business registers is under our "
+        },
+        {
+          "text": "API terms",
+          "href": "/api-terms"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
       "html": "<b>Viewings, trade-ins and automatic replies.</b> While your store is on show, you can let buyers ask from your asking-price listings to see one at a day and time your opening hours allow (in the next 14 days, from an hour ahead; your hours show on your store page), and send you their trade-in’s details. A viewing isn’t booked until you reply and confirm it, so reply to each request, whether or not you can do it. You can also have an automatic reply: we email it for you, under your store’s name, with your signature, your business’s name and ABN (the law asks that an email sent for a business names it) and a link to stop them, to a buyer who emails you about one of your listings, at most once a day to each buyer, and their reply comes to the email you give us. Keep it to their enquiry and true: it isn’t a place for other offers.",
       "runs": [
         {
@@ -10122,6 +10152,21 @@
         },
         {
           "text": ". If these terms and those conflict about a sale, those apply."
+        }
+      ]
+    },
+    {
+      "html": "Don’t: copy or scrape listings, photos or prices with software, bots or scripts (personal use, like sharing a listing link, is fine, and so is software a business member allows through our API, under our <a class=\"blue\" href=\"/api-terms\">API terms</a>); bid with automated tools or for anyone else; interfere with a listing, the website or other people’s accounts; give false information or pretend to be someone else; or upload anything unlawful, offensive or that isn’t yours to share.",
+      "runs": [
+        {
+          "text": "Don’t: copy or scrape listings, photos or prices with software, bots or scripts (personal use, like sharing a listing link, is fine, and so is software a business member allows through our API, under our "
+        },
+        {
+          "text": "API terms",
+          "href": "/api-terms"
+        },
+        {
+          "text": "); bid with automated tools or for anyone else; interfere with a listing, the website or other people’s accounts; give false information or pretend to be someone else; or upload anything unlawful, offensive or that isn’t yours to share."
         }
       ]
     },

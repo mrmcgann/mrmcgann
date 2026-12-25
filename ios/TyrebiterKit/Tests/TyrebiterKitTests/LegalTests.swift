@@ -85,7 +85,9 @@ struct LegalTests {
         #expect(bold.contains { $0.bold } && !bold.contains { $0.text.contains("<") })
         let site = try await api.legal("website-terms")
         let links = site.sections.flatMap(\.paras).flatMap { LegalText.runs($0) }.compactMap(\.href)
-        #expect(links.contains("/terms") && links.contains("/privacy") && links.allSatisfy { Route.fromLink($0)?.isReading == true })
+        #expect(links.contains("/terms") && links.contains("/privacy") && links.filter { $0 != "/api-terms" }.allSatisfy { Route.fromLink($0)?.isReading == true })
+        // the API terms (migration 140) are the website's, for developers: they open there
+        #expect(links.contains("/api-terms") && Route.fromLink("/api-terms")?.isReading != true)
         // the privacy policy: a heading and its text each
         let privacy = try await api.legal("privacy")
         #expect(!privacy.html && privacy.version == nil && privacy.sections.count >= 8 && privacy.sections.allSatisfy { $0.id == $0.title && $0.paras.count == 1 })

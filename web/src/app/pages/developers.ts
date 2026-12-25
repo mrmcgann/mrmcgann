@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DEVELOPER_PAGE, PARTNER_ENDPOINTS, PARTNER_ERRORS, PARTNER_STATUS, partnerExamples, partnerFields } from '@/lib/partnerApi';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
@@ -11,6 +12,7 @@ import { Site } from '../core/site';
  */
 @Component({
   selector: 'tb-developers-page',
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .dv{max-width:980px;padding-block:clamp(40px,6vw,72px);display:flex;flex-direction:column;gap:36px}
@@ -34,6 +36,7 @@ import { Site } from '../core/site';
       <div class="dv-part">
         <h1 class="d2">{{ w.title }}</h1>
         <p class="lede">{{ w.lede }}</p>
+        <p class="hint" style="font-size:15px" data-testid="dv-other-api">{{ w.otherApi }} <a class="blue" routerLink="/developers/api" style="font-weight:700">{{ w.otherApiLink }} ›</a></p>
       </div>
 
       <div class="dv-part" role="region" aria-labelledby="dv-connect" data-testid="dv-connect">

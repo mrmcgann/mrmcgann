@@ -18,6 +18,13 @@ export const ACTION_WORDS = {
   complaintDo: "Say whether it looks fine or comes down.",
   complaintFine: "Done: the reports are closed, and the ad keeps running.",
   complaintStopped: "Done: the ad is down, and the reports are closed.",
+  // the API for businesses (migration 140): an application approved, declined, suspended or set going again
+  apiAppItem: "We couldn't find that application.",
+  apiAppDo: "Choose approve, decline, suspend or set it going again.",
+  apiApproved: "Approved: its business is told.",
+  apiDeclined: "Declined: its business is told why.",
+  apiSuspended: "Suspended: every member's access through it stopped, and its business is told why.",
+  apiReinstated: "It can be used again: its business is told.",
   // live chat (migration 137): a chat someone reported, dealt with
   chatItem: "We couldn't find that chat.",
   chatDo: "Say whether it looks fine or the chat ends.",

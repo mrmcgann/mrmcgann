@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ADVERTISING_PAGE } from '@/lib/adCampaigns';
+import { API_MENU } from '@/lib/apiMenu';
 import { LOGIN_SECURITY } from '@/lib/authWords';
 import { CHAT_WORDS } from '@/lib/chatWords';
 import { RECENT_PAGE } from '@/lib/recentWords';
@@ -12,7 +13,7 @@ import { TEAMS_PAGE } from '@/lib/teamWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 
-export type AccountPage = 'account' | 'advertising' | 'autobiller' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
+export type AccountPage = 'account' | 'advertising' | 'api' | 'autobiller' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
 @Component({
@@ -48,6 +49,9 @@ export type AccountPage = 'account' | 'advertising' | 'autobiller' | 'balance' |
       @if (profile()?.advertiser || current() === 'advertising') {
         <a routerLink="/account/advertising" [class.on]="current() === 'advertising'" data-testid="nav-advertising">{{ advertising }}</a>
       }
+      @if (profile()?.membership === 'business' || current() === 'api') {
+        <a routerLink="/account/api" [class.on]="current() === 'api'" data-testid="nav-api">{{ apiApps }}</a>
+      }
       <a routerLink="/account" [class.on]="current() === 'account'">Your details</a>
       <a routerLink="/account/notifications" [class.on]="current() === 'notifications'">Notifications@if (profile()?.unread) {<span>{{ profile()!.unread }}</span>}</a>
       @if (ownSignIn()) { <a routerLink="/account/security" [class.on]="current() === 'security'">{{ security }}</a> }
@@ -81,6 +85,8 @@ export class AccountNav {
   readonly business = computed(() => { const p = this.profile(); return !!p && (!!p.invoicing || (!!p.company_name && !!p.abn)); });
   /** an advertiser's campaigns and reports (migration 119): booked with the email they log in with */
   readonly advertising = ADVERTISING_PAGE.title;
+  /** the applications a business member has allowed, and those their business registered (migration 140, Trade Me's API) */
+  readonly apiApps = API_MENU;
   /** how many listings are on the watchlist, shown beside it there */
   readonly count = input<number | null>(null);
 }

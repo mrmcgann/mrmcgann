@@ -13,6 +13,8 @@ import { DISTRICTS } from '../../src/lib/districts.ts';
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
 import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeAddress, storeLocationLine, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
 import { HELP_PAGE, HELP_TILES, LEGAL_PAGES, helpSearch, legalRuns } from '../../src/lib/pageWords.ts';
+// the legal documents the apps show (each opens in the app: Route.legal): never the API terms (the website's, for developers)
+const APP_LEGAL = ['terms', 'seller-terms', 'website-terms', 'privacy'];
 import { FINANCE_PAGE, INSURANCE_PAGE, financeLink, financeStartPrice, insuranceFeature, insuranceFor, insuranceLink, listingFor, partnerAbout, partnerFees, partnerFits, partnerRange } from '../../src/lib/pageWords.ts';
 import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_BOX, FINANCE_FREQS, FINANCE_TERMS, FREQ_LABEL, PERIODS, loan } from '../../src/lib/finance.ts';
 import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode } from '../../src/lib/partners.ts';
@@ -35,7 +37,7 @@ import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
 import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle } from '../../src/lib/listItem.ts';
 import { LISTING_WORDS, LONG_WORD, RIGHTS_EXCLUDED, RIGHTS_LAWFUL, RIGHTS_SPLIT, STORE_WORDS_WHERE, SUBTITLE_MARKS, WORD_MAX } from '../../src/lib/listingWords.ts';
 import { MARKET_SELLER_ACKS } from '../../src/lib/marketplace.ts';
-import { MARKET_TERMS_VERSION, LEGAL_DOCS, legalDoc } from '../../src/content/marketplace.ts';
+import { MARKET_TERMS_VERSION, MARKET_API_TERMS_VERSION, LEGAL_DOCS, legalDoc } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, EXTRA_KEYS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
@@ -48,6 +50,7 @@ import { POSTCODE_ALSO, POSTCODE_RANGES, STATE_PLACES, STORE_PROMO_SIZE, STORE_S
 import { DEALER_TIERS, DEALER_LEVELS, DEALER_SERVER_WORDS, DEALER_DEFAULT_PRICES, DEALER_DEFAULT_LIMITS } from '../../src/lib/dealers.ts';
 import { STOCK_LIMITS, STOCK_COLUMNS, STOCK_PHOTO_COLUMN, STOCK_VALUES, STOCK_CATEGORY_WORDS, DEALER_STOCK_ACKS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
 import { PARTNER_LIMITS, PARTNER_SCOPES, PARTNER_WORDS, partnerMetadata } from '../../src/lib/partnerApi.ts';
+import { API_ACKS, API_FIELDS, API_LIMITS, API_WORDS, apiCatalogue } from '../../src/lib/publicApi.ts';
 import { ACCOUNT_INVOICE, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '../../src/lib/billing.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
@@ -364,9 +367,10 @@ const apps = {
     },
     // the legal documents' pages and Help's (pageWords.ts): their own words, never the documents (the API serves those,
     // filled with the live fees). A line with the document's version in it comes as it reads without one ("plain") and
-    // with one ("version", its {version} the document's own); the apps' lines are held by app.json
+    // with one ("version", its {version} the document's own); the apps' lines are held by app.json. The API terms
+    // (migration 140) are for businesses' developers, on the website only: the apps show the four members read
     legal: {
-      pages: Object.fromEntries(Object.entries(LEGAL_PAGES).map(([doc, p]) => [doc, {
+      pages: Object.fromEntries(Object.entries(LEGAL_PAGES).filter(([doc]) => APP_LEGAL.includes(doc)).map(([doc, p]) => [doc, {
         path: p.path, title: p.title, eyebrow: p.eyebrow, heading: p.heading, links: p.links,
         lede: { plain: p.lede(null), version: p.lede(VERSION) },
         notice: p.notice ? { plain: p.notice(null), version: p.notice(VERSION) } : null,
@@ -655,7 +659,7 @@ const appCases = {
   // the legal documents' pages and Help (pageWords.ts): each page's lines with and without a version, Help's sentences,
   // its search over the API's own answers, and the copy's bold and links read as runs (legalRuns(): every paragraph of
   // the documents with any markup or an escaped value in it, filled the API's way, and the odd cases)
-  legalPages: Object.keys(LEGAL_PAGES).flatMap((doc) => [null, '', 'Version 19 December 2026'].map((version) => ({
+  legalPages: Object.keys(LEGAL_PAGES).filter((doc) => APP_LEGAL.includes(doc)).flatMap((doc) => [null, '', 'Version 19 December 2026'].map((version) => ({
     doc, version, lede: LEGAL_PAGES[doc].lede(version), notice: LEGAL_PAGES[doc].notice ? LEGAL_PAGES[doc].notice(version) : null,
   }))),
   helpWords: [0, 1, 2, 12].map((n) => ({ n, answers: HELP_PAGE.answers(n) }))
@@ -1334,6 +1338,10 @@ const out = {
   // the partner API (src/lib/partnerApi.ts; Words/Partner.cs): its limits, scopes and words, and what it answers at
   // /api/partner/v1/metadata (a listing's fields, the categories it lists and their kinds, the words it reads)
   partner: { limits: PARTNER_LIMITS, scopes: PARTNER_SCOPES.map(([k]) => k), words: PARTNER_WORDS, metadata: partnerMetadata() },
+  // the API for businesses (migration 140; src/lib/publicApi.ts): its limits, what it says, a listing's fields, the
+  // declarations a member agrees to for the listings an application makes, and the catalogue (Words/PublicApi.cs)
+  publicApi: { limits: API_LIMITS, words: API_WORDS, fields: API_FIELDS.map(([k]) => k), acks: API_ACKS.map(([k]) => k), catalogue: apiCatalogue(),
+    termsVersion: MARKET_API_TERMS_VERSION },
   // monthly invoicing for businesses (src/lib/billing.ts; Words/Billing.cs): what the API says, the monthly invoice's
   // words with their blanks ({day}, {method} …), and the card brands' names
   billing: {

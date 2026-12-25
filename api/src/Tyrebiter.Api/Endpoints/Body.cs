@@ -22,9 +22,16 @@ public sealed class Body(JsonObject o, bool parsed = true)
     /// </summary>
     public bool Parsed { get; } = parsed;
 
+    /// <summary>
+    /// Where a body made for a route is handed to it (ctx.Items): the API for businesses (PublicApiEndpoints) reads its own
+    /// request, then calls the website's own route with the body that route reads, once.
+    /// </summary>
+    public const string Preset = "tyrebiter.body";
+
     /// <summary>The body, at most <paramref name="max"/> bytes (1 MB, unless a route takes a file as text: a stock file's 8).</summary>
     public static async Task<Body> ReadAsync(HttpContext ctx, long max = MaxBytes)
     {
+        if (ctx.Items.Remove(Preset, out var given) && given is Body preset) return preset;
         if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = max;
         try
         {

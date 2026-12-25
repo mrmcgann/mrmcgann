@@ -398,6 +398,15 @@ public static partial class ListingsEndpoints
         var lotId = Js.Id(lotNumber);
         var file = form?.Files.GetFile("file");
         if (form is null || lotId is null || file is null) return Members.Fail("Choose a photo.");
+        return await PhotoAsync(ctx, db, media, site, userId, lotId.Value, file);
+    }
+
+    /// <summary>
+    /// One photo for a listing of theirs (the website's and the apps' AddPhoto, and the API for businesses'): checked,
+    /// stripped of everything but the picture, stored, then added.
+    /// </summary>
+    internal static async Task<IResult> PhotoAsync(HttpContext ctx, Db db, IMediaStore media, IOptions<SiteOptions> site, Guid userId, long lotId, IFormFile file)
+    {
         if (!await OwnedAsync(db, lotId, userId)) return Members.Fail("We couldn't find that listing in your account.", 404);
         if (file.Length > MaxPhotoBytes) return Members.Fail("That photo is too big. Try a smaller one.");
         byte[] raw;

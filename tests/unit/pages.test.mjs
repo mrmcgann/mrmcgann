@@ -32,7 +32,7 @@ for (const name of LEGAL_DOC_NAMES) {
       d.html ? text.includes('Bits &amp; Bobs &lt;Pty&gt; &quot;Ltd&quot;') : text.includes('Bits & Bobs <Pty> \\"Ltd\\"'));
   }
 }
-ok('legal: the documents the API serves', LEGAL_DOC_NAMES.join() === 'terms,seller-terms,website-terms,privacy,help');
+ok('legal: the documents the API serves', LEGAL_DOC_NAMES.join() === 'terms,seller-terms,website-terms,api-terms,privacy,help');
 ok('legal: blank details show the placeholders, and the site without www', (() => {
   const t = JSON.stringify(legalDoc('website-terms', S, { legalName: '', abn: '', phone: '', email: '', siteUrl: 'https://www.tyrebiter.com.au' }).sections);
   return t.includes('[Company name Pty Ltd] (ABN [ABN])') && t.includes('on [1300 XXX XXX]') && t.includes('using tyrebiter.com.au and');
@@ -51,7 +51,7 @@ ok('legal: Help says what selling costs from the settings', helpSell.startsWith(
 const W = JSON.stringify(MARKET_WEBSITE_TERMS);
 const nums = MARKET_WEBSITE_TERMS.map(([, t]) => Number(t.split('.')[0]));
 ok('website terms: numbered 1 to 10 in order, ids their own', nums.join() === '1,2,3,4,5,6,7,8,9,10' && new Set(MARKET_WEBSITE_TERMS.map(([id]) => id)).size === 10 && MARKET_WEBSITE_TERMS.every(([id]) => id.startsWith('w-')));
-ok('website terms: the version, in the label and at the end', MARKET_WEBSITE_TERMS_VERSION_LABEL === 'Version 23 December 2026' && MARKET_WEBSITE_TERMS.at(-1)[2].at(-1) === 'This version: 23 December 2026.');
+ok('website terms: the version, in the label and at the end', MARKET_WEBSITE_TERMS_VERSION_LABEL === 'Version 25 December 2026' && MARKET_WEBSITE_TERMS.at(-1)[2].at(-1) === 'This version: 25 December 2026.');
 ok('website terms: the same tokens as the agent model\'s, no more', [...new Set(W.match(/\{\{\w+\}\}/g))].sort().join() === '{{ABN}},{{DOMAIN}},{{EMAIL}},{{LEGAL_NAME}},{{PHONE}}');
 ok('website terms: never claim checks we don\'t make', !/We check the facts|listing-promise|How we check listings|verify mobiles and IDs|condition reports|grades/i.test(W));
 ok('website terms: say listings go live unchecked, and are the seller\'s', /We don’t check a listing before it goes live/.test(W) && /Sellers write their own listings and answer for them/.test(W));
@@ -66,7 +66,7 @@ ok('website terms: suspension only for set reasons, with reasons and a review', 
 ok('website terms: the indemnity is cut back where we caused the loss', /except to the extent we caused it/.test(W));
 ok('website terms: ads are marked, the advertiser answers for them, not our recommendation (register section 24)',
   /Ads on Tyrebiter are marked “Advertisement”/.test(W) && /isn’t a recommendation from us/.test(W) && W.includes(JSON.stringify(WEBSITE_TERMS.find(([id]) => id === 'w-info')[2][2]).slice(1, -1)));
-ok('website terms: links that go somewhere on the site', [...W.matchAll(/href=\\"([^"\\]+)\\"/g)].map((m) => m[1]).every((h) => ['/terms', '/seller-agreement', '/privacy'].includes(h)));
+ok('website terms: links that go somewhere on the site', [...W.matchAll(/href=\\"([^"\\]+)\\"/g)].map((m) => m[1]).every((h) => ['/terms', '/seller-agreement', '/privacy', '/api-terms'].includes(h)));
 ok('website terms: the agent model keeps its own', /We check the facts in each listing/.test(JSON.stringify(fillLegal(WEBSITE_TERMS, {}))));
 
 // ----- the privacy policy -----
@@ -86,7 +86,7 @@ const collect = (v) => {
 ok('words: some of everything were read', texts.length > 90, texts.length);
 ok('words: never "vehicle" where it can be anything', !texts.some((t) => /vehicle/i.test(t)), texts.find((t) => /vehicle/i.test(t)));
 ok('words: never trucks alone, an auctioneer, a hammer or a text', !texts.some((t) => /truck|auctioneer|hammer|we'll text|by SMS/i.test(t)), texts.find((t) => /truck|auctioneer|hammer|we'll text|by SMS/i.test(t)));
-ok('legal pages: each at its own address, linking only to pages there are', Object.values(LEGAL_PAGES).every((p) => p.path.startsWith('/') && p.links.every(([, h]) => ['/auctions', '/sell', '/sell/new', '/terms', '/privacy', '/website-terms'].includes(h))));
+ok('legal pages: each at its own address, linking only to pages there are', Object.values(LEGAL_PAGES).every((p) => p.path.startsWith('/') && p.links.every(([, h]) => ['/auctions', '/sell', '/sell/new', '/terms', '/privacy', '/website-terms', '/developers/api'].includes(h))));
 ok('legal pages: the seller terms say what listing costs, parts and stereos too', /pay us to list it \(or, for parts and stereos, a success fee when one sells\)/.test(LEGAL_PAGES['seller-terms'].lede(null)) && LEGAL_PAGES['seller-terms'].lede('Version 17 December 2026').endsWith(' Version 17 December 2026.'));
 ok('legal pages: the draft notice names the version', LEGAL_PAGES.terms.notice('Version 17 December 2026').startsWith('Version 17 December 2026. Draft for review.') && !LEGAL_PAGES.terms.notice(null).startsWith('null'));
 ok('help: the phone when there is one, else email', HELP_PAGE.still('1300 897 324', 'help@x.au') === 'Call 1300 897 324, Monday to Friday, 8:30 am to 5 pm AEST, or email help@x.au.' && HELP_PAGE.still('', 'help@x.au').startsWith('Email help@x.au'));

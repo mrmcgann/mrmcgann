@@ -10,7 +10,7 @@ import { directoryPaths, type DirectoryIndex } from "./dealerDirectory.ts";
 /** Where crawlers aren't sent: members' own pages, staff pages, the API, links that only redirect. A business's dealer
  *  dashboard is /dealer and below, written so the dealer directory (/dealers) stays open to them. */
 export const ROBOTS_DISALLOW = ["/admin", "/account", "/api/", "/u/", "/handover/", "/sell/agreement/", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/watchlist",
-  "/dealer$", "/dealer/", "/go/", "/c/"];
+  "/dealer$", "/dealer/", "/go/", "/c/", "/oauth/"];
 
 /** robots.txt, pointing at the sitemap. */
 export function robotsTxt(siteUrl: string): string {
@@ -18,7 +18,7 @@ export function robotsTxt(siteUrl: string): string {
 }
 
 /** The marketplace's own pages: buying, selling, help and the legal pages (members' and staff pages are never listed). */
-export const MARKET_PAGES = ["", "/auctions", "/stores", "/sell", "/help", "/terms", "/website-terms", "/privacy", "/seller-agreement", "/contact",
+export const MARKET_PAGES = ["", "/auctions", "/stores", "/sell", "/help", "/terms", "/website-terms", "/api-terms", "/privacy", "/seller-agreement", "/contact",
   "/advertise", "/finance", "/insurance", "/security-policy", "/delete-account", "/makes"];
 
 export type ChangeFrequency = "hourly" | "daily" | "weekly" | "monthly";

@@ -22,6 +22,8 @@ export const routes: Routes = [
   { path: 'account/autobiller', loadComponent: () => import('./pages/member/autobiller').then((m) => m.AutobillerPage) },
   { path: 'account/notifications', loadComponent: () => import('./pages/member/notifications').then((m) => m.NotificationsPage) },
   { path: 'account/teams', loadComponent: () => import('./pages/member/teams').then((m) => m.TeamsPage) },
+  { path: 'account/api', loadComponent: () => import('./pages/member/api-apps').then((m) => m.ApiAppsPage) },
+  { path: 'oauth/authorise', loadComponent: () => import('./pages/member/authorise').then((m) => m.AuthorisePage) },
   { path: 'account/invoicing', loadComponent: () => import('./pages/member/invoicing').then((m) => m.InvoicingPage) },
   { path: 'account/advertising', loadComponent: () => import('./pages/member/advertising').then((m) => m.AdvertisingPage) },
   { path: 'account/recently-viewed', loadComponent: () => import('./pages/member/recently-viewed').then((m) => m.RecentlyViewedPage) },
@@ -62,6 +64,7 @@ export const routes: Routes = [
   { path: 'terms', loadComponent: () => import('./pages/legal').then((m) => m.LegalDocPage), data: { doc: 'terms' } },
   { path: 'seller-agreement', loadComponent: () => import('./pages/legal').then((m) => m.LegalDocPage), data: { doc: 'seller-terms' } },
   { path: 'website-terms', loadComponent: () => import('./pages/legal').then((m) => m.LegalDocPage), data: { doc: 'website-terms' } },
+  { path: 'api-terms', loadComponent: () => import('./pages/legal').then((m) => m.LegalDocPage), data: { doc: 'api-terms' } },
   { path: 'privacy', loadComponent: () => import('./pages/legal').then((m) => m.LegalDocPage), data: { doc: 'privacy' } },
   // the last public pages (phase 2, part 5)
   { path: 'contact', loadComponent: () => import('./pages/contact').then((m) => m.ContactPage) },
@@ -71,6 +74,7 @@ export const routes: Routes = [
   { path: 'status', loadComponent: () => import('./pages/status').then((m) => m.StatusPageView) },
   // the partner API's reference, for dealer software (migration 81)
   { path: 'developers', loadComponent: () => import('./pages/developers').then((m) => m.DevelopersPage) },
+  { path: 'developers/api', loadComponent: () => import('./pages/developers-api').then((m) => m.DevelopersApiPage) },
   { path: 'finance', loadComponent: () => import('./pages/finance').then((m) => m.FinancePage) },
   { path: 'insurance', loadComponent: () => import('./pages/insurance').then((m) => m.InsurancePage) },
   { path: 'compare', loadComponent: () => import('./pages/compare').then((m) => m.ComparePage) },

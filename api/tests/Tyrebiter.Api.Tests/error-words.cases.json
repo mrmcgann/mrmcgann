@@ -2605,6 +2605,258 @@
  },
  {
   "fn": "friendly",
+  "input": "api_app",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_app",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_app",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "api_app",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_app:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_app:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_app:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "api_app:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_app:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_app:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_app:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "api_app:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_app:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_app:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_app:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "api_app:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_listings",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_listings",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_listings",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "api_listings",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_listings:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_listings:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_listings:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "api_listings:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_listings:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_listings:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_listings:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "api_listings:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_listings:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_listings:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_listings:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "api_listings:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_oauth",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_oauth",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_oauth",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "api_oauth",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_oauth:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_oauth:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_oauth:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "api_oauth:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_oauth:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_oauth:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_oauth:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "api_oauth:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "api_oauth:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "api_oauth:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "api_oauth:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "api_oauth:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "appointment",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

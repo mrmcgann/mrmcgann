@@ -318,7 +318,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         OnMessageReceived = (ctx) =>
         {
             // the partner API's tokens are its own (PartnerEndpoints), never a member's session
-            if (ctx.Request.Headers.Authorization.ToString() is var auth && auth.StartsWith("Bearer tbt_", StringComparison.OrdinalIgnoreCase)) ctx.NoResult();
+            // and so are the API for businesses' (PublicApiEndpoints): an application's access token is checked there
+            if (ctx.Request.Headers.Authorization.ToString() is var auth
+                && (auth.StartsWith("Bearer tbt_", StringComparison.OrdinalIgnoreCase) || auth.StartsWith("Bearer tbx_", StringComparison.OrdinalIgnoreCase))) ctx.NoResult();
             else if (!ctx.Request.Headers.ContainsKey("Authorization") && ctx.Request.Cookies[AuthEndpoints.AccessCookie] is { Length: > 0 } token) ctx.Token = token;
             return Task.CompletedTask;
         },
@@ -441,6 +443,8 @@ app.MapChatEndpoints();
 app.MapSpinsEndpoints();
 app.MapTeamEndpoints();
 app.MapPartnerEndpoints();
+app.MapPublicApiEndpoints();
+app.MapOAuthEndpoints();
 app.MapBillingEndpoints();
 app.MapAdvertiserEndpoints();
 app.MapAccountEndpoints();

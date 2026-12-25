@@ -988,5 +988,22 @@ listing goes through the stock files' own checks; tokens are sealed, and forgott
 our own Shopify app, reviewed by Shopify before launch (infra/README.md step 19); WooCommerce needs nothing set up. The
 dashboard is the new website's, as the rest of it is. Not yet: BigCommerce, Magento and Maropost.
 
+## Stage 6, part 12: Trade Me's API, for businesses (built)
+
+Migration 140, register section 89. Rory (26 December 2026 in Auckland, "Okay next please" after the online shop): rows
+85 and 45, Trade Me's API. Trade Me changed its API in 2026: it's now only for in-trade sellers to list and manage their
+own listings and get updates, and bidding and buying through it has stopped. Ours is the same: for business members and
+the software they choose, never buyer tools. A business member registers an application on API applications in My
+Tyrebiter (agreeing to the new API terms); our team approves it within two business days (Admin → API applications, the
+queue's, tech's), and until then only its own business can allow it, to build and test it. Business members allow it on
+our own page (OAuth 2.0 with PKCE), to read, or to read and write (agreeing there to the seller terms for the listings it
+makes). It then lists auctions, asking prices and Buy Now only parts, changes them, adds photos and a video, pays listing
+fees from the member's balance or monthly invoice, lowers reserves, decides on bids and offers, takes listings down,
+relists them, sends Fixed Price Offers, answers questions, updates sales and shipping templates, and reads what's
+happened, each through the website's own rules. 1,000 calls an hour for each member through each application, as Trade
+Me's; tokens kept as hashes, traded each time, and stopped by a new password, six months unused, or the member stopping
+it. The reference is /developers/api. Not yet: a sandbox site of its own, and the first website's and the Expo app's
+pages.
+
 Next: the next row to Trade Me's standard.
 

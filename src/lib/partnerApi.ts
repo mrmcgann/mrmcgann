@@ -213,6 +213,8 @@ export function partnerExamples(origin: string): [label: string, code: string][]
 /** The developer reference: the new website's /developers (public, for dealer software providers). */
 export const DEVELOPER_PAGE = {
   title: "Dealer software API",
+  otherApi: "Building software that lists and manages listings for businesses that allow it, each member saying yes? That's the Tyrebiter API.",
+  otherApiLink: "The Tyrebiter API",
   description: "Tyrebiter's partner API for dealer software: list, change and take down a dealer's stock by its stock numbers, choose its top picks, and collect the leads buyers send it.",
   lede: "For dealer software: list, change and take down a business's stock on Tyrebiter by its stock numbers, choose its top picks, and collect the leads buyers send it, the way dealer software talks to Trade Me. The business connects your software on its dealer dashboard and gives you a client ID and a secret.",
   connectTitle: "Connecting a business",

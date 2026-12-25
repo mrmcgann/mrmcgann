@@ -390,6 +390,14 @@
      "Yes, if your business sells car parts or car stereos in its own online shop on Shopify or WooCommerce, at no extra cost, once your store is on show. On the dealer dashboard's Online shop page, you (or a manager) choose your shop, agree to the seller terms for it and approve Tyrebiter in your shop. Your stock settings (GST and your business's declarations) and a shipping template come first, as for stock files. Then choose which products to list, or have new ones list by themselves, what they are, and whether to change their prices; you can also change a product's title, description, price or category for Tyrebiter without changing your shop. Their stock stays in step: each sale on Tyrebiter goes to your shop as an order for you to send, and a product that sells out in your shop comes off Tyrebiter. Disconnect it there any time, and its listings come off Tyrebiter."
     ],
     [
+     "Can I use my own software to list on Tyrebiter?",
+     "Yes, if you're a business member, through our API, the way Trade Me's in-trade sellers can. Software your business or another builds can list your auctions, asking prices and Buy Now only car parts and car stereos, change and take them down, add photos, answer questions and update your sales. Its business registers it on API applications in My Tyrebiter, and our team checks it first. To let it use your account, it sends you to our page, where you log in, see what it does and what it can do, and say yes or no. If you let it write, you agree to the seller terms and the declarations for each listing it makes, as if you'd listed it yourself, and its listing fees come from your balance or monthly invoice. It never sees your password, and it can't bid, buy or take money out of your balance. The API isn't for buyers' tools. Developers: tyrebiter.com.au/developers/api."
+    ],
+    [
+     "How do I stop an application using my account?",
+     "On API applications in My Tyrebiter, under Applications you've allowed, choose Stop it: it can't use your account any more, straight away. Every application you've allowed also stops when you change your password, when you're no longer a business member, or when it hasn't been used for six months."
+    ],
+    [
      "What's the leads inbox?",
      "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings and the live chats buyers start (each opens in Live chat). Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you and your team see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
     ],

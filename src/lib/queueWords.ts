@@ -13,11 +13,11 @@ import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import type { PinnedNote } from "./noteWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout";
+export type QueueKind = "report" | "check" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp";
 
-/** How long each kind may wait (queue_days(), latest in migration 137, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 140, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
@@ -37,6 +37,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "adcomplaint", label: "Ad reported", tab: "Ads reported", colour: "mint", basis: "Someone reported an ad in the apps or on the website (Apple asks that an app with ads lets people report one): we look the next business day, and every report about one ad is one item." },
   { key: "invoicing", label: "Monthly invoicing to decide", tab: "Monthly invoicing", colour: "lilac", basis: "We tell businesses we check it within a business day." },
   { key: "cashout", label: "Cash-out to pay", tab: "Cash-outs", colour: "lilac", basis: "We tell members we usually pay it the next business day." },
+  { key: "apiapp", label: "API application", tab: "API applications", colour: "sky", basis: "We tell businesses we check each application within two business days, as Trade Me approves its API applications." },
 ];
 
 export const QUEUE_PAGE = {
@@ -179,6 +180,7 @@ export function queueTitle(item: QueueItem): string {
     case "adcomplaint": return `${text(f.name) ?? text(f.alt) ?? "An ad"}${text(f.advertiser) ? ` (${text(f.advertiser)})` : f.kind === "ours" ? " (ours)" : ""}`;
     case "invoicing": return text(f.company) ?? "A business";
     case "cashout": return `${money(Number(f.payout ?? 0), true)} to pay out`;
+    case "apiapp": return text(f.name) ?? "An application";
   }
 }
 
@@ -228,6 +230,9 @@ export function queueDetail(item: QueueItem): string | null {
     case "cashout":
       return [`${money(Number(f.amount ?? 0), true)} off their balance, less the fee`, f.held === true ? CASHOUT_WORDS.heldLine(text(f.held_reason)) : null,
         riskSummary(f.risks)].filter(Boolean).join(" · ");
+    case "apiapp":
+      return [f.access === "write" ? "Reads and writes" : "Reads only", f.changed === true ? "A change to an approved application" : "New",
+        text(f.website)].filter(Boolean).join(" · ");
   }
 }
 
@@ -283,6 +288,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
     case "adcomplaint": return { path: "/admin/ads", query: { r: item.id } };
     case "invoicing": return { path: "/admin/invoicing", query: { a: item.id } };
     case "cashout": return { path: "/admin/balances", query: { id: item.id } };
+    case "apiapp": return { path: "/admin/api-apps", query: { a: item.id } };
   }
 }
 

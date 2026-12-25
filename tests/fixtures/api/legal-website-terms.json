@@ -1,6 +1,6 @@
 {
  "doc": "website-terms",
- "version": "Version 23 December 2026",
+ "version": "Version 25 December 2026",
  "html": true,
  "sections": [
   [
@@ -25,7 +25,7 @@
    "w-use",
    "3. Using the website and app fairly",
    [
-    "Don’t: copy or scrape listings, photos or prices with software, bots or scripts (personal use, like sharing a listing link, is fine); bid with automated tools or for anyone else; interfere with a listing, the website or other people’s accounts; give false information or pretend to be someone else; or upload anything unlawful, offensive or that isn’t yours to share.",
+    "Don’t: copy or scrape listings, photos or prices with software, bots or scripts (personal use, like sharing a listing link, is fine, and so is software a business member allows through our API, under our <a class=\"blue\" href=\"/api-terms\">API terms</a>); bid with automated tools or for anyone else; interfere with a listing, the website or other people’s accounts; give false information or pretend to be someone else; or upload anything unlawful, offensive or that isn’t yours to share.",
     "Don’t use details you get through Tyrebiter (such as a member’s name, mobile or email after a sale, or the address for a pick-up) for anything other than the sale they were given for, and don’t pass them on. Don’t put phone numbers, emails or websites in listings, questions or answers, or use them to arrange a sale off Tyrebiter.",
     "Questions, answers, reports and anything else you send must be honest and about the item or the sale. We may take down a question or answer that breaks these terms, or remove personal details from it."
    ]
@@ -88,7 +88,7 @@
     "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
     "Complaints: contact us on [1300 XXX XXX] or help@tyrebiter.com.au. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
     "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
-    "This version: 23 December 2026."
+    "This version: 25 December 2026."
    ]
   ]
  ]

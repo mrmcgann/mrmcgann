@@ -34,6 +34,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'health/errors/:id', loadComponent: () => import('./health-error').then((m) => m.AdminHealthErrorPage) },
   { path: 'on-call', loadComponent: () => import('./on-call').then((m) => m.AdminOnCallPage) },
   { path: 'site-status', loadComponent: () => import('./site-status').then((m) => m.AdminSiteStatusPage) },
+  { path: 'api-apps', loadComponent: () => import('./api-apps').then((m) => m.AdminApiAppsPage) },
   // the agent model's address for a listing's staff page, as the first website sends it on in the marketplace
   { path: 'lots/:id', redirectTo: 'listings/:id' },
   { path: 'lots', redirectTo: 'listings' },
