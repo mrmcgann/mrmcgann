@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_LABELS, AUTH_WORDS, LOGIN_SECURITY, codeDigits, fillAuth, stepLine, stepName } from '@/lib/authWords';
+import { AUTH_LABELS, AUTH_WORDS, LOGIN_SECURITY, codeDigits, fillAuth, otherChannel, stepLine, stepName } from '@/lib/authWords';
 import { passkeyCancelled } from '@/lib/passkeys';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -19,8 +19,12 @@ export interface Factor {
   verified: boolean;
   created: string;
   used: string | null;
-  /** a text code's mobile, as a hint ("•••• ••• 678") */
+  /** a code's mobile, as a hint ("•••• ••• 678") */
   phone: string | null;
+  /** which way a code to their mobile goes: "whatsapp" or "sms" */
+  channel?: string | null;
+  /** whether that's still the checked mobile on their account */
+  current?: boolean;
 }
 
 /** How the member logs in: their second steps, recovery codes left, and whether they can change them now. */
@@ -31,15 +35,21 @@ export interface SecurityPage {
   /** the emailed code was entered in the last 15 minutes */
   manage: boolean;
   email: string;
+  /** the step asked for first when they log in (their choice, else the strongest they have) */
+  first?: string | null;
+  /** codes can go by WhatsApp here (else only by text message) */
+  whatsApp?: boolean;
 }
 
-type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | { kind: 'sms'; to: string } | null;
+type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | { kind: 'sms'; to: string; channel: string } | null;
 
 /**
  * Log-in and security (/account/security), Trade Me's way: the second steps a member has (a passkey, an authenticator
- * app, text codes) and their recovery codes. Changing them needs a code we email first (15 minutes to make changes);
- * the first step added comes with ten recovery codes, shown once; every change is emailed to them. Our own sign-in
- * only (the API answers 404 while Supabase signs members in, and the page goes back to My Tyrebiter).
+ * app, codes to their mobile by WhatsApp or text message) and their recovery codes, which one is asked for first (Trade
+ * Me's default method), and moving their codes to the other way or a new mobile. Changing them needs a code we email
+ * first (15 minutes to make changes); the first step added comes with ten recovery codes, shown once; every change to
+ * how they log in is emailed to them. Our own sign-in only (the API answers 404 while Supabase signs members in, and the
+ * page goes back to My Tyrebiter).
  */
 @Component({
   selector: 'tb-login-security',
@@ -57,8 +67,22 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
             <span style="display:flex;flex-direction:column;gap:2px">
               <b>{{ stepName(f) }}</b>
               <span class="muted" style="font-size:13px">{{ stepLine(f) }}</span>
+              @if (kinds() > 1 && f.kind === p.first) { <span style="font-size:13px;font-weight:700" [attr.data-testid]="'security-first-' + f.kind">{{ w.first }}</span> }
+              @if (f.kind === 'sms' && f.current === false) { <span class="notice" style="font-size:13px;padding:8px 12px" data-testid="security-not-current">{{ w.notCurrent }}</span> }
             </span>
-            @if (p.manage) { <button type="button" class="linkbtn" [disabled]="busy()" (click)="remove(f)" [attr.data-testid]="'security-remove-' + f.kind">{{ w.remove }}</button> }
+            @if (p.manage) {
+              <span style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+                @if (kinds() > 1 && f.kind !== p.first) { <button type="button" class="linkbtn" [disabled]="busy()" (click)="makeFirst(f)" [attr.data-testid]="'security-make-first-' + f.kind">{{ w.makeFirst }}</button> }
+                @if (f.kind === 'sms') {
+                  @if (f.current === false) {
+                    <button type="button" class="linkbtn" [disabled]="busy()" (click)="addTexts(f.channel || 'sms')" data-testid="security-new-mobile">{{ w.useNewMobile }}</button>
+                  } @else if (p.whatsApp) {
+                    <button type="button" class="linkbtn" [disabled]="busy()" (click)="addTexts(f.channel === 'whatsapp' ? 'sms' : 'whatsapp')" data-testid="security-switch">{{ f.channel === 'whatsapp' ? w.toSms : w.toWhatsApp }}</button>
+                  }
+                }
+                <button type="button" class="linkbtn" [disabled]="busy()" (click)="remove(f)" [attr.data-testid]="'security-remove-' + f.kind">{{ w.remove }}</button>
+              </span>
+            }
           </div>
         }
 
@@ -102,13 +126,16 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
                 <img [src]="a.qr" alt="" width="200" height="200" style="background:#FFFFFF;border-radius:12px" />
                 <span class="muted" style="font-size:14px">{{ w.totpKey }}: <b style="letter-spacing:.06em;word-break:break-all">{{ a.secret }}</b></span>
               } @else {
-                <span>{{ smsSent(a.to) }}</span>
+                <span data-testid="security-sent">{{ smsSent(a.to, a.channel) }}</span>
               }
               <tb-field name="code" [label]="labels.code" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" placeholder="••••••" [inputStyle]="codeStyle" testid="security-adding-code" />
               <span style="display:flex;gap:10px;flex-wrap:wrap">
                 <button class="btn btn-blue" style="height:48px" [disabled]="busy()">{{ busy() ? labels.checking : labels.continue }}</button>
                 <button type="button" class="btn btn-white" style="height:48px" (click)="adding.set(null)">{{ back }}</button>
               </span>
+              @if (a.kind === 'sms' && p.whatsApp) {
+                <button type="button" class="linkbtn" style="align-self:flex-start" [disabled]="busy()" (click)="addTexts(otherWay(a.channel))" data-testid="security-adding-switch">{{ a.channel === 'whatsapp' ? labels.sendSmsInstead : labels.sendWhatsAppInstead }}</button>
+              }
             </form>
           } @else {
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
@@ -125,10 +152,21 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
                 </div>
               }
               @if (!has('sms')) {
-                <div class="soft" style="gap:8px">
-                  <b>{{ w.addSms }}</b><span class="muted" style="font-size:14px">{{ w.smsNote }}</span>
-                  <button type="button" class="btn btn-dark" style="height:44px;align-self:flex-start" [disabled]="busy()" (click)="addTexts()" data-testid="security-add-sms">{{ w.addSms }}</button>
-                </div>
+                @if (p.whatsApp) {
+                  <div class="soft" style="gap:8px">
+                    <b>{{ w.addSms }}</b><span class="muted" style="font-size:14px">{{ w.phoneNote }}</span>
+                    <span class="muted" style="font-size:13px" data-testid="security-whatsapp-optin">{{ w.whatsAppOptIn }}</span>
+                    <span style="display:flex;gap:10px;flex-wrap:wrap">
+                      <button type="button" class="btn btn-dark" style="height:44px" [disabled]="busy()" (click)="addTexts('whatsapp')" data-testid="security-add-whatsapp">{{ w.addWhatsApp }}</button>
+                      <button type="button" class="btn btn-white" style="height:44px" [disabled]="busy()" (click)="addTexts('sms')" data-testid="security-add-sms">{{ w.addText }}</button>
+                    </span>
+                  </div>
+                } @else {
+                  <div class="soft" style="gap:8px">
+                    <b>{{ w.addSms }}</b><span class="muted" style="font-size:14px">{{ w.smsNote }}</span>
+                    <button type="button" class="btn btn-dark" style="height:44px;align-self:flex-start" [disabled]="busy()" (click)="addTexts('sms')" data-testid="security-add-sms">{{ w.addSms }}</button>
+                  </div>
+                }
               }
             </div>
           }
@@ -189,8 +227,18 @@ export class LoginSecurityPage {
     return this.steps().some((f) => f.kind === kind);
   }
 
+  /** how many kinds of second step they have: with more than one, they choose which is asked for first */
+  kinds(): number {
+    return new Set(this.steps().map((f) => f.kind)).size;
+  }
+
   stepName(f: Factor): string {
-    return stepName(f.kind, f.name, f.phone);
+    return stepName(f.kind, f.name, f.phone, f.channel);
+  }
+
+  /** the other way a code to their mobile can go */
+  otherWay(channel: string): string {
+    return otherChannel(['whatsapp', 'sms'], channel) ?? 'sms';
   }
 
   stepLine(f: Factor): string {
@@ -201,8 +249,8 @@ export class LoginSecurityPage {
     return fillAuth(LOGIN_SECURITY.recoveryLeft, { n: String(n) });
   }
 
-  smsSent(to: string): string {
-    return fillAuth(LOGIN_SECURITY.smsSent, { to });
+  smsSent(to: string, channel: string): string {
+    return fillAuth(channel === 'whatsapp' ? LOGIN_SECURITY.whatsAppSent : LOGIN_SECURITY.smsSent, { to });
   }
 
   /** One change: what it said, or the API's refusal in its words (a window that's run out asks for the code again). */
@@ -251,10 +299,19 @@ export class LoginSecurityPage {
     });
   }
 
-  addTexts() {
+  /** Codes to their checked mobile, the way chosen (again: the other way, or their new mobile): the first one sent. */
+  addTexts(channel: string) {
     return this.run(async () => {
-      const d = await firstValueFrom(this.api.post<{ to: string }>('/api/auth/security', { op: 'sms-start' }));
-      this.adding.set({ kind: 'sms', to: d.to });
+      const d = await firstValueFrom(this.api.post<{ to: string; channel?: string }>('/api/auth/security', { op: 'sms-start', channel }));
+      this.adding.set({ kind: 'sms', to: d.to, channel: d.channel ?? channel });
+    });
+  }
+
+  /** The step asked for first when they log in (Trade Me's "Set as default authentication method"). */
+  makeFirst(f: Factor) {
+    return this.run(async () => {
+      await firstValueFrom(this.api.post('/api/auth/security', { op: 'first', kind: f.kind }));
+      await this.load();
     });
   }
 
@@ -265,7 +322,7 @@ export class LoginSecurityPage {
     const code = codeDigits(new FormData(e.target as HTMLFormElement).get('code'));
     if (code.length !== 6) { this.err.set(a.kind === 'totp' ? AUTH_WORDS.totpEnter : AUTH_WORDS.sixDigits); return; }
     return this.run(async () => {
-      const body = a.kind === 'totp' ? { op: 'totp-verify', factorId: a.factorId, code } : { op: 'sms-verify', code };
+      const body = a.kind === 'totp' ? { op: 'totp-verify', factorId: a.factorId, code } : { op: 'sms-verify', code, channel: a.channel };
       await this.added(await firstValueFrom(this.api.post<{ recoveryCodes?: string[] }>('/api/auth/security', body)));
     });
   }

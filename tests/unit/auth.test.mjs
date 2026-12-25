@@ -1,10 +1,12 @@
 // node --experimental-strip-types tests/unit/auth.test.mjs
 // Signing in and joining: the shared words (src/lib/authWords.ts) and the checks the website and the API both make.
 import fs from 'node:fs';
-import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, EMAIL_RE, PASSWORD_MIN, codeDigits, cleanEmail, emailOk, fillAuth, joinForm, joinProblems, securityDate, stepLine, stepName, twoStepQr } from '../../src/lib/authWords.ts';
+import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, CODE_CHANNELS, LOGIN_SECURITY, EMAIL_RE, PASSWORD_MIN, codeDigits, cleanEmail, emailOk, fillAuth, joinForm, joinProblems, otherChannel, securityDate, stepLine, stepName, twoStepQr } from '../../src/lib/authWords.ts';
 import { BREACHED } from '../../src/lib/passwords.ts';
 import { fromB64url, toB64url, creationOptions, requestOptions, credentialJson, passkeyCancelled } from '../../src/lib/passkeys.ts';
 import { CROSS_SITE } from '../../src/lib/csrf.ts';
+import { legalDoc } from '../../src/content/marketplace.ts';
+import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, detail); } };
@@ -90,7 +92,52 @@ ok('security: a date is Brisbane\'s day, fixed month names', securityDate('2026-
 ok('security: a step\'s line, and when it was last used', stepLine('2026-12-19T01:00:00Z') === 'Added 19 December 2026'
   && stepLine('2026-12-19T01:00:00Z', '2027-02-03T02:00:00Z') === 'Added 19 December 2026 · Last used 3 February 2027', stepLine('2026-12-19T01:00:00Z', '2027-02-03T02:00:00Z'));
 ok('security: each step named, a passkey by its device', stepName('passkey', 'Chrome on Mac') === 'A passkey: Chrome on Mac' && stepName('passkey', 'A passkey') === 'A passkey'
-  && stepName('passkey', '') === 'A passkey' && stepName('totp', 'Authenticator app') === 'An authenticator app' && stepName('sms', null, '•••• ••• 678') === 'Text message codes: •••• ••• 678');
+  && stepName('passkey', '') === 'A passkey' && stepName('totp', 'Authenticator app') === 'An authenticator app' && stepName('sms', null, '•••• ••• 678') === 'A code by text message: •••• ••• 678');
+
+// log-in codes by WhatsApp or text message (migration 138; register section 87), the Trade Me way
+ok('codes: by WhatsApp or text message, named by the way they go', stepName('sms', 'WhatsApp', '•••• ••• 678', 'whatsapp') === 'A code by WhatsApp: •••• ••• 678'
+  && stepName('sms', null, '•••• ••• 678', 'sms') === 'A code by text message: •••• ••• 678' && stepName('sms', null, null, 'whatsapp') === 'A code by WhatsApp'
+  && JSON.stringify(CODE_CHANNELS) === '["whatsapp","sms"]');
+ok('codes: the other way, when both are on offer', otherChannel(['whatsapp', 'sms'], 'whatsapp') === 'sms' && otherChannel(['whatsapp', 'sms'], 'sms') === 'whatsapp'
+  && otherChannel(['sms', 'whatsapp'], null) === 'whatsapp' && otherChannel(['sms'], 'sms') === null && otherChannel([], null) === null);
+// a method's name reads as one thing in the emails ("{method} was added to how you log in")
+ok('codes: each method one thing, so "was added" reads right', ['methodPasskey', 'methodTotp', 'methodSms', 'methodWhatsApp'].every((k) => /^An? /.test(AUTH_LABELS[k])),
+  JSON.stringify(AUTH_LABELS));
+ok('codes: the words say which way the code went, and where to look for a WhatsApp one', AUTH_WORDS.checkWhatsApp.includes('{to}') && /WhatsApp/.test(AUTH_WORDS.checkWhatsApp)
+  && /archived chats/.test(AUTH_WORDS.checkWhatsApp) && /archived chats/.test(LOGIN_SECURITY.whatsAppSent) && LOGIN_SECURITY.whatsAppSent.includes('{to}')
+  && AUTH_MAIL.noticeCodesSms.includes('{to}') && AUTH_MAIL.noticeCodesWhatsApp.includes('{to}'));
+// WhatsApp's own rule (Meta's business messaging policy): a person says yes to the business, named, messaging them there
+ok('codes: choosing WhatsApp says Tyrebiter will message them there, and only with codes', /Tyrebiter/.test(LOGIN_SECURITY.whatsAppOptIn) && /WhatsApp/.test(LOGIN_SECURITY.whatsAppOptIn)
+  && /nothing else/.test(LOGIN_SECURITY.whatsAppOptIn) && LOGIN_SECURITY.addWhatsApp !== LOGIN_SECURITY.addText);
+ok('codes: Trade Me\'s words for the backup and the default, in ours', /backup/.test(LOGIN_SECURITY.smsNote) && /backup/.test(LOGIN_SECURITY.phoneNote) && /most secure/i.test(LOGIN_SECURITY.passkeyNote)
+  && /first/.test(LOGIN_SECURITY.first) && /first/.test(LOGIN_SECURITY.makeFirst));
+
+// Help and Privacy say how our own sign-in works only while it signs members in, and WhatsApp's only while it's on
+// ([[signin]] and [[whatsapp]]: fillLegal(); Words/Legal.cs; register section 87)
+const settings = marketplaceSettings({});
+const flat = (doc) => JSON.stringify(doc.sections);
+const helpOf = (site) => flat(legalDoc('help', settings, site));
+const privacyOf = (site) => flat(legalDoc('privacy', settings, site));
+const site = { legalName: 'Tyrebiter Pty Ltd', abn: '51 824 753 556', phone: '1300 897 324', email: 'help@tyrebiter.com.au', siteUrl: 'https://www.tyrebiter.com.au' };
+ok('copy: nothing about second steps while Supabase signs members in', !/How do I keep my account safe|Can I get my log-in codes by WhatsApp|Logging in"/.test(helpOf(site) + privacyOf(site))
+  && !/How do I keep my account safe/.test(helpOf(undefined)));
+ok('copy: with our own sign-in, Help and Privacy say how it works', /How do I keep my account safe\?/.test(helpOf({ ...site, signin: 'own' })) && /I can't use my second step/.test(helpOf({ ...site, signin: 'own' }))
+  && /"Logging in"/.test(privacyOf({ ...site, signin: 'own' })));
+ok('copy: WhatsApp codes only while they\'re on', !/by WhatsApp\?/.test(helpOf({ ...site, signin: 'own' })) && /Can I get my log-in codes by WhatsApp\?/.test(helpOf({ ...site, signin: 'own', whatsApp: true }))
+  && !/by WhatsApp\?/.test(helpOf({ ...site, signin: 'supabase', whatsApp: true })));
+ok('copy: no marker is left', ![helpOf({ ...site, signin: 'own', whatsApp: true }), privacyOf({ ...site, signin: 'own', whatsApp: true }), helpOf(site)].some((x) => /\[\[[a-z|]+\]\]/.test(x)));
+ok('copy: Help names the phone, the buttons and the page as they are', helpOf({ ...site, signin: 'own', whatsApp: true }).includes('contact us on 1300 897 324')
+  && helpOf({ ...site, signin: 'own', whatsApp: true }).includes(LOGIN_SECURITY.addWhatsApp) && helpOf({ ...site, signin: 'own', whatsApp: true }).includes(LOGIN_SECURITY.addText)
+  && helpOf({ ...site, signin: 'own', whatsApp: true }).includes(AUTH_LABELS.sendSmsInstead) && helpOf({ ...site, signin: 'own' }).includes(LOGIN_SECURITY.title)
+  && helpOf({ ...site, signin: 'own' }).includes(AUTH_LABELS.checkOther));
+// the numbers the copy gives are the ones the sign-in keeps to
+const own = read('api/src/Tyrebiter.Api/Services/OwnSignIn.cs'), m70 = read('supabase/migrations/20261230000070_own_signin.sql');
+ok('copy: 180 days away (a device known), 10 recovery codes, a day for an emailed code, 400 days for a device, 30 for a session',
+  /DeviceDays = 180;/.test(own) && /after 180 days away/.test(helpOf({ ...site, signin: 'own' })) && /10 recovery codes/.test(helpOf({ ...site, signin: 'own' }))
+  && LOGIN_SECURITY.recoveryLeft.startsWith('{n} of 10 left') && /interval '1 day'/.test(m70) && /deleted a day after/.test(privacyOf({ ...site, signin: 'own' }))
+  && /last_seen_at < now\(\) - interval '400 days'/.test(m70) && /after 400 days/.test(privacyOf({ ...site, signin: 'own' }))
+  && /ended_at < now\(\) - interval '30 days'/.test(m70) && /30 days after it ends/.test(privacyOf({ ...site, signin: 'own' })));
+ok('copy: the API fills them the same way, by who signs members in', /signIn is OwnSignIn \? "own" : "supabase", mobile\.WhatsApp/.test(read('api/src/Tyrebiter.Api/Endpoints/SiteEndpoints.cs')));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

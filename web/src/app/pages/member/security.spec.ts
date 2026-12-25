@@ -64,7 +64,9 @@ describe('LoginSecurityPage', () => {
     expect(p.q('security-gate')).toBeNull();
     expect(p.q('security-add-passkey')?.textContent).toBe('Add a passkey');
     expect(p.q('security-add-totp')?.textContent).toBe('Add an authenticator app');
-    expect(p.q('security-add-sms')?.textContent).toBe('Add text message codes');
+    expect(p.q('security-add-sms')?.textContent).toBe('Add codes to your mobile');
+    // WhatsApp off here: codes come by text message only
+    expect(p.q('security-add-whatsapp')).toBeNull();
   });
 
   it('adds an authenticator app from its QR code, then shows the ten recovery codes once', async () => {
@@ -101,6 +103,60 @@ describe('LoginSecurityPage', () => {
     await p.settle();
     expect(p.posts).toEqual([{ op: 'passkey-start' }, { op: 'passkey-finish', ticket: 'pk1', credential: { id: 'new-passkey' } }]);
     expect(p.q('security-error')?.textContent).toBe('That passkey is already on an account.');
+  });
+
+  it('codes to their mobile by WhatsApp, or by text message instead, the way they choose (migration 138)', async () => {
+    const phone = { id: 'f2', kind: 'sms' as const, name: 'WhatsApp', verified: true, created: '2026-12-19T01:05:00Z', used: null, phone: '•••• ••• 678', channel: 'whatsapp', current: true };
+    const p = await open([() => of(page({ manage: true, whatsApp: true })), () => of(page({ manage: true, whatsApp: true, factors: [phone], recoveryLeft: 10, first: 'sms' }))], {
+      'sms-start': (b) => of({ ok: true, to: '•••• ••• 678', channel: b['channel'] }),
+      'sms-verify': () => of({ ok: true, recoveryCodes: codes }),
+    });
+    expect(p.q('security-whatsapp-optin')?.textContent).toBe('With WhatsApp, Tyrebiter sends your log-in codes to WhatsApp on your checked mobile, and nothing else.');
+    expect(p.q('security-add-sms')?.textContent).toBe('Get them by text message');
+    p.q('security-add-whatsapp')!.click();
+    await p.settle();
+    expect(p.posts).toEqual([{ op: 'sms-start', channel: 'whatsapp' }]);
+    expect(p.q('security-sent')?.textContent).toBe("We've sent a code to WhatsApp on •••• ••• 678. If it isn't there, check your archived chats.");
+    // no WhatsApp: the same code by text message
+    expect(p.q('security-adding-switch')?.textContent).toBe('Send it by text instead');
+    p.q('security-adding-switch')!.click();
+    await p.settle();
+    expect(p.posts.at(-1)).toEqual({ op: 'sms-start', channel: 'sms' });
+    expect(p.q('security-sent')?.textContent).toBe("We've texted a code to •••• ••• 678.");
+    p.q('security-adding-switch')!.click();
+    await p.settle();
+    await p.submit('security-adding', '123 456');
+    expect(p.posts.at(-1)).toEqual({ op: 'sms-verify', code: '123456', channel: 'whatsapp' });
+    expect(p.q('security-step')?.textContent).toContain('A code by WhatsApp: •••• ••• 678');
+    // one kind of step: nothing to choose first
+    expect(p.q('security-first-sms')).toBeNull();
+    expect(p.q('security-codes')?.textContent).toContain('aaaaa-bbbbb');
+  });
+
+  it('chooses the step asked for first, moves their codes to the other way or a new mobile', async () => {
+    const phone = { id: 'f2', kind: 'sms' as const, name: 'WhatsApp', verified: true, created: '2026-12-19T01:05:00Z', used: null, phone: '•••• ••• 678', channel: 'whatsapp', current: true };
+    const p = await open([
+      () => of(page({ manage: true, whatsApp: true, factors: [app, phone], recoveryLeft: 9, first: 'totp' })),
+      () => of(page({ manage: true, whatsApp: true, factors: [app, { ...phone, current: false }], recoveryLeft: 9, first: 'sms' })),
+    ], {
+      first: () => of({ ok: true, first: 'sms' }),
+      'sms-start': (b) => of({ ok: true, to: '•••• ••• 432', channel: b['channel'] }),
+    });
+    expect(p.q('security-first-totp')?.textContent).toBe('Asked for first when you log in');
+    expect(p.q('security-make-first-totp')).toBeNull();
+    expect(p.q('security-switch')?.textContent).toBe('Get codes by text message instead');
+    p.q('security-make-first-sms')!.click();
+    await p.settle();
+    expect(p.posts).toEqual([{ op: 'first', kind: 'sms' }]);
+    expect(p.q('security-first-sms')?.textContent).toBe('Asked for first when you log in');
+    expect(p.q('security-make-first-totp')?.textContent).toBe('Ask for this first');
+    // a new mobile on their account: their codes still go to the old one until they move them
+    expect(p.q('security-not-current')?.textContent).toBe("This isn't the mobile on your account now.");
+    expect(p.q('security-switch')).toBeNull();
+    p.q('security-new-mobile')!.click();
+    await p.settle();
+    expect(p.posts.at(-1)).toEqual({ op: 'sms-start', channel: 'whatsapp' });
+    expect(p.q('security-sent')?.textContent).toBe("We've sent a code to WhatsApp on •••• ••• 432. If it isn't there, check your archived chats.");
   });
 
   it("goes back to My Tyrebiter while our own sign-in isn't on", async () => {

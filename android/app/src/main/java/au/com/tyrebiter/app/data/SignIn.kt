@@ -11,24 +11,42 @@ import java.time.ZoneId
 import java.util.Base64
 
 /**
- * A login's second step, as the API asks for it ({ check: { ticket, methods, to } }): our own sign-in, once a member has
- * added one (a passkey, an authenticator app, text codes), or an emailed code for a phone it hasn't seen before.
+ * A login's second step, as the API asks for it ({ check: { ticket, methods, to, channel, channels } }): our own sign-in,
+ * once a member has added one (a passkey, an authenticator app, codes to their mobile by WhatsApp or text message), or
+ * an emailed code for a phone it hasn't seen before.
  */
 @Serializable
 data class SecondStepCheck(
     val ticket: String = "",
-    /** "passkey", "totp", "sms" or "email", then "recovery": the order to offer them in. */
+    /** "passkey", "totp", "sms" or "email", then "recovery": the order to offer them in (the one they chose first). */
     val methods: List<String> = emptyList(),
     /** Where a code went ("r•••@gmail.com", "•••• ••• 678"), when one was sent at login. */
     val to: String? = null,
+    /** Which way a code to their mobile went ("whatsapp" or "sms"), when one was sent at login. */
+    val channel: String? = null,
+    /** The ways a code to their mobile can go, theirs first (both while WhatsApp is on, else "sms"). */
+    val channels: List<String> = emptyList(),
 ) {
     /** The ways this phone can do, in the API's order: a passkey only where the phone has them. */
     fun usable(passkeys: Boolean): List<String> = methods.filter { it != "passkey" || passkeys }
+
+    /** The way the member chose for their codes. */
+    val mine: String get() = channels.firstOrNull() ?: "sms"
+
+    /** The other way a code to their mobile can go from [now] (theirs when null), while both are on offer. */
+    fun other(now: String?): String? = SecurityLines.other(channels, now)
 }
 
-/** A code sent again (where it went), or a passkey's challenge for this login (the options for the phone's prompt). */
+/**
+ * A code sent again (where it went, and which way a code to their mobile went), or a passkey's challenge for this login
+ * (the options for the phone's prompt).
+ */
 @Serializable
-data class CheckSent(val to: String? = null, val options: JsonObject? = null)
+data class CheckSent(val to: String? = null, val channel: String? = null, val options: JsonObject? = null)
+
+/** The first code of codes being added to their mobile: where it went and which way. */
+@Serializable
+data class CodeSent(val to: String = "", val channel: String = "sms")
 
 /** A passkey's ceremony begun: its ticket, and the options for the phone's passkey prompt. */
 @Serializable
@@ -44,11 +62,18 @@ data class SecurityFactor(
     val verified: Boolean = false,
     val created: String = "",
     val used: String? = null,
-    /** A text code's mobile, as a hint ("•••• ••• 678"). */
+    /** A code's mobile, as a hint ("•••• ••• 678"). */
     val phone: String? = null,
+    /** Which way a code to their mobile goes: "whatsapp" or "sms". */
+    val channel: String? = null,
+    /** Whether that's still the checked mobile on their account (null: not a code to their mobile). */
+    val current: Boolean? = null,
 )
 
-/** Log-in and security: the second steps, the recovery codes left, and whether changes are open (the emailed code entered in the last 15 minutes). */
+/**
+ * Log-in and security: the second steps, the step asked for first, the recovery codes left, whether changes are open (the
+ * emailed code entered in the last 15 minutes), and whether codes can go by WhatsApp.
+ */
 @Serializable
 data class SecurityPage(
     val factors: List<SecurityFactor> = emptyList(),
@@ -56,11 +81,18 @@ data class SecurityPage(
     val admin: Boolean = false,
     val manage: Boolean = false,
     val email: String = "",
+    /** The step asked for first when they log in (their choice, else the strongest they have). */
+    val first: String? = null,
+    /** Codes can go by WhatsApp here (else only by text message). */
+    val whatsApp: Boolean = false,
 ) {
     /** The steps that work (one being added isn't one yet). */
     val steps: List<SecurityFactor> get() = factors.filter { it.verified }
 
     fun has(kind: String): Boolean = steps.any { it.kind == kind }
+
+    /** How many kinds of second step they have: with more than one, they choose which is asked for first. */
+    val kinds: Int get() = steps.map { it.kind }.toSet().size
 }
 
 /** A new email: Supabase's sign-in emails links ({ message }); ours emails the new address a code ({ code: true }). */
@@ -70,14 +102,18 @@ data class EmailChange(val message: String? = null, val code: Boolean = false)
 @Serializable
 private class RecoveryCodes(val recoveryCodes: List<String> = emptyList())
 
-@Serializable
-private class SentTo(val to: String = "")
-
 // Our own sign-in's calls (the API's Endpoints/AuthEndpoints.Own.cs): each answers 404 while Supabase signs members in.
 
-/** The emailed code again, a text code (where it went comes back), or a passkey's challenge for this login. */
-suspend fun TyrebiterApi.checkSend(ticket: String, method: String): CheckSent =
-    decode(CheckSent.serializer(), call("POST", "/api/auth/check/send", buildJsonObject { put("ticket", ticket); put("method", method) }))
+/**
+ * The emailed code again, a code to their mobile (the way given, else the last way, else theirs: where and which way it
+ * went come back), or a passkey's challenge for this login.
+ */
+suspend fun TyrebiterApi.checkSend(ticket: String, method: String, channel: String? = null): CheckSent =
+    decode(CheckSent.serializer(), call("POST", "/api/auth/check/send", buildJsonObject {
+        put("ticket", ticket)
+        put("method", method)
+        if (channel != null) put("channel", channel)
+    }))
 
 /** The second step with a code (an app's, a text, an email, or a recovery code): logged in, or a reset carries on (`reset`). */
 suspend fun TyrebiterApi.check(ticket: String, method: String, code: String): SessionAnswer =
@@ -105,11 +141,23 @@ suspend fun TyrebiterApi.securityConfirm(code: String) {
     securityOp("confirm") { put("code", code) }
 }
 
-/** Text codes to the checked mobile: the first code sent (where it went comes back). */
-suspend fun TyrebiterApi.smsStart(): String = decode(SentTo.serializer(), securityOp("sms-start")).to
+/**
+ * Codes to the checked mobile, by WhatsApp or text message (again: the other way, or their new mobile): the first code
+ * sent (where and which way it went come back).
+ */
+suspend fun TyrebiterApi.smsStart(channel: String): CodeSent = decode(CodeSent.serializer(), securityOp("sms-start") { put("channel", channel) })
 
-/** The text code: text codes added. The first second step comes with ten recovery codes, shown once. */
-suspend fun TyrebiterApi.smsVerify(code: String): List<String> = decode(RecoveryCodes.serializer(), securityOp("sms-verify") { put("code", code) }).recoveryCodes
+/**
+ * The code that came, the way it was asked for: codes added, or the ones they had now going this way or to this mobile.
+ * The first second step comes with ten recovery codes, shown once.
+ */
+suspend fun TyrebiterApi.smsVerify(code: String, channel: String): List<String> =
+    decode(RecoveryCodes.serializer(), securityOp("sms-verify") { put("code", code); put("channel", channel) }).recoveryCodes
+
+/** The step asked for first when they log in (Trade Me's "Set as default authentication method"). */
+suspend fun TyrebiterApi.setFirst(kind: String) {
+    securityOp("first") { put("kind", kind) }
+}
 
 /** A new passkey: the options for the phone to make it. */
 suspend fun TyrebiterApi.passkeyAddStart(): PasskeyStart = decode(PasskeyStart.serializer(), securityOp("passkey-start"))
@@ -139,15 +187,21 @@ object SecurityLines {
         return "${d.dayOfMonth} ${MONTHS[d.monthValue - 1]} ${d.year}"
     }
 
-    /** "A passkey: Chrome on Mac", "An authenticator app", "Text message codes: •••• ••• 678". */
-    fun name(kind: String, name: String?, phone: String?, labels: Map<String, String>): String {
+    /** "A passkey: Chrome on Mac", "An authenticator app", "A code by WhatsApp: •••• ••• 678". */
+    fun name(kind: String, name: String?, phone: String?, labels: Map<String, String>, channel: String? = null): String {
         val passkey = labels["methodPasskey"].orEmpty()
-        val sms = labels["methodSms"].orEmpty()
+        val sms = labels[if (channel == "whatsapp") "methodWhatsApp" else "methodSms"].orEmpty()
         return when (kind) {
             "passkey" -> if (!name.isNullOrEmpty() && name != passkey) "$passkey: $name" else passkey
             "totp" -> labels["methodTotp"].orEmpty()
             else -> if (phone != null) "$sms: $phone" else sms
         }
+    }
+
+    /** The other way a code to their mobile can go from [now] (the first when null), when both are on offer (otherChannel()). */
+    fun other(channels: List<String>, now: String?): String? {
+        val here = now ?: channels.firstOrNull()
+        return channels.firstOrNull { it != here }
     }
 
     /** "Added 19 December 2026 · Last used 20 December 2026". */

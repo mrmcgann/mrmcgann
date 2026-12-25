@@ -12504,9 +12504,12 @@
       "longPassword": "Use a password of 72 characters or fewer.",
       "checkEmail": "We've emailed a code to {to}. Enter it to log in.",
       "checkSms": "We've texted a code to {to}. Enter it to log in.",
+      "checkWhatsApp": "We've sent a code to WhatsApp on {to}. Enter it to log in. If it isn't there, check your archived chats.",
       "checkTotp": "Enter the 6-digit code from your authenticator app.",
       "checkPasskeyAsk": "Use your passkey to finish logging in.",
       "checkSmsAsk": "We'll text a code to your checked mobile.",
+      "checkWhatsAppAsk": "We'll send a code to WhatsApp on your checked mobile.",
+      "whatsAppDown": "We couldn't send it by WhatsApp. Send it by text instead.",
       "checkWrong": "That code doesn't match. Check it and try again.",
       "checkExpired": "That took too long, or there were too many tries. Log in again.",
       "checkMethod": "That way isn't set up for your account. Choose another.",
@@ -12531,6 +12534,9 @@
       "sendCode": "Send a new code",
       "back": "Back",
       "checkSmsSend": "Text me a code",
+      "checkWhatsAppSend": "Send a code to WhatsApp",
+      "sendSmsInstead": "Send it by text instead",
+      "sendWhatsAppInstead": "Send it by WhatsApp instead",
       "checkPasskey": "Use your passkey",
       "checkApp": "Use your authenticator app",
       "checkRecovery": "Use a recovery code",
@@ -12538,7 +12544,8 @@
       "passkeyLogin": "Log in with a passkey",
       "methodPasskey": "A passkey",
       "methodTotp": "An authenticator app",
-      "methodSms": "Text message codes"
+      "methodSms": "A code by text message",
+      "methodWhatsApp": "A code by WhatsApp"
     },
     "mail": {
       "joinMailSubject": "{code} is your Tyrebiter code",
@@ -12557,6 +12564,8 @@
       "noticeMailText": "{what}\n\nIf this wasn't you, reset your password now and contact us.",
       "noticePassword": "Your Tyrebiter password was changed.",
       "noticeAdded": "{method} was added to how you log in to Tyrebiter.",
+      "noticeCodesSms": "Your Tyrebiter log-in codes now go to {to} by text message.",
+      "noticeCodesWhatsApp": "Your Tyrebiter log-in codes now go to WhatsApp on {to}.",
       "noticeRemoved": "{method} was removed from how you log in to Tyrebiter.",
       "noticeRecovery": "New recovery codes were made for your Tyrebiter account. The old ones no longer work."
     },
@@ -14235,6 +14244,10 @@
           "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
         ],
         [
+          "[[signin]]Logging in",
+          "We never keep your password, only a code made from it that can't be turned back into it. For each second step you add we keep only what it needs: a passkey's public half (your face, fingerprint or screen lock never leaves your device), an authenticator app's key (encrypted), or the checked mobile your codes go to and whether they come by WhatsApp or text message. Your recovery codes and the codes we email you are kept only in a form that can't be read back, and an emailed code is deleted a day after it's used or runs out. We remember the browsers and phones you've logged in on (a key that can't be read back, and a name such as Safari on Mac), so we know when one is new to your account, and each time you're logged in (when it started and was last used). Codes to your mobile are made, sent and checked for us by Twilio, in the United States; if you choose WhatsApp, WhatsApp (which Meta runs) delivers them from Tyrebiter's own WhatsApp account, under WhatsApp's own terms and privacy policy, and we only ever send log-in codes there. A browser or phone is forgotten after 400 days without a log-in, and the record of a time you were logged in 30 days after it ends; a second step is deleted when you remove it, your recovery codes with the last one, and everything about how you log in when your account is deleted."
+        ],
+        [
           "Linked accounts",
           "To stop shill bidding and fraud, we keep one-way codes (never the details themselves) of some of what members give us: a name with a date of birth, a checked mobile, the addresses on accounts and the ones things are delivered to, the bank accounts paid into or out of, the cards used to pay us or saved to pay with (by our payment provider's code for each), the phones the app is used on, and an ABN. Accounts that share one are linked, and so are the people on a business's team. We look at bids between linked accounts, at bidding on each seller's auctions, at bids withdrawn in an auction's last hours, at a seller's bank account changing while a buyer may be paying, and at cash-outs. What we find goes to our team, who look at the accounts' history before anything is done: nothing is decided by it alone. Only our team sees it, never other members. An address shared by more than a few accounts, such as a post office or a business's yard, links nobody."
         ],
@@ -14699,6 +14712,18 @@
             [
               "How do I spot a scam?",
               "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name. Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
+            ],
+            [
+              "[[signin]]How do I keep my account safe?",
+              "Use a password you don't use anywhere else, and add a second step in My Tyrebiter, under Log-in and security, so your password alone can't open your account. You can add a passkey (your face, fingerprint or screen lock: the most secure way, and you can log in with it on its own), an authenticator app such as Google Authenticator or Authy (added on our website, where you scan its QR code), or a 6-digit code to the checked mobile on your account each time you log in, which makes a good backup. With more than one, choose which we ask for first. Your first second step comes with 10 recovery codes: keep them somewhere safe, away from your phone, as each works once to log in if you can't use your second step. To change how you log in, we email you a code first, and we email you whenever a second step is added, moved or removed. We never ask for a code by phone, email or message: only ever type one into Tyrebiter's own website or app."
+            ],
+            [
+              "[[signin]][[whatsapp]]Can I get my log-in codes by WhatsApp?",
+              "Yes. When you add codes to your mobile in Log-in and security, choose Get them by WhatsApp, or Get them by text message. WhatsApp codes come from Tyrebiter's own WhatsApp account, with a button to copy the code, and we only ever send log-in codes there. If one doesn't arrive, check your archived chats, or choose Send it by text instead: the same code comes by text message. Change the way they come, or move them to a new mobile, in Log-in and security. Codes go to the checked mobile on your account, so check a new number there first."
+            ],
+            [
+              "[[signin]]I can't use my second step. How do I log in?",
+              "When we ask for your second step, choose Use another way: any other second step you've added, or one of your recovery codes (each works once). A code to your mobile can also be sent again. If none of those work, contact us on {{PHONE}}: we'll check it's you before we change anything. If we email you a code instead, it's because you haven't added a second step and we don't know the browser or phone you're logging in on (the first time you use it, or after 180 days away): if that wasn't you, change your password now."
             ],
             [
               "What's shill bidding?",

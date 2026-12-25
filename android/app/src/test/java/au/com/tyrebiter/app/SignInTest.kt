@@ -2,8 +2,11 @@ package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.DeviceKey
 import au.com.tyrebiter.app.data.MeConfig
+import au.com.tyrebiter.app.data.CodeSent
 import au.com.tyrebiter.app.data.MemoryTokenStore
+import au.com.tyrebiter.app.data.SecondStepCheck
 import au.com.tyrebiter.app.data.SecurityLines
+import au.com.tyrebiter.app.data.SecurityPage
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.check
@@ -19,6 +22,7 @@ import au.com.tyrebiter.app.data.removeFactor
 import au.com.tyrebiter.app.data.security
 import au.com.tyrebiter.app.data.securityCode
 import au.com.tyrebiter.app.data.securityConfirm
+import au.com.tyrebiter.app.data.setFirst
 import au.com.tyrebiter.app.data.smsStart
 import au.com.tyrebiter.app.data.smsVerify
 import kotlinx.coroutines.runBlocking
@@ -120,7 +124,7 @@ class SignInTest {
                 r.method == "GET" && r.path == "/api/auth/security" -> 200 to page
                 r.path != "/api/auth/security" -> 404 to "{}"
                 r.str("op") == "code" -> 200 to """{"ok":true,"message":"We've emailed a code to t•••@example.com."}"""
-                r.str("op") == "sms-start" -> 200 to """{"ok":true,"to":"•••• ••• 678"}"""
+                r.str("op") == "sms-start" -> 200 to """{"ok":true,"to":"•••• ••• 678","channel":"whatsapp"}"""
                 r.str("op") == "sms-verify" || r.str("op") == "recovery-new" -> 200 to codes
                 r.str("op") == "passkey-start" -> 200 to """{"ok":true,"ticket":"pk2","options":{"challenge":"AAEC","rp":{"name":"Tyrebiter","id":"tyrebiter.com.au"},"user":{"id":"dTE","name":"tia@example.com"}}}"""
                 else -> 200 to """{"ok":true}"""
@@ -131,8 +135,9 @@ class SignInTest {
         assertTrue(p.manage && p.recoveryLeft == 10 && p.steps.map { it.id } == listOf("f1") && p.has("passkey") && !p.has("totp"))
         assertEquals("We've emailed a code to t•••@example.com.", api.securityCode())
         api.securityConfirm("111222")
-        assertEquals("•••• ••• 678", api.smsStart())
-        assertEquals(listOf("aaaaa-bbbbb", "ccccc-ddddd"), api.smsVerify("333444"))
+        assertEquals(CodeSent("•••• ••• 678", "whatsapp"), api.smsStart("whatsapp"))
+        assertEquals(listOf("aaaaa-bbbbb", "ccccc-ddddd"), api.smsVerify("333444", "whatsapp"))
+        api.setFirst("sms")
         val start = api.passkeyAddStart()
         assertEquals("pk2", start.ticket)
         assertEquals(emptyList<String>(), api.passkeyAddFinish("pk2", json.parseToJsonElement("""{"id":"CQ"}"""), "Pixel 9"))
@@ -141,7 +146,35 @@ class SignInTest {
         val bodies = fake.requests.mapNotNull { it.json }
         assertTrue(json.parseToJsonElement("""{"op":"confirm","code":"111222"}""").jsonObject in bodies)
         assertTrue(json.parseToJsonElement("""{"op":"remove","factorId":"f1"}""").jsonObject in bodies)
+        assertTrue(json.parseToJsonElement("""{"op":"sms-start","channel":"whatsapp"}""").jsonObject in bodies)
+        assertTrue(json.parseToJsonElement("""{"op":"sms-verify","code":"333444","channel":"whatsapp"}""").jsonObject in bodies)
+        assertTrue(json.parseToJsonElement("""{"op":"first","kind":"sms"}""").jsonObject in bodies)
         assertTrue(json.parseToJsonElement("""{"op":"passkey-finish","ticket":"pk2","credential":{"id":"CQ"},"name":"Pixel 9"}""").jsonObject in bodies)
+    }
+
+    /** Codes to their mobile by WhatsApp or text message (migration 138), the Trade Me way: the way they went, and the other. */
+    @Test fun codesByWhatsAppOrTextMessage() = runBlocking {
+        val check = json.decodeFromString(SecondStepCheck.serializer(), """{"ticket":"t9","methods":["sms","recovery"],"to":"•••• ••• 678","channel":"whatsapp","channels":["whatsapp","sms"]}""")
+        assertTrue(check.channel == "whatsapp" && check.mine == "whatsapp" && check.other("whatsapp") == "sms" && check.other(null) == "sms" && check.other("sms") == "whatsapp")
+        val old = json.decodeFromString(SecondStepCheck.serializer(), """{"ticket":"t1","methods":["totp","recovery"]}""")
+        assertTrue(old.channels.isEmpty() && old.mine == "sms" && old.other(null) == null)
+        assertNull(SecurityLines.other(listOf("sms"), "sms"))
+
+        val fake = FakeApi { r -> if (r.path == "/api/auth/check/send") 200 to """{"ok":true,"to":"•••• ••• 678","channel":"sms"}""" else 404 to "{}" }
+        val api = fake.api()
+        val sent = api.checkSend("t9", "sms", "sms")
+        assertTrue(sent.to == "•••• ••• 678" && sent.channel == "sms")
+        api.checkSend("t9", "sms")
+        assertEquals(
+            listOf(json.parseToJsonElement("""{"ticket":"t9","method":"sms","channel":"sms"}"""), json.parseToJsonElement("""{"ticket":"t9","method":"sms"}""")),
+            fake.requests.map { it.json },
+        )
+
+        val page = json.decodeFromString(SecurityPage.serializer(), """{"factors":[{"id":"f1","kind":"totp","name":"","verified":true,"created":"2026-12-19T01:00:00Z","channel":null},{"id":"f2","kind":"sms","name":"WhatsApp","verified":true,"created":"2026-12-19T01:05:00Z","phone":"•••• ••• 678","channel":"whatsapp","current":false}],"recoveryLeft":9,"admin":false,"manage":true,"email":"tia@example.com","first":"sms","whatsApp":true}""")
+        assertTrue(page.first == "sms" && page.whatsApp && page.kinds == 2)
+        assertTrue(page.steps.last().channel == "whatsapp" && page.steps.last().current == false && page.steps.first().current == null)
+        val older = json.decodeFromString(SecurityPage.serializer(), """{"factors":[],"recoveryLeft":0,"admin":false,"manage":false,"email":"tia@example.com"}""")
+        assertTrue(older.first == null && !older.whatsApp && older.kinds == 0)
     }
 
     @Test fun aNewEmailIsConfirmedByItsCode() = runBlocking {
@@ -166,7 +199,8 @@ class SignInTest {
 
     @Test fun securityLinesWordForWordWithTheWebsite() {
         assertTrue(list("stepName").size >= 5)
-        for (c in list("stepName")) assertEquals("$c", c.str("out"), SecurityLines.name(c.str("kind").orEmpty(), c.str("name"), c.str("phone"), shared.words.authLabels))
+        assertTrue(list("stepName").any { it.str("channel") == "whatsapp" })
+        for (c in list("stepName")) assertEquals("$c", c.str("out"), SecurityLines.name(c.str("kind").orEmpty(), c.str("name"), c.str("phone"), shared.words.authLabels, c.str("channel")))
         assertTrue(list("stepLine").size >= 3)
         for (c in list("stepLine")) {
             assertEquals("$c", c.str("out"), SecurityLines.line(c.str("created").orEmpty(), c.str("used"), shared.words.loginSecurity))

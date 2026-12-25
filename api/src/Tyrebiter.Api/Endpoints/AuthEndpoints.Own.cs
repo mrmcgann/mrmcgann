@@ -72,7 +72,10 @@ public static partial class AuthEndpoints
         }
     }
 
-    /// <summary>POST { ticket, method }: the emailed code sent again or a text code sent ({ to }), or a passkey's challenge ({ options }).</summary>
+    /// <summary>
+    /// POST { ticket, method, channel }: the emailed code sent again ({ to }), a code sent to their mobile by WhatsApp or
+    /// text message (`channel`, else the way they chose: { to, channel }), or a passkey's challenge ({ options }).
+    /// </summary>
     internal static async Task<IResult> CheckSendAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
     {
         Edge.Private(ctx);
@@ -84,7 +87,7 @@ public static partial class AuthEndpoints
         if (!await limits.AllowAsync($"auth:check-send:ip:{Ip(ctx)}", sends ? 20 : 60, sends ? 3600 : 900)) return Words("tooMany", 429);
         try
         {
-            return Edge.Json((await own.CheckSendAsync(ticket, method, Call(ctx), PasskeysOf(ctx), ctx, ctx.RequestAborted)).ToJsonString());
+            return Edge.Json((await own.CheckSendAsync(ticket, method, CodeChannels.Of(b.Text("channel")), Call(ctx), PasskeysOf(ctx), ctx, ctx.RequestAborted)).ToJsonString());
         }
         catch (SignInRefusedException e)
         {
@@ -146,8 +149,9 @@ public static partial class AuthEndpoints
     }
 
     /// <summary>
-    /// GET: how the member logs in: { factors: [{ id, kind, name, verified, created, used, phone }], recoveryLeft, admin,
-    /// manage (they entered the emailed code in the last 15 minutes, so they can change it now), email }.
+    /// GET: how the member logs in: { factors: [{ id, kind, name, verified, created, used, phone, channel, current }],
+    /// first (the step asked for first), recoveryLeft, admin, manage (they entered the emailed code in the last 15
+    /// minutes, so they can change it now), email, whatsApp (codes can go by WhatsApp here) }.
     /// </summary>
     internal static async Task<IResult> SecurityAsync(HttpContext ctx, ISignIn signIn, IHostEnvironment env)
     {
@@ -167,9 +171,11 @@ public static partial class AuthEndpoints
     /// <summary>
     /// POST { op }: changing how the member logs in, Trade Me's way: "code" emails a code and "confirm" { code } takes it
     /// (15 minutes to make changes); then "totp-start" (the QR code and key) and "totp-verify" { factorId, code };
-    /// "sms-start" and "sms-verify" { code } (their checked mobile); "passkey-start" ({ ticket, options }) and
-    /// "passkey-finish" { ticket, credential, name }; "remove" { factorId }; "recovery-new". The first second step added
-    /// comes with recovery codes ({ recoveryCodes }, shown once); every change is emailed to the member.
+    /// "sms-start" { channel } and "sms-verify" { code, channel } (codes to their checked mobile, by WhatsApp or text
+    /// message: again to change the way or the mobile); "passkey-start" ({ ticket, options }) and "passkey-finish"
+    /// { ticket, credential, name }; "first" { kind } (the step asked for first); "remove" { factorId }; "recovery-new".
+    /// The first second step added comes with recovery codes ({ recoveryCodes }, shown once); every change to how they
+    /// log in is emailed to the member.
     /// </summary>
     internal static async Task<IResult> SecurityChangeAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
     {
@@ -210,15 +216,18 @@ public static partial class AuthEndpoints
                     break;
                 }
                 case "sms-start":
-                    said = await own.SmsStartAsync(token, ctx.RequestAborted);
+                    said = await own.SmsStartAsync(token, CodeChannels.Of(b.Text("channel")), ctx.RequestAborted);
                     break;
                 case "sms-verify":
                 {
                     var code = AuthWords.CodeDigits(b["code"]);
                     if (code.Length != 6) return Words("sixDigits");
-                    said = await own.SmsVerifyAsync(token, code, ctx.RequestAborted);
+                    said = await own.SmsVerifyAsync(token, code, CodeChannels.Of(b.Text("channel")), ctx.RequestAborted);
                     break;
                 }
+                case "first":
+                    said = await own.FirstStepAsync(token, b.Text("kind") ?? "", ctx.RequestAborted);
+                    break;
                 case "passkey-start":
                     said = await own.PasskeyAddStartAsync(token, PasskeysOf(ctx), ctx, ctx.RequestAborted);
                     break;

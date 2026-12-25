@@ -997,8 +997,9 @@ const appCases = {
   // an asking-price listing (migration 64): its price in a line, and when it went up (the API gives the seller's number ready to show)
   askingLine: [[12500, true], [12500, false], [9, false], [1250000, true]].map(([price, near]) => ({ price, near, out: askingLine(price, near) })),
   // Log-in and security's lines (authWords.ts): each second step named, and when it was added and last used (Brisbane's day)
-  stepName: [['passkey', 'Chrome on Mac', null], ['passkey', 'A passkey', null], ['passkey', '', null], ['totp', 'Authenticator app', null], ['sms', null, '•••• ••• 678'], ['sms', null, null]]
-    .map(([kind, name, phone]) => ({ kind, name, phone, out: stepName(kind, name, phone) })),
+  stepName: [['passkey', 'Chrome on Mac', null, null], ['passkey', 'A passkey', null, null], ['passkey', '', null, null], ['totp', 'Authenticator app', null, null],
+    ['sms', null, '•••• ••• 678', 'sms'], ['sms', null, null, 'sms'], ['sms', 'WhatsApp', '•••• ••• 678', 'whatsapp'], ['sms', null, null, 'whatsapp'], ['sms', null, '•••• ••• 678', null]]
+    .map(([kind, name, phone, channel]) => ({ kind, name, phone, channel, out: stepName(kind, name, phone, channel) })),
   stepLine: [['2026-12-19T01:00:00Z', null], ['2026-12-19T15:30:00.123456+00:00', '2027-02-03T02:00:00+10:00'], ['2027-01-01T00:00:00Z', '2027-01-01T13:59:59Z']]
     .map(([created, used]) => ({ created, used, out: stepLine(created, used), date: securityDate(created) })),
   // "Seller located in Dandenong, VIC · 40 views" (locatedLine()), Trade Me's line above a listing

@@ -124,6 +124,42 @@ describe('SecondStep', () => {
     expect(s.restart).toEqual([expired]);
   });
 
+  it('a code by WhatsApp goes at login, and can come by text message instead (Trade Me\'s "Send an SMS instead")', async () => {
+    const s = step({ ticket: 't6', methods: ['sms', 'recovery'], to: '•••• ••• 678', channel: 'whatsapp', channels: ['whatsapp', 'sms'] }, {
+      '/api/auth/check/send': (b) => of({ ok: true, to: '•••• ••• 678', channel: b['channel'] ?? 'whatsapp' }),
+      '/api/auth/check': () => of({ ok: true }),
+    });
+    expect(s.q('second-step-sent')?.textContent).toBe("We've sent a code to WhatsApp on •••• ••• 678. Enter it to log in. If it isn't there, check your archived chats.");
+    expect(s.q('second-step-switch')?.textContent).toBe('Send it by text instead');
+    await s.click('second-step-switch');
+    expect(s.posts).toEqual([['/api/auth/check/send', { ticket: 't6', method: 'sms', channel: 'sms' }]]);
+    expect(s.q('second-step-sent')?.textContent).toBe("We've texted a code to •••• ••• 678. Enter it to log in.");
+    expect(s.el.textContent).not.toContain('New code sent.');
+    expect(s.q('second-step-switch')?.textContent).toBe('Send it by WhatsApp instead');
+    // a new code goes the way the last one did
+    [...s.el.querySelectorAll('button')].find((b) => b.textContent === 'Send a new code')!.click();
+    await wait();
+    s.f.detectChanges();
+    expect(s.posts[1]).toEqual(['/api/auth/check/send', { ticket: 't6', method: 'sms', channel: 'sms' }]);
+    expect(s.el.textContent).toContain('New code sent.');
+    await s.send('123456');
+    expect(s.posts[2]).toEqual(['/api/auth/check', { ticket: 't6', method: 'sms', code: '123456' }]);
+    expect(s.done).toEqual([{ reset: false }]);
+  });
+
+  it('"Use another way" offers their codes the way they chose them', async () => {
+    const s = step({ ticket: 't7', methods: ['totp', 'sms', 'recovery'], channels: ['whatsapp', 'sms'] }, {
+      '/api/auth/check/send': () => of({ ok: true, to: '•••• ••• 678', channel: 'whatsapp' }),
+    });
+    expect(s.q('second-step-switch')).toBeNull();
+    await s.click('second-step-other');
+    expect(s.q('second-step-way-sms')?.textContent).toBe('Send a code to WhatsApp');
+    await s.click('second-step-way-sms');
+    expect(s.posts).toEqual([['/api/auth/check/send', { ticket: 't7', method: 'sms' }]]);
+    expect(s.q('second-step-sent')?.textContent).toBe("We've sent a code to WhatsApp on •••• ••• 678. Enter it to log in. If it isn't there, check your archived chats.");
+    expect(s.q('second-step-switch')?.textContent).toBe('Send it by text instead');
+  });
+
   it("an emailed code for a new device, with nothing else to offer", () => {
     const s = step({ ticket: 't5', methods: ['email'], to: 'r•••@example.com' }, {});
     expect(s.el.textContent).toContain("We've emailed a code to r•••@example.com. Enter it to log in.");

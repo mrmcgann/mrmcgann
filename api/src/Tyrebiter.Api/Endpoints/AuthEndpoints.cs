@@ -137,13 +137,15 @@ public static partial class AuthEndpoints
     private static bool DeviceKeyOk(string? key) => key is { Length: >= 32 and <= 128 } && key.All((c) => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     /// <summary>
-    /// The password (or a reset's code) was right, and a second step comes next: { ok, check: { ticket, methods, to } }.
-    /// The page asks for one of the methods and finishes at POST /api/auth/check.
+    /// The password (or a reset's code) was right, and a second step comes next: { ok, check: { ticket, methods, to,
+    /// channel, channels } }. The page asks for one of the methods and finishes at POST /api/auth/check.
     /// </summary>
     private static IResult Check(SecondStepNeededException e)
     {
         var check = new JsonObject { ["ticket"] = e.Ticket, ["methods"] = new JsonArray([.. e.Methods.Select((m) => (JsonNode?)m)]) };
         if (e.To is not null) check["to"] = e.To;
+        if (e.Channel is not null) check["channel"] = e.Channel;
+        if (e.Channels is not null) check["channels"] = new JsonArray([.. e.Channels.Select((c) => (JsonNode?)c)]);
         return Edge.Json(new JsonObject { ["ok"] = true, ["check"] = check }.ToJsonString());
     }
 

@@ -764,7 +764,10 @@ fun InsurancePreview() = Frame(Tab.Discover, shopping) {
     InsuranceContent(lot, partners("insurance"), false, form, w, nav)
 }
 
-/** Log-in and security as Tia would see it with a passkey and text codes, changes open (the emailed code entered). */
+/**
+ * Log-in and security as Tia would see it with a passkey and codes by WhatsApp, her passkey asked for first, changes
+ * open (the emailed code entered).
+ */
 @PreviewTest
 @Preview(name = "Log-in and security", widthDp = 412, heightDp = 2000, showBackground = true)
 @Composable
@@ -772,9 +775,9 @@ fun SecurityPreview() = Frame(Tab.Account, shopping, me()) {
     val page = SecurityPage(
         factors = listOf(
             SecurityFactor("f1", "passkey", "Pixel 9", true, "2026-12-19T01:00:00Z", "2026-12-19T05:30:00Z"),
-            SecurityFactor("f2", "sms", "", true, "2026-12-19T01:05:00Z", null, "•••• ••• 678"),
+            SecurityFactor("f2", "sms", "WhatsApp", true, "2026-12-19T01:05:00Z", null, "•••• ••• 678", "whatsapp", true),
         ),
-        recoveryLeft = 9, manage = true, email = "tia@example.com",
+        recoveryLeft = 9, manage = true, email = "tia@example.com", first = "passkey", whatsApp = true,
     )
     SecurityContent(page, SecurityState(), shared, false, null, SecurityActions(addPasskey = {}))
 }

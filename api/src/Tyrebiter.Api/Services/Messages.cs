@@ -14,6 +14,12 @@ public sealed class MessageOptions
     public string TwilioAuthToken { get; set; } = "";
     public string TwilioVerifySid { get; set; } = "";
 
+    /// <summary>
+    /// Log-in codes can go by WhatsApp: the Verify service sends from Tyrebiter's own WhatsApp sender (Meta's rule for
+    /// one-time codes; infra/README.md, step 18). Off, every code is a text message (register section 87).
+    /// </summary>
+    public bool TwilioWhatsApp { get; set; }
+
     /// <summary>Texts go from a Messaging Service (the registered "Tyrebiter" sender) when it's set, else from this number.</summary>
     public string TwilioMessagingServiceSid { get; set; } = "";
     public string TwilioFrom { get; set; } = "";
@@ -158,11 +164,27 @@ public sealed class LoggedEmail(ILogger<LoggedEmail> log) : IEmail
     }
 }
 
+/// <summary>The ways a code goes to a member's mobile (Twilio Verify's channels; CODE_CHANNELS in src/lib/authWords.ts).</summary>
+public static class CodeChannels
+{
+    public const string WhatsApp = "whatsapp", Sms = "sms";
+
+    /// <summary>A channel as asked for: one of the two, or null.</summary>
+    public static string? Of(string? asked) => asked is WhatsApp or Sms ? asked : null;
+}
+
 /// <summary>The mobile check (startVerification() and checkVerification() in src/lib/sms.ts): Twilio Verify, or in test mode the code 123456.</summary>
 public interface IMobileCheck
 {
-    /// <summary>Sends a code; true in test mode (no SMS sent). Refusals come as <see cref="MobileCheckException"/>, in words.</summary>
-    Task<bool> StartAsync(string mobile);
+    /// <summary>Whether a code can go by WhatsApp here (Twilio:WhatsApp): else every one is a text message.</summary>
+    bool WhatsApp { get; }
+
+    /// <summary>
+    /// Sends a code, by text message unless WhatsApp is asked for (and on); true in test mode (nothing sent). Refusals come as
+    /// <see cref="MobileCheckException"/>, in words. A code sent again to the same mobile within 10 minutes is the same code,
+    /// whichever way it goes, so asking for it the other way never needs a new one.
+    /// </summary>
+    Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms);
 
     Task<bool> CheckAsync(string mobile, string code);
 }
@@ -176,9 +198,11 @@ public sealed class MobileCheckException : Exception
     public MobileCheckException(string message, Exception inner) : base(message, inner) { }
 }
 
-/// <summary>Twilio Verify, as the website asks it.</summary>
+/// <summary>Twilio Verify, as the website asks it (and by WhatsApp, Channel=whatsapp, once Tyrebiter's sender is set up).</summary>
 public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMobileCheck
 {
+    public bool WhatsApp => options.TwilioWhatsApp;
+
     /// <summary>toE164(): an Australian number as +61….</summary>
     public static string E164(string au)
     {
@@ -193,11 +217,12 @@ public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMob
         return await http.SendAsync(req);
     }
 
-    public async Task<bool> StartAsync(string mobile)
+    public async Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms)
     {
         try
         {
-            using var res = await PostAsync("Verifications", new() { ["To"] = E164(mobile), ["Channel"] = "sms" });
+            var by = channel == CodeChannels.WhatsApp && WhatsApp ? CodeChannels.WhatsApp : CodeChannels.Sms;
+            using var res = await PostAsync("Verifications", new() { ["To"] = E164(mobile), ["Channel"] = by });
             if (!res.IsSuccessStatusCode) throw new MobileCheckException("We couldn't send a code to that number. Check it and try again.");
             return false;
         }
@@ -224,11 +249,13 @@ public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMob
 }
 
 /// <summary>No Twilio: in test mode every code is 123456 and nothing is sent; otherwise it isn't set up.</summary>
-public sealed class TestMobileCheck(bool testMode) : IMobileCheck
+public sealed class TestMobileCheck(bool testMode, bool whatsApp = false) : IMobileCheck
 {
     public const string Code = "123456";
 
-    public Task<bool> StartAsync(string mobile) => testMode ? Task.FromResult(true) : throw new MobileCheckException("SMS verification isn't set up yet.");
+    public bool WhatsApp => testMode && whatsApp;
+
+    public Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms) => testMode ? Task.FromResult(true) : throw new MobileCheckException("SMS verification isn't set up yet.");
 
     public Task<bool> CheckAsync(string mobile, string code) => Task.FromResult(testMode && code == Code);
 }

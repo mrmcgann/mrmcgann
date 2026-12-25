@@ -95,6 +95,27 @@ internal sealed class SoftPasskey : IDisposable
 }
 
 /// <summary>
+/// Codes to a member's mobile, as Twilio Verify would send them: each one's mobile and way (WhatsApp or a text message)
+/// kept, 123456 the code that works, and WhatsApp on or off here as told (or refusing to send by WhatsApp).
+/// </summary>
+internal sealed class FakeMobileCheck(bool whatsApp, bool whatsAppDown = false) : IMobileCheck
+{
+    public List<(string Mobile, string Channel)> Sent { get; } = [];
+
+    public bool WhatsApp => whatsApp;
+
+    public Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms)
+    {
+        var by = channel == CodeChannels.WhatsApp && whatsApp ? CodeChannels.WhatsApp : CodeChannels.Sms;
+        if (by == CodeChannels.WhatsApp && whatsAppDown) throw new MobileCheckException("We couldn't send a code to that number. Check it and try again.");
+        lock (Sent) Sent.Add((mobile, by));
+        return Task.FromResult(false);
+    }
+
+    public Task<bool> CheckAsync(string mobile, string code) => Task.FromResult(code == TestMobileCheck.Code);
+}
+
+/// <summary>
 /// Our own sign-in, Trade Me's way (Services/OwnSignIn.cs, migration 70), end to end against the test database: joining
 /// with an emailed code, a new device's emailed code, the second steps (an authenticator app, text codes, recovery codes,
 /// a passkey), refresh tokens traded and caught when one's used twice, a new password ending the other sessions, a
@@ -113,8 +134,11 @@ public sealed class OwnSignInTests(ApiFactory api)
 
     private sealed record Member(string Email, string Device, Guid Id, string Access, string Refresh);
 
-    /// <summary>The API with our own sign-in switched on (made-up keys), text codes in test mode (123456) and emails kept here.</summary>
-    private (WebApplicationFactory<Program> Host, FakeEmail Mail) Own()
+    /// <summary>
+    /// The API with our own sign-in switched on (made-up keys), codes to a mobile in test mode (123456) or through the
+    /// fake given, and emails kept here.
+    /// </summary>
+    private (WebApplicationFactory<Program> Host, FakeEmail Mail) Own(IMobileCheck? mobile = null)
     {
         var mail = new FakeEmail();
         var host = api.WithWebHostBuilder((b) =>
@@ -124,7 +148,11 @@ public sealed class OwnSignInTests(ApiFactory api)
             b.UseSetting("Auth:FactorKey", FactorKey);
             b.UseSetting("Auth:BreachCheck", "off");
             b.UseSetting("Site:TestMode", "true");
-            b.ConfigureTestServices((s) => s.AddSingleton<IEmail>(mail));
+            b.ConfigureTestServices((s) =>
+            {
+                s.AddSingleton<IEmail>(mail);
+                if (mobile is not null) s.AddSingleton(mobile);
+            });
         });
         return (host, mail);
     }
@@ -487,6 +515,166 @@ public sealed class OwnSignInTests(ApiFactory api)
             Assert.Equal(10, fresh["recoveryCodes"]!.AsArray().Count);
             Assert.DoesNotContain(fresh["recoveryCodes"]!.AsArray().Select((x) => x!.ToString()), (x) => added["recoveryCodes"]!.AsArray().Any((y) => y!.ToString() == x));
             Assert.Equal(2, Mails(mail, m.Email, "A change to your Tyrebiter log-in"));
+        }
+    }
+
+    private async Task<JsonObject> SecurityOf(HttpClient c, Member m, string ip) =>
+        await Json(await c.SendAsync(Req(HttpMethod.Get, "/api/auth/security", null, ip, m.Device, m.Access)));
+
+    private static async Task<JsonObject> Op(HttpClient c, Member m, string ip, JsonObject body) => await Json(await Post(c, "/api/auth/security", body, ip, m.Device, m.Access));
+
+    private static List<string> Texts(JsonNode? a) => [.. (a as JsonArray ?? []).Select((x) => x!.ToString())];
+
+    /// <summary>A member's own limits started again (a few codes an hour each), so one test can send more.</summary>
+    private async Task FreshLimitsAsync(Member m) => await api.Database.RunAsync("delete from rate_limits where key like $1", $"auth:%{m.Id}%");
+
+    private static string? LastNotice(FakeEmail mail, string to)
+    {
+        lock (mail.Sent) return mail.Sent.LastOrDefault((s) => string.Equals(s.To, to, StringComparison.OrdinalIgnoreCase) && s.Subject == AuthWords.Mail("noticeMailSubject")).Text;
+    }
+
+    [Fact]
+    public async Task CodesGoByWhatsAppOrTextAndTheMemberChoosesTheStepAskedFirst()
+    {
+        // Trade Me's way (migration 138): a code to the member's mobile by WhatsApp, or by text message instead
+        var phone = new FakeMobileCheck(whatsApp: true);
+        var (host, mail) = Own(phone);
+        using (host)
+        {
+            var c = host.CreateClient();
+            var ip = NewIp();
+            var m = await JoinAsync(c, mail, ip);
+            await ManageAsync(c, mail, m, ip);
+            await api.Database.RunAsync("update profiles set mobile = '0412345678', mobile_verified = true where id = $1", m.Id);
+            Assert.True((bool)(await SecurityOf(c, m, ip))["whatsApp"]!);
+
+            // the member chooses WhatsApp: the first code goes there
+            var start = await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "whatsapp" });
+            Assert.Equal("•••• ••• 678", start["to"]!.ToString());
+            Assert.Equal("whatsapp", start["channel"]!.ToString());
+            Assert.Equal(("+61412345678", "whatsapp"), phone.Sent[^1]);
+            // asked for again by text message, the same code comes the other way
+            Assert.Equal("sms", (await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "sms" }))["channel"]!.ToString());
+            Assert.Equal(("+61412345678", "sms"), phone.Sent[^1]);
+            var added = await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code, ["channel"] = "whatsapp" });
+            Assert.Equal(10, added["recoveryCodes"]!.AsArray().Count);
+            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "A code by WhatsApp was added to how you log in to Tyrebiter." }), LastNotice(mail, m.Email));
+            var page = await SecurityOf(c, m, ip);
+            var codes = page["factors"]!.AsArray().Select((x) => x!.AsObject()).Single((x) => x["kind"]!.ToString() == "sms");
+            Assert.Equal("whatsapp", codes["channel"]!.ToString());
+            Assert.True((bool)codes["current"]!);
+            Assert.Equal("sms", page["first"]!.ToString());
+
+            // logging in: the code goes straight away by WhatsApp, and can come by text message instead
+            await FreshLimitsAsync(m);
+            var sent = phone.Sent.Count;
+            var check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
+            Assert.Equal(["sms", "recovery"], Texts(check["methods"]));
+            Assert.Equal("whatsapp", check["channel"]!.ToString());
+            Assert.Equal(["whatsapp", "sms"], Texts(check["channels"]));
+            Assert.Equal(sent + 1, phone.Sent.Count);
+            Assert.Equal("whatsapp", phone.Sent[^1].Channel);
+            var instead = await Json(await Post(c, "/api/auth/check/send", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = "sms", ["channel"] = "sms" }, ip, m.Device));
+            Assert.Equal("sms", instead["channel"]!.ToString());
+            Assert.Equal("sms", phone.Sent[^1].Channel);
+            // a way that isn't one is their own
+            Assert.Equal("whatsapp", (await Json(await Post(c, "/api/auth/check/send", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = "sms", ["channel"] = "pigeon" }, ip, m.Device)))["channel"]!.ToString());
+            Assert.Equal(HttpStatusCode.OK, (await Post(c, "/api/auth/check", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = "sms", ["code"] = TestMobileCheck.Code }, ip, m.Device)).StatusCode);
+
+            // with an authenticator app too, the app is asked for first (the stronger), and no code goes...
+            await FreshLimitsAsync(m);
+            await AddAppAsync(c, mail, m, ip);
+            sent = phone.Sent.Count;
+            check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
+            Assert.Equal(["totp", "sms", "recovery"], Texts(check["methods"]));
+            Assert.Null(check["to"]);
+            Assert.Equal(["whatsapp", "sms"], Texts(check["channels"]));
+            Assert.Equal(sent, phone.Sent.Count);
+            Assert.Equal("totp", (await SecurityOf(c, m, ip))["first"]!.ToString());
+            // ...until they choose their codes first (Trade Me's "Set as default"): then the code goes straight away
+            Assert.Equal(AuthWords.Word("checkMethod"), Error(await Op(c, m, ip, new JsonObject { ["op"] = "first", ["kind"] = "passkey" })));
+            Assert.Equal("sms", (await Op(c, m, ip, new JsonObject { ["op"] = "first", ["kind"] = "sms" }))["first"]!.ToString());
+            Assert.Equal("sms", (await SecurityOf(c, m, ip))["first"]!.ToString());
+            check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
+            Assert.Equal(["sms", "totp", "recovery"], Texts(check["methods"]));
+            Assert.Equal("whatsapp", check["channel"]!.ToString());
+            Assert.Equal(sent + 1, phone.Sent.Count);
+
+            // they change to text messages: the codes they have now go that way, and their email hears it (no new recovery codes)
+            await FreshLimitsAsync(m);
+            await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "sms" });
+            var changed = await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code, ["channel"] = "sms" });
+            Assert.True((bool)changed["ok"]!);
+            Assert.Null(changed["recoveryCodes"]);
+            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "Your Tyrebiter log-in codes now go to •••• ••• 678 by text message." }), LastNotice(mail, m.Email));
+            page = await SecurityOf(c, m, ip);
+            codes = page["factors"]!.AsArray().Select((x) => x!.AsObject()).Single((x) => x["kind"]!.ToString() == "sms");
+            Assert.Equal("sms", codes["channel"]!.ToString());
+            Assert.Single(page["factors"]!.AsArray(), (x) => x!["kind"]!.ToString() == "sms");
+            check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
+            Assert.Equal("sms", check["channel"]!.ToString());
+            Assert.Equal(["sms", "whatsapp"], Texts(check["channels"]));
+
+            // a new mobile on their account: the codes still go to the old one until they move them
+            await FreshLimitsAsync(m);
+            await api.Database.RunAsync("update profiles set mobile = '0498765432' where id = $1", m.Id);
+            codes = (await SecurityOf(c, m, ip))["factors"]!.AsArray().Select((x) => x!.AsObject()).Single((x) => x["kind"]!.ToString() == "sms");
+            Assert.False((bool)codes["current"]!);
+            Assert.Equal("•••• ••• 678", codes["phone"]!.ToString());
+            await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "whatsapp" });
+            Assert.Equal(("+61498765432", "whatsapp"), phone.Sent[^1]);
+            await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code, ["channel"] = "whatsapp" });
+            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "Your Tyrebiter log-in codes now go to WhatsApp on •••• ••• 432." }), LastNotice(mail, m.Email));
+            codes = (await SecurityOf(c, m, ip))["factors"]!.AsArray().Select((x) => x!.AsObject()).Single((x) => x["kind"]!.ToString() == "sms");
+            Assert.True((bool)codes["current"]!);
+            Assert.Equal("•••• ••• 432", codes["phone"]!.ToString());
+
+            // removed: the choice goes with them, the email names them, and the app is asked for first again
+            Assert.Equal(HttpStatusCode.OK, (await Post(c, "/api/auth/security", new JsonObject { ["op"] = "remove", ["factorId"] = codes["id"]!.ToString() }, ip, m.Device, m.Access)).StatusCode);
+            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "A code by WhatsApp was removed from how you log in to Tyrebiter." }), LastNotice(mail, m.Email));
+            Assert.Equal("totp", (await SecurityOf(c, m, ip))["first"]!.ToString());
+            check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
+            Assert.Equal(["totp", "recovery"], Texts(check["methods"]));
+            Assert.Null(check["channels"]);
+        }
+    }
+
+    [Fact]
+    public async Task WhileWhatsAppIsOffEveryCodeIsATextMessage()
+    {
+        var phone = new FakeMobileCheck(whatsApp: false);
+        var (host, mail) = Own(phone);
+        using (host)
+        {
+            var c = host.CreateClient();
+            var ip = NewIp();
+            var m = await JoinAsync(c, mail, ip);
+            await ManageAsync(c, mail, m, ip);
+            await api.Database.RunAsync("update profiles set mobile = '0412345678', mobile_verified = true where id = $1", m.Id);
+            Assert.False((bool)(await SecurityOf(c, m, ip))["whatsApp"]!);
+            Assert.Equal("sms", (await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "whatsapp" }))["channel"]!.ToString());
+            await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code, ["channel"] = "whatsapp" });
+            Assert.Equal("sms", (await SecurityOf(c, m, ip))["factors"]![0]!["channel"]!.ToString());
+            // one chosen while WhatsApp was on goes by text message once it's off
+            await api.Database.RunAsync("update signin.factors set channel = 'whatsapp' where user_id = $1", m.Id);
+            var check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
+            Assert.Equal("sms", check["channel"]!.ToString());
+            Assert.Equal(["sms"], Texts(check["channels"]));
+            Assert.All(phone.Sent, (x) => Assert.Equal("sms", x.Channel));
+        }
+
+        // WhatsApp that won't send says so, and the code can come by text message instead
+        var down = new FakeMobileCheck(whatsApp: true, whatsAppDown: true);
+        (host, mail) = Own(down);
+        using (host)
+        {
+            var c = host.CreateClient();
+            var ip = NewIp();
+            var m = await JoinAsync(c, mail, ip);
+            await ManageAsync(c, mail, m, ip);
+            await api.Database.RunAsync("update profiles set mobile = '0412345678', mobile_verified = true where id = $1", m.Id);
+            Assert.Equal(AuthWords.Word("whatsAppDown"), Error(await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "whatsapp" })));
+            Assert.Equal("sms", (await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "sms" }))["channel"]!.ToString());
         }
     }
 

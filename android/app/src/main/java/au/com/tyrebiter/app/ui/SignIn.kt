@@ -42,6 +42,7 @@ import androidx.credentials.exceptions.CreateCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import au.com.tyrebiter.app.data.ApiFailure
+import au.com.tyrebiter.app.data.CodeSent
 import au.com.tyrebiter.app.data.SecondStepCheck
 import au.com.tyrebiter.app.data.SecurityFactor
 import au.com.tyrebiter.app.data.SecurityLines
@@ -58,6 +59,7 @@ import au.com.tyrebiter.app.data.removeFactor
 import au.com.tyrebiter.app.data.security
 import au.com.tyrebiter.app.data.securityCode
 import au.com.tyrebiter.app.data.securityConfirm
+import au.com.tyrebiter.app.data.setFirst
 import au.com.tyrebiter.app.data.smsStart
 import au.com.tyrebiter.app.data.smsVerify
 import kotlinx.coroutines.CancellationException
@@ -115,8 +117,9 @@ fun rememberPasskeys(): Passkeys? {
 
 /**
  * A login's second step (the website's SecondStep): after the password, or a forgotten password's code, the first way
- * the API offers that this phone can do (a passkey, the authenticator app's code, a text code, an emailed code for a new
- * phone); "Use another way" lists the rest, and picking one starts it (the passkey's prompt, a text sent). `done` says
+ * the API offers that this phone can do (a passkey, the authenticator app's code, a code to their mobile by WhatsApp or
+ * text message with the other way a tap away, an emailed code for a new phone); "Use another way" lists the rest, and
+ * picking one starts it (the passkey's prompt, a code sent). `done` says
  * whether it was a forgotten password's (a new password next); `restart` goes back to the start with the API's words.
  */
 @Composable
@@ -129,6 +132,8 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
     val usable = check.usable(passkeys != null)
     var chosen by remember(check.ticket) { mutableStateOf<String?>(null) }
     var sentTo by remember(check.ticket) { mutableStateOf<String?>(null) }
+    // which way a code to their mobile went, once one has
+    var sentBy by remember(check.ticket) { mutableStateOf<String?>(null) }
     var code by remember(check.ticket) { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -138,6 +143,11 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
     val others = usable.filter { it != method }
     // where the code went: a new one's, else the API's when it sent one for this way at login
     val to = sentTo ?: check.to.takeIf { method == check.methods.firstOrNull() }
+    // which way a code to their mobile went: a new one's, else the API's when it sent one at login
+    val by = sentBy ?: check.channel.takeIf { method == check.methods.firstOrNull() }
+    // the other way a code to their mobile can go, while both are on offer
+    val other = check.other(by)
+    val whatsApp = check.mine == "whatsapp"
 
     fun fail(x: Throwable) {
         if (x is ApiFailure && x.code == "check_expired") restart(x.message.orEmpty()) else error = member.words(x)
@@ -160,11 +170,15 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
         }
     }
 
-    fun send() {
-        val again = method == "email" || to != null
+    // the emailed code again, or a code to their mobile: the way given (the other way), else the way the last one went, else theirs
+    fun send(channel: String? = null) {
+        val again = method == "email" || (to != null && channel == null)
+        val way = if (method == "sms") channel ?: by else null
         notice = null
         run {
-            api.checkSend(check.ticket, method).to?.let { sentTo = it }
+            val sent = api.checkSend(check.ticket, method, way)
+            sent.to?.let { sentTo = it }
+            (sent.channel ?: way)?.let { sentBy = it }
             if (again) notice = w.auth("newCode")
         }
     }
@@ -190,6 +204,7 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
     fun pick(m: String) {
         chosen = m
         sentTo = null
+        sentBy = null
         code = ""
         choosing = false
         error = null
@@ -206,13 +221,13 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
                 PillButton(w.label(if (busy) "checking" else "checkPasskey"), ::usePasskey, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
             }
             method == "sms" && to == null -> {
-                Text(w.auth("checkSmsAsk"), style = T.muted)
-                PillButton(w.label("checkSmsSend"), ::send, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
+                Text(w.auth(if (whatsApp) "checkWhatsAppAsk" else "checkSmsAsk"), style = T.muted)
+                PillButton(w.label(if (whatsApp) "checkWhatsAppSend" else "checkSmsSend"), { send() }, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
             }
             else -> {
                 val prompt = when (method) {
                     "email" -> w.auth("checkEmail", mapOf("to" to to.orEmpty()))
-                    "sms" -> w.auth("checkSms", mapOf("to" to to.orEmpty()))
+                    "sms" -> w.auth(if (by == "whatsapp") "checkWhatsApp" else "checkSms", mapOf("to" to to.orEmpty()))
                     "recovery" -> w.auth("recoveryEnter")
                     else -> w.auth("checkTotp")
                 }
@@ -228,7 +243,12 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
         error?.let { Notice(it) }
         notice?.let { Notice(it, ok = true) }
         if (method == "email" || (method == "sms" && to != null)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextLink(w.label("sendCode"), ::send) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextLink(w.label("sendCode"), { send() }) }
+        }
+        if (method == "sms" && other != null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                TextLink(w.label(if (other == "whatsapp") "sendWhatsAppInstead" else "sendSmsInstead"), { if (!busy) send(other) })
+            }
         }
         if (others.isNotEmpty()) {
             if (choosing) {
@@ -236,7 +256,7 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
                     val way = when (m) {
                         "passkey" -> "checkPasskey"
                         "totp" -> "checkApp"
-                        "sms" -> "checkSmsSend"
+                        "sms" -> if (whatsApp) "checkWhatsAppSend" else "checkSmsSend"
                         else -> "checkRecovery"
                     }
                     PillButton(w.label(way), { pick(m) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !busy)
@@ -248,18 +268,19 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
     }
 }
 
-/** What Log-in and security is doing: adding text codes (where they went), or showing new recovery codes once. */
+/** What Log-in and security is doing: adding (or moving) codes to their mobile (where and which way they went), or showing new recovery codes once. */
 data class SecurityState(
     val gateSent: String? = null,
-    val smsTo: String? = null,
+    val smsTo: CodeSent? = null,
     val codes: List<String>? = null,
     val copied: Boolean = false,
 )
 
 /**
- * Log-in and security (the website's /account/security), Trade Me's way: the second steps a member has, and their
- * recovery codes. Changing them needs a code we email first (15 minutes to make changes); the first step added comes
- * with ten recovery codes, shown once; every change is emailed to them. A passkey and text codes are added here; an
+ * Log-in and security (the website's /account/security), Trade Me's way: the second steps a member has, which is asked
+ * for first, and their recovery codes. Changing them needs a code we email first (15 minutes to make changes); the first
+ * step added comes with ten recovery codes, shown once; every change to how they log in is emailed to them. A passkey and
+ * codes to their mobile (by WhatsApp or text message, moved to the other way or a new mobile) are added here; an
  * authenticator app on the website, where its QR code can be scanned.
  */
 @Composable
@@ -331,14 +352,16 @@ fun SecurityScreen(shared: Shared, nav: Nav) {
                 }
             }
         },
-        addTexts = { act { state = state.copy(smsTo = api.smsStart()) } },
+        addTexts = { channel -> act { state = state.copy(smsTo = api.smsStart(channel)) } },
         verifyTexts = { code ->
             val digits = code.filter(Char::isDigit)
-            if (digits.length != 6) error = w.auth("sixDigits") else act {
-                val fresh = api.smsVerify(digits)
+            val way = state.smsTo?.channel
+            if (digits.length != 6 || way == null) error = w.auth("sixDigits") else act {
+                val fresh = api.smsVerify(digits, way)
                 state = state.copy(smsTo = null, codes = fresh.ifEmpty { null })
             }
         },
+        makeFirst = { f -> act { api.setFirst(f.kind) } },
         cancelTexts = { state = state.copy(smsTo = null) },
         remove = { f -> act { api.removeFactor(f.id) } },
         newCodes = { act { state = state.copy(codes = api.newRecoveryCodes()) } },
@@ -359,8 +382,11 @@ data class SecurityActions(
     val confirm: (String) -> Unit = {},
     /** Null where the phone can't make passkeys. */
     val addPasskey: (() -> Unit)? = null,
-    val addTexts: () -> Unit = {},
+    /** Codes to their checked mobile, the way given ("whatsapp" or "sms"); again to move them to the other way or a new mobile. */
+    val addTexts: (String) -> Unit = {},
     val verifyTexts: (String) -> Unit = {},
+    /** The step asked for first when they log in. */
+    val makeFirst: (SecurityFactor) -> Unit = {},
     val cancelTexts: () -> Unit = {},
     val remove: (SecurityFactor) -> Unit = {},
     val newCodes: () -> Unit = {},
@@ -390,9 +416,20 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
                 if (page.steps.isEmpty()) Text(w.security("none"), style = T.muted)
                 page.steps.forEach { f ->
                     Panel {
-                        Text(SecurityLines.name(f.kind, f.name, f.phone, w.authLabels), style = T.strong)
+                        Text(SecurityLines.name(f.kind, f.name, f.phone, w.authLabels, f.channel), style = T.strong)
                         Text(SecurityLines.line(f.created, f.used, w.loginSecurity), style = T.small)
-                        if (page.manage) TextLink(w.security("remove"), { if (!busy) actions.remove(f) }, colour = C.badInk)
+                        if (page.kinds > 1 && f.kind == page.first) Text(w.security("first"), style = T.label)
+                        if (f.kind == "sms" && f.current == false) Text(w.security("notCurrent"), style = T.small.copy(color = C.badInk))
+                        if (page.manage) {
+                            if (page.kinds > 1 && f.kind != page.first) TextLink(w.security("makeFirst"), { if (!busy) actions.makeFirst(f) })
+                            if (f.kind == "sms" && f.current == false) {
+                                TextLink(w.security("useNewMobile"), { if (!busy) actions.addTexts(f.channel ?: "sms") })
+                            } else if (f.kind == "sms" && page.whatsApp) {
+                                val whatsApp = f.channel == "whatsapp"
+                                TextLink(w.security(if (whatsApp) "toSms" else "toWhatsApp"), { if (!busy) actions.addTexts(if (whatsApp) "sms" else "whatsapp") })
+                            }
+                            TextLink(w.security("remove"), { if (!busy) actions.remove(f) }, colour = C.badInk)
+                        }
                     }
                 }
             }
@@ -440,17 +477,34 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
                     Text(w.security("addHeading"), style = T.title)
                     val smsTo = state.smsTo
                     if (smsTo != null) {
+                        val byWhatsApp = smsTo.channel == "whatsapp"
                         Panel(fill = C.panel) {
-                            Text(w.security("smsSent", mapOf("to" to smsTo)), style = T.muted.copy(color = C.ink))
+                            Text(w.security(if (byWhatsApp) "whatsAppSent" else "smsSent", mapOf("to" to smsTo.to)), style = T.muted.copy(color = C.ink))
                             Field(w.label("code"), smsCode, { smsCode = it }, kind = FieldKind.Code, placeholder = "••••••")
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 PillButton(w.label(if (busy) "checking" else "continue"), { actions.verifyTexts(smsCode) }, enabled = !busy)
                                 PillButton(w.label("back"), actions.cancelTexts, kind = ButtonKind.White)
                             }
+                            // no WhatsApp: the same code by text message (or back the other way)
+                            if (page.whatsApp) {
+                                TextLink(w.label(if (byWhatsApp) "sendSmsInstead" else "sendWhatsAppInstead"), { if (!busy) actions.addTexts(if (byWhatsApp) "sms" else "whatsapp") })
+                            }
                         }
                     } else {
                         actions.addPasskey?.let { add -> AddOption(w.security("addPasskey"), w.security("passkeyNote"), w.security("addPasskey"), busy, add) }
-                        if (!page.has("sms")) AddOption(w.security("addSms"), w.security("smsNote"), w.security("addSms"), busy, actions.addTexts)
+                        if (!page.has("sms")) {
+                            if (page.whatsApp) {
+                                Panel(fill = C.panel) {
+                                    Text(w.security("addSms"), style = T.strong)
+                                    Text(w.security("phoneNote"), style = T.small)
+                                    Text(w.security("whatsAppOptIn"), style = T.small)
+                                    PillButton(w.security("addWhatsApp"), { actions.addTexts("whatsapp") }, kind = ButtonKind.Dark, enabled = !busy, height = 44.dp)
+                                    PillButton(w.security("addText"), { actions.addTexts("sms") }, kind = ButtonKind.White, enabled = !busy, height = 44.dp)
+                                }
+                            } else {
+                                AddOption(w.security("addSms"), w.security("smsNote"), w.security("addSms"), busy, { actions.addTexts("sms") })
+                            }
+                        }
                         if (!page.has("totp")) AddOption(w.security("addTotp"), w.security("totpApp"), w.security("totpOpen"), busy, actions.website, ButtonKind.White)
                     }
                 }

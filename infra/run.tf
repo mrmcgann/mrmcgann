@@ -198,6 +198,11 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Twilio__VerifySid"
         value = var.twilio_verify_sid
       }
+      # log-in codes by WhatsApp too, through that Verify service's WhatsApp sender (README step 18)
+      env {
+        name  = "Twilio__WhatsApp"
+        value = tostring(var.twilio_whatsapp)
+      }
       # texts from the outbox (staff alerts only)
       env {
         name  = "Twilio__MessagingServiceSid"

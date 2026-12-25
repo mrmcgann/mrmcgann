@@ -89,8 +89,9 @@ extension PasskeyAgent: @preconcurrency ASAuthorizationControllerDelegate, @prec
 }
 
 /// A login's second step (the website's SecondStep): after the password, or a forgotten password's code, the first way
-/// the API offers (a passkey, the authenticator app's code, a text code, an emailed code for a new phone); "Use another
-/// way" lists the rest, and picking one starts it (the passkey's prompt, a text sent). Back to the start when it's run out.
+/// the API offers (a passkey, the authenticator app's code, a code to their mobile by WhatsApp or text message, the other
+/// way a tap away, an emailed code for a new phone); "Use another way" lists the rest, and picking one starts it (the
+/// passkey's prompt, a code sent). Back to the start when it's run out.
 struct SecondStepView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -101,6 +102,8 @@ struct SecondStepView: View {
     let restart: (String) -> Void
     @State private var chosen: String?
     @State private var sentTo: String?
+    /// Which way a code to their mobile went, once one has.
+    @State private var sentBy: String?
     @State private var code = ""
     @State private var error: String?
     @State private var notice: String?
@@ -114,6 +117,10 @@ struct SecondStepView: View {
     private var others: [String] { usable.filter { $0 != method } }
     /// Where the code went: a new one's, else the API's when it sent one for this way at login.
     private var to: String? { sentTo ?? (method == check.methods.first ? check.to : nil) }
+    /// Which way a code to their mobile went: a new one's, else the API's when it sent one at login.
+    private var by: String? { sentBy ?? (method == check.methods.first ? check.channel : nil) }
+    /// The other way a code to their mobile can go, while both are on offer.
+    private var other: String? { check.other(than: by) }
 
     private func label(_ key: String) -> String { app.words.label(key) }
 
@@ -121,7 +128,7 @@ struct SecondStepView: View {
         switch m {
         case "passkey": label("checkPasskey")
         case "totp": label("checkApp")
-        case "sms": label("checkSmsSend")
+        case "sms": label(check.mine == "whatsapp" ? "checkWhatsAppSend" : "checkSmsSend")
         default: label("checkRecovery")
         }
     }
@@ -133,8 +140,8 @@ struct SecondStepView: View {
                 Text(app.words.auth("checkPasskeyAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
                 PillButton(title: busy ? label("checking") : label("checkPasskey"), wide: true, height: 58) { Task { await usePasskey() } }.disabled(busy)
             } else if method == "sms" && to == nil {
-                Text(app.words.auth("checkSmsAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
-                PillButton(title: label("checkSmsSend"), wide: true, height: 58) { Task { await send() } }.disabled(busy)
+                Text(app.words.auth(check.mine == "whatsapp" ? "checkWhatsAppAsk" : "checkSmsAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
+                PillButton(title: label(check.mine == "whatsapp" ? "checkWhatsAppSend" : "checkSmsSend"), wide: true, height: 58) { Task { await send() } }.disabled(busy)
             } else {
                 Text(prompt).font(Txt.muted).foregroundStyle(Palette.muted)
                 if method == "recovery" {
@@ -148,6 +155,10 @@ struct SecondStepView: View {
             if let notice { NoticeBox(text: notice, ok: true) }
             if method == "email" || (method == "sms" && to != nil) {
                 Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+            }
+            if method == "sms", let other {
+                Button(label(other == "whatsapp" ? "sendWhatsAppInstead" : "sendSmsInstead")) { Task { await send(other) } }
+                    .font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity).disabled(busy)
             }
             if !others.isEmpty {
                 if choosing {
@@ -164,7 +175,7 @@ struct SecondStepView: View {
     private var prompt: String {
         switch method {
         case "email": app.words.auth("checkEmail", ["to": to ?? ""])
-        case "sms": app.words.auth("checkSms", ["to": to ?? ""])
+        case "sms": app.words.auth(by == "whatsapp" ? "checkWhatsApp" : "checkSms", ["to": to ?? ""])
         case "recovery": app.words.auth("recoveryEnter")
         default: app.words.auth("checkTotp")
         }
@@ -173,6 +184,7 @@ struct SecondStepView: View {
     private func pick(_ m: String) async {
         chosen = m
         sentTo = nil
+        sentBy = nil
         code = ""
         choosing = false
         error = nil
@@ -189,16 +201,19 @@ struct SecondStepView: View {
         error = member.words(e)
     }
 
-    /// The emailed code again, or a text code (where it went comes back).
-    private func send() async {
-        let again = method == "email" || to != nil
+    /// The emailed code again, or a code to their mobile (where and which way it went come back): the way given (the
+    /// other way), else the way the last one went, else theirs.
+    private func send(_ channel: String? = nil) async {
+        let again = method == "email" || (to != nil && channel == nil)
+        let way = method == "sms" ? channel ?? by : nil
         busy = true
         defer { busy = false }
         error = nil
         notice = nil
         do {
-            let sent = try await app.api.checkSend(ticket: check.ticket, method: method)
+            let sent = try await app.api.checkSend(ticket: check.ticket, method: method, channel: way)
             if let t = sent.to { sentTo = t }
+            if let b = sent.channel ?? way { sentBy = b }
             if again { notice = app.words.auth("newCode") }
         } catch {
             fail(error)
@@ -241,10 +256,11 @@ struct SecondStepView: View {
     }
 }
 
-/// Log-in and security (the website's /account/security), Trade Me's way: the second steps a member has, and their
-/// recovery codes. Changing them needs a code we email first (15 minutes to make changes); the first step added comes
-/// with ten recovery codes, shown once; every change is emailed to them. A passkey and text codes are added here; an
-/// authenticator app on the website, where its QR code can be scanned.
+/// Log-in and security (the website's /account/security), Trade Me's way: the second steps a member has, which is asked
+/// for first, and their recovery codes. Changing them needs a code we email first (15 minutes to make changes); the
+/// first step added comes with ten recovery codes, shown once; every change to how they log in is emailed to them. A
+/// passkey and codes to their mobile (by WhatsApp or text message, moved to the other way or a new mobile) are added
+/// here; an authenticator app on the website, where its QR code can be scanned.
 struct SecurityView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -255,8 +271,8 @@ struct SecurityView: View {
     /// The words saying the code went, once it has.
     @State private var gateSent: String?
     @State private var gateCode = ""
-    /// Where text codes are going, while one's being added.
-    @State private var smsTo: String?
+    /// Where and which way codes to their mobile are going, while they're being added (or moved).
+    @State private var smsTo: CodeSent?
     @State private var smsCode = ""
     /// New recovery codes, shown once.
     @State private var codes: [String]?
@@ -308,9 +324,24 @@ struct SecurityView: View {
             if page.steps.isEmpty { Text(w("none")).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(page.steps) { f in
                 Panel {
-                    Text(SecurityLines.name(f.kind, name: f.name, phone: f.phone, labels: app.words.authLabels)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    Text(SecurityLines.name(f.kind, name: f.name, phone: f.phone, channel: f.channel, labels: app.words.authLabels)).font(Txt.strong).foregroundStyle(Palette.ink)
                     Text(SecurityLines.line(created: f.created, used: f.used, words: app.words.loginSecurity)).font(Txt.small).foregroundStyle(Palette.muted)
+                    if page.kinds > 1 && f.kind == page.first {
+                        Text(w("first")).font(Txt.label).foregroundStyle(Palette.ink)
+                    }
+                    if f.kind == "sms" && f.current == false {
+                        Text(w("notCurrent")).font(Txt.small).foregroundStyle(Palette.badInk)
+                    }
                     if page.manage {
+                        if page.kinds > 1 && f.kind != page.first {
+                            Button(w("makeFirst")) { Task { await act { try await app.api.setFirst(kind: f.kind) } } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        }
+                        if f.kind == "sms" && f.current == false {
+                            Button(w("useNewMobile")) { Task { await startCodes(f.channel ?? "sms") } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        } else if f.kind == "sms" && page.whatsApp {
+                            Button(w(f.channel == "whatsapp" ? "toSms" : "toWhatsApp")) { Task { await startCodes(f.channel == "whatsapp" ? "sms" : "whatsapp") } }
+                                .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        }
                         Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
                     }
                 }
@@ -354,18 +385,34 @@ struct SecurityView: View {
             Text(w("addHeading")).font(Txt.title).foregroundStyle(Palette.ink)
             if let smsTo {
                 Panel(fill: Palette.panel) {
-                    Text(w("smsSent", ["to": smsTo])).font(Txt.muted).foregroundStyle(Palette.ink)
+                    Text(w(smsTo.channel == "whatsapp" ? "whatsAppSent" : "smsSent", ["to": smsTo.to])).font(Txt.muted).foregroundStyle(Palette.ink)
                     FieldBox(label: app.words.label("code"), text: $smsCode, kind: .code, placeholder: "••••••")
                     HStack(spacing: 10) {
                         PillButton(title: busy ? app.words.label("checking") : app.words.label("continue")) { Task { await verifySms() } }.disabled(busy)
                         PillButton(title: app.words.label("back"), kind: .white) { self.smsTo = nil }
                     }
+                    if page.whatsApp {
+                        // no WhatsApp: the same code by text message (or back the other way)
+                        Button(app.words.label(smsTo.channel == "whatsapp" ? "sendSmsInstead" : "sendWhatsAppInstead")) {
+                            Task { await startCodes(smsTo.channel == "whatsapp" ? "sms" : "whatsapp") }
+                        }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                    }
                 }
             } else {
                 option(w("addPasskey"), w("passkeyNote"), button: w("addPasskey")) { Task { await addPasskey() } }
                 if !page.has("sms") {
-                    option(w("addSms"), w("smsNote"), button: w("addSms")) {
-                        Task { await act { smsTo = try await app.api.smsStart() } }
+                    if page.whatsApp {
+                        Panel(fill: Palette.panel) {
+                            Text(w("addSms")).font(Txt.strong).foregroundStyle(Palette.ink)
+                            Text(w("phoneNote")).font(Txt.small).foregroundStyle(Palette.muted)
+                            Text(w("whatsAppOptIn")).font(Txt.small).foregroundStyle(Palette.muted)
+                            VStack(alignment: .leading, spacing: 10) {
+                                PillButton(title: w("addWhatsApp"), kind: .dark, height: 44) { Task { await startCodes("whatsapp") } }.disabled(busy)
+                                PillButton(title: w("addText"), kind: .white, height: 44) { Task { await startCodes("sms") } }.disabled(busy)
+                            }
+                        }
+                    } else {
+                        option(w("addSms"), w("smsNote"), button: w("addSms")) { Task { await startCodes("sms") } }
                     }
                 }
                 if !page.has("totp") {
@@ -433,14 +480,19 @@ struct SecurityView: View {
         }
     }
 
+    /// Codes to their checked mobile, the way chosen (again: the other way, or their new mobile): the first one sent.
+    private func startCodes(_ channel: String) async {
+        await act { smsTo = try await app.api.smsStart(channel: channel) }
+    }
+
     private func verifySms() async {
         let digits = smsCode.filter(\.isNumber)
-        guard digits.count == 6 else {
+        guard digits.count == 6, let way = smsTo?.channel else {
             error = app.words.auth("sixDigits")
             return
         }
         await act {
-            let fresh = try await app.api.smsVerify(code: digits)
+            let fresh = try await app.api.smsVerify(code: digits, channel: way)
             smsTo = nil
             smsCode = ""
             if !fresh.isEmpty { codes = fresh }

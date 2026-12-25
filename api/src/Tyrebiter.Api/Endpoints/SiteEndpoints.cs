@@ -82,9 +82,10 @@ public static class SiteEndpoints
     /// <summary>
     /// GET /api/legal/{doc} (terms, seller-terms, website-terms, privacy, help): the document filled with the live
     /// settings and the business's details, the way the website fills it (Legal.Doc; legalDoc() in
-    /// src/content/marketplace.ts). The same for everyone: kept here and at the edge for five minutes.
+    /// src/content/marketplace.ts), with our own sign-in's words while it signs members in. The same for everyone: kept
+    /// here and at the edge for five minutes.
     /// </summary>
-    internal static async Task<IResult> LegalDoc(string doc, HttpContext ctx, Settings settings, PublicCache cache, IOptions<SiteOptions> site)
+    internal static async Task<IResult> LegalDoc(string doc, HttpContext ctx, Settings settings, PublicCache cache, IOptions<SiteOptions> site, ISignIn signIn, IMobileCheck mobile)
     {
         if (!Legal.Names.Contains(doc))
         {
@@ -93,7 +94,8 @@ public static class SiteEndpoints
         }
         var s = site.Value;
         var json = await cache.GetAsync($"legal:{doc}", TimeSpan.FromSeconds(60), async () =>
-            Legal.Doc(doc, AppConfig.Overlay(await settings.AllAsync()), new Legal.Site(s.LegalName, s.Abn, s.Phone, s.SupportEmail, s.SiteUrl))!.ToJsonString());
+            Legal.Doc(doc, AppConfig.Overlay(await settings.AllAsync()),
+                new Legal.Site(s.LegalName, s.Abn, s.Phone, s.SupportEmail, s.SiteUrl, signIn is OwnSignIn ? "own" : "supabase", mobile.WhatsApp))!.ToJsonString());
         Edge.Public(ctx, 300, 3600);
         return Edge.Json(json);
     }

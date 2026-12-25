@@ -855,6 +855,10 @@ const legals = [
     { legalName: 'Tyrebiter', abn: '1', phone: '', email: '', siteUrl: 'not a url' }],
   [{ selling: { model: 'agent', unregistered_only: true, parts: { success_rate: 0.1234, success_cap: 1234.5 }, store_price: 1999.95 }, auction: { format: 'own' } },
     { legalName: 'Tyrebiter', abn: '', phone: '', email: '', siteUrl: 'https://tyrebiter.com.au' }],
+  // our own sign-in signing members in (register section 87): its second steps' words show, and WhatsApp's while it's on
+  [{}, { ...liveSite, signin: 'own', whatsApp: true }],
+  [{}, { ...liveSite, signin: 'own', whatsApp: false }],
+  [{}, { ...liveSite, signin: 'supabase', whatsApp: true }],
 ];
 
 // search by photo (register section 82): what Claude's answers become, with the plain-English reader's own reading of

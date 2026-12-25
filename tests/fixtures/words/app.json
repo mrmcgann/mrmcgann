@@ -36252,37 +36252,64 @@
       "kind": "passkey",
       "name": "Chrome on Mac",
       "phone": null,
+      "channel": null,
       "out": "A passkey: Chrome on Mac"
     },
     {
       "kind": "passkey",
       "name": "A passkey",
       "phone": null,
+      "channel": null,
       "out": "A passkey"
     },
     {
       "kind": "passkey",
       "name": "",
       "phone": null,
+      "channel": null,
       "out": "A passkey"
     },
     {
       "kind": "totp",
       "name": "Authenticator app",
       "phone": null,
+      "channel": null,
       "out": "An authenticator app"
     },
     {
       "kind": "sms",
       "name": null,
       "phone": "•••• ••• 678",
-      "out": "Text message codes: •••• ••• 678"
+      "channel": "sms",
+      "out": "A code by text message: •••• ••• 678"
     },
     {
       "kind": "sms",
       "name": null,
       "phone": null,
-      "out": "Text message codes"
+      "channel": "sms",
+      "out": "A code by text message"
+    },
+    {
+      "kind": "sms",
+      "name": "WhatsApp",
+      "phone": "•••• ••• 678",
+      "channel": "whatsapp",
+      "out": "A code by WhatsApp: •••• ••• 678"
+    },
+    {
+      "kind": "sms",
+      "name": null,
+      "phone": null,
+      "channel": "whatsapp",
+      "out": "A code by WhatsApp"
+    },
+    {
+      "kind": "sms",
+      "name": null,
+      "phone": "•••• ••• 678",
+      "channel": null,
+      "out": "A code by text message: •••• ••• 678"
     }
   ],
   "stepLine": [

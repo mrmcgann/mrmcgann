@@ -1432,6 +1432,49 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select signin.move_from_supabase() n`);
   ok('sign-in: and moves nothing twice', r.rows?.[0]?.n === 0, JSON.stringify(r));
 
+  // log-in codes by WhatsApp or text message, and the step asked for first (migration 138), the Trade Me way
+  r = await as('service', `select signin.join('codes-test@x.au', '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', '{}', decode(repeat('ef', 32), 'hex'), 60) j`);
+  const codesUser = r.rows?.[0]?.j?.user;
+  await as('service', `select signin.use_code('codes-test@x.au', 'join', decode(repeat('ef', 32), 'hex'), 5)`);
+  r = await as('service', `select signin.sms_add($1, '+61412345678', 'pigeon') j`, [codesUser]);
+  ok('codes: only by WhatsApp or text message', r.rows?.[0]?.j?.error === 'checkMethod', JSON.stringify(r));
+  r = await as('service', `select signin.sms_add($1, '+61412345678', 'whatsapp') j`, [codesUser]);
+  const phoneFactor = r.rows?.[0]?.j?.id;
+  ok('codes: added by WhatsApp, nothing there before', !!phoneFactor && r.rows[0].j.was === null, JSON.stringify(r));
+  r = await as('service', `select signin.phone_code($1) j`, [codesUser]);
+  ok('codes: where they go and which way', JSON.stringify(r.rows?.[0]?.j) === JSON.stringify({ phone: '+61412345678', channel: 'whatsapp' }), JSON.stringify(r));
+  r = await as('service', `select signin.sms_add($1, '+61412345678', 'sms') j`, [codesUser]);
+  ok('codes: added again by text message, they change the one there (and say what it was)',
+    r.rows?.[0]?.j?.id === phoneFactor && JSON.stringify(r.rows[0].j.was) === JSON.stringify({ phone: '+61412345678', channel: 'whatsapp' }), JSON.stringify(r));
+  r = await c.query(`select count(*)::int n, min(channel) ch, min(name) nm from signin.factors where user_id = $1 and kind = 'sms'`, [codesUser]);
+  ok('codes: still one, now by text message', r.rows[0].n === 1 && r.rows[0].ch === 'sms' && r.rows[0].nm === 'Text message', JSON.stringify(r.rows));
+  r = await c.query(`insert into signin.factors (user_id, kind, secret, channel) values ($1, 'totp', decode('00', 'hex'), 'sms')`, [codesUser]).catch((e) => ({ error: e.message }));
+  ok('codes: only a phone code has a way to go', !!r.error, JSON.stringify(r));
+  r = await as('service', `select signin.first_step_set($1, 'totp') j`, [codesUser]);
+  ok('first: never a step the member hasn\'t got', r.rows?.[0]?.j?.error === 'checkMethod', JSON.stringify(r));
+  r = await as('service', `select signin.totp_add($1, decode(repeat('aa', 20), 'hex'), 'App') j`, [codesUser]);
+  const appFactor = r.rows?.[0]?.j?.id;
+  await as('service', `select signin.totp_used($1, $2, 100)`, [codesUser, appFactor]);
+  r = await as('service', `select signin.account_for_login('codes-test@x.au') j`);
+  ok('first: nothing chosen yet', r.rows?.[0]?.j?.first === null && JSON.stringify([...r.rows[0].j.factors].sort()) === JSON.stringify(['sms', 'totp']), JSON.stringify(r.rows?.[0]?.j));
+  r = await as('service', `select signin.first_step_set($1, 'sms') j`, [codesUser]);
+  ok('first: the member chooses one of theirs', r.rows?.[0]?.j?.first === 'sms', JSON.stringify(r));
+  r = await as('service', `select signin.account_for_login('codes-test@x.au') a, signin.factors_of($1) f`, [codesUser]);
+  ok('first: logging in and the security page both know it', r.rows?.[0]?.a?.first === 'sms' && r.rows[0].f.first === 'sms'
+    && r.rows[0].f.factors.find((x) => x.kind === 'sms')?.channel === 'sms' && r.rows[0].f.factors.find((x) => x.kind === 'totp')?.channel === null, JSON.stringify(r.rows?.[0]));
+  await as('service', `select signin.new_code('codes-test@x.au', 'reset', decode(repeat('bc', 32), 'hex'), 60)`);
+  r = await as('service', `select signin.use_code('codes-test@x.au', 'reset', decode(repeat('bc', 32), 'hex'), 5) j`);
+  ok('first: a forgotten password\'s code knows it too', r.rows?.[0]?.j?.first === 'sms', JSON.stringify(r));
+  r = await as('service', `select signin.factor_remove($1, $2) j`, [codesUser, phoneFactor]);
+  ok('first: removing the phone codes says which way they went', r.rows?.[0]?.j?.kind === 'sms' && r.rows[0].j.channel === 'sms' && r.rows[0].j.left === 1, JSON.stringify(r));
+  r = await as('service', `select signin.account_for_login('codes-test@x.au') j, signin.phone_code($1) p`, [codesUser]);
+  ok('first: and the choice goes with the last of its kind', r.rows?.[0]?.j?.first === null && r.rows[0].p === null, JSON.stringify(r.rows?.[0]));
+  for (const fn of [`signin.phone_code('${codesUser}')`, `signin.first_step_set('${codesUser}', 'totp')`, `signin.sms_add('${codesUser}', '+61400000000', 'sms')`]) {
+    r = await as('B', `select ${fn}`);
+    ok(`codes: a member can't call ${fn.split('(')[0]}`, !!r.error, JSON.stringify(r));
+  }
+  await as('service', `select signin.delete_user($1)`, [codesUser]);
+
   // site health watches it
   r = await as('service', `select health_snapshot() j`); const hs = r.rows?.[0]?.j;
   ok('health: no privileged function open to the public', Array.isArray(hs?.open_functions) && hs.open_functions.length === 0, JSON.stringify(hs?.open_functions));

@@ -13,11 +13,15 @@ public static class SecondSteps
 {
     public const string Passkey = "passkey", Totp = "totp", Sms = "sms", Email = "email", Recovery = "recovery";
 
-    /// <summary>A member's own second steps (strongest first), then their recovery codes.</summary>
-    public static List<string> Of(IEnumerable<string> factors, bool recovery)
+    /// <summary>
+    /// A member's own second steps, the one they asked for first (Trade Me's default method) and then the strongest
+    /// first, then their recovery codes.
+    /// </summary>
+    public static List<string> Of(IEnumerable<string> factors, bool recovery, string? first = null)
     {
         var has = factors.ToHashSet(StringComparer.Ordinal);
         List<string> o = [.. new[] { Passkey, Totp, Sms }.Where(has.Contains)];
+        if (first is not null && o.Remove(first)) o.Insert(0, first);
         if (o.Count > 0 && recovery) o.Add(Recovery);
         return o;
     }
@@ -31,8 +35,9 @@ public static class SecondSteps
 
 /// <summary>
 /// Our own sign-in, Trade Me's way (Rory, 20 December 2026; docs/ecosystem-plan.md, stage 1). Passwords are bcrypt, as
-/// Supabase's were, so members keep theirs. A member can add a second step (a passkey, an authenticator app, a text
-/// code, with recovery codes for a lost phone), and logging in asks for one. Without one, a device the member hasn't
+/// Supabase's were, so members keep theirs. A member can add a second step (a passkey, an authenticator app, a code to
+/// their mobile by WhatsApp or text message (migration 138), with recovery codes for a lost phone), and logging in asks
+/// for one: the one they chose to be asked first, else the strongest. Without one, a device the member hasn't
 /// used before gets a code by email first. Every rule that must hold under load is the database's (migration 70);
 /// this class checks what only code can (bcrypt, the authenticator app's code, Twilio's answer, a passkey's signature)
 /// and sends the emails. Sessions are ours: a 1-hour access token (ES256, published at /api/auth/keys) and a refresh
@@ -134,7 +139,12 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     /// <summary>A change to how they log in, told to the member's own email (so someone else making it can't hide it).</summary>
     private Task NoticeAsync(string to, string what) => MailAsync(to, "notice", new Dictionary<string, string> { ["what"] = what });
 
-    private static string MethodWords(string kind) => AuthWords.Label(kind switch { SecondSteps.Passkey => "methodPasskey", SecondSteps.Totp => "methodTotp", _ => "methodSms" });
+    private static string MethodWords(string kind, string? channel = null) => AuthWords.Label(kind switch
+    {
+        SecondSteps.Passkey => "methodPasskey",
+        SecondSteps.Totp => "methodTotp",
+        _ => channel == CodeChannels.WhatsApp ? "methodWhatsApp" : "methodSms",
+    });
 
     // ===== logging in =====
 
@@ -152,7 +162,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         await db.ScalarAsync(Caller.Service, "select signin.password_tried($1, $2, $3, $4)", [user, ok, LockAfter, LockMinutes], ct);
         if (!ok) throw new SignInRefusedException("badLogin");
         if (!Yes(a["confirmed"])) throw new SignInRefusedException("confirmFirst");
-        var steps = SecondSteps.Of(Strings(a["factors"]), Yes(a["recovery"]));
+        var steps = SecondSteps.Of(Strings(a["factors"]), Yes(a["recovery"]), Str(a["first"]));
         if (steps.Count > 0) throw await CheckNeededAsync(user, Str(a["email"])!, steps, reset: false, call, ct);
         if (call.Device is { } device && await db.ScalarAsync(Caller.Service, "select signin.device_known($1, $2, $3)", [user, Bytes(device), DeviceDays], ct) == "True")
             return await SessionAsync(user, "aal1", Amr("password"), call, trust: true, ct);
@@ -160,8 +170,9 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     }
 
     /// <summary>
-    /// The second step a login needs: a ticket, and the steps on offer. A code we email (a new device) or text (when a
-    /// text code is the member's only step) goes straight away.
+    /// The second step a login needs: a ticket, and the steps on offer. A code we email (a new device) goes straight
+    /// away, and so does a code to their mobile when that's the step asked for first (their only one, or the one they
+    /// chose), the way they chose: by WhatsApp or text message.
     /// </summary>
     private async Task<SecondStepNeededException> CheckNeededAsync(Guid user, string email, List<string> steps, bool reset, SignInCall call, CancellationToken ct)
     {
@@ -169,43 +180,65 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         string? code = steps.Contains(SecondSteps.Email) ? SignInCodes.SixDigits() : null;
         await db.ScalarAsync(Caller.Service, "select signin.start_check($1, $2, $3, $4, $5, $6)",
             [user, Bytes(SignInCodes.Hash(ticket)), steps.ToArray(), Bytes(code is null ? null : keys.Hmac("login", code)), reset, CodeMinutes], ct);
-        string? to = null;
+        string? to = null, by = null;
+        var phone = steps.Contains(SecondSteps.Sms) ? await PhoneCodeAsync(user, ct) : null;
         if (code is not null)
         {
             await CodeMailAsync(email, "check", code, CodeMinutes, call.DeviceName);
             to = DeviceNames.MaskEmail(email);
         }
-        else if (steps.Where((s) => s != SecondSteps.Recovery).SequenceEqual([SecondSteps.Sms]))
+        else if (steps[0] == SecondSteps.Sms && phone is { } p)
         {
-            to = await TextCodeAsync(user, ct);
+            by = ChannelFor(null, p.Channel);
+            await TextAsync(user, p.Phone, by);
+            to = DeviceNames.MaskPhone(p.Phone);
         }
-        return new SecondStepNeededException(ticket, steps, to);
+        return new SecondStepNeededException(ticket, steps, to, by, phone is { } q ? ChannelsFor(q.Channel) : null);
     }
 
-    private async Task<string> TextCodeAsync(Guid user, CancellationToken ct)
+    /// <summary>Where the member's codes go and which way they chose (null: they haven't added codes to their mobile).</summary>
+    private async Task<(string Phone, string Channel)?> PhoneCodeAsync(Guid user, CancellationToken ct)
     {
-        var phone = await db.ScalarAsync(Caller.Service, "select signin.sms_phone($1)", [user], ct) ?? throw new SignInRefusedException("checkMethod");
-        await TextAsync(user, phone);
-        return DeviceNames.MaskPhone(phone);
+        var p = await CallAsync("select signin.phone_code($1)", [user], ct);
+        return Str(p?["phone"]) is { } phone ? (phone, CodeChannels.Of(Str(p!["channel"])) ?? CodeChannels.Sms) : null;
     }
 
-    /// <summary>A text code sent through Twilio Verify: a few an hour for each member, as each one costs.</summary>
-    private async Task TextAsync(Guid user, string phone)
+    /// <summary>The way a code goes: the one asked for, else the member's own; always a text message while WhatsApp is off here.</summary>
+    private string ChannelFor(string? asked, string mine) => !mobile.WhatsApp ? CodeChannels.Sms : CodeChannels.Of(asked) ?? mine;
+
+    /// <summary>The ways a member's code can go, theirs first: both while WhatsApp is on here, else a text message.</summary>
+    private List<string> ChannelsFor(string mine) => !mobile.WhatsApp ? [CodeChannels.Sms]
+        : mine == CodeChannels.WhatsApp ? [CodeChannels.WhatsApp, CodeChannels.Sms] : [CodeChannels.Sms, CodeChannels.WhatsApp];
+
+    /// <summary>A code to the member's mobile, the way asked for (else theirs): where it went and which way.</summary>
+    private async Task<(string To, string Channel)> TextCodeAsync(Guid user, string? channel, CancellationToken ct)
+    {
+        var p = await PhoneCodeAsync(user, ct) ?? throw new SignInRefusedException("checkMethod");
+        var by = ChannelFor(channel, p.Channel);
+        await TextAsync(user, p.Phone, by);
+        return (DeviceNames.MaskPhone(p.Phone), by);
+    }
+
+    /// <summary>A code sent through Twilio Verify, by WhatsApp or text message: a few an hour for each member, as each one costs.</summary>
+    private async Task TextAsync(Guid user, string phone, string channel)
     {
         if (!await limits.AllowAsync($"auth:sms:{user}", TextsAnHour, 3600)) throw new SignInRefusedException("tooMany");
         try
         {
-            await mobile.StartAsync(phone);
+            await mobile.StartAsync(phone, channel);
         }
         catch (MobileCheckException e)
         {
-            log.LogWarning(e, "A text code wasn't sent");
-            throw new SignInRefusedException("down");
+            log.LogWarning(e, "A code to a mobile wasn't sent ({Channel})", channel);
+            throw new SignInRefusedException(channel == CodeChannels.WhatsApp ? "whatsAppDown" : "down");
         }
     }
 
-    /// <summary>The second step's code sent again, or a passkey's challenge made: { to } or { options }.</summary>
-    public async Task<JsonObject> CheckSendAsync(string ticket, string method, SignInCall call, Passkeys passkeys, HttpContext ctx, CancellationToken ct = default)
+    /// <summary>
+    /// The second step's code sent again (a code to their mobile the way asked for, else theirs: { to, channel }), or a
+    /// passkey's challenge made ({ options }).
+    /// </summary>
+    public async Task<JsonObject> CheckSendAsync(string ticket, string method, string? channel, SignInCall call, Passkeys passkeys, HttpContext ctx, CancellationToken ct = default)
     {
         var hash = SignInCodes.Hash(ticket);
         var t = await CallAsync("select signin.check_ticket($1)", [Bytes(hash)], ct) ?? throw new SignInRefusedException("checkExpired");
@@ -222,7 +255,10 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
                 return new JsonObject { ["ok"] = true, ["to"] = DeviceNames.MaskEmail(Str(t["email"])!) };
             }
             case SecondSteps.Sms:
-                return new JsonObject { ["ok"] = true, ["to"] = await TextCodeAsync(user, ct) };
+            {
+                var (to, by) = await TextCodeAsync(user, channel, ct);
+                return new JsonObject { ["ok"] = true, ["to"] = to, ["channel"] = by };
+            }
             case SecondSteps.Passkey:
             {
                 var options = await passkeys.RequestOptionsAsync(new PasskeyUser { Id = user.ToString(), Email = Str(t["email"])! }, ctx);
@@ -352,7 +388,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var r = await CallAsync("select signin.use_code($1, $2, $3, $4)", [email, purpose, Bytes(keys.Hmac(purpose, code)), MaxTries], ct);
         Refuse(r);
         var user = Guid.Parse(Str(r!["user"])!);
-        var steps = SecondSteps.Of(Strings(r["factors"]), Yes(r["recovery"]));
+        var steps = SecondSteps.Of(Strings(r["factors"]), Yes(r["recovery"]), Str(r["first"]));
         // a reset still asks for the member's second step: an emailed code alone never gets past one
         if (forgotten && steps.Count > 0) throw await CheckNeededAsync(user, Str(r["email"])!, steps, reset: true, call, ct);
         return await SessionAsync(user, "aal1", Amr("otp"), call, trust: true, ct);
@@ -455,7 +491,11 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
 
     // ===== the security page: changing how they log in, after a code we email =====
 
-    /// <summary>The member's second steps, recovery codes left, and whether they can change them now.</summary>
+    /// <summary>
+    /// The member's second steps (a code to their mobile with the way it goes, and whether that's still the checked mobile
+    /// on their account), the step asked for first, recovery codes left, whether they can change them now, and whether
+    /// codes can go by WhatsApp here.
+    /// </summary>
     public async Task<JsonObject> SecurityAsync(string accessToken, CancellationToken ct = default)
     {
         var (user, session) = Who(accessToken);
@@ -463,8 +503,17 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var f = await CallAsync("select signin.factors_of($1)", [user], ct) ?? [];
         f["manage"] = Yes(state["manage"]);
         f["email"] = Str(state["email"]);
-        foreach (var x in (f["factors"] as JsonArray ?? []).OfType<JsonObject>())
-            if (Str(x["phone"]) is { } phone) x["phone"] = DeviceNames.MaskPhone(phone);
+        f["whatsApp"] = mobile.WhatsApp;
+        var factors = (f["factors"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        // the step asked for first: their choice while they have it, else the strongest they have
+        f["first"] = SecondSteps.Of(factors.Where((x) => Yes(x["verified"])).Select((x) => Str(x["kind"])).OfType<string>(), false, Str(f["first"])).FirstOrDefault();
+        var mine = factors.Any((x) => Str(x["phone"]) is not null) ? await CheckedPhoneAsync(user, ct) : null;
+        foreach (var x in factors)
+        {
+            if (Str(x["phone"]) is not { } phone) continue;
+            x["current"] = phone == mine;
+            x["phone"] = DeviceNames.MaskPhone(phone);
+        }
         return f;
     }
 
@@ -527,31 +576,44 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         return await AddedAsync(user, email, SecondSteps.Totp, ct);
     }
 
-    private async Task<JsonObject> AddedAsync(Guid user, string email, string kind, CancellationToken ct)
+    private async Task<JsonObject> AddedAsync(Guid user, string email, string kind, CancellationToken ct, string? channel = null)
     {
         var codes = await FirstCodesAsync(user, ct);
-        await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail("noticeAdded"), new Dictionary<string, string> { ["method"] = MethodWords(kind) }));
+        await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail("noticeAdded"), new Dictionary<string, string> { ["method"] = MethodWords(kind, channel) }));
         var o = new JsonObject { ["ok"] = true };
         if (codes is not null) o["recoveryCodes"] = codes;
         return o;
     }
 
-    /// <summary>Text codes go to the member's own checked mobile (the one on their account).</summary>
-    private async Task<string> CheckedMobileAsync(Guid user, CancellationToken ct)
+    /// <summary>The checked mobile on the member's account (+61…), or null.</summary>
+    private async Task<string?> CheckedPhoneAsync(Guid user, CancellationToken ct)
     {
         var p = await db.ScalarAsync(Caller.Service, "select case when mobile_verified then mobile end from profiles where id = $1", [user], ct);
-        return p is { Length: > 0 } ? TwilioVerify.E164(p) : throw new SignInRefusedException("smsNoMobile");
+        return p is { Length: > 0 } ? TwilioVerify.E164(p) : null;
     }
 
-    public async Task<JsonObject> SmsStartAsync(string accessToken, CancellationToken ct = default)
+    /// <summary>Codes go to the member's own checked mobile (the one on their account).</summary>
+    private async Task<string> CheckedMobileAsync(Guid user, CancellationToken ct) =>
+        await CheckedPhoneAsync(user, ct) ?? throw new SignInRefusedException("smsNoMobile");
+
+    /// <summary>
+    /// Codes to their mobile, the way they choose (WhatsApp while it's on here, else a text message): the first code
+    /// sent ({ to, channel }). Adding them again (the other way, or their new checked mobile) changes the ones they have.
+    /// </summary>
+    public async Task<JsonObject> SmsStartAsync(string accessToken, string? channel, CancellationToken ct = default)
     {
         var (user, _) = await ManagingAsync(accessToken, ct);
         var phone = await CheckedMobileAsync(user, ct);
-        await TextAsync(user, phone);
-        return new JsonObject { ["ok"] = true, ["to"] = DeviceNames.MaskPhone(phone) };
+        var by = ChannelFor(channel, CodeChannels.Sms);
+        await TextAsync(user, phone, by);
+        return new JsonObject { ["ok"] = true, ["to"] = DeviceNames.MaskPhone(phone), ["channel"] = by };
     }
 
-    public async Task<JsonObject> SmsVerifyAsync(string accessToken, string code, CancellationToken ct = default)
+    /// <summary>
+    /// The code that came, the way it was asked for: codes added (the first second step comes with recovery codes), or
+    /// the ones they had now go this way or to this mobile. The member's own email hears either.
+    /// </summary>
+    public async Task<JsonObject> SmsVerifyAsync(string accessToken, string code, string? channel, CancellationToken ct = default)
     {
         var (user, email) = await ManagingAsync(accessToken, ct);
         var phone = await CheckedMobileAsync(user, ct);
@@ -565,8 +627,24 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
             ok = false;
         }
         if (!ok) throw new SignInRefusedException("checkWrong");
-        Refuse(await CallAsync("select signin.sms_add($1, $2)", [user, phone], ct));
-        return await AddedAsync(user, email, SecondSteps.Sms, ct);
+        var by = ChannelFor(channel, CodeChannels.Sms);
+        var r = await CallAsync("select signin.sms_add($1, $2, $3)", [user, phone, by], ct);
+        Refuse(r);
+        if (r!["was"] is JsonObject)
+        {
+            await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail(by == CodeChannels.WhatsApp ? "noticeCodesWhatsApp" : "noticeCodesSms"),
+                new Dictionary<string, string> { ["to"] = DeviceNames.MaskPhone(phone) }));
+            return new JsonObject { ["ok"] = true };
+        }
+        return await AddedAsync(user, email, SecondSteps.Sms, ct, by);
+    }
+
+    /// <summary>The step asked for first when they log in: one of theirs (Trade Me's "Set as default authentication method").</summary>
+    public async Task<JsonObject> FirstStepAsync(string accessToken, string kind, CancellationToken ct = default)
+    {
+        var (user, _) = await ManagingAsync(accessToken, ct);
+        Refuse(await CallAsync("select signin.first_step_set($1, $2)", [user, kind], ct));
+        return new JsonObject { ["ok"] = true, ["first"] = kind };
     }
 
     public async Task<JsonObject> PasskeyAddStartAsync(string accessToken, Passkeys passkeys, HttpContext ctx, CancellationToken ct = default)
@@ -596,7 +674,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         if (!Guid.TryParse(factorId, out var id)) throw new SignInRefusedException("factorGone");
         var r = await CallAsync("select signin.factor_remove($1, $2)", [user, id], ct);
         Refuse(r);
-        await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail("noticeRemoved"), new Dictionary<string, string> { ["method"] = MethodWords(Str(r!["kind"]) ?? "") }));
+        await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail("noticeRemoved"), new Dictionary<string, string> { ["method"] = MethodWords(Str(r!["kind"]) ?? "", Str(r["channel"])) }));
         return new JsonObject { ["ok"] = true };
     }
 

@@ -1,19 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_LABELS, AUTH_WORDS, codeDigits, fillAuth } from '@/lib/authWords';
+import { AUTH_LABELS, AUTH_WORDS, codeDigits, fillAuth, otherChannel } from '@/lib/authWords';
 import { passkeyCancelled } from '@/lib/passkeys';
 import { Api } from '../core/api';
 import { Passkeys } from '../core/passkeys';
 import { errorCode, errorText } from '../core/errors';
 import { CODE_STYLE, Field } from './field';
 
-/** A login's second step, as the API asks for it (`{ check: { ticket, methods, to } }`). */
+/** A login's second step, as the API asks for it (`{ check: { ticket, methods, to, channel, channels } }`). */
 export interface Check {
   ticket: string;
   methods: string[];
   /** where a code went ("r•••@gmail.com", "•••• ••• 678"), when one has */
   to?: string;
+  /** which way a code to their mobile went ("whatsapp" or "sms"), when one has */
+  channel?: string;
+  /** the ways a code to their mobile can go, their own first (both while WhatsApp is on, else "sms") */
+  channels?: string[];
 }
 
 /** The other ways under "Use another way", each a button that starts it. */
@@ -23,10 +27,11 @@ const WAYS: Record<string, string> = {
 
 /**
  * Our own sign-in's second step (Trade Me's way): after the password (or a forgotten password's code), the member's
- * passkey, their authenticator app's code, a code we text or email, or one of their recovery codes. The first way the
- * API offers that this browser can do is asked for (a passkey only where the browser has them); "Use another way" lists
- * the rest, and picking one starts it (a passkey's prompt, a text sent). Right, and `done` says so (the API has set the
- * cookies); a step that's run out sends them back to start again (`restart`, with the words to show).
+ * passkey, their authenticator app's code, a code to their mobile (by WhatsApp or text message, the way they chose, with
+ * the other way a tap away, as Trade Me's "Send an SMS instead"), a code we email, or one of their recovery codes. The
+ * first way the API offers that this browser can do is asked for (a passkey only where the browser has them); "Use
+ * another way" lists the rest, and picking one starts it (a passkey's prompt, a code sent). Right, and `done` says so
+ * (the API has set the cookies); a step that's run out sends them back to start again (`restart`, with the words to show).
  */
 @Component({
   selector: 'tb-second-step',
@@ -43,12 +48,12 @@ const WAYS: Record<string, string> = {
         }
         @case ('sms') {
           @if (to()) {
-            <span class="muted" style="font-size:16px">{{ said('checkSms') }}</span>
+            <span class="muted" style="font-size:16px" data-testid="second-step-sent">{{ said(by() === 'whatsapp' ? 'checkWhatsApp' : 'checkSms') }}</span>
             <tb-field name="code" [label]="labels.code" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" placeholder="••••••" [inputStyle]="codeStyle" testid="second-step-code" />
             <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()">{{ busy() ? labels.checking : labels.continue }}</button>
           } @else {
-            <span class="muted" style="font-size:16px">{{ words.checkSmsAsk }}</span>
-            <button type="button" class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" (click)="sendCode()" data-testid="second-step-text">{{ labels.checkSmsSend }}</button>
+            <span class="muted" style="font-size:16px">{{ mine() === 'whatsapp' ? words.checkWhatsAppAsk : words.checkSmsAsk }}</span>
+            <button type="button" class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" (click)="sendCode()" data-testid="second-step-text">{{ mine() === 'whatsapp' ? labels.checkWhatsAppSend : labels.checkSmsSend }}</button>
           }
         }
         @case ('recovery') {
@@ -67,11 +72,14 @@ const WAYS: Record<string, string> = {
       @if (method() === 'email' || (method() === 'sms' && to())) {
         <button type="button" class="linkbtn" style="align-self:center" (click)="sendCode()">{{ labels.sendCode }}</button>
       }
+      @if (method() === 'sms' && other(); as o) {
+        <button type="button" class="linkbtn" style="align-self:center" [disabled]="busy()" (click)="sendCode(o)" data-testid="second-step-switch">{{ o === 'whatsapp' ? labels.sendWhatsAppInstead : labels.sendSmsInstead }}</button>
+      }
       @if (others().length) {
         @if (choosing()) {
           <div class="ways" style="display:flex;flex-direction:column;gap:8px">
             @for (m of others(); track m) {
-              <button type="button" class="btn btn-white" style="height:48px" (click)="pick(m)" [attr.data-testid]="'second-step-way-' + m">{{ ways[m] }}</button>
+              <button type="button" class="btn btn-white" style="height:48px" (click)="pick(m)" [attr.data-testid]="'second-step-way-' + m">{{ way(m) }}</button>
             }
           </div>
         } @else {
@@ -91,7 +99,6 @@ export class SecondStep {
   readonly restart = output<string>();
   readonly labels = AUTH_LABELS;
   readonly words = AUTH_WORDS;
-  readonly ways = WAYS;
   readonly codeStyle = CODE_STYLE;
   readonly busy = signal(false);
   readonly err = signal('');
@@ -101,6 +108,8 @@ export class SecondStep {
   private readonly chosen = signal<string | null>(null);
   /** where the code went, once one has (the API's `to`, then a new one's) */
   private readonly sentTo = signal<string | null>(null);
+  /** which way a code to their mobile went, once one has (the API's `channel`, then a new one's) */
+  private readonly sentBy = signal<string | null>(null);
 
   /** the ways this browser can do (a passkey only where it has them) */
   private readonly usable = computed(() => this.check().methods.filter((m) => m !== 'passkey' || this.passkeys.works));
@@ -108,14 +117,26 @@ export class SecondStep {
   readonly others = computed(() => this.usable().filter((m) => m !== this.method()));
   /** where the code went: a new one's, else the API's when it sent one for this way at login */
   readonly to = computed(() => this.sentTo() ?? (this.method() === this.check().methods[0] ? this.check().to ?? null : null));
+  /** which way a code to their mobile went: a new one's, else the API's when it sent one at login */
+  readonly by = computed(() => this.sentBy() ?? (this.method() === this.check().methods[0] ? this.check().channel ?? null : null));
+  /** the way the member chose for their codes */
+  readonly mine = computed(() => this.check().channels?.[0] ?? 'sms');
+  /** the other way a code to their mobile can go, when both are on offer */
+  readonly other = computed(() => otherChannel(this.check().channels ?? [], this.by()));
 
-  said(key: 'checkEmail' | 'checkSms'): string {
+  said(key: 'checkEmail' | 'checkSms' | 'checkWhatsApp'): string {
     return fillAuth(AUTH_WORDS[key], { to: this.to() ?? '' });
+  }
+
+  /** "Use another way"'s button: a code to their mobile is offered the way they chose. */
+  way(m: string): string {
+    return m === 'sms' && this.mine() === 'whatsapp' ? AUTH_LABELS.checkWhatsAppSend : WAYS[m];
   }
 
   pick(m: string): Promise<void> | void {
     this.chosen.set(m);
     this.sentTo.set(null);
+    this.sentBy.set(null);
     this.choosing.set(false);
     this.err.set('');
     this.notice.set('');
@@ -128,15 +149,22 @@ export class SecondStep {
     this.err.set(errorText(x));
   }
 
-  /** The emailed code again, or a text code (where it went comes back). */
-  async sendCode(): Promise<void> {
-    const again = this.method() === 'email' || this.to() != null;
+  /**
+   * The emailed code again, or a code to their mobile (where and which way it went come back): the way given (the other
+   * way), else the way the last one went, else theirs.
+   */
+  async sendCode(channel?: string): Promise<void> {
+    const again = this.method() === 'email' || (this.to() != null && !channel);
+    const by = this.method() === 'sms' ? channel ?? this.by() : null;
     this.busy.set(true);
     this.err.set('');
     this.notice.set('');
     try {
-      const d = await firstValueFrom(this.api.post<{ to?: string }>('/api/auth/check/send', { ticket: this.check().ticket, method: this.method() }));
+      const body: Record<string, unknown> = { ticket: this.check().ticket, method: this.method() };
+      if (by) body['channel'] = by;
+      const d = await firstValueFrom(this.api.post<{ to?: string; channel?: string }>('/api/auth/check/send', body));
       if (d.to) this.sentTo.set(d.to);
+      if (d.channel || by) this.sentBy.set(d.channel ?? by);
       if (again) this.notice.set(AUTH_WORDS.newCode);
     } catch (x) {
       this.fail(x);

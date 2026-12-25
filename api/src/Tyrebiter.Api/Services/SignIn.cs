@@ -32,14 +32,19 @@ public sealed record SignInCall(string Ip, string? RedirectTo = null, string? Co
 
 /// <summary>
 /// The password (or the code we emailed for a reset) was right, and a second step comes next: a passkey, an
-/// authenticator app's code, a text code, a recovery code, or (on a device the member hasn't used) a code we email.
-/// The ticket finishes it at /api/auth/check; `To` says where a code went ("r•••@gmail.com").
+/// authenticator app's code, a code to their mobile (by WhatsApp or text message), a recovery code, or (on a device the
+/// member hasn't used) a code we email. The ticket finishes it at /api/auth/check; `To` says where a code went
+/// ("r•••@gmail.com"), `Channel` which way a code to their mobile went, and `Channels` the ways it can go (the member's own
+/// first), when a code to their mobile is one of the steps.
 /// </summary>
-public sealed class SecondStepNeededException(string ticket, IReadOnlyList<string> methods, string? to) : Exception("A second step is needed")
+public sealed class SecondStepNeededException(string ticket, IReadOnlyList<string> methods, string? to, string? channel = null, IReadOnlyList<string>? channels = null)
+    : Exception("A second step is needed")
 {
     public string Ticket { get; } = ticket;
     public IReadOnlyList<string> Methods { get; } = methods;
     public string? To { get; } = to;
+    public string? Channel { get; } = channel;
+    public IReadOnlyList<string>? Channels { get; } = channels;
 }
 
 public sealed record TwoStepFactor(string Id, bool Verified);

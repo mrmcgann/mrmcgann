@@ -49,14 +49,18 @@ export const AUTH_WORDS = {
   down: "Logging in isn't working right now. Try again in a minute.",
   crossSite: CROSS_SITE,
   // our own log-in (Services/OwnSignIn.cs; docs/ecosystem-plan.md, stage 1), Trade Me's way: a second step a member
-  // can add (a passkey, an authenticator app, a text code), a code we email when a device is new, recovery codes
+  // can add (a passkey, an authenticator app, a code to their mobile by WhatsApp or text message), a code we email when
+  // a device is new, recovery codes
   locked: "Too many wrong passwords. Wait 15 minutes, or reset your password.",
   longPassword: "Use a password of 72 characters or fewer.",
   checkEmail: "We've emailed a code to {to}. Enter it to log in.",
   checkSms: "We've texted a code to {to}. Enter it to log in.",
+  checkWhatsApp: "We've sent a code to WhatsApp on {to}. Enter it to log in. If it isn't there, check your archived chats.",
   checkTotp: "Enter the 6-digit code from your authenticator app.",
   checkPasskeyAsk: "Use your passkey to finish logging in.",
   checkSmsAsk: "We'll text a code to your checked mobile.",
+  checkWhatsAppAsk: "We'll send a code to WhatsApp on your checked mobile.",
+  whatsAppDown: "We couldn't send it by WhatsApp. Send it by text instead.",
   checkWrong: "That code doesn't match. Check it and try again.",
   checkExpired: "That took too long, or there were too many tries. Log in again.",
   checkMethod: "That way isn't set up for your account. Choose another.",
@@ -83,6 +87,9 @@ export const AUTH_LABELS = {
   sendCode: "Send a new code",
   back: "Back",
   checkSmsSend: "Text me a code",
+  checkWhatsAppSend: "Send a code to WhatsApp",
+  sendSmsInstead: "Send it by text instead",
+  sendWhatsAppInstead: "Send it by WhatsApp instead",
   checkPasskey: "Use your passkey",
   checkApp: "Use your authenticator app",
   checkRecovery: "Use a recovery code",
@@ -90,7 +97,8 @@ export const AUTH_LABELS = {
   passkeyLogin: "Log in with a passkey",
   methodPasskey: "A passkey",
   methodTotp: "An authenticator app",
-  methodSms: "Text message codes",
+  methodSms: "A code by text message",
+  methodWhatsApp: "A code by WhatsApp",
 } as const;
 
 /**
@@ -110,16 +118,30 @@ export const LOGIN_SECURITY = {
   remove: "Remove",
   addHeading: "Add a second step",
   addPasskey: "Add a passkey",
-  passkeyNote: "Log in with your face, fingerprint or screen lock instead of typing a code.",
+  passkeyNote: "Log in with your face, fingerprint or screen lock instead of typing a code. The most secure way.",
   addTotp: "Add an authenticator app",
   totpNote: "Google Authenticator, Microsoft Authenticator or Authy shows a new code every 30 seconds.",
   totpScan: "Scan this with your authenticator app, or type the key in. Then enter the 6-digit code it shows.",
   totpKey: "Key",
   totpApp: "Authenticator apps are added on our website, where you scan the QR code with the app.",
   totpOpen: "Open the website",
-  addSms: "Add text message codes",
-  smsNote: "We text a code to your checked mobile each time you log in.",
+  addSms: "Add codes to your mobile",
+  smsNote: "We text a 6-digit code to your checked mobile each time you log in. Good as a backup.",
+  // with WhatsApp on (Twilio:WhatsApp): the member chooses how the codes come, and WhatsApp's own rule is that they
+  // say yes to Tyrebiter messaging them there (the line beside the button)
+  phoneNote: "We send a 6-digit code to your checked mobile each time you log in, by WhatsApp or text message: you choose. Good as a backup.",
+  addWhatsApp: "Get them by WhatsApp",
+  addText: "Get them by text message",
+  whatsAppOptIn: "With WhatsApp, Tyrebiter sends your log-in codes to WhatsApp on your checked mobile, and nothing else.",
   smsSent: "We've texted a code to {to}.",
+  whatsAppSent: "We've sent a code to WhatsApp on {to}. If it isn't there, check your archived chats.",
+  toSms: "Get codes by text message instead",
+  toWhatsApp: "Get codes by WhatsApp instead",
+  notCurrent: "This isn't the mobile on your account now.",
+  useNewMobile: "Send codes to my new mobile",
+  // the step asked for first when they log in (Trade Me's "Set as default authentication method")
+  first: "Asked for first when you log in",
+  makeFirst: "Ask for this first",
   recoveryHeading: "Recovery codes",
   recoveryLeft: "{n} of 10 left. Each works once, when you can't use your second step.",
   recoveryNew: "Make new codes",
@@ -151,6 +173,8 @@ export const AUTH_MAIL = {
   noticeMailText: "{what}\n\nIf this wasn't you, reset your password now and contact us.",
   noticePassword: "Your Tyrebiter password was changed.",
   noticeAdded: "{method} was added to how you log in to Tyrebiter.",
+  noticeCodesSms: "Your Tyrebiter log-in codes now go to {to} by text message.",
+  noticeCodesWhatsApp: "Your Tyrebiter log-in codes now go to WhatsApp on {to}.",
   noticeRemoved: "{method} was removed from how you log in to Tyrebiter.",
   noticeRecovery: "New recovery codes were made for your Tyrebiter account. The old ones no longer work.",
 } as const;
@@ -197,11 +221,22 @@ export function securityDate(iso: string): string {
   return `${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
 }
 
-/** A second step as the security page names it: "A passkey: Chrome on Mac", "Text message codes: •••• ••• 678". */
-export function stepName(kind: string, name?: string | null, phone?: string | null): string {
+/** The ways a code can go to a member's mobile: by WhatsApp or by text message (Twilio Verify's channels). */
+export const CODE_CHANNELS = ["whatsapp", "sms"] as const;
+export type CodeChannel = (typeof CODE_CHANNELS)[number];
+
+/** A second step as the security page names it: "A passkey: Chrome on Mac", "A code by WhatsApp: •••• ••• 678". */
+export function stepName(kind: string, name?: string | null, phone?: string | null, channel?: string | null): string {
   if (kind === "passkey") return name && name !== AUTH_LABELS.methodPasskey ? `${AUTH_LABELS.methodPasskey}: ${name}` : AUTH_LABELS.methodPasskey;
   if (kind === "totp") return AUTH_LABELS.methodTotp;
-  return phone ? `${AUTH_LABELS.methodSms}: ${phone}` : AUTH_LABELS.methodSms;
+  const method = channel === "whatsapp" ? AUTH_LABELS.methodWhatsApp : AUTH_LABELS.methodSms;
+  return phone ? `${method}: ${phone}` : method;
+}
+
+/** The other way a code can go ("sms" for "whatsapp"), when both are on offer. */
+export function otherChannel(channels: readonly string[], now: string | null | undefined): string | null {
+  const here = now ?? channels[0] ?? null;
+  return channels.find((c) => c !== here) ?? null;
 }
 
 /** When it was added and last used: "Added 19 December 2026 · Last used 20 December 2026". */

@@ -75,6 +75,34 @@ struct SignInTests {
         ]])
     }
 
+    /// Codes to their mobile by WhatsApp or text message (migration 138), the Trade Me way: the way they went, and the other.
+    @Test func codesByWhatsAppOrTextMessage() async throws {
+        let check = try JSONDecoder().decode(SecondStepCheck.self, from: Data(#"{"ticket":"t9","methods":["sms","recovery"],"to":"•••• ••• 678","channel":"whatsapp","channels":["whatsapp","sms"]}"#.utf8))
+        #expect(check.channel == "whatsapp" && check.mine == "whatsapp" && check.other(than: "whatsapp") == "sms" && check.other(than: nil) == "sms" && check.other(than: "sms") == "whatsapp")
+        let old = try JSONDecoder().decode(SecondStepCheck.self, from: Data(#"{"ticket":"t1","methods":["totp","recovery"]}"#.utf8))
+        #expect(old.channels.isEmpty && old.mine == "sms" && old.other(than: nil) == nil)
+        #expect(SecurityLines.other(["sms"], "sms") == nil && SecurityLines.other([], nil) == nil)
+
+        let fake = FakeAPI { r in
+            switch r.path {
+            case "/api/auth/check/send": (200, #"{"ok":true,"to":"•••• ••• 678","channel":"sms"}"#)
+            default: (404, "{}")
+            }
+        }
+        let api = Self.api(fake)
+        let sent = try await api.checkSend(ticket: "t9", method: "sms", channel: "sms")
+        #expect(sent.to == "•••• ••• 678" && sent.channel == "sms")
+        _ = try await api.checkSend(ticket: "t9", method: "sms")
+        #expect(fake.requests.map(\.json) == [["ticket": "t9", "method": "sms", "channel": "sms"], ["ticket": "t9", "method": "sms"]])
+
+        let page = try JSONDecoder().decode(SecurityPage.self, from: Data(#"{"factors":[{"id":"f1","kind":"totp","name":"","verified":true,"created":"2026-12-19T01:00:00Z","channel":null},{"id":"f2","kind":"sms","name":"WhatsApp","verified":true,"created":"2026-12-19T01:05:00Z","phone":"•••• ••• 678","channel":"whatsapp","current":false}],"recoveryLeft":9,"admin":false,"manage":true,"email":"tia@example.com","first":"sms","whatsApp":true}"#.utf8))
+        #expect(page.first == "sms" && page.whatsApp && page.kinds == 2)
+        let phone = try #require(page.steps.last)
+        #expect(phone.channel == "whatsapp" && phone.current == false && page.steps.first?.current == nil)
+        let older = try JSONDecoder().decode(SecurityPage.self, from: Data(#"{"factors":[],"recoveryLeft":0,"admin":false,"manage":false,"email":"tia@example.com"}"#.utf8))
+        #expect(older.first == nil && !older.whatsApp && older.kinds == 0)
+    }
+
     @Test func aPasskeyAloneLogsIn() async throws {
         let fake = FakeAPI { r in
             switch r.path {
@@ -100,7 +128,7 @@ struct SignInTests {
             switch (r.method, r.path, r.json?["op"]?.string) {
             case ("GET", "/api/auth/security", _): (200, page)
             case ("POST", "/api/auth/security", "code"): (200, #"{"ok":true,"message":"We've emailed a code to t•••@example.com."}"#)
-            case ("POST", "/api/auth/security", "sms-start"): (200, #"{"ok":true,"to":"•••• ••• 678"}"#)
+            case ("POST", "/api/auth/security", "sms-start"): (200, #"{"ok":true,"to":"•••• ••• 678","channel":"whatsapp"}"#)
             case ("POST", "/api/auth/security", "sms-verify"), ("POST", "/api/auth/security", "recovery-new"): (200, codes)
             case ("POST", "/api/auth/security", "passkey-start"): (200, #"{"ok":true,"ticket":"pk2","options":{"challenge":"AAEC","rp":{"name":"Tyrebiter","id":"tyrebiter.com.au"},"user":{"id":"dTE","name":"tia@example.com","displayName":"tia@example.com"},"excludeCredentials":[{"type":"public-key","id":"AQID"}]}}"#)
             case ("POST", "/api/auth/security", "passkey-finish"): (200, #"{"ok":true}"#)
@@ -113,8 +141,9 @@ struct SignInTests {
         #expect(p.manage && p.recoveryLeft == 10 && p.steps.map(\.id) == ["f1"] && p.has("passkey") && !p.has("totp"))
         #expect(try await api.securityCode() == "We've emailed a code to t•••@example.com.")
         try await api.securityConfirm(code: "111222")
-        #expect(try await api.smsStart() == "•••• ••• 678")
-        #expect(try await api.smsVerify(code: "333444") == ["aaaaa-bbbbb", "ccccc-ddddd"])
+        #expect(try await api.smsStart(channel: "whatsapp") == CodeSent(to: "•••• ••• 678", channel: "whatsapp"))
+        #expect(try await api.smsVerify(code: "333444", channel: "whatsapp") == ["aaaaa-bbbbb", "ccccc-ddddd"])
+        try await api.setFirst(kind: "sms")
 
         let start = try await api.passkeyAddStart()
         let make = try #require(PasskeyJSON.creation(start.options, site: "fallback.example"))
@@ -126,6 +155,8 @@ struct SignInTests {
 
         let bodies = fake.requests.compactMap(\.json)
         #expect(bodies.contains(["op": "confirm", "code": "111222"]))
+        #expect(bodies.contains(["op": "sms-start", "channel": "whatsapp"]) && bodies.contains(["op": "sms-verify", "code": "333444", "channel": "whatsapp"]))
+        #expect(bodies.contains(["op": "first", "kind": "sms"]))
         #expect(bodies.contains(["op": "remove", "factorId": "f1"]))
         #expect(bodies.contains(["op": "passkey-finish", "ticket": "pk2", "name": "the Tyrebiter app on iPhone", "credential": [
             "id": "CQ", "rawId": "CQ", "type": "public-key", "clientExtensionResults": [:], "authenticatorAttachment": "platform",
@@ -167,8 +198,9 @@ struct SignInTests {
     @Test func securityLinesWordForWordWithTheWebsite() throws {
         let shared = try Fixture.shared()
         #expect(MemberWordsTests.list("stepName").count >= 5)
+        #expect(MemberWordsTests.list("stepName").contains { $0["channel"]?.string == "whatsapp" })
         for c in MemberWordsTests.list("stepName") {
-            #expect(SecurityLines.name(c["kind"]?.string ?? "", name: c["name"]?.string, phone: c["phone"]?.string, labels: shared.words.authLabels) == c["out"]?.string, "\(c)")
+            #expect(SecurityLines.name(c["kind"]?.string ?? "", name: c["name"]?.string, phone: c["phone"]?.string, channel: c["channel"]?.string, labels: shared.words.authLabels) == c["out"]?.string, "\(c)")
         }
         #expect(MemberWordsTests.list("stepLine").count >= 3)
         for c in MemberWordsTests.list("stepLine") {

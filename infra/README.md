@@ -168,6 +168,22 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       Wallet Console has the app approved for it.
     - **The reminder before a saved card expires** is the clock's (step 8): nothing to set up.
 
+18. **Log-in codes by WhatsApp** (docs/legal-basis.md section 87; Trade Me sends its log-in codes by WhatsApp, with "Send
+    an SMS instead"): Meta lets a business send one-time codes on WhatsApp only from its own WhatsApp sender, with
+    WhatsApp's authentication templates, so Twilio Verify needs ours before any code goes that way.
+    - **The sender**: in Twilio, Messaging → Senders → WhatsApp senders, register Tyrebiter's (WhatsApp Self Sign-up: a
+      Meta Business account in the company's name, verified with its documents, the display name "Tyrebiter", and a
+      number of our own that isn't on the WhatsApp app). Meta's business verification can take some days.
+    - **Verify**: put that sender in a Messaging Service, then in the Twilio Verify service the mobile check uses
+      (`twilio_verify_sid`), Settings → WhatsApp, choose it. Verify makes the authentication templates itself (the
+      code, with a button to copy it).
+    - **Switch it on**: `twilio_whatsapp = true` in `terraform.tfvars` (the API's `Twilio:WhatsApp`). Members adding
+      codes to their mobile then choose WhatsApp or a text message, Help and Privacy say so (while our own sign-in
+      signs members in: phase 4), and a code at login can come the other way with "Send it by text instead". Off, every
+      code is a text message, whatever a member chose: turn it off if WhatsApp stops sending for us (until then a
+      member whose WhatsApp code doesn't come uses "Send it by text instead").
+    - **Test it**: with your own account, add codes by WhatsApp on Log-in and security, log out, and log in.
+
 ## What it costs to run
 
 The database is the biggest cost: it starts at 4 vCPUs with a standby in a second zone and no read-only copies

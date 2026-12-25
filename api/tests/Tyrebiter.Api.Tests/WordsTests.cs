@@ -61,7 +61,7 @@ public sealed class WordsTests
                     (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"], (bool?)input["env"]!["photo"] ?? false))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
-                    (string?)input["site"]!["siteUrl"]))),
+                    (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false))),
                 "cleanPlan" => Plans.Clean(input).ToJson().ToJsonString(),
                 "planName" => Plans.Name(input),
                 "optionsProblem" => Plans.OptionsProblem(input!.AsObject()),

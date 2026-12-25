@@ -534,8 +534,12 @@ const aud = (n: unknown) => `$${Number(n || 0).toLocaleString("en-AU", { maximum
 
 /** The business's own details for the copy: given by the caller (the API's configuration, through legalDoc()), or the
  *  first website's NEXT_PUBLIC_* environment when not. Blank ones fall back to the placeholders the copy shows until
- *  they're set. */
-export interface LegalSite { legalName?: string | null; abn?: string | null; phone?: string | null; email?: string | null; siteUrl?: string | null }
+ *  they're set. `signin` is who signs members in ("own": ours, whose second steps the copy marked [[signin]] describes;
+ *  the first website's Supabase otherwise) and `whatsApp` whether log-in codes can go by WhatsApp ([[whatsapp]]). */
+export interface LegalSite {
+  legalName?: string | null; abn?: string | null; phone?: string | null; email?: string | null; siteUrl?: string | null;
+  signin?: string | null; whatsApp?: boolean | null;
+}
 function envSite(): LegalSite {
   const e = (typeof process === "undefined" ? {} : process.env) as Record<string, string | undefined>;
   return { legalName: e.NEXT_PUBLIC_LEGAL_NAME, abn: e.NEXT_PUBLIC_ABN, phone: e.NEXT_PUBLIC_SUPPORT_PHONE, email: e.NEXT_PUBLIC_SUPPORT_EMAIL, siteUrl: e.NEXT_PUBLIC_SITE_URL };
@@ -674,7 +678,9 @@ function forSettings(doc: unknown, ctx: string[]): unknown {
 export function fillLegal<T>(content: T, settings: Settings, opts: { text?: boolean; site?: LegalSite } = {}): T {
   const v = legalValues(settings, opts.site);
   const ctx = [payModeOf(settings), auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0]),
-    unregisteredOnly(settings.selling as { unregistered_only?: unknown } | undefined) ? "unreg" : "rego"];
+    unregisteredOnly(settings.selling as { unregistered_only?: unknown } | undefined) ? "unreg" : "rego",
+    // our own sign-in (register section 87): its second steps, and WhatsApp codes while they're on
+    opts.site?.signin === "own" ? "signin" : "supabase", ...(opts.site?.signin === "own" && opts.site.whatsApp === true ? ["whatsapp"] : [])];
   const picked = Array.isArray(content) ? forSettings(content, ctx)
     : Object.fromEntries(Object.entries(content as Record<string, unknown>).map(([k, x]) => [k, forSettings(x, ctx)]));
   // The copy is shown as HTML, so values from settings and the environment are escaped first: a licence number or

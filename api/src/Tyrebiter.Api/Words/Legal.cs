@@ -18,8 +18,12 @@ public static partial class Legal
 {
     private sealed record Raw(string? Version, bool Html, JsonArray Content);
 
-    /// <summary>The business's own details (the API's Site options; blank ones show the copy's placeholders).</summary>
-    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl);
+    /// <summary>
+    /// The business's own details (the API's Site options; blank ones show the copy's placeholders), who signs members in
+    /// ("own": ours, whose second steps the copy marked [[signin]] describes) and whether log-in codes can go by WhatsApp
+    /// ([[whatsapp]]).
+    /// </summary>
+    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false);
 
     private static readonly Dictionary<string, Raw> Docs = Load();
 
@@ -37,7 +41,7 @@ public static partial class Legal
     public static JsonObject? Doc(string name, JsonObject settings, Site site)
     {
         if (!Docs.TryGetValue(name, out var d)) return null;
-        var ctx = Context(settings);
+        var ctx = Context(settings, site);
         var picked = PickItems(d.Content, ctx);
         var values = Values(settings, site);
         var market = MarketValues(settings);
@@ -46,9 +50,10 @@ public static partial class Legal
         return new JsonObject { ["doc"] = name, ["version"] = d.Version, ["html"] = d.Html, ["sections"] = sections };
     }
 
-    // ----- which paragraphs show: [[tags]] (fillLegal's context: how winners pay, how the auctions run, registration) -----
+    // ----- which paragraphs show: [[tags]] (fillLegal's context: how winners pay, how the auctions run, registration, who
+    // signs members in) -----
 
-    private static string[] Context(JsonObject s)
+    private static string[] Context(JsonObject s, Site site)
     {
         var fees = s["fees"] as JsonObject;
         var mode = fees is not null && fees.TryGetPropertyValue("pay_mode", out var m) && m is not null ? Js.String(m) : "hold";
@@ -56,7 +61,9 @@ public static partial class Legal
         var format = (s["auction"] as JsonObject)?["format"] is JsonValue f && f.GetValueKind() == JsonValueKind.String ? f.GetValue<string>() : null;
         var auction = format == "live" ? "live" : format == "own" ? "own" : "weekly";
         var unreg = (s["selling"] as JsonObject)?["unregistered_only"] is JsonValue u && u.GetValueKind() == JsonValueKind.True;
-        return [pay, auction, unreg ? "unreg" : "rego"];
+        // our own sign-in (register section 87): its second steps, and WhatsApp codes while they're on
+        var own = site.SignIn == "own";
+        return [pay, auction, unreg ? "unreg" : "rego", own ? "signin" : "supabase", .. own && site.WhatsApp ? new[] { "whatsapp" } : []];
     }
 
     private static List<string[]>? TagsOf(JsonNode? v)

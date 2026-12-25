@@ -142,6 +142,12 @@ variable "twilio_verify_sid" {
   default     = ""
 }
 
+variable "twilio_whatsapp" {
+  description = "Log-in codes can go by WhatsApp: the Twilio Verify service has Tyrebiter's own WhatsApp sender (infra/README.md, step 18). False: every log-in code is a text message."
+  type        = bool
+  default     = false
+}
+
 variable "twilio_messaging_service_sid" {
   description = "The Twilio Messaging Service staff alerts are texted from (MG…; the registered \"Tyrebiter\" sender). Members are never texted."
   type        = string

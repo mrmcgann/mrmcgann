@@ -99,6 +99,7 @@ var messages = new MessageOptions
 {
     ResendApiKey = Set(config["Resend:ApiKey"]), EmailFrom = config["Email:From"] is { Length: > 0 } from ? from : "Tyrebiter <hello@tyrebiter.com.au>",
     TwilioAccountSid = Set(config["Twilio:AccountSid"]), TwilioAuthToken = Set(config["Twilio:AuthToken"]), TwilioVerifySid = Set(config["Twilio:VerifySid"]),
+    TwilioWhatsApp = config.GetValue<bool>("Twilio:WhatsApp"),
     TwilioMessagingServiceSid = Set(config["Twilio:MessagingServiceSid"]), TwilioFrom = Set(config["Twilio:From"]), TwilioOnCallFrom = Set(config["Twilio:OnCallFrom"]),
     ExpoAccessToken = Set(config["Push:ExpoAccessToken"]), PushDisabled = config.GetValue<bool>("Push:Disabled"),
     ApnsKeyId = config["Apns:KeyId"] ?? "", ApnsTeamId = config["Apns:TeamId"] ?? "", ApnsPrivateKey = Set(config["Apns:PrivateKey"]),
@@ -234,7 +235,7 @@ builder.Services.AddSingleton<SpinStore>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
-    : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode));
+    : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode, messages.TwilioWhatsApp));
 // our own sign-in (Auth:Provider "own"; docs/ecosystem-plan.md, stage 1), Trade Me's way: passwords, second steps,
 // devices and sessions in our own database (migration 70), tokens signed with Auth:SigningKey (an EC P-256 key) and
 // published at /api/auth/keys, codes kept as HMACs with Auth:FactorKey. It takes over from Supabase Auth at the data

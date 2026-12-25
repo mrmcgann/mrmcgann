@@ -960,5 +960,18 @@ bell, a push and an email); a reply the buyer isn't there for does too. Our team
 (the queue's Chat reported, for the safety role), and says it looks fine or ends it. Kept 12 months after the last
 message. The terms, seller terms, Help and Privacy say so.
 
+## Stage 6, part 10: log-in codes by WhatsApp or text message (built)
+
+Migration 138, register section 87. Rory (25 December 2026, "Okay next please" after live chat): the gap left in our own
+sign-in. A member adding codes to their mobile on Log-in and security chooses how they come: by WhatsApp (first, as
+Trade Me sends them) or by text message, beside the line saying Tyrebiter will send them only log-in codes there
+(WhatsApp's own rule); when one doesn't arrive, "Send it by text instead" brings the same code the other way, at login
+and while adding them. They move their codes to the other way, or to a new checked mobile, with a code there first, and
+their email hears about it. With more than one second step, they choose which is asked for first (Trade Me's default
+method); codes to their mobile first go as soon as the password's right. Twilio Verify sends both through Tyrebiter's own
+WhatsApp sender, once it's set up (`Twilio:WhatsApp`, infra/README.md step 18): off, every code is a text message. Help
+and Privacy now say how our own sign-in works (marked so they show only once it signs members in, at the data move). On
+the new website and both apps.
+
 Next: the next row to Trade Me's standard.
 

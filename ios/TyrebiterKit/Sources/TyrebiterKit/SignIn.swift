@@ -3,38 +3,74 @@ import Foundation
 import Security
 #endif
 
-/// A login's second step, as the API asks for it ({ check: { ticket, methods, to } }): our own sign-in, once a member has
-/// added one (a passkey, an authenticator app, text codes), or an emailed code for a phone it hasn't seen before.
+/// A login's second step, as the API asks for it ({ check: { ticket, methods, to, channel, channels } }): our own
+/// sign-in, once a member has added one (a passkey, an authenticator app, codes to their mobile by WhatsApp or text
+/// message), or an emailed code for a phone it hasn't seen before.
 public struct SecondStepCheck: Decodable, Sendable, Equatable {
     public var ticket: String
-    /// "passkey", "totp", "sms" or "email", then "recovery": the order to offer them in.
+    /// "passkey", "totp", "sms" or "email", then "recovery": the order to offer them in (the one they chose first).
     public var methods: [String]
     /// Where a code went ("r•••@gmail.com", "•••• ••• 678"), when one was sent at login.
     public var to: String?
+    /// Which way a code to their mobile went ("whatsapp" or "sms"), when one was sent at login.
+    public var channel: String?
+    /// The ways a code to their mobile can go, theirs first (both while WhatsApp is on, else "sms").
+    public var channels: [String]
 
-    public init(ticket: String, methods: [String], to: String? = nil) {
+    public init(ticket: String, methods: [String], to: String? = nil, channel: String? = nil, channels: [String] = []) {
         self.ticket = ticket
         self.methods = methods
         self.to = to
+        self.channel = channel
+        self.channels = channels
     }
 
-    enum CodingKeys: String, CodingKey { case ticket, methods, to }
+    enum CodingKeys: String, CodingKey { case ticket, methods, to, channel, channels }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ticket = c.or(.ticket, "")
         methods = c.or(.methods, [])
         to = c.maybe(.to)
+        channel = c.maybe(.channel)
+        channels = c.or(.channels, [])
     }
 
     /// The ways this phone can do, in the API's order: a passkey only where the phone has them.
     public func usable(passkeys: Bool) -> [String] { methods.filter { $0 != "passkey" || passkeys } }
+
+    /// The way the member chose for their codes.
+    public var mine: String { channels.first ?? "sms" }
+
+    /// The other way a code to their mobile can go from `now` (theirs when nil), while both are on offer.
+    public func other(than now: String?) -> String? { SecurityLines.other(channels, now) }
 }
 
-/// A code sent again (where it went), or a passkey's challenge for this login (the options for the phone's prompt).
+/// A code sent again (where it went, and which way a code to their mobile went), or a passkey's challenge for this
+/// login (the options for the phone's prompt).
 public struct CheckSent: Decodable, Sendable, Equatable {
     public var to: String?
+    public var channel: String?
     public var options: JSON?
+}
+
+/// The first code of codes being added to their mobile: where it went and which way.
+public struct CodeSent: Decodable, Sendable, Equatable {
+    public var to: String
+    public var channel: String
+
+    public init(to: String, channel: String) {
+        self.to = to
+        self.channel = channel
+    }
+
+    enum CodingKeys: String, CodingKey { case to, channel }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        to = c.or(.to, "")
+        channel = c.or(.channel, "sms")
+    }
 }
 
 /// A passkey's ceremony begun: its ticket, and the options for the phone's passkey prompt.
@@ -52,10 +88,14 @@ public struct SecurityFactor: Decodable, Sendable, Equatable, Identifiable {
     public var verified: Bool
     public var created: String
     public var used: String?
-    /// A text code's mobile, as a hint ("•••• ••• 678").
+    /// A code's mobile, as a hint ("•••• ••• 678").
     public var phone: String?
+    /// Which way a code to their mobile goes: "whatsapp" or "sms".
+    public var channel: String?
+    /// Whether that's still the checked mobile on their account (nil: not a code to their mobile).
+    public var current: Bool?
 
-    enum CodingKeys: String, CodingKey { case id, kind, name, verified, created, used, phone }
+    enum CodingKeys: String, CodingKey { case id, kind, name, verified, created, used, phone, channel, current }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -66,19 +106,25 @@ public struct SecurityFactor: Decodable, Sendable, Equatable, Identifiable {
         created = c.or(.created, "")
         used = c.maybe(.used)
         phone = c.maybe(.phone)
+        channel = c.maybe(.channel)
+        current = c.maybe(.current)
     }
 }
 
-/// Log-in and security: the member's second steps, the recovery codes left, and whether changes are open (the emailed
-/// code entered in the last 15 minutes).
+/// Log-in and security: the member's second steps, the step asked for first, the recovery codes left, whether changes
+/// are open (the emailed code entered in the last 15 minutes), and whether codes can go by WhatsApp.
 public struct SecurityPage: Decodable, Sendable, Equatable {
     public var factors: [SecurityFactor]
     public var recoveryLeft: Int
     public var admin: Bool
     public var manage: Bool
     public var email: String
+    /// The step asked for first when they log in (their choice, else the strongest they have).
+    public var first: String?
+    /// Codes can go by WhatsApp here (else only by text message).
+    public var whatsApp: Bool
 
-    enum CodingKeys: String, CodingKey { case factors, recoveryLeft, admin, manage, email }
+    enum CodingKeys: String, CodingKey { case factors, recoveryLeft, admin, manage, email, first, whatsApp }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -87,12 +133,17 @@ public struct SecurityPage: Decodable, Sendable, Equatable {
         admin = c.or(.admin, false)
         manage = c.or(.manage, false)
         email = c.or(.email, "")
+        first = c.maybe(.first)
+        whatsApp = c.or(.whatsApp, false)
     }
 
     /// The steps that work (one being added isn't one yet).
     public var steps: [SecurityFactor] { factors.filter(\.verified) }
 
     public func has(_ kind: String) -> Bool { steps.contains { $0.kind == kind } }
+
+    /// How many kinds of second step they have: with more than one, they choose which is asked for first.
+    public var kinds: Int { Set(steps.map(\.kind)).count }
 }
 
 /// A new email: Supabase's sign-in emails links ({ message }); ours emails the new address a code ({ code: true }).
@@ -115,9 +166,12 @@ public struct EmailChange: Decodable, Sendable, Equatable {
 extension TyrebiterAPI {
     // MARK: logging in
 
-    /// The emailed code again, a text code (where it went comes back), or a passkey's challenge for this login.
-    public func checkSend(ticket: String, method: String) async throws -> CheckSent {
-        try decode(CheckSent.self, try await call("POST", "/api/auth/check/send", body: ["ticket": .string(ticket), "method": .string(method)]))
+    /// The emailed code again, a code to their mobile (the way given, else the last way, else theirs: where and which way
+    /// it went come back), or a passkey's challenge for this login.
+    public func checkSend(ticket: String, method: String, channel: String? = nil) async throws -> CheckSent {
+        var body: [String: JSON] = ["ticket": .string(ticket), "method": .string(method)]
+        if let channel { body["channel"] = .string(channel) }
+        return try decode(CheckSent.self, try await call("POST", "/api/auth/check/send", body: .object(body)))
     }
 
     /// The second step with a code (an authenticator app's, a text, an email, or a recovery code): logged in, or a
@@ -157,16 +211,20 @@ extension TyrebiterAPI {
 
     public func securityConfirm(code: String) async throws { _ = try await security("confirm", ["code": .string(code)]) }
 
-    /// Text codes to the checked mobile: the first code sent (where it went comes back).
-    public func smsStart() async throws -> String {
-        struct To: Decodable { var to: String? }
-        return try decode(To.self, try await security("sms-start")).to ?? ""
+    /// Codes to the checked mobile, by WhatsApp or text message (again: the other way, or their new mobile): the first
+    /// code sent (where and which way it went come back).
+    public func smsStart(channel: String) async throws -> CodeSent {
+        try decode(CodeSent.self, try await security("sms-start", ["channel": .string(channel)]))
     }
 
-    /// The text code: text codes added. The first second step comes with ten recovery codes, shown once.
-    public func smsVerify(code: String) async throws -> [String] {
-        try decode(Codes.self, try await security("sms-verify", ["code": .string(code)])).recoveryCodes ?? []
+    /// The code that came, the way it was asked for: codes added, or the ones they had now going this way or to this
+    /// mobile. The first second step comes with ten recovery codes, shown once.
+    public func smsVerify(code: String, channel: String) async throws -> [String] {
+        try decode(Codes.self, try await security("sms-verify", ["code": .string(code), "channel": .string(channel)])).recoveryCodes ?? []
     }
+
+    /// The step asked for first when they log in (Trade Me's "Set as default authentication method").
+    public func setFirst(kind: String) async throws { _ = try await security("first", ["kind": .string(kind)]) }
 
     /// A new passkey: the options for the phone to make it.
     public func passkeyAddStart() async throws -> PasskeyStart { try decode(PasskeyStart.self, try await security("passkey-start")) }
@@ -200,14 +258,20 @@ public enum SecurityLines {
         return "\(c.day ?? 1) \(months[((c.month ?? 1) - 1) % 12]) \(c.year ?? 0)"
     }
 
-    /// "A passkey: Chrome on Mac", "An authenticator app", "Text message codes: •••• ••• 678".
-    public static func name(_ kind: String, name: String?, phone: String?, labels: [String: String]) -> String {
-        let passkey = labels["methodPasskey"] ?? "", sms = labels["methodSms"] ?? ""
+    /// "A passkey: Chrome on Mac", "An authenticator app", "A code by WhatsApp: •••• ••• 678".
+    public static func name(_ kind: String, name: String?, phone: String?, channel: String? = nil, labels: [String: String]) -> String {
+        let passkey = labels["methodPasskey"] ?? "", sms = labels[channel == "whatsapp" ? "methodWhatsApp" : "methodSms"] ?? ""
         switch kind {
         case "passkey": return name.map { !$0.isEmpty && $0 != passkey ? "\(passkey): \($0)" : passkey } ?? passkey
         case "totp": return labels["methodTotp"] ?? ""
         default: return phone.map { "\(sms): \($0)" } ?? sms
         }
+    }
+
+    /// The other way a code to their mobile can go from `now` (the first when nil), when both are on offer (otherChannel()).
+    public static func other(_ channels: [String], _ now: String?) -> String? {
+        let here = now ?? channels.first
+        return channels.first { $0 != here }
     }
 
     /// "Added 19 December 2026 · Last used 20 December 2026".

@@ -9,6 +9,7 @@ project_id = "tyrebiter-prod"
 # stripe_google_pay = "production"   # Google Pay in the Android app ("test" with test keys)
 # twilio_account_sid = "AC..."           # Twilio's account SID; the auth token goes into Secret Manager (twilio-auth-token)
 # twilio_verify_sid  = "VA..."           # the Twilio Verify service for the mobile check
+# twilio_whatsapp    = true              # log-in codes by WhatsApp too, once that service has our WhatsApp sender (README step 18)
 # twilio_messaging_service_sid = "MG..." # the Messaging Service staff alerts are texted from (or sms_from = "+61...")
 # email_from         = "Tyrebiter <hello@tyrebiter.com.au>"
 # business_legal_name = "Tyrebiter Pty Ltd"     # tax invoices print these four (Site health fails while one is a placeholder)
