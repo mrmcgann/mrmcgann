@@ -8744,7 +8744,7 @@
       },
       {
         "q": "What's a 360° spin?",
-        "a": "Pictures taken all the way round a listing's item, which you turn by dragging (or with the arrow keys). It's second in the listing's photos, and listings with one have a 360° tag in search. The business selling it made it: like its photos, it's of the item listed and part of what the listing tells you."
+        "a": "Pictures taken all the way round a listing's item, which you turn by dragging (or with the arrow keys). It's second in the listing's photos, and listings with one have a 360° tag in search. Some have the inside too: press Inside in the spin and drag to look all the way round it (pinch, scroll or use the zoom buttons to look closer). The business selling it made it: like its photos, it's of the item listed and part of what the listing tells you."
       },
       {
         "q": "Why does a video play from YouTube?",
@@ -9008,7 +9008,7 @@
       },
       {
         "q": "How do I add a 360° spin?",
-        "a": "With a dealer package, on the dealer dashboard's 360° spins page: choose a listing, then film one slow walk all the way round it with your phone (about 45 seconds to a minute, 2 to 3 metres away, ending where you started) or choose 12 to 72 photos taken all the way round. Line up where it starts and finishes, check it turns the way you drag it, and save it. The video stays on your phone: only the still pictures are sent. It shows second in the listing's photos with a 360° tag, and anyone on your team can make one."
+        "a": "With a dealer package, on the dealer dashboard's 360° spins page: choose a listing, then film one slow walk all the way round it with your phone (about 45 seconds to a minute, 2 to 3 metres away, ending where you started) or choose 12 to 72 photos taken all the way round. Line up where it starts and finishes, check it turns the way you drag it, and save it. The video stays on your phone: only the still pictures are sent. It shows second in the listing's photos with a 360° tag, and anyone on your team can make one. For the inside, take one photo with a 360° camera (such as a Ricoh Theta or an Insta360) in the middle, on a small tripod, with nobody in it and nothing personal in sight, then on the same page press Add the inside, choose the photo its app saved, turn it to face the front and save it. It shows in the spin once the listing has one."
       },
       {
         "q": "Can I add the same words to all my listings?",
@@ -9964,14 +9964,14 @@
       ]
     },
     {
-      "html": "<b>360° spins.</b> With a dealer package, while your store is on show, you (or anyone on your team) can add a 360° spin to each of your listings but parts, the way Trade Me’s Dealer 360° works: 12 to 72 pictures taken all the way round it, from a walk-around video or from photos, shown second in its photos (not counted toward them), with a 360° tag on its listing in search. A spin is part of its listing, so it must be of the item listed, as it is now, and the listing rules apply to it, as to its photos. When you make one from a video, the video stays on your device: only the still pictures are sent to us. A spin stays on its listing, and on it if it’s relisted, while your store is on show, and we delete its pictures 90 days after the listing ends. Spins are included with a dealer package for now; we’ll tell you before that changes.",
+      "html": "<b>360° spins.</b> With a dealer package, while your store is on show, you (or anyone on your team) can add a 360° spin to each of your listings but parts, the way Trade Me’s Dealer 360° works: 12 to 72 pictures taken all the way round it, from a walk-around video or from photos, shown second in its photos (not counted toward them), with a 360° tag on its listing in search. Each can also have one 360° photo of its inside, taken with a 360° camera and shown in its spin (Outside and Inside), the way Trade Me’s interior spins are: it shows once the listing has a spin of the outside. A spin and its inside are part of their listing, so they must be of the item listed, as it is now, and the listing rules apply to them, as to its photos. Take the inside with nobody in it and nothing personal in sight. When you make a spin from a video, the video stays on your device, and a photo of the inside is drawn afresh there: only the still pictures are sent to us. A spin and its inside stay on their listing, and on it if it’s relisted, while your store is on show, and we delete their pictures 90 days after the listing ends. Spins are included with a dealer package for now; we’ll tell you before that changes.",
       "runs": [
         {
           "text": "360° spins.",
           "bold": true
         },
         {
-          "text": " With a dealer package, while your store is on show, you (or anyone on your team) can add a 360° spin to each of your listings but parts, the way Trade Me’s Dealer 360° works: 12 to 72 pictures taken all the way round it, from a walk-around video or from photos, shown second in its photos (not counted toward them), with a 360° tag on its listing in search. A spin is part of its listing, so it must be of the item listed, as it is now, and the listing rules apply to it, as to its photos. When you make one from a video, the video stays on your device: only the still pictures are sent to us. A spin stays on its listing, and on it if it’s relisted, while your store is on show, and we delete its pictures 90 days after the listing ends. Spins are included with a dealer package for now; we’ll tell you before that changes."
+          "text": " With a dealer package, while your store is on show, you (or anyone on your team) can add a 360° spin to each of your listings but parts, the way Trade Me’s Dealer 360° works: 12 to 72 pictures taken all the way round it, from a walk-around video or from photos, shown second in its photos (not counted toward them), with a 360° tag on its listing in search. Each can also have one 360° photo of its inside, taken with a 360° camera and shown in its spin (Outside and Inside), the way Trade Me’s interior spins are: it shows once the listing has a spin of the outside. A spin and its inside are part of their listing, so they must be of the item listed, as it is now, and the listing rules apply to them, as to its photos. Take the inside with nobody in it and nothing personal in sight. When you make a spin from a video, the video stays on your device, and a photo of the inside is drawn afresh there: only the still pictures are sent to us. A spin and its inside stay on their listing, and on it if it’s relisted, while your store is on show, and we delete their pictures 90 days after the listing ends. Spins are included with a dealer package for now; we’ll tell you before that changes."
         }
       ]
     },
@@ -34700,6 +34700,378 @@
       "frame": 7,
       "count": 0,
       "out": 0
+    }
+  ],
+  "insideStart": [
+    {
+      "heading": 0,
+      "out": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "heading": 90,
+      "out": {
+        "yaw": 90,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "heading": 359,
+      "out": {
+        "yaw": 359,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "heading": 360,
+      "out": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "heading": -30,
+      "out": {
+        "yaw": 330,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "heading": 725.5,
+      "out": {
+        "yaw": 5.5,
+        "pitch": 0,
+        "fov": 75
+      }
+    }
+  ],
+  "insideDrag": [
+    {
+      "from": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "dx": 100,
+      "dy": 0,
+      "width": 390,
+      "height": 700,
+      "out": {
+        "yaw": 340.7692307692308,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "from": {
+        "yaw": 10,
+        "pitch": 0,
+        "fov": 75
+      },
+      "dx": -390,
+      "dy": 0,
+      "width": 390,
+      "height": 700,
+      "out": {
+        "yaw": 85,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "from": {
+        "yaw": 350,
+        "pitch": 20,
+        "fov": 60
+      },
+      "dx": 0,
+      "dy": 600,
+      "width": 1200,
+      "height": 800,
+      "out": {
+        "yaw": 350,
+        "pitch": 65,
+        "fov": 60
+      }
+    },
+    {
+      "from": {
+        "yaw": 180,
+        "pitch": -80,
+        "fov": 40
+      },
+      "dx": 25.5,
+      "dy": -300,
+      "width": 900,
+      "height": 600,
+      "out": {
+        "yaw": 178.29999999999995,
+        "pitch": -85,
+        "fov": 40
+      }
+    },
+    {
+      "from": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 100
+      },
+      "dx": 1,
+      "dy": 1,
+      "width": 0,
+      "height": 0,
+      "out": {
+        "yaw": 260,
+        "pitch": 85,
+        "fov": 100
+      }
+    }
+  ],
+  "insideZoom": [
+    {
+      "from": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 75
+      },
+      "factor": 1.5,
+      "out": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 50
+      }
+    },
+    {
+      "from": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 75
+      },
+      "factor": 0.5,
+      "out": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 100
+      }
+    },
+    {
+      "from": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 75
+      },
+      "factor": 3,
+      "out": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 40
+      }
+    },
+    {
+      "from": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 75
+      },
+      "factor": 0,
+      "out": {
+        "yaw": 45,
+        "pitch": 10,
+        "fov": 75
+      }
+    }
+  ],
+  "insideTurn": [
+    {
+      "from": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "yaw": -10,
+      "pitch": 0,
+      "out": {
+        "yaw": 350,
+        "pitch": 0,
+        "fov": 75
+      }
+    },
+    {
+      "from": {
+        "yaw": 355,
+        "pitch": 80,
+        "fov": 75
+      },
+      "yaw": 10,
+      "pitch": 10,
+      "out": {
+        "yaw": 5,
+        "pitch": 85,
+        "fov": 75
+      }
+    },
+    {
+      "from": {
+        "yaw": 90,
+        "pitch": -80,
+        "fov": 50
+      },
+      "yaw": 30,
+      "pitch": -10,
+      "out": {
+        "yaw": 120,
+        "pitch": -85,
+        "fov": 50
+      }
+    }
+  ],
+  "insideAngle": [
+    {
+      "yaw": 0,
+      "out": 0
+    },
+    {
+      "yaw": 89.4,
+      "out": 89
+    },
+    {
+      "yaw": 89.5,
+      "out": 90
+    },
+    {
+      "yaw": 359.6,
+      "out": 0
+    },
+    {
+      "yaw": -0.4,
+      "out": 0
+    },
+    {
+      "yaw": -90,
+      "out": 270
+    },
+    {
+      "yaw": 720,
+      "out": 0
+    }
+  ],
+  "insideFacing": [
+    {
+      "yaw": 90,
+      "heading": 90,
+      "out": 0
+    },
+    {
+      "yaw": 120,
+      "heading": 90,
+      "out": 30
+    },
+    {
+      "yaw": 10,
+      "heading": 350,
+      "out": 20
+    },
+    {
+      "yaw": 270,
+      "heading": 0,
+      "out": 270
+    },
+    {
+      "yaw": 180.2,
+      "heading": 0,
+      "out": 180
+    }
+  ],
+  "insideFacingLine": [
+    {
+      "facing": 0,
+      "out": "Facing the front"
+    },
+    {
+      "facing": 1,
+      "out": "Turned 1° right"
+    },
+    {
+      "facing": 90,
+      "out": "Turned 90° right"
+    },
+    {
+      "facing": 179,
+      "out": "Turned 179° right"
+    },
+    {
+      "facing": 180,
+      "out": "Facing the back"
+    },
+    {
+      "facing": 181,
+      "out": "Turned 179° left"
+    },
+    {
+      "facing": 270,
+      "out": "Turned 90° left"
+    },
+    {
+      "facing": 359,
+      "out": "Turned 1° left"
+    },
+    {
+      "facing": 360,
+      "out": "Facing the front"
+    }
+  ],
+  "insideFocal": [
+    {
+      "fov": 75,
+      "width": 390,
+      "height": 700,
+      "out": {
+        "x": 0.7673269879789604,
+        "y": 1.3772535681673648
+      }
+    },
+    {
+      "fov": 75,
+      "width": 1200,
+      "height": 800,
+      "out": {
+        "x": 1.1509904819684404,
+        "y": 0.7673269879789604
+      }
+    },
+    {
+      "fov": 40,
+      "width": 800,
+      "height": 800,
+      "out": {
+        "x": 0.36397023426620234,
+        "y": 0.36397023426620234
+      }
+    },
+    {
+      "fov": 100,
+      "width": 0,
+      "height": 0,
+      "out": {
+        "x": 1.19175359259421,
+        "y": 1.19175359259421
+      }
+    },
+    {
+      "fov": 200,
+      "width": 600,
+      "height": 300,
+      "out": {
+        "x": 229.17730025862022,
+        "y": 114.58865012931011
+      }
     }
   ],
   "buyOnly": [

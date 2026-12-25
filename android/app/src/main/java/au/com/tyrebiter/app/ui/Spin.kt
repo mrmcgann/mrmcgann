@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import au.com.tyrebiter.app.data.ListingSpin
@@ -81,7 +83,9 @@ fun SpinPage(spin: ListingSpin, title: String, shared: Shared, modifier: Modifie
 /**
  * The spin over everything: turned by dragging, by TalkBack (it's a slider saying how far round), or "Spin it" (never on
  * its own). The pictures load once it's open, six at a time, with how far along, each drawn at most 960 pixels on its
- * longer side (720 for a spin of more than 40), so even 72 of them fit in memory.
+ * longer side (720 for a spin of more than 40), so even 72 of them fit in memory. A spin with a 360° photo of the inside
+ * (migration 136) has Outside and Inside under its bar, as Trade Me's Dealer 360° puts its interior spin with its
+ * exterior one: the inside is looked round there (InsidePane).
  */
 @Composable
 fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Unit) {
@@ -94,6 +98,7 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
     var playing by remember { mutableStateOf(false) }
     var moved by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    var insideOn by remember(spin) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val ready = count > 0 && loaded >= count
     val words = shared.words
@@ -126,7 +131,9 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
             val angle = Spin.angle(frame, count)
-            Box(
+            val inside = spin.inside
+            if (insideOn && inside != null) InsidePane(inside, title, shared, Modifier.padding(top = 120.dp))
+            else Box(
                 Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(spin.width.toFloat() / spin.height.coerceAtLeast(1))
                     .pointerInput(ready, count) {
                         if (!ready) return@pointerInput
@@ -154,11 +161,23 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
                 if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 else Box(Modifier.fillMaxSize().background(Color(0xFF1F1F22)))
             }
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Tag(words.spin("tag"), Color.White)
-                Box(Modifier.weight(1f))
-                if (ready) PillButton(if (playing) words.spin("stop") else words.spin("play"), { moved = true; playing = !playing }, kind = ButtonKind.White, height = 40.dp)
-                PillButton("Close", close, kind = ButtonKind.Dark, height = 40.dp)
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Tag(if (insideOn) words.spin("insideTag") else words.spin("tag"), Color.White)
+                    Box(Modifier.weight(1f))
+                    if (ready && !insideOn) PillButton(if (playing) words.spin("stop") else words.spin("play"), { moved = true; playing = !playing }, kind = ButtonKind.White, height = 40.dp)
+                    PillButton("Close", close, kind = ButtonKind.Dark, height = 40.dp)
+                }
+                if (inside != null) {
+                    Row(
+                        Modifier.padding(horizontal = 16.dp).background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(50)).padding(4.dp)
+                            .semantics { contentDescription = words.spin("views") },
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        SwitchPill(words.spin("outside"), !insideOn) { insideOn = false }
+                        SwitchPill(words.spin("inside"), insideOn) { playing = false; insideOn = true }
+                    }
+                }
             }
             val note = when {
                 failed -> null
@@ -166,7 +185,9 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
                 !moved -> words.spin("hint")
                 else -> null
             }
-            if (failed) {
+            if (insideOn) {
+                // the inside's own notes are its pane's
+            } else if (failed) {
                 Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(words.spin("failed"), style = T.body.copy(color = Color.White))
                     PillButton(words.spin("again"), { scope.launch { images.indices.forEach { images[it] = null }; attempt += 1 } }, kind = ButtonKind.White, height = 40.dp)
@@ -177,5 +198,17 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
                 }
             }
         }
+    }
+}
+
+/** Outside or Inside: the one showing filled in white. */
+@Composable
+private fun SwitchPill(label: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = 36.dp).background(if (on) Color.White else Color.Transparent, RoundedCornerShape(50))
+            .selectable(selected = on, role = Role.Tab, onClick = onClick).padding(horizontal = 18.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = T.strong.copy(fontSize = 15.sp, color = if (on) C.ink else Color.White))
     }
 }

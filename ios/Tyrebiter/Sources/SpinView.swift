@@ -31,7 +31,9 @@ struct SpinPage: View {
 
 /// The spin over everything: turned by dragging, by VoiceOver (it's adjustable, saying how far round), or "Spin it"
 /// (never on its own). The first picture shows straight away; the rest load once it's open, with how far along. Each is
-/// drawn no bigger than the screen needs, so a spin of 72 pictures fits in memory.
+/// drawn no bigger than the screen needs, so a spin of 72 pictures fits in memory. A spin with a 360° photo of the inside
+/// (migration 136) has Outside and Inside under its bar, as Trade Me's Dealer 360° puts its interior spin with its
+/// exterior one: the inside is looked round there (InsidePane).
 struct SpinViewer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -44,6 +46,7 @@ struct SpinViewer: View {
     @State private var dragFrom: Int?
     @State private var playing = false
     @State private var moved = false
+    @State private var insideOn = false
 
     private var count: Int { spin.urls.count }
     private var ready: Bool { count > 0 && loaded >= count }
@@ -62,41 +65,45 @@ struct SpinViewer: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            GeometryReader { geo in
-                let width = geo.size.width
-                ZStack {
-                    if let image = shown {
-                        Image(uiImage: image).resizable().scaledToFit()
-                    } else {
-                        Color(white: 0.12)
+            if insideOn, let inside = spin.inside {
+                InsidePane(inside: inside, title: title).padding(.top, 120)
+            } else {
+                GeometryReader { geo in
+                    let width = geo.size.width
+                    ZStack {
+                        if let image = shown {
+                            Image(uiImage: image).resizable().scaledToFit()
+                        } else {
+                            Color(white: 0.12)
+                        }
                     }
-                }
-                .aspectRatio(CGFloat(spin.width) / CGFloat(max(spin.height, 1)), contentMode: .fit)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 2).onChanged { v in
-                    guard ready else { return }
-                    playing = false
-                    let from = dragFrom ?? frame
-                    dragFrom = from
-                    if abs(v.translation.width) > 3 { moved = true }
-                    frame = Spin.frame(start: from, dx: v.translation.width, step: Spin.step(width: width, count: count), count: count, reverse: spin.reverse)
-                }.onEnded { _ in dragFrom = nil })
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(words.spin("label", ["title": title]))
-                .accessibilityValue(words.spin("angle", ["deg": String(Spin.angle(frame: frame, count: count))]))
-                .accessibilityHint(words.spin("keys"))
-                .accessibilityAdjustableAction { direction in
-                    guard ready else { return }
-                    let step = Spin.step(width: 100, count: count)
-                    frame = Spin.frame(start: frame, dx: direction == .increment ? step : -step, step: step, count: count, reverse: spin.reverse)
+                    .aspectRatio(CGFloat(spin.width) / CGFloat(max(spin.height, 1)), contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 2).onChanged { v in
+                        guard ready else { return }
+                        playing = false
+                        let from = dragFrom ?? frame
+                        dragFrom = from
+                        if abs(v.translation.width) > 3 { moved = true }
+                        frame = Spin.frame(start: from, dx: v.translation.width, step: Spin.step(width: width, count: count), count: count, reverse: spin.reverse)
+                    }.onEnded { _ in dragFrom = nil })
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(words.spin("label", ["title": title]))
+                    .accessibilityValue(words.spin("angle", ["deg": String(Spin.angle(frame: frame, count: count))]))
+                    .accessibilityHint(words.spin("keys"))
+                    .accessibilityAdjustableAction { direction in
+                        guard ready else { return }
+                        let step = Spin.step(width: 100, count: count)
+                        frame = Spin.frame(start: frame, dx: direction == .increment ? step : -step, step: step, count: count, reverse: spin.reverse)
+                    }
                 }
             }
             VStack {
                 HStack(spacing: 10) {
-                    TagView(label: words.spin("tag"), colour: .white)
+                    TagView(label: insideOn ? words.spin("insideTag") : words.spin("tag"), colour: .white)
                     Spacer()
-                    if ready {
+                    if ready && !insideOn {
                         Button(playing ? words.spin("stop") : words.spin("play")) { moved = true; playing.toggle() }
                             .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
                             .padding(.horizontal, 14).padding(.vertical, 8).background(.white, in: Capsule())
@@ -106,8 +113,20 @@ struct SpinViewer: View {
                         .padding(.horizontal, 14).frame(minHeight: 44).background(.white.opacity(0.14), in: Capsule())
                 }
                 .padding(16)
+                if spin.inside != nil {
+                    HStack(spacing: 4) {
+                        switchButton(words.spin("outside"), on: !insideOn) { insideOn = false }
+                        switchButton(words.spin("inside"), on: insideOn) { playing = false; insideOn = true }
+                    }
+                    .padding(4)
+                    .background(.white.opacity(0.14), in: Capsule())
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(words.spin("views"))
+                }
                 Spacer()
-                if failed {
+                if insideOn {
+                    EmptyView()
+                } else if failed {
                     VStack(spacing: 10) {
                         Text(words.spin("failed"))
                         Button(words.spin("again")) { Task { await load() } }.font(Txt.strong)
@@ -131,6 +150,16 @@ struct SpinViewer: View {
                 frame = Spin.frame(start: frame, dx: step, step: step, count: count, reverse: spin.reverse)
             }
         }
+    }
+
+    /// Outside or Inside: the one showing filled in white.
+    private func switchButton(_ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(on ? Palette.ink : .white)
+                .padding(.horizontal, 18).frame(minHeight: 36).background(on ? Color.white : Color.clear, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// Every picture, six at a time, each drawn at most 960 pixels on its longer side (720 for a spin of more than 40),

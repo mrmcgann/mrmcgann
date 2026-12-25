@@ -935,5 +935,16 @@ fewer than 3. Each listing shows as a card with its photo after the first paragr
 both senders), then "Nobody can pay to be in this email" and how to stop it; the one-click unsubscribe turns it off at
 once. Help and Privacy say so; the terms are unchanged.
 
+## Stage 6, part 8: 360° spins of the inside (built)
+
+Migration 136, register section 85. Rory (25 December 2026, "Okay next please" after recommendation emails): the
+interior spin of Trade Me Motors' Dealer 360°. A business that makes spins adds one photo from a 360° camera (such as a
+Ricoh Theta or an Insta360) to each listing on the dealer dashboard's 360° spins page: the website checks it's a 360°
+photo, draws it afresh at 4,096 by 2,048 and at half that (only the picture is sent), and the business turns it to face
+the front before saving it. Buyers press Inside in the listing's 360° spin and look all the way round, drawn by the
+graphics card on the website and in both apps with the same sums; it shows once the listing has a spin of the outside,
+as Trade Me's does. Kept with the listing and its relist, and deleted 90 days after it ends. The seller terms, Help and
+Privacy say so.
+
 Next: the next row to Trade Me's standard.
 

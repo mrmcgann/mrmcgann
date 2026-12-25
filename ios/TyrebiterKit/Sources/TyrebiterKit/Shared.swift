@@ -433,8 +433,11 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var legal: LegalWords?
     /// Finance and insurance: the pages', the listing's box and "Ask them to call me" (the law's own words among them).
     public var finance: FinanceWords?
-    /// 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in).
+    /// 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in), and
+    /// its 360° photo of the inside's (migration 136).
     public var spins: [String: String]
+    /// The inside's view (migration 136): how wide it starts, how far it zooms, how far it looks up and down.
+    public var insides: InsideRules
     /// When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's.
     public var status: ReachWords?
     /// Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes.
@@ -454,7 +457,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, status, ads, recent, video, cards, autobiller, photo, suggest
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, video, cards, autobiller, photo, suggest
     }
 
     public init(from decoder: Decoder) throws {
@@ -490,6 +493,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         legal = c.maybe(.legal)
         finance = c.maybe(.finance)
         spins = c.or(.spins, ["tag": "360°"])
+        insides = c.or(.insides, InsideRules.standard)
         status = c.maybe(.status)
         ads = c.maybe(.ads)
         recent = c.maybe(.recent)

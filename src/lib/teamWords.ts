@@ -137,6 +137,10 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "spin": return `added a 360° spin to the ${s("title") || "listing"}`;
       case "spin_again": return `made the 360° spin of the ${s("title") || "listing"} again`;
       case "spin_remove": return `took the 360° spin off the ${s("title") || "listing"}`;
+      // 360° spins of the inside (migration 136)
+      case "inside": return `added a 360° photo of the inside to the ${s("title") || "listing"}`;
+      case "inside_again": return `took the 360° photo of the inside of the ${s("title") || "listing"} again`;
+      case "inside_remove": return `took the 360° photo of the inside off the ${s("title") || "listing"}`;
       // dealer services (migration 107), and top picks (migration 108)
       case "services": return "changed the dealer services";
       case "top_picks": return "changed the top picks";

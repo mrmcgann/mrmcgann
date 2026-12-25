@@ -4,6 +4,7 @@
 // The limits are word for word with the database's spin_limits() (tests/unit/spins.test.mjs); the sums are the spin
 // maker's and the viewer's, on the website and in both apps (app.json's spinFrame and spinStep cases). Pure.
 import { securityDate } from "./authWords.ts";
+import type { DealerInside, ListingInside } from "./insides.ts";
 
 export const SPIN_LIMITS = {
   minFrames: 12, maxFrames: 72, minWidth: 320, maxWidth: 2400, minHeight: 240, maxHeight: 2400, keepDays: 90,
@@ -95,8 +96,9 @@ export const SPIN_VIEW = {
   angle: (deg: number) => `${deg}° round`,
 } as const;
 
-/** A listing's spin as the API gives it with the listing (GET /api/lots/{id}: `spin`, while it shows one). */
-export interface ListingSpin { frames: number; width: number; height: number; reverse: boolean; urls: string[] }
+/** A listing's spin as the API gives it with the listing (GET /api/lots/{id}: `spin`, while it shows one), with its 360°
+ *  photo of the inside when it has one (migration 136: src/lib/insides.ts). */
+export interface ListingSpin { frames: number; width: number; height: number; reverse: boolean; urls: string[]; inside?: ListingInside | null }
 
 /** A spin as the dealer dashboard's page has it (dealer_spins(); the API adds the pictures' addresses). */
 export interface DealerSpin {
@@ -106,10 +108,13 @@ export interface DealerSpin {
 export interface SpinListing {
   id: number; title: string; status: string; method: string; category: string; stock_ref: string | null; cover_path: string | null; cover_url?: string | null;
   spin: DealerSpin | null;
+  /** its 360° photo of the inside (migration 136) */
+  inside?: DealerInside | null;
 }
 export interface DealerSpins {
   store: string; plan: string; live: boolean; role: string; can: boolean;
   limits: { min_frames: number; max_frames: number; min_width: number; max_width: number; min_height: number; max_height: number; keep_days: number };
+  inside_limits?: { width: number; height: number; small_width: number; small_height: number; keep_days: number };
   listings: SpinListing[];
 }
 
@@ -123,9 +128,9 @@ export function spinLine(s: Pick<DealerSpin, "frames" | "source" | "made_at" | "
 export const SPINS_PAGE = {
   title: "360° spins",
   menu: "360° spins",
-  lede: "Give buyers a look all the way round what you're selling. Walk round it with your phone, and its spin shows second in its listing's photos, with a 360° tag on its listing in search.",
+  lede: "Give buyers a look all the way round what you're selling, and inside it. Walk round it with your phone, and its spin shows second in its listing's photos, with a 360° tag on its listing in search. Add a photo from a 360° camera, and buyers can look round inside too.",
   rules: [
-    "One spin a listing. It doesn't count toward the listing's photos.",
+    "One spin a listing, and one 360° photo of its inside, which shows in the spin. Neither counts toward the listing's photos.",
     "Make it from a walk-around video or from photos taken all the way round. A video stays on your device: only still pictures from it are sent to us.",
     "It must be of what's listed, as it is now.",
     "It stays on the listing (and on it if it's relisted) while your store's on show, and goes 90 days after the listing ends.",

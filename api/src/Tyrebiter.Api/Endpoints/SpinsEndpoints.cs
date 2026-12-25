@@ -20,6 +20,13 @@ namespace Tyrebiter.Api.Endpoints;
 ///    (spin_save()); the pictures of the spin it replaces are taken away.
 ///  - POST /api/dealer/spins/{lotId} { op: "turn", reverse } turns it the other way round (spin_turn()), { op: "remove" }
 ///    takes it off and its pictures away (spin_remove()).
+/// And its 360° photo of the inside (migration 136), Dealer 360°'s interior spin, shown in the listing's spin:
+///  - POST /api/dealer/spins/inside (form data: lotId, heading 0 to 359, and its two pictures, "large" at 4,096 by 2,048
+///    and "small" at half that, drawn afresh on the device): asked first whether it can (spin_ready()), then each
+///    checked (a JPEG of exactly its size, within its limit), stripped of everything but the picture, kept under a new
+///    key, and saved (inside_save()); the pictures of the one it replaces are taken away.
+///  - POST /api/dealer/spins/{lotId} { op: "inside-turn", heading } is where it starts facing (inside_turn()),
+///    { op: "inside-remove" } takes it off and its pictures away (inside_remove()).
 /// No business is 404, a role without the right 403, any other refusal 400, in words.
 /// </summary>
 public static class SpinsEndpoints
@@ -28,12 +35,15 @@ public static class SpinsEndpoints
     {
         app.MapGet("/api/dealer/spins", List).RequireRateLimiting("member");
         app.MapPost("/api/dealer/spins", Make).RequireRateLimiting("member");
+        app.MapPost("/api/dealer/spins/inside", MakeInside).RequireRateLimiting("member");
         app.MapPost("/api/dealer/spins/{lotId:long}", Change).RequireRateLimiting("member");
     }
 
     private static IResult Fail(string key, int status = 400) => Members.Fail(Spins.Words(key), status);
 
-    /// <summary>GET: dealer_spins(), each listing with its cover photo's address and its spin's pictures'.</summary>
+    private static IResult InsideFail(string key, int status = 400) => Members.Fail(Insides.Words(key), status);
+
+    /// <summary>GET: dealer_spins(), each listing with its cover photo's address, its spin's pictures' and its inside's.</summary>
     internal static async Task<IResult> List(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
         Edge.Private(ctx);
@@ -44,6 +54,10 @@ public static class SpinsEndpoints
                 select (d || jsonb_build_object('listings', coalesce((select jsonb_agg(r || jsonb_build_object('cover_url', {PublicEndpoints.Photo("(r->>'cover_path')")})
                     || case when jsonb_typeof(r->'spin') = 'object'
                          then jsonb_build_object('spin', (r->'spin') || jsonb_build_object('urls', {PublicEndpoints.SpinUrls("r->'spin'->>'key'", "r->'spin'->>'frames'")}))
+                         else '{"{}"}'::jsonb end
+                    || case when jsonb_typeof(r->'inside') = 'object'
+                         then jsonb_build_object('inside', (r->'inside') || jsonb_build_object('urls', jsonb_build_object(
+                           'large', {PublicEndpoints.InsideUrl("r->'inside'->>'key'", "large")}, 'small', {PublicEndpoints.InsideUrl("r->'inside'->>'key'", "small")})))
                          else '{"{}"}'::jsonb end order by n)
                   from jsonb_array_elements(d->'listings') with ordinality e(r, n)), '[]'::jsonb)))::text
                 from (select dealer_spins() d) x
@@ -155,7 +169,101 @@ public static class SpinsEndpoints
         return Edge.Json(body.ToJsonString());
     }
 
-    /// <summary>POST { op: "turn", reverse } or { op: "remove" }.</summary>
+    /// <summary>POST (form data): a 360° photo of the inside, as its two pictures, and where it starts facing.</summary>
+    internal static async Task<IResult> MakeInside(HttpContext ctx, Db db, Limits limits, IMediaStore media, SpinStore spins, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst(Insides.Words("signIn"));
+        if (!await limits.AllowAsync($"insides:{who.UserId}", 30, 3600)) return InsideFail("tooMany", 429);
+        var max = Insides.Limits;
+        // the two pictures and the form's few words, and a little over for the form itself
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = max.LargeBytes + max.SmallBytes + (1 << 20);
+        IFormCollection? form = null;
+        if (ctx.Request.HasFormContentType)
+        {
+            try
+            {
+                form = await ctx.Request.ReadFormAsync(ctx.RequestAborted);
+            }
+            catch (BadHttpRequestException e) when (e.StatusCode == StatusCodes.Status413PayloadTooLarge)
+            {
+                return InsideFail("tooBig");
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or BadHttpRequestException)
+            {
+                form = null;
+            }
+        }
+        var lotId = form is not null && form.TryGetValue("lotId", out var lotText) ? Js.Id(Js.StringToNumber(lotText.FirstOrDefault() ?? "")) : null;
+        if (form is null || lotId is not > 0) return InsideFail("chooseListing");
+        var heading = form.TryGetValue("heading", out var headingText) ? Js.StringToNumber(headingText.FirstOrDefault() ?? "") : double.NaN;
+        if (!(heading >= 0 && heading <= 359) || heading != Math.Floor(heading)) return InsideFail("noHeading");
+        var files = new[] { form.Files.GetFile("large"), form.Files.GetFile("small") };
+        if (files[0] is null || files[1] is null) return InsideFail("noPictures");
+        if (files[0]!.Length > max.LargeBytes || files[1]!.Length > max.SmallBytes) return InsideFail("tooBig");
+
+        // whether they can, before a picture is kept
+        try
+        {
+            await db.ScalarAsync(who, "select spin_ready($1)::text", [lotId], ctx.RequestAborted);
+        }
+        catch (PostgresException e)
+        {
+            return TeamEndpoints.Refused(ctx, e);
+        }
+
+        // each picture: a JPEG of exactly its size, stripped of everything but the picture
+        (int Width, int Height)[] sizes = [(max.Width, max.Height), (max.SmallWidth, max.SmallHeight)];
+        var pictures = new byte[2][];
+        for (var i = 0; i < 2; i++)
+        {
+            byte[] raw;
+            using (var ms = new MemoryStream())
+            {
+                await files[i]!.CopyToAsync(ms, ctx.RequestAborted);
+                raw = ms.ToArray();
+            }
+            if (ImageMetadata.Strip(raw) is not { Kind: ImageKind.Jpeg } clean || Stores.ImageInfo(clean.Bytes) is not { Kind: "jpeg" } info) return InsideFail("notJpeg");
+            if (info.Width != sizes[i].Width || info.Height != sizes[i].Height) return InsideFail("oddSize");
+            pictures[i] = clean.Bytes;
+        }
+
+        // kept under a new key (each name new, so browsers and Fastly keep them for a month), then saved
+        var key = Guid.NewGuid();
+        var paths = SpinStore.InsidePaths(key);
+        var kept = new bool[2];
+        for (var i = 0; i < 2; i++) kept[i] = await media.PutAsync(SpinStore.Folder, paths[i], pictures[i], "image/jpeg", 30 * 86400);
+        if (kept.Any((k) => !k))
+        {
+            await media.DeleteAsync(SpinStore.Folder, [.. paths.Where((_, i) => kept[i])]);
+            return InsideFail("notKept");
+        }
+        string? answer;
+        try
+        {
+            answer = await db.ScalarAsync(who, "select inside_save($1, $2, $3, $4, $5)::text", [lotId, key, max.Width, max.Height, (int)heading], ctx.RequestAborted);
+        }
+        catch (PostgresException e)
+        {
+            await media.DeleteAsync(SpinStore.Folder, paths);
+            return TeamEndpoints.Refused(ctx, e);
+        }
+        var body = JsonNode.Parse(answer ?? "{}")!.AsObject();
+        await spins.RemoveInsideAsync(body["gone"]);
+        body.Remove("gone");
+        if (body["inside"] is JsonObject inside)
+        {
+            inside["urls"] = new JsonObject
+            {
+                ["large"] = $"{site.Value.PhotoBase}/{SpinStore.Folder}/{paths[0]}",
+                ["small"] = $"{site.Value.PhotoBase}/{SpinStore.Folder}/{paths[1]}",
+            };
+        }
+        cache.Forget($"lot:{lotId}");
+        return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>POST { op: "turn", reverse } or { op: "remove" }, and for the inside { op: "inside-turn", heading } or { op: "inside-remove" }.</summary>
     internal static async Task<IResult> Change(long lotId, HttpContext ctx, Db db, SpinStore spins, PublicCache cache)
     {
         Edge.Private(ctx);
@@ -177,6 +285,24 @@ public static class SpinsEndpoints
                 {
                     var removed = JsonNode.Parse(await db.ScalarAsync(who, "select spin_remove($1)::text", [lotId], ctx.RequestAborted) ?? "{}")!.AsObject();
                     await spins.RemoveAsync(removed["gone"]);
+                    removed.Remove("gone");
+                    cache.Forget($"lot:{lotId}");
+                    return Edge.Json(removed.ToJsonString());
+                }
+                case "inside-turn":
+                {
+                    if (b["heading"] is not JsonValue h || !h.TryGetValue<double>(out var heading) || !(heading >= 0 && heading <= 359) || heading != Math.Floor(heading))
+                    {
+                        return InsideFail("noHeading");
+                    }
+                    var turned = await db.ScalarAsync(who, "select inside_turn($1, $2)::text", [lotId, (int)heading], ctx.RequestAborted);
+                    cache.Forget($"lot:{lotId}");
+                    return Edge.Json(turned);
+                }
+                case "inside-remove":
+                {
+                    var removed = JsonNode.Parse(await db.ScalarAsync(who, "select inside_remove($1)::text", [lotId], ctx.RequestAborted) ?? "{}")!.AsObject();
+                    await spins.RemoveInsideAsync(removed["gone"]);
                     removed.Remove("gone");
                     cache.Forget($"lot:{lotId}");
                     return Edge.Json(removed.ToJsonString());

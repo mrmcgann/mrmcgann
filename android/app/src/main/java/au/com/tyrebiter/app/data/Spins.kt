@@ -6,7 +6,8 @@ import kotlin.math.max
 
 /**
  * A listing's 360° spin (migration 88): its pictures' addresses in order, their size, and whether dragging right goes
- * forwards through them (the walk-around went the other way round). GET /api/lots/{id}'s `spin`, while it shows one.
+ * forwards through them (the walk-around went the other way round). GET /api/lots/{id}'s `spin`, while it shows one,
+ * with its 360° photo of the inside when it has one (migration 136).
  */
 @Serializable
 data class ListingSpin(
@@ -15,6 +16,7 @@ data class ListingSpin(
     val height: Int = 9,
     val reverse: Boolean = false,
     val urls: List<String> = emptyList(),
+    val inside: SpinInside? = null,
 )
 
 /**

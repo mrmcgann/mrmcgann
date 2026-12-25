@@ -400,8 +400,11 @@ data class SharedWords(
     val legal: LegalWords = LegalWords(),
     /** Finance and insurance: the pages', the listing's box and "Ask them to call me" (the law's own words among them). */
     val finance: FinanceWords = FinanceWords(),
-    /** 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in). */
+    /** 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in), and
+     *  its 360° photo of the inside's (migration 136). */
     val spins: Map<String, String> = mapOf("tag" to "360°"),
+    /** The inside's view (migration 136): how wide it starts, how far it zooms, how far it looks up and down. */
+    val insides: InsideRules = InsideRules(),
     /** When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's. */
     val status: ReachWords = ReachWords(),
     /** Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes. */

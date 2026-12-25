@@ -555,7 +555,32 @@
       "stop": "Stop spinning",
       "label": "360° spin of the {title}",
       "loading": "Loading the spin… {pct}%",
-      "angle": "{deg}° round"
+      "angle": "{deg}° round",
+      "views": "360° views",
+      "outside": "Outside",
+      "inside": "Inside",
+      "insideTag": "360° inside",
+      "insideHint": "Drag to look around",
+      "insideKeys": "Drag it, or use the arrow keys, to look around. Plus and minus zoom in and out.",
+      "insideLoading": "Loading the inside…",
+      "insideFailed": "The inside didn't load.",
+      "insideAgain": "Try again",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "lookRound": "Look round",
+      "stopLooking": "Stop",
+      "flat": "This device can't show the 360° view, so it's shown flat.",
+      "facingFront": "Facing the front",
+      "facingBack": "Facing the back",
+      "insideLabel": "360° view of the inside of the {title}",
+      "turnedRight": "Turned {deg}° right",
+      "turnedLeft": "Turned {deg}° left"
+    },
+    "insides": {
+      "fovStart": 75,
+      "fovMin": 40,
+      "fovMax": 100,
+      "pitchMax": 85
     },
     "video": {
       "words": {

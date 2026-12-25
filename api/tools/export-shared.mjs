@@ -83,6 +83,7 @@ import {
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
+import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideStart, insideTurn, insideZoom } from '../../src/lib/insides.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
@@ -200,7 +201,12 @@ const apps = {
     notifications: { line: NOTIFICATIONS_LINE, empty: NOTIFICATIONS_EMPTY },
     // 360° spins (src/lib/spins.ts, migration 88): the viewer on a listing and the tag on its card
     spins: { ...Object.fromEntries(Object.entries(SPIN_VIEW).filter(([, v]) => typeof v === 'string')), label: SPIN_VIEW.label('{title}'),
-      loading: SPIN_VIEW.loading('{pct}'), angle: SPIN_VIEW.angle('{deg}') },
+      loading: SPIN_VIEW.loading('{pct}'), angle: SPIN_VIEW.angle('{deg}'),
+      // and its 360° photo of the inside (src/lib/insides.ts, migration 136): Outside and Inside in the spin, and where it's facing
+      ...Object.fromEntries(Object.entries(INSIDE_VIEW).filter(([, v]) => typeof v === 'string')), insideLabel: INSIDE_VIEW.insideLabel('{title}'),
+      turnedRight: INSIDE_VIEW.turnedRight('{deg}'), turnedLeft: INSIDE_VIEW.turnedLeft('{deg}') },
+    // the inside's view (insides.ts): how wide it starts, how far it zooms, how far it looks up and down
+    insides: { fovStart: INSIDE_LIMITS.fovStart, fovMin: INSIDE_LIMITS.fovMin, fovMax: INSIDE_LIMITS.fovMax, pitchMax: INSIDE_LIMITS.pitchMax },
     // a listing's video (src/lib/listingVideo.ts, migration 124): List an item's field, the page in the listing's photos,
     // and the links a seller pastes (the patterns, run with JavaScript's meaning: app.json's youtubeId cases)
     video: { words: { ...Object.fromEntries(Object.entries(VIDEO_WORDS).filter(([, v]) => typeof v === 'string')), noRoom: VIDEO_WORDS.noRoom('{max}'),
@@ -915,6 +921,19 @@ const appCases = {
     [5, 486, 13.5, 36, false], [5, -486, 13.5, 36, true], [10, 6.7, 13.5, 36, false], [10, 6.8, 13.5, 36, false], [3, 100, 0, 12, false], [0, 50, 10, 0, false], [71, 1000, 4, 72, true]]
     .map(([start, dx, step, count, reverse]) => ({ start, dx, step, count, reverse, out: spinFrame(start, dx, step, count, reverse) })),
   spinAngle: [[0, 36], [9, 36], [35, 36], [36, 36], [-1, 36], [5, 24], [7, 0]].map(([frame, count]) => ({ frame, count, out: spinAngle(frame, count) })),
+  // 360° spins of the inside (insides.ts, migration 136): where it starts, a drag, a pinch, a turn, how far round, in words, and how far it reaches
+  insideStart: [0, 90, 359, 360, -30, 725.5].map((heading) => ({ heading, out: insideStart(heading) })),
+  insideDrag: [[{ yaw: 0, pitch: 0, fov: 75 }, 100, 0, 390, 700], [{ yaw: 10, pitch: 0, fov: 75 }, -390, 0, 390, 700], [{ yaw: 350, pitch: 20, fov: 60 }, 0, 600, 1200, 800],
+    [{ yaw: 180, pitch: -80, fov: 40 }, 25.5, -300, 900, 600], [{ yaw: 0, pitch: 0, fov: 100 }, 1, 1, 0, 0]]
+    .map(([from, dx, dy, width, height]) => ({ from, dx, dy, width, height, out: insideDrag(from, dx, dy, width, height) })),
+  insideZoom: [[{ yaw: 45, pitch: 10, fov: 75 }, 1.5], [{ yaw: 45, pitch: 10, fov: 75 }, 0.5], [{ yaw: 45, pitch: 10, fov: 75 }, 3], [{ yaw: 45, pitch: 10, fov: 75 }, 0]]
+    .map(([from, factor]) => ({ from, factor, out: insideZoom(from, factor) })),
+  insideTurn: [[{ yaw: 0, pitch: 0, fov: 75 }, -10, 0], [{ yaw: 355, pitch: 80, fov: 75 }, 10, 10], [{ yaw: 90, pitch: -80, fov: 50 }, 30, -10]]
+    .map(([from, yaw, pitch]) => ({ from, yaw, pitch, out: insideTurn(from, yaw, pitch) })),
+  insideAngle: [0, 89.4, 89.5, 359.6, -0.4, -90, 720].map((yaw) => ({ yaw, out: insideAngle(yaw) })),
+  insideFacing: [[90, 90], [120, 90], [10, 350], [270, 0], [180.2, 0]].map(([yaw, heading]) => ({ yaw, heading, out: insideFacing(yaw, heading) })),
+  insideFacingLine: [0, 1, 90, 179, 180, 181, 270, 359, 360].map((facing) => ({ facing, out: insideFacingLine(facing) })),
+  insideFocal: [[75, 390, 700], [75, 1200, 800], [40, 800, 800], [100, 0, 0], [200, 600, 300]].map(([fov, width, height]) => ({ fov, width, height, out: insideFocal(fov, width, height) })),
   // Buy Now only, with a quantity (buyWords.ts, migration 89): the box's lines, confirming, and a purchase's words
   buyOnly: [[1, 35], [2, 70], [12, 1234.5], [1000, 35000]].map(([q, total]) => ({
     q, total, title: BUY_ONLY.title(q, total), lead: BUY_ONLY.lead('Bosch alternator 12V 90A', q), available: availableLine(q), sold: soldCountLine(q), bought: boughtLine(q),
@@ -1231,6 +1250,8 @@ const out = {
   },
   // 360° spins (src/lib/spins.ts; Words/Spins.cs, migration 88): how many pictures, how big, and what the API says
   spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
+  // 360° spins of the inside (src/lib/insides.ts; Words/Insides.cs, migration 136): the two pictures' sizes and limits, and what the API says
+  insides: { limits: { ...INSIDE_LIMITS, qualities: [...INSIDE_LIMITS.qualities] }, words: INSIDE_WORDS },
   // a listing's video (src/lib/listingVideo.ts; Words/ListingVideo.cs, migration 124): the links a seller pastes (run with
   // JavaScript's meaning), and what the API says before the database does
   video: { rx: { ...VIDEO_RX }, hosts: [...VIDEO_HOSTS], shortHosts: [...VIDEO_SHORT_HOSTS],

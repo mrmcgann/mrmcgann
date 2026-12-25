@@ -12966,6 +12966,117 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
+// ---------- 360° spins of the inside (migration 136): one 360° photo of a listing's inside, shown in its spin, the Trade Me way ----------
+{
+  // a business of its own (Iris Interiors), with a dealer package and its store on show, and Ian on its team in sales
+  Object.assign(U, { IO: 'e0e0e0e0-0000-4000-8000-0000000001b1', IS: 'e0e0e0e0-0000-4000-8000-0000000001b2' });
+  for (const [k, email, first] of [['IO', 'io@x.au', 'Iris'], ['IS', 'is@x.au', 'Ian']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set first_name = $2, last_name = 'Inside', details_done = true where id = $1`, [U[k], first]);
+  }
+  await c.query(`update profiles set company_name = 'Iris Interiors Pty Ltd', abn = '51824753556', membership = 'business' where id = '${U.IO}'`);
+  const STD = Number((await c.query(`insert into stores (owner_id, slug, name, approval, status, paid_until, colour)
+    values ('${U.IO}', 'iris-interiors', 'Iris Interiors', 'approved', 'active', now() + interval '30 days', '#2F5BFF') returning id`)).rows[0]?.id);
+  await c.query(`insert into store_private (store_id, plan, listing_limit) values (${STD}, 'premium', 30)
+    on conflict (store_id) do update set plan = 'premium', listing_limit = 30`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'is@x.au', '${U.IS}', 'sales', 'active', now())`);
+  const [LIVE, DRAFT, PARTS, ENDED] = (await c.query(`select nextval('lot_number_seq')::int n from generate_series(1, 4)`)).rows.map((x) => Number(x.n));
+  const OTHER = Number((await c.query(`select id from lots where status = 'live' and seller_id is not null and seller_id <> '${U.IO}' order by id limit 1`)).rows[0]?.id || 0);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`insert into lots (id, status, title, category, kind, seller_id, gst_status, state, suburb, postcode, start_price, asking_price, method, fees,
+      published_at, starts_at, ends_at, registration, collect_from) values (${LIVE}, 'live', '2020 Isuzu D-Max LS-U', 'cars', 'ute', '${U.IO}', 'inc', 'QLD', 'Eagle Farm', '4009', 38990, 38990,
+      'classified', '{"pay_mode": "direct"}'::jsonb, now() - interval '2 days', now() - interval '2 days', now() + interval '30 days', 'unregistered', 'seller')`);
+  await c.query(`set session_replication_role = origin`);
+  await c.query(`insert into lots (id, status, title, category, seller_id, gst_status) values (${DRAFT}, 'draft', '2018 Hino 300', 'trucks', '${U.IO}', 'inc'),
+    (${PARTS}, 'draft', 'D-Max nudge bar', 'car-parts', '${U.IO}', 'inc'), (${ENDED}, 'sold', '2014 Isuzu NPR', 'trucks', '${U.IO}', 'inc')`);
+  ok('insides: a business with a dealer package, its live listing and another\'s', STD > 0 && OTHER > 0, JSON.stringify([STD, OTHER]));
+  const key = () => crypto.randomUUID();
+  const save = (who, lot, k, w = 4096, h = 2048, heading = 90) => as(who, `select inside_save(${lot}, ${k === null ? 'null' : `'${k}'`}, ${w}, ${h}, ${heading}) x`);
+
+  // the page: each open listing with its inside (none yet), and the sizes
+  let r = await as('IO', `select dealer_spins() d`); let D = r.rows?.[0]?.d || {};
+  ok('insides: the page has the sizes, and each listing\'s inside', D.inside_limits?.width === 4096 && D.inside_limits.height === 2048 && D.inside_limits.small_width === 2048
+    && D.listings?.find((l) => Number(l.id) === LIVE)?.inside === null && 'spin' in (D.listings?.find((l) => Number(l.id) === LIVE) || {}), JSON.stringify(r.error || D.inside_limits));
+
+  // what can't be saved
+  for (const [lot, k, w, h, heading, words, what] of [[LIVE, key(), 4000, 2000, 90, 'odd size', 'the wrong size'], [LIVE, key(), 4096, 2047, 90, 'odd size', 'not twice as wide'],
+    [LIVE, key(), 4096, 2048, -1, 'starts facing', 'a heading below 0'], [LIVE, key(), 4096, 2048, 360, 'starts facing', 'a heading of 360'],
+    [LIVE, null, 4096, 2048, 90, "didn't come through", 'no pictures'], [OTHER, key(), 4096, 2048, 90, "couldn't find", 'someone else\'s listing'],
+    [PARTS, key(), 4096, 2048, 90, 'parts listings', 'parts'], [ENDED, key(), 4096, 2048, 90, 'has ended', 'an ended listing']]) {
+    r = await save('IO', lot, k, w, h, heading);
+    ok(`insides: refused (${what})`, !!r.error && r.error.includes('spin:') && r.error.includes(words), r.error);
+  }
+  r = await as('IO', `select inside_save(${LIVE}, '${key()}', 4096, 2048, null)`); ok('insides: refused (no heading)', !!r.error && r.error.includes('starts facing'), r.error);
+
+  // saved by its sales person: anyone sees it on the listing, but not who on the team took it
+  const K1 = key();
+  r = await save('IS', LIVE, K1, 4096, 2048, 90); let X = r.rows?.[0]?.x || {};
+  ok('insides: saved by sales on its team', X.ok === true && X.gone === null && X.inside?.key === K1 && X.inside.heading === 90 && X.inside.width === 4096, JSON.stringify(r.error || X));
+  let q = await c.query(`select made_by, heading from lot_spin_insides where lot_id = ${LIVE}`);
+  ok('insides: who took it, and where it starts', q.rows[0]?.made_by === U.IS && q.rows[0].heading === 90, JSON.stringify(q.rows));
+  r = await as('anon', `select key, width, height, heading from lot_spin_insides where lot_id = ${LIVE}`);
+  ok('insides: anyone sees it on a listing they can see', r.rows?.[0]?.key === K1 && r.rows[0].width === 4096 && r.rows[0].heading === 90, JSON.stringify(r.error || r.rows));
+  r = await as('anon', `select made_by from lot_spin_insides where lot_id = ${LIVE}`); ok('insides: not who on the team took it', !!r.error, r.error);
+  r = await save('IO', LIVE, K1); ok('insides: the same pictures can\'t be saved twice', !!r.error && r.error.includes('saved already'), r.error);
+  r = await as('IO', `select dealer_spins() d`);
+  ok('insides: the page shows it, and who took it', r.rows?.[0]?.d?.listings?.find((l) => Number(l.id) === LIVE)?.inside?.by === 'Ian Inside'
+    && r.rows[0].d.listings.find((l) => Number(l.id) === LIVE).inside.heading === 90, JSON.stringify(r.error || r.rows?.[0]?.d?.listings?.find((l) => Number(l.id) === LIVE)));
+
+  // taken again by its owner: the old pictures are named to go; where it starts is changed on its own
+  const K2 = key();
+  r = await save('IO', LIVE, K2, 4096, 2048, 0); X = r.rows?.[0]?.x || {};
+  ok('insides: taken again, the old pictures go', X.ok === true && X.gone?.key === K1 && X.inside.heading === 0, JSON.stringify(r.error || X));
+  r = await as('IS', `select inside_turn(${LIVE}, 180) x`); q = await c.query(`select heading from lot_spin_insides where lot_id = ${LIVE}`);
+  ok('insides: where it starts facing, changed by sales', r.rows?.[0]?.x?.heading === 180 && q.rows[0].heading === 180, JSON.stringify(r.error || r.rows));
+  r = await as('IO', `select inside_turn(${LIVE}, 360)`); ok('insides: never past 359', !!r.error && r.error.includes('starts facing'), r.error);
+  r = await as('IO', `select inside_turn(${DRAFT}, 10)`); ok('insides: not one that isn\'t there', !!r.error && r.error.includes('no 360° photo of the inside'), r.error);
+  r = await as('B1', `select inside_turn(${LIVE}, 10)`); ok('insides: not by someone outside the business', !!r.error && r.error.includes('no_store'), r.error);
+
+  // its spin of the outside comes and goes; the inside stays (it shows with a spin, as Trade Me's does)
+  r = await as('IO', `select spin_save(${LIVE}, '${key()}', 36, 1280, 720, false, 'video') x`); ok('insides: a spin of the outside too', r.rows?.[0]?.x?.ok === true, r.error);
+  r = await as('IO', `select spin_remove(${LIVE}) x`);
+  q = await c.query(`select key from lot_spin_insides where lot_id = ${LIVE}`);
+  ok('insides: the spin taken off, the inside stays for the next', r.rows?.[0]?.x?.ok === true && q.rows[0]?.key === K2, JSON.stringify(r.error || q.rows));
+
+  // without a dealer package it can't be taken; one already there stays
+  await c.query(`update store_private set plan = 'store', listing_limit = null where store_id = ${STD}`);
+  r = await save('IO', DRAFT, key()); ok('insides: they come with a dealer package', !!r.error && r.error.includes('dealer package'), r.error);
+  q = await c.query(`select count(*)::int n from lot_spin_insides where lot_id = ${LIVE}`); ok('insides: the one there stays', q.rows[0].n === 1, q.rows[0].n);
+  await c.query(`update store_private set plan = 'premium', listing_limit = 30 where store_id = ${STD}`);
+
+  // a relist keeps it; the pictures go 90 days after the last listing with them ends
+  const K3 = key();
+  r = await save('IS', DRAFT, K3, 4096, 2048, 45); ok('insides: saved on a draft', r.rows?.[0]?.x?.ok === true, r.error);
+  await c.query(`update lots set status = 'cancelled', ends_at = now() - interval '100 days' where id = ${DRAFT}`);
+  r = await as('service', `select relist_core(${DRAFT}) n`); const RELIST = Number(r.rows?.[0]?.n || 0);
+  q = await c.query(`select key, heading from lot_spin_insides where lot_id = ${RELIST}`);
+  ok('insides: a relist keeps its inside', RELIST > 0 && q.rows[0]?.key === K3 && q.rows[0].heading === 45, JSON.stringify(r.error || q.rows));
+  r = await as('service', `select insides_prune() x`); X = r.rows?.[0]?.x || {};
+  q = await c.query(`select lot_id from lot_spin_insides where key = '${K3}'`);
+  ok('insides: the ended listing\'s goes, but its pictures stay with the relist', X.gone?.length === 0 && q.rows.length === 1 && Number(q.rows[0].lot_id) === RELIST, JSON.stringify(r.error || [X, q.rows]));
+  await c.query(`update lots set status = 'cancelled', ends_at = now() - interval '91 days' where id = ${RELIST}`);
+  r = await as('service', `select insides_prune() x`); X = r.rows?.[0]?.x || {};
+  ok('insides: then the pictures go too', X.gone?.length === 1 && X.gone[0].key === K3, JSON.stringify(r.error || X));
+  r = await as('service', `select insides_prune() x`); ok('insides: once', r.rows?.[0]?.x?.gone?.length === 0, JSON.stringify(r.rows));
+  q = await c.query(`select count(*)::int n from lot_spin_insides where lot_id = ${LIVE}`); ok('insides: a live listing\'s stays', q.rows[0].n === 1, q.rows[0].n);
+
+  // taken off
+  r = await as('IO', `select inside_remove(${LIVE}) x`); X = r.rows?.[0]?.x || {};
+  ok('insides: taken off, its pictures named to go', X.ok === true && X.gone?.key === K2, JSON.stringify(r.error || X));
+  r = await as('IO', `select inside_remove(${LIVE})`); ok('insides: not twice', !!r.error && r.error.includes('no 360° photo of the inside'), r.error);
+  q = await c.query(`select action from store_activity where store_id = ${STD} and action like 'inside%' order by id`);
+  ok('insides: each change in the team\'s activity', q.rows.map((x) => x.action).join() === 'inside,inside_again,inside,inside_remove', JSON.stringify(q.rows));
+  for (const [who, sql, what] of [['anon', `select inside_save(${LIVE}, '${key()}', 4096, 2048, 0)`, 'saving, signed out'],
+    ['IO', `select insides_prune()`, 'tidying, by a member'], ['anon', `select inside_remove(${LIVE})`, 'taking off, signed out'],
+    ['IO', `select inside_gone('${K1}')`, 'naming pictures to go, by a member'], ['anon', `select inside_turn(${LIVE}, 0)`, 'turning, signed out']]) {
+    r = await as(who, sql); ok(`insides: not ${what}`, !!r.error, r.error);
+  }
+  r = await as('anon', `select inside_limits() l`); ok('insides: the sizes are anyone\'s to read', r.rows?.[0]?.l?.keep_days === 90, JSON.stringify(r.rows));
+
+  // tidied away: its listings (the business stays, for nothing later reads it)
+  await c.query(`delete from lots where id in (${LIVE}, ${DRAFT}, ${PARTS}, ${ENDED}, ${RELIST})`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

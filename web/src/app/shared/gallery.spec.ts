@@ -1,13 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SPIN_VIEW } from '@/lib/spins';
 import { VIDEO_WORDS, youtubeEmbed, youtubeWatch } from '@/lib/listingVideo';
+import { INSIDE_VIEW } from '@/lib/insides';
 import { Gallery } from './gallery';
 
 const photos = [1, 2, 3, 4, 5, 6].map((n) => ({ url: `https://photos.example/lot-photos/1/${n}.jpg`, angle: n === 1 ? 'Front' : null }));
 const spin = { frames: 36, width: 1280, height: 720, reverse: false, urls: Array.from({ length: 36 }, (_, i) => `https://photos.example/lot-photos/spins/k/${String(i).padStart(2, '0')}.jpg`) };
 
-function gallery(s: typeof spin | null, list = photos, video: string | null = null) {
+type Spin = typeof spin & { inside?: { url: string; small: string; heading: number } | null };
+const inside = { url: 'https://photos.example/lot-photos/insides/k/large.jpg', small: 'https://photos.example/lot-photos/insides/k/small.jpg', heading: 90 };
+
+function gallery(s: Spin | null, list = photos, video: string | null = null) {
   const fixture = TestBed.createComponent(Gallery);
   fixture.componentRef.setInput('photos', list);
   fixture.componentRef.setInput('spin', s);
@@ -112,5 +116,50 @@ describe("a listing's video (migration 124)", () => {
     expect(el.querySelector('[data-testid="gallery-play-video"]')).toBeNull();
     ({ el } = gallery(null, photos, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
     expect(el.querySelector('[data-testid="gallery-video"]')).not.toBeNull();
+  });
+});
+
+describe("a spin's 360° photo of the inside (migration 136)", () => {
+  // jsdom has no graphics card: the inside shows flat (and quietly)
+  beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('is the Inside beside the Outside in the viewer, the outside first, back to it on another photo', () => {
+    const { el, fixture } = gallery({ ...spin, inside });
+    // the mosaic is as it was: the spin's tile, second, with its 360° tag
+    expect(el.querySelectorAll('[data-testid="gallery-spin"]').length).toBe(1);
+    expect(el.querySelector('.mosaic .more')?.textContent?.trim()).toBe('+2');
+    (el.querySelector('[data-testid="gallery-spin"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const outside = el.querySelector('[data-testid="gallery-outside"]') as HTMLButtonElement;
+    const inner = el.querySelector('[data-testid="gallery-inside"]') as HTMLButtonElement;
+    expect(outside.closest('[role="group"]')?.getAttribute('aria-label')).toBe(INSIDE_VIEW.views);
+    expect(outside.textContent?.trim()).toBe(INSIDE_VIEW.outside);
+    expect(inner.textContent?.trim()).toBe(INSIDE_VIEW.inside);
+    expect(outside.getAttribute('aria-pressed')).toBe('true');
+    expect(inner.getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelector('tb-spin-view')).not.toBeNull();
+    expect(el.querySelector('tb-inside-view')).toBeNull();
+    inner.click();
+    fixture.detectChanges();
+    expect(inner.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('tb-spin-view')).toBeNull();
+    expect(el.querySelector('tb-inside-view [data-testid="inside-view"]')?.getAttribute('aria-label')).toBe(INSIDE_VIEW.insideLabel('2019 Toyota HiLux SR5'));
+    // on to the next photo and back: the spin's outside again
+    (el.querySelector('.lb-arrow.r') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el.querySelector('.lb-arrow.l') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="gallery-outside"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('tb-inside-view')).toBeNull();
+    expect(el.querySelector('tb-spin-view')).not.toBeNull();
+  });
+
+  it('has no Outside and Inside for a spin without one', () => {
+    const { el, fixture } = gallery({ ...spin, inside: null });
+    (el.querySelector('[data-testid="gallery-spin"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="gallery-inside"]')).toBeNull();
+    expect(el.querySelector('tb-spin-view')).not.toBeNull();
   });
 });

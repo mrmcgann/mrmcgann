@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, HostListener, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { SPIN_VIEW, type ListingSpin } from '@/lib/spins';
+import { INSIDE_VIEW } from '@/lib/insides';
 import { VIDEO_WORDS, youtubeEmbed, youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { CarArt } from './car-art';
+import { InsideView } from './inside-view';
 import { SpinView } from './spin-view';
 
 export type GalleryPhoto = { url: string; angle?: string | null; credit?: string | null; credit_url?: string | null };
@@ -18,10 +20,12 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
  * dragging and the arrow keys turn it rather than moving to another photo). Its YouTube video (migration 124) comes next,
  * a tile of its own with "Play video" beside "Show all": in the viewer it waits behind our own Play button, and YouTube's
  * privacy-enhanced player is loaded only once it's pressed (nothing from YouTube before), with "Watch on YouTube" too.
+ * A spin with a 360° photo of the inside (migration 136) has Outside and Inside above it in the viewer, as Trade Me's
+ * Dealer 360° puts its interior spin with its exterior one: the inside is looked round there, the same way.
  */
 @Component({
   selector: 'tb-gallery',
-  imports: [CarArt, SpinView],
+  imports: [CarArt, InsideView, SpinView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .mosaic .spin-tag{bottom:auto;top:12px;left:12px}
@@ -40,6 +44,13 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
     .vid-go:hover{background:rgba(255,255,255,.22)}
     .vid-go:focus-visible,.vid-watch:focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}
     .vid-watch{color:#FFFFFF;font-weight:700;font-size:14px;opacity:.85}
+    .spin-stage{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 16px;box-sizing:border-box}
+    .spin-switch{display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(255,255,255,.14)}
+    .spin-switch button{height:36px;padding:0 18px;border:0;border-radius:18px;background:transparent;color:#FFFFFF;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+    .spin-switch button[aria-pressed='true']{background:#FFFFFF;color:#1D1D1F}
+    .spin-switch button:focus-visible{outline:3px solid #FFFFFF;outline-offset:2px}
+    .inside-box{width:min(100%, calc((100dvh - 250px) * 16 / 9))}
+    @media (max-width:600px) and (orientation:portrait){.inside-box{width:min(100%, calc((100dvh - 250px) * 4 / 5))}}
   `,
   template: `
     <div class="gallery" style="padding-top:40px" data-testid="gallery">
@@ -83,8 +94,23 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
                 <a class="vid-watch" [href]="watch(v)" target="_blank" rel="noopener noreferrer" data-testid="gallery-video-watch">{{ vw.watch }} ›</a>
               </div>
             } @else if (items()[i()]?.spin && spin(); as s) {
-              <tb-spin-view [urls]="s.urls" [reverse]="s.reverse" [title]="title()" [width]="s.width" [height]="s.height"
-                [style.width]="'min(100%, calc((100dvh - 190px) * ' + s.width + ' / ' + s.height + '))'" />
+              @if (s.inside; as inside) {
+                <div class="spin-stage">
+                  <div class="spin-switch" role="group" [attr.aria-label]="iw.views">
+                    <button type="button" [attr.aria-pressed]="!insideOn()" (click)="insideOn.set(false)" data-testid="gallery-outside">{{ iw.outside }}</button>
+                    <button type="button" [attr.aria-pressed]="insideOn()" (click)="insideOn.set(true)" data-testid="gallery-inside">{{ iw.inside }}</button>
+                  </div>
+                  @if (insideOn()) {
+                    <tb-inside-view class="inside-box" [large]="inside.url" [small]="inside.small" [heading]="inside.heading" [title]="title()" ratio="fit" />
+                  } @else {
+                    <tb-spin-view [urls]="s.urls" [reverse]="s.reverse" [title]="title()" [width]="s.width" [height]="s.height"
+                      [style.width]="'min(100%, calc((100dvh - 250px) * ' + s.width + ' / ' + s.height + '))'" />
+                  }
+                </div>
+              } @else {
+                <tb-spin-view [urls]="s.urls" [reverse]="s.reverse" [title]="title()" [width]="s.width" [height]="s.height"
+                  [style.width]="'min(100%, calc((100dvh - 190px) * ' + s.width + ' / ' + s.height + '))'" />
+              }
             } @else {
               <img [src]="items()[i()]?.url" [alt]="label(i())" />
             }
@@ -117,6 +143,9 @@ export class Gallery {
   readonly tag = SPIN_VIEW.tag;
   readonly spinWord = SPIN_VIEW.thumb;
   readonly vw = VIDEO_WORDS;
+  readonly iw = INSIDE_VIEW;
+  /** the spin's inside chosen in the viewer, rather than its outside (back to the outside on another photo) */
+  readonly insideOn = signal(false);
   /** the video's id, only as YouTube's ids are written (the database keeps nothing else) */
   readonly videoId = computed(() => youtubeId(this.video()));
   /** the photos, with the spin second (first when there's no photo) and the video after it */
@@ -149,11 +178,11 @@ export class Gallery {
       const d = this.dialog();
       if (this.open() && d) d.nativeElement.querySelector<HTMLElement>('.lb-top button')?.focus();
     });
-    // another photo, or the viewer closed: the video stops (its player goes)
+    // another photo, or the viewer closed: the video stops (its player goes), and the spin is back on its outside
     effect(() => {
       this.i();
       this.open();
-      untracked(() => this.playing.set(false));
+      untracked(() => { this.playing.set(false); this.insideOn.set(false); });
     });
   }
 
