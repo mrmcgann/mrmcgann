@@ -384,7 +384,7 @@ public sealed class ShopApiTests(ApiFactory api)
         Assert.Equal("https://tyrebiter.example/dealer/shop?back=expired", await Back(Callback(state)));
         var link = (long)(await api.Database.RunAsync("select id from shop_links where store_id = $1 and status = 'on'", store))!;
         Assert.Equal("on|Pia Parts|AUD|t|f", (string?)await api.Database.RunAsync(
-            "select concat_ws('|', status, shop_name, currency, case when token_until > now() then 't' else 'f' end, case when position('shpat' in convert_from(token, 'latin1')) > 0 then 't' else 'f' end) from shop_links where id = $1", link));
+            "select concat_ws('|', status, shop_name, currency, case when token_until > now() then 't' else 'f' end, case when position('shpat'::bytea in token) > 0 then 't' else 'f' end) from shop_links where id = $1", link));
         // its webhooks, to our one address
         Assert.Equal(Shops.Shopify.Topics, shops.Hooks.Select((h) => (string)h["topic"]!));
         Assert.All(shops.Hooks, (h) => Assert.Equal("https://tyrebiter.example/api/shops/shopify/webhook", (string?)h["uri"]));
