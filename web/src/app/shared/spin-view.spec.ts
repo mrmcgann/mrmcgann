@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { SPIN_VIEW } from '@/lib/spins';
 import { SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
+import { VIDEO_ORIGIN, VIDEO_WORDS } from '@/lib/listingVideo';
 import { SpinView, type SpinTap } from './spin-view';
 
 const urls = Array.from({ length: 36 }, (_, i) => `https://photos.example/lot-photos/spins/k/${String(i).padStart(2, '0')}.jpg`);
@@ -89,7 +90,7 @@ describe('a 360° spin', () => {
 
 describe('a 360° spin\'s hotspots (migration 144)', () => {
   const spots: ListingSpot[] = [
-    { id: 7, kind: 'feature', label: 'Tow bar', note: 'Rated to 3,500 kg.', photo: 'https://photos.example/lot-photos/9/tow.jpg', frame: 0,
+    { id: 7, kind: 'feature', label: 'Tow bar', note: 'Rated to 3,500 kg.', photo: 'https://photos.example/lot-photos/9/tow.jpg', video: 'M7lc1UVf-VE', frame: 0,
       track: [{ d: 0, x: 0.5, y: 0.6 }, { d: 2, x: 0.6, y: 0.6 }] },
     { id: 8, kind: 'damage', label: 'Scratch on the tailgate', note: null, photo: null, frame: 18, track: [{ d: 0, x: 0.4, y: 0.5 }] },
   ];
@@ -144,6 +145,20 @@ describe('a 360° spin\'s hotspots (migration 144)', () => {
     fixture.detectChanges();
     expect(q('spot-card')!.textContent).toContain('Rated to 3,500 kg.');
     expect(q('spot-card-photo')!.getAttribute('alt')).toBe(SPOT_WORDS.photo('Tow bar'));
+    // its video: nothing from YouTube until Play, then YouTube's privacy-enhanced player in the card
+    expect(q('spot-card-player')).toBeNull();
+    expect(q('spot-card-video')!.textContent).toContain(VIDEO_WORDS.from);
+    expect(q('spot-card-watch')!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=M7lc1UVf-VE');
+    expect(q('spot-card-play')!.getAttribute('aria-label')).toBe(SPOT_WORDS.video('Tow bar'));
+    q('spot-card-play')!.click();
+    fixture.detectChanges();
+    const player = q('spot-card-player') as HTMLIFrameElement;
+    expect(player.getAttribute('src')).toBe(`${VIDEO_ORIGIN}/embed/M7lc1UVf-VE?autoplay=1&rel=0&playsinline=1`);
+    expect(player.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+    // another hotspot's card starts without its player
+    q('spot-8')!.click();
+    fixture.detectChanges();
+    expect(q('spot-card-video')).toBeNull();
     fixture.destroy();
   });
 

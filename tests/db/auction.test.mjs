@@ -14548,6 +14548,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     [LIVE, { ...tow, photo: OTHERP }, "the listing's own photos", 'another listing\'s photo'],
     [LIVE, { ...tow, photo: 'not-a-photo' }, "the listing's own photos", 'not a photo'],
     [LIVE, { ...tow, photo: 7 }, "the listing's own photos", 'a number for a photo'],
+    [LIVE, { ...tow, video: 'https://youtu.be/M7lc1UVf-VE' }, "that isn't a YouTube video", 'a link where its id goes'],
+    [LIVE, { ...tow, video: 'M7lc1UVf-V' }, "that isn't a YouTube video", 'an id too short'],
+    [LIVE, { ...tow, video: 12345678901 }, "that isn't a YouTube video", 'a number for a video'],
     [LIVE, { ...tow, frame: 36 }, 'tap the spin where the hotspot is', 'past the last picture'],
     [LIVE, { ...tow, frame: 1.5 }, 'tap the spin where the hotspot is', 'half a picture'],
     [LIVE, { ...tow, track: [{ d: 1, x: 0.5, y: 0.5 }] }, 'tap the spin where the hotspot is', 'not on its own picture'],
@@ -14571,12 +14574,15 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('hotspots: saved by sales on its team, its words tidied and its places in order', X.ok === true && X.spot?.label === 'Tow bar' && X.spot.note === 'Rated to 3,500 kg.'
     && X.spot.photo_id === P1 && X.spot.frame === 30 && X.spot.track?.map((t) => `${t.d}:${t.x}:${t.y}`).join() === '-2:0.4:0.6,0:0.5:0.55,2:0.6123:0.5',
     JSON.stringify(r.error || X));
-  r = await spot('SPO', LIVE, { place: 'inside', kind: 'damage', label: "Tear in the driver's seat", note: null, photo: P2, yaw: -30, pitch: -20.54 }); X = r.rows?.[0]?.x || {};
+  ok('hotspots: no video unless it\'s given', X.spot?.video === null, JSON.stringify(X.spot));
+  r = await spot('SPO', LIVE, { place: 'inside', kind: 'damage', label: "Tear in the driver's seat", note: null, photo: P2, video: ' M7lc1UVf-VE ', yaw: -30, pitch: -20.54 }); X = r.rows?.[0]?.x || {};
   const S2 = Number(X.spot?.id);
   ok('hotspots: on the inside, round from the photo\'s middle and up', X.ok === true && Number(X.spot?.yaw) === 330 && Number(X.spot.pitch) === -20.5 && X.spot.frame === null && X.spot.track === null,
     JSON.stringify(r.error || X));
-  r = await as('anon', `select id, place, kind, label, note, photo_id, frame, track, yaw, pitch from lot_spin_spots where lot_id = ${LIVE} order by id`);
-  ok('hotspots: anyone sees them on a listing they can see', r.rows?.length === 2 && r.rows[0].label === 'Tow bar' && r.rows[1].kind === 'damage', JSON.stringify(r.error || r.rows));
+  ok('hotspots: with a YouTube video, its id kept as a listing\'s video is', X.spot?.video === 'M7lc1UVf-VE' && X.spot.photo_id === P2, JSON.stringify(X.spot));
+  r = await as('anon', `select id, place, kind, label, note, photo_id, video, frame, track, yaw, pitch from lot_spin_spots where lot_id = ${LIVE} order by id`);
+  ok('hotspots: anyone sees them on a listing they can see', r.rows?.length === 2 && r.rows[0].label === 'Tow bar' && r.rows[1].kind === 'damage' && r.rows[1].video === 'M7lc1UVf-VE',
+    JSON.stringify(r.error || r.rows));
   r = await as('anon', `select made_by from lot_spin_spots where lot_id = ${LIVE}`); ok('hotspots: not who on the team put them there', !!r.error, r.error);
   r = await as('anon', `select spin_spot_save(${LIVE}, '{}'::jsonb)`); ok('hotspots: not saved signed out', !!r.error, r.error);
 
@@ -14646,10 +14652,10 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update lots set status = 'passed', ends_at = now() - interval '1 day' where id = ${LIVE}`);
   await c.query(`set session_replication_role = origin`);
   r = await as('service', `select relist_core(${LIVE}) n`); const RELIST = Number(r.rows?.[0]?.n || 0);
-  q = await c.query(`select s.label, s.place, p.path, p.lot_id from lot_spin_spots s left join lot_photos p on p.id = s.photo_id where s.lot_id = ${RELIST} order by s.id`);
+  q = await c.query(`select s.label, s.place, s.video, p.path, p.lot_id from lot_spin_spots s left join lot_photos p on p.id = s.photo_id where s.lot_id = ${RELIST} order by s.id`);
   let q2 = await c.query(`select key, blur_key from lot_spins where lot_id = ${RELIST}`);
   ok('hotspots: a relist keeps them, each photo its own copy', RELIST > 0 && q.rows.length === 13 && q.rows.find((x) => x.place === 'inside')?.path === `${LIVE}/seat.jpg`
-    && Number(q.rows.find((x) => x.place === 'inside')?.lot_id) === RELIST && q2.rows[0]?.key === K1 && q2.rows[0].blur_key === B2, JSON.stringify(r.error || [q.rows.slice(0, 2), q2.rows]));
+    && Number(q.rows.find((x) => x.place === 'inside')?.lot_id) === RELIST && q.rows.find((x) => x.place === 'inside')?.video === 'M7lc1UVf-VE' && q2.rows[0]?.key === K1 && q2.rows[0].blur_key === B2, JSON.stringify(r.error || [q.rows.slice(0, 2), q2.rows]));
   await c.query(`delete from lots where id = ${RELIST}`);
   await c.query(`set session_replication_role = replica`);
   await c.query(`update lots set status = 'live', ends_at = now() + interval '30 days' where id = ${LIVE}`);

@@ -31,9 +31,11 @@ struct SpotDot: View {
     }
 }
 
-/// What a hotspot shows: its kind (in its colour), what it is, more about it and its photo, with Close.
+/// What a hotspot shows: its kind (in its colour), what it is, more about it, its photo and its video (opened in YouTube,
+/// as a listing's is), with Close.
 struct SpotCard: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
     let spot: ListingSpot
     let close: () -> Void
 
@@ -61,6 +63,19 @@ struct SpotCard: View {
                 .frame(maxWidth: .infinity, maxHeight: 160)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel(words?.word("photo", ["label": spot.label]) ?? spot.label)
+            }
+            if let video = spot.video, let url = VideoWords.watch(video) {
+                Button { openURL(url) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.fill").font(.system(size: 13, weight: .bold))
+                        Text(app.shared.words.video?["watch"] ?? "").font(Txt.jakarta("ExtraBold", 14, .subheadline))
+                    }
+                    .foregroundStyle(.white).padding(.horizontal, 14).frame(minHeight: 38)
+                    .background(Palette.ink, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(words?.video(spot) ?? spot.label)
+                .accessibilityHint(app.shared.words.video?["app"] ?? "")
             }
         }
         .padding(14)

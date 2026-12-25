@@ -25,7 +25,7 @@
   ],
   [
    "Videos",
-   "A listing's video is on YouTube, a Google service: its seller put it there, and we keep only which video it is. On our website nothing loads from YouTube until you press Play on one; then it plays in YouTube's privacy-enhanced player, and YouTube gets your IP address and what it needs to play it, and may set cookies, under Google's privacy policy (policies.google.com/privacy). In our apps a listing's video opens in YouTube (or your browser), where the same applies. When a seller adds a video, we ask YouTube whether it can play on other sites, sending only which video it is."
+   "A listing's video, and a video on a hotspot of its 360° spin, is on YouTube, a Google service: its seller put it there, and we keep only which video it is. On our website nothing loads from YouTube until you press Play on one; then it plays in YouTube's privacy-enhanced player, and YouTube gets your IP address and what it needs to play it, and may set cookies, under Google's privacy policy (policies.google.com/privacy). In our apps a video opens in YouTube (or your browser), where the same applies. When a seller adds a video, we ask YouTube whether it can play on other sites, sending only which video it is."
   ],
   [
    "Why we collect it",

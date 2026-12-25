@@ -1,9 +1,13 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, linkedSignal, output, viewChild } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { VIDEO_WORDS, youtubeEmbed, youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { SPOT_KINDS, SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
 
 /**
  * A hotspot's card (migration 144), opened from its dot or the list under a 360° spin or a listing's inside: its kind
- * (coloured as its dot is), what it shows, more about it and its photo, with Close (and Escape). The viewer places it.
+ * (coloured as its dot is), what it shows, more about it, its photo and its video, with Close (and Escape). The viewer
+ * places it. A video plays as a listing's does: nothing from YouTube until Play is pressed, then YouTube's
+ * privacy-enhanced player in the card, with its page on YouTube a link away.
  */
 @Component({
   selector: 'tb-spot-card',
@@ -18,6 +22,13 @@ import { SPOT_KINDS, SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
     .sc-kind{align-self:flex-start;height:24px;padding:0 9px;border-radius:12px;background:var(--blue);color:#FFFFFF;font-size:12px;font-weight:800;display:inline-flex;align-items:center}
     .sc-kind.damage{background:var(--urgent)}
     .sc-x{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:17px;background:var(--panel2);color:var(--ink);font-size:15px;cursor:pointer}
+    .sc-vid{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+    .sc-go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:19px;background:var(--ink);color:#FFFFFF;
+      font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+    .sc-go:focus-visible,.sc-vid a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+    .sc-vid small{font-size:12px;line-height:1.4;color:var(--muted)}
+    .sc-vid iframe{width:100%;aspect-ratio:16 / 9;border:0;border-radius:10px;background:#000000}
+    .sc-vid a{font-size:13px;font-weight:700;color:var(--blue)}
   `,
   template: `
     @let s = spot();
@@ -26,6 +37,18 @@ import { SPOT_KINDS, SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
       <b>{{ s.label }}</b>
       @if (s.note) { <p>{{ s.note }}</p> }
       @if (s.photo) { <img [src]="s.photo" [alt]="w.photo(s.label)" loading="lazy" data-testid="spot-card-photo" /> }
+      @if (videoId(); as v) {
+        <div class="sc-vid" data-testid="spot-card-video">
+          @if (playing() && embedUrl(); as src) {
+            <iframe [src]="src" [title]="w.video(s.label)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin" data-testid="spot-card-player"></iframe>
+          } @else {
+            <button type="button" class="sc-go" (click)="playing.set(true)" [attr.aria-label]="w.video(s.label)" data-testid="spot-card-play"><b aria-hidden="true">▶</b>{{ vw.play }}</button>
+            <small>{{ vw.from }}</small>
+          }
+          <a [href]="watch(v)" target="_blank" rel="noopener noreferrer" data-testid="spot-card-watch">{{ vw.watch }} ›</a>
+        </div>
+      }
       <button type="button" class="sc-x" (click)="closed.emit()" [attr.aria-label]="w.close" data-testid="spot-card-close">✕</button>
     </div>
   `,
@@ -34,8 +57,17 @@ export class SpotCard {
   readonly spot = input.required<ListingSpot>();
   readonly closed = output<void>();
   readonly w = SPOT_WORDS;
+  readonly vw = VIDEO_WORDS;
   readonly kinds = SPOT_KINDS;
   private readonly el = viewChild.required<ElementRef<HTMLElement>>('el');
+  private readonly sanitizer = inject(DomSanitizer);
+  /** its video's id, read again as a listing's is (only a YouTube video's ever reaches the player) */
+  readonly videoId = computed(() => youtubeId(this.spot().video ?? ''));
+  /** pressed Play: starts again for each hotspot the card shows */
+  readonly playing = linkedSignal({ source: () => this.spot().id, computation: () => false });
+  readonly embedUrl = computed(() => { const v = this.videoId(); return v ? this.sanitizer.bypassSecurityTrustResourceUrl(youtubeEmbed(v)) : null; });
+
+  watch(id: string): string { return youtubeWatch(id); }
 
   focus(): void { this.el().nativeElement.focus(); }
 }

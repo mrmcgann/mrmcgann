@@ -194,15 +194,15 @@ public static class PublicEndpoints
               'watchers', lot_watchers(l.id),
               'videos', coalesce((select jsonb_agg(to_jsonb(v) || jsonb_build_object('url', case when v.public_path ~ '^https?:' then v.public_path else $2 || '/lot-videos/' || v.public_path end)) from lot_videos_public(l.id) v), '[]'),
               -- its pictures as buyers see them (the blurred ones while its background is blurred: migration 144) and its
-              -- hotspots, each with its photo's address
+              -- hotspots, each with its photo's address and its YouTube video's id
               'spin', (select jsonb_build_object('frames', s.frames, 'width', s.width, 'height', s.height, 'reverse', s.reverse,
                    'urls', {SpinUrls("coalesce(s.blur_key, s.key)::text", "s.frames")},
                    'spots', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'kind', h.kind, 'label', h.label, 'note', h.note, 'photo', {Photo("ph.path")},
-                       'frame', h.frame, 'track', h.track) order by h.id)
+                       'video', h.video, 'frame', h.frame, 'track', h.track) order by h.id)
                      from lot_spin_spots h left join lot_photos ph on ph.id = h.photo_id where h.lot_id = l.id and h.place = 'outside'), '[]'),
                    'inside', (select jsonb_build_object('url', {InsideUrl("i.key::text", "large")}, 'small', {InsideUrl("i.key::text", "small")}, 'heading', i.heading,
                        'spots', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'kind', h.kind, 'label', h.label, 'note', h.note, 'photo', {Photo("ph.path")},
-                           'yaw', h.yaw::float8, 'pitch', h.pitch::float8) order by h.id)
+                           'video', h.video, 'yaw', h.yaw::float8, 'pitch', h.pitch::float8) order by h.id)
                          from lot_spin_spots h left join lot_photos ph on ph.id = h.photo_id where h.lot_id = l.id and h.place = 'inside'), '[]'))
                       from lot_spin_insides i where i.lot_id = l.id))
                  from lot_spins s where s.lot_id = l.id and lot_spin_shown(l.id, l.seller_id)),

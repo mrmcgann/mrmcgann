@@ -37,15 +37,15 @@ export const SPOT_KIND_KEYS: readonly SpotKind[] = ["feature", "damage"];
 export interface SpotPoint { d: number; x: number; y: number }
 
 /** A hotspot as a listing shows it (GET /api/lots/{id}: spin.spots on the outside, spin.inside.spots on the inside), its
- *  photo's address if it has one. */
+ *  photo's address if it has one, and its YouTube video's id if it has one (as a listing's video is kept: migration 124). */
 export interface ListingSpot {
-  id: number; kind: SpotKind; label: string; note: string | null; photo: string | null;
+  id: number; kind: SpotKind; label: string; note: string | null; photo: string | null; video?: string | null;
   frame?: number | null; track?: SpotPoint[] | null; yaw?: number | null; pitch?: number | null;
 }
 
 /** A hotspot as the dealer dashboard has it (dealer_spin_spots(); the API adds its photo's address). */
 export interface DealerSpot {
-  id: number; place: SpotPlace; kind: SpotKind; label: string; note: string | null; photo_id: string | null; photo_url?: string | null;
+  id: number; place: SpotPlace; kind: SpotKind; label: string; note: string | null; photo_id: string | null; photo_url?: string | null; video: string | null;
   frame: number | null; track: SpotPoint[] | null; yaw: number | null; pitch: number | null; made_at: string;
 }
 
@@ -119,6 +119,8 @@ export const SPOT_ERRORS = {
   noteLong: `Keep more about it to ${SPOT_LIMITS.noteMax} characters.`,
   contact: "Leave phone numbers, emails and websites out of a hotspot: buyers have your details on the listing.",
   rights: LISTING_WORDS.storeRights(STORE_WORDS_WHERE.spot),
+  /** its video's id isn't a YouTube video's (the API reads the link first, in VIDEO_WORDS' words) */
+  video: "That isn't a YouTube video.",
 } as const;
 
 /** The viewer's words: on a listing's spin and its inside, on the website and in both apps (shared.json words.spots). */
@@ -133,6 +135,8 @@ export const SPOT_WORDS = {
   show: "Show hotspots",
   close: "Close",
   photo: (label: string) => `A photo of the hotspot: ${label}`,
+  /** a hotspot's video (a YouTube video, as a listing's is: its words are VIDEO_WORDS'): playing it, and its player's name */
+  video: (label: string) => `Play the video of the hotspot: ${label}`,
   /** a hotspot that isn't on the picture showing: the list turns the spin to it */
   turnTo: (label: string) => `Turn to ${label}`,
 } as const;
@@ -163,6 +167,10 @@ export const SPOTS_PAGE = {
   note: "More about it (optional)",
   photo: "A photo of it (optional)",
   noPhoto: "No photo",
+  video: "A YouTube video of it (optional)",
+  videoHint: "Its link: upload it to YouTube as Public or Unlisted, with Allow embedding on, then press Share and Copy. Good for what a photo can't show, such as it running, or a walk through its rooms.",
+  videoRules: "Show only the item, as your photos do: no phone numbers, emails, websites or other advertising, and only your own video or one you're allowed to use.",
+  videoOn: "Watch it on YouTube",
   placeOutside: "Turn the spin to where it shows best, then tap it.",
   placeInside: "Look round to it, then tap it.",
   placed: "Placed. Tap again to move it.",

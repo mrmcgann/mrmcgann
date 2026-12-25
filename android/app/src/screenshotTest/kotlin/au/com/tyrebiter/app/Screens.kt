@@ -424,7 +424,7 @@ fun SpinPreview() = Frame(Tab.Discover, members, me()) {
 @Composable
 fun SpinHotspotsPreview() {
     // the business's spin once it's marked its hotspots (migration 144), in its viewer on the picture the tow bar was placed
-    // on (its pictures aren't fetched in a screenshot): the dots, the tow bar's card open, and the list of them
+    // on (its pictures aren't fetched in a screenshot): the dots, the tow bar's card open (with its video), and the list
     val spin = TyrebiterApi.parseListing(fixture("lot-spots.json")).bundle.spin!!
     val words = shared.words.spots
     TyrebiterTheme {
@@ -433,7 +433,7 @@ fun SpinHotspotsPreview() {
                 SpotDots(spin.spots.mapIndexedNotNull { n, s -> Spots.at(s, 18, spin.frames)?.let { (x, y) -> SpotPlaced(s, n + 1, x, y) } }, 41, {})
             }
             Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SpotCard(spin.spots[0], words, {}, Modifier.padding(horizontal = 16.dp))
+                SpotCard(spin.spots[0], words, {}, Modifier.padding(horizontal = 16.dp), shared.words.video)
                 SpotBar(spin.spots, words, words.word("outside"), 41, true, {}, {})
             }
         }

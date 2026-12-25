@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of, type Observable } from 'rxjs';
 import { SPOTS_PAGE, SPOT_ERRORS, type DealerSpot } from '@/lib/spinSpots';
+import { VIDEO_WORDS } from '@/lib/listingVideo';
 import type { SpinListing } from '@/lib/spins';
 import { Api } from '../../core/api';
 import { InsideView } from '../../shared/inside-view';
@@ -12,9 +13,9 @@ import { SpinSpotsEditor } from './spin-spots';
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const urls = Array.from({ length: 36 }, (_, i) => `https://photos.example/lot-photos/spins/k1/${String(i).padStart(2, '0')}.jpg`);
 const listing: SpinListing = { id: 10835, title: '2019 Toyota HiLux SR5', status: 'live', method: 'classified', category: 'cars', stock_ref: null, cover_path: null, spin: null };
-const tow: DealerSpot = { id: 7, place: 'outside', kind: 'feature', label: 'Tow bar', note: 'Rated to 3,500 kg.', photo_id: 'p1', frame: 3, track: [{ d: 0, x: 0.5, y: 0.6 }],
+const tow: DealerSpot = { id: 7, place: 'outside', kind: 'feature', label: 'Tow bar', note: 'Rated to 3,500 kg.', photo_id: 'p1', video: null, frame: 3, track: [{ d: 0, x: 0.5, y: 0.6 }],
   yaw: null, pitch: null, made_at: '2026-12-26T00:10:00Z' };
-const seat: DealerSpot = { id: 8, place: 'inside', kind: 'damage', label: "Wear on the driver's seat", note: null, photo_id: null, frame: null, track: null,
+const seat: DealerSpot = { id: 8, place: 'inside', kind: 'damage', label: "Wear on the driver's seat", note: null, photo_id: null, video: 'M7lc1UVf-VE', frame: null, track: null,
   yaw: 330, pitch: -20.5, made_at: '2026-12-26T00:12:00Z' };
 const page = (o: Record<string, unknown> = {}) => ({
   lot: 10835, title: '2019 Toyota HiLux SR5', can: true,
@@ -107,10 +108,20 @@ describe("a listing's hotspots on the dealer dashboard (migration 144)", () => {
     expect(q('ss-error')!.textContent).toBe(SPOT_ERRORS.contact);
     expect(sent).toEqual([]);
     type('ss-note', 'Steel, with a winch.');
+    // its video: a YouTube video's link, read here as a listing's is first
+    type('ss-video', 'https://vimeo.com/76979871');
+    expect(q('ss-video-watch')).toBeNull();
+    q('ss-save')!.click();
+    fixture.detectChanges();
+    expect(q('ss-error')!.textContent).toBe(VIDEO_WORDS.notYouTube);
+    expect(sent).toEqual([]);
+    type('ss-video', ' https://youtu.be/M7lc1UVf-VE ');
+    expect(q('ss-video-watch')!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=M7lc1UVf-VE');
     q('ss-save')!.click();
     await settle();
     expect(sent).toEqual([{ path: '/api/dealer/spins/10835/spots', body: { op: 'save', spot: {
-      place: 'outside', kind: 'damage', label: 'Bull bar', note: 'Steel, with a winch.', photo: 'p2', frame: 2, track: [{ d: 0, x: 0.5, y: 0.4 }, { d: 2, x: 0.55, y: 0.41 }] } } }]);
+      place: 'outside', kind: 'damage', label: 'Bull bar', note: 'Steel, with a winch.', photo: 'p2', video: 'https://youtu.be/M7lc1UVf-VE', frame: 2,
+      track: [{ d: 0, x: 0.5, y: 0.4 }, { d: 2, x: 0.55, y: 0.41 }] } } }]);
     expect(q('ss-said')!.textContent).toBe(SPOTS_PAGE.saved);
     expect(q('ss-item-99')!.textContent).toContain('Bull bar');
     expect(q('ss-tab-outside')!.textContent).toContain(`${SPOTS_PAGE.onSpin} (2)`);
@@ -124,6 +135,7 @@ describe("a listing's hotspots on the dealer dashboard (migration 144)", () => {
     q('ss-change-8')!.click();
     fixture.detectChanges();
     expect((q('ss-label') as HTMLInputElement).value).toBe("Wear on the driver's seat");
+    expect((q('ss-video') as HTMLInputElement).value).toBe('https://www.youtube.com/watch?v=M7lc1UVf-VE');
     expect(q('ss-form')!.textContent).toContain(SPOTS_PAGE.placeInside);
     expect(q('ss-placing')!.textContent).toBe(SPOTS_PAGE.placed);
     q('ss-middle')!.click();
@@ -132,7 +144,7 @@ describe("a listing's hotspots on the dealer dashboard (migration 144)", () => {
     q('ss-save')!.click();
     await settle();
     expect(sent[0]).toEqual({ path: '/api/dealer/spins/10835/spots', body: { op: 'save', spot: {
-      id: 8, place: 'inside', kind: 'damage', label: 'Wear on the seat bolster', note: '', photo: null, yaw: 0, pitch: 0 } } });
+      id: 8, place: 'inside', kind: 'damage', label: 'Wear on the seat bolster', note: '', photo: null, video: 'https://www.youtube.com/watch?v=M7lc1UVf-VE', yaw: 0, pitch: 0 } } });
     expect(q('ss-item-8')!.textContent).toContain('Wear on the seat bolster');
   });
 

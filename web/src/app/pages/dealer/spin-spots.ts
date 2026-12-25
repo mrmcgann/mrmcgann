@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SPOTS_PAGE, SPOT_KINDS, SPOT_KIND_KEYS, SPOT_LIMITS, SPOT_WORDS, spotPlace, spotProblem, type DealerSpot, type ListingSpot, type SpotKind, type SpotPlace, type SpotPoint } from '@/lib/spinSpots';
+import { VIDEO_WORDS, youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import type { SpinListing } from '@/lib/spins';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
@@ -18,13 +19,14 @@ interface SpotsPage {
 
 /** The hotspot being added or changed. */
 interface Draft {
-  id: number | null; place: SpotPlace; kind: SpotKind; label: string; note: string; photo: string | null;
+  id: number | null; place: SpotPlace; kind: SpotKind; label: string; note: string; photo: string | null; video: string;
   frame: number | null; track: SpotPoint[]; yaw: number | null; pitch: number | null;
 }
 
 /**
  * A listing's hotspots (migration 144), on the dealer dashboard's 360° spins page: its spin's and its inside's, each a
- * feature or wear or damage, with its words and one of the listing's photos if chosen. One is placed by tapping where it
+ * feature or wear or damage, with its words, one of the listing's photos and a YouTube video of it if chosen (the video's
+ * link read here as a listing's is, then by the API, which asks YouTube it plays elsewhere). One is placed by tapping where it
  * is (or in the middle of the view, with the keyboard); on the spin it can be followed round as it turns. Added, changed
  * and taken off (asked on the page); checked here as the database checks it. Anyone on the business's team who makes
  * spins.
@@ -134,6 +136,12 @@ interface Draft {
                 </div>
               </fieldset>
             }
+            <label class="field" style="display:flex;flex-direction:column;gap:6px"><span><b>{{ w.video }}</b></span>
+              <input class="input" type="url" inputmode="url" autocomplete="off" [value]="d.video" [attr.placeholder]="vw.placeholder" (input)="set({ video: $any($event.target).value })" data-testid="ss-video" />
+              <span class="muted" style="font-size:13px">{{ w.videoHint }}</span>
+              <span class="muted" style="font-size:13px">{{ w.videoRules }}</span>
+              @if (videoLink(); as v) { <a [href]="v" target="_blank" rel="noopener noreferrer" data-testid="ss-video-watch">{{ w.videoOn }} ›</a> }
+            </label>
             <div class="ss-row">
               <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="save()" data-testid="ss-save">{{ w.save }}</button>
               <button type="button" class="btn btn-soft" (click)="cancel()" data-testid="ss-cancel">{{ w.cancel }}</button>
@@ -211,10 +219,13 @@ export class SpinSpotsEditor {
     const d = this.draft();
     const photo = (id: string | null) => this.page()?.photos.find((x) => x.id === id)?.url ?? null;
     const rest = this.here().filter((s) => s.id !== d?.id).map((s) => ({ id: s.id, kind: s.kind, label: s.label, note: s.note, photo: s.photo_url ?? photo(s.photo_id),
-      frame: s.frame, track: s.track, yaw: s.yaw, pitch: s.pitch }));
+      video: s.video, frame: s.frame, track: s.track, yaw: s.yaw, pitch: s.pitch }));
     if (!d || !this.placed()) return rest;
     return [...rest, { id: 0, kind: d.kind, label: d.label, note: null, photo: null, frame: d.frame, track: d.track, yaw: d.yaw, pitch: d.pitch }];
   });
+  /** the video's page on YouTube, once what's in the box is a YouTube video's link */
+  readonly videoLink = computed(() => { const id = youtubeId(this.draft()?.video ?? ''); return id ? youtubeWatch(id) : null; });
+  readonly vw = VIDEO_WORDS;
   private readonly api = inject(Api);
   private readonly injector = inject(Injector);
   private readonly spin = viewChild(SpinView);
@@ -254,14 +265,15 @@ export class SpinSpotsEditor {
     this.said.set(null);
     this.error.set(null);
     this.placeSaid.set(null);
-    this.draft.set({ id: null, place: this.place(), kind: 'feature', label: '', note: '', photo: null, frame: null, track: [], yaw: null, pitch: null });
+    this.draft.set({ id: null, place: this.place(), kind: 'feature', label: '', note: '', photo: null, video: '', frame: null, track: [], yaw: null, pitch: null });
   }
 
   change(s: DealerSpot): void {
     this.said.set(null);
     this.error.set(null);
     this.placeSaid.set(null);
-    this.draft.set({ id: s.id, place: s.place, kind: s.kind, label: s.label, note: s.note ?? '', photo: s.photo_id, frame: s.frame, track: [...(s.track ?? [])], yaw: s.yaw, pitch: s.pitch });
+    this.draft.set({ id: s.id, place: s.place, kind: s.kind, label: s.label, note: s.note ?? '', photo: s.photo_id, video: s.video ? youtubeWatch(s.video) : '',
+      frame: s.frame, track: [...(s.track ?? [])], yaw: s.yaw, pitch: s.pitch });
     // the spin turned to where it was placed
     if (s.place === 'outside' && s.frame != null) afterNextRender(() => this.spin()?.turnTo(s.frame!), { injector: this.injector });
   }
@@ -311,10 +323,11 @@ export class SpinSpotsEditor {
   async save(): Promise<void> {
     const d = this.draft();
     if (!d) return;
-    const problem = spotProblem(d) ?? (this.placed() ? null : this.w.needPlace);
+    const video = d.video.trim();
+    const problem = spotProblem(d) ?? (this.placed() ? null : this.w.needPlace) ?? (video && !youtubeId(video) ? this.vw.notYouTube : null);
     if (problem) { this.error.set(problem); return; }
     const spot = {
-      ...(d.id != null ? { id: d.id } : {}), place: d.place, kind: d.kind, label: d.label, note: d.note, photo: d.photo,
+      ...(d.id != null ? { id: d.id } : {}), place: d.place, kind: d.kind, label: d.label, note: d.note, photo: d.photo, video,
       ...(d.place === 'outside' ? { frame: d.frame, track: d.track } : { yaw: d.yaw, pitch: d.pitch }),
     };
     this.busy.set(true);

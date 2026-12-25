@@ -7,7 +7,8 @@
 -- that "automatically applies a blur to the background of all your exterior 360° Spins"):
 --  - hotspots: a business that makes spins puts labelled spots on a listing's spin of the outside and on its 360° photo
 --    of the inside, each a feature or wear and damage (the colour is the kind's), with what it shows, a little more about
---    it, and one of the listing's own photos of it if it likes. On the outside a spot is placed on one picture and can be
+--    it, and one of the listing's own photos of it or a YouTube video of it if it likes (Trade Me's carry a video: its
+--    guide suggests video hotspots for a motorhome's rooms). On the outside a spot is placed on one picture and can be
 --    followed round as the spin turns (up to 5 pictures, a quarter of the way round either side), drawn between them; on
 --    the inside it's a point on the photo, where it always is. A spin made again, or taken off, takes its hotspots with it
 --    (they were placed on its pictures); a relist keeps them. They're the business's own words about what it's selling,
@@ -40,6 +41,7 @@ create table if not exists public.lot_spin_spots (
   label text not null,
   note text,
   photo_id uuid references public.lot_photos(id) on delete set null,
+  video text,
   frame smallint,
   track jsonb,
   yaw numeric(4,1),
@@ -50,6 +52,8 @@ create table if not exists public.lot_spin_spots (
   constraint lot_spin_spots_kind check (kind in ('feature', 'damage')),
   constraint lot_spin_spots_label check (char_length(label) between 2 and 60),
   constraint lot_spin_spots_note check (note is null or char_length(note) between 1 and 300),
+  -- a YouTube video's id, as a listing's video is kept (migration 124): the API reads the link and asks YouTube first
+  constraint lot_spin_spots_video check (video is null or video ~ '^[A-Za-z0-9_-]{11}$'),
   constraint lot_spin_spots_where check (case place
     when 'outside' then frame is not null and frame >= 0 and jsonb_typeof(track) = 'array' and yaw is null and pitch is null
     else frame is null and track is null and yaw >= 0 and yaw < 360 and pitch between -85 and 85 end)
@@ -60,7 +64,7 @@ alter table public.lot_spin_spots enable row level security;
 drop policy if exists lot_spin_spots_read on public.lot_spin_spots;
 create policy lot_spin_spots_read on public.lot_spin_spots for select using (exists (select 1 from public.lots l where l.id = lot_spin_spots.lot_id));
 revoke all on public.lot_spin_spots from public, anon, authenticated;
-grant select (id, lot_id, place, kind, label, note, photo_id, frame, track, yaw, pitch) on public.lot_spin_spots to anon, authenticated;
+grant select (id, lot_id, place, kind, label, note, photo_id, video, frame, track, yaw, pitch) on public.lot_spin_spots to anon, authenticated;
 grant all on public.lot_spin_spots to service_role;
 
 -- The limits, word for word with SPOT_LIMITS in src/lib/spinSpots.ts (tests/unit/spinspots.test.mjs): 12 a spin and 12 on
@@ -75,7 +79,7 @@ $$;
 create or replace function public.spot_doc(s public.lot_spin_spots) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object('id', s.id, 'place', s.place, 'kind', s.kind, 'label', s.label, 'note', s.note, 'photo_id', s.photo_id,
-    'frame', s.frame, 'track', s.track, 'yaw', s.yaw::float8, 'pitch', s.pitch::float8, 'made_at', s.made_at)
+    'video', s.video, 'frame', s.frame, 'track', s.track, 'yaw', s.yaw::float8, 'pitch', s.pitch::float8, 'made_at', s.made_at)
 $$;
 
 -- An outside hotspot's places, as sent: each picture it's on, as how many pictures on from the one it's placed on (d,
@@ -146,7 +150,7 @@ end $$;
 create or replace function public.spin_spot_save(p_lot bigint, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r jsonb := spin_ready(p_lot); v_store bigint := (r->>'store')::bigint; v_lim jsonb := spot_limits();
-  v_place text; v_kind text; v_label text; v_note text; v_photo uuid; v_frame int; v_track jsonb; v_yaw numeric; v_pitch numeric;
+  v_place text; v_kind text; v_label text; v_note text; v_photo uuid; v_video text; v_frame int; v_track jsonb; v_yaw numeric; v_pitch numeric;
   sp lot_spins%rowtype; old lot_spin_spots%rowtype; s lot_spin_spots%rowtype;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then raise exception 'spin:the hotspot didn''t come through, so try again'; end if;
@@ -184,6 +188,13 @@ begin
   elsif coalesce(jsonb_typeof(p->'photo'), 'null') <> 'null' then
     raise exception 'spin:choose one of the listing''s own photos for the hotspot';
   end if;
+  -- its video: a YouTube video's id (the API reads the link the business pasted, and asks YouTube it plays elsewhere)
+  if jsonb_typeof(p->'video') = 'string' then
+    v_video := nullif(btrim(p->>'video'), '');
+  elsif coalesce(jsonb_typeof(p->'video'), 'null') <> 'null' then
+    raise exception 'spin:that isn''t a YouTube video';
+  end if;
+  if v_video is not null and v_video !~ '^[A-Za-z0-9_-]{11}$' then raise exception 'spin:that isn''t a YouTube video'; end if;
   if v_place = 'outside' then
     select * into sp from lot_spins where lot_id = p_lot;
     if not found then raise exception 'spin:that listing has no spin'; end if;
@@ -209,10 +220,10 @@ begin
     raise exception 'spin:% has % hotspots at most', case v_place when 'outside' then 'a spin' else 'the inside' end, v_lim->>'max';
   end if;
   if old.id is null then
-    insert into lot_spin_spots (lot_id, place, kind, label, note, photo_id, frame, track, yaw, pitch, made_by)
-    values (p_lot, v_place, v_kind, v_label, v_note, v_photo, v_frame, v_track, v_yaw, v_pitch, auth.uid()) returning * into s;
+    insert into lot_spin_spots (lot_id, place, kind, label, note, photo_id, video, frame, track, yaw, pitch, made_by)
+    values (p_lot, v_place, v_kind, v_label, v_note, v_photo, v_video, v_frame, v_track, v_yaw, v_pitch, auth.uid()) returning * into s;
   else
-    update lot_spin_spots set kind = v_kind, label = v_label, note = v_note, photo_id = v_photo, frame = v_frame, track = v_track,
+    update lot_spin_spots set kind = v_kind, label = v_label, note = v_note, photo_id = v_photo, video = v_video, frame = v_frame, track = v_track,
       yaw = v_yaw, pitch = v_pitch where id = old.id returning * into s;
   end if;
   perform store_activity_add(v_store, auth.uid(), 'spot', jsonb_build_object('lot', p_lot, 'title', r->>'title', 'label', v_label,
@@ -287,10 +298,10 @@ begin
   perform copy_lot_rows('seller_agreements', p_lot, v_new, array['id'], 'status = ''signed''');
   perform copy_lot_rows('lot_spins', p_lot, v_new, array[]::text[]);
   perform copy_lot_rows('lot_spin_insides', p_lot, v_new, array[]::text[]);
-  insert into lot_spin_spots (lot_id, place, kind, label, note, photo_id, frame, track, yaw, pitch, made_by, made_at)
+  insert into lot_spin_spots (lot_id, place, kind, label, note, photo_id, video, frame, track, yaw, pitch, made_by, made_at)
   select v_new, s.place, s.kind, s.label, s.note,
          (select np.id from lot_photos op join lot_photos np on np.lot_id = v_new and np.path = op.path where op.id = s.photo_id order by np.sort, np.id limit 1),
-         s.frame, s.track, s.yaw, s.pitch, s.made_by, s.made_at
+         s.video, s.frame, s.track, s.yaw, s.pitch, s.made_by, s.made_at
     from lot_spin_spots s where s.lot_id = p_lot order by s.id;
   return v_new;
 end $$;

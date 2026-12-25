@@ -70,6 +70,7 @@ class SpotTest {
         assertEquals("3 hotspots", words.count(3))
         assertEquals("Hide hotspots", words.word("hide"))
         assertEquals("A photo of the hotspot: Tow bar", words.word("photo", mapOf("label" to "Tow bar")))
+        assertEquals("Play the video of the hotspot: Tow bar", words.video(ListingSpot(id = 1, kind = "feature", label = "Tow bar")))
     }
 
     @Test fun aListingWhoseSpinAndInsideHaveHotspots() {
@@ -81,6 +82,10 @@ class SpotTest {
         assertEquals(3, tow.track.size)
         assertTrue(!tow.isDamage && tow.photo!!.endsWith(".jpg"))
         assertTrue(spin.spots[1].isDamage && spin.spots[1].note == null && spin.spots[1].photo == null)
+        // the tow bar's YouTube video, by its id (opened in YouTube); the scratch has none, nor one that isn't an id
+        assertEquals("M7lc1UVf-VE", tow.youtube)
+        assertNull(spin.spots[1].youtube)
+        assertNull(tow.copy(video = "https://youtu.be/M7lc1UVf-VE").youtube)
         // on the picture it's placed on, and a picture on, halfway to the next place
         assertEquals(0.5 to 0.62, Spots.at(tow, 18, spin.frames))
         assertEquals(0.5144 to 0.6167, Spots.at(tow, 19, spin.frames))

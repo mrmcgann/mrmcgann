@@ -22,15 +22,16 @@ public struct SpotPoint: Decodable, Sendable, Hashable {
 }
 
 /// A hotspot as a listing shows it (migration 144; Trade Me Motors' Dealer 360° feature hotspots): a feature, or wear or
-/// damage, what it shows, more about it, its photo's address, and where it is: on the outside a picture of the spin and
-/// its places as it turns, inside degrees round from the photo's middle and up. GET /api/lots/{id}'s `spin.spots` and
-/// `spin.inside.spots`.
+/// damage, what it shows, more about it, its photo's address, its YouTube video's id (only one written as YouTube's ids
+/// are), and where it is: on the outside a picture of the spin and its places as it turns, inside degrees round from the
+/// photo's middle and up. GET /api/lots/{id}'s `spin.spots` and `spin.inside.spots`.
 public struct ListingSpot: Decodable, Sendable, Hashable, Identifiable {
     public var id: Int
     public var kind: String
     public var label: String
     public var note: String?
     public var photo: String?
+    public var video: String?
     public var frame: Int?
     public var track: [SpotPoint]
     public var yaw: Double?
@@ -38,13 +39,13 @@ public struct ListingSpot: Decodable, Sendable, Hashable, Identifiable {
 
     public var isDamage: Bool { kind == "damage" }
 
-    public init(id: Int, kind: String, label: String, note: String? = nil, photo: String? = nil, frame: Int? = nil, track: [SpotPoint] = [],
-                yaw: Double? = nil, pitch: Double? = nil) {
-        self.id = id; self.kind = kind; self.label = label; self.note = note; self.photo = photo
+    public init(id: Int, kind: String, label: String, note: String? = nil, photo: String? = nil, video: String? = nil, frame: Int? = nil,
+                track: [SpotPoint] = [], yaw: Double? = nil, pitch: Double? = nil) {
+        self.id = id; self.kind = kind; self.label = label; self.note = note; self.photo = photo; self.video = video
         self.frame = frame; self.track = track; self.yaw = yaw; self.pitch = pitch
     }
 
-    enum CodingKeys: String, CodingKey { case id, kind, label, note, photo, frame, track, yaw, pitch }
+    enum CodingKeys: String, CodingKey { case id, kind, label, note, photo, video, frame, track, yaw, pitch }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -53,6 +54,7 @@ public struct ListingSpot: Decodable, Sendable, Hashable, Identifiable {
         label = c.or(.label, "")
         note = (c.maybe(.note) as String?).flatMap { $0.isEmpty ? nil : $0 }
         photo = (c.maybe(.photo) as String?).flatMap { $0.isEmpty ? nil : $0 }
+        video = (c.maybe(.video) as String?).flatMap { $0.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) == nil ? nil : $0 }
         frame = c.maybe(.frame)
         track = c.or(.track, [])
         yaw = c.maybe(.yaw)
@@ -91,6 +93,9 @@ public struct SpotWords: Decodable, Sendable, Hashable {
 
     /// "3 hotspots", "1 hotspot"
     public func count(_ n: Int) -> String { n == 1 ? word("one") : word("count", ["n": String(n)]) }
+
+    /// Its video's button for VoiceOver: "Play the video of the hotspot: Tow bar"
+    public func video(_ s: ListingSpot) -> String { word("video", ["label": s.label]) }
 }
 
 /// The hotspots' sums, the website's (spotOffset() and spotAt() in src/lib/spinSpots.ts), held to its answers by

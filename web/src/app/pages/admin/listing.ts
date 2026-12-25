@@ -51,7 +51,7 @@ export interface StaffListing {
   /** the fees we took for it, what's left of each, and the refunds (migration 142: admin_fees()) */
   fee_refunds?: FeeRefundsData | null;
   /** the hotspots on its spin and its inside (migration 144), each for staff to take down */
-  spin_spots?: { id: number; place: string; kind: string; label: string; note: string | null }[];
+  spin_spots?: { id: number; place: string; kind: string; label: string; note: string | null; video?: string | null }[];
   /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
   has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
 }
@@ -111,6 +111,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
             @for (h of d.spin_spots; track h.id) {
               <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center" [attr.data-testid]="'admin-spot-' + h.id">
                 <span>{{ w.spotPlace(h.place) }} · {{ kindName(h.kind) }}: <b>{{ h.label }}</b>@if (h.note) { · {{ h.note }}}</span>
+                @if (spotVideo(h.video); as v) { <a [href]="v" target="_blank" rel="noopener noreferrer" [attr.data-testid]="'admin-spot-video-' + h.id">{{ w.spotVideo }}</a> }
                 @if (staff.can('spin-spot-off')) { <tb-staff-action action="spin-spot-off" [payload]="{ lotId: d.lot.id, spotId: h.id }" [label]="w.spotOff" tone="bad" [field]="{ name: 'why', placeholder: w.spotOffWhy }" [confirmText]="w.spotOffConfirm" [testid]="'spot-off-' + h.id" (done)="after($event)" /> }
               </div>
             }
@@ -273,6 +274,8 @@ export class AdminListingPage {
   }
   /** a hotspot's kind, as its dot says it (migration 144) */
   kindName(kind: string) { return SPOT_KINDS[kind as SpotKind]?.name ?? kind; }
+  /** a hotspot's video, on YouTube (only a YouTube video's id makes a link) */
+  spotVideo(id: string | null | undefined) { const v = youtubeId(id ?? ''); return v ? youtubeWatch(v) : null; }
   /** its YouTube video (migration 124): only as YouTube's ids are written, and its page there */
   videoId(v: string) { return youtubeId(v); }
   watch(id: string) { return youtubeWatch(id); }

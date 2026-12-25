@@ -10,9 +10,9 @@ data class SpotPoint(val d: Int = 0, val x: Double = 0.0, val y: Double = 0.0)
 
 /**
  * A hotspot as a listing shows it (migration 144; Trade Me Motors' Dealer 360° feature hotspots): a feature, or wear or
- * damage, what it shows, more about it, its photo's address, and where it is: on the outside a picture of the spin and its
- * places as it turns, inside degrees round from the photo's middle and up. GET /api/lots/{id}'s `spin.spots` and
- * `spin.inside.spots`.
+ * damage, what it shows, more about it, its photo's address, its YouTube video's id, and where it is: on the outside a
+ * picture of the spin and its places as it turns, inside degrees round from the photo's middle and up. GET
+ * /api/lots/{id}'s `spin.spots` and `spin.inside.spots`.
  */
 @Serializable
 data class ListingSpot(
@@ -21,12 +21,16 @@ data class ListingSpot(
     val label: String = "",
     val note: String? = null,
     val photo: String? = null,
+    val video: String? = null,
     val frame: Int? = null,
     val track: List<SpotPoint> = emptyList(),
     val yaw: Double? = null,
     val pitch: Double? = null,
 ) {
     val isDamage: Boolean get() = kind == "damage"
+
+    /** Its video's id, only one written as YouTube's ids are. */
+    val youtube: String? get() = VideoWords.checked(video)
 }
 
 /**
@@ -49,6 +53,9 @@ data class SpotWords(val kinds: List<Kind> = emptyList(), val words: Map<String,
 
     /** "3 hotspots", "1 hotspot" */
     fun count(n: Int): String = if (n == 1) word("one") else word("count", mapOf("n" to n.toString()))
+
+    /** Its video's button for TalkBack: "Play the video of the hotspot: Tow bar" */
+    fun video(s: ListingSpot): String = word("video", mapOf("label" to s.label))
 }
 
 /** The hotspots' sums, the website's (spotOffset() and spotAt() in src/lib/spinSpots.ts), held to its answers by app.json's

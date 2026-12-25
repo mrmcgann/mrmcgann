@@ -624,6 +624,7 @@
         "count": "{n} hotspots",
         "one": "1 hotspot",
         "photo": "A photo of the hotspot: {label}",
+        "video": "Play the video of the hotspot: {label}",
         "turnTo": "Turn to {label}"
       }
     },

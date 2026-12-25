@@ -68,6 +68,9 @@ ok('checks: the kind, what it shows and more about it, word for word with the da
   && S.SPOT_ERRORS.labelLong === said('keep what the hotspot shows to 60 characters') && raised.includes('keep what the hotspot shows to % characters')
   && S.SPOT_ERRORS.noteLong === said('keep more about it to 300 characters') && raised.includes('keep more about it to % characters'), raised);
 ok('checks: no contact details, word for word', S.SPOT_ERRORS.contact === said(raised.find((t) => t.startsWith('leave phone numbers'))));
+ok('checks: a video is a YouTube video\'s id, word for word, as a listing\'s is kept', S.SPOT_ERRORS.video === said("that isn't a YouTube video")
+  && raised.includes("that isn't a YouTube video") && m144.includes("constraint lot_spin_spots_video check (video is null or video ~ '^[A-Za-z0-9_-]{11}$')")
+  && m144.includes("v_video !~ '^[A-Za-z0-9_-]{11}$'"));
 ok('checks: a business never says its buyers have no rights, at its own place', STORE_WORDS_WHERE.spot === 'a hotspot' && m144.includes(`store_rights_words('${STORE_WORDS_WHERE.spot}')`)
   && S.SPOT_ERRORS.rights === LISTING_WORDS.storeRights('a hotspot')
   && said(`leave out of a hotspot anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: your buyers' rights under the Australian Consumer Law apply whatever you write. "No refunds for change of mind" is fine`) === S.SPOT_ERRORS.rights);
@@ -145,10 +148,10 @@ ok('activity: in words', line('spot', { op: 'add', place: 'outside' }) === 'Sue 
   && line('spin_blur_setting', { on: true }) === 'Sue Staff set new 360° spins to be blurred' && line('spin_blur_setting', { on: false }) === 'Sue Staff set new 360° spins not to be blurred');
 
 // the copies migration 144 makes of earlier functions: each the one it replaces with only its change
-const spotsCopy = `  insert into lot_spin_spots (lot_id, place, kind, label, note, photo_id, frame, track, yaw, pitch, made_by, made_at)
+const spotsCopy = `  insert into lot_spin_spots (lot_id, place, kind, label, note, photo_id, video, frame, track, yaw, pitch, made_by, made_at)
   select v_new, s.place, s.kind, s.label, s.note,
          (select np.id from lot_photos op join lot_photos np on np.lot_id = v_new and np.path = op.path where op.id = s.photo_id order by np.sort, np.id limit 1),
-         s.frame, s.track, s.yaw, s.pitch, s.made_by, s.made_at
+         s.video, s.frame, s.track, s.yaw, s.pitch, s.made_by, s.made_at
     from lot_spin_spots s where s.lot_id = p_lot order by s.id;
 `;
 ok('copies: relist_core() is migration 136\'s, with the hotspots copied', fn(m144, 'relist_core').replace(spotsCopy, '') === fn(m136, 'relist_core') && fn(m144, 'relist_core').includes(spotsCopy));
@@ -171,7 +174,7 @@ ok('who can: hotspots and the blur are spin_ready()\'s, as a spin is; the settin
 ok('who can call what: members save and take off their own; the server copies and tidies; our team takes one down',
   m144.includes('grant execute on function public.spin_spot_save(bigint, jsonb) to authenticated, service_role;')
   && m144.includes('revoke all on function public.spot_track_clean(jsonb, int) from public, anon, authenticated;')
-  && m144.includes('grant select (id, lot_id, place, kind, label, note, photo_id, frame, track, yaw, pitch) on public.lot_spin_spots to anon, authenticated;')
+  && m144.includes('grant select (id, lot_id, place, kind, label, note, photo_id, video, frame, track, yaw, pitch) on public.lot_spin_spots to anon, authenticated;')
   && m144.includes('grant select (blur_key) on public.lot_spins to anon, authenticated;') && /function public\.admin_spin_spot_off[\s\S]*?if not is_admin\(\)/.test(m144));
 
 // the words
@@ -213,6 +216,10 @@ ok('Help: hotspots and the blur for buyers, and how a business adds them', spinH
   && addHelp.includes(B.BLUR_PAGE.off) && addHelp.includes(`up to ${L.max} on the spin and ${L.max} inside`) && addHelp.includes('Google Cloud Vision')
   && !/[<>]/.test(spinHelp + addHelp), addHelp);
 ok('Help: the automatic checks look at hotspots too', (help['How do you check listings?'] ?? '').includes("its 360° spin's hotspots too"));
+ok("a hotspot's video: in the seller terms, Help and Privacy, playing as a listing's does", sellerTerms.includes('with one of the listing’s photos or a YouTube video of it if you choose')
+  && sellerTerms.includes('a hotspot’s video, like a listing’s, is your own or one you’re allowed to use') && addHelp.includes("a YouTube video's link if it helps")
+  && spinHelp.includes('some with a photo or a video') && (help['Why does a video play from YouTube?'] ?? '').includes("A hotspot's video on a 360° spin plays the same way")
+  && (privacy['Videos'] ?? '').startsWith("A listing's video, and a video on a hotspot of its 360° spin, is on YouTube"));
 const blurPrivacy = privacy["Blurring a spin's background"] ?? '';
 ok("Privacy: what goes to Google, how much, where, and that nothing's kept", blurPrivacy.includes(`up to ${B.BLUR_LIMITS.pictures} of the spin's pictures (${B.BLUR_LIMITS.side} pixels across at most)`)
   && blurPrivacy.includes('Google Cloud Vision') && blurPrivacy.includes('may process them outside Australia')

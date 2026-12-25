@@ -1407,6 +1407,7 @@
     "label": "Tow bar and wiring",
     "note": "Rated to 3,500 kg, with a seven-pin plug.",
     "photo": "http://127.0.0.1:54321/storage/v1/object/public/lot-photos/10716/aa24648c-cfc0-4e5d-a739-9eada9c0cb9b.jpg",
+    "video": "M7lc1UVf-VE",
     "frame": 18,
     "track": [
      {
@@ -1432,6 +1433,7 @@
     "label": "Scratch on the rear bumper",
     "note": null,
     "photo": null,
+    "video": null,
     "frame": 0,
     "track": [
      {
@@ -1453,6 +1455,7 @@
      "label": "Wear on the driver's seat bolster",
      "note": "A small split in the vinyl.",
      "photo": null,
+     "video": null,
      "yaw": 332.5,
      "pitch": -24.5
     }

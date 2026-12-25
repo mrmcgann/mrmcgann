@@ -247,12 +247,16 @@ describe("a listing for staff: its video (migration 124)", () => {
 
 describe("a listing for staff: its hotspots (migration 144)", () => {
   it('lists its hotspots, and takes one down saying why, the seller told', async () => {
-    const spots = [{ id: 7, place: 'outside', kind: 'feature', label: 'Tow bar', note: 'Rated to 3,500 kg.' }, { id: 8, place: 'inside', kind: 'damage', label: 'Seat wear', note: null }];
+    const spots = [{ id: 7, place: 'outside', kind: 'feature', label: 'Tow bar', note: 'Rated to 3,500 kg.', video: 'M7lc1UVf-VE' },
+      { id: 8, place: 'inside', kind: 'damage', label: 'Seat wear', note: null, video: null }];
     const r = await open([listing({ spin_spots: spots }), listing({ spin_spots: [spots[1]] })],
       { 'spin-spot-off': () => of({ ok: true, note: "The hotspot's off the spin. The seller's been told why." }) });
     expect(r.q('admin-listing-spots')!.textContent).toContain('Its hotspots');
     expect(r.q('admin-spot-7')!.textContent).toContain('On the spin · Feature: Tow bar · Rated to 3,500 kg.');
     expect(r.q('admin-spot-8')!.textContent).toContain('Inside · Wear or damage: Seat wear');
+    // its video, to look at on YouTube
+    expect(r.q('admin-spot-video-7')!.getAttribute('href')).toBe('https://www.youtube.com/watch?v=M7lc1UVf-VE');
+    expect(r.q('admin-spot-video-8')).toBeNull();
     await r.click('spot-off-7');
     expect(r.q('spot-off-7-open')!.textContent).toContain('Its other hotspots stay');
     const why = r.q('spot-off-7-open')!.querySelector('input') as HTMLInputElement;

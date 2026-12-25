@@ -298,7 +298,7 @@ fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modi
         if (ready && inside.spots.isNotEmpty()) {
             Column(Modifier.align(Alignment.TopCenter).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 SpotBar(inside.spots, words.spots, words.spots.word("inside"), openSpot, dotsShown, { dotsShown = it }, pick)
-                inside.spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp)) }
+                inside.spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp), words.video) }
             }
         }
         val note = when {

@@ -209,7 +209,7 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    spin.spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp)) }
+                    spin.spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp), words.video) }
                     SpotBar(spin.spots, words.spots, words.spots.word("outside"), openSpot, dotsShown, { dotsShown = it }, pick)
                 }
             }

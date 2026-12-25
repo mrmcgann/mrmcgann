@@ -57,6 +57,7 @@ struct SpotTests {
         #expect(words.count(1) == "1 hotspot" && words.count(3) == "3 hotspots")
         #expect(words.word("hide") == "Hide hotspots" && words.word("show") == "Show hotspots")
         #expect(words.word("photo", ["label": "Tow bar"]) == "A photo of the hotspot: Tow bar")
+        #expect(words.video(s) == "Play the video of the hotspot: Tow bar")
     }
 
     @Test func aListingWhoseSpinAndInsideHaveHotspots() throws {
@@ -67,6 +68,9 @@ struct SpotTests {
         #expect(tow.label == "Tow bar and wiring" && tow.frame == 18 && tow.track.count == 3 && !tow.isDamage)
         #expect(tow.photo?.hasSuffix(".jpg") == true)
         #expect(spin.spots[1].isDamage && spin.spots[1].note == nil && spin.spots[1].photo == nil)
+        // the tow bar's YouTube video, by its id (opened in YouTube); the scratch has none
+        #expect(tow.video == "M7lc1UVf-VE" && spin.spots[1].video == nil)
+        #expect(VideoWords.watch(tow.video ?? "")?.absoluteString == "https://www.youtube.com/watch?v=M7lc1UVf-VE")
         // on the picture it's placed on, and a picture on, halfway to the next place
         let placed = try #require(Spots.at(tow, at: 18, frames: spin.frames))
         #expect(placed.x == 0.5 && placed.y == 0.62)

@@ -29,7 +29,8 @@ namespace Tyrebiter.Api.Endpoints;
 ///    { op: "inside-remove" } takes it off and its pictures away (inside_remove()).
 /// Hotspots and the background blur (migration 144), the rest of Dealer 360°:
 ///  - GET /api/dealer/spins/{lotId}/spots: a listing's hotspots to change (dealer_spin_spots()), with its spin's
-///    pictures, its inside's and its photos' addresses; POST { op: "save", spot } saves one (spin_spot_save()),
+///    pictures, its inside's and its photos' addresses; POST { op: "save", spot } saves one (spin_spot_save(); its video
+///    the YouTube link pasted, read and checked as a listing's video is),
 ///    { op: "remove", id } takes one off (spin_spot_remove()).
 ///  - POST /api/dealer/spins/find (form data: lotId and up to 24 small copies of the spin's pictures, each a "picture"):
 ///    where things are in each, from Google Cloud Vision (IVehicleFinder), for the dealer's device to blur round what's
@@ -380,8 +381,10 @@ public static class SpinsEndpoints
         }
     }
 
-    /// <summary>POST { op: "save", spot } or { op: "remove", id }.</summary>
-    internal static async Task<IResult> ChangeSpot(long lotId, HttpContext ctx, Db db, PublicCache cache)
+    /// <summary>POST { op: "save", spot } or { op: "remove", id }. A hotspot's video is the YouTube link the business pasted,
+    /// read as a listing's video is (<see cref="ListingVideo.YouTubeId"/>, then YouTube asked whether it plays on other
+    /// sites), and kept by its id.</summary>
+    internal static async Task<IResult> ChangeSpot(long lotId, HttpContext ctx, Db db, PublicCache cache, IVideoCheck videos)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -392,7 +395,20 @@ public static class SpinsEndpoints
             switch (b.TextOrEmpty("op"))
             {
                 case "save":
-                    answer = await db.ScalarAsync(who, "select spin_spot_save($1, $2::jsonb)::text", [lotId, b["spot"] is JsonObject spot ? spot.ToJsonString() : null], ctx.RequestAborted);
+                    var spot = b["spot"] is JsonObject given ? (JsonObject)given.DeepClone() : null;
+                    if (spot?["video"] is JsonValue link && link.GetValueKind() == JsonValueKind.String)
+                    {
+                        var text = Js.Trim(link.GetValue<string>());
+                        string? youtube = null;
+                        if (text.Length > 0)
+                        {
+                            if (ListingVideo.YouTubeId(text) is not { } found) return Members.Fail(ListingVideo.Word("notYouTube"));
+                            if (await videos.CheckAsync(found, ctx.RequestAborted) == VideoState.Not) return Members.Fail(ListingVideo.Word("cantPlay"));
+                            youtube = found;
+                        }
+                        spot["video"] = youtube;
+                    }
+                    answer = await db.ScalarAsync(who, "select spin_spot_save($1, $2::jsonb)::text", [lotId, spot?.ToJsonString()], ctx.RequestAborted);
                     break;
                 case "remove":
                     if (b["id"] is not JsonValue v || !v.TryGetValue<double>(out var id) || id != Math.Floor(id) || id <= 0) return Members.Fail("We couldn't find that hotspot on the listing.");

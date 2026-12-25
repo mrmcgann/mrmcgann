@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ListingSpot
 import au.com.tyrebiter.app.data.SpotWords
+import au.com.tyrebiter.app.data.VideoWords
 import coil3.compose.AsyncImage
 
 /** A hotspot's colour by its kind (migration 144; Trade Me's are set by their type): blue for a feature, urgent for wear or
@@ -75,7 +77,8 @@ fun SpotDots(dots: List<SpotPlaced>, open: Int?, onOpen: (ListingSpot) -> Unit, 
 
 /** What a hotspot shows: its kind (in its colour), what it is, more about it and its photo, with Close. */
 @Composable
-fun SpotCard(spot: ListingSpot, words: SpotWords, close: () -> Unit, modifier: Modifier = Modifier) {
+fun SpotCard(spot: ListingSpot, words: SpotWords, close: () -> Unit, modifier: Modifier = Modifier, video: VideoWords = VideoWords()) {
+    val context = LocalContext.current
     Column(
         modifier.widthIn(max = 340.dp).shadow(12.dp, RoundedCornerShape(14.dp)).background(Color.White, RoundedCornerShape(14.dp)).padding(14.dp)
             .semantics(mergeDescendants = false) { contentDescription = words.dot(spot) },
@@ -97,6 +100,20 @@ fun SpotCard(spot: ListingSpot, words: SpotWords, close: () -> Unit, modifier: M
         spot.photo?.let { url ->
             AsyncImage(url, contentDescription = words.word("photo", mapOf("label" to spot.label)), contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp).clip(RoundedCornerShape(10.dp)))
+        }
+        // its video, opened in YouTube (the app, else the browser) as a listing's is
+        spot.youtube?.let { id ->
+            Row(
+                Modifier.heightIn(min = 38.dp).background(C.ink, RoundedCornerShape(50))
+                    .clickable(role = Role.Button, onClickLabel = video["app"]) { openVideo(context, id) }
+                    .semantics { contentDescription = words.video(spot) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("▶", style = T.strong.copy(color = Color.White, fontSize = 13.sp))
+                Text(video["watch"], style = T.strong.copy(color = Color.White, fontSize = 14.sp))
+            }
         }
     }
 }

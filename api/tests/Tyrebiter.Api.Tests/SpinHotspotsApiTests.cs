@@ -203,7 +203,13 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
     public async Task ABusinessMarksItsSpinAndItsInsideAndBuyersSeeTheHotspots()
     {
         var media = new FakeMedia();
-        using var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IMediaStore>(media)));
+        var youtube = new FakeVideoCheck();
+        youtube.Says["aBcDeFgHiJk"] = VideoState.Not;
+        using var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) =>
+        {
+            s.AddSingleton<IMediaStore>(media);
+            s.AddSingleton<IVideoCheck>(youtube);
+        }));
         var anon = host.CreateClient();
         var (ownerId, _, lot, owner, sales) = await BusinessAsync(host, "hana");
         var photo = (Guid)(await api.Database.RunAsync("insert into lot_photos (lot_id, path, sort) values ($1, $1 || '/tow-bar.jpg', 0) returning id", lot))!;
@@ -231,6 +237,11 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
             await ErrorOf(await Save(owner, lot, new { place = "outside", kind = "feature", label = "Tow bar", photo = Guid.NewGuid().ToString(), frame = 0, track = new[] { new { d = 0, x = 0.5, y = 0.5 } } })));
         Assert.Equal("Tap the spin where the hotspot is.", await ErrorOf(await Save(owner, lot, new { place = "outside", kind = "feature", label = "Tow bar", frame = 12, track = new[] { new { d = 0, x = 0.5, y = 0.5 } } })));
         Assert.Equal("Tap the inside where the hotspot is.", await ErrorOf(await Save(owner, lot, new { place = "inside", kind = "damage", label = "Seat wear" })));
+        // a video is a YouTube video that plays on other sites, read and checked as a listing's video is
+        Assert.Equal(ListingVideo.Word("notYouTube"),
+            await ErrorOf(await Save(owner, lot, new { place = "inside", kind = "feature", label = "Seats", video = "https://vimeo.com/76979871", yaw = 0, pitch = 0 })));
+        Assert.Equal(ListingVideo.Word("cantPlay"),
+            await ErrorOf(await Save(owner, lot, new { place = "inside", kind = "feature", label = "Seats", video = "https://youtu.be/aBcDeFgHiJk", yaw = 0, pitch = 0 })));
 
         // marked by sales on its team: on the spin with a photo, followed round two pictures; on the inside
         var res = await Save(sales, lot, new
@@ -242,8 +253,13 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
         var tow = (await Json(res))["spot"]!.AsObject();
         Assert.Equal(("outside", "feature", "Tow bar and wiring", 3), ((string?)tow["place"], (string?)tow["kind"], (string?)tow["label"], (int)tow["frame"]!));
         Assert.Equal("[{\"d\":0,\"x\":0.5523,\"y\":0.6},{\"d\":2,\"x\":0.61,\"y\":0.6}]", tow["track"]!.ToJsonString());
-        var seat = (await Json(await Save(owner, lot, new { place = "inside", kind = "damage", label = "Wear on the driver's seat", yaw = -30, pitch = -20.54 })))["spot"]!;
-        Assert.Equal((330.0, -20.5), ((double)seat["yaw"]!, (double)seat["pitch"]!));
+        var seat = (await Json(await Save(owner, lot, new
+        {
+            place = "inside", kind = "damage", label = "Wear on the driver's seat", video = " https://www.youtube.com/watch?v=M7lc1UVf-VE&t=12s ", yaw = -30, pitch = -20.54,
+        })))["spot"]!;
+        Assert.Equal((330.0, -20.5, "M7lc1UVf-VE"), ((double)seat["yaw"]!, (double)seat["pitch"]!, (string?)seat["video"]));
+        Assert.Contains("M7lc1UVf-VE", youtube.Asked);
+        Assert.Null(tow["video"]);
 
         // the listing shows them, the outside's on the spin and the inside's inside it
         var spin = (await BundleAsync(anon, host.Services, lot))["spin"]!;
@@ -252,8 +268,9 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
         Assert.Equal($"https://photos.example/storage/lot-photos/{lot}/tow-bar.jpg", (string?)shown["photo"]);
         Assert.Null(shown["yaw"]);
         var inner = spin["inside"]!["spots"]!.AsArray().Single()!;
-        Assert.Equal(("damage", 330.0, -20.5), ((string?)inner["kind"], (double)inner["yaw"]!, (double)inner["pitch"]!));
+        Assert.Equal(("damage", 330.0, -20.5, "M7lc1UVf-VE"), ((string?)inner["kind"], (double)inner["yaw"]!, (double)inner["pitch"]!, (string?)inner["video"]));
         Assert.Null(inner["photo"]);
+        Assert.Null(shown["video"]);
 
         // changed by its id; the page has both, each with its photo's address
         var changed = (await Json(await Save(owner, lot, new { id = (long)tow["id"]!, place = "outside", kind = "feature", label = "Tow bar", frame = 5, track = new[] { new { d = 0, x = 0.4, y = 0.5 } } })))["spot"]!;

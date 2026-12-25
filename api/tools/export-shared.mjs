@@ -236,7 +236,8 @@ const apps = {
     // own: blue and urgent), in order, and the viewer's words (a sentence's blanks in braces)
     spots: { kinds: SPOT_KIND_KEYS.map((key) => ({ key, name: SPOT_KINDS[key].name, colour: SPOT_KINDS[key].colour })),
       words: { ...Object.fromEntries(Object.entries(SPOT_WORDS).filter(([, v]) => typeof v === 'string')), dot: SPOT_WORDS.dot('{kind}', '{label}'),
-        count: SPOT_WORDS.count(2).replace('2', '{n}'), one: SPOT_WORDS.count(1), photo: SPOT_WORDS.photo('{label}'), turnTo: SPOT_WORDS.turnTo('{label}') } },
+        count: SPOT_WORDS.count(2).replace('2', '{n}'), one: SPOT_WORDS.count(1), photo: SPOT_WORDS.photo('{label}'), video: SPOT_WORDS.video('{label}'),
+        turnTo: SPOT_WORDS.turnTo('{label}') } },
     // a listing's video (src/lib/listingVideo.ts, migration 124): List an item's field, the page in the listing's photos,
     // and the links a seller pastes (the patterns, run with JavaScript's meaning: app.json's youtubeId cases)
     video: { words: { ...Object.fromEntries(Object.entries(VIDEO_WORDS).filter(([, v]) => typeof v === 'string')), noRoom: VIDEO_WORDS.noRoom('{max}'),

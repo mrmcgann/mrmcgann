@@ -144,6 +144,7 @@ export const LISTING_PAGE = {
   // the hotspots on its 360° spin and inside (migration 144): one that breaks the rules taken down, the seller told why
   spots: "Its hotspots",
   spotPlace: (place: string) => (place === "inside" ? "Inside" : "On the spin"),
+  spotVideo: "Its video, on YouTube",
   spotOff: "Take it down",
   spotOffWhy: "Why (the seller is told)",
   spotOffConfirm: "The seller is told why. Its other hotspots stay.",
