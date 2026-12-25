@@ -431,6 +431,7 @@ app.MapLeadsEndpoints();
 app.MapClockEndpoints();
 app.MapWatchEndpoints();
 app.MapRecentEndpoints();
+app.MapSuggestEndpoints();
 app.MapPlacesEndpoints();
 app.MapOnCallReplyEndpoints();
 app.MapPaperEndpoints();

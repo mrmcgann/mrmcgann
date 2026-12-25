@@ -14,6 +14,8 @@ namespace Tyrebiter.Api.Endpoints;
 ///    only those still for sale (the home page's Look again), <c>limit</c> at most that many.
 ///  - POST /api/recently-viewed { op: "clear" } or { op: "remember", on }: clear them all, or the switch (off forgets
 ///    them all at once); either answers as GET does.
+///  - Both carry <c>suggest</c> (migration 134): the member's switch for Listings you might like, which they're made from,
+///    changed by POST { op: "suggest", on } (off, none are worked out; nothing's kept for them either way).
 /// Never anyone else's, and never a listing of their own.
 /// </summary>
 public static class RecentEndpoints
@@ -35,10 +37,11 @@ public static class RecentEndpoints
             with m as (select my_recently_viewed($2::boolean, $3::int) m),
                  r as (select (t.x->>'lot')::bigint lot_id, (t.x->>'at')::timestamptz viewed_at, t.n from m, jsonb_array_elements(m.m->'items') with ordinality as t(x, n))
             select jsonb_build_object('remember', (select m->'remember' from m), 'max', (select m->'max' from m), 'days', (select m->'days' from m),
+              'suggest', (select my_suggestions(0)->'on'),
               'items', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} || jsonb_build_object('viewed_at', r.viewed_at) order by r.n)
                 from r join lots l on l.id = r.lot_id), '[]'::jsonb))::text
             """, [photoBase, open, limit], ctx.RequestAborted);
-        return Edge.Json(json ?? """{"remember":true,"items":[]}""");
+        return Edge.Json(json ?? """{"remember":true,"suggest":true,"items":[]}""");
     }
 
     /// <summary>GET: theirs; ?open=1 only those still for sale, ?limit= at most that many.</summary>
@@ -58,17 +61,18 @@ public static class RecentEndpoints
         }
     }
 
-    /// <summary>POST: clear them all, or the switch; answers with what's kept now.</summary>
+    /// <summary>POST: clear them all, or either switch; answers with what's kept now.</summary>
     internal static async Task<IResult> Change(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
         var b = await Body.ReadAsync(ctx);
         var op = b.Text("op");
-        if (!b.Parsed || op is not ("clear" or "remember") || (op == "remember" && !b.Has("on"))) return Members.Fail("That didn't work. Try again.");
+        if (!b.Parsed || op is not ("clear" or "remember" or "suggest") || (op is ("remember" or "suggest") && !b.Has("on"))) return Members.Fail("That didn't work. Try again.");
         try
         {
             if (op == "clear") await db.ScalarAsync(who, "select recently_viewed_clear()::text", [], ctx.RequestAborted);
+            else if (op == "suggest") await db.ScalarAsync(who, "select suggestions_on($1::boolean)::text", [b.Truthy("on")], ctx.RequestAborted);
             else await db.ScalarAsync(who, "select recently_viewed_remember($1::boolean)::text", [b.Truthy("on")], ctx.RequestAborted);
             return await ReadAsync(ctx, db, who, site.Value.PhotoBase, false, null);
         }

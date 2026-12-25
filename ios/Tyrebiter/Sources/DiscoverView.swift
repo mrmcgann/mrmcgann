@@ -38,14 +38,15 @@ struct TrySearch: Identifiable, Sendable {
     ]
 }
 
-/// Discover, the Trade Me way: search, the 13 categories with what's live in each, featured listings, closing soon,
-/// just listed, and List an item.
+/// Discover, the Trade Me way: search, the 13 categories with what's live in each, featured listings, a member's
+/// Listings you might like (after what sellers paid for), closing soon, just listed, and List an item.
 struct DiscoverView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @State private var model = HomeModel()
     @State private var again = LookAgainModel()
+    @State private var suggested = SuggestModel()
     @State private var photo = false
 
     var body: some View {
@@ -86,7 +87,10 @@ struct DiscoverView: View {
         .refreshable { await model.load(app.api) }
         .task { if model.home == nil { await model.load(app.api) } }
         .task { await app.loadAds() }
-        .task(id: member.state) { await again.load(app.api, signedIn: member.signedIn, limit: app.words.recent?.limits.home ?? 4) }
+        .task(id: member.state) {
+            await again.load(app.api, signedIn: member.signedIn, limit: app.words.recent?.limits.home ?? 4)
+            await suggested.load(app.api, signedIn: member.signedIn, limit: app.words.suggest?.limits.home ?? 8)
+        }
         .toolbar(.hidden, for: .navigationBar)
         .photoSearch(isPresented: $photo)
     }
@@ -162,6 +166,8 @@ struct DiscoverView: View {
         if !home.promoted.isEmpty {
             row("Featured.", more: .results(query: "sort=featured", title: "Featured"), lots: home.promoted, featured: true)
         }
+        // a member's Listings you might like (migration 134), after what sellers paid for; About these goes to its switch
+        if !suggested.lots.isEmpty, let w = app.words.suggest { suggestedRow(w) }
         if home.ending.isEmpty {
             EmptyBox(title: "Nothing's live yet.", sub: "Be the first: list something today, or save a search and we'll tell you when it's listed.")
                 .padding(.horizontal, Metrics.gutter)
@@ -186,6 +192,30 @@ struct DiscoverView: View {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(lots) { lot in
                         NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: featured) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, Metrics.gutter)
+            }
+        }
+    }
+
+    /// Listings you might like (migration 134): what they're picked from, and About these (their switch on Recently
+    /// viewed) under it, since the heading's long.
+    private func suggestedRow(_ w: SuggestWords) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHead(title: (w.row["title"] ?? "") + ".")
+                Text(w.row["lede"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                NavigationLink(value: Route.recentlyViewed) {
+                    Text((w.row["about"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(suggested.lots) { lot in
+                        NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: false) }
                             .buttonStyle(.plain)
                     }
                 }

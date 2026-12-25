@@ -17,15 +17,17 @@ import { count } from '../shared/links';
 import { AdSlot } from '../shared/ad-slot';
 import { HomeFinder } from '../shared/home-finder';
 import { LookAgain } from '../shared/look-again';
+import { YouMightLike } from '../shared/you-might-like';
 
 /**
  * The home page, laid out like Trade Me Motors: search first, then every category with how many are listed now, the
  * home page's ad spot, a member's own Look again (the latest they've looked at, still for sale), the featured listings
- * sellers paid for, what's closing soon and what's just listed, and selling.
+ * sellers paid for, a member's Listings you might like (migration 134: after what sellers paid for, never above it),
+ * what's closing soon and what's just listed, and selling.
  */
 @Component({
   selector: 'tb-home',
-  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder, LookAgain],
+  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder, LookAgain, YouMightLike],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -62,14 +64,16 @@ import { LookAgain } from '../shared/look-again';
     <div class="wrap"><tb-ad-slot spot="home" extra="ad-band" /></div>
     <tb-look-again />
 
+    @if (h?.promoted?.length) {
+      <section class="wrap mh-row" data-testid="home-featured">
+        <div class="mh-rowhead"><h2 class="d3">Featured</h2><a class="more" routerLink="/auctions">See everything ›</a></div>
+        <p class="muted" style="margin:-10px 0 18px;font-size:14px">{{ featuredNote }}</p>
+        <div class="grid">@for (l of h!.promoted; track l.id) { <tb-lot-card [lot]="l" /> }</div>
+      </section>
+    }
+    <tb-you-might-like />
+
     @if (h) {
-      @if (h.promoted.length) {
-        <section class="wrap mh-row" data-testid="home-featured">
-          <div class="mh-rowhead"><h2 class="d3">Featured</h2><a class="more" routerLink="/auctions">See everything ›</a></div>
-          <p class="muted" style="margin:-10px 0 18px;font-size:14px">{{ featuredNote }}</p>
-          <div class="grid">@for (l of h.promoted; track l.id) { <tb-lot-card [lot]="l" /> }</div>
-        </section>
-      }
       @if (h.ending.length) {
         <section class="wrap mh-row" data-testid="home-ending">
           <div class="mh-rowhead"><h2 class="d3">Closing soon</h2><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Everything closing soon ›</a></div>

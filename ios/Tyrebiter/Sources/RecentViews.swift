@@ -39,7 +39,8 @@ final class RecentModel {
 
 /// Recently viewed (migration 122), the way Trade Me's app has it in My Trade Me: the listings the member looked at while
 /// logged in (on the website or in an app), newest first, with Trade Me's switch, "Remember my recent listings", and
-/// clearing them all. Turning it off forgets them, so both are asked on the screen first.
+/// clearing them all. Turning it off forgets them, so both are asked on the screen first. Below it, the switch for
+/// Listings you might like (migration 134), which changes at once: nothing's kept for them either way.
 struct RecentlyViewedView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -54,6 +55,7 @@ struct RecentlyViewedView: View {
                 if let kept = model.kept {
                     remember(kept)
                     if model.asking == .off { ask(w?.word("offAsk"), yes: w?.word("offYes"), no: w?.word("offNo")) { await change { try await app.api.rememberViewed(false) } } }
+                    suggest(kept)
                     if let error = model.error { NoticeBox(text: error) }
                     if kept.remember { list(kept) }
                 } else if model.failed {
@@ -91,6 +93,23 @@ struct RecentlyViewedView: View {
             .disabled(model.busy)
             Text(kept.remember ? (w?.keepLine(max: kept.max, days: kept.days) ?? "") + " " + (w?.word("rememberHint") ?? "") : w?.word("off") ?? "")
                 .font(Txt.small).foregroundStyle(Palette.muted)
+        }
+        .padding(18)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+    }
+
+    /// Listings you might like's switch (migration 134): either way at once.
+    private func suggest(_ kept: RecentlyViewed) -> some View {
+        let s = app.words.suggest?.switch
+        return VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(
+                get: { kept.suggest },
+                set: { on in Task { await change { try await app.api.suggestListings(on) } } })) {
+                Text(s?["title"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            }
+            .tint(Palette.blue)
+            .disabled(model.busy)
+            Text((kept.suggest ? s?["hint"] : s?["off"]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }
         .padding(18)
         .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
@@ -147,5 +166,19 @@ final class LookAgainModel {
         guard signedIn else { lots = []; return }
         guard let kept = try? await api.recentlyViewed(open: true, limit: limit) else { return }
         lots = kept.remember ? Array(kept.items.prefix(limit)) : []
+    }
+}
+
+/// Discover's Listings you might like (migration 134), as Trade Me's home page has "Recommended for You": the API works
+/// them out for the member alone, asked each time Discover's shown; nothing for someone not logged in, or with them off.
+@MainActor
+@Observable
+final class SuggestModel {
+    var lots: [CardLot] = []
+
+    func load(_ api: TyrebiterAPI, signedIn: Bool, limit: Int) async {
+        guard signedIn else { lots = []; return }
+        guard let found = try? await api.suggestions(limit: limit) else { return }
+        lots = found.on ? Array(found.items.prefix(limit)) : []
     }
 }

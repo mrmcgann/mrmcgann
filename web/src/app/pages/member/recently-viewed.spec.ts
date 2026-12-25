@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of, throwError, type Observable } from 'rxjs';
 import { RECENT_PAGE } from '@/lib/recentWords';
+import { SUGGEST_SWITCH } from '@/lib/suggestWords';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { RecentlyViewedPage, type RecentlyViewed } from './recently-viewed';
@@ -79,6 +80,28 @@ describe('recently viewed', () => {
     expect(sent[1]).toEqual({ op: 'remember', on: true });
     expect(q('recent-off-ask')).toBeNull();
     expect(q('recent-empty')).not.toBeNull();
+  });
+
+  it('turns Listings you might like off and on at once, without asking or touching what they looked at', async () => {
+    const { q, sent, settle } = open(() => of(kept()), (b) => of({ ...kept(), suggest: b['on'] as boolean }));
+    await settle();
+    const box = q('recent-suggest') as HTMLInputElement;
+    expect(q('recent-suggest-box')!.id).toBe('suggest');
+    expect(box.checked).toBe(true);
+    expect(q('recent-suggest-box')!.textContent).toContain(SUGGEST_SWITCH.title);
+    expect(q('recent-suggest-box')!.textContent).toContain(SUGGEST_SWITCH.hint);
+    box.click();
+    await settle();
+    expect(sent).toEqual([{ op: 'suggest', on: false }]);
+    expect(q('recent-off-ask')).toBeNull();
+    expect((q('recent-suggest') as HTMLInputElement).checked).toBe(false);
+    expect(q('recent-suggest-box')!.textContent).toContain(SUGGEST_SWITCH.off);
+    expect((q('recent-remember') as HTMLInputElement).checked).toBe(true);
+    expect(q('recent-lots')).not.toBeNull();
+    (q('recent-suggest') as HTMLInputElement).click();
+    await settle();
+    expect(sent[1]).toEqual({ op: 'suggest', on: true });
+    expect((q('recent-suggest') as HTMLInputElement).checked).toBe(true);
   });
 
   it("says when it can't load, and when a change didn't go through", async () => {

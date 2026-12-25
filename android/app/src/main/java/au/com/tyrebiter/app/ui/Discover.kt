@@ -50,8 +50,8 @@ internal val TRY = listOf(
 )
 
 /**
- * Discover, the Trade Me way: search, the 13 categories with what's live in each, featured listings, closing soon,
- * just listed, and List an item.
+ * Discover, the Trade Me way: search, the 13 categories with what's live in each, featured listings, a member's
+ * Listings you might like (after what sellers paid for), closing soon, just listed, and List an item.
  */
 @Composable
 fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
@@ -61,10 +61,13 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     // a member's own Look again (migration 122): the latest they've looked at, still for sale
     val member = LocalMember.current
     val again = rememberLookAgain(member.api, member.signedIn, shared.words.recent.limits.home)
+    // and their Listings you might like (migration 134), worked out for them alone
+    val suggested = rememberSuggestions(member.api, member.signedIn, shared.words.suggest.limits.home)
     // the camera beside the search bar, as Trade Me's app has it (search by photo, register section 82)
     var photo by rememberSaveable { mutableStateOf(false) }
     val photoOn = LocalAppConfig.current?.photoSearch == true
-    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, photo = if (photoOn) ({ photo = true }) else null, onRefresh = model::reload)
+    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, suggested = suggested,
+        photo = if (photoOn) ({ photo = true }) else null, onRefresh = model::reload)
     if (photo) PhotoSearchDialog(api, shared, nav) { photo = false }
 }
 
@@ -73,7 +76,7 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
 @Composable
 fun DiscoverContent(
     state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, lookAgain: List<CardLot> = emptyList(),
-    photo: (() -> Unit)? = null, onRefresh: () -> Unit,
+    suggested: List<CardLot> = emptyList(), photo: (() -> Unit)? = null, onRefresh: () -> Unit,
 ) {
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
@@ -137,6 +140,22 @@ fun DiscoverContent(
                             Column(pad) { SectionHead("Featured.", "See all ›") { nav.go(Route.Results("sort=featured", "Featured")) } }
                             LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 items(home.promoted, key = { "p${it.id}" }) { MiniCard(it, shared, open, featured = true) }
+                            }
+                        }
+                    }
+                    // a member's Listings you might like (migration 134), after what sellers paid for; About these goes to its switch
+                    if (suggested.isNotEmpty()) item(key = "you-might-like") {
+                        val w = shared.words.suggest.row
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // the heading's long, so what they're picked from and About these go under it
+                            Column(pad, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                SectionHead("${w["title"].orEmpty()}.")
+                                Text(w["lede"].orEmpty(), style = T.small.copy(color = C.muted))
+                                Text("${w["about"].orEmpty()} ›", style = T.strong.copy(color = C.blue),
+                                    modifier = Modifier.clickableNoRipple { nav.go(Route.RecentlyViewed) })
+                            }
+                            LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                items(suggested, key = { "s${it.id}" }) { MiniCard(it, shared, open) }
                             }
                         }
                     }

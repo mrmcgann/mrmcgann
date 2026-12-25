@@ -33,10 +33,13 @@ import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.RecentlyViewed
 import au.com.tyrebiter.app.data.RecentWords
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.SuggestWords
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.clearRecentlyViewed
 import au.com.tyrebiter.app.data.recentlyViewed
 import au.com.tyrebiter.app.data.rememberViewed
+import au.com.tyrebiter.app.data.suggestListings
+import au.com.tyrebiter.app.data.suggestions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -46,7 +49,8 @@ enum class RecentAsk { Off, Clear }
 /**
  * Recently viewed (migration 122), the way Trade Me's app has it in My Trade Me: the listings the member looked at while
  * logged in (on the website or in an app), newest first, with Trade Me's switch, "Remember my recent listings", and
- * clearing them all. Turning it off forgets them, so both are asked on the screen first.
+ * clearing them all. Turning it off forgets them, so both are asked on the screen first. Below it, the switch for
+ * Listings you might like (migration 134), which changes at once: nothing's kept for them either way.
  */
 @Composable
 fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
@@ -105,6 +109,7 @@ fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
                 ask = { asking = it },
                 turnOff = { change { member.api.rememberViewed(false) } },
                 clear = { change { member.api.clearRecentlyViewed() } },
+                setSuggest = { on -> change { member.api.suggestListings(on) } },
             )
         }
     }
@@ -115,6 +120,7 @@ fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
 fun RecentlyViewedContent(
     kept: RecentlyViewed?, failed: Boolean, busy: Boolean, error: String?, asking: RecentAsk?, shared: Shared, nav: Nav,
     retry: () -> Unit, setRemember: (Boolean) -> Unit, ask: (RecentAsk?) -> Unit, turnOff: () -> Unit, clear: () -> Unit,
+    setSuggest: (Boolean) -> Unit = {},
 ) {
     val w = shared.words.recent
     Column(
@@ -126,6 +132,7 @@ fun RecentlyViewedContent(
             kept != null -> {
                 RememberBox(kept, w, busy, setRemember)
                 if (asking == RecentAsk.Off) AskBox(w.word("offAsk"), w.word("offYes"), w.word("offNo"), busy, turnOff) { ask(null) }
+                SuggestBox(kept, shared.words.suggest, busy, setSuggest)
                 if (error != null) Notice(error)
                 if (kept.remember) {
                     if (kept.items.isEmpty()) {
@@ -164,6 +171,21 @@ private fun RememberBox(kept: RecentlyViewed, w: RecentWords, busy: Boolean, set
     }
 }
 
+/** Listings you might like's switch (migration 134): either way at once. */
+@Composable
+private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, setSuggest: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = kept.suggest, enabled = !busy, role = Role.Switch, onValueChange = setSuggest),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(w.toggle["title"].orEmpty(), style = T.strong, modifier = Modifier.weight(1f))
+            Switch(checked = kept.suggest, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+        }
+        Text((if (kept.suggest) w.toggle["hint"] else w.toggle["off"]).orEmpty(), style = T.small.copy(color = C.muted))
+    }
+}
+
 /** Asked on the screen, never in a pop-up: what happens, then yes or keep things as they are. */
 @Composable
 private fun AskBox(question: String, yes: String, no: String, busy: Boolean, go: () -> Unit, keep: () -> Unit) {
@@ -189,6 +211,25 @@ fun rememberLookAgain(api: TyrebiterApi, signedIn: Boolean, limit: Int): List<Ca
     LaunchedEffect(signedIn) {
         lots = if (!signedIn) emptyList() else try {
             api.recentlyViewed(open = true, limit = limit).let { if (it.remember) it.items.take(limit) else emptyList() }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            lots
+        }
+    }
+    return lots
+}
+
+/**
+ * Discover's Listings you might like (migration 134), as Trade Me's home page has "Recommended for You": the API works
+ * them out for the member alone, asked each time Discover's shown; nothing for someone not logged in, or with them off.
+ */
+@Composable
+fun rememberSuggestions(api: TyrebiterApi, signedIn: Boolean, limit: Int): List<CardLot> {
+    var lots by remember { mutableStateOf<List<CardLot>>(emptyList()) }
+    LaunchedEffect(signedIn) {
+        lots = if (!signedIn) emptyList() else try {
+            api.suggestions(limit).let { if (it.on) it.items.take(limit) else emptyList() }
         } catch (c: CancellationException) {
             throw c
         } catch (_: Exception) {

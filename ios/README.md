@@ -110,6 +110,14 @@ search does, by its link, and its results say "From your photo:" while they're t
 `AppModel.photoNote`), with "Try another photo". In App Store Connect's App Privacy, declare User Content, Photos or
 Videos: not linked to the person, for app functionality (Tyrebiter keeps nothing; Anthropic deletes it within 30 days).
 
+Listings you might like (migration 134; register section 83: Trade Me's home page stripe "Recommended for You"): a
+member's own on Discover, after the featured listings (`SuggestModel`, the kit's `suggestions(limit:)`, `GET
+/api/suggestions`), worked out by the API from the listings they've looked at (Recently viewed), watched and bid on, and
+their saved searches; "About these" opens Recently viewed, where their switch is (`RecentlyViewed.suggest`,
+`suggestListings(_:)`). A listing's "Other listings you might like" are the API's `similar`: the same make and model
+first. In App Store Connect's App Privacy, declare Usage Data, Product Interaction (the listings looked at while logged
+in) and Search History (saved searches): linked to the person, for App Functionality and Product Personalization.
+
 ## Stores and compare
 
 Stores are the website's own (`StoresViews.swift`; the kit's `Stores.swift`): every store on show (Discover's Stores

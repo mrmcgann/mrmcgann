@@ -416,6 +416,8 @@ data class SharedWords(
     val autobiller: AutobillerWords = AutobillerWords(),
     /** Search by photo (register section 82): the camera's panel, the results' line, and the API's words when it doesn't work. */
     val photo: PhotoWords = PhotoWords(),
+    /** Listings you might like (migration 134): Discover's row, how many it asks for, and its switch on Recently viewed. */
+    val suggest: SuggestWords = SuggestWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)

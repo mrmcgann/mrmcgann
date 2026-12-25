@@ -7502,6 +7502,24 @@
         "all": "Everything you've looked at"
       }
     },
+    "suggest": {
+      "limits": {
+        "home": 8,
+        "similar": 8,
+        "max": 24,
+        "seeds": 12
+      },
+      "row": {
+        "title": "Listings you might like",
+        "lede": "Picked for you from what you've looked at, watched and bid on, and your saved searches.",
+        "about": "About these"
+      },
+      "switch": {
+        "title": "Suggest listings I might like",
+        "hint": "We pick them from the listings you've looked at, watched and bid on, and your saved searches, and show them on our home page and in our apps. Only you see them, and nobody can pay to be in them.",
+        "off": "We're not suggesting listings to you. Turn it on to see them on our home page and in our apps."
+      }
+    },
     "cards": {
       "limits": {
         "max": 5,

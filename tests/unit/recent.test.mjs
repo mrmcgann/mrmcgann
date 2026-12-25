@@ -71,7 +71,7 @@ ok('Help: where they are, for how long, nobody else sees them, and the switch', 
   && /the last 50 listings you looked at while logged in, newest first, each kept for 90 days/.test(help) && /Look again/.test(help)
   && /a seller is never told who looked/.test(help) && /Remember the listings I look at/.test(help));
 ok('Privacy: collected, yours alone, and how long', /the listings you look at while logged in \(your Recently viewed, unless you turn it off\)/.test(privacy)
-  && /favourite sellers and Recently viewed are yours alone: a seller isn't told who saved them or who looked at their listings/.test(privacy)
+  && /favourite sellers, Recently viewed and the listings we suggest you might like are yours alone: a seller isn't told who saved them, who looked at their listings or who they're suggested to/.test(privacy)
   && /Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off/.test(privacy));
 
 console.log(`recently viewed: ${pass} passed, ${fail} failed`);

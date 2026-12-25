@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { RECENT_PAGE, recentCountLine, recentKeepLine } from '@/lib/recentWords';
+import { SUGGEST_SWITCH } from '@/lib/suggestWords';
 import { Api, type CardLot } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { Session } from '../../core/session';
@@ -9,9 +10,13 @@ import { privatePage } from '../../core/page';
 import { AccountNav } from '../../shared/account-nav';
 import { LotCard } from '../../shared/lot-card';
 
-/** What GET and POST /api/recently-viewed answer (migration 122): the switch, the limits and the listings as cards. */
+/**
+ * What GET and POST /api/recently-viewed answer (migration 122): the switch, the limits and the listings as cards, and
+ * (migration 134) the switch for Listings you might like, which are made from them.
+ */
 export interface RecentlyViewed {
   remember: boolean;
+  suggest?: boolean;
   max: number;
   days: number;
   items: (CardLot & { viewed_at: string })[];
@@ -21,6 +26,8 @@ export interface RecentlyViewed {
  * Recently viewed (/account/recently-viewed; migration 122), the way Trade Me keeps them in My Trade Me: the listings
  * they've looked at while logged in, newest first (closed ones too, as their cards say), with Trade Me's switch,
  * "Remember my recent listings", and clearing them all. Turning it off forgets them, so both are asked on the page.
+ * Below it (#suggest, migration 134), the switch for Listings you might like: off, none are worked out, and nothing's
+ * kept for them either way, so it changes at once.
  */
 @Component({
   selector: 'tb-recently-viewed',
@@ -60,6 +67,10 @@ export interface RecentlyViewed {
                 <button type="button" class="btn btn-soft" (click)="asking.set(null)">{{ w.offNo }}</button>
               </div>
             }
+            <div class="rv-switch" id="suggest" data-testid="recent-suggest-box">
+              <label class="rf-switch"><span>{{ s.title }}</span><input type="checkbox" role="switch" [checked]="d.suggest !== false" [disabled]="busy()" (change)="suggest($event)" data-testid="recent-suggest" /></label>
+              <p class="muted">{{ d.suggest !== false ? s.hint : s.off }}</p>
+            </div>
             @if (error(); as e) { <p class="errmsg" role="alert" style="margin:0" data-testid="recent-error">{{ e }}</p> }
             <div role="status" class="sr-only">{{ said() }}</div>
             @if (d.remember) {
@@ -93,6 +104,8 @@ export class RecentlyViewedPage {
   private readonly api = inject(Api);
   readonly session = inject(Session);
   readonly w = RECENT_PAGE;
+  readonly s = SUGGEST_SWITCH;
+  private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
   readonly countLine = recentCountLine;
   readonly data = signal<RecentlyViewed | null>(null);
   readonly failed = signal(false);
@@ -118,6 +131,8 @@ export class RecentlyViewedPage {
     this.failed.set(false);
     try {
       this.data.set(await firstValueFrom(this.api.get<RecentlyViewed>('/api/recently-viewed')));
+      // "About these" on the home page comes to the switch (#suggest), once it's on the page
+      if (this.fragment) setTimeout(() => document.getElementById(this.fragment!)?.scrollIntoView());
     } catch {
       this.failed.set(true);
     }
@@ -138,6 +153,11 @@ export class RecentlyViewedPage {
 
   clear(): Promise<void> {
     return this.send({ op: 'clear' }, RECENT_PAGE.cleared);
+  }
+
+  /** Listings you might like's switch: either way at once (nothing's kept for them, so there's nothing to lose). */
+  suggest(e: Event): Promise<void> {
+    return this.send({ op: 'suggest', on: (e.target as HTMLInputElement).checked }, '');
   }
 
   private async send(body: Record<string, unknown>, said: string): Promise<void> {

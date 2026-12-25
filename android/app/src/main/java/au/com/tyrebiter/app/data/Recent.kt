@@ -14,6 +14,8 @@ import kotlinx.serialization.json.put
 data class RecentlyViewed(
     /** Trade Me's switch: off, nothing's kept. */
     val remember: Boolean = true,
+    /** The switch for Listings you might like (migration 134), which are made from them: off, none are worked out. */
+    val suggest: Boolean = true,
     /** How many are kept (the newest), and for how many days. */
     val max: Int = 50,
     val days: Int = 90,
@@ -57,3 +59,7 @@ suspend fun TyrebiterApi.clearRecentlyViewed(): RecentlyViewed =
 /** Trade Me's switch: off forgets them all at once and keeps no more until it's on again. */
 suspend fun TyrebiterApi.rememberViewed(on: Boolean): RecentlyViewed =
     decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "remember"); put("on", on) }))
+
+/** Listings you might like's switch (migration 134): either way at once, and what's kept stays as it is. */
+suspend fun TyrebiterApi.suggestListings(on: Boolean): RecentlyViewed =
+    decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "suggest"); put("on", on) }))

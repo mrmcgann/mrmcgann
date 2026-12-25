@@ -48,6 +48,7 @@ import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.ReachBanner
 import au.com.tyrebiter.app.data.RecentlyViewed
+import au.com.tyrebiter.app.data.Suggestions
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SecurityFactor
 import au.com.tyrebiter.app.data.SecurityPage
@@ -163,6 +164,20 @@ private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread:
 @Composable
 fun DiscoverPreview() = Frame(Tab.Discover) {
     DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
+}
+
+/**
+ * Discover for a member (migrations 122 and 134): their Look again, and Listings you might like after the featured
+ * listings, as the API answered for a member who looked at a boat, a caravan and a car on the seed
+ * (tests/fixtures/api/recently-viewed.json and suggestions.json).
+ */
+@PreviewTest
+@Preview(name = "Discover, for a member", widthDp = 412, heightDp = 2900, showBackground = true)
+@Composable
+fun DiscoverMemberPreview() = Frame(Tab.Discover) {
+    val kept = TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), fixture("recently-viewed.json"))
+    val found = TyrebiterApi.json.decodeFromString(Suggestions.serializer(), fixture("suggestions.json"))
+    DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav, lookAgain = kept.items, suggested = found.items) {}
 }
 
 /** Tyrebiter can't be reached but its status page can (docs/legal-basis.md section 59): the banner across the top, with what the status page says. */

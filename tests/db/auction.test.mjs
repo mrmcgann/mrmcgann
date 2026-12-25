@@ -12739,6 +12739,80 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
 }
 
+// ---------- listings you might like (migration 134): a listing's similar ones, and a member's, from what they looked at ----------
+{
+  U.SG = 'e0e0e0e0-0000-4000-8000-0000000000f8';
+  await c.query(`insert into auth.users (id, email) values ($1, 'sg@x.au')`, [U.SG]);
+  // listings made for this block, live, of a make of their own: the one looked at (Bea's), the same make and model near its
+  // price (C's), the same model far off (D's), the same make (C's), Bea's own of the same model, the same kind of another
+  // make (D's), one of SG's own, and a caravan for a saved search
+  await c.query(`alter table lots disable trigger user`);
+  const L = (id, seller, cat, kind, make, model, year, price, state) => c.query(
+    `insert into lots (id, status, title, category, kind, make, model, year, start_price, state, seller_id, collect_from, starts_at, ends_at)
+     values ($1::bigint, 'live', 'Like ' || $1::text, $2, $3, $4, $5, $6::int, $7::numeric, $8, $9::uuid, 'seller', now() - interval '1 hour',
+             now() + interval '5 days' + ($1::bigint - 13400) * interval '1 minute')`,
+    [id, cat, kind, make, model, year, price, state, seller]);
+  await L(13400, U.B, 'cars', 'ute', 'Zedsuggest', 'Prowl', 2020, 30000, 'QLD');
+  await L(13401, U.C, 'cars', 'ute', 'Zedsuggest', 'Prowl', 2021, 32000, 'QLD');
+  await L(13402, U.D, 'cars', 'ute', 'Zedsuggest', 'Prowl', 2015, 9000, 'WA');
+  await L(13403, U.C, 'cars', 'ute', 'Zedsuggest', 'Sprint', 2020, 30000, 'QLD');
+  await L(13404, U.B, 'cars', 'ute', 'Zedsuggest', 'Prowl', 2020, 30000, 'QLD');
+  await L(13405, U.D, 'cars', 'ute', 'Otherzed', 'Thing', 2020, 30000, 'QLD');
+  await L(13406, U.SG, 'cars', 'ute', 'Zedsuggest', 'Prowl', 2020, 30000, 'QLD');
+  await L(13407, U.C, 'caravans', 'pop-top', 'Zedvan', 'Nest', 2019, 40000, 'QLD');
+  await c.query(`alter table lots enable trigger user`);
+
+  // what's alike: nothing in another category; everything the same, 117
+  r = await as('anon', `select lot_likeness(lot_seed(l), m) v from lots l, lots m where l.id = 13400 and m.id = 13407`);
+  ok('likeness: nothing in another category', Number(r.rows?.[0]?.v) === 0, JSON.stringify(r));
+  r = await as('anon', `select lot_likeness(lot_seed(l), m) v from lots l, lots m where l.id = 13400 and m.id = 13404`);
+  ok('likeness: the same make, model, kind, year, price and state', Number(r.rows?.[0]?.v) === 117, JSON.stringify(r));
+  r = await as('anon', `select lot_likeness(lot_seed(l), m) v from lots l, lots m where l.id = 13400 and m.id = 13403`);
+  ok('likeness: the same make, another model', Number(r.rows?.[0]?.v) === 87, JSON.stringify(r));
+  r = await as('anon', `select suggest_limits() l`);
+  ok("limits: anyone's, as the website has them", r.rows?.[0]?.l?.home === 8 && r.rows[0].l.similar === 8 && r.rows[0].l.max === 24 && r.rows[0].l.seeds === 12, JSON.stringify(r.rows));
+
+  // a listing's similar listings: the same for everyone, read as them
+  const sim = async (lot, n = 8) => (await as('anon', `select lot_similar($1::bigint, $2::int) s`, [lot, n])).rows?.[0]?.s?.map(Number);
+  let s = await sim(13400);
+  ok('similar: the most alike first (the same make and model near its price, the same make, the same model further off, the same kind)',
+    JSON.stringify(s?.slice(0, 5)) === JSON.stringify([13406, 13401, 13403, 13402, 13405]), JSON.stringify(s));
+  ok("similar: never the seller's own, or itself", !s?.includes(13404) && !s?.includes(13400), JSON.stringify(s));
+  ok('similar: at most as many as asked', (await sim(13400, 2))?.length === 2);
+  s = await sim(13407); ok('similar: only its own category', !s?.some((x) => x >= 13400 && x <= 13406), JSON.stringify(s));
+  ok('similar: none for a listing there isn\'t', (await sim(99999999))?.length === 0);
+
+  // a member's suggestions
+  const sug = (who, n = 24) => as(who, `select my_suggestions($1::int) m`, [n]);
+  r = await sug('anon'); ok("suggestions: nobody's but a member's", r.error?.includes('permission denied'), r.error);
+  r = await sug('SG'); ok('suggestions: on, and none until they look at something', r.rows?.[0]?.m?.on === true && r.rows[0].m.items.length === 0, JSON.stringify(r.rows));
+  await as('SG', `select recent_view(13400)`);
+  r = await sug('SG'); let items = r.rows?.[0]?.m?.items?.map(Number);
+  ok('suggestions: like what they looked at, the most alike first (another seller\'s own too), never it or their own',
+    JSON.stringify(items?.slice(0, 4)) === JSON.stringify([13404, 13401, 13403, 13402]) && !items.includes(13400) && !items.includes(13406), JSON.stringify(items));
+  r = await sug('SG', 2); ok('suggestions: at most as many as asked', r.rows?.[0]?.m?.items?.length === 2, JSON.stringify(r.rows));
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, 13401)`, [U.SG]);
+  await c.query(`insert into saved_searches (user_id, label, query) values ($1, 'Vans', '{"cat":"caravans","make":"Zedvan"}')`, [U.SG]);
+  r = await sug('SG'); items = r.rows?.[0]?.m?.items?.map(Number);
+  ok('suggestions: what a saved search asks for too, never one they watch', items?.includes(13407) && !items.includes(13401), JSON.stringify(items));
+  r = await as('A', `select saved_search_seed(s) from saved_searches s limit 1`);
+  ok("suggestions: a saved search's seed is the server's alone", r.error?.includes('permission denied'), r.error);
+
+  // the switch: off, none are worked out; nothing was ever kept for them
+  r = await as('anon', `select suggestions_on(false)`); ok("switch: nobody's but a member's", r.error?.includes('permission denied'), r.error);
+  r = await as('SG', `select suggestions_on(false) s`); ok('switch: off', r.rows?.[0]?.s?.on === false, JSON.stringify(r.rows));
+  r = await sug('SG'); ok('switch: off, none worked out', r.rows?.[0]?.m?.on === false && r.rows[0].m.items.length === 0, JSON.stringify(r.rows));
+  r = await as('SG', `select suggestions_on(true) s`); ok('switch: on again', r.rows?.[0]?.s?.on === true, JSON.stringify(r.rows));
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [U.SG]);
+  r = await sug('SG'); ok('suggestions: none for a deleted account', r.rows?.[0]?.m?.on === false && r.rows[0].m.items.length === 0, JSON.stringify(r.rows));
+
+  await c.query(`delete from watchlist where user_id = $1`, [U.SG]);
+  await c.query(`delete from saved_searches where user_id = $1`, [U.SG]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lots where id between 13400 and 13407`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

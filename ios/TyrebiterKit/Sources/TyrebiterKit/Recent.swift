@@ -7,16 +7,19 @@ import Foundation
 public struct RecentlyViewed: Decodable, Sendable, Equatable {
     /// Trade Me's switch: off, nothing's kept.
     public var remember: Bool
+    /// The switch for Listings you might like (migration 134), which are made from them: off, none are worked out.
+    public var suggest: Bool
     /// How many are kept (the newest), and for how many days.
     public var max: Int
     public var days: Int
     /// The listings, newest look first, as cards (closed ones too, as their cards say).
     public var items: [CardLot]
 
-    enum CodingKeys: String, CodingKey { case remember, max, days, items }
+    enum CodingKeys: String, CodingKey { case remember, suggest, max, days, items }
 
-    public init(remember: Bool, max: Int, days: Int, items: [CardLot]) {
+    public init(remember: Bool, suggest: Bool = true, max: Int, days: Int, items: [CardLot]) {
         self.remember = remember
+        self.suggest = suggest
         self.max = max
         self.days = days
         self.items = items
@@ -25,6 +28,7 @@ public struct RecentlyViewed: Decodable, Sendable, Equatable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         remember = c.or(.remember, true)
+        suggest = c.or(.suggest, true)
         max = c.or(.max, 50)
         days = c.or(.days, 90)
         items = c.or(.items, [])
@@ -74,5 +78,10 @@ extension TyrebiterAPI {
     /// Trade Me's switch: off forgets them all at once and keeps no more until it's on again.
     public func rememberViewed(_ on: Bool) async throws -> RecentlyViewed {
         try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "remember", "on": .bool(on)]))
+    }
+
+    /// Listings you might like's switch (migration 134): either way at once, and what's kept stays as it is.
+    public func suggestListings(_ on: Bool) async throws -> RecentlyViewed {
+        try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "suggest", "on": .bool(on)]))
     }
 }

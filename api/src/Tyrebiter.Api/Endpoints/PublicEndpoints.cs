@@ -199,7 +199,10 @@ public static class PublicEndpoints
                          'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {StoreEndpoints.Picture("e->>'path'")}))
                            from jsonb_array_elements(coalesce(x.c->'store'->'promos', '[]'::jsonb)) e), '[]'::jsonb)) else jsonb_build_object() end)
                   else x.c end from (select lot_seller_card(l.id) c) x),
-              'similar', coalesce((select jsonb_agg({Card("s")} order by s.ends_at) from (select * from lots where status = 'live' and category = l.category and id <> l.id order by ends_at limit 4) s), '[]'),
+              -- other listings like it (migration 134): the same make and model first, then the same make, kind, year and
+              -- price, never the seller's own
+              'similar', coalesce((select jsonb_agg({Card("s")} order by x.n) from unnest(lot_similar(l.id, (suggest_limits()->>'similar')::int))
+                 with ordinality x(id, n) join lots s on s.id = x.id), '[]'),
               'more', case when exists (select 1 from stores st where st.owner_id = l.seller_id and store_live(st)) then coalesce((select jsonb_agg({Card("m")} order by m.promo_rank desc, m.ends_at)
                   from (select * from lots where status = 'live' and seller_id = l.seller_id and id <> l.id and fees->>'pay_mode' = 'direct'
                         order by promo_rank desc, ends_at limit 4) m), '[]') else '[]' end,

@@ -908,5 +908,18 @@ with the search to open. The results are the ordinary search page with Refine, s
 another try. Nothing is kept; a network gets 20 an hour and 60 a day, and it's offered only while Claude's key is set
 (`/api/app/config`'s `photoSearch`). Help and Privacy ("Searching with a photo") say so; the terms are unchanged.
 
+## Stage 6, part 6: listings you might like (built)
+
+Migration 134, register section 83. Rory (25 December 2026, "Okay next please" after search by photo): Trade Me's
+"Recommended for You" home page stripe, and a listing's similar listings matched on make and model. A listing's page
+(the API's `similar`, the same for everyone) now shows the live listings most like it, the same make and model first,
+then the same make, kind, year and price, never its seller's own (`lot_similar()`, `lot_likeness()`). A logged-in
+member gets "Listings you might like" on the new website's home page and on both apps' Discover, after the featured
+listings: live listings like the ones they've looked at, watched and bid on in the last 90 days, and those their saved
+searches ask for, never one they've looked at, watch, bid on or are selling (`my_suggestions()`, `GET
+/api/suggestions`). They're worked out each time (nothing new is kept), only they see them, nobody can pay to be in
+them, and they're never called "recommended". A switch on Recently viewed, "Suggest listings I might like", turns them
+off (APP 7's simple way to opt out of direct marketing). Help and Privacy say so; the terms are unchanged.
+
 Next: the next row to Trade Me's standard.
 

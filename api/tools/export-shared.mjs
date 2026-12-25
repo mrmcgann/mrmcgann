@@ -53,6 +53,7 @@ import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/s
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy, feedAdSlots } from '../../src/lib/adOptions.ts';
 import { LOOK_AGAIN, RECENT_LIMITS, RECENT_PAGE } from '../../src/lib/recentWords.ts';
+import { SUGGEST_LIMITS, SUGGEST_SWITCH, SUGGESTIONS } from '../../src/lib/suggestWords.ts';
 import { adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
 import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
@@ -391,6 +392,9 @@ const apps = {
     // Recently viewed (migration 122; recentWords.ts; register section 70): the page's words (`keep` with its blanks {max}
     // and {days}, the API's own numbers filling them), the home row's and how many it shows
     recent: { limits: RECENT_LIMITS, page: RECENT_PAGE, lookAgain: LOOK_AGAIN },
+    // Listings you might like (migration 134; suggestWords.ts; register section 83): Discover's row (how many it asks for,
+    // its heading, what they're picked from, and the way to their switch) and the switch on Recently viewed
+    suggest: { limits: SUGGEST_LIMITS, row: SUGGESTIONS, switch: SUGGEST_SWITCH },
     // saved cards (src/lib/savedCards.ts, migration 132): the Saved cards screen, paying with one (Face ID's or the phone's
     // own question first), the brands' names; sentences with blanks ({card}, {exp}, {max}, {amount}) as fillCard() fills them
     cards: { limits: SAVED_CARD_LIMITS, brands: CARD_BRANDS, page: SAVED_CARDS_PAGE, pay: PAY_CARD },

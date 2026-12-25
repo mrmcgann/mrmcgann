@@ -148,6 +148,15 @@ from a photo". In the Play Console's Data safety, declare Photos and videos, Pho
 to 30 days, so it isn't only processed ephemerally), not shared (Anthropic is our service provider), for app
 functionality, optional.
 
+Listings you might like (migration 134; register section 83: Trade Me's home page stripe "Recommended for You"): a
+member's own on Discover, after the featured listings (`rememberSuggestions`, `suggestions()`, `GET /api/suggestions`;
+screenshot "Discover, for a member"), worked out by the API from the listings they've looked at (Recently viewed),
+watched and bid on, and their saved searches; "About these" opens Recently viewed, where their switch is
+(`RecentlyViewed.suggest`, `suggestListings()`). A listing's "Other listings you might like" are the API's `similar`:
+the same make and model first. In the Play Console's Data safety, declare App activity, App interactions (the listings
+looked at while logged in) and In-app search history (saved searches): collected, not shared, for App functionality and
+Personalization.
+
 ## Stores and compare
 
 Stores are the website's own (`ui/Stores.kt`; `data/Stores.kt`): every store on show (Discover's Stores band), and a
