@@ -1,0 +1,78 @@
+{
+ "id": 9,
+ "last": 34,
+ "lead": null,
+ "read": {
+  "team": 34,
+  "buyer": 34
+ },
+ "role": "buyer",
+ "buyer": null,
+ "store": {
+  "on": true,
+  "name": "Westside Trucks",
+  "slug": "westside-trucks",
+  "colour": "#1D1D1F",
+  "online": true,
+  "greeting": "Hi! Ask us anything about our cars.",
+  "logo_url": null,
+  "logo_path": null
+ },
+ "shared": true,
+ "status": "open",
+ "last_at": "2026-12-25T15:01:10+10:00",
+ "last_by": "team",
+ "listing": {
+  "id": 10716,
+  "price": 28990.0,
+  "title": "2019 Mazda CX-5 Maxx",
+  "method": "classified",
+  "status": "live",
+  "cover_url": null,
+  "stock_ref": "C5",
+  "cover_path": null
+ },
+ "messages": [
+  {
+   "at": "2026-12-25T14:58:00+10:00",
+   "id": 31,
+   "body": "Is it still available?\n\nThanks",
+   "from": "buyer",
+   "kind": "text",
+   "mine": true,
+   "name": null
+  },
+  {
+   "at": "2026-12-25T14:58:40+10:00",
+   "id": 32,
+   "body": "And does it have a tow bar?",
+   "from": "buyer",
+   "kind": "text",
+   "mine": true,
+   "name": null
+  },
+  {
+   "at": "2026-12-25T15:01:10+10:00",
+   "id": 33,
+   "body": "Yes it is, and it has a tow bar. Want to come and see it Saturday?",
+   "from": "team",
+   "kind": "text",
+   "mine": false,
+   "name": "Sam"
+  },
+  {
+   "at": "2026-12-25T15:02:30+10:00",
+   "id": 34,
+   "body": "Mobile: 0491 570 156\nEmail: cal@example.com",
+   "from": "note",
+   "kind": "shared",
+   "mine": false,
+   "name": null
+  }
+ ],
+ "reported": false,
+ "closed_at": null,
+ "closed_by": null,
+ "started_at": "2026-12-25T14:58:00+10:00",
+ "answered_by": null
+}

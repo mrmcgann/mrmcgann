@@ -632,6 +632,7 @@
         "ending",
         "won",
         "question",
+        "chat",
         "searches",
         "favourites",
         "price_drop",
@@ -657,6 +658,10 @@
         {
           "kind": "question",
           "label": "Questions: a new one on your listing, or an answer to yours"
+        },
+        {
+          "kind": "chat",
+          "label": "Live chat: a business replies to you, or a buyer's waiting on your business"
         },
         {
           "kind": "searches",
@@ -7679,6 +7684,111 @@
         "busy": "Searching with a photo is busy right now. Try again later, or search by typing.",
         "off": "Searching with a photo isn’t available right now. Search by typing instead.",
         "failed": "We couldn’t look at your photo just now. Try again, or search by typing."
+      }
+    },
+    "chat": {
+      "limits": {
+        "message": 1000,
+        "greeting": 200,
+        "startsADay": 10,
+        "burst": 30,
+        "burstMinutes": 10,
+        "most": 500,
+        "onlineSeconds": 90,
+        "hereSeconds": 60,
+        "tellAfterSeconds": 60,
+        "tellEveryMinutes": 10,
+        "idleDays": 30,
+        "keepDays": 365,
+        "note": 500,
+        "why": 300,
+        "poll": 3,
+        "pollQuiet": 10,
+        "quietAfter": 120,
+        "listPoll": 5,
+        "here": 30
+      },
+      "words": {
+        "button": "Chat with {store}",
+        "online": "Online now",
+        "offline": "Leave a message",
+        "title": "Chat with {store}",
+        "about": "About the {title}",
+        "people": "People from {store} answer here, never a bot.",
+        "away": "Nobody's answering right now. Send a message and they'll reply here; we'll let you know when they do.",
+        "placeholder": "Write a message",
+        "send": "Send",
+        "sending": "Sending…",
+        "share": "Share my mobile and email",
+        "shareAsk": "Share your mobile and email with {store}? They'll see them in this chat and in their inbox.",
+        "shareYes": "Yes, share them",
+        "notNow": "Not now",
+        "shared": "You shared your mobile and email.",
+        "end": "End chat",
+        "endAsk": "End this chat? Nothing more can be written in it. You can start a new one from the listing.",
+        "endYes": "Yes, end it",
+        "keep": "Keep chatting",
+        "newChat": "Start a new chat",
+        "report": "Report this chat",
+        "reportLede": "Tell our team what's wrong. They read a chat only when it's reported, and look the next business day.",
+        "reportNote": "What happened",
+        "reportSend": "Send report",
+        "reported": "Reported. Our team will look at it.",
+        "seen": "Seen",
+        "logIn": "Log in to chat",
+        "loading": "Getting the chat…",
+        "failed": "The chat didn't load.",
+        "again": "Try again",
+        "close": "Close",
+        "safe": "Never pay before you've seen it, and keep your bank and card details out of chats.",
+        "safeLink": "How to buy safely",
+        "listing": "See the listing",
+        "chats": "Chats",
+        "chatsLede": "Your chats with businesses about their listings. They're kept for 12 months after the last message.",
+        "menuSub": "With businesses, about their listings",
+        "none": "No chats yet. You can chat with a business from its live listings.",
+        "browse": "Browse listings",
+        "pick": "Choose a chat to read it.",
+        "you": "You",
+        "unread": "{n} new",
+        "ended": "Ended",
+        "open": "Open"
+      },
+      "why": {
+        "login": "Log in to chat.",
+        "off": "This business isn't taking chats right now. You can email them from the listing.",
+        "closed": "You can chat with a business while its listing is live.",
+        "own": "That's your own business's listing.",
+        "suspended": "Your account is suspended, so you can't chat. Contact us.",
+        "blocked": "You can't chat with this business. You can still email them from the listing."
+      },
+      "reasons": [
+        {
+          "key": "scam",
+          "label": "It looks like a scam"
+        },
+        {
+          "key": "abuse",
+          "label": "Abusive or threatening"
+        },
+        {
+          "key": "spam",
+          "label": "Spam"
+        },
+        {
+          "key": "other",
+          "label": "Something else"
+        }
+      ],
+      "lines": {
+        "empty": "Write a message first.",
+        "tooLong": "A message is up to 1,000 characters.",
+        "fromTeam": "{name} at {store}",
+        "endedYou": "You ended the chat.",
+        "endedStore": "{store} ended the chat.",
+        "endedStaff": "Tyrebiter ended the chat.",
+        "endedIdle": "This chat ended after 30 days with no messages.",
+        "ended": "This chat has ended."
       }
     }
   }

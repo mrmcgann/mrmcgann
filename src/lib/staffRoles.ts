@@ -18,7 +18,7 @@ const ANYONE: readonly StaffRole[] = ["support", "safety", "finance", "sales", "
 export const STAFF_ROLES: Record<StaffRole, { name: string; does: string }> = {
   owner: { name: "Owner", does: "Everything, including who's on the team and what each can do, the site's settings and the admin log. An owner's access never pauses." },
   support: { name: "Customer support", does: "Contact messages, dispute reports and sales that fell through. Looks up members and listings, corrects a listing on its seller's word and gives free promotions." },
-  safety: { name: "Trust & safety", does: "Listing reports, questions, feedback reports, the automatic checks, patterns and risk scores. Takes listings down, removes bidders, and bans or suspends members or changes their membership." },
+  safety: { name: "Trust & safety", does: "Listing reports, questions, feedback reports, chats someone reported, the automatic checks, patterns and risk scores. Takes listings down, removes bidders, ends chats, and bans or suspends members or changes their membership." },
   finance: { name: "Finance", does: "Balances, top-ups and cash-outs, refunds and adjustments, the money pages (the ledger, Stripe and the bank statement), monthly invoicing, prices and paying creators." },
   sales: { name: "Sales", does: "Stores and dealers, ads and campaigns, partners and leads, creators and free promotions." },
   marketing: { name: "Marketing", does: "Insights, SEO and the newsletter." },
@@ -38,7 +38,7 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   listings: ["support", "safety", "finance", "sales"],
   users: ["support", "safety", "finance"],
   "sales-problems": ["support"], disputes: ["support"], messages: ["support"],
-  reports: ["safety"], questions: ["safety"], feedback: ["safety"],
+  reports: ["safety"], questions: ["safety"], feedback: ["safety"], chats: ["safety"],
   stores: ["sales", "safety"],
   balances: ["finance"], money: ["finance"], prices: ["finance"], invoicing: ["finance"],
   creators: ["sales", "finance"],
@@ -66,7 +66,7 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "listing-correct": ["support", "safety"], "listing-give": ["support", "sales"], "listing-withdraw": ["safety"], "listing-video-off": ["safety"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],
   // keeping the marketplace safe
-  report: ["safety"], "hide-question": ["safety"], feedback: ["safety"], screen: ["safety"], pattern: ["safety"], risk: ["safety"],
+  report: ["safety"], "hide-question": ["safety"], feedback: ["safety"], screen: ["safety"], pattern: ["safety"], risk: ["safety"], chat: ["safety"],
   ban: ["safety"], member: ["safety"], membership: ["safety"],
   // money
   "topup-record": ["finance"], "balance-withdrawal": ["finance"], "balance-adjust": ["finance"],
@@ -96,7 +96,7 @@ export const SETTING_ROLES: Record<string, readonly StaffRole[]> = {
 
 /** Each kind in the queue (queue_days()) and the roles it's waiting on: staff_queue_roles() in the database, word for word. */
 export const QUEUE_ROLES: Record<string, readonly StaffRole[]> = {
-  report: ["safety"], check: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"],
+  report: ["safety"], check: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"],
   dispute: ["support"], sale: ["support"], message: ["support"],
   store: ["sales", "safety"], licence: ["sales", "safety"], make: ["sales"], campaign: ["sales"], adcomplaint: ["sales"],
   invoicing: ["finance"], cashout: ["finance"],

@@ -260,7 +260,7 @@ export const DEVELOPER_PAGE = {
   ],
   leadsTitle: "Leads",
   leads: [
-    "GET /api/partner/v1/leads?after=0 gives the business's leads oldest first, 100 at a time, with next: ask after it next time. Each is an email a buyer sent the business from a listing (kind general, viewing or trade_in), as the business's email had it: the buyer's first name, member name, email and, if they sent it, their mobile; their message; the viewing time they asked for (with its time on the business's clock); their trade-in; the listing; where it's up to and the business's note.",
+    "GET /api/partner/v1/leads?after=0 gives the business's leads oldest first, 100 at a time, with next: ask after it next time. Each is an email a buyer sent the business from a listing (kind general, viewing or trade_in), as the business's email had it: the buyer's first name, member name, email and, if they sent it, their mobile; their message; the viewing time they asked for (with its time on the business's clock); their trade-in; the listing; where it's up to and the business's note. A live chat a buyer starts on a listing is a lead too (kind chat): its first message, and the buyer's email and mobile once they share them in the chat. The chat itself is answered on the dealer dashboard.",
     "POST /api/partner/v1/leads/{id} with status (new, contacted, sold or lost), note, or both. A buyer who deletes their account comes as deleted, without their details or words.",
     "Use a buyer's details only to answer them about that listing.",
   ],

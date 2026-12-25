@@ -15,6 +15,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'reports', loadComponent: () => import('./reports').then((m) => m.AdminReportsPage) },
   { path: 'questions', loadComponent: () => import('./questions').then((m) => m.AdminQuestionsPage) },
   { path: 'feedback', loadComponent: () => import('./feedback').then((m) => m.AdminFeedbackPage) },
+  { path: 'chats/:id', loadComponent: () => import('./chat').then((m) => m.AdminChatPage) },
   { path: 'users', loadComponent: () => import('./members').then((m) => m.AdminMembersPage) },
   { path: 'users/:id', loadComponent: () => import('./member').then((m) => m.AdminMemberPage) },
   { path: 'stores', loadComponent: () => import('./stores').then((m) => m.AdminStoresPage) },

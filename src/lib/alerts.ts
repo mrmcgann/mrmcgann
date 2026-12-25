@@ -1,7 +1,7 @@
 // The alerts a member chooses, by kind and channel (profiles.notify; /api/notify-settings keeps exactly these kinds).
 // Pure: the website and the app.
 
-export const ALERT_KINDS = ["outbid", "ending", "won", "question", "searches", "favourites", "price_drop", "fixed_offer", "watch_offer", "dealer_reply", "suggestions", "marketing"] as const;
+export const ALERT_KINDS = ["outbid", "ending", "won", "question", "chat", "searches", "favourites", "price_drop", "fixed_offer", "watch_offer", "dealer_reply", "suggestions", "marketing"] as const;
 export type AlertChannel = "sms" | "email" | "push";
 export type AlertPrefs = Record<string, { sms?: boolean; email?: boolean; push?: boolean } | undefined>;
 
@@ -33,7 +33,8 @@ export function alertOn(prefs: AlertPrefs | null | undefined, kind: string, ch: 
 /** The alerts a marketplace member can choose, in the order the settings list them: [kind, what it's for]. */
 export const MARKET_ALERT_ROWS: [string, string][] = [
   ["outbid", "You've been outbid"], ["ending", "Watchlist reminders: something you're watching closes soon"], ["won", "You've won or bought something"],
-  ["question", "Questions: a new one on your listing, or an answer to yours"], ["searches", "New match for a saved search"],
+  ["question", "Questions: a new one on your listing, or an answer to yours"],
+  ["chat", "Live chat: a business replies to you, or a buyer's waiting on your business"], ["searches", "New match for a saved search"],
   ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"],
   ["fixed_offer", "Fixed Price Offers on listings you bid on or watched"],
   ["watch_offer", "Offers from businesses on listings you watch"],

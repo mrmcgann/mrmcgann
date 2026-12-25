@@ -55,6 +55,7 @@ public static partial class AdminEndpoints
         MapOnCall(app);
         MapAds(app);
         MapStaff(app);
+        MapChats(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -351,6 +352,10 @@ public static partial class AdminEndpoints
                 // ---- Autobiller: turned off on a member's account, saying why (migration 133; AdminEndpoints.Patterns.cs) ----
                 case "autobiller-off":
                     return await AutobillerOffAsync(ctx, db, who, b);
+
+                // ---- Live chat: a chat someone reported, dealt with (migration 137; AdminEndpoints.Chats.cs) ----
+                case "chat":
+                    return await ChatActionAsync(ctx, db, who, b);
 
                 // ---- Staff notes on a member: written, pinned, unpinned or removed (migration 129; AdminEndpoints.Patterns.cs) ----
                 case "member-note":

@@ -4,6 +4,7 @@
 // browser's own.
 
 import { AD_REPORT_REASONS } from "./adOptions.ts";
+import { CHAT_REPORT_REASONS } from "./chatWords.ts";
 import { reasonLabel } from "./disputes.ts";
 import { money } from "./format.ts";
 import { FAILED_SALE_REASONS } from "./marketplace.ts";
@@ -12,11 +13,11 @@ import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import type { PinnedNote } from "./noteWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "pattern" | "risk" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout";
+export type QueueKind = "report" | "check" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout";
 
-/** How long each kind may wait (queue_days(), latest in migration 121, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 137, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
@@ -24,6 +25,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "check", label: "Automatic check", tab: "Automatic checks", colour: "tangerine", basis: "What Claude flagged, or couldn't check: as a listing report, the next business day, or before the listing closes if that's sooner." },
   { key: "pattern", label: "Pattern to look at", tab: "Patterns", colour: "sky", basis: "Shill bidding or payment fraud the database spotted: as a listing report, the next business day, or before the auction it's about closes if that's sooner." },
   { key: "risk", label: "Member at high risk", tab: "High risk", colour: "coral", basis: "A member whose risk score is high, with no pattern of theirs here already: as a pattern, the next business day." },
+  { key: "chat", label: "Chat reported", tab: "Chats reported", colour: "coral", basis: "A buyer or a business reported a live chat: we look the next business day, and every report about one chat is one item. Our team reads a chat only once it's reported." },
   { key: "dispute", label: "Dispute report", tab: "Dispute reports", colour: "berry", basis: "We tell members our team looks at both sides within 5 business days." },
   { key: "feedback", label: "Feedback report", tab: "Feedback reports", colour: "coral", basis: "The terms say we decide within 7 days." },
   { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "The buyer has 2 business days to give their side, then we decide the next business day." },
@@ -79,6 +81,9 @@ export const QUEUE_PAGE = {
   // an ad someone reported (migration 121): how many, why, and whether it's still running
   adReports: (n: number) => (n === 1 ? "1 report" : `${n} reports`),
   adOff: "Already switched off",
+  // a chat reported (migration 137): by whom, and whether it's ended already
+  chatBy: (buyer: boolean, team: boolean) => (buyer && team ? "Reported by both sides" : team ? "Reported by the business" : "Reported by the buyer"),
+  chatEnded: "The chat has ended",
   why: "Why each is due when it is",
   refresh: "Refresh",
   /** on a staff page opened from the queue: just that one */
@@ -161,6 +166,7 @@ export function queueTitle(item: QueueItem): string {
     case "check": return f.what === "question" ? SCREEN_PAGE.questionOn(text(f.title) ?? `listing #${f.lot}`) : text(f.title) ?? `Listing #${f.lot}`;
     case "pattern": return patternLabel(f.pattern);
     case "risk": return RISK_PAGE.queueTitle(Number(f.score ?? 0));
+    case "chat": return `${text(f.store) ?? "A business"}: ${text(f.title) ?? "a listing"}`;
     case "dispute": case "sale": return text(f.title) ?? (text(f.ref) ?? "A sale");
     case "feedback": {
       const rating = text(f.rating);
@@ -184,6 +190,14 @@ export function queueDetail(item: QueueItem): string | null {
     case "check": return queueCheckLine(f);
     case "pattern": return queuePatternLine(f);
     case "risk": return [f.again === true ? QUEUE_PAGE.riskAgain : null, riskReasonsLine(f.reasons) || null].filter(Boolean).join(" · ") || null;
+    case "chat": {
+      // what's wrong, in the order members choose it, who reported it, and the latest note
+      const said = Array.isArray(f.reasons) ? (f.reasons as unknown[]) : [];
+      const by = Array.isArray(f.by) ? (f.by as unknown[]) : [];
+      const reasons = CHAT_REPORT_REASONS.filter(([k]) => said.includes(k)).map(([, label]) => label).join(", ");
+      return [reasons || null, QUEUE_PAGE.chatBy(by.includes("buyer"), by.includes("team")), text(f.note) ? `"${cut(text(f.note)!, 120)}"` : null,
+        f.status === "closed" ? QUEUE_PAGE.chatEnded : null].filter(Boolean).join(" · ") || null;
+    }
     case "dispute":
       return `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reasonLabel(text(f.reason))} · ${f.answered ? "The seller has answered" : "The seller hasn't answered yet"}`;
     case "feedback": return `"${cut(text(f.comment) ?? "")}"${text(f.note) ? ` · Their report: ${cut(text(f.note)!)}` : ""}`;
@@ -240,11 +254,12 @@ export function queueWho(item: QueueItem): string | null {
 }
 
 /** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic check, "Listed by …" (the seller); for
- *  a pattern or a member at high risk, "About …" (whose it is). */
+ *  a pattern, a member at high risk or a chat reported, "About …" (whose it is; a chat's other side). */
 export function queueFromLine(item: QueueItem): string | null {
   const who = queueWho(item);
   return who
-    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who) : item.kind === "pattern" || item.kind === "risk" ? QUEUE_PAGE.about(who) : QUEUE_PAGE.from(who))
+    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who)
+      : item.kind === "pattern" || item.kind === "risk" || item.kind === "chat" ? QUEUE_PAGE.about(who) : QUEUE_PAGE.from(who))
     : null;
 }
 
@@ -257,6 +272,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
       : { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
     case "pattern": return { path: `/admin/users/${text(item.facts.member) ?? ""}`, query: { pattern: item.id } };
     case "risk": return { path: `/admin/users/${item.id}`, query: {} };
+    case "chat": return { path: `/admin/chats/${item.id}`, query: {} };
     case "dispute": return { path: "/admin/disputes", query: { d: item.id } };
     case "feedback": return { path: "/admin/feedback", query: { id: item.id } };
     case "sale": return { path: "/admin/sales-problems", query: { id: item.id } };

@@ -36,6 +36,7 @@ import { AdSlot } from '../shared/ad-slot';
 import { CompareTick } from '../shared/compare';
 import { DealerBox } from '../shared/dealer-box';
 import { StorePromos } from '../shared/store-promos';
+import { ChatCard } from '../shared/chat-card';
 
 const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -70,7 +71,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -208,6 +209,8 @@ function details(lot: Lot): [string, string][] {
             } @else {
               <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
             }
+            <!-- live chat with the business while the listing's live and it has it on (migration 137) -->
+            @if (b.seller?.store; as cs) { @if (cs.chat) { <tb-chat-card [lotId]="lot.id" [store]="cs" /> } }
             @if (open() && !parts()) {
               <div class="soft finbox" data-testid="lot-finance">
                 <b style="font-size:17px">{{ fin.title }}</b>

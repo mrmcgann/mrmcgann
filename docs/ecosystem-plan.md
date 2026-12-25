@@ -946,5 +946,19 @@ graphics card on the website and in both apps with the same sums; it shows once 
 as Trade Me's does. Kept with the listing and its relist, and deleted 90 days after it ends. The seller terms, Help and
 Privacy say so.
 
+## Stage 6, part 9: live chat (built)
+
+Migration 137, register section 86. Rory (25 December 2026, "Okay next please" after 360° spins of the inside): live
+chat with buyers on a business's listings, as Trade Me Motors' dealers offer it through its Drive Chat Integration. Ours
+is built in, not an outside script: a business with its store on show turns it on from Live chat on its dealer
+dashboard (with a greeting), and its live listings show "Chat with" the business and whether anyone's answering now.
+The owner, managers and sales people answer, each under their own first name, never a bot, with "I'm answering chats"
+on while they are. Buyers chat on the website or in either app (My Tyrebiter's Chats), share their mobile and email
+only if they choose, and either side can end a chat or report it; a business can stop a buyer chatting with it. Each
+chat is a lead in the inbox and counted in the reports. A message nobody's read after a minute brings a notice (the
+bell, a push and an email); a reply the buyer isn't there for does too. Our team reads a chat only once it's reported
+(the queue's Chat reported, for the safety role), and says it looks fine or ends it. Kept 12 months after the last
+message. The terms, seller terms, Help and Privacy say so.
+
 Next: the next row to Trade Me's standard.
 

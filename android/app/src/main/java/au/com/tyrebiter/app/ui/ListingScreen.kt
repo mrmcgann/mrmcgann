@@ -194,6 +194,8 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             BidPanel(listing, bid, shared, nav, pad)
             BidHistory(bid.history, shared, pad)
         }
+        // live chat with the business on its live listing (migration 137), while it has it on
+        if (lot.status == "live") ChatCard(listing, shared, nav, pad)
         // finance and insurance while it's for sale (parts aren't financed)
         if (lot.status in listOf("live", "scheduled", "referred", "offers") && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad)
 

@@ -14,13 +14,14 @@ let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const m79 = read('supabase/migrations/20261231000079_enquiry_forms.sql');
+const m137 = read('supabase/migrations/20261231000137_live_chat.sql');
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
 
-// the kinds: the database's three, in the form's order
+// the kinds: the database's three, in the form's order, and in the inbox a live chat (migration 137) after them
 ok('kinds: email, a viewing, a trade-in, as the database keeps them', E.ENQUIRY_KINDS.map(([k]) => k).join() === 'general,viewing,trade_in'
-  && m79.includes("check (kind in ('general', 'viewing', 'trade_in'))") && W.INBOX_KINDS.map(([k]) => k).join() === 'general,viewing,trade_in'
-  && Object.keys(W.LEAD_KIND_TAG).join() === 'general,viewing,trade_in');
-ok('kinds: the spreadsheet names them as the inbox tags them', Object.values(W.LEAD_KIND_TAG).every((t) => m79.includes(`'${t}'`)), W.LEAD_KIND_TAG);
+  && m79.includes("check (kind in ('general', 'viewing', 'trade_in'))") && m137.includes("check (kind in ('general', 'viewing', 'trade_in', 'chat'))")
+  && W.INBOX_KINDS.map(([k]) => k).join() === 'general,viewing,trade_in,chat' && Object.keys(W.LEAD_KIND_TAG).join() === 'general,viewing,trade_in,chat');
+ok('kinds: the spreadsheet names them as the inbox tags them', Object.values(W.LEAD_KIND_TAG).every((t) => m79.includes(`'${t}'`) || m137.includes(`'${t}'`)), W.LEAD_KIND_TAG);
 
 // a day and a time in words, on fixed names (the apps' cases are the same)
 ok('day: "Saturday 2 January"', E.enquiryDay('2027-01-02') === 'Saturday 2 January' && E.enquiryDay('2028-02-29') === 'Tuesday 29 February'
@@ -120,7 +121,7 @@ ok('inbox: a viewing request quoted with its time', W.leadSaid({ ...lead, kind: 
   && W.leadSaid({ kind: 'general', message: ' Hi ' }) === 'Hi');
 const href = W.leadReplyHref({ ...lead, kind: 'trade_in', trade_in: { year: 2015, make: 'Toyota', model: 'Corolla', km: 120500 } });
 ok('inbox: and in the reply', decodeURIComponent(href.split('&body=')[1]).endsWith('wrote:\r\n> 2015 Toyota Corolla\r\n> Kilometres: 120,500\r\n> \r\n> Can I bring it Saturday?'), href);
-ok('inbox: the menu has the enquiry forms after the inbox and its offers', W.DEALER_NAV.map(([, l]) => l).slice(0, 4).join() === 'Dashboard,Inbox,Offers,Enquiry forms');
+ok('inbox: the menu has the enquiry forms after the inbox, live chat and its offers', W.DEALER_NAV.map(([, l]) => l).slice(0, 5).join() === 'Dashboard,Inbox,Live chat,Offers,Enquiry forms');
 
 // the words: a listing (never "vehicle"), never "Sign in", plain sentences
 const words = text([E.ENQUIRY_WORDS, E.ENQUIRY_KINDS, E.REPLY_WORDS, E.REPLY_DEFAULTS, W.FORMS_PAGE, W.INBOX_KINDS, W.LEAD_KIND_TAG, W.INBOX_PAGE, MARKET_ALERT_ROWS]);

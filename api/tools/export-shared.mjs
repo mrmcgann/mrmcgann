@@ -83,6 +83,7 @@ import {
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
+import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_SAID, CHAT_WHY, CHAT_WORDS, chatClean, chatEndedLine, chatFrom, chatLastLine, chatProblem, chatWhen } from '../../src/lib/chatWords.ts';
 import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideStart, insideTurn, insideZoom } from '../../src/lib/insides.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
@@ -412,6 +413,21 @@ const apps = {
     // search by photo (src/lib/photoSearchWords.ts, register section 82): the button, the sheet, the results' line (its
     // {now} filled by the API) and what the API says, and the longest side a photo is redrawn to before it's sent
     photo: { limits: PHOTO_LIMITS, words: PHOTO_SEARCH, said: PHOTO_SAID },
+    // live chat (src/lib/chatWords.ts, migration 137): how often a chat that's open asks what's new and its limits, the
+    // buyer's words (sentences with blanks {store}, {title}, {n} as fillChat() fills them), why someone can't start one
+    // and what's wrong when they report one; chatClean(), chatProblem(), chatWhen(), chatFrom(), chatEndedLine() and
+    // chatLastLine() are held by app.json; the buyer's side of the functions' own sentences, with their blanks, as
+    // `lines` (so the apps never retype them)
+    chat: {
+      limits: CHAT_LIMITS, words: CHAT_WORDS, why: CHAT_WHY, reasons: CHAT_REPORT_REASONS.map(([key, label]) => ({ key, label })),
+      lines: {
+        empty: chatProblem(''), tooLong: chatProblem('x'.repeat(CHAT_LIMITS.message + 1)),
+        fromTeam: chatFrom({ from: 'team', name: '{name}' }, 'buyer', '{store}', null),
+        endedYou: chatEndedLine('buyer', 'buyer', '{store}', null), endedStore: chatEndedLine('team', 'buyer', '{store}', null),
+        endedStaff: chatEndedLine('staff', 'buyer', '{store}', null), endedIdle: chatEndedLine('idle', 'buyer', '{store}', null),
+        ended: chatEndedLine(null, 'buyer', '{store}', null),
+      },
+    },
   },
 };
 
@@ -934,6 +950,24 @@ const appCases = {
   insideFacing: [[90, 90], [120, 90], [10, 350], [270, 0], [180.2, 0]].map(([yaw, heading]) => ({ yaw, heading, out: insideFacing(yaw, heading) })),
   insideFacingLine: [0, 1, 90, 179, 180, 181, 270, 359, 360].map((facing) => ({ facing, out: insideFacingLine(facing) })),
   insideFocal: [[75, 390, 700], [75, 1200, 800], [40, 800, 800], [100, 0, 0], [200, 600, 300]].map(([fov, width, height]) => ({ fov, width, height, out: insideFocal(fov, width, height) })),
+  // live chat (chatWords.ts, migration 137): a message as it's kept, what's wrong with one, when it was sent on the reader's
+  // clock, who wrote it and how it ended as each side reads it, and a list's line
+  chatClean: ['  Is it still\tavailable?  ', 'a\r\nb\rc', 'a\n\n\n\nb', '\n\n hi \n\n', 'a\u0007b\u0000c\u007fd', 'a\n\u0007\n\nb', '', '   ', '😀 ok']
+    .map((text) => ({ text, out: chatClean(text) })),
+  chatProblem: ['', '  ', 'hi', 'x'.repeat(1000), 'x'.repeat(1001), '😀'.repeat(1000), '😀'.repeat(1001)].map((text) => ({ text, out: chatProblem(text) })),
+  chatWhen: [['2026-12-25T04:04:00Z', 'Australia/Brisbane'], ['2026-12-24T23:30:00Z', 'Australia/Brisbane'], ['2026-12-24T05:00:00Z', 'Australia/Brisbane'],
+    ['2026-12-20T01:15:00Z', 'Australia/Brisbane'], ['2025-12-20T01:15:00Z', 'Australia/Brisbane'], ['2026-12-24T14:30:00Z', 'Australia/Brisbane'],
+    ['2026-12-24T14:30:00Z', 'Australia/Perth'], ['2026-12-25T04:04:00Z', 'Pacific/Auckland'], ['2026-12-25T00:00:00Z', 'Australia/Adelaide'], ['nope', 'Australia/Brisbane']]
+    .map(([iso, zone]) => ({ iso, zone, now: '2026-12-25T05:00:00Z', out: chatWhen(iso, zone, Date.parse('2026-12-25T05:00:00Z')) })),
+  chatFrom: [[{ from: 'buyer' }, 'buyer', 'Cal'], [{ from: 'team', name: 'Sam' }, 'buyer', null], [{ from: 'team', name: null }, 'buyer', null], [{ from: 'team', name: 'Sam' }, 'team', 'Cal'],
+    [{ from: 'team', name: null }, 'team', 'Cal'], [{ from: 'buyer' }, 'team', 'Cal'], [{ from: 'buyer' }, 'team', null], [{ from: 'note' }, 'team', 'Cal']]
+    .map(([m, side, buyer]) => ({ m, side, store: 'Westside Trucks', buyer, out: chatFrom(m, side, 'Westside Trucks', buyer) })),
+  chatEndedLine: [['buyer', 'buyer', 'Cal'], ['buyer', 'team', 'Cal'], ['buyer', 'team', null], ['team', 'buyer', null], ['team', 'team', null], ['staff', 'buyer', null], ['idle', 'team', null], [null, 'buyer', null]]
+    .map(([by, side, buyer]) => ({ by, side, store: 'Westside Trucks', buyer, out: chatEndedLine(by, side, 'Westside Trucks', buyer) })),
+  chatLastLine: [[{ from: 'buyer', name: null, body: 'Still there?', kind: 'text' }, 'buyer'], [{ from: 'team', name: 'Sam', body: 'Yes', kind: 'text' }, 'buyer'],
+    [{ from: 'team', name: null, body: 'Yes', kind: 'text' }, 'buyer'], [{ from: 'buyer', name: null, body: 'Hi', kind: 'text' }, 'team'], [{ from: 'team', name: 'Jo', body: 'Hey', kind: 'text' }, 'team'],
+    [{ from: 'note', name: null, body: 'team', kind: 'ended' }, 'buyer'], [{ from: 'note', name: null, body: 'x', kind: 'shared' }, 'team'], [{ from: 'note', name: null, body: 'x', kind: 'shared' }, 'buyer'], [null, 'buyer']]
+    .map(([last, side]) => ({ last, side, store: 'Westside Trucks', buyer: 'Cal', out: chatLastLine({ last }, side, 'Westside Trucks', 'Cal') })),
   // Buy Now only, with a quantity (buyWords.ts, migration 89): the box's lines, confirming, and a purchase's words
   buyOnly: [[1, 35], [2, 70], [12, 1234.5], [1000, 35000]].map(([q, total]) => ({
     q, total, title: BUY_ONLY.title(q, total), lead: BUY_ONLY.lead('Bosch alternator 12V 90A', q), available: availableLine(q), sold: soldCountLine(q), bought: boughtLine(q),
@@ -1270,6 +1304,8 @@ const out = {
   photo: { system: photoSystem(), tool: photoTool(), toolName: PHOTO_TOOL, ask: PHOTO_ASK, limits: { ...PHOTO_LIMITS },
     categories: [...MARKET_CATEGORIES], kinds: Object.fromEntries(MARKET_CATEGORIES.map((k) => [k, (CAT[k]?.kinds ?? []).map(([key]) => key)])),
     parts: MARKET_CATEGORIES.filter((k) => isPartsCategory(k)), words: { widened: PHOTO_SEARCH.widened }, said: PHOTO_SAID },
+  // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own
+  chat: { limits: { ...CHAT_LIMITS }, said: CHAT_SAID },
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
   // it, and when the page and Site health say it's stopped
   statusSite: { times: { ...STATUS_SITE_TIMES } },

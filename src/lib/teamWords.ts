@@ -13,9 +13,9 @@ export type TeamRight = "reports" | "leads" | "stock" | "spins" | "settings" | "
 
 export const TEAM_ROLES: { id: TeamRole; name: string; can: string; rights: TeamRight[] }[] = [
   { id: "owner", name: "Owner", can: "everything, with the store page, the package and paying for it", rights: ["reports", "leads", "stock", "spins", "settings", "team", "store"] },
-  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team",
+  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, live chat, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team",
     rights: ["reports", "leads", "stock", "spins", "settings", "team"] },
-  { id: "sales", name: "Sales", can: "the dashboard and reports, the inbox (the emails and questions buyers send), watchlist offers and 360° spins", rights: ["reports", "leads", "spins"] },
+  { id: "sales", name: "Sales", can: "the dashboard and reports, the inbox and live chat (the emails, chats and questions buyers send), watchlist offers and 360° spins", rights: ["reports", "leads", "spins"] },
   { id: "stock", name: "Stock", can: "the dashboard and reports, stock uploads, top picks and 360° spins", rights: ["reports", "stock", "spins"] },
 ];
 
@@ -32,7 +32,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/makes", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
+  ["/dealer/inbox", "leads"], ["/dealer/chat", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/makes", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"],
   ["/dealer/spins", "spins"], ["/dealer/software", "settings"],
 ];
 
@@ -141,6 +141,10 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "inside": return `added a 360° photo of the inside to the ${s("title") || "listing"}`;
       case "inside_again": return `took the 360° photo of the inside of the ${s("title") || "listing"} again`;
       case "inside_remove": return `took the 360° photo of the inside off the ${s("title") || "listing"}`;
+      // live chat (migration 137): on or off, and stopping a member chatting with the business
+      case "chat_settings": return d.on === true ? "turned live chat on" : "turned live chat off";
+      case "chat_block": return `stopped a member chatting with the business${about}`;
+      case "chat_unblock": return `let a member chat with the business again${about}`;
       // dealer services (migration 107), and top picks (migration 108)
       case "services": return "changed the dealer services";
       case "top_picks": return "changed the top picks";

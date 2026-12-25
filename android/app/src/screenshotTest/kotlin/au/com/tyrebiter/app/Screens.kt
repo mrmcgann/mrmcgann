@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.Balance
+import au.com.tyrebiter.app.data.ChatDoc
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.FeedAdSlot
 import au.com.tyrebiter.app.data.FixedOfferBrief
@@ -63,6 +64,7 @@ import au.com.tyrebiter.app.ui.AdSpots
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
 import au.com.tyrebiter.app.ui.C
+import au.com.tyrebiter.app.ui.ChatContent
 import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.FeedAd
@@ -336,6 +338,31 @@ fun DealerPreview() = Frame(Tab.Discover, members, me()) {
     // its standard listing text under the description (migration 86)
     val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState(Int.MAX_VALUE))
+}
+
+/**
+ * Live chat (migration 137): the same business has live chat on, with someone on its team answering now, so its live
+ * listing offers "Chat with Westside Trucks" under the asking box (tests/fixtures/api/lot-chat.json).
+ */
+@PreviewTest
+@Preview(name = "Listing, live chat", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun ListingChatPreview() = Frame(Tab.Discover, members, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-chat.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
+/**
+ * A live chat with a business (migration 137), as the API answered the buyer on the seed (tests/fixtures/api/chat.json):
+ * the business's greeting, the buyer's two messages, Sam's answer under his first name, the buyer's details shared, and
+ * "Seen" under their last message, at 3:10 pm in Brisbane on Christmas Day.
+ */
+@PreviewTest
+@Preview(name = "Chat with a business", widthDp = 412, heightDp = 1300, showBackground = true)
+@Composable
+fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me()) {
+    val chat = TyrebiterApi.json.decodeFromString(ChatDoc.serializer(), fixture("chat.json"))
+    ChatContent(chat, chat.messages, null, null, false, null, null, "", null, shared.words.chat, nav)
 }
 
 @PreviewTest

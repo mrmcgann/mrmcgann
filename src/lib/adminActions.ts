@@ -18,6 +18,11 @@ export const ACTION_WORDS = {
   complaintDo: "Say whether it looks fine or comes down.",
   complaintFine: "Done: the reports are closed, and the ad keeps running.",
   complaintStopped: "Done: the ad is down, and the reports are closed.",
+  // live chat (migration 137): a chat someone reported, dealt with
+  chatItem: "We couldn't find that chat.",
+  chatDo: "Say whether it looks fine or the chat ends.",
+  chatFine: "Done: the reports are closed, and the chat goes on.",
+  chatClosed: "Done: the chat has ended, and the reports are closed. Both sides see that Tyrebiter ended it.",
   // the queue (migration 97): an item is "kind:id", taken or let go
   queueItem: "That isn't in the queue.",
   queueDo: "Say whether you're taking it or letting it go.",

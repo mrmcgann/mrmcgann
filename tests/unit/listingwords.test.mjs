@@ -279,7 +279,7 @@ const seller = text(LEGAL_DOCS);
 ok('legal: the seller terms and Help say the rules', seller.includes('Words in a title or subtitle are up to 20 characters each, and a subtitle up to 50 characters')
   && seller.includes('Selling as a business, never say buyers have no refunds, returns, warranty or guarantees, or that it’s sold as is')
   && seller.includes('A private seller can sell as is, and still tells buyers the faults they know about') && seller.includes("What can't I say in my listing?")
-  && seller.includes("or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your watchlist offers, the shipping details you send a buyer after a sale, or your feedback and replies to feedback:")
+  && seller.includes("or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your live chats, your watchlist offers, the shipping details you send a buyer after a sale, or your feedback and replies to feedback:")
   && seller.includes("Selling as a business, your feedback and your replies can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is")
   && seller.includes('we tell you what to change when you save it')
   && seller.includes("keep phone numbers, emails and web addresses out of it (buyers contact you from the listing), and like your listings it can't say buyers have no refunds or that it's sold as is.")

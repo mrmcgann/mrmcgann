@@ -21,7 +21,9 @@ const MIG = 'supabase/migrations/';
 const files = fs.readdirSync(new URL(`../../${MIG}`, import.meta.url)).sort();
 const m128file = files.find((f) => f.includes('000128_staff_roles'));
 const m128 = read(MIG + m128file);
-const jsonOf = (fn) => JSON.parse(new RegExp(`function public\\.${fn}\\(\\) returns jsonb[\\s\\S]*?select '([\\s\\S]*?)'::jsonb`).exec(m128)[1]);
+// a map's latest definition (migration 128's, or a later one that adds to it: live chat, migration 137)
+const latest = (fn) => files.filter((f) => f >= m128file && new RegExp(`function public\\.${fn}\\(\\)`).test(read(MIG + f))).pop();
+const jsonOf = (fn) => JSON.parse(new RegExp(`function public\\.${fn}\\(\\) returns jsonb[\\s\\S]*?select '([\\s\\S]*?)'::jsonb`).exec(read(MIG + latest(fn)))[1]);
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, [...o[k]]]));
 
 // ---- the roles: the database's, word for word, and in words
@@ -110,8 +112,8 @@ ok('queue: a kind waits on the roles whose page it opens on', staffCanOpen(QUEUE
   && staffCanOpen(QUEUE_ROLES.campaign, '/admin/ads') && staffCanOpen(QUEUE_ROLES.invoicing, '/admin/invoicing') && staffCanOpen(QUEUE_ROLES.dispute, '/admin/disputes')
   && staffCanOpen(QUEUE_ROLES.make, '/admin/stores') && staffCanOpen(QUEUE_ROLES.sale, '/admin/sales-problems'));
 const qd = /function public\.queue_days\(\) returns jsonb[\s\S]*?select '([^']*)'::jsonb/;
-const lastQueueDays = files.filter((f) => f < m128file && qd.test(read(MIG + f))).pop();
-ok("queue: the kinds are queue_days()'s, as the latest migration before has them", eq(Object.keys(JSON.parse(qd.exec(read(MIG + lastQueueDays))[1])).sort(), Object.keys(QUEUE_ROLES).sort()), lastQueueDays);
+const lastQueueDays = files.filter((f) => qd.test(read(MIG + f))).pop();
+ok("queue: the kinds are queue_days()'s, as the latest migration has them", eq(Object.keys(JSON.parse(qd.exec(read(MIG + lastQueueDays))[1])).sort(), Object.keys(QUEUE_ROLES).sort()), lastQueueDays);
 
 // ---- when access pauses
 ok("pausing: the database's limits", eq(JSON.parse(/staff_limits\(\) returns jsonb[\s\S]*?select '([^']*)'::jsonb/.exec(m128)[1]), STAFF_LIMITS));

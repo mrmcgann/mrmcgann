@@ -22,8 +22,8 @@ export interface Mail {
 
 // Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
 // (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54; and a
-// business's automatic reply, migration 79; and Listings you might like by email, migration 135)
-export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer", "fixed_offer", "suggestions"]);
+// business's automatic reply, migration 79; and Listings you might like by email, migration 135; and live chat, migration 137)
+export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer", "fixed_offer", "suggestions", "chat"]);
 
 /** A listing in an email (meta.cards: Listings you might like by email, migration 135), shown after the email's first
  *  paragraph: its page on our site, its photo, its title and a line about it. */
@@ -168,7 +168,7 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
     subject: r.title,
     text,
     html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : r.kind === "dealer_reply" || r.kind === "watch_offer" || r.kind === "fixed_offer" ? "See the listing"
-      : r.kind === "suggestions" ? "See more you might like" : "Open Tyrebiter",
+      : r.kind === "suggestions" ? "See more you might like" : r.kind === "chat" ? "Open the chat" : "Open Tyrebiter",
       manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined, cards),
     headers: token || reply ? {
       ...(reply ? { "Reply-To": reply } : {}),

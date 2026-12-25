@@ -91,8 +91,8 @@ ok("the alert settings' row: its own kind, email only", ALERT_KINDS.includes('su
 ok('off until they choose it, as the newsletter is', OFF_BY_DEFAULT.includes('suggestions') && OFF_BY_DEFAULT.includes('marketing')
   && !alertOn(null, 'suggestions', 'email', true) && alertOn({ suggestions: { email: true } }, 'suggestions', 'email', true) && !alertOn(null, 'suggestions', 'push', true));
 ok('its emails carry the manage link and one-click unsubscribe', OPTIONAL.has('suggestions'));
-ok('the unsubscribe link turns it off, on both websites', read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"fixed_offer", "suggestions"]')
-  && read('src/app/api/unsubscribe/route.ts').includes('"fixed_offer", "suggestions"]'));
+ok('the unsubscribe link turns it off, on both websites', read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"fixed_offer", "suggestions", "chat"]')
+  && read('src/app/api/unsubscribe/route.ts').includes('"fixed_offer", "suggestions", "chat"]'));
 ok('both apps: off until chosen', read('ios/TyrebiterKit/Sources/TyrebiterKit/MemberWords.swift').includes('offByDefault: Set<String> = ["marketing", "suggestions"]')
   && read('android/app/src/main/java/au/com/tyrebiter/app/data/MemberWords.kt').includes('OFF_BY_DEFAULT = setOf("marketing", "suggestions")'));
 

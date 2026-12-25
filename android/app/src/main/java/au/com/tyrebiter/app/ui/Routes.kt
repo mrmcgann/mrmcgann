@@ -39,6 +39,12 @@ sealed interface Route {
     data class Purchase(val id: String) : Route { override val key = "purchase:$id" }
     data class Member(val name: String) : Route { override val key = "member:$name" }
 
+    /** Live chat (migration 137): the member's chats with businesses, one of them, and a listing's (their open one about
+     *  it, else a new one written into from the listing: never from a link). */
+    data object Chats : Route { override val key = "chats" }
+    data class Chat(val id: Int) : Route { override val key = "chat:$id" }
+    data class LotChat(val lot: Long) : Route { override val key = "lot-chat:$lot" }
+
     /**
      * Selling: List an item, a new listing or a draft of theirs to finish. Each time it's opened is its own (the nonce),
      * so listing another starts afresh, while turning the phone or topping up on the way keeps where they were.
@@ -82,7 +88,7 @@ sealed interface Route {
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
         Watchlists -> Tab.Watchlists
-        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, Purchases, is Purchase, is MyListings, is MyListing -> Tab.Account
+        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, Purchases, is Purchase, is MyListings, is MyListing, Chats, is Chat -> Tab.Account
         else -> null
     }
 
@@ -108,6 +114,9 @@ sealed interface Route {
             key == "recently-viewed" -> RecentlyViewed
             key == "saved-cards" -> SavedCards
             key == "purchases" -> Purchases
+            key == "chats" -> Chats
+            key.startsWith("chat:") -> key.removePrefix("chat:").toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
+            key.startsWith("lot-chat:") -> key.removePrefix("lot-chat:").toLongOrNull()?.takeIf { it > 0 }?.let(::LotChat)
             key.startsWith("purchase:") -> key.removePrefix("purchase:").takeIf { it.isNotEmpty() }?.let(::Purchase)
             key.startsWith("member:") -> key.removePrefix("member:").takeIf { it.isNotEmpty() }?.let(::Member)
             key.startsWith("list:") -> key.removePrefix("list:").split(':').takeIf { it.size == 2 }?.let { (id, nonce) ->
@@ -155,6 +164,8 @@ sealed interface Route {
                 parts == listOf("account", "security") -> Security
                 parts == listOf("account", "recently-viewed") -> RecentlyViewed
                 parts == listOf("account", "cards") -> SavedCards
+                parts == listOf("account", "chats") -> Chats
+                parts.size == 3 && parts[0] == "account" && parts[1] == "chats" -> parts[2].toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
                 parts.size == 3 && parts[0] == "account" && parts[1] == "invoices" -> Purchase(parts[2])
                 parts.size == 2 && parts[0] == "members" -> Member(parts[1])
                 parts == listOf("sell", "new") -> ListItem(

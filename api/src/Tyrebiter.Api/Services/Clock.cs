@@ -191,6 +191,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));
         // 4b. a Fixed Price Offer that has run its time ends, and its seller hears (migration 131)
         await Guard("fixed price offers", async () => s["fixedOffers"] = await CountAsync("fixed_offers_sweep"));
+        // 4b. live chat (migration 137): whoever's away hears about a message a minute after it's sent (the team about a
+        //     buyer's, the buyer about an answer), at most every 10 minutes a chat; a chat with nothing written in it for 30
+        //     days ends by itself
+        await Guard("live chat", async () => s["chat"] = JsonNode.Parse(await CallAsync("chat_notices", "p_now => $1", now.ToUniversalTime()) ?? "null"));
 
         // 4b. and dealer packages (migration 75): a cheaper plan on its day, a package that ended, covered asking prices kept up
         await Guard("dealer packages", async () => s["dealers"] = JsonNode.Parse(await CallAsync("dealer_sweep") ?? "null"));
@@ -524,6 +528,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("fixed_offers_prune", 5, 0) && Left() > 60_000)
         {
             if (await Step("fixedOffersPrune", async () => JsonNode.Parse(await CallAsync("fixed_offers_prune") ?? "null"))) await Done("fixed_offers_prune");
+        }
+        // live chat (migration 137): a chat 12 months after its last message, unless a report on it is still waiting
+        if (Due("chats_prune", 5, 5) && Left() > 60_000)
+        {
+            if (await Step("chatsPrune", async () => JsonNode.Parse(await CallAsync("chats_prune") ?? "null"))) await Done("chats_prune");
         }
         // saved cards (migration 132): the reminder 30 days before one expires, once a card, in the morning
         if (Due("cards_expiry", 9, 10) && Left() > 60_000)

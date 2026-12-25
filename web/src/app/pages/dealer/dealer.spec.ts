@@ -14,8 +14,8 @@ import { DealerAgedPage, DealerAudiencePage, DealerLeadsPage, DealerPopularPage,
 import { DealerShell } from './shell';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
-const zero = { views: 0, watchers: 0, emails: 0, calls: 0, questions: 0, bidders: 0, offers: 0, listed: 0, sold: 0, sold_value: 0, store_views: 0 };
-const days = Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(21 + i).padStart(2, '0')}`.replace('2026-11-31', '2026-12-01'), views: i === 29 ? 5 : 2, watchers: 0, emails: i === 29 ? 1 : 0, calls: 0, questions: 0, bidders: 0, offers: 0 }));
+const zero = { views: 0, watchers: 0, emails: 0, chats: 0, calls: 0, questions: 0, bidders: 0, offers: 0, listed: 0, sold: 0, sold_value: 0, store_views: 0 };
+const days = Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(21 + i).padStart(2, '0')}`.replace('2026-11-31', '2026-12-01'), views: i === 29 ? 5 : 2, watchers: 0, emails: i === 29 ? 1 : 0, chats: 0, calls: 0, questions: 0, bidders: 0, offers: 0 }));
 const dash: DealerDashboard = {
   period: { days: 30, from: '2026-11-21', to: '2026-12-20' }, before: { from: '2026-10-22', to: '2026-11-20' },
   store: { name: 'Dash Floats', slug: 'dash-floats', live: true, plan: 'premium', limit: 20, used: 3, next_plan: null, next_limit: null, next_from: null, paid_until: null },
@@ -28,7 +28,7 @@ const dash: DealerDashboard = {
 const row = (o: Partial<StockRow>): StockRow => ({
   id: 1, title: '2018 Bloomfield Statesman', category: 'horse-floats', make: 'Bloomfield', model: 'Statesman', year: 2018, status: 'live', method: 'classified',
   package: 'premium', covered: true, tier: 'premium', price: 15000, was_price: null, bid_count: 0, cover_url: null, published_at: '2026-12-10T00:00:00Z', ends_at: null,
-  age: 10, aged: null, views: 20, views_total: 40, watchers: 1, emails: 0, calls: 0, questions: 0, bidders: 0, offers: 0, photos: 12, words: 80, ended: null,
+  age: 10, aged: null, views: 20, views_total: 40, watchers: 1, emails: 0, chats: 0, calls: 0, questions: 0, bidders: 0, offers: 0, photos: 12, words: 80, ended: null,
   rating: { is: 'about', mine: 2, similar: 2, listings: 9, photos: 12, words: 80 }, ...o,
 });
 const stock: StockRow[] = [

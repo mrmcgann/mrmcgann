@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, type ParamMap } from '@angular/router';
 import { distinctUntilChanged, firstValueFrom } from 'rxjs';
-import { INBOX_KINDS, INBOX_PAGE, LEAD_KIND_TAG, LEAD_STATUS, leadFrom, leadReplyHref, leadStatusName, type InboxLead, type InboxList, type LeadStatus, type LeadView } from '@/lib/dealerWords';
-import { enquiryWhen, tradeLines, type EnquiryKind } from '@/lib/enquiries';
+import { INBOX_KINDS, INBOX_PAGE, LEAD_KIND_TAG, LEAD_STATUS, leadFrom, leadReplyHref, leadStatusName, type InboxKind, type InboxLead, type InboxList, type LeadStatus, type LeadView } from '@/lib/dealerWords';
+import { enquiryWhen, tradeLines } from '@/lib/enquiries';
 import { phoneTel } from '@/lib/buyWords';
 import { ago, dateTime, money } from '@/lib/format';
 import { Api } from '../../core/api';
@@ -174,6 +174,10 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
                 <span style="font-size:15px" data-testid="inbox-phone">{{ w.phone }}: <a class="blue" style="font-weight:700" [href]="'tel:' + tel(l.phone)">{{ l.phone }}</a></span>
               }
               @if (l.replied_at) { <span class="muted" style="font-size:13px" data-testid="inbox-replied">{{ w.replied }}</span> }
+              @if (l.kind === 'chat' && l.chat) {
+                <div class="ib-actions"><a class="btn btn-dark" style="height:46px" routerLink="/dealer/chat" [queryParams]="{ c: l.chat }" data-testid="inbox-chat">{{ w.openChat }}</a></div>
+                <span class="muted" style="font-size:13px;margin-top:-8px">{{ w.chatHint }}</span>
+              }
               @if (reply(); as href) {
                 <div class="ib-actions">
                   <a class="btn btn-dark" style="height:46px" [href]="href" data-testid="inbox-reply">{{ w.reply }}</a>
@@ -234,7 +238,7 @@ export class DealerInboxPage {
 
   readonly status = signal<LeadStatus | null>(null);
   /** what they're about: emails, viewing requests or trade-ins (migration 79), or everything */
-  readonly kind = signal<EnquiryKind | null>(null);
+  readonly kind = signal<InboxKind | null>(null);
   /** what's typed in the search box, and what was searched for */
   readonly typed = signal('');
   readonly asked = signal('');
@@ -297,15 +301,15 @@ export class DealerInboxPage {
   }
 
   pickKind(k: string): void {
-    const next = (INBOX_KINDS.find(([x]) => x === k)?.[0] ?? null) as EnquiryKind | null;
+    const next = (INBOX_KINDS.find(([x]) => x === k)?.[0] ?? null) as InboxKind | null;
     if (this.kind() === next) return;
     this.kind.set(next);
     void this.load();
   }
 
-  tag(k: EnquiryKind): string { return LEAD_KIND_TAG[k] ?? ''; }
+  tag(k: InboxKind): string { return LEAD_KIND_TAG[k] ?? ''; }
   tel(phone: string): string { return phoneTel(phone); }
-  kindName(k: EnquiryKind): string { return INBOX_KINDS.find(([x]) => x === k)?.[1] ?? ''; }
+  kindName(k: InboxKind): string { return INBOX_KINDS.find(([x]) => x === k)?.[1] ?? ''; }
   viewingWhen(l: Pick<InboxLead, 'viewing_at' | 'viewing_state'>): string { return l.viewing_at ? enquiryWhen(l.viewing_at, l.viewing_state) : ''; }
   tradeOf(l: Pick<InboxLead, 'trade_in'>): string[] { return tradeLines(l.trade_in); }
 

@@ -138,6 +138,12 @@ struct Screen: View {
             members(.account) { PurchaseView(id: id) }
         case let .member(name):
             MemberProfileView(name: name)
+        case .chats:
+            members(.account) { ChatsView() }
+        case let .chat(id):
+            members(.account) { ChatView(chatId: id) }
+        case let .lotChat(lot):
+            members(.account) { ChatView(lot: lot) }
         case let .listItem(id):
             members(.selling) { ListItemView(draftId: id) }
         case let .myListings(tab):

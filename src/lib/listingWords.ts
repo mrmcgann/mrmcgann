@@ -79,6 +79,9 @@ export const STORE_WORDS_WHERE = {
   /** the feedback it leaves for its buyer, and its reply to its buyer's feedback (migrations 48 and 117) */
   feedback: "your feedback",
   feedbackReply: "your reply",
+  /** what its team writes in a live chat, and the greeting a buyer sees first in one (migration 137) */
+  chat: "your message",
+  chatGreeting: "your greeting",
 };
 
 /** Whether the words have one longer than WORD_MAX. */

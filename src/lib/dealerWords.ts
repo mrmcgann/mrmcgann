@@ -14,9 +14,10 @@ export type DealerDays = (typeof DEALER_DAYS)[number];
 export const dealerDays = (v: unknown): DealerDays => ((DEALER_DAYS as readonly number[]).includes(Number(v)) ? (Number(v) as DealerDays) : 30);
 
 /** The kinds of lead the database counts, in the order they're shown (watchlist adds aren't leads: they're shown apart). */
-export type LeadKind = "emails" | "calls" | "questions" | "bidders" | "offers";
+export type LeadKind = "emails" | "chats" | "calls" | "questions" | "bidders" | "offers";
 export const LEAD_KINDS: [LeadKind, string, string][] = [
   ["emails", "Emails", "Buyers who emailed you from a listing"],
+  ["chats", "Chats", "Buyers who started a live chat from a listing"],
   ["calls", "Number shown", "Buyers shown your mobile number on a listing (once each a day)"],
   ["questions", "Questions", "Questions asked on your listings"],
   ["bidders", "Bidders", "Members who bid on your auctions"],
@@ -24,10 +25,10 @@ export const LEAD_KINDS: [LeadKind, string, string][] = [
 ];
 
 export interface DealerTotals {
-  views: number; watchers: number; emails: number; calls: number; questions: number; bidders: number; offers: number;
+  views: number; watchers: number; emails: number; chats: number; calls: number; questions: number; bidders: number; offers: number;
   listed: number; sold: number; sold_value: number | string; store_views: number | null;
 }
-export interface DealerDay { day: string; views: number; watchers: number; emails: number; calls: number; questions: number; bidders: number; offers: number }
+export interface DealerDay { day: string; views: number; watchers: number; emails: number; chats: number; calls: number; questions: number; bidders: number; offers: number }
 export interface BandRange { lo: number; hi: number | null }
 export interface DealerDashboard {
   period: { days: number; from: string; to: string };
@@ -45,7 +46,7 @@ export interface StockRow {
   status: string; method: string | null; package: string | null; covered: boolean; tier: string | null;
   price: number | null; was_price: number | null; bid_count: number | null; cover_url?: string | null;
   published_at: string | null; ends_at: string | null; age: number | null; aged: "aged" | "soon" | null;
-  views: number; views_total: number; watchers: number; emails: number; calls: number; questions: number; bidders: number; offers: number;
+  views: number; views_total: number; watchers: number; emails: number; chats: number; calls: number; questions: number; bidders: number; offers: number;
   photos: number; words: number; ended: string | null; rating: Rating | null;
 }
 export interface DealerMarket {
@@ -60,7 +61,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/spins", "360° spins"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -80,7 +81,7 @@ export const DEALER_HOME = {
   views: "Views",
   viewsHint: "How many times your listings were viewed (each person once a day, as each listing counts its views)",
   leads: "Leads",
-  leadsHint: "Emails, numbers shown, questions, bidders and offers",
+  leadsHint: "Emails, chats, numbers shown, questions, bidders and offers",
   watchers: "Watchlist adds",
   watchersHint: "Times your listings were added to a watchlist",
   sold: "Sold",
@@ -119,7 +120,7 @@ export function dealerChange(now: number | null | undefined, was: number | null 
   return { dir: c > 0 ? "up" : "down", text: `${c > 0 ? "Up" : "Down"} ${pct}% on the ${days} days before` };
 }
 
-/** Leads: emails, numbers shown, questions, bidders and offers (a day's, a listing's or a period's). */
+/** Leads: emails, chats, numbers shown, questions, bidders and offers (a day's, a listing's or a period's). */
 export const leadsOf = (t: Partial<Record<LeadKind, number | null>> | null | undefined) =>
   t ? LEAD_KINDS.reduce((a, [k]) => a + Number(t[k] ?? 0), 0) : 0;
 
@@ -222,11 +223,11 @@ export const POPULAR_PAGE = {
 
 export const LEADS_PAGE = {
   title: "Leads",
-  lede: "How buyers got in touch about your listings: emails, numbers shown, questions, bids and offers. Here you see how many. The emails and questions themselves are in your inbox; who was shown your number, you never see.",
+  lede: "How buyers got in touch about your listings: emails, chats, numbers shown, questions, bids and offers. Here you see how many. The emails, chats and questions themselves are in your inbox; who was shown your number, you never see.",
   chart: "Leads each day",
   byKind: "By kind",
   byListing: "By listing",
-  columns: ["Listing", "Emails", "Number shown", "Questions", "Bidders", "Offers", "Watchlist adds"],
+  columns: ["Listing", "Emails", "Chats", "Number shown", "Questions", "Bidders", "Offers", "Watchlist adds"],
   none: "No leads in this period yet.",
 };
 
@@ -306,25 +307,29 @@ export const leadStatusName = (s: string) => LEAD_STATUS.find(([k]) => k === s)?
 export interface InboxLead {
   id: number; lot: number | null; title: string; stock_ref: string | null; first_name: string | null; handle: string | null; email: string | null;
   preview: string; status: LeadStatus; read: boolean; noted: boolean; deleted: boolean; at: string;
-  kind?: EnquiryKind; viewing_at?: string | null; viewing_state?: string | null; trade_in?: TradeIn | null;
+  kind?: InboxKind; viewing_at?: string | null; viewing_state?: string | null; trade_in?: TradeIn | null;
+  /** a live chat's (migration 137): the chat to open */
+  chat?: number | null;
 }
+/** What a lead is: an email (with what it's about: migration 79), or a live chat (migration 137). */
+export type InboxKind = EnquiryKind | "chat";
 /** dealer_inbox(): a page of emails, how many are at each step (of the kind shown), how many of each kind, and how many
  *  questions wait. */
-export interface InboxList { counts: Record<LeadStatus | "all", number>; kinds?: Record<EnquiryKind, number>; questions: number; leads: InboxLead[]; more: boolean }
-/** dealer_inbox_counts(): the menu's numbers. */
-export interface InboxCounts { new: number; questions: number }
+export interface InboxList { counts: Record<LeadStatus | "all", number>; kinds?: Record<InboxKind, number>; questions: number; leads: InboxLead[]; more: boolean }
+/** dealer_inbox_counts(): the menu's numbers (and the chats waiting on an answer: migration 137). */
+export interface InboxCounts { new: number; questions: number; chats?: number }
 /** dealer_lead(): one email in full, the listing as it is now, the same buyer's other emails to the business. */
 export interface LeadView extends InboxLead {
   message: string; note: string | null; read_at: string | null; contacted_at: string | null; status_at: string | null;
   /** the buyer's mobile, when they chose to send it; when the business's automatic reply went to them */
   phone?: string | null; replied_at?: string | null;
   listing: { id: number; title: string; status: string; method: string | null; price: number | string | null; stock_ref: string | null; cover_url?: string | null } | null;
-  others: { id: number; title: string; status: LeadStatus; kind?: EnquiryKind; at: string }[];
+  others: { id: number; title: string; status: LeadStatus; kind?: InboxKind; at: string }[];
 }
 
 /** What each email is about, as the inbox shows and finds them (the spreadsheet says Email, Viewing, Trade-in). */
-export const INBOX_KINDS: [EnquiryKind, string][] = [["general", "Emails"], ["viewing", "Viewing requests"], ["trade_in", "Trade-ins"]];
-export const LEAD_KIND_TAG: Record<EnquiryKind, string> = { general: "Email", viewing: "Viewing", trade_in: "Trade-in" };
+export const INBOX_KINDS: [InboxKind, string][] = [["general", "Emails"], ["viewing", "Viewing requests"], ["trade_in", "Trade-ins"], ["chat", "Live chats"]];
+export const LEAD_KIND_TAG: Record<InboxKind, string> = { general: "Email", viewing: "Viewing", trade_in: "Trade-in", chat: "Live chat" };
 
 export const INBOX_PAGE = {
   title: "Inbox",
@@ -387,6 +392,10 @@ export const INBOX_PAGE = {
   call: "Call them",
   replied: "Your automatic reply went to them.",
   tradeShort: (t: TradeIn | null | undefined) => tradeLines(t)[0] ?? "",
+  // live chat (migration 137): a chat is answered in the chat, never by email
+  openChat: "Open the chat",
+  chatHint: "Answer them in the chat. Their email and mobile show here only once they share them there.",
+  chatsWaiting: (n: number) => (n === 1 ? "1 chat waiting" : `${n} chats waiting`),
 };
 
 /** Who an email is from, as the inbox names them: their first name and member name, or "A member". */

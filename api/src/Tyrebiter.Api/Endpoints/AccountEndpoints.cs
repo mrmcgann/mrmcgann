@@ -19,7 +19,7 @@ public static partial class AccountEndpoints
 {
     private static readonly JsonNode Shared = LoadProfile();
     private static readonly string[] States = Shared["states"]!.AsArray().Select((x) => (string)x!).ToArray();
-    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer", "fixed_offer", "suggestions"];
+    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer", "fixed_offer", "suggestions", "chat"];
 
     /// <summary>shared.json "profile": the states an address can be in, and a business membership's field words (migration 87).</summary>
     private static JsonNode LoadProfile()
@@ -285,8 +285,8 @@ public static partial class AccountEndpoints
 
     /// <summary>
     /// POST ?t= (or the form's t): one-click unsubscribe (RFC 8058) from optional emails (marketing, saved searches,
-    /// watchlist reminders, favourite sellers, price drops, businesses' automatic replies, Listings you might like); push on
-    /// the app is the app's own setting, left as it was.
+    /// watchlist reminders, favourite sellers, price drops, businesses' automatic replies, Listings you might like, live
+    /// chat's); push on the app is the app's own setting, left as it was.
     /// </summary>
     internal static async Task<IResult> Unsubscribe(HttpContext ctx, Db db, SignedLinks links, IOptions<SiteOptions> site)
     {

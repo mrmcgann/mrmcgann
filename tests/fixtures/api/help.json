@@ -40,6 +40,10 @@
      "On an asking-price listing from a business that takes them, yes. Choose Arrange a viewing and pick a day and time the business offers (it's on the business's own clock), or Trade-in and give your trade-in's year, make, model, kilometres and rego. It isn't booked until the business replies to confirm it. Add your mobile if you'd like them to ring you, and tick Email me a copy to keep one. Anything you email a seller about goes on your watchlist."
     ],
     [
+     "Can I chat with a business?",
+     "If a business has live chat on, its live listings have \"Chat with\" and its name, and say whether anyone on its team is answering now, the way Trade Me Motors' dealers offer live chat. People from the business answer, never a bot, each under their first name. If nobody's on, leave a message: we'll let you know when they reply. Your chats are in My Tyrebiter, under Chats. Your mobile and email go to the business only if you choose to share them. Never pay before you've seen it, and keep your bank and card details out of chats. If something's wrong, report the chat: our team reads a chat only once someone in it reports it. Chats are kept for 12 months after their last message."
+    ],
+    [
      "How do I pay?",
      "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
     ],
@@ -181,7 +185,7 @@
     ],
     [
      "What can't I say in my listing?",
-     "Phone numbers, emails and websites, in your listing or your answers to questions: buyers contact you through Tyrebiter. Words in a title or subtitle are up to 20 characters each, and a subtitle is up to 50 characters, with no angle brackets, the way Trade Me's are. Selling as a business, you can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your watchlist offers, the shipping details you send a buyer after a sale, or your feedback and replies to feedback: their rights under the Australian Consumer Law apply whatever you write, and we tell you what to change when you save it. \"No refunds for change of mind\" is fine. A private seller can sell as is, and still tells buyers the faults they know about."
+     "Phone numbers, emails and websites, in your listing or your answers to questions: buyers contact you through Tyrebiter. Words in a title or subtitle are up to 20 characters each, and a subtitle is up to 50 characters, with no angle brackets, the way Trade Me's are. Selling as a business, you can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is, in your listing (its shipping options and note on how to pay too), your answers, your store page, your automatic reply, your live chats, your watchlist offers, the shipping details you send a buyer after a sale, or your feedback and replies to feedback: their rights under the Australian Consumer Law apply whatever you write, and we tell you what to change when you save it. \"No refunds for change of mind\" is fine. A private seller can sell as is, and still tells buyers the faults they know about."
     ],
     [
      "How do I add a video to my listing?",
@@ -383,7 +387,7 @@
     ],
     [
      "What's the leads inbox?",
-     "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you and your team see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
+     "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings and the live chats buyers start (each opens in Live chat). Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you and your team see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
     ],
     [
      "What's a watchlist offer?",
@@ -398,8 +402,12 @@
      "An email we send for you, under your store's name, to a buyer who emails you about one of your listings, as Trade Me's dealer auto response does: at most once a day to each buyer, with your signature, your business's name and ABN (the law asks that an email sent for a business names it) and a link to stop them. Write a subject and a message for when you're open and when you're closed (we pick by your opening hours), with the buyer's first name and the listing filled in for you, and give the name and email their replies go to. Set it up on the Enquiry forms page. Keep it to their enquiry and true: it isn't a place for other offers, and like your listings it can't say buyers have no refunds or that it's sold as is."
     ],
     [
+     "How do I turn on live chat?",
+     "While your store is on show, you or a manager turn it on from Live chat on your dealer dashboard, with a greeting buyers see first if you like. Your live listings then have \"Chat with\" your business. Whoever's answering turns on \"I'm answering chats\" on that page, and buyers see someone's online. You, your managers and your sales people can answer, each under their own first name: never a bot. If nobody's read a buyer's message after a minute, we let your team know. Each chat is a lead in your inbox, and counted in your reports. You can stop a buyer chatting with you. Like your listings, a chat can't say buyers have no refunds or that it's sold as is, and it isn't a place for other offers or marketing."
+    ],
+    [
      "Can my staff use the dealer dashboard?",
-     "Yes, at no extra cost. On the dealer dashboard's Team page, invite each person by the email they log in to Tyrebiter with (or will sign up with), as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads, top picks and 360° spins). Only you, the store's owner, change your store page, your package and how you pay. Each person has their own log-in, so nobody shares a password, and you and your managers can see what each person did for 12 months. Change someone's role or remove them any time, and as soon as they leave your business. A team has up to 30 people, counting invitations waiting."
+     "Yes, at no extra cost. On the dealer dashboard's Team page, invite each person by the email they log in to Tyrebiter with (or will sign up with), as a Manager (everything on the dashboard: the inbox, live chat, watchlist offers, stock uploads, top picks, 360° spins, the enquiry forms and the team), Sales (the dashboard and reports, the inbox and live chat, watchlist offers and 360° spins) or Stock (the dashboard and reports, stock uploads, top picks and 360° spins). Only you, the store's owner, change your store page, your package and how you pay. Each person has their own log-in, so nobody shares a password, and you and your managers can see what each person did for 12 months. Change someone's role or remove them any time, and as soon as they leave your business. A team has up to 30 people, counting invitations waiting."
     ],
     [
      "I've been invited to a business's team. What now?",

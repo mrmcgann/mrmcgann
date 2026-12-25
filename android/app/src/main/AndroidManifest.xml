@@ -58,6 +58,8 @@
                 <data android:path="/account/notifications" />
                 <data android:path="/account/balance" />
                 <data android:path="/account/cards" />
+                <data android:path="/account/chats" />
+                <data android:pathPrefix="/account/chats/" />
                 <data android:path="/account/recently-viewed" />
                 <data android:pathPrefix="/account/invoices/" />
                 <data android:pathPrefix="/members/" />

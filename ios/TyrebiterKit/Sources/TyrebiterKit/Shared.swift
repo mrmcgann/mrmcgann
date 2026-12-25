@@ -454,10 +454,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var photo: PhotoWords?
     /// Listings you might like (migration 134): Discover's row, how many it asks for, and its switch on Recently viewed.
     public var suggest: SuggestWords?
+    /// Live chat (migration 137): the buyer's words, why someone can't start one, reporting one, and how often it asks.
+    public var chat: ChatWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, video, cards, autobiller, photo, suggest
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, video, cards, autobiller, photo, suggest, chat
     }
 
     public init(from decoder: Decoder) throws {
@@ -502,6 +504,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         autobiller = c.maybe(.autobiller)
         photo = c.maybe(.photo)
         suggest = c.maybe(.suggest)
+        chat = c.maybe(.chat)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

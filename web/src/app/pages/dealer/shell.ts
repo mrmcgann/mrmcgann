@@ -49,7 +49,8 @@ import { DealerData } from './data';
           @for (n of nav(); track n[0]) {
             <a [routerLink]="n[0]" [queryParams]="{ days: data.days() }" [class.on]="on(n[0])" [attr.aria-current]="on(n[0]) ? 'page' : null"
               [attr.data-testid]="'dealer-nav-' + n[0].slice(1).replace('/', '-')">{{ n[1] }}@if (n[0] === '/dealer/inbox' && waiting() > 0) {<span class="dl-badge" data-testid="dealer-inbox-count"><span
-                aria-hidden="true">{{ waiting() }}</span><span class="sr-only">{{ inboxWords.waiting(waiting()) }}</span></span>}</a>
+                aria-hidden="true">{{ waiting() }}</span><span class="sr-only">{{ inboxWords.waiting(waiting()) }}</span></span>}@if (n[0] === '/dealer/chat' && chats() > 0) {<span class="dl-badge"
+                data-testid="dealer-chat-count"><span aria-hidden="true">{{ chats() }}</span><span class="sr-only">{{ inboxWords.chatsWaiting(chats()) }}</span></span>}</a>
           }
         </nav>
         <div class="dealer-page">
@@ -89,6 +90,8 @@ export class DealerShell {
   readonly inboxWords = INBOX_PAGE;
   /** the inbox's number in the menu: new emails and questions waiting */
   readonly waiting = computed(() => inboxWaiting(this.data.inbox()));
+  /** live chat's number in the menu: chats waiting on an answer (migration 137) */
+  readonly chats = computed(() => Math.max(0, Math.floor(Number(this.data.inbox()?.chats) || 0)));
   /** someone on the business's team (not its owner): their role, beside the business's name */
   readonly member = computed(() => (this.data.access()?.role && this.data.access()!.role !== 'owner' ? roleName(this.data.access()!.role) : null));
   /** the page they're on is one their role has */

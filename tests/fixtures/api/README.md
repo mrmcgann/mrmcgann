@@ -43,6 +43,18 @@ like them as cards, the most alike first (cars like the Corolla: the seed has no
 month, and an American Express that's expired (`my_saved_cards()` and the API's `adding`). Only what shows each card
 (its brand, last four digits, expiry, what it is and its `state`); the ids and times are stand-ins.
 
+Live chat (migration 137, Trade Me Motors' dealers' live chat), saved from the API in `ChatApiTests` for a buyer who
+chatted with a business about its live listing, with the store, the team member's first name, the buyer's mobile and
+email, the ids and the times made stand-ins (Westside Trucks; Sam; a mobile from the range kept for fiction; 3 pm in
+Brisbane on 25 December 2026):
+
+- `chat.json`: `GET /api/chats/9` (the buyer's side: the business answering now, its greeting, two messages from the
+  buyer, Sam's answer, the buyer's details shared, and how far the team has read)
+- `chat-open.json`: `GET /api/chats/lot/{id}` (they can chat, and their open chat about it)
+- `chats.json`: `GET /api/chats` (My Tyrebiter's Chats)
+- `lot-chat.json`: `lot-branded.json` with the business's live chat on (`seller.store.chat`: its greeting, and someone
+  answering now), for the listing's "Chat with" (the Android screenshot "Listing, live chat")
+
 A seller's own answers (My listings), saved from the API on test data for a seller (a small business, so the private
 sellers' limit of 3 a year doesn't apply) with a listing in each state: a draft, a live auction with a bid below its
 reserve and two questions (one answered), a live asking price, one bought with Buy Now, one that closed below its

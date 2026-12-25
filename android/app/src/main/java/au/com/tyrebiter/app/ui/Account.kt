@@ -126,6 +126,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             MenuRow("Notifications", { nav.go(Route.Notifications) }, icon = Ico.Bell, badge = unread)
             MenuRow("Watchlists", { nav.go(Route.Watchlists) }, sub = "${Words.count(p.watchCount)} watched", icon = Ico.Heart)
             MenuRow("Purchases", { nav.go(Route.Purchases) }, sub = shared.words.account.purchasesTitle, icon = Ico.Tag)
+            shared.words.chat.let { w -> MenuRow(w.word("chats"), { nav.go(Route.Chats) }, sub = w.word("menuSub"), icon = Ico.Chat) }
             shared.words.recent.let { w ->
                 MenuRow(w.word("title"), { nav.go(Route.RecentlyViewed) }, sub = w.keepLine(w.limits.max, w.limits.days), icon = Ico.Clock)
             }

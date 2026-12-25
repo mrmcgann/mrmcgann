@@ -343,6 +343,11 @@ builder.Services.AddRateLimiter((o) =>
     o.AddPolicy("member", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         (_) => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // A chat that's open asks what's new every few seconds (live chat, migration 137): reads of it are kept to 300 a minute
+    // a member (several chats open at once, with the dealer dashboard's list)
+    o.AddPolicy("poll", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        (_) => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
     // The partner API: a flood guard by address (one dealer software company calls for many businesses); the database
     // holds each connection to its own number a minute, in words (partner_token_check, PartnerEndpoints)
     o.AddPolicy("partner", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
@@ -418,6 +423,7 @@ app.MapMakesEndpoints();
 app.MapDirectoryEndpoints();
 app.MapOffersEndpoints();
 app.MapFixedOfferEndpoints();
+app.MapChatEndpoints();
 app.MapSpinsEndpoints();
 app.MapTeamEndpoints();
 app.MapPartnerEndpoints();

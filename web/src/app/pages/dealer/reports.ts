@@ -36,9 +36,9 @@ const count = (v: number | null | undefined) => fmtValue(v ?? 0, 'count');
           <thead><tr>@for (c of w.columns; track c; let i = $index) { <th [class.n]="i > 0">{{ c }}</th> }</tr></thead>
           <tbody>
             @for (r of rows(); track r.id) {
-              <tr><td><tb-stock-cell [row]="r" /></td><td class="n">{{ count(r.emails) }}</td><td class="n">{{ count(r.calls) }}</td><td class="n">{{ count(r.questions) }}</td>
+              <tr><td><tb-stock-cell [row]="r" /></td><td class="n">{{ count(r.emails) }}</td><td class="n">{{ count(r.chats) }}</td><td class="n">{{ count(r.calls) }}</td><td class="n">{{ count(r.questions) }}</td>
                 <td class="n">{{ count(r.bidders) }}</td><td class="n">{{ count(r.offers) }}</td><td class="n">{{ count(r.watchers) }}</td></tr>
-            } @empty { <tr><td colspan="7" class="muted">{{ w.none }}</td></tr> }
+            } @empty { <tr><td colspan="8" class="muted">{{ w.none }}</td></tr> }
           </tbody>
         </table>
       </div>

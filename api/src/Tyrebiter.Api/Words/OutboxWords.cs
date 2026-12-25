@@ -196,7 +196,7 @@ public static partial class OutboxWords
         }
         var text = $"{shown}\n\n{url}\n\n{b.LegalName} · ABN {b.Abn}{(manage is null ? "" : $"\nManage alerts or unsubscribe: {manage}")}";
         var html = MailHtml(b, r.Title, body, url, r.Kind == "won" ? "View invoice and collection" : r.Kind is "dealer_reply" or "watch_offer" or "fixed_offer" ? "See the listing"
-            : r.Kind == "suggestions" ? "See more you might like" : "Open Tyrebiter",
+            : r.Kind == "suggestions" ? "See more you might like" : r.Kind == "chat" ? "Open the chat" : "Open Tyrebiter",
             manage is null ? null : $"<a href=\"{manage}\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a>", cards);
         var reply = ReplyTo(r.Meta);
         Dictionary<string, string>? headers = null;

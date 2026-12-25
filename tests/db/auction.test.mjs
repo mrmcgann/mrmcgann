@@ -5153,8 +5153,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // the spreadsheet: the database's own cells
   r = await as('DD', `select dealer_stock_csv(30) x`); const X = r.rows?.[0]?.x || {};
   const xr = (id) => (X.rows || []).find((x) => x[0] === String(id)) || [];
-  ok('dealer dashboard: the stock as a spreadsheet', X.name === `tyrebiter-stock-${T}.csv` && X.head?.length === 19 && X.head[1] === 'Stock number' && X.head[7] === 'Views (last 30 days)' && X.rows?.length === 7
-    && xr(G)[3] === 'Sold' && xr(A)[18] === 'More views than similar listings' && xr(D)[4] === 'Auction' && xr(F)[3] === 'Draft' && xr(C)[18] === 'Too new to compare'
+  ok('dealer dashboard: the stock as a spreadsheet', X.name === `tyrebiter-stock-${T}.csv` && X.head?.length === 20 && X.head[1] === 'Stock number' && X.head[7] === 'Views (last 30 days)' && X.head[11] === 'Chats' && X.rows?.length === 7
+    && xr(G)[3] === 'Sold' && xr(A)[19] === 'More views than similar listings' && xr(D)[4] === 'Auction' && xr(F)[3] === 'Draft' && xr(C)[19] === 'Too new to compare'
     && xr(A)[1] === '', JSON.stringify(X).slice(0, 1500));
 
   // the menu: me() says who has a store
@@ -9295,8 +9295,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // the times each kind may wait, as the copy tells members
   q = await c.query(`select queue_days() d`);
   // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
-  // listing report does)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, adcomplaint: 1 }),
+  // listing report does, and migration 137's chats reported)
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ chat: 1, make: 2, risk: 1, sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, adcomplaint: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -9410,7 +9410,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 15 && ['report', 'check', 'pattern', 'risk', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'campaign', 'adcomplaint', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 16 && ['report', 'check', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'make', 'campaign', 'adcomplaint', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -11721,7 +11721,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let sup = await kindsOf(S.SUP), fin = await kindsOf(S.FIN), own = await kindsOf(U.ADM);
   ok("staff roles: the queue shows support's kinds to support", JSON.stringify(sup.map((x) => x.c).sort()) === JSON.stringify(['dispute', 'message', 'sale']) && (sup[0]?.k || []).includes('message'),
     JSON.stringify(sup));
-  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 15,
+  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 16,
     JSON.stringify([fin, own.length]));
   r = await c.query(`select item from queue_items() where kind = 'message' order by came desc limit 1`);
   const msg = r.rows[0].item;
@@ -13075,6 +13075,237 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // tidied away: its listings (the business stays, for nothing later reads it)
   await c.query(`delete from lots where id in (${LIVE}, ${DRAFT}, ${PARTS}, ${ENDED}, ${RELIST})`);
+}
+
+// ---------- live chat (migration 137): a buyer chats with a business's team from its live listing, the Trade Me way ----------
+{
+  // a business of its own (Chloe's Cars), its store on show; Sam on its team in sales, Kit in stock; Cal and Dee buying
+  Object.assign(U, { CO: 'e0e0e0e0-0000-4000-8000-0000000001c1', CS: 'e0e0e0e0-0000-4000-8000-0000000001c2', CK: 'e0e0e0e0-0000-4000-8000-0000000001c3',
+    CB: 'e0e0e0e0-0000-4000-8000-0000000001c4', CD: 'e0e0e0e0-0000-4000-8000-0000000001c5' });
+  for (const [k, email, first] of [['CO', 'co@x.au', 'Chloe'], ['CS', 'cs@x.au', 'Sam'], ['CK', 'ck@x.au', 'Kit'], ['CB', 'cb@x.au', 'Cal'], ['CD', 'cd@x.au', 'Dee']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set first_name = $2, last_name = 'Chat', details_done = true where id = $1`, [U[k], first]);
+  }
+  await c.query(`update profiles set company_name = 'Chloe''s Cars Pty Ltd', abn = '51824753556', membership = 'business' where id = '${U.CO}'`);
+  await c.query(`update profiles set mobile = '0412345678', mobile_verified = true where id = '${U.CB}'`);
+  await c.query(`insert into member_names (user_id, name) values ('${U.CB}', 'calbuys'), ('${U.CD}', 'deedee') on conflict do nothing`);
+  const ST = Number((await c.query(`insert into stores (owner_id, slug, name, approval, status, paid_until, colour)
+    values ('${U.CO}', 'chloes-cars', 'Chloe''s Cars', 'approved', 'active', now() + interval '30 days', '#0A7F5A') returning id`)).rows[0]?.id);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${ST}, 'cs@x.au', '${U.CS}', 'sales', 'active', now()),
+    (${ST}, 'ck@x.au', '${U.CK}', 'stock', 'active', now())`);
+  const [LIVE, LIVE2, DONE] = (await c.query(`select nextval('lot_number_seq')::int n from generate_series(1, 3)`)).rows.map((x) => Number(x.n));
+  const OTHER = Number((await c.query(`select id from lots where status = 'live' and seller_id is not null and seller_id <> '${U.CO}' order by id limit 1`)).rows[0]?.id || 0);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`insert into lots (id, status, title, category, kind, seller_id, gst_status, state, suburb, postcode, start_price, asking_price, method, fees,
+      published_at, starts_at, ends_at, registration, collect_from, stock_ref) values
+    (${LIVE}, 'live', '2019 Mazda CX-5 Maxx Sport', 'cars', 'suv', '${U.CO}', 'inc', 'QLD', 'Eagle Farm', '4009', 28990, 28990, 'classified', '{"pay_mode": "direct"}'::jsonb,
+      now() - interval '2 days', now() - interval '2 days', now() + interval '30 days', 'unregistered', 'seller', 'CC-101'),
+    (${LIVE2}, 'live', '2016 Toyota Corolla Ascent', 'cars', 'hatch', '${U.CO}', 'inc', 'QLD', 'Eagle Farm', '4009', 14990, 14990, 'classified', '{"pay_mode": "direct"}'::jsonb,
+      now() - interval '2 days', now() - interval '2 days', now() + interval '30 days', 'unregistered', 'seller', 'CC-102'),
+    (${DONE}, 'sold', '2012 Honda Jazz', 'cars', 'hatch', '${U.CO}', 'inc', 'QLD', 'Eagle Farm', '4009', 7990, 7990, 'classified', '{"pay_mode": "direct"}'::jsonb,
+      now() - interval '9 days', now() - interval '9 days', now() - interval '1 day', 'unregistered', 'seller', 'CC-103')`);
+  await c.query(`set session_replication_role = origin`);
+  ok('chat: a business with its store on show, two live listings and a sold one', ST > 0 && OTHER > 0, JSON.stringify([ST, OTHER]));
+  const one = async (who, sql) => { const r = await as(who, sql); return { r, x: r.rows?.[0]?.x }; };
+
+  // its limits, anyone's to read
+  let { r, x } = await one('anon', `select chat_limits() x`);
+  ok('chat: its limits', x?.message === 1000 && x.greeting === 200 && x.starts_a_day === 10 && x.burst === 30 && x.burst_minutes === 10 && x.most === 500
+    && x.online_seconds === 90 && x.here_seconds === 60 && x.tell_after_seconds === 60 && x.tell_every_minutes === 10 && x.idle_days === 30 && x.keep_days === 365
+    && x.note === 500 && x.why === 300, JSON.stringify(r.error || x));
+  ({ r, x } = await one('anon', `select chat_clean(E'\\r\\n  Is it still\\tavailable?\\r\\n\\r\\n\\r\\n\\u0007Thanks \\n\\n') x`));
+  ok('chat: a message as it\'s kept', x === 'Is it still available?\n\nThanks', JSON.stringify(r.error || x));
+
+  // off until the business turns it on: nobody can start one
+  ({ r, x } = await one('CB', `select chat_open(${LIVE}) x`));
+  ok('chat: off until the business turns it on', x?.can === false && x.why === 'off' && x.store?.name === "Chloe's Cars" && x.store.on === false && x.chat === null, JSON.stringify(r.error || x));
+  r = await as('CB', `select chat_start(${LIVE}, 'Hi')`); ok('chat: none started while it\'s off', !!r.error && r.error.includes("isn't taking chats right now"), r.error);
+  ({ r, x } = await one('anon', `select lot_seller_card(${LIVE}) x`)); ok('chat: the listing says nothing of it while it\'s off', x?.store && x.store.chat === null, JSON.stringify(r.error || x?.store));
+
+  // turned on by its owner (its sales person can't), with a greeting checked as everything a business writes to buyers
+  r = await as('CS', `select dealer_chat_save('{"on": true}'::jsonb)`); ok('chat: its settings are the owner\'s and managers\'', !!r.error && r.error.includes('dealer_right'), r.error);
+  for (const [g, words, what] of [['Call 0412 345 678 anytime', 'leave phone numbers', 'a phone number'], ['Sold as is, no refunds', 'Australian Consumer Law', 'saying buyers have no rights'],
+    ['x'.repeat(201), 'to 200 characters', 'too long']]) {
+    r = await as('CO', `select dealer_chat_save($1::jsonb)`, [JSON.stringify({ on: true, greeting: g })]);
+    ok(`chat: the greeting refused (${what})`, !!r.error && r.error.includes('live_chat:') && r.error.includes(words), r.error);
+  }
+  r = await as('CO', `select dealer_chat_save('{"on": "yes"}'::jsonb)`); ok('chat: on is a yes or no', !!r.error && r.error.includes("didn't come through"), r.error);
+  ({ r, x } = await one('CO', `select dealer_chat_save('{"on": true, "greeting": "  Hi!   Ask us anything about our cars.  "}'::jsonb) x`));
+  ok('chat: turned on, its greeting tidied to one line', x?.on === true && x.greeting === 'Hi! Ask us anything about our cars.' && x.live === true && x.limits?.message === 1000, JSON.stringify(r.error || x));
+  let q = await c.query(`select action, detail from store_activity where store_id = ${ST} and action = 'chat_settings'`);
+  ok('chat: in the team\'s activity', q.rows.length === 1 && q.rows[0].detail.on === true, JSON.stringify(q.rows));
+  ({ r, x } = await one('anon', `select lot_seller_card(${LIVE}) x`));
+  ok('chat: the listing has it, nobody answering yet', x?.store?.chat?.greeting === 'Hi! Ask us anything about our cars.' && x.store.chat.online === false, JSON.stringify(r.error || x?.store));
+  ({ r, x } = await one('anon', `select lot_seller_card(${DONE}) x`)); ok('chat: not on a listing that isn\'t live', x?.store && x.store.chat === null, JSON.stringify(r.error || x?.store));
+
+  // Sam says they're answering: online, as the listing says; their stock person can't answer chats
+  ({ r, x } = await one('CS', `select dealer_chat_here(true) x`)); ok('chat: sales says they\'re answering', x?.available === true && x.online === true && x.waiting === 0, JSON.stringify(r.error || x));
+  r = await as('CK', `select dealer_chat_here(true)`); ok('chat: not the stock role', !!r.error && r.error.includes('dealer_right'), r.error);
+  ({ r, x } = await one('anon', `select lot_seller_card(${LIVE}) x`)); ok('chat: online now on the listing', x?.store?.chat?.online === true, JSON.stringify(r.error || x?.store?.chat));
+
+  // who can start one: not the business itself, not signed out
+  for (const [who, words, what] of [['CO', 'your own business', 'its owner'], ['CK', 'your own business', 'someone on its team'], ['anon', 'not_signed_in', 'signed out']]) {
+    r = await as(who, `select chat_start(${LIVE}, 'Hi')`); ok(`chat: not started by ${what}`, !!r.error && (r.error.includes(words) || (who === 'anon' && r.error.includes('permission denied'))), r.error);
+  }
+  r = await as('CB', `select chat_start(${OTHER}, 'Hi')`); ok('chat: not on a listing whose seller has no chat', !!r.error && r.error.includes("isn't taking chats"), r.error);
+  r = await as('CB', `select chat_start(${DONE}, 'Hi')`); ok('chat: not on a listing that isn\'t live', !!r.error && r.error.includes('while its listing is live'), r.error);
+  r = await as('CB', `select chat_start(${LIVE}, '  ')`); ok('chat: a message first', !!r.error && r.error.includes('write a message first'), r.error);
+  r = await as('CB', `select chat_start(${LIVE}, $1)`, ['x'.repeat(1001)]); ok('chat: a message is up to 1,000 characters', !!r.error && r.error.includes('1,000 characters'), r.error);
+  ({ r, x } = await one('CB', `select chat_open(${LIVE}) x`)); ok('chat: Cal can start one', x?.can === true && x.why === null && x.chat === null && x.store?.online === true, JSON.stringify(r.error || x));
+
+  // Cal starts one: it's theirs, and a lead in the business's inbox without their email or mobile
+  ({ r, x } = await one('CB', `select chat_start(${LIVE}, E'Is it still available?\\r\\n\\r\\n\\r\\nThanks') x`));
+  const CH = Number(x?.id || 0);
+  ok('chat: started', CH > 0 && x.role === 'buyer' && x.status === 'open' && x.messages?.length === 1 && x.messages[0].body === 'Is it still available?\n\nThanks'
+    && x.messages[0].from === 'buyer' && x.messages[0].mine === true && x.store?.name === "Chloe's Cars" && x.store.online === true && x.listing?.title === '2019 Mazda CX-5 Maxx Sport'
+    && x.buyer === null && x.lead === null && x.read?.buyer === x.messages[0].id, JSON.stringify(r.error || x));
+  q = await c.query(`select kind, chat_id, email, phone, first_name, handle, message, title, stock_ref, status from dealer_leads where chat_id = ${CH}`);
+  ok('chat: a lead in the inbox, without their email or mobile', q.rows[0]?.kind === 'chat' && q.rows[0].email === null && q.rows[0].phone === null && q.rows[0].first_name === 'Cal'
+    && q.rows[0].handle === 'calbuys' && q.rows[0].message === 'Is it still available?\n\nThanks' && q.rows[0].stock_ref === 'CC-101' && q.rows[0].status === 'new', JSON.stringify(q.rows));
+  ({ r, x } = await one('CB', `select chat_start(${LIVE}, 'Also, has it had a service?') x`));
+  ok('chat: another message about it goes into the same chat', Number(x?.id) === CH && x.messages?.length === 2, JSON.stringify(r.error || x?.id));
+  q = await c.query(`select count(*)::int n from dealer_leads where chat_id = ${CH}`); ok('chat: one lead a chat', q.rows[0].n === 1, q.rows[0].n);
+  r = await as('CD', `select chat_read(${CH})`); ok('chat: nobody else reads it', !!r.error && r.error.includes("couldn't find that chat"), r.error);
+  r = await as('CK', `select chat_read(${CH})`); ok('chat: nor the business\'s stock person', !!r.error && r.error.includes("couldn't find that chat"), r.error);
+
+  // the team: what's waiting, the chat read (the lead too), answered
+  ({ r, x } = await one('CS', `select dealer_chats('waiting') x`));
+  let line = (x?.chats || []).find((h) => Number(h.id) === CH);
+  ok('chat: waiting for the team', x?.counts?.waiting === 1 && x.counts.open === 1 && line?.unread === 2 && line.buyer?.first_name === 'Cal' && line.buyer.member === 'calbuys'
+    && line.last?.body === 'Also, has it had a service?' && line.title === '2019 Mazda CX-5 Maxx Sport' && x.me?.available === true && x.online?.[0] === 'Sam Chat'
+    && x.settings?.on === true && x.manage === false, JSON.stringify(r.error || x));
+  ({ r, x } = await one('CS', `select chat_read(${CH}) x`));
+  ok('chat: the team sees who it is, never their email or mobile', x?.role === 'team' && x.buyer?.first_name === 'Cal' && x.buyer.member === 'calbuys' && x.buyer.here === true
+    && x.buyer.blocked === false && !('email' in (x.buyer || {})) && Number(x.lead) > 0 && x.messages?.length === 2 && x.messages.every((m) => !m.mine), JSON.stringify(r.error || x));
+  q = await c.query(`select team_read, (select max(id) from chat_messages where chat_id = ${CH}) last, (select read_at from dealer_leads where chat_id = ${CH}) lead_read from chats where id = ${CH}`);
+  ok('chat: read by the team, and its lead', Number(q.rows[0].team_read) === Number(q.rows[0].last) && q.rows[0].lead_read !== null, JSON.stringify(q.rows));
+  r = await as('CS', `select chat_send(${CH}, 'Sold as is, so no refunds sorry')`);
+  ok('chat: the team never says its buyers have no rights', !!r.error && r.error.includes('live_chat:leave out of your message') && r.error.includes('Australian Consumer Law'), r.error);
+  ({ r, x } = await one('CS', `select chat_send(${CH}, 'Yes it is! Serviced last month. No refunds for change of mind.', ${q.rows[0].last}) x`));
+  ok('chat: answered, with who on the team wrote it', x?.messages?.length === 1 && x.messages[0].from === 'team' && x.messages[0].name === 'Sam' && x.messages[0].mine === true
+    && x.last_by === 'team' && x.answered_by === 'Sam Chat', JSON.stringify(r.error || x));
+  q = await c.query(`select status, contacted_at from dealer_leads where chat_id = ${CH}`); ok('chat: its lead is contacted', q.rows[0]?.status === 'contacted' && q.rows[0].contacted_at !== null, JSON.stringify(q.rows));
+  ({ r, x } = await one('CB', `select chat_read(${CH}) x`));
+  const reply = x?.messages?.find((m) => m.from === 'team');
+  ok('chat: Cal sees the answer, by Sam', reply?.name === 'Sam' && reply.mine === false && x.read?.buyer === Math.max(...x.messages.map((m) => Number(m.id))) && x.buyer === null,
+    JSON.stringify(r.error || x));
+  ({ r, x } = await one('CB', `select chat_read(${CH}, ${reply?.id}) x`)); ok('chat: only what\'s new after the last it has', x?.messages?.length === 0 && x.last === reply?.id, JSON.stringify(r.error || x?.messages));
+
+  // Cal shares their details: in the chat and on the lead, once
+  r = await as('CS', `select chat_share(${CH})`); ok('chat: only the buyer shares their details', !!r.error && r.error.includes("couldn't find that chat"), r.error);
+  ({ r, x } = await one('CB', `select chat_share(${CH}) x`));
+  const shared = x?.messages?.find((m) => m.kind === 'shared');
+  ok('chat: Cal shares their mobile and email', x?.shared === true && shared?.from === 'note' && shared.body === 'Mobile: 0412 345 678\nEmail: cb@x.au', JSON.stringify(r.error || x));
+  q = await c.query(`select email, phone from dealer_leads where chat_id = ${CH}`); ok('chat: and the lead has them', q.rows[0]?.email === 'cb@x.au' && q.rows[0].phone === '0412 345 678', JSON.stringify(q.rows));
+  r = await as('CB', `select chat_share(${CH})`); ok('chat: once', !!r.error && r.error.includes('shared your details in this chat already'), r.error);
+
+  // whoever's away hears a minute later, once in 10 minutes: Cal about an answer, the team (owner and sales, not stock) about a message
+  await as('CS', `select chat_send(${CH}, 'Want to come and see it Saturday?')`);
+  await c.query(`update chat_messages set at = at - interval '2 minutes' where chat_id = ${CH}`);
+  await c.query(`update chats set buyer_seen_at = now() - interval '5 minutes' where id = ${CH}`);
+  ({ r, x } = await one('service', `select chat_notices(now()) x`));
+  q = await c.query(`select user_id, kind, title, body, link, meta from outbox where kind = 'chat' and user_id = '${U.CB}' and channel = 'email'`);
+  ok('chat: Cal hears about the answer', x?.buyers === 1 && q.rows.length === 1 && q.rows[0].title === "Chloe's Cars replied about the 2019 Mazda CX-5 Maxx Sport"
+    && q.rows[0].body === `Sam at Chloe's Cars: "Want to come and see it Saturday?"` && q.rows[0].link === `/account/chats/${CH}`
+    && q.rows[0].meta?.email_extra === "Sent by Tyrebiter for Chloe's Cars Pty Ltd, ABN 51 824 753 556.", JSON.stringify(r.error || [x, q.rows]));
+  ({ r, x } = await one('service', `select chat_notices(now()) x`)); ok('chat: once', x?.buyers === 0 && x.team === 0, JSON.stringify(r.error || x));
+  await as('CB', `select chat_send(${CH}, 'Saturday works')`);
+  await c.query(`update chat_messages set at = at - interval '2 minutes' where chat_id = ${CH}`);
+  ({ r, x } = await one('service', `select chat_notices(now()) x`));
+  q = await c.query(`select user_id, title, body, link from notifications where kind = 'chat' and link = '/dealer/chat?c=${CH}' order by user_id`);
+  ok('chat: the team hears about it, its stock person doesn\'t', x?.team === 1 && q.rows.length === 2 && q.rows.map((n) => n.user_id).sort().join() === [U.CO, U.CS].sort().join()
+    && q.rows[0].title === 'Waiting in live chat: 2019 Mazda CX-5 Maxx Sport' && q.rows[0].body === 'Cal wrote: "Saturday works"', JSON.stringify(r.error || [x, q.rows]));
+  await as('CB', `select chat_send(${CH}, 'Morning or afternoon?')`);
+  await c.query(`update chat_messages set at = at - interval '2 minutes' where chat_id = ${CH}`);
+  ({ r, x } = await one('service', `select chat_notices(now()) x`)); ok('chat: at most once in 10 minutes', x?.team === 0, JSON.stringify(r.error || x));
+  await c.query(`update chats set team_told_at = now() - interval '11 minutes' where id = ${CH}`);
+  ({ r, x } = await one('service', `select chat_notices(now()) x`)); ok('chat: then again', x?.team === 1, JSON.stringify(r.error || x));
+  ({ r, x } = await one('CB', `select my_chats() x`));
+  ok('chat: Cal\'s chats', x?.chats?.length === 1 && Number(x.chats[0].id) === CH && x.chats[0].store?.name === "Chloe's Cars" && x.chats[0].last?.body === 'Morning or afternoon?'
+    && x.chats[0].unread === 0 && x.unread === 0, JSON.stringify(r.error || x));
+
+  // the inbox: chats are a kind of lead, and the menu counts the ones waiting; the dashboard counts them
+  ({ r, x } = await one('CS', `select dealer_inbox(null, 'chat') x`));
+  ok('chat: in the inbox as their own kind', x?.leads?.length === 1 && x.leads[0].kind === 'chat' && Number(x.leads[0].chat) === CH && x.kinds?.chat === 1, JSON.stringify(r.error || x));
+  ({ r, x } = await one('CS', `select dealer_inbox_counts() x`)); ok('chat: the menu counts the chats waiting', x?.chats === 1, JSON.stringify(r.error || x));
+  ({ r, x } = await one('CO', `select dealer_leads_csv() x`));
+  ok('chat: the spreadsheet says it\'s a chat', (x?.rows || []).some((row) => row[1] === 'Live chat' && row[2] === String(LIVE)), JSON.stringify(r.error || x?.rows?.slice(0, 2)));
+  ({ r, x } = await one('CO', `select dealer_dashboard(30) x`));
+  ok('chat: the dashboard counts it as a lead, the day it started', x?.totals?.chats === 1 && x.daily?.reduce((a, d) => a + d.chats, 0) === 1, JSON.stringify(r.error || x?.totals));
+  ({ r, x } = await one('CS', `select dealer_stock(30) x`));
+  ok('chat: and on the listing', (x || []).find((row) => Number(row.id) === LIVE)?.chats === 1 && (x || []).find((row) => Number(row.id) === LIVE2)?.chats === 0, JSON.stringify(r.error || x));
+  ({ r, x } = await one('CO', `select dealer_stock_csv(30) x`));
+  ok('chat: in the stock spreadsheet', x?.head?.[11] === 'Chats' && x.head[10] === 'Emails' && x.rows?.find((row) => row[0] === String(LIVE))?.[11] === '1', JSON.stringify(r.error || x?.head));
+
+  // stopping Cal chatting with it: the chat ends, a new one can't start (they can still email); let again
+  ({ r, x } = await one('CS', `select dealer_chat_block(${CH}, true, 'Kept sending the same thing') x`));
+  ok('chat: Cal stopped, the chat ended', x?.status === 'closed' && x.closed_by === 'team' && x.buyer?.blocked === true && x.messages?.at(-1)?.kind === 'ended' && x.messages.at(-1).body === 'team',
+    JSON.stringify(r.error || x));
+  r = await as('CB', `select chat_send(${CH}, 'Hello?')`); ok('chat: nothing more in an ended chat', !!r.error && r.error.includes('this chat has ended'), r.error);
+  r = await as('CB', `select chat_start(${LIVE2}, 'Hi')`); ok('chat: nor a new one', !!r.error && r.error.includes("you can't chat with this business"), r.error);
+  ({ r, x } = await one('CB', `select chat_open(${LIVE2}) x`)); ok('chat: Cal\'s told why', x?.can === false && x.why === 'blocked', JSON.stringify(r.error || x));
+  ({ r, x } = await one('CO', `select dealer_chats('closed') x`));
+  ok('chat: the team sees who it\'s stopped', x?.blocked?.length === 1 && Number(x.blocked[0].chat) === CH && x.blocked[0].first_name === 'Cal' && x.blocked[0].why === 'Kept sending the same thing'
+    && x.counts?.closed === 1, JSON.stringify(r.error || x));
+  ({ r, x } = await one('CO', `select dealer_chat_block(${CH}, false) x`)); ok('chat: let again', x?.buyer?.blocked === false, JSON.stringify(r.error || x?.buyer));
+  q = await c.query(`select action from store_activity where store_id = ${ST} and action like 'chat_%' order by id`);
+  ok('chat: each change in the team\'s activity', q.rows.map((a) => a.action).join() === 'chat_settings,chat_block,chat_unblock', JSON.stringify(q.rows));
+
+  // a new chat; reported by both sides; our team reads it only once it's reported, and says what happened
+  ({ r, x } = await one('CB', `select chat_start(${LIVE2}, 'Is the Corolla still for sale?') x`)); const CH2 = Number(x?.id || 0);
+  ok('chat: a new one, after an ended one', CH2 > 0 && CH2 !== CH, JSON.stringify(r.error || x?.id));
+  r = await as('ADM', `select admin_chat(${CH2})`); ok('chat: our team reads a chat only once it\'s reported', !!r.error && r.error.includes("only when someone's reported it"), r.error);
+  r = await as('CB', `select chat_report(${CH2}, 'nope')`); ok('chat: a report says what\'s wrong', !!r.error && r.error.includes("choose what's wrong"), r.error);
+  r = await as('CS', `select chat_report(${CH2}, 'other')`); ok('chat: "other" says it', !!r.error && r.error.includes("say what's wrong"), r.error);
+  ({ r, x } = await one('CB', `select chat_report(${CH2}, 'scam', 'They asked me to pay a deposit by gift card') x`)); ok('chat: reported by Cal', x?.reported === true, JSON.stringify(r.error || x?.reported));
+  r = await as('CB', `select chat_report(${CH2}, 'spam')`); ok('chat: once until our team has looked', !!r.error && r.error.includes('reported this chat already'), r.error);
+  ({ r, x } = await one('CS', `select chat_report(${CH2}, 'abuse', 'Rude messages') x`)); ok('chat: and by the team', x?.reported === true, JSON.stringify(r.error || x?.reported));
+  ({ r, x } = await one('ADM', `select admin_queue('chat') x`));
+  const item = (x?.items || []).find((i) => i.kind === 'chat' && Number(i.id) === CH2);
+  ok('chat: in the queue for trust & safety, about the buyer the team reported', item?.facts?.reports === 2 && item.facts.store === "Chloe's Cars" && item.who?.id === U.CB
+    && [...(item.facts.reasons || [])].sort().join() === 'abuse,scam' && item.facts.note === 'Rude messages', JSON.stringify(r.error || item || x));
+  ({ r, x } = await one('ADM', `select admin_chat(${CH2}) x`));
+  ok('chat: our team reads it, both sides and the reports', x?.messages?.[0]?.body === 'Is the Corolla still for sale?' && x.reports?.length === 2 && x.buyer?.name === 'Cal Chat'
+    && !('email' in (x.buyer || {})) && x.store?.name === "Chloe's Cars", JSON.stringify(r.error || x));
+  r = await as('ADM', `select admin_chat_close(${CH2}, 'close', 'no')`); ok('chat: saying why', !!r.error && r.error.includes('reason_needed'), r.error);
+  ({ r, x } = await one('ADM', `select admin_chat_close(${CH2}, 'close', 'Asked for payment by gift card') x`));
+  ok('chat: ended by our team, its reports dealt with', x?.status === 'closed' && x.closed_by === 'staff' && x.reports.every((p) => p.status === 'dealt' && p.outcome === 'closed' && p.dealt_note === 'Asked for payment by gift card')
+    && x.messages.at(-1)?.kind === 'ended' && x.messages.at(-1).body === 'staff', JSON.stringify(r.error || x));
+  r = await as('ADM', `select admin_chat_close(${CH2}, 'fine', 'Checked again')`); ok('chat: nothing waits on it now', !!r.error && r.error.includes("nothing's waiting"), r.error);
+  r = await as('CS', `select admin_chat(${CH2})`); ok('chat: not by a member', !!r.error, r.error);
+  q = await c.query(`select count(*)::int n from admin_audit where target like 'chat_reports:%'`); ok('chat: our team\'s decision in the admin log', q.rows[0].n >= 2, q.rows[0].n);
+
+  // a chat nobody's written in for 30 days ends by itself
+  ({ r, x } = await one('CD', `select chat_start(${LIVE}, 'Hi there') x`)); const CH3 = Number(x?.id || 0);
+  await c.query(`update chats set last_at = now() - interval '31 days' where id = ${CH3}`);
+  ({ r, x } = await one('service', `select chat_notices(now()) x`)); q = await c.query(`select status, closed_by from chats where id = ${CH3}`);
+  ok('chat: ended after 30 days of nothing', x?.ended >= 1 && q.rows[0]?.status === 'closed' && q.rows[0].closed_by === 'idle', JSON.stringify(r.error || [x, q.rows]));
+
+  // Dee deletes their account: their words come out of the chat, which the team keeps with its own
+  ({ r, x } = await one('CD', `select chat_start(${LIVE2}, 'My number is 0400 000 000') x`)); const CH4 = Number(x?.id || 0);
+  await as('CS', `select chat_send(${CH4}, 'Thanks Dee, I''ll call you')`);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.CD}'`);
+  ({ r, x } = await one('CS', `select chat_read(${CH4}) x`));
+  ok('chat: a deleted buyer\'s words come out, the team keeps its own', x?.status === 'closed' && x.buyer?.forgotten === true && x.buyer.first_name === null
+    && x.messages?.length === 1 && x.messages[0].from === 'team', JSON.stringify(r.error || x));
+
+  // tidied away a year after the last message, unless a report waits
+  await c.query(`update chats set last_at = now() - interval '366 days' where id in (${CH}, ${CH3})`);
+  await c.query(`insert into chat_reports (chat_id, by_role, reason) values (${CH3}, 'buyer', 'spam')`);
+  ({ r, x } = await one('service', `select chats_prune() x`)); q = await c.query(`select id from chats where id in (${CH}, ${CH3})`);
+  ok('chat: gone a year after the last message, unless a report waits', x?.removed === 1 && q.rows.length === 1 && Number(q.rows[0].id) === CH3, JSON.stringify(r.error || [x, q.rows]));
+
+  // who can call what
+  for (const [who, sql, what] of [['CB', `select chat_notices(now())`, 'telling, by a member'], ['CB', `select chats_prune()`, 'tidying, by a member'],
+    ['CB', `select chat_doc(c, 'team', 0) from chats c limit 1`, 'reading a chat as the team, around the checks'], ['CB', `select * from chats`, 'the chats table'],
+    ['CB', `select * from chat_messages`, 'the messages table'], ['CB', `select * from chat_reports`, 'the reports'], ['anon', `select my_chats()`, 'their chats, signed out'],
+    ['CB', `select dealer_chats()`, 'a business\'s chats, by a buyer'], ['CB', `select chat_read_core(${CH2}, 'team', 0)`, 'reading as the team, by a buyer']]) {
+    r = await as(who, sql); ok(`chat: not ${what}`, !!r.error || (r.rows || []).length === 0, r.error || JSON.stringify(r.rows));
+  }
+
+  // tidied away: its listings (the business stays, for nothing later reads it)
+  await c.query(`delete from chats where store_id = ${ST}`);
+  await c.query(`delete from lots where id in (${LIVE}, ${LIVE2}, ${DONE})`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

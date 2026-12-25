@@ -421,6 +421,8 @@ data class SharedWords(
     val photo: PhotoWords = PhotoWords(),
     /** Listings you might like (migration 134): Discover's row, how many it asks for, and its switch on Recently viewed. */
     val suggest: SuggestWords = SuggestWords(),
+    /** Live chat (migration 137): the buyer's words, why someone can't start one, reporting one, and how often it asks. */
+    val chat: ChatWords = ChatWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)
@@ -523,6 +525,8 @@ data class SellerStore(
     @SerialName("standard_text") val standardText: String? = null,
     /** What else it offers, while it's branded (migration 107; Trade Me's Dealer Services), as it keeps them. */
     val services: List<DealerService> = emptyList(),
+    /** Live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now. */
+    val chat: StoreChat? = null,
 ) {
     /** Where it is: "Wacol, QLD". */
     val place: String get() = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")

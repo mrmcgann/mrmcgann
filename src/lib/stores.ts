@@ -67,7 +67,9 @@ export interface StoreCard { slug: string; name: string; logo_path: string | nul
   /** its standard text, at the end of every one of its listings' descriptions (migration 86) */
   standard_text?: string | null;
   /** Trade Me's Dealer Services (migration 107): what else it offers, in About the dealer while it's branded */
-  services?: import("./dealerServices").DealerService[] }
+  services?: import("./dealerServices").DealerService[];
+  /** live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now */
+  chat?: { greeting: string | null; online: boolean } | null }
 /** A store on show, by name, with how many listings it has live (store_names(), migration 66: the search bar's suggestions). */
 export interface StoreName { slug: string; name: string; n: number }
 export interface StorePage {

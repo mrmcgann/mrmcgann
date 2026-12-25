@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { ADVERTISING_PAGE } from '@/lib/adCampaigns';
 import { LOGIN_SECURITY } from '@/lib/authWords';
+import { CHAT_WORDS } from '@/lib/chatWords';
 import { RECENT_PAGE } from '@/lib/recentWords';
 import { SAVED_CARDS_PAGE } from '@/lib/savedCards';
 import { AUTOBILLER_PAGE } from '@/lib/autobiller';
@@ -11,7 +12,7 @@ import { TEAMS_PAGE } from '@/lib/teamWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 
-export type AccountPage = 'account' | 'advertising' | 'autobiller' | 'balance' | 'cards' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
+export type AccountPage = 'account' | 'advertising' | 'autobiller' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
 @Component({
@@ -25,6 +26,7 @@ export type AccountPage = 'account' | 'advertising' | 'autobiller' | 'balance' |
       <a routerLink="/watchlist" [class.on]="current() === 'watchlist'">Watchlist@if (count() != null) {<span>{{ count() }}</span>}</a>
       <a routerLink="/watchlist" [queryParams]="{ f: 'winning' }">Bidding</a>
       <a routerLink="/account" fragment="invoices">Won</a>
+      <a routerLink="/account/chats" [class.on]="current() === 'chats'" data-testid="nav-chats">{{ chats }}</a>
       <a routerLink="/watchlist" fragment="searches">Saved searches</a>
       <a routerLink="/watchlist" fragment="sellers">Favourite sellers</a>
       <a routerLink="/account/recently-viewed" [class.on]="current() === 'recent'" data-testid="nav-recent">{{ recent }}</a>
@@ -61,6 +63,8 @@ export class AccountNav {
   /** our own sign-in is on: how they log in can be changed (Log-in and security) */
   readonly ownSignIn = computed(() => this.session.me()?.config?.signin === 'own');
   readonly security = LOGIN_SECURITY.title;
+  /** their live chats with businesses about their listings (migration 137) */
+  readonly chats = CHAT_WORDS.chats;
   /** the listings they've looked at while logged in (migration 122), as Trade Me's Buying menu has them */
   readonly recent = RECENT_PAGE.title;
   /** the cards they've saved to pay Tyrebiter's fees with (migration 132), Trade Me's Payment methods */

@@ -25,6 +25,8 @@ export const routes: Routes = [
   { path: 'account/invoicing', loadComponent: () => import('./pages/member/invoicing').then((m) => m.InvoicingPage) },
   { path: 'account/advertising', loadComponent: () => import('./pages/member/advertising').then((m) => m.AdvertisingPage) },
   { path: 'account/recently-viewed', loadComponent: () => import('./pages/member/recently-viewed').then((m) => m.RecentlyViewedPage) },
+  { path: 'account/chats', loadComponent: () => import('./pages/member/chats').then((m) => m.ChatsPage) },
+  { path: 'account/chats/:id', loadComponent: () => import('./pages/member/chats').then((m) => m.ChatsPage) },
   { path: 'account/security', loadComponent: () => import('./pages/member/security').then((m) => m.LoginSecurityPage) },
   { path: 'watchlist', loadComponent: () => import('./pages/member/watchlist').then((m) => m.WatchlistPage) },
   { path: 'account/invoices/:id', loadComponent: () => import('./pages/member/purchase').then((m) => m.PurchasePage) },

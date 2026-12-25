@@ -13,6 +13,9 @@ public enum Route: Hashable, Codable, Sendable {
     case details, alerts, balance, deleteAccount, security, recentlyViewed, savedCards
     /// Buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page.
     case purchases, purchase(id: String), member(name: String)
+    /// Live chat (migration 137): the member's chats with businesses, one of them, and a listing's (their open one about
+    /// it, else a new one written into from the listing: never from a link).
+    case chats, chat(id: Int), lotChat(lot: Int64)
     /// Selling: List an item (a new listing, or a draft of theirs to finish), My listings (at a tab), and one of them.
     case listItem(id: Int64?)
     case myListings(tab: String?)
@@ -44,7 +47,7 @@ public enum Route: Hashable, Codable, Sendable {
         switch self {
         case .notifications: .notifications
         case .watchlists: .watchlists
-        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .purchases, .purchase, .myListings, .myListing: .account
+        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .purchases, .purchase, .myListings, .myListing, .chats, .chat: .account
         default: nil
         }
     }
@@ -81,6 +84,10 @@ public enum Route: Hashable, Codable, Sendable {
         case ["account", "security"]: return .security
         case ["account", "recently-viewed"]: return .recentlyViewed
         case ["account", "cards"]: return .savedCards
+        case ["account", "chats"]: return .chats
+        case let p where p.count == 3 && p[0] == "account" && p[1] == "chats":
+            guard let id = Int(p[2]), id > 0 else { return nil }
+            return .chat(id: id)
         case let p where p.count == 3 && p[0] == "account" && p[1] == "invoices":
             return p[2].isEmpty ? nil : .purchase(id: p[2])
         case let p where p.count == 2 && p[0] == "members":

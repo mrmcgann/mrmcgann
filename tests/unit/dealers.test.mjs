@@ -86,9 +86,10 @@ ok('dashboard: the last 7, 14, 30 or 90 days (30 unless asked), as the database 
 ok('dashboard: against the same days before, in words', W.dealerChange(12, 10, 30).text === 'Up 20% on the 30 days before' && W.dealerChange(12, 10, 30).dir === 'up'
   && W.dealerChange(8, 10, 7).text === 'Down 20% on the 7 days before' && W.dealerChange(10, 10, 30).dir === 'flat' && W.dealerChange(5, 0, 30).text === 'None in the 30 days before'
   && W.dealerChange(5, 0, 30).dir === 'new' && W.dealerChange(0, 0, 30).dir === 'none' && W.dealerChange(3, null, 30).text === '', JSON.stringify(W.dealerChange(12, 10, 30)));
-ok('dashboard: leads are emails, numbers shown, questions, bidders and offers (watchlist adds apart)', W.leadsOf({ emails: 1, calls: 2, questions: 3, bidders: 4, offers: 5, watchers: 99 }) === 15
-  && W.LEAD_KINDS.map((k) => k[0]).join() === 'emails,calls,questions,bidders,offers'
-  && W.dayPoints([{ day: '2026-12-20', views: 3, watchers: 1, emails: 1, calls: 1, questions: 0, bidders: 0, offers: 0 }], 'leads')[0].value === 2);
+ok('dashboard: leads are emails, chats (migration 137), numbers shown, questions, bidders and offers (watchlist adds apart)',
+  W.leadsOf({ emails: 1, chats: 6, calls: 2, questions: 3, bidders: 4, offers: 5, watchers: 99 }) === 21
+  && W.LEAD_KINDS.map((k) => k[0]).join() === 'emails,chats,calls,questions,bidders,offers'
+  && W.dayPoints([{ day: '2026-12-20', views: 3, watchers: 1, emails: 1, chats: 1, calls: 1, questions: 0, bidders: 0, offers: 0 }], 'leads')[0].value === 3);
 ok('dashboard: price bands in words, from the database\'s ranges', W.bandWords({ lo: 0, hi: 4999 }) === 'Under $5,000' && W.bandWords({ lo: 10000, hi: 19999 }) === '$10,000 to $19,999'
   && W.bandWords({ lo: 100000, hi: null }) === '$100,000 and over' && m76.includes('array[0, 5000, 10000, 20000, 35000, 50000, 75000, 100000]'));
 ok("dashboard: a listing's status and tab", W.stockStatus({ status: 'cancelled', ended: 'sold' }) === 'Sold' && W.stockStatus({ status: 'cancelled', ended: 'package' }) === 'Came down with your dealer package'
@@ -119,7 +120,7 @@ ok('dashboard: a business sees how many (who emailed and what was asked are in i
 const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV,
   W.INBOX_PAGE, W.LEAD_STATUS, W.OFFERS_PAGE]);
 ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
-ok('dashboard: the menu, in DealerBase\'s order (the inbox, its offers and forms after the dashboard, dealer services, other locations and authorised makes after the listing text, top picks after the stock, 360° spins after stock uploads, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Offers,Enquiry forms,Listing text,Dealer services,Other locations,Authorised makes,Stock,Top picks,Stock upload,360° spins,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
+ok('dashboard: the menu, in DealerBase\'s order (the inbox, live chat, its offers and forms after the dashboard, dealer services, other locations and authorised makes after the listing text, top picks after the stock, 360° spins after stock uploads, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Live chat,Offers,Enquiry forms,Listing text,Dealer services,Other locations,Authorised makes,Stock,Top picks,Stock upload,360° spins,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
 
 // the leads inbox (migration 78): the database's steps and the spreadsheet's words, who an email is from, the menu's
 // number, and "Reply by email" (the business's own email app, never sent by Tyrebiter)

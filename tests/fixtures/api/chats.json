@@ -1,0 +1,31 @@
+{
+ "chats": [
+  {
+   "id": 9,
+   "lot": 10716,
+   "last": {
+    "at": "2026-12-25T15:02:30+10:00",
+    "body": "Mobile: 0491 570 156 Email: cal@example.com",
+    "from": "note",
+    "kind": "shared",
+    "name": null
+   },
+   "store": {
+    "name": "Westside Trucks",
+    "slug": "westside-trucks",
+    "colour": "#1D1D1F",
+    "logo_url": null,
+    "logo_path": null
+   },
+   "title": "2019 Mazda CX-5 Maxx",
+   "status": "open",
+   "unread": 0,
+   "last_at": "2026-12-25T15:01:10+10:00",
+   "last_by": "team",
+   "cover_url": null,
+   "cover_path": null,
+   "started_at": "2026-12-25T14:58:00+10:00"
+  }
+ ],
+ "unread": 0
+}

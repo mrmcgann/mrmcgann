@@ -71,6 +71,9 @@ struct MyTyrebiterView: View {
                         menu("Notifications", icon: .bell, badge: member.unread) { nav.go(.notifications) }
                         menu("Watchlists", sub: "\(Words.count(p.watchCount)) watched", icon: .heart) { nav.go(.watchlists) }
                         menu("Purchases", sub: app.words.account?.purchasesTitle, icon: .tag) { nav.go(.purchases) }
+                        if let w = app.words.chat {
+                            menu(w.word("chats"), sub: w.word("menuSub"), icon: .chat) { nav.go(.chats) }
+                        }
                         if let w = app.words.recent {
                             menu(w.word("title"), sub: w.keepLine(max: w.limits.max, days: w.limits.days), icon: .clock) { nav.go(.recentlyViewed) }
                         }

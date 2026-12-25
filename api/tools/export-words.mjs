@@ -614,6 +614,14 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
 ].map(([user_id, cards, body], i) => ({
   id: 600 + i, user_id, channel: 'email', to_addr: 'buyer@example.com', kind: 'suggestions', title: 'Listings you might like: 2017 Ford Ranger XLT 3.2 and 5 more', body, link: '/',
   meta: { cards },
+})), [
+  // live chat (migration 137): a business's answer to a buyer who's away, who it's sent for only in the email, and the
+  // team told a buyer's waiting; "Open the chat" and the opt-out link
+  ['u8', '/account/chats/9', "Westside Trucks replied about the 2019 Mazda CX-5", 'Sam at Westside Trucks: "Want to come and see it Saturday?"',
+    { email_extra: "Sent by Tyrebiter for Westside Trucks Pty Ltd, ABN 51 824 753 556." }],
+  ['u7', '/dealer/chat?c=9', 'Waiting in live chat: 2019 Mazda CX-5', 'Cal wrote: "Saturday works"', {}],
+].map(([user_id, link, title, body, meta], i) => ({
+  id: 700 + i, user_id, channel: 'email', to_addr: 'chat@example.com', kind: 'chat', title, body, link, meta,
 })));
 
 // the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,
