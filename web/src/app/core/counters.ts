@@ -1,4 +1,4 @@
-import { ErrorHandler, Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { DestroyRef, ErrorHandler, Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -53,6 +53,14 @@ export class Counters {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private started = false;
   private last: string | null = null;
+
+  constructor() {
+    // a search waiting to settle goes with the app (and so with each test's: it never lands in the next one's count)
+    inject(DestroyRef).onDestroy(() => {
+      if (this.searching) clearTimeout(this.searching);
+      this.searching = null;
+    });
+  }
 
   /** Once, after the first page is on screen (the app's root): this page, then each one after it. */
   start(): void {
