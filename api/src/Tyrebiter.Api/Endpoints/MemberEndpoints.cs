@@ -219,11 +219,14 @@ public static partial class MemberEndpoints
             remind = (int)hours;
         }
         if (notify is null && !remindGiven) return Members.Fail("Nothing to save.");
+        // how they said yes or no to our emails that promote listings, for the record the database keeps (migration 135)
+        var how = token.Length > 0 ? "the manage alerts link in an email" : $"their alert settings {Members.ViaWords(Members.Via(ctx))}";
         await db.ScalarAsync(Caller.Service, """
+            with h as (select set_config('tyrebiter.consent_how', $5, true) said)
             update profiles set notify = case when $2::jsonb is null then notify else $2::jsonb end,
                                 remind_default = case when $3 then $4::int else remind_default end
-            where id = $1
-            """, [uid, notify is null ? DBNull.Value : Db.Json(notify.ToJsonString()), remindGiven, (object?)remind ?? DBNull.Value]);
+            from h where id = $1
+            """, [uid, notify is null ? DBNull.Value : Db.Json(notify.ToJsonString()), remindGiven, (object?)remind ?? DBNull.Value, how]);
         return Results.Json(new { ok = true });
     }
 

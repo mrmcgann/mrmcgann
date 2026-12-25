@@ -638,5 +638,6 @@
   }
  ],
  "remember": true,
- "suggest": true
+ "suggest": true,
+ "suggest_email": false
 }

@@ -226,7 +226,7 @@ class BuyingTest {
         assertEquals(buy.enquiry["tradeYear"], TradeIn(year = "15", make = "Toyota", model = "Corolla").problem(buy.enquiry))
         assertEquals(buy.enquiry["tradeMakeModel"], TradeIn(year = "2015", make = "Toyota", model = " ").problem(buy.enquiry))
         assertNull(TradeIn(year = "2015", make = "Toyota", model = "Corolla").problem(buy.enquiry))
-        assertEquals(listOf("watch_offer", "dealer_reply"), shared.words.alerts.emailOnly)
+        assertEquals(listOf("watch_offer", "dealer_reply", "suggestions"), shared.words.alerts.emailOnly)
         assertTrue(shared.words.alerts.rows.any { it.id == "dealer_reply" })
         assertTrue(shared.words.alerts.rows.any { it.id == "watch_offer" })
     }

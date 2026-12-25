@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -38,6 +39,7 @@ import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.clearRecentlyViewed
 import au.com.tyrebiter.app.data.recentlyViewed
 import au.com.tyrebiter.app.data.rememberViewed
+import au.com.tyrebiter.app.data.suggestEmails
 import au.com.tyrebiter.app.data.suggestListings
 import au.com.tyrebiter.app.data.suggestions
 import kotlinx.coroutines.CancellationException
@@ -110,6 +112,7 @@ fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
                 turnOff = { change { member.api.rememberViewed(false) } },
                 clear = { change { member.api.clearRecentlyViewed() } },
                 setSuggest = { on -> change { member.api.suggestListings(on) } },
+                setSuggestEmail = { on -> change { member.api.suggestEmails(on) } },
             )
         }
     }
@@ -120,7 +123,7 @@ fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
 fun RecentlyViewedContent(
     kept: RecentlyViewed?, failed: Boolean, busy: Boolean, error: String?, asking: RecentAsk?, shared: Shared, nav: Nav,
     retry: () -> Unit, setRemember: (Boolean) -> Unit, ask: (RecentAsk?) -> Unit, turnOff: () -> Unit, clear: () -> Unit,
-    setSuggest: (Boolean) -> Unit = {},
+    setSuggest: (Boolean) -> Unit = {}, setSuggestEmail: (Boolean) -> Unit = {},
 ) {
     val w = shared.words.recent
     Column(
@@ -132,7 +135,7 @@ fun RecentlyViewedContent(
             kept != null -> {
                 RememberBox(kept, w, busy, setRemember)
                 if (asking == RecentAsk.Off) AskBox(w.word("offAsk"), w.word("offYes"), w.word("offNo"), busy, turnOff) { ask(null) }
-                SuggestBox(kept, shared.words.suggest, busy, setSuggest)
+                SuggestBox(kept, shared.words.suggest, busy, setSuggest, setSuggestEmail)
                 if (error != null) Notice(error)
                 if (kept.remember) {
                     if (kept.items.isEmpty()) {
@@ -171,9 +174,12 @@ private fun RememberBox(kept: RecentlyViewed, w: RecentWords, busy: Boolean, set
     }
 }
 
-/** Listings you might like's switch (migration 134): either way at once. */
+/**
+ * Listings you might like's switch (migration 134): either way at once. While it's on, getting them by email each week
+ * (migration 135): off until they turn it on (the Spam Act's express consent), the same as the alert settings' row.
+ */
 @Composable
-private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, setSuggest: (Boolean) -> Unit) {
+private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, setSuggest: (Boolean) -> Unit, setSuggestEmail: (Boolean) -> Unit) {
     Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.fillMaxWidth().toggleable(value = kept.suggest, enabled = !busy, role = Role.Switch, onValueChange = setSuggest),
@@ -183,6 +189,17 @@ private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, set
             Switch(checked = kept.suggest, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
         }
         Text((if (kept.suggest) w.toggle["hint"] else w.toggle["off"]).orEmpty(), style = T.small.copy(color = C.muted))
+        if (kept.suggest) {
+            HorizontalDivider(Modifier.padding(vertical = 6.dp), color = C.line)
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = kept.suggestEmail, enabled = !busy, role = Role.Switch, onValueChange = setSuggestEmail),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(w.toggle["email"].orEmpty(), style = T.body, modifier = Modifier.weight(1f))
+                Switch(checked = kept.suggestEmail, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+            }
+            Text(w.toggle["emailHint"].orEmpty(), style = T.small.copy(color = C.muted))
+        }
     }
 }
 

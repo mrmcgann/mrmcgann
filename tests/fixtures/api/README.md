@@ -31,7 +31,8 @@ The member's id and email are replaced with stand-ins too.
 `recently-viewed.json` is `GET /api/recently-viewed` (migration 122, Trade Me's Recently viewed), saved from the API on
 the seed for a member who looked at a boat, then a caravan, then a car while logged in: Trade Me's switch (`remember`),
 what's kept (`max` listings, for `days`) and the listings as cards, newest look first, each with `viewed_at` (stand-ins),
-and since migration 134 the switch for Listings you might like (`suggest`).
+since migration 134 the switch for Listings you might like (`suggest`), and since migration 135 whether they come by
+email each week (`suggest_email`, false here).
 
 `suggestions.json` is `GET /api/suggestions?limit=8` (migration 134, Listings you might like), saved from the API on the
 seed for the same member having looked at the same boat, caravan and car: their switch (`on`) and the live listings

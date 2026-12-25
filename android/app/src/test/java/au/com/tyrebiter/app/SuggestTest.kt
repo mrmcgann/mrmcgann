@@ -6,6 +6,8 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Suggestions
 import au.com.tyrebiter.app.data.Tokens
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.suggestEmails
 import au.com.tyrebiter.app.data.suggestListings
 import au.com.tyrebiter.app.data.suggestions
 import kotlinx.coroutines.runBlocking
@@ -35,6 +37,9 @@ class SuggestTest {
         // Recently viewed carries the switch
         assertTrue(TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), fixture("recently-viewed.json")).suggest)
         assertFalse(TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), """{"remember":true,"suggest":false,"items":[]}""").suggest)
+        // and whether they come by email each week (migration 135): off until they turn it on
+        assertFalse(TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), fixture("recently-viewed.json")).suggestEmail)
+        assertTrue(TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), """{"remember":true,"suggest_email":true,"items":[]}""").suggestEmail)
     }
 
     @Test fun theWordsAreTheWebsites() {
@@ -46,6 +51,12 @@ class SuggestTest {
         assertEquals("Suggest listings I might like", w.toggle["title"])
         assertTrue(w.toggle["hint"].orEmpty().contains("nobody can pay to be in them"))
         assertTrue(w.toggle["off"].orEmpty().isNotEmpty())
+        assertEquals("Email me new ones each week", w.toggle["email"])
+        assertTrue(w.toggle["emailHint"].orEmpty().contains("Saturday"))
+        // by email they're off until chosen, as the newsletter is (the alert settings' row, email only)
+        assertFalse(MemberWords.alertOn(null, "suggestions", "email", true))
+        assertTrue(MemberWords.alertOn(mapOf("suggestions" to mapOf("email" to true)), "suggestions", "email", true))
+        assertTrue("suggestions" in shared.words.alerts.emailOnly)
     }
 
     @Test fun theCalls() = runBlocking {
@@ -62,8 +73,10 @@ class SuggestTest {
         assertTrue(api.suggestions().on)
         api.suggestions(4)
         assertFalse(api.suggestListings(false).suggest)
-        assertEquals(listOf("/api/suggestions?limit=8", "/api/suggestions?limit=4", "/api/recently-viewed"), fake.requests.map { it.path })
+        api.suggestEmails(true)
+        assertEquals(listOf("/api/suggestions?limit=8", "/api/suggestions?limit=4", "/api/recently-viewed", "/api/recently-viewed"), fake.requests.map { it.path })
         assertEquals("GET", fake.requests[0].method)
         assertEquals(Triple("POST", "suggest", "false"), Triple(fake.requests[2].method, fake.requests[2].str("op"), fake.requests[2].str("on")))
+        assertEquals(Triple("POST", "suggest-email", "true"), Triple(fake.requests[3].method, fake.requests[3].str("op"), fake.requests[3].str("on")))
     }
 }

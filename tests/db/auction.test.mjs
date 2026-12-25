@@ -12813,6 +12813,159 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
+// ---------- listings you might like by email (migration 135): only to those who tick for it, weekly, with a record of each yes and no ----------
+{
+  Object.assign(U, { SE: 'e0e0e0e0-0000-4000-8000-0000000001a1', SF: 'e0e0e0e0-0000-4000-8000-0000000001a2', SH: 'e0e0e0e0-0000-4000-8000-0000000001a3' });
+  for (const [k, email, state] of [['SE', 'se@x.au', 'QLD'], ['SF', 'sf@x.au', 'WA'], ['SH', 'sh@x.au', 'QLD']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set state = $2 where id = $1`, [U[k], state]);
+  }
+  // the next Saturday, 10 am in Brisbane (11 am Sydney, 8 am Perth), always ahead of now
+  const sat = (() => {
+    // Brisbane's wall clock is UTC+10 all year: its 10 am is midnight UTC the same day
+    const b = new Date(Date.now() + 10 * 3600e3);
+    let t = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate() + ((6 - b.getUTCDay() + 7) % 7));
+    if (t <= Date.now()) t += 7 * 86400e3;
+    return new Date(t);
+  })();
+  const at = (ms) => new Date(sat.getTime() + ms).toISOString();
+  const H = 3600e3, D = 86400e3;
+  await c.query(`alter table lots disable trigger user`);
+  const L = (id, seller, cat, kind, make, model, price, state, publishedAgo, endsAt) => c.query(
+    `insert into lots (id, status, title, category, kind, make, model, year, start_price, state, suburb, seller_id, collect_from, starts_at, ends_at, published_at, cover_path)
+     values ($1::bigint, 'live', 'Mail ' || $1::text, $2, $3, $4, $5, 2019, $6::numeric, $7, 'Rocklea', $8::uuid, 'seller', now() - $9::interval, $10::timestamptz,
+             now() - $9::interval, $1::text || '/a.jpg')`,
+    [id, cat, kind, make, model, price, state, seller, publishedAgo, endsAt]);
+  const far = at(20 * D);
+  await L(13500, U.B, 'cars', 'ute', 'Zedmail', 'Prowl', 30000, 'QLD', '2 days', far);   // the one looked at
+  await L(13501, U.C, 'cars', 'ute', 'Zedmail', 'Prowl', 31000, 'QLD', '3 hours', far);
+  await L(13502, U.C, 'cars', 'ute', 'Zedmail', 'Prowl', 28000, 'QLD', '4 hours', far);
+  await L(13503, U.C, 'cars', 'ute', 'Zedmail', 'Sprint', 30000, 'QLD', '5 hours', far);
+  await L(13504, U.C, 'cars', 'ute', 'Zedmail', 'Prowl', 30000, 'WA', '3 hours', far);    // another state
+  await L(13505, U.C, 'cars', 'ute', 'Zedmail', 'Prowl', 30000, 'QLD', '3 hours', at(6 * H)); // closing within 12 hours
+  await L(13506, U.C, 'cars', 'ute', 'Zedmail', 'Prowl', 30000, 'QLD', '20 days', far);  // not new
+  await L(13507, U.B, 'car-parts', 'engine', 'Zedpart', 'Block', 900, 'QLD', '2 days', far);  // a part watched
+  await L(13508, U.C, 'car-parts', 'engine', 'Zedpart', 'Block', 950, 'VIC', '3 hours', far); // the same part, interstate
+  await c.query(`alter table lots enable trigger user`);
+
+  r = await as('A', `select suggest_email_limits() l`);
+  const want = { items: 6, least: 3, fresh: 7, active: 30, weekday: 6, hour: 9, closing: 12, keep: 730 };
+  ok('limits: as the website has them', Object.keys(want).length === Object.keys(r.rows?.[0]?.l ?? {}).length && Object.entries(want).every(([k, v]) => r.rows[0].l[k] === v), JSON.stringify(r.rows));
+
+  // nothing but a member's own tick is theirs to call; the record and the steps are the server's
+  r = await as('anon', `select suggest_email_on(true)`); ok("tick: nobody's but a member's", r.error?.includes('permission denied'), r.error);
+  for (const [what, sql] of [['the record', `select * from email_consents`], ['the shared rules', `select suggestions_for($1::uuid, 6)`],
+    ["who's due", `select suggest_emails_due(now())`], ['what goes in one', `select suggest_email_pick($1::uuid)`],
+    ['queuing one', `select queue_suggest_email($1::uuid, 'x', 'y', '[]'::jsonb)`], ['looking at one', `select suggest_email_skip($1::uuid)`],
+    ['when they went', `select * from suggest_emails`], ['tidying up', `select suggest_emails_prune()`]]) {
+    r = await as('SE', sql, sql.includes('$1') ? [U.SE] : []);
+    ok(`server only: ${what}`, Boolean(r.error?.includes('permission denied')), r.error ?? JSON.stringify(r.rows));
+  }
+
+  // the home page's rules, shared: a member's own come out as before
+  await as('SE', `select recent_view(13500)`);
+  r = await as('SE', `select my_suggestions(24) m`);
+  const mine = r.rows?.[0]?.m?.items?.map(Number) ?? [];
+  r = await c.query(`select suggestions_for($1::uuid, 24) s`, [U.SE]);
+  ok("shared rules: a member's suggestions are the shared rules' answer", JSON.stringify(r.rows[0].s.map(Number)) === JSON.stringify(mine) && mine.length > 0, JSON.stringify([mine, r.rows]));
+
+  // ticking for it: their own tick, recorded with how
+  r = await as('SE', `select suggest_email_on(true, 'ios') e`);
+  ok('tick: on', r.rows?.[0]?.e?.email === true, JSON.stringify(r.rows));
+  let q = await c.query(`select kind, given, how from email_consents where user_id = $1 order by id`, [U.SE]);
+  ok('record: who, which, which way and how', JSON.stringify(q.rows) === JSON.stringify([{ kind: 'suggestions', given: true, how: 'Listings you might like on Recently viewed, in the iPhone app' }]), JSON.stringify(q.rows));
+  q = await c.query(`select notify->'suggestions' s from profiles where id = $1`, [U.SE]);
+  ok("tick: it's the alert settings' own row (email, never a text)", q.rows[0].s.email === true && q.rows[0].s.sms === false, JSON.stringify(q.rows));
+  // the alert settings say so too (as the API records it), and the newsletter's yes and no are recorded the same way
+  await c.query('begin');
+  await c.query(`select set_config('tyrebiter.consent_how', 'their alert settings on the website', true)`);
+  await c.query(`update profiles set notify = notify || '{"marketing": {"email": true}}' where id = $1`, [U.SH]);
+  await c.query('commit');
+  await c.query(`update profiles set notify = notify || '{"marketing": {"email": false}}' where id = $1`, [U.SH]);
+  q = await c.query(`select kind, given, how from email_consents where user_id = $1 order by id`, [U.SH]);
+  ok("record: the newsletter's yes and no too, by whatever way they changed", JSON.stringify(q.rows) === JSON.stringify([
+    { kind: 'marketing', given: true, how: 'their alert settings on the website' }, { kind: 'marketing', given: false, how: 'their alert settings' }]), JSON.stringify(q.rows));
+
+  // who's due: Saturday from 9 am on their own clock, active, ticked
+  const due = async (when) => ((await c.query(`select suggest_emails_due($1::timestamptz, 1000) d`, [when])).rows[0].d ?? []);
+  ok("due: Saturday from 9 am on their clock, while they're active", (await due(at(0))).includes(U.SE), JSON.stringify(await due(at(0))));
+  ok('due: not before 9 am', !(await due(at(-1.5 * H))).includes(U.SE));
+  ok('due: not on a Friday', !(await due(at(-D))).includes(U.SE));
+  ok('due: not once Saturday is over on their clock', !(await due(at(14.5 * H))).includes(U.SE));
+  await c.query(`update profiles set notify = jsonb_set(notify, '{suggestions}', '{"email": true}') where id = $1`, [U.SF]);
+  ok("due: not before 9 am on their own clock (Perth's 8 am)", !(await due(at(0))).includes(U.SF));
+  ok("due: not while they haven't looked at, watched or bid on anything", !(await due(at(1.5 * H))).includes(U.SF));
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, 13507)`, [U.SF]);
+  ok("due: Perth's 9:30 am, once they've watched something", (await due(at(1.5 * H))).includes(U.SF));
+
+  // what goes in one: new ones like what they looked at, vehicles in its state, none closing soon, never the one looked at
+  const pick = async (who, when) => (await c.query(`select suggest_email_pick($1::uuid, $2::timestamptz, 'https://tyrebiter.com.au/media') p`, [who, when])).rows[0].p;
+  let p = await pick(U.SE, at(0));
+  let ids = p.map((x) => Number(x.id));
+  ok('pick: the same make and model, then the same make, all new this week',
+    JSON.stringify(ids.slice(0, 2).sort()) === JSON.stringify([13501, 13502]) && ids[2] === 13503, JSON.stringify(ids));
+  ok("pick: never another state's vehicle, one closing within 12 hours, one that isn't new, or the one looked at",
+    ![13504, 13505, 13506, 13500].some((x) => ids.includes(x)) && ids.length <= 6, JSON.stringify(ids));
+  ok('pick: each as the email shows it, its photo from the public store',
+    p[0].photo === `https://tyrebiter.com.au/media/lot-photos/${p[0].id}/a.jpg` && p[0].state === 'QLD' && p[0].method === 'auction' && 'ends_at' in p[0], JSON.stringify(p[0]));
+  p = await pick(U.SF, at(1.5 * H));
+  ok('pick: a part from interstate (parts ship anywhere)', p.some((x) => Number(x.id) === 13508), JSON.stringify(p.map((x) => x.id)));
+
+  // queuing it: once a day on their clock, marking when; then not due again for a week, and only listings newer than it
+  const cards = JSON.stringify([{ href: '/lot/13501', title: 'Mail 13501', line: 'Rocklea, QLD', img: null }]);
+  q = await c.query(`select queue_suggest_email($1::uuid, 'Listings you might like: Mail 13501 and 2 more', 'Body', $2::jsonb, $3::timestamptz) id`, [U.SE, cards, at(0)]);
+  const outId = q.rows[0].id;
+  ok('queue: an email to them', outId !== null);
+  q = await c.query(`select channel, kind, to_addr, link, priority, meta->'cards' cards, dedupe_key, expires_at > $2::timestamptz fresh from outbox where id = $1`, [outId, at(0)]);
+  ok('queue: Listings you might like, email only, to their address, with its cards, once a day',
+    q.rows[0]?.channel === 'email' && q.rows[0].kind === 'suggestions' && q.rows[0].to_addr === 'se@x.au' && q.rows[0].link === '/' && q.rows[0].priority === 9
+    && q.rows[0].cards?.[0]?.href === '/lot/13501' && q.rows[0].dedupe_key === `suggestions:${U.SE}:${at(0).slice(0, 10)}:email` && q.rows[0].fresh, JSON.stringify(q.rows));
+  q = await c.query(`select queue_suggest_email($1::uuid, 'Again', 'Body', $2::jsonb, $3::timestamptz) id`, [U.SE, cards, at(H)]);
+  ok('queue: never twice a day', q.rows[0].id === null);
+  q = await c.query(`select queue_suggest_email($1::uuid, 'Empty', 'Body', '[]'::jsonb, $2::timestamptz) id`, [U.SE, at(H)]);
+  ok('queue: never without listings', q.rows[0].id === null);
+  q = await c.query(`select sent, sent_at = $2::timestamptz same from suggest_emails where user_id = $1`, [U.SE, at(0)]);
+  ok('queue: when it was sent, and how many', q.rows[0]?.sent === 1 && q.rows[0].same, JSON.stringify(q.rows));
+  ok('due: not again that Saturday', !(await due(at(5 * 60e3))).includes(U.SE));
+  ok('due: the next Saturday', (await due(at(7 * D))).includes(U.SE));
+  p = await pick(U.SE, at(7 * D));
+  ok("pick: only listings since the last one (so none here, and a thin week isn't sent)", p.length === 0, JSON.stringify(p));
+  await c.query(`select suggest_email_skip($1::uuid, $2::timestamptz)`, [U.SE, at(7 * D)]);
+  ok('skip: looked at, so not again that Saturday', !(await due(at(7 * D + 60e3))).includes(U.SE));
+
+  // stopping: their tick, their switch for Listings you might like, and a closed account all stop it
+  r = await as('SE', `select suggest_email_on(false) e`);
+  ok('tick: off', r.rows?.[0]?.e?.email === false, JSON.stringify(r.rows));
+  q = await c.query(`select given, how from email_consents where user_id = $1 order by id desc limit 1`, [U.SE]);
+  ok("record: the no, and where they said it", q.rows[0]?.given === false && q.rows[0].how === 'Listings you might like on Recently viewed, on the website', JSON.stringify(q.rows));
+  ok("due: not once they've unticked it", !(await due(at(14 * D))).includes(U.SE));
+  q = await c.query(`select queue_suggest_email($1::uuid, 'x', 'y', $2::jsonb, $3::timestamptz) id`, [U.SE, cards, at(14 * D)]);
+  ok('queue: never once they have unticked it', q.rows[0].id === null);
+  await as('SF', `select suggestions_on(false)`);
+  ok('due: never while Listings you might like is off for them', !(await due(at(1.5 * H))).includes(U.SF));
+  await as('SF', `select suggestions_on(true)`);
+  await c.query(`update profiles set suspended = true where id = $1`, [U.SF]);
+  ok('due: never a closed account', !(await due(at(1.5 * H))).includes(U.SF));
+  await c.query(`update profiles set suspended = false where id = $1`, [U.SF]);
+  await c.query(`delete from watchlist where user_id = $1`, [U.SF]);
+  q = await c.query(`select delete_account($1::uuid) d`, [U.SF]);
+  q = await c.query(`select kind, given, how from email_consents where user_id = $1 order by id`, [U.SF]);
+  ok('record: a deleted account says so', JSON.stringify(q.rows.at(-1)) === JSON.stringify({ kind: 'suggestions', given: false, how: 'their account was deleted' }), JSON.stringify(q.rows));
+
+  // tidying up: a deleted account's record 2 years after it was deleted
+  q = await c.query(`select suggest_emails_prune(now() + interval '1 year') r`);
+  ok('prune: kept for 2 years after the account is deleted', (await c.query(`select count(*)::int n from email_consents where user_id = $1`, [U.SF])).rows[0].n > 0, JSON.stringify(q.rows));
+  q = await c.query(`select suggest_emails_prune(now() + interval '3 years') r`);
+  ok('prune: then gone', (await c.query(`select count(*)::int n from email_consents where user_id = $1`, [U.SF])).rows[0].n === 0 && q.rows[0].r.consents > 0, JSON.stringify(q.rows));
+
+  await c.query(`delete from outbox where kind = 'suggestions'`);
+  await c.query(`delete from suggest_emails`);
+  await c.query(`delete from recently_viewed where member = $1`, [U.SE]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lots where id between 13500 and 13508`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

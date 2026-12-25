@@ -20,6 +20,9 @@ struct SuggestTests {
         let kept = try JSONDecoder().decode(RecentlyViewed.self, from: try Fixture.api("recently-viewed.json"))
         #expect(kept.suggest)
         #expect(!(try JSONDecoder().decode(RecentlyViewed.self, from: Data(#"{"remember":true,"suggest":false,"items":[]}"#.utf8))).suggest)
+        // and whether they come by email each week (migration 135): off until they turn it on
+        #expect(!kept.suggestEmail)
+        #expect(try JSONDecoder().decode(RecentlyViewed.self, from: Data(#"{"remember":true,"suggest_email":true,"items":[]}"#.utf8)).suggestEmail)
     }
 
     @Test func theWordsAreTheWebsites() throws {
@@ -30,6 +33,13 @@ struct SuggestTests {
         #expect(w.switch["title"] == "Suggest listings I might like")
         #expect(w.switch["hint"]?.contains("nobody can pay to be in them") == true)
         #expect(w.switch["off"]?.isEmpty == false)
+        #expect(w.switch["email"] == "Email me new ones each week")
+        #expect(w.switch["emailHint"]?.contains("Saturday") == true)
+        // by email they're off until chosen, as the newsletter is (the alert settings' row, email only)
+        #expect(!Words.alertOn(nil, kind: "suggestions", channel: "email", marketplace: true))
+        #expect(Words.alertOn(["suggestions": ["email": true]], kind: "suggestions", channel: "email", marketplace: true))
+        let alerts = try #require(try Fixture.shared().words.alerts)
+        #expect(alerts.emailOnly.contains("suggestions") && alerts.rows.contains { $0.value == "suggestions" })
     }
 
     @Test func theCalls() async throws {
@@ -43,9 +53,11 @@ struct SuggestTests {
         #expect(try await api.suggestions().on)
         _ = try await api.suggestions(limit: 4)
         #expect(!(try await api.suggestListings(false)).suggest)
+        _ = try await api.suggestEmails(true)
         let sent = fake.requests
-        #expect(sent.map(\.path) == ["/api/suggestions?limit=8", "/api/suggestions?limit=4", "/api/recently-viewed"])
+        #expect(sent.map(\.path) == ["/api/suggestions?limit=8", "/api/suggestions?limit=4", "/api/recently-viewed", "/api/recently-viewed"])
         #expect(sent[0].method == "GET")
         #expect(sent[2].method == "POST" && sent[2].json?["op"] == "suggest" && sent[2].json?["on"] == .bool(false))
+        #expect(sent[3].method == "POST" && sent[3].json?["op"] == "suggest-email" && sent[3].json?["on"] == .bool(true))
     }
 }

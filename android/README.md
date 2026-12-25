@@ -157,6 +157,13 @@ the same make and model first. In the Play Console's Data safety, declare App ac
 looked at while logged in) and In-app search history (saved searches): collected, not shared, for App functionality and
 Personalization.
 
+By email each week (migration 135; register section 84: Trade Me's vehicle recommendation emails), only for members who
+turn it on: "Email me new ones each week" under the switch on Recently viewed (`RecentlyViewed.suggestEmail`,
+`suggestEmails()`; screenshot "Recently viewed") or the "Listings you might like" row of the alert settings (email
+only, off until chosen: `MemberWords.OFF_BY_DEFAULT`). The API sends them. In the Play Console's Data safety, declare
+Personal info, Email address for Advertising or marketing as well as Account management and App functionality (these
+emails and the newsletter promote listings).
+
 ## Stores and compare
 
 Stores are the website's own (`ui/Stores.kt`; `data/Stores.kt`): every store on show (Discover's Stores band), and a

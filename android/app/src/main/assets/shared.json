@@ -613,6 +613,7 @@
         "fixed_offer",
         "watch_offer",
         "dealer_reply",
+        "suggestions",
         "marketing"
       ],
       "rows": [
@@ -657,6 +658,10 @@
           "label": "Automatic replies from businesses you email"
         },
         {
+          "kind": "suggestions",
+          "label": "Listings you might like: an email each week of new ones picked for you"
+        },
+        {
           "kind": "marketing",
           "label": "News and featured listings"
         }
@@ -664,7 +669,8 @@
       "note": "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want.",
       "emailOnly": [
         "watch_offer",
-        "dealer_reply"
+        "dealer_reply",
+        "suggestions"
       ]
     },
     "remind": {
@@ -7517,7 +7523,9 @@
       "switch": {
         "title": "Suggest listings I might like",
         "hint": "We pick them from the listings you've looked at, watched and bid on, and your saved searches, and show them on our home page and in our apps. Only you see them, and nobody can pay to be in them.",
-        "off": "We're not suggesting listings to you. Turn it on to see them on our home page and in our apps."
+        "off": "We're not suggesting listings to you. Turn it on to see them on our home page and in our apps.",
+        "email": "Email me new ones each week",
+        "emailHint": "Up to 6 new listings on Saturday mornings, never more than once a week. Stop them here, or with the link in any of them."
       }
     },
     "cards": {

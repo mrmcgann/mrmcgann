@@ -28,13 +28,14 @@ import { imageInfo, adLinkOk, withUtm, adTarget } from '../../src/lib/ads.ts';
 import { referralTarget, listingEstimate } from '../../src/lib/finance.ts';
 import { cleanCode, isCode, landingPath } from '../../src/lib/creators.ts';
 import { consentText } from '../../src/lib/partners.ts';
-import { mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
+import { mailCards, mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice } from '../../src/lib/paper.ts';
 import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib/billing.ts';
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
+import { suggestEmailBody, suggestEmailCards, suggestEmailLine, suggestEmailTitle } from '../../src/lib/suggestEmails.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { youtubeId } from '../../src/lib/listingVideo.ts';
 import { clockCases } from './clock-cases.mjs';
@@ -539,6 +540,32 @@ const signer = (payload) => 'SIG.' + payload.replace(/[^a-z0-9]/gi, '');
 const bodies = ['', 'One line.', 'Two\nlines.', 'Two\n\nparagraphs.', 'Three\n\n\nnewlines.', 'See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.',
   'Not ours: https://evil.example/tyrebiter.com.au/x', 'Escapes <b>&amp;</b> "quoted" \'single\'', 'Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au',
   'Unicode ' + ch(0xe9) + ' ' + ch(0xd83d, 0xde97) + ' · dots', 'Trailing newline\n', '\nLeading newline', 'https://tyrebiter.com.auX/a', 'https://test.example:8443/a?b'];
+// Listings you might like by email (src/lib/suggestEmails.ts; Words/SuggestEmails.cs, migration 135): listings as
+// suggest_email_pick() hands them over (an auction with and without bids, an asking price on sale and near offer, Buy Now
+// only with a quantity, odd values), and the cards made from them
+const suggestLots = [
+  { id: 201, title: '  2017 Ford Ranger XLT 3.2  ', suburb: 'Toowoomba', state: 'QLD', method: 'auction', current_bid: 0, start_price: 30000, bid_count: 0,
+    buy_now_price: 42000, ends_at: '2027-01-02T09:00:00+00:00', photo: 'https://tyrebiter.com.au/media/lot-photos/201/a.jpg' },
+  { id: 202, title: '2015 Hyundai i30 Active', suburb: 'Perth', state: 'WA', method: 'auction', current_bid: 9100, start_price: 5000, bid_count: 3,
+    buy_now_price: null, ends_at: '2027-01-05T11:30:00+00:00', photo: 'http://insecure.example/p.jpg' },
+  { id: 203, title: 'Jayco Starcraft caravan', suburb: 'Ballarat', state: 'VIC', method: 'classified', current_bid: null, start_price: 31000, asking_price: 29500,
+    near_offer: true, was_price: 31000, ends_at: '2027-03-01T00:00:00+00:00', photo: '/lot-photos/203/x.jpg' },
+  { id: 204, title: 'NGK spark plug BKR6E', suburb: '', state: null, method: 'buynow', current_bid: null, start_price: 9, buy_now_price: 9.5, quantity: 12,
+    ends_at: '2027-02-01T00:00:00+00:00', photo: null },
+  { id: 205, title: 'Quintrex tinny', suburb: 'Darwin', state: 'NT', method: 'classified', asking_price: null, start_price: 4000, near_offer: false, was_price: 3000,
+    photo: 'https://cdn.example/has "quote".jpg' },
+  { id: 206, title: 'Kenworth T909', suburb: 'Mackay', state: 'qld', method: 'buynow', buy_now_price: 185000, quantity: 1, photo: 'https://x.example/k.jpg' },
+  { id: 207, title: 'Odd one', suburb: 7, state: 'SA', method: null, current_bid: '5', start_price: 100, bid_count: '2', buy_now_price: 0, ends_at: '' },
+];
+const suggestSets = [suggestLots, suggestLots.slice(0, 1), suggestLots.slice(2, 5), []];
+const cardSets = [
+  suggestEmailCards(suggestLots),
+  // what the sender must leave out: another site's page, a page with a quote, no title, a photo that isn't https, too many
+  [{ href: '//evil.example/x', title: 'No' }, { href: '/lot/1"><script>', title: 'No' }, { href: '/lot/2', title: '   ' }, { href: '/lot/3', title: 'Yes', img: 'javascript:x' },
+    { href: '/lot/4', title: '  Trim me  ', line: '  a line  ', img: 'https://ok.example/i.png' }, 'not a card', null, ['/lot/5'], { href: 7, title: 'No' },
+    { href: '/lot/6', title: 'T'.repeat(250), line: 'L'.repeat(350) }],
+  Array.from({ length: 15 }, (_, i) => ({ href: `/lot/${300 + i}`, title: `Listing ${i}`, line: i % 2 ? 'Brisbane, QLD' : '' })),
+];
 const htmlCases = bodies.flatMap((body, i) => [
   { b: business, title: i % 2 ? 'You won the <Hilux> & "more"' : 'Plain title', body, link: i % 3 ? 'https://tyrebiter.com.au/lot/1?a=1&b="2"' : undefined, label: i % 4 ? undefined : 'View <it>', footer: i % 5 ? undefined : '<a href="x">Manage</a>' },
   { b: placeholderBusiness, title: 'Placeholders', body, link: 'https://test.example:8443/x', label: 'Open', footer: undefined },
@@ -579,6 +606,14 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
   [null, 'Stella Parts is offering you the NGK spark plug BKR6E for $35 each (3 to sell), until Thu 31st Dec, 9:05am Perth time. Each member who accepts chooses how many, while there are some left.'],
 ].map(([user_id, body], i) => ({
   id: 500 + i, user_id, channel: 'email', to_addr: 'bidder@example.com', kind: 'fixed_offer', title: 'A Fixed Price Offer on the Holden VN bonnet', body, link: '/lot/10836', meta: {},
+})), [
+  // Listings you might like by email (migration 135): its cards after the first paragraph, "See more you might like", and
+  // the opt-out link; cards that aren't a list, and an email with none
+  ['u8', suggestEmailCards(suggestLots), suggestEmailBody()], [null, suggestEmailCards(suggestLots.slice(0, 3)), 'Just one paragraph'],
+  ['u9', 'not a list', suggestEmailBody()], ['u8', [], suggestEmailBody()], ['u7', [{ href: '/lot/1', title: 'One' }], 'Before\n\n\nAfter'],
+].map(([user_id, cards, body], i) => ({
+  id: 600 + i, user_id, channel: 'email', to_addr: 'buyer@example.com', kind: 'suggestions', title: 'Listings you might like: 2017 Ford Ranger XLT 3.2 and 5 more', body, link: '/',
+  meta: { cards },
 })));
 
 // the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,
@@ -637,6 +672,7 @@ const mailLots = [
   { id: 105, title: 'Jayco Starcraft caravan', suburb: '', state: null, current_bid: 18999.99, start_price: 15000, bid_count: 1, buy_now_price: 1234567, ends_at: '2026-12-31T14:00:00Z' },
 ];
 const mailSites = ['https://tyrebiter.com.au', 'http://localhost:3000'];
+
 const mails = [[mailLots, []], [[], mailLots.slice(1, 3)], [mailLots.slice(0, 1), mailLots.slice(3)], [[], []]];
 
 // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): makes, models and their
@@ -917,6 +953,15 @@ const cases = [
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
   ...dobCases,
   ...htmlCases.map((c) => ({ fn: 'mailHtml', input: c, expect: mailHtmlFor(c.b, c.title, c.body, c.link, c.label, c.footer) })),
+  // an email's cards after its first paragraph (Listings you might like by email, migration 135)
+  ...cardSets.flatMap((cards) => [suggestEmailBody(), 'One paragraph only', 'First\nline two\n\nRest <here>\n\nmore'].map((body) => {
+    const c = { b: business, title: 'Listings you might like: Ranger and 5 more', body, link: 'https://tyrebiter.com.au/', label: 'See more you might like', footer: '<a href="m">Manage</a>', cards };
+    return { fn: 'mailHtml', input: c, expect: mailHtmlFor(c.b, c.title, c.body, c.link, c.label, c.footer, mailCards({ cards })) };
+  })),
+  ...suggestLots.map((l) => ({ fn: 'suggestEmailLine', input: l, expect: suggestEmailLine(l) })),
+  ...suggestSets.map((lots) => ({ fn: 'suggestEmailTitle', input: lots, expect: suggestEmailTitle(lots) })),
+  ...suggestSets.map((lots) => ({ fn: 'suggestEmailCards', input: lots, expect: suggestEmailCards(lots) })),
+  { fn: 'suggestEmailBody', input: null, expect: suggestEmailBody() },
   ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxMail', input: { b, row }, expect: mailFor(b, row, signer) }))),
   ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxSms', input: { b, row }, expect: smsText(b, row, signer) }))),
   // a page's text asks for its problem's code back, only when replies can come back (migration 103)

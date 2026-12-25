@@ -8923,6 +8923,10 @@
         "a": "When you're logged in, our home page and our apps show listings you might like: live listings like the ones you've looked at, watched and bid on lately, and those your saved searches ask for (the same make and model first, then the same kind, year and price), never one you've already looked at, are watching or are selling. A computer program picks them each time from what we already keep for you: only you see them, a seller isn't told, nobody can pay to be in them, and they aren't our recommendation of a listing or a seller. A listing's page shows other listings like it too, the same for everyone. Don't want them? Turn off Suggest listings I might like in Recently viewed (in My Tyrebiter)."
       },
       {
+        "q": "Can you email me listings I might like?",
+        "a": "Yes, if you ask: turn on Email me new ones each week, under Suggest listings I might like in Recently viewed (in My Tyrebiter), or Listings you might like in your alert settings. Then on Saturday mornings (your own state's time), when there are at least 3 new listings that week like the ones you've looked at, watched and bid on, we email you up to 6 of them, never more than once a week, and only while you're using Tyrebiter (you've looked at, watched or bid on something in the last 30 days). The vehicles in it are in the same state as the ones you looked at (parts and stereos can be sent anywhere), none closes within 12 hours, and nobody can pay to be in it. To stop them, turn it off, or use the unsubscribe link in any of them: it works at once."
+      },
+      {
         "q": "Why did I get an automatic reply?",
         "a": "You emailed a business from one of its listings, and it has an automatic reply, as dealers do on Trade Me: it lets you know they have your email and what happens next. We send it for the business, by email only, at most once a day from each business. Reply to it to reach the business. Stop them in your notification settings, or with the link at the bottom of the email."
       },
@@ -9100,7 +9104,7 @@
           28,
           29,
           48,
-          90
+          91
         ]
       },
       {
@@ -9116,7 +9120,7 @@
           28,
           29,
           48,
-          90
+          91
         ]
       },
       {
@@ -9133,11 +9137,11 @@
           28,
           29,
           47,
-          61,
-          69,
-          79,
-          84,
-          88
+          60,
+          62,
+          70,
+          80,
+          85
         ]
       },
       {
@@ -9163,8 +9167,8 @@
           34,
           35,
           53,
-          66,
-          83
+          67,
+          84
         ]
       },
       {
@@ -9176,7 +9180,7 @@
         "hits": [
           29,
           36,
-          71
+          72
         ]
       },
       {
@@ -9212,13 +9216,13 @@
           40,
           41,
           54,
-          66,
           67,
           68,
           69,
           70,
           71,
-          72
+          72,
+          73
         ]
       },
       {
@@ -9229,7 +9233,7 @@
         ],
         "hits": [
           40,
-          63
+          64
         ]
       },
       {
@@ -31463,6 +31467,162 @@
     {
       "prefs": null,
       "kind": "dealer_reply",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "suggestions",
+      "ch": "push",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "suggestions",
+      "ch": "push",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "suggestions",
+      "ch": "push",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "suggestions",
+      "ch": "push",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "suggestions",
+      "ch": "email",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "suggestions",
+      "ch": "email",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "suggestions",
+      "ch": "email",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "suggestions",
+      "ch": "email",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "suggestions",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "suggestions",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "suggestions",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "suggestions",
       "ch": "sms",
       "market": false,
       "out": false

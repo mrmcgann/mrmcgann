@@ -290,14 +290,17 @@ object MemberWords {
         return "Remind " + label.replaceRange(m.range, if (m.value == "hour") "hr" else "hrs")
     }
 
+    /** The emails that promote listings, off until the member chooses them (OFF_BY_DEFAULT: the newsletter, and Listings you might like by email, migration 135). */
+    val OFF_BY_DEFAULT = setOf("marketing", "suggestions")
+
     /**
      * What the member gets for this kind of alert on this channel (alertOn()): what they set, else the database's
-     * default (email and push on, news off), and never a text in the marketplace.
+     * default (email and push on, news and Listings you might like off), and never a text in the marketplace.
      */
     fun alertOn(prefs: Map<String, Map<String, Boolean>>?, kind: String, channel: String, marketplace: Boolean): Boolean {
         if (marketplace && channel == "sms") return false
         prefs?.get(kind)?.get(channel)?.let { return it }
-        return if (kind == "marketing") false else channel != "sms"
+        return if (kind in OFF_BY_DEFAULT) false else channel != "sms"
     }
 
     /** "2026-12" as "December 2026" (gstMonthName()). */

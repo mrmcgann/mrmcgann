@@ -20,6 +20,20 @@ public static class Members
 
     public static IResult SignInFirst(string message = "Sign in first.") => Results.Json(new { error = message }, statusCode: 401);
 
+    /// <summary>
+    /// Where a member's request came from, for the record of what they chose (email_consents, migration 135): "ios" (the
+    /// iPhone app's own networking), "android" (the Android app's), else "website".
+    /// </summary>
+    public static string Via(HttpContext ctx)
+    {
+        var ua = ctx.Request.Headers.UserAgent.ToString();
+        if (ua.Contains("CFNetwork", StringComparison.OrdinalIgnoreCase)) return "ios";
+        return ua.Contains("okhttp", StringComparison.OrdinalIgnoreCase) || ua.Contains("Dalvik", StringComparison.OrdinalIgnoreCase) ? "android" : "website";
+    }
+
+    /// <summary>Via() in the record's words: "on the website", "in the iPhone app", "in the Android app".</summary>
+    public static string ViaWords(string via) => via switch { "ios" => "in the iPhone app", "android" => "in the Android app", _ => "on the website" };
+
     public static IResult Fail(string message, int status = 400) => Results.Json(new { error = message }, statusCode: status);
 
     /// <summary>A refusal in the website's words (friendly()); an unexpected one is logged and recorded for Site health.</summary>

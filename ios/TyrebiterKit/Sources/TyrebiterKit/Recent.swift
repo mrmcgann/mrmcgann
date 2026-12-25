@@ -9,17 +9,20 @@ public struct RecentlyViewed: Decodable, Sendable, Equatable {
     public var remember: Bool
     /// The switch for Listings you might like (migration 134), which are made from them: off, none are worked out.
     public var suggest: Bool
+    /// Whether they come by email each week too (migration 135): off until the member turns it on.
+    public var suggestEmail: Bool
     /// How many are kept (the newest), and for how many days.
     public var max: Int
     public var days: Int
     /// The listings, newest look first, as cards (closed ones too, as their cards say).
     public var items: [CardLot]
 
-    enum CodingKeys: String, CodingKey { case remember, suggest, max, days, items }
+    enum CodingKeys: String, CodingKey { case remember, suggest, suggestEmail = "suggest_email", max, days, items }
 
-    public init(remember: Bool, suggest: Bool = true, max: Int, days: Int, items: [CardLot]) {
+    public init(remember: Bool, suggest: Bool = true, suggestEmail: Bool = false, max: Int, days: Int, items: [CardLot]) {
         self.remember = remember
         self.suggest = suggest
+        self.suggestEmail = suggestEmail
         self.max = max
         self.days = days
         self.items = items
@@ -29,6 +32,7 @@ public struct RecentlyViewed: Decodable, Sendable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         remember = c.or(.remember, true)
         suggest = c.or(.suggest, true)
+        suggestEmail = c.or(.suggestEmail, false)
         max = c.or(.max, 50)
         days = c.or(.days, 90)
         items = c.or(.items, [])
@@ -83,5 +87,11 @@ extension TyrebiterAPI {
     /// Listings you might like's switch (migration 134): either way at once, and what's kept stays as it is.
     public func suggestListings(_ on: Bool) async throws -> RecentlyViewed {
         try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "suggest", "on": .bool(on)]))
+    }
+
+    /// Getting them by email each week (migration 135): the alert settings' 'suggestions' row, turned on or off from here
+    /// (the API records that it was said in the iPhone app).
+    public func suggestEmails(_ on: Bool) async throws -> RecentlyViewed {
+        try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "suggest-email", "on": .bool(on)]))
     }
 }

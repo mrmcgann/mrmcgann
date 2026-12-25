@@ -98,7 +98,8 @@ struct RecentlyViewedView: View {
         .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
     }
 
-    /// Listings you might like's switch (migration 134): either way at once.
+    /// Listings you might like's switch (migration 134): either way at once. While it's on, getting them by email each week
+    /// (migration 135): off until they turn it on (the Spam Act's express consent), the same as the alert settings' row.
     private func suggest(_ kept: RecentlyViewed) -> some View {
         let s = app.words.suggest?.switch
         return VStack(alignment: .leading, spacing: 6) {
@@ -110,6 +111,17 @@ struct RecentlyViewedView: View {
             .tint(Palette.blue)
             .disabled(model.busy)
             Text((kept.suggest ? s?["hint"] : s?["off"]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+            if kept.suggest {
+                Divider().padding(.vertical, 6)
+                Toggle(isOn: Binding(
+                    get: { kept.suggestEmail },
+                    set: { on in Task { await change { try await app.api.suggestEmails(on) } } })) {
+                    Text(s?["email"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                }
+                .tint(Palette.blue)
+                .disabled(model.busy)
+                Text(s?["emailHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+            }
         }
         .padding(18)
         .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))

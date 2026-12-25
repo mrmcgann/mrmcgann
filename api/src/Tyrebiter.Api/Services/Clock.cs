@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller)
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller, SuggestEmails suggestEmails)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -43,6 +43,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["locationsPrune"] = "other locations tidy-up",
         ["makesPrune"] = "authorised makes tidy-up",
         ["notesPrune"] = "staff notes tidy-up",
+        ["suggestEmailsPrune"] = "listings you might like emails tidy-up",
     };
 
     /// <summary>
@@ -259,6 +260,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // Brisbane, and Thursday's charges from 9 am (each tried again, the same payment, when Stripe didn't answer)
         if (minute % 5 == 1 && Left() > 120_000)
             await Guard("autobiller", async () => s["autobiller"] = await autobiller.RunAsync(now));
+        // Listings you might like by email (migration 135), every five minutes: on Saturdays from 9 am on each member's own
+        // clock, to members who ticked for it, at most once a week (nothing to do on other days: the database says so first)
+        if (minute % 5 == 0 && Left() > 120_000)
+            await Guard("listings you might like emails", async () =>
+                s["suggestEmails"] = await suggestEmails.RunAsync(now, TimeSpan.FromMilliseconds(Math.Min(20_000, Left() - 100_000))));
         // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
         if (minute == 17 && Left() > 120_000)
             await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());
@@ -528,6 +534,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("recent_prune", 3, 45) && Left() > 60_000)
         {
             if (await Step("recentPrune", async () => JsonNode.Parse(await CallAsync("recently_viewed_prune") ?? "null"))) await Done("recent_prune");
+        }
+        // Listings you might like by email (migration 135): when we looked at and sent a deleted account's, and its record
+        // of saying yes or no to our emails 2 years after it was deleted
+        if (Due("suggest_emails_prune", 3, 35) && Left() > 60_000)
+        {
+            if (await Step("suggestEmailsPrune", async () => JsonNode.Parse(await CallAsync("suggest_emails_prune") ?? "null"))) await Done("suggest_emails_prune");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

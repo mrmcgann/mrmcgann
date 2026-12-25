@@ -36,7 +36,8 @@ public sealed class WordsTests
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
-                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
+                or "suggestEmailCards" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -112,7 +113,12 @@ public sealed class WordsTests
                     ? new JsonObject { ["f"] = FiltersJson(found.F), ["wider"] = new JsonArray([.. found.Wider.Select((w) => (JsonNode?)FiltersJson(w))]) }
                     : null),
                 "photoWords" => Search.PhotoSearch.Words(input),
-                "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"]),
+                "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"],
+                    input["cards"] is JsonNode cards ? OutboxWords.MailCards(new JsonObject { ["cards"] = cards.DeepClone() }) : null),
+                "suggestEmailLine" => SuggestEmailWords.Line(input!.AsObject()),
+                "suggestEmailTitle" => SuggestEmailWords.Title([.. input!.AsArray().OfType<JsonObject>()]),
+                "suggestEmailCards" => Canon(SuggestEmailWords.Cards([.. input!.AsArray().OfType<JsonObject>()])),
+                "suggestEmailBody" => SuggestEmailWords.Body(),
                 "outboxMail" => Canon(MailJson(OutboxWords.MailFor(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer))),
                 "outboxSms" => OutboxWords.SmsText(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer,
                     input["replies"] is JsonValue replies && replies.GetValueKind() == System.Text.Json.JsonValueKind.True),

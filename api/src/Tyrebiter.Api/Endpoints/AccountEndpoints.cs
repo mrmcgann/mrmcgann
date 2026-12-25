@@ -19,7 +19,7 @@ public static partial class AccountEndpoints
 {
     private static readonly JsonNode Shared = LoadProfile();
     private static readonly string[] States = Shared["states"]!.AsArray().Select((x) => (string)x!).ToArray();
-    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer", "fixed_offer"];
+    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer", "fixed_offer", "suggestions"];
 
     /// <summary>shared.json "profile": the states an address can be in, and a business membership's field words (migration 87).</summary>
     private static JsonNode LoadProfile()
@@ -285,8 +285,8 @@ public static partial class AccountEndpoints
 
     /// <summary>
     /// POST ?t= (or the form's t): one-click unsubscribe (RFC 8058) from optional emails (marketing, saved searches,
-    /// watchlist reminders, favourite sellers, price drops, businesses' automatic replies); push on the app is the app's own
-    /// setting, left as it was.
+    /// watchlist reminders, favourite sellers, price drops, businesses' automatic replies, Listings you might like); push on
+    /// the app is the app's own setting, left as it was.
     /// </summary>
     internal static async Task<IResult> Unsubscribe(HttpContext ctx, Db db, SignedLinks links, IOptions<SiteOptions> site)
     {
@@ -315,7 +315,11 @@ public static partial class AccountEndpoints
             next["email"] = false;
             n[k] = next;
         }
-        await db.ScalarAsync(Caller.Service, "update profiles set notify = $2 where id = $1", [userId, Db.Json(n.ToJsonString())]);
+        // recorded as the unsubscribe link (the database's record of each yes and no to our emails: migration 135)
+        await db.ScalarAsync(Caller.Service, """
+            with h as (select set_config('tyrebiter.consent_how', 'the unsubscribe link in an email', true) said)
+            update profiles set notify = $2 from h where id = $1
+            """, [userId, Db.Json(n.ToJsonString())]);
         // mail apps' one-click unsubscribe expects a plain 200; people pressing the button get a page
         if (form is not null && form["List-Unsubscribe"].FirstOrDefault() is { Length: > 0 }) return Results.Text("Unsubscribed", "text/plain; charset=utf-8");
         ctx.Response.Headers.Location = $"{site.Value.SiteUrl}/u/{Uri.EscapeDataString(token)}?done=1";

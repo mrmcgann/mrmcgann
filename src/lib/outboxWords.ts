@@ -22,17 +22,69 @@ export interface Mail {
 
 // Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
 // (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54; and a
-// business's automatic reply, migration 79)
-export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer", "fixed_offer"]);
+// business's automatic reply, migration 79; and Listings you might like by email, migration 135)
+export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer", "fixed_offer", "suggestions"]);
+
+/** A listing in an email (meta.cards: Listings you might like by email, migration 135), shown after the email's first
+ *  paragraph: its page on our site, its photo, its title and a line about it. */
+export interface MailCard { href: string; img: string | null; title: string; line: string }
+
+// our own page (never another site's: no "//"), and a photo only from an https address; nothing that could break out of
+// the attribute it goes in
+const CARD_HREF = /^\/(?!\/)[^\s"'<>\\]*$/;
+const CARD_IMG = /^https:\/\/[^\s"'<>\\]+$/;
+
+/** The cards an email carries (meta.cards), as they're shown: at most 12, each with a title and our own page, a photo
+ *  only from an https address, the title up to 200 and the line up to 300. Anything else is left out. */
+export function mailCards(meta: Record<string, unknown> | null | undefined): MailCard[] {
+  const v = meta?.cards;
+  if (!Array.isArray(v)) return [];
+  const out: MailCard[] = [];
+  for (const c of v) {
+    if (out.length >= 12) break;
+    if (!c || typeof c !== "object" || Array.isArray(c)) continue;
+    const o = c as Record<string, unknown>;
+    const href = typeof o.href === "string" ? o.href : "";
+    const title = typeof o.title === "string" ? o.title.trim().slice(0, 200) : "";
+    if (!title || href.length > 300 || !CARD_HREF.test(href)) continue;
+    const img = typeof o.img === "string" && o.img.length <= 500 && CARD_IMG.test(o.img) ? o.img : null;
+    const line = typeof o.line === "string" ? o.line.trim().slice(0, 300) : "";
+    out.push({ href, img, title, line });
+  }
+  return out;
+}
+
+// an email's first paragraph and the rest, where its cards go between
+const firstAndRest = (body: string): [string, string] => {
+  const i = body.indexOf("\n\n");
+  return i < 0 ? [body, ""] : [body.slice(0, i), body.slice(i + 2)];
+};
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-// Branded, simple HTML that renders well in every mail app.
-export function mailHtmlFor(b: Business, title: string, body: string, link?: string, linkLabel = "Open Tyrebiter", footer?: string) {
+// A card: the photo (or a "No photo" box in its place, so the cards line up) beside the title and its line, each a link
+// to the listing.
+const cardHtml = (b: Business, c: MailCard) => {
+  const href = esc(b.siteUrl + c.href);
+  const pic = c.img
+    ? `<a href="${href}"><img src="${esc(c.img)}" width="120" height="90" alt="" style="display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7"></a>`
+    : `<a href="${href}" style="display:block;width:120px;height:90px;border-radius:10px;background:#F5F5F7;color:#6E6E73;font-size:12px;line-height:90px;text-align:center;text-decoration:none">No photo</a>`;
+  const img = `<td width="120" valign="top" style="width:120px;padding:0 14px 0 0">${pic}</td>`;
+  return `<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${img}<td valign="top"><a href="${href}" style="font-size:16px;font-weight:700;line-height:1.3;color:#1D1D1F;text-decoration:none">${esc(c.title)}</a>${c.line ? `<div style="font-size:14px;line-height:1.45;color:#6E6E73;margin-top:4px">${esc(c.line)}</div>` : ""}</td></tr></table></td></tr>`;
+};
+
+// Branded, simple HTML that renders well in every mail app; an email's cards (mailCards()) after its first paragraph.
+export function mailHtmlFor(b: Business, title: string, body: string, link?: string, linkLabel = "Open Tyrebiter", footer?: string, cards?: MailCard[]) {
   // Links to our own site in the text become clickable (the text is escaped first).
   const site = b.siteUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const linkify = (t: string) => t.replace(new RegExp(`(${site}/[^\\s<]*)`, "g"), '<a href="$1" style="color:#2F5BFF">$1</a>');
-  const paras = esc(body).split(/\n{1,2}/).map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F">${linkify(p)}</p>`).join("");
+  const toParas = (t: string) => esc(t).split(/\n{1,2}/).map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F">${linkify(p)}</p>`).join("");
+  let paras = toParas(body);
+  if (cards && cards.length) {
+    const [first, rest] = firstAndRest(body);
+    paras = toParas(first) + `\n<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 12px">${cards.map((c) => cardHtml(b, c)).join("\n")}</table>`
+      + (rest ? `\n${toParas(rest)}` : "");
+  }
   return `<!doctype html><html><body style="margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:560px;background:#FFFFFF;border-radius:20px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 28px">
@@ -101,15 +153,23 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
   const manage = token ? `${b.siteUrl}/u/${token}` : null;
   const extra = emailExtra(r.meta);
   const body = extra ? `${r.body}\n\n${extra}` : r.body;
-  const text = `${body}\n\n${url}\n\n${b.legalName} · ABN ${b.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
+  // the cards (Listings you might like by email) go after the first paragraph: in the text, each title, line and page
+  const cards = mailCards(r.meta);
+  let shown = body;
+  if (cards.length) {
+    const [first, rest] = firstAndRest(body);
+    shown = [first, cards.map((c) => [c.title, c.line, b.siteUrl + c.href].filter(Boolean).join("\n")).join("\n\n"), rest].filter(Boolean).join("\n\n");
+  }
+  const text = `${shown}\n\n${url}\n\n${b.legalName} · ABN ${b.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
   const from = r.kind === "dealer_reply" ? fromName(r.meta) : null;
   return {
     to: r.to_addr,
     ...(from ? { fromName: from } : {}),
     subject: r.title,
     text,
-    html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : r.kind === "dealer_reply" || r.kind === "watch_offer" || r.kind === "fixed_offer" ? "See the listing" : "Open Tyrebiter",
-      manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined),
+    html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : r.kind === "dealer_reply" || r.kind === "watch_offer" || r.kind === "fixed_offer" ? "See the listing"
+      : r.kind === "suggestions" ? "See more you might like" : "Open Tyrebiter",
+      manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined, cards),
     headers: token || reply ? {
       ...(reply ? { "Reply-To": reply } : {}),
       ...(token ? { "List-Unsubscribe": `<${b.siteUrl}/api/unsubscribe?t=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : {}),

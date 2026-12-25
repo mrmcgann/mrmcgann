@@ -10,6 +10,10 @@ public sealed record Business(string SiteUrl, string LegalName, string Abn, stri
 /// <summary>A queued message (a row of the outbox, as claim_outbox() hands it over).</summary>
 public sealed record OutboxRow(long Id, string? UserId, string Channel, string To, string Kind, string Title, string Body, string? Link, JsonObject? Meta);
 
+/// <summary>A listing in an email (meta.cards: Listings you might like by email, migration 135; mailCards()): its page on
+/// our site, its photo (or none), its title and a line about it.</summary>
+public sealed record MailCard(string Href, string? Img, string Title, string Line);
+
 /// <summary>An email as it's sent (Resend's fields). FromName: the name it's from when it isn't Tyrebiter's own ("Stella
 /// Motors via Tyrebiter": a business's automatic reply, migration 79).</summary>
 public sealed record Mail(string To, string Subject, string Text, string? Html = null, IReadOnlyDictionary<string, string>? Headers = null, string? FromName = null);
@@ -32,18 +36,72 @@ public static partial class OutboxWords
 
     private static readonly Regex Paragraphs = new("\n{1,2}", RegexOptions.CultureInvariant);
 
+    // our own page (never another site's: no "//"), and a photo only from an https address; nothing that could break out
+    // of the attribute it goes in (the website's patterns, with JavaScript's meaning)
+    private static readonly Regex CardHref = JsRegex.Create("^\\/(?!\\/)[^\\s\"'<>\\\\]*$");
+    private static readonly Regex CardImg = JsRegex.Create("^https:\\/\\/[^\\s\"'<>\\\\]+$");
+
+    /// <summary>mailCards(): the cards an email carries (meta.cards), as they're shown: at most 12, each with a title and
+    /// our own page, a photo only from an https address, the title up to 200 and the line up to 300.</summary>
+    public static IReadOnlyList<MailCard> MailCards(JsonObject? meta)
+    {
+        var list = new List<MailCard>();
+        if (meta?["cards"] is not JsonArray cards) return list;
+        foreach (var c in cards)
+        {
+            if (list.Count >= 12) break;
+            if (c is not JsonObject o) continue;
+            static string? Str(JsonNode? n) => n is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String ? v.GetValue<string>() : null;
+            var href = Str(o["href"]) ?? "";
+            var title = Str(o["title"]) is { } t ? Js.Slice(Js.Trim(t), 200) : "";
+            if (title.Length == 0 || href.Length > 300 || !CardHref.IsMatch(href)) continue;
+            var img = Str(o["img"]) is { } i && i.Length <= 500 && CardImg.IsMatch(i) ? i : null;
+            var line = Str(o["line"]) is { } l ? Js.Slice(Js.Trim(l), 300) : "";
+            list.Add(new MailCard(href, img, title, line));
+        }
+        return list;
+    }
+
+    // an email's first paragraph and the rest, where its cards go between
+    private static (string First, string After) FirstAndRest(string body)
+    {
+        var i = body.IndexOf("\n\n", StringComparison.Ordinal);
+        return i < 0 ? (body, "") : (body[..i], body[(i + 2)..]);
+    }
+
+    // a card: the photo (or a "No photo" box in its place, so the cards line up) beside the title and its line, each a link
+    // to the listing
+    private static string CardHtml(Business b, MailCard c)
+    {
+        var href = Esc(b.SiteUrl + c.Href);
+        var pic = c.Img is null
+            ? $"<a href=\"{href}\" style=\"display:block;width:120px;height:90px;border-radius:10px;background:#F5F5F7;color:#6E6E73;font-size:12px;line-height:90px;text-align:center;text-decoration:none\">No photo</a>"
+            : $"<a href=\"{href}\"><img src=\"{Esc(c.Img)}\" width=\"120\" height=\"90\" alt=\"\" style=\"display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7\"></a>";
+        var img = $"<td width=\"120\" valign=\"top\" style=\"width:120px;padding:0 14px 0 0\">{pic}</td>";
+        var line = c.Line.Length == 0 ? "" : $"<div style=\"font-size:14px;line-height:1.45;color:#6E6E73;margin-top:4px\">{Esc(c.Line)}</div>";
+        return $"<tr><td style=\"padding:0 0 16px\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>{img}<td valign=\"top\"><a href=\"{href}\" style=\"font-size:16px;font-weight:700;line-height:1.3;color:#1D1D1F;text-decoration:none\">{Esc(c.Title)}</a>{line}</td></tr></table></td></tr>";
+    }
+
     private static string Esc(string s) => s.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal)
         .Replace(">", "&gt;", StringComparison.Ordinal).Replace("\"", "&quot;", StringComparison.Ordinal);
 
     /// <summary>The site's address escaped for a regular expression, as the website escapes it.</summary>
     private static string RegexEscape(string s) => string.Concat(s.Select((c) => ".*+?^${}()|[]\\".Contains(c, StringComparison.Ordinal) ? "\\" + c : c.ToString()));
 
-    /// <summary>mailHtmlFor(): branded, simple HTML that renders well in every mail app; links to our own site made clickable.</summary>
-    public static string MailHtml(Business b, string title, string body, string? link = null, string? linkLabel = null, string? footer = null)
+    /// <summary>mailHtmlFor(): branded, simple HTML that renders well in every mail app; links to our own site made clickable,
+    /// and an email's cards (MailCards()) after its first paragraph.</summary>
+    public static string MailHtml(Business b, string title, string body, string? link = null, string? linkLabel = null, string? footer = null, IReadOnlyList<MailCard>? cards = null)
     {
         var site = JsRegex.Create($"({RegexEscape(b.SiteUrl)}/[^\\s<]*)");
         string Linkify(string t) => site.Replace(t, "<a href=\"$1\" style=\"color:#2F5BFF\">$1</a>");
-        var paras = string.Concat(Paragraphs.Split(Esc(body)).Select((p) => $"<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">{Linkify(p)}</p>"));
+        string Paras(string t) => string.Concat(Paragraphs.Split(Esc(t)).Select((p) => $"<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">{Linkify(p)}</p>"));
+        var paras = Paras(body);
+        if (cards is { Count: > 0 })
+        {
+            var (first, rest) = FirstAndRest(body);
+            paras = Paras(first) + "\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:4px 0 12px\">"
+                + string.Join("\n", cards.Select((c) => CardHtml(b, c))) + "</table>" + (rest.Length > 0 ? $"\n{Paras(rest)}" : "");
+        }
         var button = !string.IsNullOrEmpty(link)
             ? $"<p style=\"margin:22px 0 6px\"><a href=\"{Esc(link)}\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">{Esc(linkLabel ?? "Open Tyrebiter")}</a></p>"
             : "";
@@ -127,9 +185,19 @@ public static partial class OutboxWords
         var manage = token is null ? null : $"{b.SiteUrl}/u/{token}";
         var extra = EmailExtra(r.Meta);
         var body = extra is null ? r.Body : $"{r.Body}\n\n{extra}";
-        var text = $"{body}\n\n{url}\n\n{b.LegalName} · ABN {b.Abn}{(manage is null ? "" : $"\nManage alerts or unsubscribe: {manage}")}";
-        var html = MailHtml(b, r.Title, body, url, r.Kind == "won" ? "View invoice and collection" : r.Kind is "dealer_reply" or "watch_offer" or "fixed_offer" ? "See the listing" : "Open Tyrebiter",
-            manage is null ? null : $"<a href=\"{manage}\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a>");
+        // the cards (Listings you might like by email) go after the first paragraph: in the text, each title, line and page
+        var cards = MailCards(r.Meta);
+        var shown = body;
+        if (cards.Count > 0)
+        {
+            var (first, rest) = FirstAndRest(body);
+            var list = string.Join("\n\n", cards.Select((c) => string.Join("\n", new[] { c.Title, c.Line, b.SiteUrl + c.Href }.Where((x) => x.Length > 0))));
+            shown = string.Join("\n\n", new[] { first, list, rest }.Where((x) => x.Length > 0));
+        }
+        var text = $"{shown}\n\n{url}\n\n{b.LegalName} · ABN {b.Abn}{(manage is null ? "" : $"\nManage alerts or unsubscribe: {manage}")}";
+        var html = MailHtml(b, r.Title, body, url, r.Kind == "won" ? "View invoice and collection" : r.Kind is "dealer_reply" or "watch_offer" or "fixed_offer" ? "See the listing"
+            : r.Kind == "suggestions" ? "See more you might like" : "Open Tyrebiter",
+            manage is null ? null : $"<a href=\"{manage}\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a>", cards);
         var reply = ReplyTo(r.Meta);
         Dictionary<string, string>? headers = null;
         if (token is not null || reply is not null)

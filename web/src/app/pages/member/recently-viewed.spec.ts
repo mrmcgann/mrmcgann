@@ -104,6 +104,27 @@ describe('recently viewed', () => {
     expect((q('recent-suggest') as HTMLInputElement).checked).toBe(true);
   });
 
+  it('ticks for them by email each week, unticked until they tick it, and only while they are on', async () => {
+    const { q, sent, settle } = open(() => of(kept()), (b) => of(b['op'] === 'suggest' ? { ...kept(), suggest: b['on'] as boolean }
+      : { ...kept(), suggest_email: b['on'] as boolean }));
+    await settle();
+    const tick = q('recent-suggest-email') as HTMLInputElement;
+    expect(tick.checked).toBe(false);
+    expect(q('recent-suggest-box')!.textContent).toContain(SUGGEST_SWITCH.email);
+    expect(q('recent-suggest-box')!.textContent).toContain(SUGGEST_SWITCH.emailHint);
+    tick.click();
+    await settle();
+    expect(sent).toEqual([{ op: 'suggest-email', on: true }]);
+    expect((q('recent-suggest-email') as HTMLInputElement).checked).toBe(true);
+    (q('recent-suggest-email') as HTMLInputElement).click();
+    await settle();
+    expect(sent[1]).toEqual({ op: 'suggest-email', on: false });
+    // with Listings you might like off, there's nothing to email
+    (q('recent-suggest') as HTMLInputElement).click();
+    await settle();
+    expect(q('recent-suggest-email')).toBeNull();
+  });
+
   it("says when it can't load, and when a change didn't go through", async () => {
     let fail = true;
     const { q, settle } = open(() => (fail ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(kept())),

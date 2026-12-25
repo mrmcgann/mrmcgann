@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -16,6 +17,8 @@ data class RecentlyViewed(
     val remember: Boolean = true,
     /** The switch for Listings you might like (migration 134), which are made from them: off, none are worked out. */
     val suggest: Boolean = true,
+    /** Whether they come by email each week too (migration 135): off until the member turns it on. */
+    @SerialName("suggest_email") val suggestEmail: Boolean = false,
     /** How many are kept (the newest), and for how many days. */
     val max: Int = 50,
     val days: Int = 90,
@@ -63,3 +66,10 @@ suspend fun TyrebiterApi.rememberViewed(on: Boolean): RecentlyViewed =
 /** Listings you might like's switch (migration 134): either way at once, and what's kept stays as it is. */
 suspend fun TyrebiterApi.suggestListings(on: Boolean): RecentlyViewed =
     decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "suggest"); put("on", on) }))
+
+/**
+ * Getting them by email each week (migration 135): the alert settings' 'suggestions' row, turned on or off from here (the
+ * API records that it was said in the Android app).
+ */
+suspend fun TyrebiterApi.suggestEmails(on: Boolean): RecentlyViewed =
+    decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "suggest-email"); put("on", on) }))

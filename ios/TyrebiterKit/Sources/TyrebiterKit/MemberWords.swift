@@ -310,12 +310,16 @@ extension Words {
         return "Remind \(label[..<r.lowerBound])\(plural ? "hrs" : "hr")\(label[end...])"
     }
 
+    /// The emails that promote listings, off until the member chooses them (OFF_BY_DEFAULT: the newsletter, and Listings
+    /// you might like by email, migration 135).
+    public static let offByDefault: Set<String> = ["marketing", "suggestions"]
+
     /// What the member gets for this kind of alert on this channel (alertOn()): what they set, else the database's
-    /// default (email and push on, news off), and never a text in the marketplace.
+    /// default (email and push on, news and Listings you might like off), and never a text in the marketplace.
     public static func alertOn(_ prefs: [String: [String: Bool]]?, kind: String, channel: String, marketplace: Bool) -> Bool {
         if marketplace && channel == "sms" { return false }
         if let v = prefs?[kind]?[channel] { return v }
-        return kind == "marketing" ? false : channel != "sms"
+        return offByDefault.contains(kind) ? false : channel != "sms"
     }
 
     /// "2026-12" as "December 2026" (gstMonthName()).

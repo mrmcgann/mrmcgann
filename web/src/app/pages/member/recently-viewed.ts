@@ -11,12 +11,14 @@ import { AccountNav } from '../../shared/account-nav';
 import { LotCard } from '../../shared/lot-card';
 
 /**
- * What GET and POST /api/recently-viewed answer (migration 122): the switch, the limits and the listings as cards, and
- * (migration 134) the switch for Listings you might like, which are made from them.
+ * What GET and POST /api/recently-viewed answer (migration 122): the switch, the limits and the listings as cards,
+ * (migration 134) the switch for Listings you might like, which are made from them, and (migration 135) whether they
+ * come by email each week.
  */
 export interface RecentlyViewed {
   remember: boolean;
   suggest?: boolean;
+  suggest_email?: boolean;
   max: number;
   days: number;
   items: (CardLot & { viewed_at: string })[];
@@ -27,7 +29,8 @@ export interface RecentlyViewed {
  * they've looked at while logged in, newest first (closed ones too, as their cards say), with Trade Me's switch,
  * "Remember my recent listings", and clearing them all. Turning it off forgets them, so both are asked on the page.
  * Below it (#suggest, migration 134), the switch for Listings you might like: off, none are worked out, and nothing's
- * kept for them either way, so it changes at once.
+ * kept for them either way, so it changes at once. While it's on, the tick for them by email each week (migration 135:
+ * the Spam Act's express consent, the same as the 'suggestions' row of the alert settings; unticked until they tick it).
  */
 @Component({
   selector: 'tb-recently-viewed',
@@ -40,6 +43,7 @@ export interface RecentlyViewed {
     .rv-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
     .rv-ask{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--panel)}
     .rv-ask span{flex:1 1 260px;font-weight:600}
+    .rv-email{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
   `,
   template: `
     <div class="wrap">
@@ -70,6 +74,12 @@ export interface RecentlyViewed {
             <div class="rv-switch" id="suggest" data-testid="recent-suggest-box">
               <label class="rf-switch"><span>{{ s.title }}</span><input type="checkbox" role="switch" [checked]="d.suggest !== false" [disabled]="busy()" (change)="suggest($event)" data-testid="recent-suggest" /></label>
               <p class="muted">{{ d.suggest !== false ? s.hint : s.off }}</p>
+              @if (d.suggest !== false) {
+                <div class="rv-email">
+                  <label class="checkrow"><input type="checkbox" [checked]="d.suggest_email === true" [disabled]="busy()" (change)="suggestEmail($event)" data-testid="recent-suggest-email" />{{ s.email }}</label>
+                  <p class="muted">{{ s.emailHint }}</p>
+                </div>
+              }
             </div>
             @if (error(); as e) { <p class="errmsg" role="alert" style="margin:0" data-testid="recent-error">{{ e }}</p> }
             <div role="status" class="sr-only">{{ said() }}</div>
@@ -158,6 +168,11 @@ export class RecentlyViewedPage {
   /** Listings you might like's switch: either way at once (nothing's kept for them, so there's nothing to lose). */
   suggest(e: Event): Promise<void> {
     return this.send({ op: 'suggest', on: (e.target as HTMLInputElement).checked }, '');
+  }
+
+  /** The tick for them by email each week: only ever on when they tick it (the API records how they said yes or no). */
+  suggestEmail(e: Event): Promise<void> {
+    return this.send({ op: 'suggest-email', on: (e.target as HTMLInputElement).checked }, '');
   }
 
   private async send(body: Record<string, unknown>, said: string): Promise<void> {

@@ -54,6 +54,7 @@ import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy, feedAdSlots } from '../../src/lib/adOptions.ts';
 import { LOOK_AGAIN, RECENT_LIMITS, RECENT_PAGE } from '../../src/lib/recentWords.ts';
 import { SUGGEST_LIMITS, SUGGEST_SWITCH, SUGGESTIONS } from '../../src/lib/suggestWords.ts';
+import { SUGGEST_EMAIL, SUGGEST_EMAIL_LIMITS } from '../../src/lib/suggestEmails.ts';
 import { adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
 import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
@@ -1240,6 +1241,8 @@ const out = {
   cards: { limits: { ...SAVED_CARD_LIMITS }, words: SAVED_CARD_SAID },
   // Autobiller (src/lib/autobiller.ts; Words/Autobiller.cs, migration 133): its rules, and what the API says
   autobiller: { limits: { ...AUTOBILLER_LIMITS }, words: AUTOBILLER_SAID },
+  // Listings you might like by email (src/lib/suggestEmails.ts; Words/SuggestEmails.cs, migration 135): its limits and words
+  suggestEmail: { limits: { ...SUGGEST_EMAIL_LIMITS }, words: SUGGEST_EMAIL },
   // search by photo (src/lib/photoSearch.ts; Search/PhotoSearch.cs, register section 82): what Claude is told and the tool
   // it answers with, the categories it can answer with and each one's kinds (the marketplace's, utes and vans kinds of
   // car), the parts categories, its limits, and what the API says

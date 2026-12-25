@@ -118,6 +118,12 @@ their saved searches; "About these" opens Recently viewed, where their switch is
 first. In App Store Connect's App Privacy, declare Usage Data, Product Interaction (the listings looked at while logged
 in) and Search History (saved searches): linked to the person, for App Functionality and Product Personalization.
 
+By email each week (migration 135; register section 84: Trade Me's vehicle recommendation emails), only for members who
+turn it on: "Email me new ones each week" under the switch on Recently viewed (`RecentlyViewed.suggestEmail`,
+`suggestEmails(_:)`) or the "Listings you might like" row of the alert settings (email only, off until chosen:
+`Words.offByDefault`). The API sends them. In App Store Connect's App Privacy, declare Contact Info, Email Address for
+Developer's Advertising or Marketing as well as App Functionality (these emails and the newsletter promote listings).
+
 ## Stores and compare
 
 Stores are the website's own (`StoresViews.swift`; the kit's `Stores.swift`): every store on show (Discover's Stores

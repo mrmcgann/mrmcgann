@@ -921,5 +921,19 @@ searches ask for, never one they've looked at, watch, bid on or are selling (`my
 them, and they're never called "recommended". A switch on Recently viewed, "Suggest listings I might like", turns them
 off (APP 7's simple way to opt out of direct marketing). Help and Privacy say so; the terms are unchanged.
 
+## Stage 6, part 7: listings you might like by email (built)
+
+Migration 135, register section 84. Rory (25 December 2026, "Okay next please" after listings you might like): Trade
+Me's vehicle recommendation emails, which it sends to active buyers: similar listings in the same locations. Ours go
+only to members who tick for them (the Spam Act's express consent): "Email me new ones each week" under Listings you
+might like on Recently viewed (the website and both apps), or the new "Listings you might like" row of the alert
+settings (email only, off until chosen). Each yes and no is recorded with how it was said (`email_consents`, the
+newsletter's too). On Saturday from 9 am on the member's own clock, at most once a week and only while they're active,
+the API's clock emails up to 6 live listings new since the last one, picked by the home page's own rules
+(`suggestions_for()`, now shared), vehicles in the same state, none closing within 12 hours, and nothing when there are
+fewer than 3. Each listing shows as a card with its photo after the first paragraph (`meta.cards`, rendered the same by
+both senders), then "Nobody can pay to be in this email" and how to stop it; the one-click unsubscribe turns it off at
+once. Help and Privacy say so; the terms are unchanged.
+
 Next: the next row to Trade Me's standard.
 

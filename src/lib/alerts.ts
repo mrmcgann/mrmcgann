@@ -1,14 +1,19 @@
 // The alerts a member chooses, by kind and channel (profiles.notify; /api/notify-settings keeps exactly these kinds).
 // Pure: the website and the app.
 
-export const ALERT_KINDS = ["outbid", "ending", "won", "question", "searches", "favourites", "price_drop", "fixed_offer", "watch_offer", "dealer_reply", "marketing"] as const;
+export const ALERT_KINDS = ["outbid", "ending", "won", "question", "searches", "favourites", "price_drop", "fixed_offer", "watch_offer", "dealer_reply", "suggestions", "marketing"] as const;
 export type AlertChannel = "sms" | "email" | "push";
 export type AlertPrefs = Record<string, { sms?: boolean; email?: boolean; push?: boolean } | undefined>;
 
+/** The emails that promote listings, off until the member ticks for them (the Spam Act's express consent): the weekly
+ *  newsletter (queue_newsletter()) and Listings you might like by email (migration 135: suggest_emails_due()). The
+ *  database keeps a record of each yes and no (email_consents). */
+export const OFF_BY_DEFAULT: readonly string[] = ["marketing", "suggestions"];
+
 /** A kind the member hasn't set does what the database does with it: email and push on, SMS off (queue_notice_many(),
- *  push_wanted()). News is off until they choose it (queue_newsletter()). */
+ *  push_wanted()). News and Listings you might like are off until they choose them (OFF_BY_DEFAULT). */
 export function alertDefault(kind: string, ch: AlertChannel): boolean {
-  if (kind === "marketing") return false;
+  if (OFF_BY_DEFAULT.includes(kind)) return false;
   return ch !== "sms";
 }
 
@@ -32,12 +37,14 @@ export const MARKET_ALERT_ROWS: [string, string][] = [
   ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"],
   ["fixed_offer", "Fixed Price Offers on listings you bid on or watched"],
   ["watch_offer", "Offers from businesses on listings you watch"],
-  ["dealer_reply", "Automatic replies from businesses you email"], ["marketing", "News and featured listings"],
+  ["dealer_reply", "Automatic replies from businesses you email"],
+  ["suggestions", "Listings you might like: an email each week of new ones picked for you"], ["marketing", "News and featured listings"],
 ];
 
-/** Alerts that only ever come by email (a business's automatic reply, migration 79, and its offers to the members watching
- *  its listings, migration 84, the way Trade Me sends them): the app shows no push switch for them. */
-export const EMAIL_ONLY_ALERTS: readonly string[] = ["watch_offer", "dealer_reply"];
+/** Alerts that only ever come by email (a business's automatic reply, migration 79, its offers to the members watching
+ *  its listings, migration 84, the way Trade Me sends them, and Listings you might like by email, migration 135): the app
+ *  shows no push switch for them. */
+export const EMAIL_ONLY_ALERTS: readonly string[] = ["watch_offer", "dealer_reply", "suggestions"];
 
 /** Under the marketplace's alert settings: what always goes out, and how. */
 export const MARKET_ALERT_NOTE =
