@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { DepositSummary, Fees, Lot } from "@/lib/types";
 import { payMode, depositFor, priceBreakdown, lotFees } from "@/lib/fees";
-import { bidIncrement, dateLong, dateTime, money } from "@/lib/format";
+import { agentIncrement, bidIncrement, dateLong, dateTime, money } from "@/lib/format";
 import { whenBrisbane } from "@/lib/auctionFormat";
 import { useAuctionFormat, useSellCategories, useWeeklyLine } from "@/components/SiteSettings";
 import { sellNoun } from "@/lib/vehicles";
@@ -61,7 +61,7 @@ export function BidPanel(props: {
   const [rt, setRt] = useState(false);
   const [myMax, setMyMax] = useState(props.myMax);
   const [leaderIsMe, setLeaderIsMe] = useState(!!props.userId && lot.leader_id === props.userId);
-  const minNext = live.bid_count === 0 ? Math.max(lot.start_price, live.current_bid) : live.current_bid + bidIncrement(live.current_bid);
+  const minNext = live.bid_count === 0 ? Math.max(lot.start_price, live.current_bid) : live.current_bid + (isMarketLot(lot) ? bidIncrement : agentIncrement)(live.current_bid);
   const [amount, setAmount] = useState(String(minNext));
   const [msg, setMsg] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [short, setShort] = useState<{ need: number; have: number; amount: number } | null>(null);

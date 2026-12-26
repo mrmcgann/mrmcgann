@@ -200,6 +200,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));
         // 4b. a Fixed Price Offer that has run its time ends, and its seller hears (migration 131)
         await Guard("fixed price offers", async () => s["fixedOffers"] = await CountAsync("fixed_offers_sweep"));
+        // 4b. an offer nobody answered in its 24 hours runs out, and its buyer hears; a counter-offer, its seller (migration 150)
+        await Guard("offers", async () => s["priceOffers"] = await CountAsync("price_offers_sweep"));
         // 4b. live chat (migration 137): whoever's away hears about a message a minute after it's sent (the team about a
         //     buyer's, the buyer about an answer), at most every 10 minutes a chat; a chat with nothing written in it for 30
         //     days ends by itself
@@ -555,6 +557,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("fixed_offers_prune", 5, 0) && Left() > 60_000)
         {
             if (await Step("fixedOffersPrune", async () => JsonNode.Parse(await CallAsync("fixed_offers_prune") ?? "null"))) await Done("fixed_offers_prune");
+        }
+        // offers (migration 150): 90 days after each was over, once its listing's closed
+        if (Due("price_offers_prune", 5, 35) && Left() > 60_000)
+        {
+            if (await Step("priceOffersPrune", async () => JsonValue.Create(await CountAsync("price_offers_prune")))) await Done("price_offers_prune");
         }
         // price tests (migration 145): who saw a test, and who was told of one, 2 years after it ended (the test stays)
         if (Due("price_tests_prune", 5, 25) && Left() > 60_000)

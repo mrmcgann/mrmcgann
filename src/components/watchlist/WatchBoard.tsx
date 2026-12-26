@@ -7,7 +7,8 @@ import type { DepositSummary, Fees, Grade, Lot, LotStatus } from "@/lib/types";
 import type { VehicleType } from "@/lib/vehicles";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { depositFor, priceBreakdown, lotFees } from "@/lib/fees";
-import { bidIncrement, dateTime, money } from "@/lib/format";
+import { agentIncrement, bidIncrement, dateTime, money } from "@/lib/format";
+import { isMarketLot } from "@/lib/marketplace";
 import { allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { CarArt } from "@/components/CarArt";
 import { Countdown } from "@/components/Countdown";
@@ -51,8 +52,9 @@ const LIVE_KEYS: LiveKeys[] = ["status", "ends_at", "current_bid", "bid_count", 
 
 const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0);
 const isLive = (i: WatchItem, now: number) => i.status === "live" && (!i.ends_at || endsMs(i) > now);
-export const nextBid = (i: Pick<WatchItem, "bid_count" | "start_price" | "current_bid">) =>
-  i.bid_count === 0 ? Math.max(i.start_price, i.current_bid) : i.current_bid + bidIncrement(i.current_bid);
+const stepOf = (i: { fees?: unknown }) => (isMarketLot(i) ? bidIncrement : agentIncrement);
+export const nextBid = (i: Pick<WatchItem, "bid_count" | "start_price" | "current_bid"> & { fees?: unknown }) =>
+  i.bid_count === 0 ? Math.max(i.start_price, i.current_bid) : i.current_bid + stepOf(i)(i.current_bid);
 
 export function statusOf(i: WatchItem, userId: string, now: number): Status {
   // a tender's amounts are sealed until it closes, so nobody is "winning" or "outbid" yet (the agent model's)
@@ -410,7 +412,7 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
   const weeklyFormat = fmt === "weekly" || fmt === "own";
   const min = nextBid(i);
   const raising = i.my_max != null && i.my_max >= min;
-  const [amount, setAmount] = useState(String(raising ? (i.my_max as number) + bidIncrement(i.my_max as number) : min));
+  const [amount, setAmount] = useState(String(raising ? (i.my_max as number) + stepOf(i)(i.my_max as number) : min));
   const [stage, setStage] = useState<"amount" | "confirm">("amount");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");

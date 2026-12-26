@@ -724,6 +724,12 @@
     "punct": true,
     "trim": true
    },
+   "price_offer": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "price_test": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

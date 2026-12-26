@@ -93,22 +93,27 @@ public sealed class Sales(Db db, Notices notices)
         if ((string?)inv["pay_method"] == "direct")
         {
             // its email (only) carries the seller's name, mobile and email, and a reply goes straight to them (migration 64)
-            var meta = await db.ScalarAsync(Caller.Service, """
-                select sale_contact_meta(l.seller_id, 'seller')::text from invoices i join lots l on l.id = i.lot_id where i.id = $1::uuid and l.seller_id is not null
-                """, [id]);
+            var sale = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+                select jsonb_build_object('meta', case when l.seller_id is not null then sale_contact_meta(l.seller_id, 'seller') end, 'arrange', sale_arranged(l))::text
+                  from invoices i join lots l on l.id = i.lot_id where i.id = $1::uuid
+                """, [id]) ?? "{}");
+            var meta = sale?["meta"]?.ToJsonString();
+            // one the two of them arrange (migration 150): an asking price, or neither a bank transfer nor PayID taken
+            var arrange = Js.Truthy(sale?["arrange"]);
             // how they're getting it (migration 90): chosen as they bought, pick-up when it's the only way, or theirs to choose
             var delivery = inv["delivery"] is JsonObject d && d["kind"] is JsonValue k && k.GetValueKind() == JsonValueKind.String ? k.GetValue<string>() : null;
             double? shipping = inv["shipping"] is JsonValue sv && sv.GetValueKind() == JsonValueKind.Number ? sv.GetValue<double>() : null;
-            // from a Buy Now only listing (migration 89), or by a Fixed Price Offer (migration 131): bought, not won, and how many
-            if (inv["unit_price"] is not null || (string?)inv["sold_via"] == "fixed_offer")
+            // from a Buy Now only listing (migration 89), by a Fixed Price Offer (migration 131) or by an offer (migration
+            // 150): bought, not won, and how many
+            if (inv["unit_price"] is not null || (string?)inv["sold_via"] is "fixed_offer" or "offer")
             {
                 var quantity = (int)Js.Number(inv["quantity"] ?? 1);
                 await notices.QueueAsync(Guid.Parse(buyer), "won", quantity > 1 ? $"You've bought {quantity} × {title}" : $"You've bought the {title}",
-                    Words.BuyerBoughtDirectLine(title, quantity, Js.Number(inv["price"]), When(inv["due_at"]), delivery, shipping), link, $"won:{id}", meta: meta);
+                    Words.BuyerBoughtDirectLine(title, quantity, Js.Number(inv["price"]), When(inv["due_at"]), delivery, shipping, arrange), link, $"won:{id}", meta: meta);
                 return "paid";
             }
             await notices.QueueAsync(Guid.Parse(buyer), "won", $"You won the {title}",
-                Words.BuyerWonDirectLine(title, Js.Number(inv["price"]), When(inv["due_at"]), delivery, shipping), link, $"won:{id}", meta: meta);
+                Words.BuyerWonDirectLine(title, Js.Number(inv["price"]), When(inv["due_at"]), delivery, shipping, arrange), link, $"won:{id}", meta: meta);
             return "paid";
         }
         var deposit = Js.Number(inv["deposit_applied"] ?? 0);

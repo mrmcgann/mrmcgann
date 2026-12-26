@@ -5,7 +5,7 @@ import { notify } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { money, dateLong } from "@/lib/format";
 import type { Invoice } from "@/lib/types";
-import { buyerWonDirectLine } from "@/lib/shipping";
+import { buyerBoughtDirectLine, buyerWonDirectLine, saleArranged } from "@/lib/shipping";
 
 // Has Stripe already taken a payment for this invoice? (Used before any retry, so a
 // payment that went through but never reported back can't be taken twice.)
@@ -143,9 +143,16 @@ async function finishBankInvoice(inv: Invoice & { lots?: { title: string } }) {
     // the marketplace: the buyer pays the seller, and nothing passes through us, so there's no tax invoice of ours to
     // attach (its page is a purchase record: MarketPurchase). Its email (only) carries the seller's name, mobile and email,
     // and a reply goes straight to them (migration 64: Trade Me's sale emails)
-    const { data: lot } = await db.from("lots").select("seller_id").eq("id", inv.lot_id).maybeSingle();
+    const { data: lot } = await db.from("lots").select("seller_id, method, pay_methods").eq("id", inv.lot_id).maybeSingle();
     const { data: meta } = lot?.seller_id ? await db.rpc("sale_contact_meta", { p_user: lot.seller_id, p_role: "seller" }) : { data: null };
-    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at, inv.delivery, inv.shipping == null ? null : Number(inv.shipping)), `/account/invoices/${inv.id}`,
+    // bought, not won, from a Buy Now only listing or by an offer (migrations 89, 131 and 150); and one the two of them
+    // arrange, with no account to pay into (migration 150)
+    const { quantity, unit_price, sold_via } = inv as { quantity?: number | null; unit_price?: number | null; sold_via?: string | null };
+    const how = [inv.due_at, inv.delivery, inv.shipping == null ? null : Number(inv.shipping), saleArranged(lot)] as const;
+    const many = Number(quantity) || 1;
+    const bought = unit_price != null || sold_via === "fixed_offer" || sold_via === "offer";
+    await notify(inv.buyer_id, "won", !bought ? `You won the ${title}` : many > 1 ? `You've bought ${many} × ${title}` : `You've bought the ${title}`,
+      bought ? buyerBoughtDirectLine(title, many, Number(inv.price), ...how) : buyerWonDirectLine(title, Number(inv.price), ...how), `/account/invoices/${inv.id}`,
       { dedupe: `won:${inv.id}`, meta: (meta || null) as Record<string, unknown> | null });
     return "paid";
   }

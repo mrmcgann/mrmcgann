@@ -31,6 +31,8 @@ export interface ListingForm {
   registration: "" | "registered" | "unregistered"; rego_plate: string; rego_expiry: string;
   suburb: string; state: string; postcode: string;
   sale: SaleKind; asking_price: string; near_offer: boolean; show_phone: boolean;
+  /** buyers can make an offer (migration 150): a private seller's choice; a business's listing never takes them */
+  takes_offers: boolean;
   start_price: string; reserve: string; buy_now: string;
   /** how many, Buy Now only (1 to QUANTITY_MAX) */
   quantity: string;
@@ -48,7 +50,7 @@ export const BLANK_LISTING: ListingForm = {
   engine_cc: "", gvm_kg: "", berths: "", length_m: "", lams: "",
   registration: "", rego_plate: "", rego_expiry: "",
   suburb: "", state: "", postcode: "",
-  sale: "auction", asking_price: "", near_offer: false, show_phone: true,
+  sale: "auction", asking_price: "", near_offer: false, show_phone: true, takes_offers: false,
   start_price: "", reserve: "", buy_now: "", quantity: "1",
   run_days: String(DEFAULT_RUN_DAYS), end_hour: String(DEFAULT_END_HOUR),
   pickup: "allowed", shipping: [], ship_arrange: false, ship_free: false, ship_per: "item", pay_methods: ["bank"], pay_note: "",
@@ -239,6 +241,7 @@ export function listingRow(f: ListingForm) {
   return {
     method: asking ? "classified" : buyOnly ? "buynow" : "auction",
     asking_price: asking ? whole(f.asking_price) : null, near_offer: asking && !!f.near_offer, show_phone: f.show_phone !== false,
+    takes_offers: !!f.takes_offers,
     category: f.category, kind: f.kind || null, vehicle_type: c?.silhouette || "car", backdrop: c?.backdrop || "sun",
     title: f.title.trim(), subtitle: f.subtitle.trim() || null, take: f.description.trim(),
     condition: parts ? f.condition || null : null,
@@ -273,6 +276,7 @@ export function formFromRow(l: Record<string, unknown>, reserve?: number | null)
     registration: (s(l.registration) as ListingForm["registration"]) || "", rego_plate: s(l.rego_plate), rego_expiry: s(l.rego_expiry).slice(0, 10),
     suburb: s(l.suburb), state: s(l.state), postcode: s(l.postcode),
     sale: l.method === "classified" ? "classified" : l.method === "buynow" ? "buynow" : "auction", asking_price: s(l.asking_price), near_offer: !!l.near_offer, show_phone: l.show_phone !== false,
+    takes_offers: !!l.takes_offers,
     start_price: l.method === "classified" || l.method === "buynow" ? "" : s(l.start_price), reserve: reserve == null ? "" : String(reserve), buy_now: s(l.buy_now_price),
     quantity: s(l.quantity) || "1",
     run_days: s(l.run_days) || String(DEFAULT_RUN_DAYS), end_hour: s(l.end_hour) || String(DEFAULT_END_HOUR),

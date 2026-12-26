@@ -52,10 +52,10 @@ public static partial class AdminEndpoints
     {
         var (who, refused) = await GateAsync(ctx, db, "listings");
         if (refused is not null) return refused;
-        // with its fees, what's been given back of each and its refunds (migration 142), and the hotspots on its spin
-        // and its inside (migration 144), each for staff to take down
+        // with its fees, what's been given back of each and its refunds (migration 142), the hotspots on its spin and its
+        // inside (migration 144), each for staff to take down, and every offer on it, with who made it (migration 150)
         var json = await db.ScalarAsync(who!.Value, """
-            select (admin_listing($1::bigint) || jsonb_build_object('fee_refunds', admin_fees(null, $1::bigint),
+            select (admin_listing($1::bigint) || jsonb_build_object('fee_refunds', admin_fees(null, $1::bigint), 'price_offers', admin_price_offers($1::bigint),
               'spin_spots', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'place', h.place, 'kind', h.kind, 'label', h.label, 'note', h.note, 'video', h.video)
                 order by h.place desc, h.id) from lot_spin_spots h where h.lot_id = $1::bigint), '[]'::jsonb)))::text
             """, [id], ctx.RequestAborted);

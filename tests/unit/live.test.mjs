@@ -6,6 +6,7 @@ import { nextBid, quickBids, secondsLeft, liveLine, resultLine, liveError, howSo
 import { auctionConditions, CONDITIONS_ACK } from '../../src/lib/conditions.ts';
 import { icsCalendar, icsText, saleEvents, calDay } from '../../src/lib/calendar.ts';
 import { cleanFilters, parseQuery, describe } from '../../src/lib/search.ts';
+import { agentIncrement } from '../../src/lib/format.ts';
 import { readFileSync } from 'node:fs';
 
 let pass = 0, failN = 0; const fails = [];
@@ -56,8 +57,9 @@ for (const mode of ['transfer', 'deposit']) {
 ok('conditions: the deposit wording only with deposits', /deposit/.test(auctionConditions({ payMode: 'deposit' }).map((c) => c.text).join()) && !/deposit/.test(auctionConditions({ payMode: 'transfer' }).map((c) => c.text).join()));
 ok('conditions: the box they tick includes the Terms of Sale', /Terms of Sale/.test(CONDITIONS_ACK));
 ok('next bid: the starting price when nobody has bid', nextBid({ current_bid: 0, bid_count: 0, start_price: 1000 }) === 1000);
-ok('next bid: one increment above the current bid', nextBid({ current_bid: 4900, bid_count: 3, start_price: 1000 }) === 5000 && nextBid({ current_bid: 5000, bid_count: 4, start_price: 1000 }) === 5250);
-ok('quick bids: three steps, each a valid increment', JSON.stringify(quickBids({ current_bid: 4800, bid_count: 2, start_price: 0 })) === JSON.stringify([4900, 5000, 5250]));
+ok('next bid: one step above the current bid, Trade Me\'s steps', nextBid({ current_bid: 4900, bid_count: 3, start_price: 1000 }) === 4910 && nextBid({ current_bid: 5000, bid_count: 4, start_price: 1000 }) === 5050);
+ok('next bid: the agent model keeps its own', nextBid({ current_bid: 4900, bid_count: 3, start_price: 1000 }, agentIncrement) === 5000 && nextBid({ current_bid: 5000, bid_count: 4, start_price: 1000 }, agentIncrement) === 5250);
+ok('quick bids (the live room, the agent model\'s): three steps, each a valid increment', JSON.stringify(quickBids({ current_bid: 4800, bid_count: 2, start_price: 0 })) === JSON.stringify([4900, 5000, 5250]));
 ok('countdown: uses the server clock', secondsLeft(new Date(10_000).toISOString(), 2_000, 0) === 8 && secondsLeft(new Date(0).toISOString(), 0, 5_000) === 0);
 ok('room line: reserve met says on the market', /on the market/.test(liveLine({ live_status: 'running' }, { live_state: 'open', status: 'live', reserve_met: true, has_reserve: true, sold_price: null, bid_count: 3 })));
 ok('room line: paused', /Paused/.test(liveLine({ live_status: 'paused' }, { live_state: 'open', status: 'live', reserve_met: false, has_reserve: true, sold_price: null, bid_count: 3 })));

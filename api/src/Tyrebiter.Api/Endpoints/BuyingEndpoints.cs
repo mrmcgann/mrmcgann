@@ -31,14 +31,17 @@ public static class BuyingEndpoints
         var json = await db.ScalarAsync(who, $"""
             with w as (select lot_id, remind, remind_hours, note, created_at from watchlist where user_id = auth.uid() order by created_at desc limit 500),
                  b as (select lot_id, max_amount, updated_at from max_bids where bidder_id = auth.uid() order by updated_at desc limit 300),
-                 ids as (select lot_id from w union select lot_id from b)
+                 -- their offers still going (migration 150): with the seller, or a counter-offer to answer
+                 o as (select (x->>'lot_id')::bigint as lot_id, x as doc from jsonb_array_elements(price_offers_waiting()) x),
+                 ids as (select lot_id from w union select lot_id from b union select lot_id from o)
             select jsonb_build_object(
               'items', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} || jsonb_build_object(
                   'watched', w.lot_id is not null, 'remind', coalesce(w.remind, false), 'remind_hours', w.remind_hours, 'note', w.note,
                   'added_at', coalesce(w.created_at, b.updated_at), 'my_max', b.max_amount, 'is_seller', l.seller_id is not distinct from auth.uid(),
                   'invoice_id', case when l.winner_id = auth.uid() then (select i.id from invoices i where i.lot_id = l.id and i.buyer_id = auth.uid() order by i.created_at desc limit 1) end,
                   -- a Fixed Price Offer sent to them on a listing that closed without selling (migration 131)
-                  'fixed_offer', case when l.status in ('passed', 'sold') then fixed_offer_mine(l.id) end)
+                  'fixed_offer', case when l.status in ('passed', 'sold') then fixed_offer_mine(l.id) end,
+                  'price_offer', (select o.doc from o where o.lot_id = l.id))
                   order by coalesce(w.created_at, b.updated_at) desc)
                 from ids join lots l on l.id = ids.lot_id left join w on w.lot_id = l.id left join b on b.lot_id = l.id
                 where w.lot_id is not null or l.status <> 'draft'), '[]'::jsonb),

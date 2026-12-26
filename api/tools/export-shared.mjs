@@ -108,13 +108,13 @@ import {
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   WATCH_OFFER, watchOfferLines,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine,
-  BUY_ONLY, availableLine, boughtLine, saleWhat, soldCountLine,
+  BUY_ONLY, SOLD_BY_OFFER, availableLine, boughtLine, saleWhat, soldCountLine,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
-import { CANCEL_WORDS, CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cancelLine, cancelledLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, refundLine, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
+import { ARRANGE_WORDS, CANCEL_WORDS, CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cancelLine, cancelledLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, refundLine, saleArranged, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
@@ -122,6 +122,10 @@ import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } 
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
+import {
+  MAKE_OFFER, OFFER_CLOSED, OFFER_LIMITS, SELL_OFFERS, counterHint, counterProblem, earlierOfferLine, myOfferLines, offerDeliveryLine, offerHint, offerMoney,
+  offerProblem, offerRange, offerWatchLine, offersToAnswer, sellerOfferLines, takesOffers,
+} from '../../src/lib/makeOffer.ts';
 import { FELL_THROUGH, FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, brisbaneWhen, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine } from '../../src/lib/fellThrough.ts';
 import { PRICE_TEST_WORDS, priceTestLine, usualLine } from '../../src/lib/priceTests.ts';
 import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } from '../../src/lib/refunds.ts';
@@ -303,6 +307,12 @@ const apps = {
       // a seller's Fixed Price Offer (migration 131), on the listing for a member it was sent to: its sentences with their blanks
       // ({seller}, {price}, {left}, {when}, {title}), filled by the apps as fixedOfferLines() fills them (app.json's cases)
       fixedOffer: { ...FIXED_OFFER_BUY, limits: FIXED_OFFER_LIMITS },
+      // making an offer on a listing that takes them (migration 150): the buyer's words, sentences with their blanks ({price},
+      // {counter}, {when}, {left}, {most}, {min}, {max}, {bid}, {title}) filled as myOfferLines() and the rest fill them
+      // (app.json's cases), and why one closed by itself; a listing sold by an offer, whose price stays private; and a sale
+      // the buyer and seller arrange between them, with no account to pay into
+      makeOffer: { ...MAKE_OFFER, limits: OFFER_LIMITS, why: OFFER_CLOSED }, soldByOffer: SOLD_BY_OFFER,
+      arrange: { lead: ARRANGE_WORDS.lead, steps: ARRANGE_WORDS.steps, warning: ARRANGE_WORDS.warning },
       // the seller told us the sale isn't going ahead (migration 142): what they say, and the buyer's answer; sentences
       // with blanks ({note}, {when}, {money}, {max}) filled as fellThroughBuyerLines() fills them (app.json's cases)
       fellThrough: { ...FELL_THROUGH_BUYER, limits: FELL_THROUGH_LIMITS },
@@ -351,6 +361,10 @@ const apps = {
       editLocks: Object.fromEntries(['category', 'state', 'sale', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'].map((k) => [k, editLockHint(k)])),
       // sending a Fixed Price Offer (migration 131): its sentences with their blanks, filled as fixedOfferSentLines() fills them
       fixedOffer: { ...FIXED_OFFER_SEND, limits: FIXED_OFFER_LIMITS },
+      // the offers on a listing that takes them (migration 150): the seller's words, filled as sellerOfferLines() and
+      // earlierOfferLine() fill them; and a sale the two arrange between them (no account the buyer pays into)
+      offers: { ...SELL_OFFERS, limits: OFFER_LIMITS },
+      arrange: { steps: ARRANGE_WORDS.sellerSteps, saysPaid: ARRANGE_WORDS.saysPaid, confirmPaid: ARRANGE_WORDS.confirmPaid },
       // telling us the sale has fallen through (migration 142): the seller's words and where it's up to, sentences with
       // blanks ({when}, {days}) filled as fellThroughSellerLine() and fellThroughChoices() fill them
       fellThrough: { ...FELL_THROUGH, limits: FELL_THROUGH_LIMITS },
@@ -558,6 +572,12 @@ for (const status of ['live', 'sold', 'passed', 'cancelled']) {
     watchLots.push({ status, ends_at: ends, my_max: null, leader_id: null, winner_id: null, current_bid: 0, sold_price: status === 'sold' ? 35 : null, method: 'buynow' });
   }
 }
+// sold by an offer (migration 150): what it sold for stays private, whoever's looking
+for (const method of [null, 'classified', 'buynow']) {
+  for (const [mine, win] of [[null, null], [null, 'me'], [500, 'them'], [500, 'me']]) {
+    watchLots.push({ status: 'sold', ends_at: '2026-12-18T05:00:00Z', my_max: mine, leader_id: null, winner_id: win, current_bid: 0, sold_price: null, method });
+  }
+}
 // an asking price (migration 64): listed, ended, or taken down by its seller
 for (const status of ['live', 'passed', 'cancelled']) {
   for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
@@ -731,7 +751,9 @@ const appCases = {
       odometer: 0, engine_cc: 12800, seller_type: 'business', state: 'NSW', pickup: 'allowed' };
     const others = ['referred', 'offers', 'scheduled', 'passed', 'cancelled'].map((status, i) => ({ id: 10 + i, status, current_bid: 400, bid_count: 1, category: 'motorbikes' }));
     const empty = { id: 20, status: 'live', category: 'aircraft', bid_count: 0, current_bid: null, start_price: null };
-    return [[auction, asking], [auction, asking, fresh, sold], [fresh, empty], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
+    // sold by an offer (migration 150): no price
+    const byOffer = { ...sold, id: 5, sold_price: null };
+    return [[auction, asking], [auction, asking, fresh, sold], [fresh, empty], [byOffer, sold], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
       .map((lots) => ({ lots, rows: marketCompareRows(lots, when) }));
   })(),
   // the legal documents' pages and Help (pageWords.ts): each page's lines with and without a version, Help's sentences,
@@ -907,8 +929,8 @@ const appCases = {
   gstMonth: ['2026-12', '2027-01', '2026-9', 'nope', '2026-13'].map((m) => ({ month: m, out: gstMonthName(m) })),
   // buying (buyWords.ts): the next bid the database takes, the bid box's lines, confirming, Buy Now, the closed states,
   // offers, a purchase, quick bids from the watchlist, how it's delivered and paid for, and feedback's checks
-  nextBid: [[0, 0, 0], [0, 0, 500], [0, 0, 0.4], [400, 1, 0], [4900, 3, 100], [4999, 2, 0], [5000, 4, 0], [19750, 8, 0], [19999, 8, 0], [20000, 9, 0],
-    [125000, 40, 0], [0, 0, 1500], [900, 0, 500]].map(([current_bid, bid_count, start_price]) => ({ current_bid, bid_count, start_price, out: nextBid({ current_bid, bid_count, start_price }) })),
+  nextBid: [[0, 0, 0], [0, 0, 500], [0, 0, 0.4], [1, 1, 0], [10, 1, 0], [199, 1, 0], [200, 1, 0], [400, 1, 0], [999, 2, 0], [1000, 2, 0], [4900, 3, 100], [4999, 2, 0],
+    [5000, 4, 0], [19750, 8, 0], [19999, 8, 0], [20000, 9, 0], [24950, 9, 0], [24999, 9, 0], [25000, 9, 0], [125000, 40, 0], [0, 0, 1500], [900, 0, 500]].map(([current_bid, bid_count, start_price]) => ({ current_bid, bid_count, start_price, out: nextBid({ current_bid, bid_count, start_price }) })),
   bidLines: [100, 5100, 20500, 1234567].map((n) => ({
     n, help: bidHelp(n), minimum: bidMinimum(n), outbid: bidOutbid(n), leading: bidLeading(n, n * 2), leadingExtended: bidLeading(n, n + 1, true),
     confirmTitle: CONFIRM_BID.title(n), confirmLead: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n), place: CONFIRM_BID.place(n),
@@ -1185,6 +1207,67 @@ const appCases = {
     { price: 180, left: 1, quantity: 1, buy_only: false, ends_at: '2026-12-28T05:42:00Z', status: 'ended', mine: 'declined', state: 'ACT', seller: 'Fern131' },
     { price: 1, left: 1000, quantity: 1000, buy_only: true, ends_at: '2027-03-01T23:59:00Z', status: 'ended', mine: 'sent', state: null, seller: 'Fern131' },
   ].map((o) => ({ o, out: fixedOfferLines(o), watch: fixedOfferWatchLine(o) })),
+  // making an offer on a listing that takes them (migration 150): whether one does, from what anyone sees of it; what an
+  // offer can be, and what's wrong with one or a counter-offer; the member's lines, the watchlist's, the seller's, an
+  // earlier offer's, and what's waiting on the seller, the soonest to run out first
+  takesOffers: (() => {
+    const L = (o = {}) => ({ status: 'live', method: 'auction', takes_offers: true, seller_type: 'private', starts_at: '2026-12-10T00:00:00Z', ends_at: '2026-12-31T09:00:00Z',
+      has_reserve: true, reserve_met: false, buy_now_price: null, asking_price: null, current_bid: 0, bid_count: 0, quantity: 1, quantity_sold: 0, ...o });
+    const now = '2026-12-27T00:00:00Z';
+    return [L(), L({ takes_offers: false }), L({ takes_offers: null }), L({ seller_type: 'business' }), L({ status: 'sold' }), L({ status: 'scheduled' }), L({ ends_at: '2026-12-27T00:00:00Z' }),
+      L({ ends_at: null }), L({ starts_at: '2026-12-28T00:00:00Z' }), L({ starts_at: null }), L({ reserve_met: true }), L({ has_reserve: false, reserve_met: true, current_bid: 150, bid_count: 3 }),
+      L({ buy_now_price: 400 }), L({ buy_now_price: 400, current_bid: 150, bid_count: 2 }), L({ buy_now_price: 400, current_bid: 399, bid_count: 2 }), L({ buy_now_price: 400, current_bid: 400, bid_count: 9 }),
+      L({ method: 'classified', asking_price: 18500 }), L({ method: 'classified', asking_price: 1 }), L({ method: 'classified', asking_price: null }),
+      L({ method: 'buynow', buy_now_price: 35, quantity: 5, quantity_sold: 2 }), L({ method: 'buynow', buy_now_price: 35, quantity: 5, quantity_sold: 5 }), L({ method: 'buynow', buy_now_price: 1 })]
+      .map((lot) => ({ lot, now, out: takesOffers(lot, Date.parse(now)), range: offerRange(lot) }));
+  })(),
+  offerHint: [[1, null], [1, 249], [151, null], [151, 399], [1, 1]].map(([min, max]) => ({ min, max, out: offerHint(min, max) })),
+  offerMoney: [[250, 1], [30, 2], [1250, 10], [18500, 1]].map(([amount, quantity]) => ({ amount, quantity, out: offerMoney(amount, quantity) })),
+  offerProblem: [['250', 1, null], ['$1,250', 1, 1249], ['1250', 1, 1250], ['', 1, null], ['  ', 1, null], ['25.5', 1, null], ['25.00', 1, null], ['abc', 1, null], ['0', 1, null], ['-5', 1, null],
+    ['150', 151, 399], ['151', 151, 399], ['400', 151, 399], ['10000000', 1, null], ['10000001', 1, null], [' 3 000 ', 1, null], ['1e3', 1, null]]
+    .map(([text, min, max]) => ({ text, min, max, out: offerProblem(text, min, max) })),
+  counterProblem: [['300', 250, 399], ['250', 250, 399], ['249', 250, null], ['400', 250, 399], ['$399', 250, 399], ['', 250, 399], ['300.5', 250, 399], ['5000', 250, null]]
+    .map(([text, amount, max]) => ({ text, amount, max, out: counterProblem(text, amount, max), hint: counterHint(amount, max) })),
+  myOfferLines: (() => {
+    const O = (o = {}) => ({ id: 7, n: 1, amount: 250, quantity: 1, delivery: { kind: 'pickup' }, shipping: null, sent_at: '2026-12-27T05:42:00Z', ends_at: '2026-12-28T05:42:00Z', status: 'open',
+      why: null, counter: null, counter_ends_at: null, decided_at: null, ...o });
+    const M = (offer, o = {}) => ({ can: false, problem: null, min: 1, max: 399, stock: 1, used: 1, left: 6, offer: offer && O(offer), ...o });
+    const C = { counter: 325, counter_ends_at: '2026-12-29T01:15:00Z' };
+    return [
+      [M(null, { can: true, used: 0, left: 7 }), 'QLD'], [M({}), 'QLD'], [M({}), 'WA'], [M({ amount: 30, quantity: 2 }), null], [M({ status: 'countered', ...C }), 'NSW'],
+      [M({ status: 'countered', ...C }, { can: true }), 'NSW'], [M({ status: 'accepted' }), 'VIC'], [M({ status: 'accepted', ...C }), 'VIC'], [M({ status: 'accepted' }, { left: 0, used: 7 }), 'VIC'],
+      [M({ status: 'declined' }, { can: true }), 'SA'], [M({ status: 'declined', ...C }, { can: true, left: 1, used: 6 }), 'SA'], [M({ status: 'declined' }, { left: 0, used: 7 }), 'SA'],
+      [M({ status: 'declined' }, { problem: 'the listing has closed' }), 'SA'], [M({ status: 'withdrawn' }, { can: true }), 'TAS'], [M({ status: 'withdrawn', ...C }, { can: true }), 'TAS'],
+      [M({ status: 'ended' }, { can: true }), 'NT'], [M({ status: 'ended', ...C }, { can: true }), 'NT'],
+      ...[...Object.keys(OFFER_CLOSED), 'mystery', null].map((why) => [M({ status: 'closed', why }, { can: ['price', 'quantity', 'changed', 'bid'].includes(why) }), 'ACT']),
+      [M({ status: 'closed', why: 'sold', ...C, amount: 30, quantity: 3 }), 'QLD'],
+    ].map(([m, state]) => ({ m, state, out: myOfferLines(m, state), watch: offerWatchLine(m.offer, state) }));
+  })(),
+  offerDeliveryLine: [[null, null], [{ kind: 'pickup', label: 'Pick-up from Ipswich, QLD' }, null], [{ kind: 'free', label: 'Free shipping Australia-wide' }, 0], [{ kind: 'ship', label: 'Courier Australia-wide' }, 18],
+    [{ kind: 'ship', label: 'Local' }, 0], [{ kind: 'ship', label: 'Courier' }, 149.5], [{ kind: 'combine' }, 2], [{ kind: 'combine' }, 0], [{ kind: 'later' }, null]]
+    .map(([d, shipping]) => ({ d, shipping, out: offerDeliveryLine(d, shipping) })),
+  sellerOfferLines: (() => {
+    const O = (o = {}) => ({ id: 9, n: 1, amount: 250, quantity: 1, delivery: { kind: 'pickup' }, shipping: null, sent_at: '2026-12-27T05:42:00Z', ends_at: '2026-12-28T05:42:00Z', status: 'open',
+      why: null, counter: null, counter_ends_at: null, decided_at: null, from: 'Ava150', feedback: { positive: 12, neutral: 0, negative: 0, total: 12, percent: 100 }, ...o });
+    const C = { counter: 325, counter_ends_at: '2026-12-29T01:15:00Z' };
+    const waiting = (o) => o.status === 'open' || o.status === 'countered';
+    return [O(), O({ from: null, feedback: null }), O({ amount: 30, quantity: 2, delivery: { kind: 'ship', label: 'Courier' }, shipping: 18 }), O({ status: 'countered', ...C }),
+      O({ status: 'accepted' }), O({ status: 'accepted', ...C }), O({ status: 'declined' }), O({ status: 'declined', ...C }), O({ status: 'withdrawn' }), O({ status: 'withdrawn', ...C }),
+      O({ status: 'ended' }), O({ status: 'ended', ...C }), ...[...Object.keys(OFFER_CLOSED), 'mystery', null].map((why) => O({ status: 'closed', why }))]
+      .flatMap((o) => ['QLD', 'WA'].slice(0, waiting(o) ? 2 : 1).map((state) => ({ o, state, out: sellerOfferLines(o, state), earlier: waiting(o) ? null : earlierOfferLine(o) })));
+  })(),
+  offersToAnswer: [[
+    { id: 1, title: 'Alternator', price_offers: { on: true, can: true, max: 199, open: [
+      { id: 4, n: 1, amount: 150, quantity: 1, sent_at: '2026-12-27T05:42:00Z', ends_at: '2026-12-28T05:42:00Z', status: 'open', from: 'Ava150' },
+      { id: 3, n: 1, amount: 120, quantity: 1, sent_at: '2026-12-27T02:00:00Z', ends_at: '2026-12-28T02:00:00Z', status: 'countered', counter: 160, counter_ends_at: '2026-12-28T04:00:00Z', from: 'Cam150' }], earlier: [] } },
+    { id: 2, title: 'Spotlights', price_offers: { on: true, can: true, max: null, open: [
+      { id: 6, n: 1, amount: 60, quantity: 1, sent_at: '2026-12-27T01:42:00Z', ends_at: '2026-12-28T01:42:00Z', status: 'open', from: 'Cam150' },
+      { id: 5, n: 2, amount: 70, quantity: 1, sent_at: '2026-12-27T01:42:00Z', ends_at: '2026-12-28T01:42:00Z', status: 'open', from: 'Ava150' }], earlier: [] } },
+    { id: 3, title: 'Horn', price_offers: null }, { id: 4, title: 'Wheel nuts' },
+  ], []].map((rows) => ({ rows, out: offersToAnswer(rows).map((x) => ({ lot: x.lot, title: x.title, offer: x.offer.id })) })),
+  // whether a listing's sale is the two's to arrange, with no account to pay into (saleArranged(), migration 150)
+  saleArranged: [[null, ['bank']], ['classified', ['bank']], ['classified', null], [null, ['cash']], [null, ['payid', 'cash']], ['buynow', ['other']], ['auction', null], ['buynow', []]]
+    .map(([method, pay_methods]) => ({ method, pay_methods, out: saleArranged({ method, pay_methods }) })),
   fixedOfferSentLines: [
     [{ price: 180, quantity: 1, sold: 0, sent_to: 2, ends_at: '2026-12-28T05:42:00Z', status: 'open', accepted: 0, declined: 0 }, 'QLD', false],
     [{ price: 180, quantity: 1, sold: 0, sent_to: 1, ends_at: '2026-12-28T05:42:00Z', status: 'open', accepted: 0, declined: 1 }, 'WA', false],

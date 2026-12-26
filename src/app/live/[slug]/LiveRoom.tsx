@@ -11,7 +11,7 @@ import { CarArt } from "@/components/CarArt";
 import { CAT } from "@/lib/vehicles";
 import { LiveMedia } from "@/components/LiveMedia";
 import { lotFees, payMode, priceBreakdown } from "@/lib/fees";
-import { dateTime, km, money } from "@/lib/format";
+import { agentIncrement, dateTime, km, money } from "@/lib/format";
 import { photoUrl } from "@/lib/photos";
 import { buyNowPayLine } from "@/lib/deposits";
 import { warrantySign } from "@/lib/listing";
@@ -360,7 +360,7 @@ export function LiveRoom({ initial, fees, licences, payDays = 2 }: { initial: Ro
                       <span>Bid {money(b)}</span><small>{allInMoney(priceBreakdown(b, lotFeesNow).total)} all-in</small>
                     </button>
                   ))}
-                  <button className="linkbtn" onClick={() => { if (!setupNeeded()) { setMaxAmount(String(nextBid(cur) + 1000)); setMaxOpen(true); } }}>Or set a maximum and we&apos;ll bid for you</button>
+                  <button className="linkbtn" onClick={() => { if (!setupNeeded()) { setMaxAmount(String(nextBid(cur, agentIncrement) + 1000)); setMaxOpen(true); } }}>Or set a maximum and we&apos;ll bid for you</button>
                 </div>
               )}
               {open && !paused && userId && (leading || myMax[cur.id]) ? <button className="linkbtn" onClick={withdraw} disabled={busy} data-testid="live-withdraw">Withdraw my bid (allowed until the hammer falls)</button> : null}
@@ -434,17 +434,17 @@ export function LiveRoom({ initial, fees, licences, payDays = 2 }: { initial: Ro
         <Modal title="Set a maximum." onClose={() => setMaxOpen(false)}>
           <label className="field"><span>Your maximum</span>
             <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={maxAmount} onChange={(e) => { setMaxAmount(e.target.value); setMaxErr(""); }} /></span>
-            <span className="hint">We bid for you, one increment at a time, only as far as needed, up to this. Minimum {money(nextBid(cur))}.</span></label>
+            <span className="hint">We bid for you, one increment at a time, only as far as needed, up to this. Minimum {money(nextBid(cur, agentIncrement))}.</span></label>
           {maxErr && <div className="notice bad" role="alert">{maxErr}</div>}
           <button className="btn btn-blue" onClick={() => {
             const n = Number(String(maxAmount).replace(/[^0-9]/g, "")) || 0;
-            if (n < nextBid(cur)) { setMaxErr(`Enter ${money(nextBid(cur))} or more.`); return; }
+            if (n < nextBid(cur, agentIncrement)) { setMaxErr(`Enter ${money(nextBid(cur, agentIncrement))} or more.`); return; }
             setMaxOpen(false); setMaxStage(n);
           }}>Review</button>
         </Modal>
       )}
       {maxStage != null && cur && (
-        <BidConfirm lot={{ title: cur.title, seller_type: null }} typed={maxStage} minNext={nextBid(cur)} fees={lotFeesNow} cardLabel={null} busy={busy}
+        <BidConfirm lot={{ title: cur.title, seller_type: null }} typed={maxStage} minNext={nextBid(cur, agentIncrement)} fees={lotFeesNow} cardLabel={null} busy={busy}
           onPlace={() => { const n = maxStage; setMaxStage(null); void place(n); }} onClose={() => setMaxStage(null)} withdrawable />
       )}
     </div>

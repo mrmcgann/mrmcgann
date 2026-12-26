@@ -229,7 +229,14 @@ export const boughtLine = (quantity: number) => (quantity === 1 ? "You've bought
 export const leftOf = (l: { quantity?: number | null; quantity_sold?: number | null }) => Math.max((Number(l.quantity) || 1) - (Number(l.quantity_sold) || 0), 0);
 
 /** After the close: what the bid box says. */
-export const soldLine = (mine: boolean, price: number | null | undefined) => (mine ? "You bought it." : `Sold for ${money(price || 0)}.`);
+export const soldLine = (mine: boolean, price: number | null | undefined) => (mine ? "You bought it." : price ? `Sold for ${money(price)}.` : `${SOLD_BY_OFFER.title}. ${SOLD_BY_OFFER.line}`);
+/** A listing sold by an offer (migration 150): what it sold for stays between the seller and the buyer, so it has no price. */
+export const SOLD_BY_OFFER = {
+  title: "Sold",
+  line: "The seller accepted an offer. What it sold for is between them and the buyer.",
+  short: "Sold: the seller accepted an offer",
+  mine: "You bought it with an offer",
+} as const;
 export const SEE_PURCHASE = "See your purchase";
 export const referredLine = (leading: boolean, bid: number, decisionBy: string | null | undefined) =>
   leading
@@ -288,10 +295,12 @@ export function watchState(i: WatchLot, userId: string, now: number): { k: Watch
   }
   if (i.method === "classified") {
     const listed = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
+    // an asking price sells here only by an offer (migration 150)
+    if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: "You bought it", tone: "var(--mint)" } : { k: "sold", t: "Sold", tone: "var(--panel2)" };
     return listed ? { k: "watch", t: ASKING_WORDS.label, tone: "#FFFFFF" } : { k: "passed", t: i.status === "cancelled" ? "Taken down" : "Ended", tone: "var(--panel2)" };
   }
   const bid = i.my_max != null;
-  if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: "You won", tone: "var(--mint)" } : { k: bid ? "lost" : "sold", t: bid ? "Didn't win" : "Sold", tone: "var(--panel2)" };
+  if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: i.sold_price ? "You won" : "You bought it", tone: "var(--mint)" } : { k: bid ? "lost" : "sold", t: bid ? "Didn't win" : "Sold", tone: "var(--panel2)" };
   if (i.status === "referred") return i.leader_id === userId ? { k: "referred", t: "Your bid is with the seller", tone: "var(--sun)" } : { k: bid ? "lost" : "referred", t: "Referred to the seller", tone: "var(--panel2)" };
   if (i.status === "offers") return { k: "offers", t: "Offers open", tone: "var(--sun)" };
   if (i.status === "passed" || i.status === "cancelled") return { k: bid ? "lost" : "passed", t: i.status === "cancelled" ? "Withdrawn" : "Passed in", tone: "var(--panel2)" };
@@ -302,6 +311,7 @@ export function watchState(i: WatchLot, userId: string, now: number): { k: Watch
 }
 export const watchResult = (i: WatchLot, k: WatchState) =>
   i.method === "buynow" ? (i.status === "cancelled" ? "Its seller took it down" : i.status === "live" ? BUY_ONLY.type : i.status === "sold" ? "It sold" : BUY_ONLY.ranTime)
+    : i.status === "sold" && !i.sold_price ? (k === "won" ? SOLD_BY_OFFER.mine : SOLD_BY_OFFER.short)
     : i.method === "classified" ? (i.status === "cancelled" ? "Its seller took it down" : i.status === "live" ? "Listed with an asking price" : "Its listing ran its time")
     : k === "won" ? `You won it for ${money(i.sold_price || 0)}`
     : i.status === "sold" ? `Sold for ${money(i.sold_price || 0)}`

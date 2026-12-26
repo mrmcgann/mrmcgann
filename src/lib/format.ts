@@ -51,7 +51,13 @@ export const toE164 = (au: string) => {
   return "+" + d;
 };
 
-export const bidIncrement = (n: number) => (n < 5000 ? 100 : n < 20000 ? 250 : 500);
+/** The steps bidding goes up by, as Trade Me's, in whole dollars as our bids are: $1 up to $200, $5 to $1,000, $10 to
+ *  $5,000, $50 to $25,000, then $100 (bid_increment() in the database, migration 151). */
+export const BID_STEPS: readonly (readonly [under: number, step: number])[] = [[200, 1], [1000, 5], [5000, 10], [25000, 50]];
+export const BID_STEP_TOP = 100;
+export const bidIncrement = (n: number) => BID_STEPS.find(([under]) => n < under)?.[1] ?? BID_STEP_TOP;
+/** The agent model's (selling.model 'agent', switched off): a truck auction's steps. */
+export const agentIncrement = (n: number) => (n < 5000 ? 100 : n < 20000 ? 250 : 500);
 
 /** How long ago, the way an alerts list says it: "Just now", "5 min ago", "3 hours ago", "Yesterday", "12 Dec". */
 export function ago(iso: string | null | undefined, now = Date.now()): string {

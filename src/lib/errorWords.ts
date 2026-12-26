@@ -232,6 +232,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "staff",
     // Fixed Price Offers (migration 131): sending one, answering it, asking for one, and what waits while one is open
     "fixed_offer", "fixed_offer_open",
+    // offers on an open listing (migration 150)
+    "price_offer",
     // staff notes on a member (migration 129): writing, pinning and removing one
     "member_note",
     // saved cards (migration 132): saving one, paying with one, and removing one

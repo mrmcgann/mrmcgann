@@ -147,7 +147,7 @@ public static partial class ListingsEndpoints
             {
                 "save" => await SaveAsync(ctx, db, b, who.UserId!.Value, business),
                 "confirm" => await ConfirmAsync(ctx, db, b, who, me!, business),
-                "edit" => await EditAsync(ctx, db, b, who.UserId!.Value, business),
+                "edit" => await EditAsync(ctx, db, b, who, business),
                 "delete" => await DeleteAsync(db, media, b, who.UserId!.Value),
                 _ => Members.Fail("Unknown request."),
             };
@@ -219,8 +219,9 @@ public static partial class ListingsEndpoints
     /// 402 with code "edit_fee" and the amount `due`, taken from the balance once it's sent back as `pay` (on the seller's
     /// account while monthly invoicing is on: `account`).
     /// </summary>
-    private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Guid userId, bool business)
+    private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Caller who, bool business)
     {
+        var userId = who.UserId!.Value;
         var id = Js.Id(b.Number("id"));
         if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
         if ((string?)lot["status"] != "live" || !IsMarketLot(lot)) return Members.Fail(ListItem.EditWords("edit_closed"));
@@ -231,6 +232,9 @@ public static partial class ListingsEndpoints
         var form = ListItem.Form.From(sent);
         // a form from before Buy Now only (migration 89) says nothing of how many: the listing keeps its own
         if (sent is JsonObject so && !so.ContainsKey("quantity") && lot["quantity"] is { } had) form.Values["quantity"] = Js.String(had);
+        // whether it takes offers (migration 150) is changed on its own, as the seller can any time; a form that doesn't say leaves it
+        bool? offers = sent is JsonObject said && said.ContainsKey("takes_offers") && Js.Truthy(said["takes_offers"]) != Js.Truthy(lot["takes_offers"])
+            ? Js.Truthy(said["takes_offers"]) : null;
         foreach (var each in Order)
             if (ListItem.StepProblem(each, form, business) is { } problem) return Members.Fail(problem);
         var before = await db.ScalarAsync(Caller.Service, "select reserve_price::text from lot_private where lot_id = $1", [id]);
@@ -242,6 +246,7 @@ public static partial class ListingsEndpoints
             var edited = await db.ScalarAsync(Caller.Service, "select seller_edit_listing($1, $2, $3, $4::float8::numeric, $5::float8::numeric)::text",
                 [id, userId, Db.Json(ListItem.ListingRow(form).ToJsonString()), ReserveOf(form), double.IsFinite(pay) && pay > 0 ? pay : null]);
             await TemplateAsync(db, b, userId, id!.Value);
+            if (offers is { } on && !(on && business)) await db.ScalarAsync(who, "select price_offers_switch($1, $2)::text", [id, on]);
             return Edge.Json(edited ?? "{}");
         }
         catch (PostgresException e) when (ErrorWords.EditFee().Match(e.MessageText) is { Success: true } fee)

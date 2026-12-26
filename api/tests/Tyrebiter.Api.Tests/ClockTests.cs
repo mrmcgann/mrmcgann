@@ -110,6 +110,30 @@ public sealed class ClockTests(ApiFactory api) : IDisposable
     }
 
     [Fact]
+    public async Task AMinuteRunsOutTheOffersNobodyAnswered()
+    {
+        using var host = Clocked();
+        var client = host.CreateClient();
+        var seller = await MemberAsync($"seller.{Guid.NewGuid():N}@example.com");
+        var buyer = await MemberAsync($"buyer.{Guid.NewGuid():N}@example.com");
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, start_price, starts_at, ends_at, seller_id, takes_offers)
+            values ('live', 'Clock Test Dinghy', 'boats', 'QLD', 100, now() - interval '1 hour', now() + interval '3 days', $1, true) returning id
+            """, seller))!;
+        var made = await api.MemberClient(buyer).PostAsJsonAsync(new Uri("/api/price-offer", UriKind.Relative), new { lotId = lot, op = "make", amount = 250, delivery = "pickup" });
+        Assert.Equal(HttpStatusCode.OK, made.StatusCode);
+        await RunAsync(client, "/api/cron/process", Secret);
+        Assert.Equal("open", await Row("select status from price_offers where lot_id = $1", lot));
+
+        // its 24 hours are up: it ends, and its buyer hears (migration 150)
+        await api.Database.RunAsync("update price_offers set ends_at = now() - interval '1 second' where lot_id = $1", lot);
+        var minute = JsonNode.Parse((await RunAsync(client, "/api/cron/process", Secret)).Body)!;
+        Assert.True((long)minute["priceOffers"]! >= 1, minute.ToJsonString());
+        Assert.Equal("ended", await Row("select status from price_offers where lot_id = $1", lot));
+        Assert.Equal("Your offer on the Clock Test Dinghy has run out", await Row("select title from notifications where user_id = $1 and link = '/lot/' || $2 order by created_at desc limit 1", buyer, lot));
+    }
+
+    [Fact]
     public async Task AMinuteClosesSalesAndTellsTheBuyerToPayTheSeller()
     {
         using var host = Clocked();

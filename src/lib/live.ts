@@ -1,7 +1,7 @@
 // Live auctions and tenders: shared words and small rules. The engine is in the database (place_bid_for,
 // live_advance, admin_live_*, reveal_tenders, migration 20261021000020); this file only helps pages show it.
 // Pure: website, server and phone app.
-import { bidIncrement, money } from "./format.ts";
+import { agentIncrement, bidIncrement, money } from "./format.ts";
 import type { LotPhoto, LotVideo } from "./types.ts";
 
 export type LiveStatus = "scheduled" | "running" | "paused" | "ended";
@@ -30,14 +30,14 @@ export function howSold(l: { method?: string | null; live_state?: string | null 
 }
 export const HOW_LABEL = { timed: "Timed auction", live: "Live auction", tender: "Tender" } as const;
 
-/** The lowest bid the engine will take next (the same rule as place_bid). */
-export const nextBid = (l: { current_bid: number; bid_count: number; start_price: number }) =>
-  l.bid_count === 0 ? Math.max(Number(l.start_price) || 0, Number(l.current_bid) || 0, 1) : Number(l.current_bid) + bidIncrement(Number(l.current_bid));
+/** The lowest bid the engine will take next (the same rule as place_bid): the marketplace's steps, or the agent model's. */
+export const nextBid = (l: { current_bid: number; bid_count: number; start_price: number }, step: (n: number) => number = bidIncrement) =>
+  l.bid_count === 0 ? Math.max(Number(l.start_price) || 0, Number(l.current_bid) || 0, 1) : Number(l.current_bid) + step(Number(l.current_bid));
 
-/** Quick-bid buttons in the live room: the next bid and a couple of steps above it. */
+/** Quick-bid buttons in the live room (the agent model's): the next bid and a couple of steps above it. */
 export function quickBids(l: { current_bid: number; bid_count: number; start_price: number }, n = 3): number[] {
-  const out = [nextBid(l)];
-  while (out.length < n) { const last = out[out.length - 1]; out.push(last + bidIncrement(last)); }
+  const out = [nextBid(l, agentIncrement)];
+  while (out.length < n) { const last = out[out.length - 1]; out.push(last + agentIncrement(last)); }
   return out;
 }
 

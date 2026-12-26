@@ -364,36 +364,73 @@ export function sellerPayLine(price: number, d: Chosen, shipping?: number | null
     + "Confirm there when the money is in your account, and hand it over or send it only once it is: never on a screenshot, an email or a call saying it's been paid.";
 }
 
+/** The seller's notice for a sale the two arrange between them (sale_arrange_text() in the database, migration 150). */
+export function sellerArrangeLine(price: number, d: Chosen, shipping?: number | null): string {
+  const ship = (d?.kind === "ship" || d?.kind === "combine") && shipping ? Number(shipping) : 0;
+  return `The buyer pays you the ${moneyAuto(price + ship)} directly${ship ? ` (${moneyAuto(price)} plus ${moneyAuto(ship)} shipping)` : ""}, the way you agree with them. `
+    + `Their name and number are in your seller dashboard: get in touch to arrange it. ${sellerDeliverySaid(d)} `
+    + "Confirm there when you have the money, and hand it over or send it only once you do: never on a screenshot, an email or a call saying it's been paid.";
+}
+
+/** Whether a listing's sale is the two's to arrange (sale_arranged() in the database). */
+export const saleArranged = (l: { method?: string | null; pay_methods?: readonly string[] | null } | null | undefined) =>
+  !!l && (l.method === "classified" || !(l.pay_methods ?? ["bank"]).some((m) => m === "bank" || m === "payid"));
+
+/** A sale the two arrange between them (sale_arranged() in the database, migration 150): an asking price sold by an offer,
+ *  or a listing that takes neither a bank transfer nor PayID. There's no account to show, so the purchase page and the
+ *  seller's sale say to get in touch, and how to do it safely. */
+export const ARRANGE_WORDS = {
+  lead: "Agree with the seller how you'll pay and when you'll get it. Their name and number are on this page, and only here.",
+  steps: [
+    "Call or email the seller to agree how you'll pay, and when and where you'll pick it up.",
+    "Look it over, and its papers, before you pay. If you can, pay as you pick it up.",
+    "Tap \"I've paid the seller\" once you have. The seller confirms they've got the money.",
+  ],
+  warning: "Pay only the seller. If someone else asks you for the money, or sends you bank details by email, text or phone that the seller didn't give you themselves, "
+    + "don't pay: it's a scam. Tell us straight away.",
+  sellerSteps: [
+    "Call or email your buyer to agree how they'll pay, and when they pick it up or how you'll send it.",
+    "Make sure you have the money before you hand it over or send it: never on a screenshot, an email or a call saying it's been paid.",
+    "Confirm here once you have it.",
+    "Lodge your notice of disposal with your state's transport department within the time it allows.",
+  ],
+  saysPaid: "Your buyer says they've paid. Make sure you have the money before you confirm.",
+  confirmPaid: "I've got the money",
+} as const;
+
 /** How the buyer pays the seller and gets it, after "You've won the …. " or "You've bought …. " (the notice and the
- *  purchase page). */
-export function directPayLine(price: number, dueAt: string | null | undefined, d: Chosen, shipping?: number | null): string {
-  const by = dueAt ? ` by ${dateLong(dueAt)}` : " within 3 business days";
-  const safe = "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, "
-    + "and never asks you to pay anyone else. Check the account name matches the seller's name before you pay.";
+ *  purchase page); `arrange` for a sale the two arrange between them, with no account to pay into. */
+export function directPayLine(price: number, dueAt: string | null | undefined, d: Chosen, shipping?: number | null, arrange = false): string {
+  const day = dueAt ? ` by ${dateLong(dueAt)}` : " within 3 business days";
+  const by = arrange ? `, the way you agree with them,${day}` : ` by bank transfer${day}`;
+  const safe = arrange
+    ? "Their name and number are on your purchase page, and only there: get in touch to arrange it. Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else."
+    : "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, "
+      + "and never asks you to pay anyone else. Check the account name matches the seller's name before you pay.";
   const sends = "Once the seller confirms the money has arrived, they send it to the address you gave.";
   switch (d?.kind) {
     case "pickup":
-      return `Pay the seller ${money(price)} directly by bank transfer${by}. ${safe} Once the seller confirms the money has arrived, you get the pick-up address.`;
+      return `Pay the seller ${money(price)} directly${by}. ${safe} ${arrange ? "Look it over before you pay: if you can, pay as you pick it up." : "Once the seller confirms the money has arrived, you get the pick-up address."}`;
     case "free":
-      return `Pay the seller ${money(price)} directly by bank transfer${by}: shipping is free. ${safe} ${sends}`;
+      return `Pay the seller ${money(price)} directly${by}: shipping is free. ${safe} ${sends}`;
     case "ship": {
       const ship = Number(shipping) || 0;
       return ship
-        ? `Pay the seller ${moneyAuto(price + ship)} (${money(price)} plus ${moneyAuto(ship)} shipping) directly by bank transfer${by}. ${safe} ${sends}`
-        : `Pay the seller ${money(price)} directly by bank transfer${by}: shipping is free. ${safe} ${sends}`;
+        ? `Pay the seller ${moneyAuto(price + ship)} (${money(price)} plus ${moneyAuto(ship)} shipping) directly${by}. ${safe} ${sends}`
+        : `Pay the seller ${money(price)} directly${by}: shipping is free. ${safe} ${sends}`;
     }
     case "combine": {
       const ship = Number(shipping) || 0;
       const with_ = "Once the seller confirms the money has arrived, they send it with your other purchase, to the address you gave.";
       return ship
-        ? `Pay the seller ${moneyAuto(price + ship)} (${money(price)} plus ${moneyAuto(ship)} combined shipping) directly by bank transfer${by}. ${safe} ${with_}`
-        : `Pay the seller ${money(price)} directly by bank transfer${by}: it's sent with your other purchase, at no extra shipping. ${safe} ${with_}`;
+        ? `Pay the seller ${moneyAuto(price + ship)} (${money(price)} plus ${moneyAuto(ship)} combined shipping) directly${by}. ${safe} ${with_}`
+        : `Pay the seller ${money(price)} directly${by}: it's sent with your other purchase, at no extra shipping. ${safe} ${with_}`;
     }
     case "later":
-      return `Pay the seller ${money(price)} directly by bank transfer${by}, and the shipping once they send you the cost. ${safe} ${sends}`;
+      return `Pay the seller ${money(price)} directly${by}, and the shipping once they send you the cost. ${safe} ${sends}`;
     default:
       return `First, choose on your purchase page how you'll get it: pick-up, or the seller's shipping. Then pay the seller ${money(price)}, plus any shipping, `
-        + `directly by bank transfer${by}. ${safe} Once the seller confirms the money has arrived, you get the pick-up address, or they send it.`;
+        + `directly${by}. ${safe} ${arrange ? "If you're picking it up, look it over before you pay." : "Once the seller confirms the money has arrived, you get the pick-up address, or they send it."}`;
   }
 }
 
@@ -412,13 +449,13 @@ export const soldFromListingLine = (price: number, left: number, delivery?: { ki
 /** What a buyer is told of a purchase from a Buy Now only listing (the notice): "the Bosch alternator", or "2 × …", then
  *  how they pay the seller and get it (migration 90: the shipping they chose, if any). */
 export const buyerBoughtDirectLine = (title: string, quantity: number, price: number, dueAt?: string | null,
-  delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null) =>
-  `You've bought ${quantity > 1 ? `${quantity} × ${title}` : `the ${title}`}. ${directPayLine(price, dueAt, delivery, shipping)}`;
+  delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null, arrange = false) =>
+  `You've bought ${quantity > 1 ? `${quantity} × ${title}` : `the ${title}`}. ${directPayLine(price, dueAt, delivery, shipping, arrange)}`;
 
 /** What the winner is told (the notice, the purchase page): an auction's winner, its Buy Now or an accepted offer. */
 export const buyerWonDirectLine = (title: string, price: number, dueAt?: string | null,
-  delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null) =>
-  `You've won the ${title}. ${directPayLine(price, dueAt, delivery, shipping)}`;
+  delivery?: { kind?: string | null; label?: string | null } | null, shipping?: number | null, arrange = false) =>
+  `You've won the ${title}. ${directPayLine(price, dueAt, delivery, shipping, arrange)}`;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Sending it on time (migration 95; register section 49): every shipped sale has a day it's to be sent by once the seller

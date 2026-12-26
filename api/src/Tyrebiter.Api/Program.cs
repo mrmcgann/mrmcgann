@@ -461,6 +461,7 @@ app.MapMakesEndpoints();
 app.MapDirectoryEndpoints();
 app.MapOffersEndpoints();
 app.MapFixedOfferEndpoints();
+app.MapPriceOfferEndpoints();
 app.MapChatEndpoints();
 app.MapSpinsEndpoints();
 app.MapTeamEndpoints();

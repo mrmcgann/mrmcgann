@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as WebBrowser from "expo-web-browser";
 import { depositFor, priceBreakdown, lotFees } from "@/lib/fees";
-import { bidIncrement, countdown, dateLong, dateTime, money } from "@/lib/format";
+import { agentIncrement, bidIncrement, countdown, dateLong, dateTime, money } from "@/lib/format";
 import { api, ApiError, errText, pub } from "~/lib/api";
 import { SITE } from "~/lib/env";
 import { askForPush } from "~/lib/push";
@@ -50,7 +50,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
   const [leading, setLeading] = useState(!!userId && L.leader_id === userId);
   useEffect(() => { setMyMax(mine?.my_max ?? null); }, [mine?.my_max]);
   useEffect(() => { if (userId) setLeading(L.leader_id === userId); }, [L.leader_id, userId]);
-  const minNext = L.bid_count === 0 ? Math.max(Number(lot.start_price), Number(L.current_bid)) : Number(L.current_bid) + bidIncrement(Number(L.current_bid));
+  const minNext = L.bid_count === 0 ? Math.max(Number(lot.start_price), Number(L.current_bid)) : Number(L.current_bid) + (isMarketLot(lot) ? bidIncrement : agentIncrement)(Number(L.current_bid));
   const [amount, setAmount] = useState(String(minNext));
   useEffect(() => { setAmount((a) => (digits(a) < minNext ? String(minNext) : a)); }, [minNext]);
   const [msg, setMsg] = useState<Msg>(null);

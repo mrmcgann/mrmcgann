@@ -8388,6 +8388,135 @@
     {
       "lots": [
         {
+          "id": 5,
+          "status": "sold",
+          "sold_price": null,
+          "current_bid": 31000.5,
+          "bid_count": 9,
+          "has_reserve": true,
+          "reserve_met": true,
+          "year": 2020,
+          "category": "trucks",
+          "odometer": 0,
+          "engine_cc": 12800,
+          "seller_type": "business",
+          "state": "NSW",
+          "pickup": "allowed"
+        },
+        {
+          "id": 4,
+          "status": "sold",
+          "sold_price": 31000.5,
+          "current_bid": 31000.5,
+          "bid_count": 9,
+          "has_reserve": true,
+          "reserve_met": true,
+          "year": 2020,
+          "category": "trucks",
+          "odometer": 0,
+          "engine_cc": 12800,
+          "seller_type": "business",
+          "state": "NSW",
+          "pickup": "allowed"
+        }
+      ],
+      "rows": [
+        {
+          "label": "Price",
+          "cells": [
+            "Sold",
+            "$31,001 (sold)"
+          ]
+        },
+        {
+          "label": "Buyer fees",
+          "cells": [
+            "None",
+            "None"
+          ]
+        },
+        {
+          "label": "Status",
+          "cells": [
+            "Sold",
+            "Sold"
+          ]
+        },
+        {
+          "label": "Reserve",
+          "cells": [
+            "Reserve met",
+            "Reserve met"
+          ]
+        },
+        {
+          "label": "Bids",
+          "cells": [
+            "9",
+            "9"
+          ]
+        },
+        {
+          "label": "Year",
+          "cells": [
+            "2020",
+            "2020"
+          ]
+        },
+        {
+          "label": "Type",
+          "cells": [
+            "Trucks",
+            "Trucks"
+          ]
+        },
+        {
+          "label": "Odometer",
+          "cells": [
+            "0 km",
+            "0 km"
+          ]
+        },
+        {
+          "label": "Engine",
+          "cells": [
+            "12,800 cc",
+            "12,800 cc"
+          ]
+        },
+        {
+          "label": "Seller",
+          "cells": [
+            "Business seller",
+            "Business seller"
+          ]
+        },
+        {
+          "label": "Location",
+          "cells": [
+            "NSW",
+            "NSW"
+          ]
+        },
+        {
+          "label": "Pick-up and shipping",
+          "cells": [
+            "Pick-up from NSW",
+            "Pick-up from NSW"
+          ]
+        },
+        {
+          "label": "Payment",
+          "cells": [
+            "Bank transfer",
+            "Bank transfer"
+          ]
+        }
+      ]
+    },
+    {
+      "lots": [
+        {
           "id": 10,
           "status": "referred",
           "current_bid": 400,
@@ -55518,6 +55647,198 @@
     },
     {
       "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": null
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "Sold: the seller accepted an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": "me",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": null
+      },
+      "k": "won",
+      "t": "You bought it",
+      "tone": "var(--mint)",
+      "result": "You bought it with an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": 500,
+        "leader_id": null,
+        "winner_id": "them",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": null
+      },
+      "k": "lost",
+      "t": "Didn't win",
+      "tone": "var(--panel2)",
+      "result": "Sold: the seller accepted an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": 500,
+        "leader_id": null,
+        "winner_id": "me",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": null
+      },
+      "k": "won",
+      "t": "You bought it",
+      "tone": "var(--mint)",
+      "result": "You bought it with an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "Sold: the seller accepted an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": "me",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "won",
+      "t": "You bought it",
+      "tone": "var(--mint)",
+      "result": "You bought it with an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": 500,
+        "leader_id": null,
+        "winner_id": "them",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "Sold: the seller accepted an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": 500,
+        "leader_id": null,
+        "winner_id": "me",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "won",
+      "t": "You bought it",
+      "tone": "var(--mint)",
+      "result": "You bought it with an offer"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "It sold"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": "me",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "It sold"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": 500,
+        "leader_id": null,
+        "winner_id": "them",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "It sold"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": 500,
+        "leader_id": null,
+        "winner_id": "me",
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "It sold"
+    },
+    {
+      "lot": {
         "status": "live",
         "ends_at": "2026-12-18T07:00:00Z",
         "my_max": null,
@@ -58598,52 +58919,106 @@
       "out": 1
     },
     {
+      "current_bid": 1,
+      "bid_count": 1,
+      "start_price": 0,
+      "out": 2
+    },
+    {
+      "current_bid": 10,
+      "bid_count": 1,
+      "start_price": 0,
+      "out": 11
+    },
+    {
+      "current_bid": 199,
+      "bid_count": 1,
+      "start_price": 0,
+      "out": 200
+    },
+    {
+      "current_bid": 200,
+      "bid_count": 1,
+      "start_price": 0,
+      "out": 205
+    },
+    {
       "current_bid": 400,
       "bid_count": 1,
       "start_price": 0,
-      "out": 500
+      "out": 405
+    },
+    {
+      "current_bid": 999,
+      "bid_count": 2,
+      "start_price": 0,
+      "out": 1004
+    },
+    {
+      "current_bid": 1000,
+      "bid_count": 2,
+      "start_price": 0,
+      "out": 1010
     },
     {
       "current_bid": 4900,
       "bid_count": 3,
       "start_price": 100,
-      "out": 5000
+      "out": 4910
     },
     {
       "current_bid": 4999,
       "bid_count": 2,
       "start_price": 0,
-      "out": 5099
+      "out": 5009
     },
     {
       "current_bid": 5000,
       "bid_count": 4,
       "start_price": 0,
-      "out": 5250
+      "out": 5050
     },
     {
       "current_bid": 19750,
       "bid_count": 8,
       "start_price": 0,
-      "out": 20000
+      "out": 19800
     },
     {
       "current_bid": 19999,
       "bid_count": 8,
       "start_price": 0,
-      "out": 20249
+      "out": 20049
     },
     {
       "current_bid": 20000,
       "bid_count": 9,
       "start_price": 0,
-      "out": 20500
+      "out": 20050
+    },
+    {
+      "current_bid": 24950,
+      "bid_count": 9,
+      "start_price": 0,
+      "out": 25000
+    },
+    {
+      "current_bid": 24999,
+      "bid_count": 9,
+      "start_price": 0,
+      "out": 25049
+    },
+    {
+      "current_bid": 25000,
+      "bid_count": 9,
+      "start_price": 0,
+      "out": 25100
     },
     {
       "current_bid": 125000,
       "bid_count": 40,
       "start_price": 0,
-      "out": 125500
+      "out": 125100
     },
     {
       "current_bid": 0,
@@ -58767,11 +59142,11 @@
   "sold": [
     {
       "price": null,
-      "out": "Sold for $0."
+      "out": "Sold. The seller accepted an offer. What it sold for is between them and the buyer."
     },
     {
       "price": 0,
-      "out": "Sold for $0."
+      "out": "Sold. The seller accepted an offer. What it sold for is between them and the buyer."
     },
     {
       "price": 31000.5,
@@ -63853,6 +64228,3133 @@
         "open": false
       },
       "watch": null
+    }
+  ],
+  "takesOffers": [
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": false,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": null,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "business",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "scheduled",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-27T00:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": null,
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-28T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": null,
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": true,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": false,
+        "reserve_met": true,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 150,
+        "bid_count": 3,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 151,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": 400,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 1,
+        "max": 399
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": 400,
+        "asking_price": null,
+        "current_bid": 150,
+        "bid_count": 2,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 151,
+        "max": 399
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": 400,
+        "asking_price": null,
+        "current_bid": 399,
+        "bid_count": 2,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 400,
+        "max": 399
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "auction",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": 400,
+        "asking_price": null,
+        "current_bid": 400,
+        "bid_count": 9,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 401,
+        "max": null
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "classified",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": 18500,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 1,
+        "max": 18500
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "classified",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": 1,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "classified",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": null,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": 0
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "buynow",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": 35,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 5,
+        "quantity_sold": 2
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": true,
+      "range": {
+        "min": 1,
+        "max": 34
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "buynow",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": 35,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 5,
+        "quantity_sold": 5
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": 34
+      }
+    },
+    {
+      "lot": {
+        "status": "live",
+        "method": "buynow",
+        "takes_offers": true,
+        "seller_type": "private",
+        "starts_at": "2026-12-10T00:00:00Z",
+        "ends_at": "2026-12-31T09:00:00Z",
+        "has_reserve": true,
+        "reserve_met": false,
+        "buy_now_price": 1,
+        "asking_price": null,
+        "current_bid": 0,
+        "bid_count": 0,
+        "quantity": 1,
+        "quantity_sold": 0
+      },
+      "now": "2026-12-27T00:00:00Z",
+      "out": false,
+      "range": {
+        "min": 1,
+        "max": 0
+      }
+    }
+  ],
+  "offerHint": [
+    {
+      "min": 1,
+      "max": null,
+      "out": "Whole dollars."
+    },
+    {
+      "min": 1,
+      "max": 249,
+      "out": "Whole dollars, up to $249."
+    },
+    {
+      "min": 151,
+      "max": null,
+      "out": "Whole dollars, $151 or more."
+    },
+    {
+      "min": 151,
+      "max": 399,
+      "out": "Whole dollars, from $151 to $399."
+    },
+    {
+      "min": 1,
+      "max": 1,
+      "out": "Whole dollars, up to $1."
+    }
+  ],
+  "offerMoney": [
+    {
+      "amount": 250,
+      "quantity": 1,
+      "out": "$250"
+    },
+    {
+      "amount": 30,
+      "quantity": 2,
+      "out": "$60 for 2 ($30 each)"
+    },
+    {
+      "amount": 1250,
+      "quantity": 10,
+      "out": "$12,500 for 10 ($1,250 each)"
+    },
+    {
+      "amount": 18500,
+      "quantity": 1,
+      "out": "$18,500"
+    }
+  ],
+  "offerProblem": [
+    {
+      "text": "250",
+      "min": 1,
+      "max": null,
+      "out": null
+    },
+    {
+      "text": "$1,250",
+      "min": 1,
+      "max": 1249,
+      "out": "Offer $1,249 or less."
+    },
+    {
+      "text": "1250",
+      "min": 1,
+      "max": 1250,
+      "out": null
+    },
+    {
+      "text": "",
+      "min": 1,
+      "max": null,
+      "out": "Give your offer in whole dollars."
+    },
+    {
+      "text": "  ",
+      "min": 1,
+      "max": null,
+      "out": "Give your offer in whole dollars."
+    },
+    {
+      "text": "25.5",
+      "min": 1,
+      "max": null,
+      "out": "Give your offer in whole dollars."
+    },
+    {
+      "text": "25.00",
+      "min": 1,
+      "max": null,
+      "out": null
+    },
+    {
+      "text": "abc",
+      "min": 1,
+      "max": null,
+      "out": "Give your offer in whole dollars."
+    },
+    {
+      "text": "0",
+      "min": 1,
+      "max": null,
+      "out": "Give your offer in whole dollars."
+    },
+    {
+      "text": "-5",
+      "min": 1,
+      "max": null,
+      "out": "Give your offer in whole dollars."
+    },
+    {
+      "text": "150",
+      "min": 151,
+      "max": 399,
+      "out": "Bidding is at $150, so offer $151 or more."
+    },
+    {
+      "text": "151",
+      "min": 151,
+      "max": 399,
+      "out": null
+    },
+    {
+      "text": "400",
+      "min": 151,
+      "max": 399,
+      "out": "Offer $399 or less."
+    },
+    {
+      "text": "10000000",
+      "min": 1,
+      "max": null,
+      "out": null
+    },
+    {
+      "text": "10000001",
+      "min": 1,
+      "max": null,
+      "out": "Give your offer in whole dollars."
+    },
+    {
+      "text": " 3 000 ",
+      "min": 1,
+      "max": null,
+      "out": null
+    },
+    {
+      "text": "1e3",
+      "min": 1,
+      "max": null,
+      "out": null
+    }
+  ],
+  "counterProblem": [
+    {
+      "text": "300",
+      "amount": 250,
+      "max": 399,
+      "out": null,
+      "hint": "Whole dollars, more than $250 and up to $399. They have 24 hours to answer, and you can send one for each offer."
+    },
+    {
+      "text": "250",
+      "amount": 250,
+      "max": 399,
+      "out": "Make it more than their offer of $250.",
+      "hint": "Whole dollars, more than $250 and up to $399. They have 24 hours to answer, and you can send one for each offer."
+    },
+    {
+      "text": "249",
+      "amount": 250,
+      "max": null,
+      "out": "Make it more than their offer of $250.",
+      "hint": "Whole dollars, more than $250. They have 24 hours to answer, and you can send one for each offer."
+    },
+    {
+      "text": "400",
+      "amount": 250,
+      "max": 399,
+      "out": "Make it $399 or less.",
+      "hint": "Whole dollars, more than $250 and up to $399. They have 24 hours to answer, and you can send one for each offer."
+    },
+    {
+      "text": "$399",
+      "amount": 250,
+      "max": 399,
+      "out": null,
+      "hint": "Whole dollars, more than $250 and up to $399. They have 24 hours to answer, and you can send one for each offer."
+    },
+    {
+      "text": "",
+      "amount": 250,
+      "max": 399,
+      "out": "Give your counter-offer in whole dollars.",
+      "hint": "Whole dollars, more than $250 and up to $399. They have 24 hours to answer, and you can send one for each offer."
+    },
+    {
+      "text": "300.5",
+      "amount": 250,
+      "max": 399,
+      "out": "Give your counter-offer in whole dollars.",
+      "hint": "Whole dollars, more than $250 and up to $399. They have 24 hours to answer, and you can send one for each offer."
+    },
+    {
+      "text": "5000",
+      "amount": 250,
+      "max": null,
+      "out": null,
+      "hint": "Whole dollars, more than $250. They have 24 hours to answer, and you can send one for each offer."
+    }
+  ],
+  "myOfferLines": [
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 0,
+        "left": 7,
+        "offer": null
+      },
+      "state": "QLD",
+      "out": null,
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "open",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "title": "Your offer",
+        "line": "You've offered $250.",
+        "until": "The seller has until Mon 28th Dec, 3:42pm Brisbane time to answer.",
+        "act": "takeBack",
+        "again": null
+      },
+      "watch": "Your offer: $250, with the seller until Mon 28th Dec, 3:42pm Brisbane time"
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "open",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "WA",
+      "out": {
+        "title": "Your offer",
+        "line": "You've offered $250.",
+        "until": "The seller has until Mon 28th Dec, 1:42pm Perth time to answer.",
+        "act": "takeBack",
+        "again": null
+      },
+      "watch": "Your offer: $250, with the seller until Mon 28th Dec, 1:42pm Perth time"
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 30,
+          "quantity": 2,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "open",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": null,
+      "out": {
+        "title": "Your offer",
+        "line": "You've offered $60 for 2 ($30 each).",
+        "until": "The seller has until Mon 28th Dec, 3:42pm Brisbane time to answer.",
+        "act": "takeBack",
+        "again": null
+      },
+      "watch": "Your offer: $60 for 2 ($30 each), with the seller until Mon 28th Dec, 3:42pm Brisbane time"
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "countered",
+          "why": null,
+          "counter": 325,
+          "counter_ends_at": "2026-12-29T01:15:00Z",
+          "decided_at": null
+        }
+      },
+      "state": "NSW",
+      "out": {
+        "title": "A counter-offer for you",
+        "line": "The seller would take $325.",
+        "until": "You offered $250. You have until Tue 29th Dec, 12:15pm Sydney time to answer.",
+        "act": "answer",
+        "again": null
+      },
+      "watch": "Counter-offer: $325. Answer by Tue 29th Dec, 12:15pm Sydney time"
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "countered",
+          "why": null,
+          "counter": 325,
+          "counter_ends_at": "2026-12-29T01:15:00Z",
+          "decided_at": null
+        }
+      },
+      "state": "NSW",
+      "out": {
+        "title": "A counter-offer for you",
+        "line": "The seller would take $325.",
+        "until": "You offered $250. You have until Tue 29th Dec, 12:15pm Sydney time to answer.",
+        "act": "answer",
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": "Counter-offer: $325. Answer by Tue 29th Dec, 12:15pm Sydney time"
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "accepted",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "VIC",
+      "out": {
+        "title": "Your offer",
+        "line": "The seller accepted your offer of $250, so you've bought it.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "accepted",
+          "why": null,
+          "counter": 325,
+          "counter_ends_at": "2026-12-29T01:15:00Z",
+          "decided_at": null
+        }
+      },
+      "state": "VIC",
+      "out": {
+        "title": "Your offer",
+        "line": "You accepted the counter-offer of $325, so you've bought it.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 7,
+        "left": 0,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "accepted",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "VIC",
+      "out": {
+        "title": "Your offer",
+        "line": "The seller accepted your offer of $250, so you've bought it.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "declined",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "SA",
+      "out": {
+        "title": "Your offer",
+        "line": "The seller declined your offer of $250.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 6,
+        "left": 1,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "declined",
+          "why": null,
+          "counter": 325,
+          "counter_ends_at": "2026-12-29T01:15:00Z",
+          "decided_at": null
+        }
+      },
+      "state": "SA",
+      "out": {
+        "title": "Your offer",
+        "line": "You said no to the counter-offer of $325.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (1 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 7,
+        "left": 0,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "declined",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "SA",
+      "out": {
+        "title": "Your offer",
+        "line": "The seller declined your offer of $250.",
+        "until": null,
+        "act": null,
+        "again": "You've made 7 offers on it, which is the most."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": "the listing has closed",
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "declined",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "SA",
+      "out": {
+        "title": "Your offer",
+        "line": "The seller declined your offer of $250.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "withdrawn",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "TAS",
+      "out": {
+        "title": "Your offer",
+        "line": "You took back your offer of $250.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "withdrawn",
+          "why": null,
+          "counter": 325,
+          "counter_ends_at": "2026-12-29T01:15:00Z",
+          "decided_at": null
+        }
+      },
+      "state": "TAS",
+      "out": {
+        "title": "Your offer",
+        "line": "The seller took back their counter-offer of $325.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "ended",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "NT",
+      "out": {
+        "title": "Your offer",
+        "line": "The seller didn't answer your offer of $250 in time.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "ended",
+          "why": null,
+          "counter": 325,
+          "counter_ends_at": "2026-12-29T01:15:00Z",
+          "decided_at": null
+        }
+      },
+      "state": "NT",
+      "out": {
+        "title": "Your offer",
+        "line": "The counter-offer of $325 ran out before you answered it.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "sold",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. It's sold.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "bought",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. You've bought it.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "listing",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. The listing has closed.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "off",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. The listing isn't taking offers any more.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "seller",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. The seller sells as a business now, so the listing doesn't take offers.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "reserve",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. Bidding has met the reserve, so the listing isn't taking offers any more. You can still bid on it.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "bid",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. Bidding has reached it. Offer more, or bid on it.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "price",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. The seller's price has come down to it, or below. Have another look.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "quantity",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. There aren't that many left.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": true,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "changed",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. The seller has changed the listing. See what's different, and offer again if you still want it.",
+        "until": null,
+        "act": null,
+        "again": "You can make another offer (6 left)."
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "account",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. Their account has been closed.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "mystery",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": null,
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 30,
+          "quantity": 3,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "sold",
+          "counter": 325,
+          "counter_ends_at": "2026-12-29T01:15:00Z",
+          "decided_at": null
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "title": "Your offer",
+        "line": "The counter-offer of $975 for 3 ($325 each) has closed. It's sold.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    }
+  ],
+  "offerDeliveryLine": [
+    {
+      "d": null,
+      "shipping": null,
+      "out": "They'd pick it up."
+    },
+    {
+      "d": {
+        "kind": "pickup",
+        "label": "Pick-up from Ipswich, QLD"
+      },
+      "shipping": null,
+      "out": "They'd pick it up."
+    },
+    {
+      "d": {
+        "kind": "free",
+        "label": "Free shipping Australia-wide"
+      },
+      "shipping": 0,
+      "out": "They'd have it sent, with your free shipping."
+    },
+    {
+      "d": {
+        "kind": "ship",
+        "label": "Courier Australia-wide"
+      },
+      "shipping": 18,
+      "out": "They'd have it sent: Courier Australia-wide, $18 on top."
+    },
+    {
+      "d": {
+        "kind": "ship",
+        "label": "Local"
+      },
+      "shipping": 0,
+      "out": "They'd have it sent: Local, free."
+    },
+    {
+      "d": {
+        "kind": "ship",
+        "label": "Courier"
+      },
+      "shipping": 149.5,
+      "out": "They'd have it sent: Courier, $149.50 on top."
+    },
+    {
+      "d": {
+        "kind": "combine"
+      },
+      "shipping": 2,
+      "out": "They'd have it sent with their other purchase from you, $2 on top."
+    },
+    {
+      "d": {
+        "kind": "combine"
+      },
+      "shipping": 0,
+      "out": "They'd have it sent with their other purchase from you."
+    },
+    {
+      "d": {
+        "kind": "later"
+      },
+      "shipping": null,
+      "out": "They'd like it sent, with the shipping cost arranged after the sale."
+    }
+  ],
+  "sellerOfferLines": [
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "WA",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 1:42pm Perth time."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": null,
+        "feedback": null
+      },
+      "state": "QLD",
+      "out": {
+        "who": "A member",
+        "feedback": "No feedback yet",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": null,
+        "feedback": null
+      },
+      "state": "WA",
+      "out": {
+        "who": "A member",
+        "feedback": "No feedback yet",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 1:42pm Perth time."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 30,
+        "quantity": 2,
+        "delivery": {
+          "kind": "ship",
+          "label": "Courier"
+        },
+        "shipping": 18,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$60 for 2 ($30 each)",
+        "how": "They'd have it sent: Courier, $18 on top.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 30,
+        "quantity": 2,
+        "delivery": {
+          "kind": "ship",
+          "label": "Courier"
+        },
+        "shipping": 18,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "open",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "WA",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$60 for 2 ($30 each)",
+        "how": "They'd have it sent: Courier, $18 on top.",
+        "until": "Answer by Mon 28th Dec, 1:42pm Perth time."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "countered",
+        "why": null,
+        "counter": 325,
+        "counter_ends_at": "2026-12-29T01:15:00Z",
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Your counter-offer: $325. They have until Tue 29th Dec, 11:15am Brisbane time to answer."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "countered",
+        "why": null,
+        "counter": 325,
+        "counter_ends_at": "2026-12-29T01:15:00Z",
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "WA",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Your counter-offer: $325. They have until Tue 29th Dec, 9:15am Perth time to answer."
+      },
+      "earlier": null
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "accepted",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: you accepted it"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "accepted",
+        "why": null,
+        "counter": 325,
+        "counter_ends_at": "2026-12-29T01:15:00Z",
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: they accepted your counter-offer of $325"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "declined",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: you declined it"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "declined",
+        "why": null,
+        "counter": 325,
+        "counter_ends_at": "2026-12-29T01:15:00Z",
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: they didn't take your counter-offer of $325"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "withdrawn",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: they took it back"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "withdrawn",
+        "why": null,
+        "counter": 325,
+        "counter_ends_at": "2026-12-29T01:15:00Z",
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: you took back your counter-offer of $325"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "ended",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it ran out"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "ended",
+        "why": null,
+        "counter": 325,
+        "counter_ends_at": "2026-12-29T01:15:00Z",
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: your counter-offer of $325 ran out"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "sold",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when the listing sold"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "bought",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: they bought it another way"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "listing",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed with the listing"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "off",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when the listing stopped taking offers"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "seller",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when you became a business member"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "reserve",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when bidding met your reserve"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "bid",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when bidding reached it"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "price",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when your price came down to it"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "quantity",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when there weren't that many left"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "changed",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when you changed the listing"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "account",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: their account was closed"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "mystery",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed with the listing"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": null,
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed with the listing"
+    }
+  ],
+  "offersToAnswer": [
+    {
+      "rows": [
+        {
+          "id": 1,
+          "title": "Alternator",
+          "price_offers": {
+            "on": true,
+            "can": true,
+            "max": 199,
+            "open": [
+              {
+                "id": 4,
+                "n": 1,
+                "amount": 150,
+                "quantity": 1,
+                "sent_at": "2026-12-27T05:42:00Z",
+                "ends_at": "2026-12-28T05:42:00Z",
+                "status": "open",
+                "from": "Ava150"
+              },
+              {
+                "id": 3,
+                "n": 1,
+                "amount": 120,
+                "quantity": 1,
+                "sent_at": "2026-12-27T02:00:00Z",
+                "ends_at": "2026-12-28T02:00:00Z",
+                "status": "countered",
+                "counter": 160,
+                "counter_ends_at": "2026-12-28T04:00:00Z",
+                "from": "Cam150"
+              }
+            ],
+            "earlier": []
+          }
+        },
+        {
+          "id": 2,
+          "title": "Spotlights",
+          "price_offers": {
+            "on": true,
+            "can": true,
+            "max": null,
+            "open": [
+              {
+                "id": 6,
+                "n": 1,
+                "amount": 60,
+                "quantity": 1,
+                "sent_at": "2026-12-27T01:42:00Z",
+                "ends_at": "2026-12-28T01:42:00Z",
+                "status": "open",
+                "from": "Cam150"
+              },
+              {
+                "id": 5,
+                "n": 2,
+                "amount": 70,
+                "quantity": 1,
+                "sent_at": "2026-12-27T01:42:00Z",
+                "ends_at": "2026-12-28T01:42:00Z",
+                "status": "open",
+                "from": "Ava150"
+              }
+            ],
+            "earlier": []
+          }
+        },
+        {
+          "id": 3,
+          "title": "Horn",
+          "price_offers": null
+        },
+        {
+          "id": 4,
+          "title": "Wheel nuts"
+        }
+      ],
+      "out": [
+        {
+          "lot": 2,
+          "title": "Spotlights",
+          "offer": 5
+        },
+        {
+          "lot": 2,
+          "title": "Spotlights",
+          "offer": 6
+        },
+        {
+          "lot": 1,
+          "title": "Alternator",
+          "offer": 4
+        }
+      ]
+    },
+    {
+      "rows": [],
+      "out": []
+    }
+  ],
+  "saleArranged": [
+    {
+      "method": null,
+      "pay_methods": [
+        "bank"
+      ],
+      "out": false
+    },
+    {
+      "method": "classified",
+      "pay_methods": [
+        "bank"
+      ],
+      "out": true
+    },
+    {
+      "method": "classified",
+      "pay_methods": null,
+      "out": true
+    },
+    {
+      "method": null,
+      "pay_methods": [
+        "cash"
+      ],
+      "out": true
+    },
+    {
+      "method": null,
+      "pay_methods": [
+        "payid",
+        "cash"
+      ],
+      "out": false
+    },
+    {
+      "method": "buynow",
+      "pay_methods": [
+        "other"
+      ],
+      "out": true
+    },
+    {
+      "method": "auction",
+      "pay_methods": null,
+      "out": false
+    },
+    {
+      "method": "buynow",
+      "pay_methods": [],
+      "out": true
     }
   ],
   "fixedOfferSentLines": [

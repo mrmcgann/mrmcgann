@@ -335,6 +335,8 @@ public static partial class ListItem
             ["method"] = asking ? "classified" : buyOnly ? "buynow" : "auction",
             ["asking_price"] = asking ? Number(Whole(f.S("asking_price"))) : null, ["near_offer"] = asking && Js.Truthy(f["near_offer"]),
             ["show_phone"] = !IsFalse(f["show_phone"]),
+            // buyers can make an offer (migration 150): a private seller's choice; the database keeps a business's off
+            ["takes_offers"] = Js.Truthy(f["takes_offers"]),
             ["category"] = f["category"]?.DeepClone(), ["kind"] = Js.Truthy(f["kind"]) ? f["kind"]!.DeepClone() : null,
             ["vehicle_type"] = c?.Silhouette ?? "car", ["backdrop"] = c?.Backdrop ?? "sun",
             ["title"] = Js.Trim(f.S("title")), ["subtitle"] = OrNull(Js.Trim(f.S("subtitle"))), ["take"] = Js.Trim(f.S("description")),
@@ -380,6 +382,7 @@ public static partial class ListItem
         f["sale"] = classified ? "classified" : buyOnly ? "buynow" : "auction";
         f["near_offer"] = Js.Truthy(l["near_offer"]);
         f["show_phone"] = !IsFalse(l["show_phone"]);
+        f["takes_offers"] = Js.Truthy(l["takes_offers"]);
         if (classified || buyOnly) f["start_price"] = "";
         f["quantity"] = S("quantity") is { Length: > 0 } q ? q : "1";
         f["lams"] = l["lams"] is null ? "" : Js.Truthy(l["lams"]) ? "yes" : "no";

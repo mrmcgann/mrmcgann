@@ -201,50 +201,56 @@ public static partial class Words
 
     /// <summary>buyerBoughtDirectLine(): what a buyer is told of a purchase from a Buy Now only listing (migration 89), and
     /// how they pay the seller and get it (migration 90: the shipping they chose, if any).</summary>
-    public static string BuyerBoughtDirectLine(string title, int quantity, double price, DateTimeOffset? dueAt, string? delivery = null, double? shipping = null) =>
-        $"You've bought {(quantity > 1 ? $"{quantity} × {title}" : $"the {title}")}. {DirectPayLine(price, dueAt, delivery, shipping)}";
+    public static string BuyerBoughtDirectLine(string title, int quantity, double price, DateTimeOffset? dueAt, string? delivery = null, double? shipping = null, bool arrange = false) =>
+        $"You've bought {(quantity > 1 ? $"{quantity} × {title}" : $"the {title}")}. {DirectPayLine(price, dueAt, delivery, shipping, arrange)}";
 
     /// <summary>buyerWonDirectLine(): the won message for a marketplace sale (the buyer pays the seller): an auction's
     /// winner, its Buy Now or an accepted offer.</summary>
-    public static string BuyerWonDirectLine(string title, double price, DateTimeOffset? dueAt, string? delivery = null, double? shipping = null) =>
-        $"You've won the {title}. {DirectPayLine(price, dueAt, delivery, shipping)}";
+    public static string BuyerWonDirectLine(string title, double price, DateTimeOffset? dueAt, string? delivery = null, double? shipping = null, bool arrange = false) =>
+        $"You've won the {title}. {DirectPayLine(price, dueAt, delivery, shipping, arrange)}";
 
     private static string MoneyAuto(double n) => ErrorWords.Money(n, Js.Round(n * 100) % 100 != 0);
 
     /// <summary>
     /// directPayLine() in src/lib/shipping.ts (migration 90): how the buyer pays the seller and gets it, by the kind of
-    /// delivery they chose (pickup, free, ship, combine, later), or choosing first when they haven't.
+    /// delivery they chose (pickup, free, ship, combine, later), or choosing first when they haven't; <paramref name="arrange"/>
+    /// for a sale the two arrange between them, with no account to pay into (migration 150).
     /// </summary>
-    public static string DirectPayLine(double price, DateTimeOffset? dueAt, string? delivery, double? shipping)
+    public static string DirectPayLine(double price, DateTimeOffset? dueAt, string? delivery, double? shipping, bool arrange = false)
     {
-        var by = dueAt is null ? " within 3 business days" : $" by {DateLong(dueAt)}";
-        const string safe = "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, "
-            + "and never asks you to pay anyone else. Check the account name matches the seller's name before you pay.";
+        var day = dueAt is null ? " within 3 business days" : $" by {DateLong(dueAt)}";
+        var by = arrange ? $", the way you agree with them,{day}" : $" by bank transfer{day}";
+        var safe = arrange
+            ? "Their name and number are on your purchase page, and only there: get in touch to arrange it. Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else."
+            : "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, "
+              + "and never asks you to pay anyone else. Check the account name matches the seller's name before you pay.";
         const string sends = "Once the seller confirms the money has arrived, they send it to the address you gave.";
         var p = ErrorWords.Money(price);
         switch (delivery)
         {
             case "pickup":
-                return $"Pay the seller {p} directly by bank transfer{by}. {safe} Once the seller confirms the money has arrived, you get the pick-up address.";
+                return $"Pay the seller {p} directly{by}. {safe} "
+                    + (arrange ? "Look it over before you pay: if you can, pay as you pick it up." : "Once the seller confirms the money has arrived, you get the pick-up address.");
             case "free":
-                return $"Pay the seller {p} directly by bank transfer{by}: shipping is free. {safe} {sends}";
+                return $"Pay the seller {p} directly{by}: shipping is free. {safe} {sends}";
             case "ship":
                 var ship = shipping is { } s && !double.IsNaN(s) ? s : 0;
                 return ship != 0
-                    ? $"Pay the seller {MoneyAuto(price + ship)} ({p} plus {MoneyAuto(ship)} shipping) directly by bank transfer{by}. {safe} {sends}"
-                    : $"Pay the seller {p} directly by bank transfer{by}: shipping is free. {safe} {sends}";
+                    ? $"Pay the seller {MoneyAuto(price + ship)} ({p} plus {MoneyAuto(ship)} shipping) directly{by}. {safe} {sends}"
+                    : $"Pay the seller {p} directly{by}: shipping is free. {safe} {sends}";
             case "combine":
                 // combined shipping (migration 92): sent with their other purchase from the seller
                 var combined = shipping is { } cs && !double.IsNaN(cs) ? cs : 0;
                 const string sendsWith = "Once the seller confirms the money has arrived, they send it with your other purchase, to the address you gave.";
                 return combined != 0
-                    ? $"Pay the seller {MoneyAuto(price + combined)} ({p} plus {MoneyAuto(combined)} combined shipping) directly by bank transfer{by}. {safe} {sendsWith}"
-                    : $"Pay the seller {p} directly by bank transfer{by}: it's sent with your other purchase, at no extra shipping. {safe} {sendsWith}";
+                    ? $"Pay the seller {MoneyAuto(price + combined)} ({p} plus {MoneyAuto(combined)} combined shipping) directly{by}. {safe} {sendsWith}"
+                    : $"Pay the seller {p} directly{by}: it's sent with your other purchase, at no extra shipping. {safe} {sendsWith}";
             case "later":
-                return $"Pay the seller {p} directly by bank transfer{by}, and the shipping once they send you the cost. {safe} {sends}";
+                return $"Pay the seller {p} directly{by}, and the shipping once they send you the cost. {safe} {sends}";
             default:
                 return $"First, choose on your purchase page how you'll get it: pick-up, or the seller's shipping. Then pay the seller {p}, plus any shipping, "
-                    + $"directly by bank transfer{by}. {safe} Once the seller confirms the money has arrived, you get the pick-up address, or they send it.";
+                    + $"directly{by}. {safe} "
+                    + (arrange ? "If you're picking it up, look it over before you pay." : "Once the seller confirms the money has arrived, you get the pick-up address, or they send it.");
         }
     }
 

@@ -19,9 +19,10 @@ export interface CompareRow { label: string; cells: (string | null)[] }
 
 const n = (v: number | string | null | undefined) => Number(v) || 0;
 
-/** What it costs now: its sale price, the current bid, the price bidding starts at, or its asking price. */
+/** What it costs now: its sale price (one sold by an offer keeps it private), the current bid, the price bidding starts at,
+ *  or its asking price. */
 export function comparePrice(l: CompareLot): string {
-  if (l.status === "sold") return `${money(n(l.sold_price))} (sold)`;
+  if (l.status === "sold") return n(l.sold_price) > 0 ? `${money(n(l.sold_price))} (sold)` : "Sold";
   if (l.method === "classified") return `${money(n(l.asking_price ?? l.start_price))} (asking${l.near_offer ? ", or near offer" : ""})`;
   return n(l.bid_count) > 0 ? `${money(n(l.current_bid))} (current bid)` : `${money(Math.max(n(l.current_bid), n(l.start_price)))} (starting price)`;
 }

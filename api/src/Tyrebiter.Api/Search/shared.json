@@ -482,6 +482,7 @@
       "asking_price": "",
       "near_offer": false,
       "show_phone": true,
+      "takes_offers": false,
       "start_price": "",
       "reserve": "",
       "buy_now": "",
