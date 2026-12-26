@@ -71,6 +71,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var store: CardStore?
     /// On a search near a place (migration 123), how far it is in whole kilometres: after where it is on its card.
     public var distance: Double?
+    /// Goes up by one each time the listing changes (migration 152), so an older copy of it is never shown over a newer one.
+    public var rev: Int64
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
@@ -83,14 +85,14 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
         case cardSubtitle = "card_subtitle", spin, quantity, quantitySold = "quantity_sold", shipFree = "ship_free"
         case pickup, shipping, shipArrange = "ship_arrange", shipHandling = "ship_handling", shipTimes = "ship_times"
-        case store, distance
+        case store, distance, rev
     }
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
         self.id = id; self.title = title; self.status = status; self.category = category
         bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
         nearOffer = false; showPhone = true; takesOffers = false; spin = false; quantity = 1; quantitySold = 0; shipFree = false
-        shipping = []; shipArrange = false; shipTimes = []
+        shipping = []; shipArrange = false; shipTimes = []; rev = 0
     }
 
     // Every field but the id, title and status may be missing or null: a missing one takes its default.
@@ -152,6 +154,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         shipTimes = c.or(.shipTimes, [])
         store = try? c.decodeIfPresent(CardStore.self, forKey: .store)
         distance = c.amount(.distance)
+        rev = c.or(.rev, 0)
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.

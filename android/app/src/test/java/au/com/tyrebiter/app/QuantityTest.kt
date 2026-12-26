@@ -88,8 +88,8 @@ class QuantityTest {
         assertTrue(box.live.quantity == 12 && box.live.left == 10)
         val live = json.decodeFromString(LiveState.serializer(), fixture("live-buynow.json"))
         assertTrue(live.quantity == 12 && live.quantitySold == 2 && live.status == "live")
-        // what's sold never goes backwards
-        box = box.apply(live.copy(quantitySold = 5), Instant.now())
+        // what's sold never goes backwards from an older copy
+        box = box.apply(live.copy(quantitySold = 5, rev = live.rev + 1), Instant.now())
         assertEquals(7, box.live.left)
         box = box.apply(live, Instant.now())
         assertEquals(5, box.live.quantitySold)

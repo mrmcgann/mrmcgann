@@ -42,7 +42,7 @@
    "billing_open": "Monthly invoicing is already on.",
    "billing_overdue": "Something on it is still overdue. Record the payment, and it comes off hold by itself.",
    "billing_status": "That account has changed since the page loaded. Reload it.",
-   "buy_now_unavailable": "Buy Now is no longer available on this vehicle.",
+   "buy_now_unavailable": "Buy Now is no longer available on this listing.",
    "change_not_answered": "First tell us whether you're going ahead after the change our driver noted (on your invoice).",
    "collect_locked": "Where a vehicle is collected from can't change once bidding has opened.",
    "correct_closed": "Only an open listing can be corrected, and this one has closed.",

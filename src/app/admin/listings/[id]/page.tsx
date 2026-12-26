@@ -70,7 +70,8 @@ export default async function AdminListing({ params }: { params: Promise<{ id: s
         <div className="rows">
           <div><span>{w.start}</span><b>{money(n("start_price"))}</b></div>
           <div><span>{w.reserve}</span><b>{d.private.reserve_price != null ? money(d.private.reserve_price) : w.none}</b></div>
-          {n("buy_now_price") ? <div><span>{w.buyNow}</span><b>{money(n("buy_now_price"))}</b></div> : null}
+          {n("buy_now_price") ? <div><span>{w.buyNow}</span><b>{money(n("buy_now_price"))}</b></div>
+            : n("buy_now_was") ? <div><span>{w.buyNow}</span><b>{w.buyNowGone(money(n("buy_now_was")), !!l.has_reserve)}</b></div> : null}
           <div><span>{l.status === "sold" ? w.soldFor : w.currentBid}</span><b>{l.status === "sold" && !n("sold_price") ? LISTINGS_PAGE.soldByOffer : money(l.status === "sold" ? n("sold_price") : n("current_bid"))} {w.bids(Number(l.bid_count ?? 0))}</b></div>
           <div><span>{open ? w.closes : w.closed}</span><b>{l.ends_at ? whenLabel(String(l.ends_at), l.state) : w.notSet}</b></div>
           <div><span>{w.package}</span><b>{String(l.package || "basic")}{Array.isArray(l.extras) && l.extras.length ? ` + ${(l.extras as string[]).join(", ")}` : ""}</b></div>

@@ -65,17 +65,22 @@ class BuyingTest {
 
     @Test fun theBidBoxesWords() {
         val extended = buy.bid["extended"]
-        assertEquals("The auction has been extended by 10 minutes.", extended)
+        assertEquals("The auction has been extended by 2 minutes.", extended)
         assertEquals(4, list("bidLines").size)
         for (c in list("bidLines")) {
             val n = c.num("n")!!
             assertEquals(c.str("help"), BuyLines.bidHelp(n))
             assertEquals(c.str("minimum"), BuyLines.bidMinimum(n))
-            assertEquals(c.str("outbid"), BuyLines.bidOutbid(n))
+            assertEquals(c.str("helpReserve"), BuyLines.bidHelp(n, true))
+            assertEquals(c.str("outbid"), BuyLines.bidOutbid(n, n - 1))
+            assertEquals(c.str("tied"), BuyLines.bidOutbid(n, n))
+            assertEquals(c.str("leadingAll"), BuyLines.bidLeading(n, n))
+            assertEquals(c.str("leadingAllReserve"), BuyLines.bidLeading(n, n, extended, false))
             assertEquals(c.str("leading"), BuyLines.bidLeading(n, n * 2))
             assertEquals(c.str("leadingExtended"), BuyLines.bidLeading(n, n + 1, extended))
             assertEquals(c.str("confirmTitle"), BuyLines.confirmTitle(n))
             assertEquals(c.str("confirmLead"), BuyLines.confirmLead("2018 Toyota HiLux SR5", n))
+            assertEquals(c.str("confirmLeadReserve"), BuyLines.confirmLead("2018 Toyota HiLux SR5", n, true))
             assertEquals(c.str("place"), BuyLines.placeBid(n))
             assertEquals(c.str("buyTitle"), BuyLines.buyNowTitle(n))
             assertEquals(c.str("sold"), BuyLines.soldLine(false, n))
@@ -86,7 +91,10 @@ class BuyingTest {
             assertEquals(c.str("quickHint"), BuyLines.quickBidHint(n, n + 250))
             assertEquals(c.str("quickLeading"), BuyLines.quickBidResult("a 2012 Mazda2", true, n, n + 900))
             assertEquals(c.str("quickLeadingExtended"), BuyLines.quickBidResult("a 2012 Mazda2", true, n, n + 900, extended))
-            assertEquals(c.str("quickOutbid"), BuyLines.quickBidResult("a 2012 Mazda2", false, n, n))
+            assertEquals(c.str("quickHintReserve"), BuyLines.quickBidHint(n, n + 250, true))
+            assertEquals(c.str("quickLeadingAll"), BuyLines.quickBidResult("a 2012 Mazda2", true, n, n, reserveMet = false))
+            assertEquals(c.str("quickOutbid"), BuyLines.quickBidResult("a 2012 Mazda2", false, n, n - 1))
+            assertEquals(c.str("quickTied"), BuyLines.quickBidResult("a 2012 Mazda2", false, n, n))
         }
         for (c in list("untilClose")) assertEquals(c.str("out"), BuyLines.bidUntilClose(c.bool("hasReserve")))
         for (c in list("buyLead")) assertEquals(c.str("out"), BuyLines.buyNowLead(c.str("title").orEmpty()))
@@ -272,7 +280,7 @@ class BuyingTest {
         val live = json.decodeFromString(LiveState.serializer(), fixture("live.json"))
         assertTrue(live.status == "live" && live.currentBid == 6000.0 && live.bidCount == 4 && live.hasReserve && !live.reserveMet && live.serverTime != null)
         val mine = json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me.json")).state!!
-        assertTrue(mine.myMax == 7500.0 && mine.watched && mine.isLeader == true && !mine.isSeller && mine.remindHours == 1 && !mine.favouriteSeller)
+        assertTrue(mine.myMax == 6000.0 && mine.watched && mine.isLeader == true && !mine.isSeller && mine.remindHours == 1 && !mine.favouriteSeller)
         assertTrue(mine.questions.size == 2 && mine.questions.any { it.answer == null && it.status == "open" } && mine.lastOffer == null && mine.invoiceId == null)
         val history = json.decodeFromString(ListSerializer(BidRow.serializer()), fixture("history.json"))
         assertTrue(history.size == 4 && history.map { it.amount } == history.map { it.amount }.sortedDescending())
@@ -287,10 +295,18 @@ class BuyingTest {
         assertTrue(box.leading(me) && !box.leading("someone") && !box.leading(null))
         assertTrue(!box.mine(null, null) && box.mine(null, "abc"))
 
-        // an older copy never takes the price backwards; a newer one moves it, and the server's clock is kept
-        box = box.apply(box.live.copy(bidCount = 3, currentBid = 5750.0, serverTime = "2026-12-18T08:00:05Z"), now)
+        // an older copy (by the listing's change number) never shows over a newer one, and the server's clock is kept
+        box = box.copy(live = box.live.copy(rev = 8))
+        val older = box.live.copy(rev = 7, bidCount = 9, currentBid = 5750.0, serverTime = "2026-12-18T08:00:05Z")
+        assertTrue(box.older(older))
+        box = box.apply(older, now)
         assertTrue(box.live.currentBid == 6000.0 && box.skewMs == 5_000L)
-        box = box.apply(box.live.copy(bidCount = 5, currentBid = 6250.0), now)
+        // a withdrawal does show: a lower price, fewer bids, and Buy Now back (migration 152)
+        val withdrawn = box.live.copy(rev = 9, bidCount = 2, currentBid = 5500.0, buyNowPrice = 9000.0)
+        assertTrue(!box.older(withdrawn))
+        box = box.apply(withdrawn, now)
+        assertTrue(box.minNext == 5550.0 && box.buyNow == 9000.0)
+        box = box.apply(box.live.copy(rev = 10, bidCount = 5, currentBid = 6250.0), now)
         assertEquals(6300.0, box.minNext, 0.0)
         // closed by the clock, or by its state; sold shows what it sold for
         box = box.apply(box.live.copy(endsAt = "2026-12-18T08:00:03Z"), now)
@@ -337,8 +353,8 @@ class BuyingTest {
         val fake = FakeApi { r ->
             when (r.method to r.path) {
                 "GET" to "/api/lots/10599/me" -> 200 to """{"state":{"my_max":7500,"is_leader":true,"watched":true}}"""
-                "POST" to "/api/bid" -> 200 to """{"max":8000,"status":"leading","current_bid":6250,"ends_at":"2026-12-20T08:10:00Z","extended":true}"""
-                "DELETE" to "/api/bid" -> 200 to """{"ok":true}"""
+                "POST" to "/api/bid" -> 200 to """{"max":8000,"status":"leading","current_bid":6250,"ends_at":"2026-12-20T08:10:00Z","extended":true,"live":{"id":10599,"status":"live","current_bid":6250,"bid_count":6,"ends_at":"2026-12-20T08:10:00Z","reserve_met":true,"has_reserve":true,"leader_id":"me","buy_now_price":null,"quantity":1,"quantity_sold":0,"rev":12}}"""
+                "DELETE" to "/api/bid" -> 200 to """{"ok":true,"current_bid":5500,"live":{"id":10599,"status":"live","current_bid":5500,"bid_count":2,"ends_at":"2026-12-20T08:10:00Z","reserve_met":false,"has_reserve":true,"leader_id":"someone","buy_now_price":9000,"rev":14}}"""
                 "POST" to "/api/buy-now" -> 200 to """{"invoiceId":"inv-1"}"""
                 "POST" to "/api/offer" -> 409 to """{"error":"Please accept the current terms first."}"""
                 "GET" to "/api/favourites?name=wanda_wings" -> 200 to """{"state":{"on":true,"self":false}}"""
@@ -358,7 +374,10 @@ class BuyingTest {
         assertEquals(7500.0, api.lotState(10599)?.myMax)
         val bid = api.bid(10599, 8000.0)
         assertTrue(bid.leading && bid.currentBid == 6250.0 && bid.extended)
-        api.withdrawBid(10599)
+        // the listing exactly as the bid left it, for the bid box and the watchlist's row
+        assertTrue(bid.live!!.let { it.bidCount == 6 && it.leaderId == "me" && it.buyNowPrice == null && it.rev == 12L })
+        val off = api.withdrawBid(10599)!!
+        assertTrue(off.currentBid == 5500.0 && off.bidCount == 2 && off.buyNowPrice == 9000.0 && !off.reserveMet && off.rev == 14L)
         assertEquals("inv-1", api.buyNow(10599))
         assertEquals(409, failure { api.offer(10599, 7000.0) }.status)
         assertEquals(true, api.favouriteState("wanda_wings")?.on)

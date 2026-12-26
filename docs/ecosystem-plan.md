@@ -1173,13 +1173,23 @@ the Expo app's.
 
 Found and fixed on the way (migration 151): a marketplace seller confirming they'd been paid also set off the agent
 model's messages (that we'd been paid, a release code, storage), and bidding went up by a truck auction's $100 steps; it
-goes up by Trade Me's steps now, in whole dollars. Two rules of bidding still differ: Trade Me extends an auction by two
-minutes for a bid in its last two (ours: ten and ten), and places an auto-bid's full maximum while it's at or below the
-reserve (ours places the least needed).
+goes up by Trade Me's steps now, in whole dollars.
 
-Next: build 3 of the comparison: those two rules matched to Trade Me's (unless Rory keeps ours), and saved searches that
-show how many are new; then its order (category from the title, dark
-mode, tablet and Chromebook layouts, the apps catching up, background checks), with the availability calendar for the ad
-spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in the apps, sampling
-listings Claude passed, waiting times) after it.
+## Stage 6, part 24: the last of Trade Me's bidding rules (built)
+
+Rory (27 December 2026 in Auckland, "The bids in the last 2 mins add 2 mins I want that not 10 way too long then build 3"):
+the first half of build 3 of the comparison. A bid in an auction's last 2 minutes adds 2 minutes to its close, every time
+(it was 10 and 10). While bidding hasn't met the reserve, a maximum at or below it goes in as the bid in full, and a higher
+one goes in at the reserve; with the same maximum, the one set first stays in front. And an auction's Buy Now goes once
+bidding meets the reserve or, with no reserve, at the first bid, and comes back if a withdrawal undoes that. On the
+website, in both apps, and in the terms and Help. Migration 152, register section 101.
+
+Found and fixed on the way: a page that was already open never showed a withdrawal, and for a few seconds after a bid it
+could tell the member who was leading that they'd been outbid (both from telling an old copy of the listing by its number
+of bids). Every copy is numbered now, and a bid's answer carries the listing as it left it.
+
+Next: the second half of build 3, saved searches that show how many are new; then the comparison's order (category from
+the title, dark mode, tablet and Chromebook layouts, the apps catching up, background checks), with the availability
+calendar for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in
+the apps, sampling listings Claude passed, waiting times) after it.
 

@@ -128,6 +128,8 @@ export const LISTING_PAGE = {
   reserve: "Reserve (private)",
   none: "None",
   buyNow: "Buy Now",
+  /** it's gone from an auction (migration 152): kept aside, back if the bids that did it come off, or once it closes */
+  buyNowGone: (price: string, reserve: boolean) => `${price}, gone since ${reserve ? "bidding met the reserve" : "the first bid"}`,
   soldFor: "Sold for",
   currentBid: "Current bid",
   bids: (n: number) => `(${plural(n, "bid")})`,

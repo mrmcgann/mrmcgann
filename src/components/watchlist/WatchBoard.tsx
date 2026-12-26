@@ -19,7 +19,7 @@ import { RemindPicker, WatchNote } from "@/components/WatchRowControls";
 import { useViewer } from "@/components/Viewer";
 import { useAuctionFormat, useLiveOnly } from "@/components/SiteSettings";
 import {
-  ASKING_WORDS, SOLD_BY_OFFER, SEE_PURCHASE, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, quickBidHint, quickBidResult, reserveTag, watchResult, watchState, watchSummary,
+  ASKING_WORDS, SOLD_BY_OFFER, SEE_PURCHASE, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, quickBidHint, quickBidResult, reserveOpen, reserveTag, watchResult, watchState, watchSummary,
   type WatchState,
 } from "@/lib/buyWords";
 
@@ -171,10 +171,10 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort, marke
     });
   }
   const toggleCompare = (id: number) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= 3 ? c : [...c, id]));
-  const onBidPlaced = (i: WatchItem, max: number, data: { status: string; current_bid: number; ends_at: string; extended?: boolean }) => {
+  const onBidPlaced = (i: WatchItem, max: number, data: { status: string; current_bid: number; ends_at: string; extended?: boolean; reserve_met?: boolean }) => {
     setList((prev) => prev.map((x) => (x.id === i.id ? { ...x, my_max: max, current_bid: Number(data.current_bid), ends_at: data.ends_at || x.ends_at,
-      bid_count: x.bid_count + 1, leader_id: data.status === "leading" ? userId : x.leader_id === userId ? null : x.leader_id } : x)));
-    say(quickBidResult(i.title, data.status === "leading", Number(data.current_bid), max, !!data.extended));
+      bid_count: x.bid_count + 1, reserve_met: data.reserve_met ?? x.reserve_met, leader_id: data.status === "leading" ? userId : x.leader_id === userId ? null : x.leader_id } : x)));
+    say(quickBidResult(i.title, data.status === "leading", Number(data.current_bid), max, !!data.extended, data.reserve_met));
   };
 
   const summary = watchSummary({ total: visible.length, live: liveCount, soon: counts.soon, winning: counts.winning, outbid: counts.outbid }, noun);
@@ -432,7 +432,7 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
     onPlaced(i, typed, data);
     onClose();
   }
-  if (stage === "confirm") return <BidConfirm lot={{ title: i.title, seller_type: i.seller_type ?? null }} typed={typed} minNext={min} fees={f} cardLabel={cardLabel} busy={busy} onPlace={place} onClose={() => setStage("amount")} withdrawable={i.live_state === "waiting" || i.live_state === "open" ? true : weeklyFormat && i.method !== "tender" ? "close" : false} />;
+  if (stage === "confirm") return <BidConfirm lot={{ title: i.title, seller_type: i.seller_type ?? null }} typed={typed} minNext={min} fees={f} cardLabel={cardLabel} busy={busy} onPlace={place} onClose={() => setStage("amount")} withdrawable={i.live_state === "waiting" || i.live_state === "open" ? true : weeklyFormat && i.method !== "tender" ? "close" : false} reserve={reserveOpen(i)} />;
   const preview = priceBreakdown(typed || min, f);
   return (
     <Modal title={raising ? "Raise your maximum" : "Your maximum bid"} onClose={onClose}>
@@ -440,7 +440,7 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
       <form onSubmit={(e) => { e.preventDefault(); if (typed < floor) { setErr(`Enter ${money(floor)} or more.`); return; } setErr(""); setStage("confirm"); }} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
         <label className="field"><span>Your maximum</span>
           <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} aria-describedby="qbhelp" data-testid="wl-bid-amount" /></span>
-          <span className="hint" id="qbhelp">{i.fees?.pay_mode === "direct" ? quickBidHint(floor, typed || min)
+          <span className="hint" id="qbhelp">{i.fees?.pay_mode === "direct" ? quickBidHint(floor, typed || min, reserveOpen(i))
             : `Minimum ${money(floor)}. We bid for you, one increment at a time, only as far as needed. If you win at ${money(typed || min)} you pay ${money(preview.total, true)} all-in.`}</span>
         </label>
         {short ? <DepositShort need={short.need} have={short.have} amount={typed} lotId={i.id} />

@@ -9,8 +9,8 @@ import { summaryLine, type FeedbackSummary } from '@/lib/feedback';
 import { FAVOURITE_HINT } from '@/lib/reminders';
 import {
   BID_WORDS, BUY_ONLY, SOLD_BY_OFFER, availableLine, leftOf,
-  ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, outbidOn, quickBidHint,
-  quickBidResult, reserveTag, watchResult, watchState, watchSummary, type WatchState,
+  ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, olderCopy, outbidOn, quickBidHint,
+  quickBidResult, reserveOpen, reserveTag, watchResult, watchState, watchSummary, type WatchState,
 } from '@/lib/buyWords';
 import { fixedOfferWatchLine, type FixedOfferView } from '@/lib/fixedOffers';
 import { offerWatchLine, type PriceOffer } from '@/lib/makeOffer';
@@ -23,6 +23,7 @@ import { CarArt } from '../../shared/car-art';
 import { Countdown } from '../../shared/countdown';
 import { Modal } from '../../shared/modal';
 import { BidConfirm } from '../../shared/bid-confirm';
+import type { BidAnswer } from '../../shared/bid-panel';
 import { RemindPicker } from '../../shared/remind-picker';
 import { WatchNote } from '../../shared/watch-note';
 import { AdSlot } from '../../shared/ad-slot';
@@ -40,10 +41,10 @@ export type WatchItem = CardLot & {
 type Saved = { id: string; label: string; query: Record<string, string>; created_at: string };
 type Fav = { name: string; added: string; summary: FeedbackSummary; live: number };
 type Watchlist = { items: WatchItem[]; searches: Saved[]; sellers: Fav[] };
-type Live = Partial<Pick<WatchItem, 'status' | 'ends_at' | 'current_bid' | 'bid_count' | 'reserve_met' | 'leader_id' | 'winner_id' | 'sold_price' | 'decision_by' | 'buy_now_price'>>;
+type Live = Partial<Pick<WatchItem, 'status' | 'ends_at' | 'current_bid' | 'bid_count' | 'reserve_met' | 'leader_id' | 'winner_id' | 'sold_price' | 'decision_by' | 'buy_now_price' | 'rev'>>;
 type Status = { k: WatchState; t: string; tone: string };
 
-const LIVE_KEYS = ['status', 'ends_at', 'current_bid', 'bid_count', 'reserve_met', 'leader_id', 'winner_id', 'sold_price', 'decision_by', 'buy_now_price'] as const;
+const LIVE_KEYS = ['status', 'ends_at', 'current_bid', 'bid_count', 'reserve_met', 'leader_id', 'winner_id', 'sold_price', 'decision_by', 'buy_now_price', 'rev'] as const;
 const COLOURS = ['sun', 'sky', 'lime', 'berry', 'mint', 'lilac'];
 const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0);
 
@@ -345,14 +346,14 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
 
     @if (bidding(); as b) {
       @if (stage() === 'confirm') {
-        <tb-bid-confirm [title]="b.title" [sellerType]="b.seller_type" [typed]="typed()" [minNext]="nextBid(b)" [busy]="busy()" (place)="placeBid(b)" (closed)="stage.set('amount')" />
+        <tb-bid-confirm [title]="b.title" [sellerType]="b.seller_type" [typed]="typed()" [minNext]="nextBid(b)" [reserve]="reserveOpen(b)" [busy]="busy()" (place)="placeBid(b)" (closed)="stage.set('amount')" />
       } @else {
         <tb-modal [title]="raising(b) ? 'Raise your maximum' : 'Your maximum bid'" (closed)="bidding.set(null)">
           <p class="muted" style="margin:0">{{ b.title }}. Current bid {{ money(b.current_bid) }}@if (raising(b)) {, your max {{ money(b.my_max) }}}. <tb-countdown [endsAt]="b.ends_at" /> left.</p>
           <form (submit)="review($event, b)" style="display:flex;flex-direction:column;gap:12px" novalidate>
             <label class="field"><span>Your maximum</span>
               <span class="moneyin"><span class="muted">$</span><input inputmode="numeric" [value]="amount()" (input)="amount.set($any($event.target).value)" aria-describedby="qbhelp" data-testid="wl-bid-amount" /></span>
-              <span class="hint" id="qbhelp">{{ quickHint(floor(b), typed() || nextBid(b)) }}</span>
+              <span class="hint" id="qbhelp">{{ quickHint(floor(b), typed() || nextBid(b), reserveOpen(b)) }}</span>
             </label>
             @if (err()) { <div class="notice bad" role="status">{{ err() }}</div> }
             <button class="btn btn-blue" data-testid="wl-bid-review">{{ bidWords.placeBid }}</button>
@@ -390,6 +391,7 @@ export class WatchlistPage {
   readonly dateTime = dateTime;
   readonly summaryLine = summaryLine;
   readonly quickHint = quickBidHint;
+  readonly reserveOpen = reserveOpen;
   readonly result = watchResult;
   /** an offer still open to them (migration 131) */
   fixedLine(i: WatchItem) { return fixedOfferWatchLine(i.fixed_offer); }
@@ -534,7 +536,7 @@ export class WatchlistPage {
   }
   private apply(id: number, next: Live) {
     this.patch(id, (i) => {
-      if (next.bid_count != null && next.bid_count < i.bid_count && (next.status ?? i.status) === i.status) return i; // never backwards
+      if (olderCopy(next, i)) return i;   // from before the one shown (the edge keeps a copy a second or two)
       const merged = { ...i } as Record<string, unknown>;
       for (const k of LIVE_KEYS) if (next[k] !== undefined) merged[k] = next[k];
       if (next.current_bid != null) merged['current_bid'] = Number(next.current_bid);
@@ -630,15 +632,12 @@ export class WatchlistPage {
     const max = this.typed();
     this.busy.set(true);
     try {
-      const d = await firstValueFrom(this.api.post<{ status: string; current_bid: number; ends_at: string; extended?: boolean }>('/api/bid', { lotId: i.id, max }));
-      const me = this.userId();
-      this.patch(i.id, (x) => ({
-        ...x, my_max: max, current_bid: Number(d.current_bid), ends_at: d.ends_at || x.ends_at, bid_count: x.bid_count + 1,
-        leader_id: d.status === 'leading' ? me : x.leader_id === me ? null : x.leader_id,
-      }));
+      const d = await firstValueFrom(this.api.post<BidAnswer>('/api/bid', { lotId: i.id, max }));
+      if (d.live) this.apply(i.id, d.live);
+      this.patch(i.id, (x) => ({ ...x, my_max: max }));
       this.bidding.set(null);
       this.counted();
-      this.say(quickBidResult(i.title, d.status === 'leading', Number(d.current_bid), max, !!d.extended));
+      this.say(quickBidResult(i.title, d.status === 'leading', Number(d.current_bid), max, !!d.extended, d.reserve_met));
       this.check((x) => x.id === i.id);
     } catch (x) {
       // the current Terms need accepting first: the listing's page asks for that

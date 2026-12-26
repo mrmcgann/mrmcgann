@@ -91,6 +91,8 @@ data class CardLot(
     val store: CardStore? = null,
     /** On a search near a place (migration 123), how far it is in whole kilometres: after where it is on its card. */
     val distance: Double? = null,
+    /** Goes up by one each time the listing changes (migration 152), so an older copy of it is never shown over a newer one. */
+    val rev: Long = 0,
 ) {
     /** A template's delivery times, one for each way it ships (none without them). */
     val shipTimes: List<String?> get() = shipTimesSent ?: emptyList()

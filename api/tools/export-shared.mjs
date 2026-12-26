@@ -144,7 +144,7 @@ import {
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
 import { PHOTO_RESIZABLE, PHOTO_WIDTHS, photoPixels, sizedPhoto } from '../../src/lib/photoSizes.ts';
-import { ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
+import { LATE_BID_MINUTES, ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
 
 // what a seller can pick about it, by group, with the categories each is for (null: every category), as the API and the
 // apps read them (src/lib/describe.ts)
@@ -932,11 +932,14 @@ const appCases = {
   nextBid: [[0, 0, 0], [0, 0, 500], [0, 0, 0.4], [1, 1, 0], [10, 1, 0], [199, 1, 0], [200, 1, 0], [400, 1, 0], [999, 2, 0], [1000, 2, 0], [4900, 3, 100], [4999, 2, 0],
     [5000, 4, 0], [19750, 8, 0], [19999, 8, 0], [20000, 9, 0], [24950, 9, 0], [24999, 9, 0], [25000, 9, 0], [125000, 40, 0], [0, 0, 1500], [900, 0, 500]].map(([current_bid, bid_count, start_price]) => ({ current_bid, bid_count, start_price, out: nextBid({ current_bid, bid_count, start_price }) })),
   bidLines: [100, 5100, 20500, 1234567].map((n) => ({
-    n, help: bidHelp(n), minimum: bidMinimum(n), outbid: bidOutbid(n), leading: bidLeading(n, n * 2), leadingExtended: bidLeading(n, n + 1, true),
-    confirmTitle: CONFIRM_BID.title(n), confirmLead: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n), place: CONFIRM_BID.place(n),
+    n, help: bidHelp(n), minimum: bidMinimum(n), outbid: bidOutbid(n, n - 1), leading: bidLeading(n, n * 2), leadingExtended: bidLeading(n, n + 1, true),
+    // a reserve still to meet, a maximum that's all in, and one another bidder set first (migration 152)
+    helpReserve: bidHelp(n, true), tied: bidOutbid(n, n), leadingAll: bidLeading(n, n), leadingAllReserve: bidLeading(n, n, true, false),
+    confirmTitle: CONFIRM_BID.title(n), confirmLead: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n), confirmLeadReserve: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n, true), place: CONFIRM_BID.place(n),
     buyTitle: BUY_NOW.title(n), sold: soldLine(false, n), soldMine: soldLine(true, n), offerLast: OFFER.last(n, 'pending'), offerLastDeclined: OFFER.last(n, 'declined'),
-    offerAsk: OFFER.ask(n), quickHint: quickBidHint(n, n + 250),
-    quickLeading: quickBidResult('a 2012 Mazda2', true, n, n + 900), quickLeadingExtended: quickBidResult('a 2012 Mazda2', true, n, n + 900, true), quickOutbid: quickBidResult('a 2012 Mazda2', false, n, n),
+    offerAsk: OFFER.ask(n), quickHint: quickBidHint(n, n + 250), quickHintReserve: quickBidHint(n, n + 250, true),
+    quickLeading: quickBidResult('a 2012 Mazda2', true, n, n + 900), quickLeadingExtended: quickBidResult('a 2012 Mazda2', true, n, n + 900, true),
+    quickLeadingAll: quickBidResult('a 2012 Mazda2', true, n, n, false, false), quickOutbid: quickBidResult('a 2012 Mazda2', false, n, n - 1), quickTied: quickBidResult('a 2012 Mazda2', false, n, n),
   })),
   untilClose: [true, false].map((has) => ({ hasReserve: has, out: bidUntilClose(has) })),
   buyLead: ['2018 Toyota HiLux SR5', 'A set of 17-inch alloys'].map((title) => ({ title, out: BUY_NOW.lead(title) })),
@@ -1621,7 +1624,8 @@ const out = {
   // a store's monthly stats email (src/lib/storeStats.ts; StoreStats.cs): when shares show, the state names and the groups
   storeStats: { sharesFrom: STATS_SHARES_FROM, stateNames: STATE_NAMES, sources: STATS_SOURCES, devices: STATS_DEVICES },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
-  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
+  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, lateBidMinutes: LATE_BID_MINUTES,
+    mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): its patterns as written, the
   // words it knows (kinds, options, states, makes and their models, nicknames) and the words it leaves out
   reader: {

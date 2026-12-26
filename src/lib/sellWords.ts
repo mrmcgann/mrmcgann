@@ -3,7 +3,7 @@
 // seller lists it themselves and the buyer pays them directly; a listing can be anything with tyres, so it's never
 // "vehicle", and the marketplace never texts. Pure: no Next or Node imports.
 import { FELL_THROUGH } from "./fellThrough.ts";
-import { dateLong, dateTime, money, moneyAuto } from "./format.ts";
+import { LATE_BID_MINUTES, dateLong, dateTime, money, moneyAuto } from "./format.ts";
 import { CLASSIFIED_BAND, EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, classifiedDays, extraPrice, freeRelistDays, packagePrice, renewDays, renewWindowDays } from "./listingPlans.ts";
 import { storePrice, storeSetup } from "./stores.ts";
 
@@ -141,7 +141,7 @@ export const LIST_WORDS = {
   reserveHint: "The lowest you'll sell for. Kept secret: buyers see only whether it's met. No reserve means it sells to the highest bid.",
   reserveHintLive: "The lowest you'll sell for. Kept secret: buyers see only whether it's met. A reserve in a higher price band costs the difference to list.",
   buyNow: "Buy Now price (optional)",
-  buyNowHint: "A price someone can pay to buy it straight away, before the first bid meets your reserve.",
+  buyNowHint: "A price someone can pay to buy it straight away, until bidding meets your reserve (or, with no reserve, until the first bid).",
   buyNowHintLive: "Change it, or clear it to take Buy Now off.",
   // Buy Now only, one or several the same (migration 89: Trade Me's multiple-quantity listings, for parts and accessories)
   buyOnlyPrice: "Buy Now price",
@@ -153,7 +153,7 @@ export const LIST_WORDS = {
   runs: "How long it runs",
   days: (d: number, usual: number) => `${d} days${d === usual ? " (most choose this)" : ""}`,
   closesAt: "It closes at",
-  closesLine: (when: string) => `Listed now, it closes ${when}. A bid in the last minutes pushes the close back a little, so nobody is sniped.`,
+  closesLine: (when: string) => `Listed now, it closes ${when}. A bid in the last ${LATE_BID_MINUTES} minutes adds ${LATE_BID_MINUTES} minutes, so nobody is sniped.`,
   closesLive: (when: string) => `It closes ${when}. How long it runs and when it closes can't change once it's live.`,
   delivery: "Shipping, pick-up and payment.",
   pickup: "Pick-up",
@@ -245,7 +245,7 @@ export const PLAN_WORDS = {
   runs: "How long it runs",
   days: "Days",
   closesAt: "It closes at",
-  closesLine: (when: string) => `It goes live as soon as you list it. Listed now, it closes ${when}. A bid in the last minutes pushes the close back, so nobody is sniped.`,
+  closesLine: (when: string) => `It goes live as soon as you list it. Listed now, it closes ${when}. A bid in the last ${LATE_BID_MINUTES} minutes adds ${LATE_BID_MINUTES} minutes, so nobody is sniped.`,
   askingLine: (days: number) => `It goes live as soon as you list it, with your asking price, for ${days} days. Buyers ring or email you; take it down once it's sold.`,
   shown: "How it's shown",
   pricedFor: (band: string) => `(priced for ${band})`,

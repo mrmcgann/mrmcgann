@@ -68,6 +68,17 @@ async function open(reads: StaffListing[], posts: Record<string, (b: Record<stri
   return { f, el, q, sent, settle, click, reads: () => read, checksRead: () => checked };
 }
 
+describe('a listing for staff: Buy Now on an auction (migration 152)', () => {
+  it("says it's gone once bidding meets the reserve, or at the first bid without one", async () => {
+    const { q } = await open([listing({}, { buy_now_price: 15000, has_reserve: true })]);
+    expect(q('admin-listing-buynow')!.textContent).toBe('$15,000');
+  });
+  it('keeps the price it had', async () => {
+    const { q } = await open([listing({}, { buy_now_price: null, buy_now_was: 15000, has_reserve: true, reserve_met: true, current_bid: 12000, bid_count: 1 })]);
+    expect(q('admin-listing-buynow')!.textContent).toBe('$15,000, gone since bidding met the reserve');
+  });
+});
+
 describe('a listing for staff: what it has, and a free promotion (migration 83)', () => {
   it('names its package, and says nothing when it shows only what was paid for', async () => {
     const { q, el } = await open([listing()]);

@@ -317,6 +317,7 @@ extension CardLot {
         l.buyNowPrice = live.buyNowPrice
         l.quantity = live.quantity
         l.quantitySold = live.quantitySold
+        l.rev = live.rev
         return l
     }
 }

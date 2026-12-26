@@ -533,7 +533,7 @@ extension Words {
     public static func listPayAndSave(_ due: Double) -> String { "Pay \(moneyAuto(due)) and save" }
 
     public static func listClosesLine(_ when: String) -> String {
-        "Listed now, it closes \(when). A bid in the last minutes pushes the close back a little, so nobody is sniped."
+        "Listed now, it closes \(when). A bid in the last 2 minutes adds 2 minutes, so nobody is sniped."
     }
 
     public static func listTakeTitle(_ t: String) -> String { "Use “\(t)”" }
@@ -586,7 +586,7 @@ extension Words {
     // the plan picker's (PLAN_WORDS)
 
     public static func planClosesLine(_ when: String) -> String {
-        "It goes live as soon as you list it. Listed now, it closes \(when). A bid in the last minutes pushes the close back, so nobody is sniped."
+        "It goes live as soon as you list it. Listed now, it closes \(when). A bid in the last 2 minutes adds 2 minutes, so nobody is sniped."
     }
 
     public static func planAskingLine(_ days: Int) -> String {

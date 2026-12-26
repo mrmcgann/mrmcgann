@@ -2,7 +2,7 @@
 // a bid, Buy Now, offers once a listing closes below its reserve, questions to the seller, the watchlist, and a
 // purchase. The buyer pays the seller directly, with no buyer fees; a listing can be anything with tyres, so it's never
 // "vehicle". Pure: no Next or Node imports.
-import { dateLong, money, moneyAuto } from "./format.ts";
+import { LATE_BID_MINUTES, dateLong, money, moneyAuto } from "./format.ts";
 import { dayKeyIn, enquiryDay, hasHours, hoursLine, zoneCity, type StoreHours } from "./enquiries.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -128,13 +128,18 @@ export const phoneTel = (raw: string) => {
   return d.startsWith("61") ? `+${d}` : d.startsWith("0") ? `+61${d.slice(1)}` : d ? `+${d}` : "";
 };
 
+/** A late bid, as every bid box says it. */
+export const LATE_BID_LINE = `A bid in the last ${LATE_BID_MINUTES} minutes adds ${LATE_BID_MINUTES} minutes.`;
+/** What a maximum does while the reserve isn't met (bid_lands() in the database, migration 152), said before it's placed. */
+export const RESERVE_BID = "The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there.";
+
 /** The bid box's words. */
 export const BID_WORDS = {
   own: "This is your listing, so you can't bid on it.",
   suspended: "Your account can't bid at the moment. Call us if you think that's a mistake.",
-  withdrawAsk: "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close.",
+  withdrawAsk: `Withdraw your bid? The price is worked out again without it. A withdrawal in the last ${LATE_BID_MINUTES} minutes adds ${LATE_BID_MINUTES} minutes to the close.`,
   withdrawn: "Your bid has been withdrawn. You won't buy it unless you bid again.",
-  extended: "The auction has been extended by 10 minutes.",
+  extended: `The auction has been extended by ${LATE_BID_MINUTES} minutes.`,
   termsTitle: "We've updated our terms.",
   termsLine: "Before you bid again, please read and accept the current Terms and Privacy policy.",
   termsThanks: "Thanks. You can bid now.",
@@ -150,13 +155,24 @@ export const BID_WORDS = {
   buyNow: "Buy Now",
 } as const;
 
-export const bidHelp = (min: number) =>
-  `Minimum ${money(min)}. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.`;
+/** Whether bidding still has a reserve to meet. */
+export const reserveOpen = (l: { has_reserve?: boolean | null; reserve_met?: boolean | null }) => !!l.has_reserve && !l.reserve_met;
+/** A copy of a listing from before the one on screen (the edge keeps one for a second or two): never shown over it, so
+ *  neither the price nor who leads goes backwards. A listing's rev goes up by one each time it changes (migration 152). */
+export const olderCopy = (next: { rev?: number | null }, shown: { rev?: number | null }) => Number(next.rev ?? 0) < Number(shown.rev ?? 0);
+export const bidHelp = (min: number, reserve = false) =>
+  `Minimum ${money(min)}. ${reserve ? RESERVE_BID : "We bid for you, one increment at a time, up to your max."} ${LATE_BID_LINE}`;
 export const bidUntilClose = (hasReserve: boolean) =>
   `You can withdraw your bid until the auction closes. At the close, the highest bid buys it${hasReserve ? " if it meets the reserve (if not, it goes to the seller to accept or decline)" : ""}.`;
-export const bidLeading = (bid: number, max: number, extended = false) =>
-  `You're the highest bidder at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended ? ` ${BID_WORDS.extended}` : ""}`;
-export const bidOutbid = (bid: number) => `Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum.`;
+/** After a leading bid: we bid for them up to their maximum, or it's all in (below a reserve, and at the very end of it). */
+const theirMax = (bid: number, max: number, reserveMet: boolean) =>
+  bid >= max ? `, your full maximum.${reserveMet ? "" : " The reserve isn't met yet."}` : `. We'll bid for you up to ${money(max)}.`;
+export const bidLeading = (bid: number, max: number, extended = false, reserveMet = true) =>
+  `You're the highest bidder at ${money(bid)}${theirMax(bid, max, reserveMet)}${extended ? ` ${BID_WORDS.extended}` : ""}`;
+/** Outbid: by a higher maximum, or by the same one set first. */
+export const bidOutbid = (bid: number, max = 0) =>
+  (bid === max ? `Another bidder set the same maximum before you, so they're in front at ${money(bid)}. Try a higher maximum.`
+    : `Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum.`);
 export const bidMinimum = (min: number) => `Enter ${money(min)} or more.`;
 /** The ways a listing takes payment in a sentence: in lower case, but PayID, a name. */
 const waysWords = (ways: string[]) => ways.map((w) => (w === "PayID" ? w : w.toLowerCase())).join(", ");
@@ -166,7 +182,9 @@ export const payWays = (ways: string[], gstInc: boolean) =>
 /** Confirming a maximum bid (nothing is placed until it's confirmed). */
 export const CONFIRM_BID = {
   title: (max: number) => `Confirm your maximum: ${money(max)}`,
-  lead: (title: string, max: number) => `${title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}.`,
+  lead: (title: string, max: number, reserve = false) => (reserve
+    ? `${title}. The reserve isn't met yet. If ${money(max)} is at or below it, your bid goes in at the full ${money(max)}. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front.`
+    : `${title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}.`),
   binding: "It's binding unless you withdraw it before the auction closes.",
   pay: "If you win at your full maximum, you pay the seller",
   payNote: "No buyer fees. Shipping is extra if you choose it. You pay the seller directly, the way the listing says.",
@@ -326,12 +344,12 @@ export const watchResult = (i: WatchLot, k: WatchState) =>
 export const reserveTag = (i: { has_reserve: boolean; reserve_met: boolean }) =>
   !i.has_reserve ? { t: "No reserve", tone: "var(--lilac)" } : i.reserve_met ? { t: "Reserve met", tone: "var(--mint)" } : { t: "Reserve not met", tone: "var(--sun)" };
 /** Bidding from the watchlist without leaving it. */
-export const quickBidHint = (floor: number, amount: number) =>
-  `Minimum ${money(floor)}. We bid for you, one increment at a time, only as far as needed. If you win at ${money(amount)} you pay the seller ${money(amount)}: no buyer fees.`;
-export const quickBidResult = (title: string, leading: boolean, bid: number, max: number, extended = false) =>
+export const quickBidHint = (floor: number, amount: number, reserve = false) =>
+  `Minimum ${money(floor)}. ${reserve ? RESERVE_BID : "We bid for you, one increment at a time, only as far as needed."} If you win at ${money(amount)} you pay the seller ${money(amount)}: no buyer fees.`;
+export const quickBidResult = (title: string, leading: boolean, bid: number, max: number, extended = false, reserveMet = true) =>
   leading
-    ? `You're winning ${title} at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended ? ` ${BID_WORDS.extended}` : ""}`
-    : `Another bidder's maximum is higher. The bid on ${title} is now ${money(bid)}.`;
+    ? `You're winning ${title} at ${money(bid)}${theirMax(bid, max, reserveMet)}${extended ? ` ${BID_WORDS.extended}` : ""}`
+    : `${bid === max ? "Another bidder set the same maximum before you, so they're in front." : "Another bidder's maximum is higher."} The bid on ${title} is now ${money(bid)}.`;
 export const WATCH_TOAST = {
   removed: (title: string) => `Removed ${title} from your watchlist.`,
   back: "Back on your watchlist.",

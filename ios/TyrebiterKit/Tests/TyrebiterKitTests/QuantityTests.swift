@@ -52,9 +52,10 @@ struct QuantityTests {
         #expect(box.live.quantity == 12 && box.live.left == 10)
         let live = try JSONDecoder().decode(LiveState.self, from: Fixture.api("live-buynow.json"))
         #expect(live.quantity == 12 && live.quantitySold == 2 && live.status == "live")
-        // what's sold never goes backwards
+        // what's sold never goes backwards from an older copy
         var more = live
         more.quantitySold = 5
+        more.rev = live.rev + 1
         #expect(box.apply(more) && box.live.left == 7)
         #expect(!box.apply(live) && box.live.quantitySold == 5)
         // sold out: the card says so

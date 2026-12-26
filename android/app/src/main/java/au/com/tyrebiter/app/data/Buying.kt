@@ -90,6 +90,8 @@ data class LiveState(
     /** A Buy Now only listing's (migration 89): how many, and how many have sold. */
     val quantity: Int = 1,
     @SerialName("quantity_sold") val quantitySold: Int = 0,
+    /** Goes up by one each time the listing changes (migration 152): which of two copies of it is the newer. */
+    val rev: Long = 0,
 ) {
     /** How many can still be bought. */
     val left: Int get() = maxOf(maxOf(quantity, 1) - quantitySold, 0)
@@ -99,7 +101,7 @@ data class LiveState(
         fun of(lot: CardLot, trade: ListingTrade) = LiveState(
             lot.status, lot.currentBid ?: 0.0, lot.bidCount, lot.endsAt, lot.reserveMet, trade.reserveNear, lot.hasReserve,
             trade.leaderId, trade.winnerId, trade.decisionBy, lot.soldPrice, trade.soldVia, lot.buyNowPrice,
-            quantity = lot.quantity, quantitySold = lot.quantitySold,
+            quantity = lot.quantity, quantitySold = lot.quantitySold, rev = lot.rev,
         )
     }
 }
@@ -187,9 +189,17 @@ data class BidAnswer(
     @SerialName("current_bid") val currentBid: Double = 0.0,
     @SerialName("ends_at") val endsAt: String? = null,
     val extended: Boolean = false,
+    /** Whether bidding has met the reserve (true without one). */
+    @SerialName("reserve_met") val reserveMet: Boolean = true,
+    /** The listing exactly as the bid left it. */
+    val live: LiveState? = null,
 ) {
     val leading: Boolean get() = status == "leading"
 }
+
+/** What taking a bid off came to (withdraw_bid()): the listing as that left it. */
+@Serializable
+data class BidWithdrawn(val live: LiveState? = null)
 
 /** The listing a purchase is of, as the list shows it. */
 @Serializable
@@ -473,14 +483,28 @@ object BuyLines {
 
     // ---- the bid box
 
-    fun bidHelp(min: Double) = "Minimum ${money(min)}. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes."
+    /** What a maximum does while the reserve isn't met (RESERVE_BID; bid_lands() in the database, migration 152). */
+    private const val RESERVE_BID =
+        "The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there."
+
+    /** [reserve]: bidding still has a reserve to meet (reserveOpen()). */
+    fun bidHelp(min: Double, reserve: Boolean = false) =
+        "Minimum ${money(min)}. ${if (reserve) RESERVE_BID else "We bid for you, one increment at a time, up to your max."} A bid in the last 2 minutes adds 2 minutes."
     fun bidUntilClose(hasReserve: Boolean) =
         "You can withdraw your bid until the auction closes. At the close, the highest bid buys it${if (hasReserve) " if it meets the reserve (if not, it goes to the seller to accept or decline)" else ""}."
 
-    /** `extended` is the bid words' own sentence for a close that moved ("The auction has been extended by 10 minutes."). */
-    fun bidLeading(bid: Double, max: Double, extended: String? = null) =
-        "You're the highest bidder at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended?.let { " $it" } ?: ""}"
-    fun bidOutbid(bid: Double) = "Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum."
+    /** After a leading bid: we bid for them up to their maximum, or it's all in. */
+    private fun theirMax(bid: Double, max: Double, reserveMet: Boolean) =
+        if (bid >= max) ", your full maximum.${if (reserveMet) "" else " The reserve isn't met yet."}" else ". We'll bid for you up to ${money(max)}."
+
+    /** `extended` is the bid words' own sentence for a close that moved ("The auction has been extended by 2 minutes."). */
+    fun bidLeading(bid: Double, max: Double, extended: String? = null, reserveMet: Boolean = true) =
+        "You're the highest bidder at ${money(bid)}${theirMax(bid, max, reserveMet)}${extended?.let { " $it" } ?: ""}"
+
+    /** Outbid: by a higher maximum, or by the same one set first. */
+    fun bidOutbid(bid: Double, max: Double) =
+        if (bid == max) "Another bidder set the same maximum before you, so they're in front at ${money(bid)}. Try a higher maximum."
+        else "Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum."
     fun bidMinimum(min: Double) = "Enter ${money(min)} or more."
 
     /** How the buyer pays, after "No buyer fees." (the bid words' `noFees`). */
@@ -493,8 +517,9 @@ object BuyLines {
     // ---- confirming a bid
 
     fun confirmTitle(max: Double) = "Confirm your maximum: ${money(max)}"
-    fun confirmLead(title: String, max: Double) =
-        "$title. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}."
+    fun confirmLead(title: String, max: Double, reserve: Boolean = false) =
+        if (reserve) "$title. The reserve isn't met yet. If ${money(max)} is at or below it, your bid goes in at the full ${money(max)}. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front."
+        else "$title. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}."
     fun placeBid(max: Double) = "Place bid of up to ${money(max)}"
 
     /** A maximum this far above the next bid needs a second tick (a finger that slipped). */
@@ -584,11 +609,11 @@ object BuyLines {
 
     // ---- bidding from the watchlist
 
-    fun quickBidHint(floor: Double, amount: Double) =
-        "Minimum ${money(floor)}. We bid for you, one increment at a time, only as far as needed. If you win at ${money(amount)} you pay the seller ${money(amount)}: no buyer fees."
-    fun quickBidResult(title: String, leading: Boolean, bid: Double, max: Double, extended: String? = null) =
-        if (leading) "You're winning $title at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended?.let { " $it" } ?: ""}"
-        else "Another bidder's maximum is higher. The bid on $title is now ${money(bid)}."
+    fun quickBidHint(floor: Double, amount: Double, reserve: Boolean = false) =
+        "Minimum ${money(floor)}. ${if (reserve) RESERVE_BID else "We bid for you, one increment at a time, only as far as needed."} If you win at ${money(amount)} you pay the seller ${money(amount)}: no buyer fees."
+    fun quickBidResult(title: String, leading: Boolean, bid: Double, max: Double, extended: String? = null, reserveMet: Boolean = true) =
+        if (leading) "You're winning $title at ${money(bid)}${theirMax(bid, max, reserveMet)}${extended?.let { " $it" } ?: ""}"
+        else "${if (bid == max) "Another bidder set the same maximum before you, so they're in front." else "Another bidder's maximum is higher."} The bid on $title is now ${money(bid)}."
 
     // ---- a purchase
 
@@ -742,9 +767,12 @@ object BuyLines {
 
 /**
  * A listing's bid box as the website's works it out (BidPanel in web/src/app/shared/bid-panel.ts): the price shown, the
- * next bid, Buy Now while bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
+ * next bid, Buy Now while it's there and bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
  */
 data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long = 0) {
+    /** Bidding still has a reserve to meet (reserveOpen()): how a maximum goes in is said first (migration 152). */
+    val reserveOpen: Boolean get() = live.hasReserve && !live.reserveMet
+
     val minNext: Double get() = BuyLines.nextBid(live.currentBid, live.bidCount, startPrice)
 
     /** The price shown: what it sold for, the bid, or the opening price before anyone bids. */
@@ -764,12 +792,14 @@ data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long 
     /** Bought by this member (they won it, or they have its purchase). */
     fun mine(userId: String?, invoiceId: String?): Boolean = (userId != null && live.winnerId == userId) || invoiceId != null
 
-    /** A newer copy from the edge (or a bid's answer): never taking the price backwards. */
+    /** A copy from before the one shown (the edge keeps one for a second or two), by the listing's change number
+     *  (olderCopy(), migration 152): never shown over it, so neither the price nor who leads goes backwards. */
+    fun older(next: LiveState): Boolean = next.rev < live.rev
+
+    /** A newer copy from the edge (or a bid's answer), never an older one. */
     fun apply(next: LiveState, now: Instant): BidBox {
         val skew = Words.instant(next.serverTime)?.let { it.toEpochMilli() - now.toEpochMilli() } ?: skewMs
-        if (next.bidCount < live.bidCount && next.status == live.status) return copy(skewMs = skew)
-        // what's sold from a Buy Now only listing never goes backwards either (migration 89)
-        if (next.quantitySold < live.quantitySold && next.status == live.status) return copy(skewMs = skew)
+        if (older(next)) return copy(skewMs = skew)
         return copy(live = next.copy(serverTime = null), skewMs = skew)
     }
 }

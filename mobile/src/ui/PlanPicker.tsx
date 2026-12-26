@@ -13,7 +13,7 @@ import { Button, Check, Field, Loading, Notice, Soft, T } from "./kit";
 import { TopUp } from "./Balance";
 import { C, F } from "./theme";
 
-import { LIST_DONE, PLAN_WORDS } from "@/lib/sellWords";
+import { LIST_DONE, LIST_WORDS, PLAN_WORDS } from "@/lib/sellWords";
 
 type Prices = Parameters<typeof packagePrice>[2];
 export interface PlanView {
@@ -103,7 +103,7 @@ function Picker({ v, hideRun, reload, onDone }: { v: PlanView; hideRun?: boolean
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {[...new Set([...HOUR_CHIPS, hour])].sort((a, b) => a - b).map((h) => <Chip key={h} label={hourLabel(h)} on={hour === h} onPress={() => setHour(h)} testID={`hour-${h}`} />)}
           </ScrollView>
-          <T v="small">{`Listed now, it closes ${closeLabel(closeAt(new Date(), days, hour, state), state)}. A bid in the last minutes pushes the close back, so nobody is sniped.`}</T>
+          <T v="small">{LIST_WORDS.closesLine(closeLabel(closeAt(new Date(), days, hour, state), state))}</T>
         </View>
       ) : null}
 

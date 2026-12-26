@@ -56,7 +56,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     return say(n ? `Enter ${money(n)} or more.` : "Your bid is too low.");
   }
   if (m.includes("invalid_amount")) return say("Enter a whole-dollar amount.");
-  if (m.includes("buy_now_unavailable")) return say("Buy Now is no longer available on this vehicle.");
+  if (m.includes("buy_now_unavailable")) return say("Buy Now is no longer available on this listing.");
   if (m.includes("offers_closed")) return say("The offer period has closed.");
   if (m.includes("offer_not_higher")) {
     const n = Number(m.split("offer_not_higher:")[1]);

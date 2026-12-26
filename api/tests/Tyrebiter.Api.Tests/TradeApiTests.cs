@@ -47,6 +47,61 @@ public sealed class TradeApiTests(ApiFactory api)
 
     private static string Words(string code) => ErrorWords.Friendly(code).Text;
 
+    /// <summary>
+    /// Trade Me's rules (migration 152): a bid in the last 2 minutes adds 2 minutes to the close, a maximum at or below a
+    /// reserve that isn't met goes in in full, and Buy Now goes from the live price once bidding meets it.
+    /// </summary>
+    [Fact]
+    public async Task ALateBidAddsTwoMinutesAndAMaximumBelowTheReserveGoesInInFull()
+    {
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, start_price, buy_now_price, has_reserve, reserve_met, starts_at, ends_at)
+            values ('live', 'Test Jabiru J160', 'aircraft', 'QLD', 100, 5000, true, false, now() - interval '1 hour', now() + interval '90 seconds') returning id
+            """))!;
+        await api.Database.RunAsync("insert into lot_private (lot_id, reserve_price) values ($1, 2000)", lot);
+        var close = (DateTime)(await api.Database.RunAsync("select ends_at from lots where id = $1", lot))!;
+        var amy = api.MemberClient(await MemberAsync("amy.late@example.com"));
+
+        var res = await Send(amy, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 1500 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await Json(res);
+        Assert.Equal("leading", (string?)body["status"]);
+        Assert.Equal(1500m, (decimal)body["current_bid"]!);
+        Assert.False((bool)body["reserve_met"]!);
+        Assert.True((bool)body["extended"]!);
+        Assert.Equal(close.AddMinutes(2), (DateTime)(await api.Database.RunAsync("select ends_at from lots where id = $1", lot))!);
+
+        // above the reserve: at the reserve, which is met, so Buy Now has gone; over 2 minutes left, so the close stays
+        var ben = api.MemberClient(await MemberAsync("ben.late@example.com"));
+        var before = (long)body["live"]!["rev"]!;
+        body = await Json(await Send(ben, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 2600 }));
+        Assert.Equal(2000m, (decimal)body["current_bid"]!);
+        Assert.True((bool)body["reserve_met"]!);
+        Assert.False((bool)body["extended"]!);
+        var live = JsonNode.Parse(await api.CreateClient().GetStringAsync(new Uri($"/api/lots/{lot}/live", UriKind.Relative)))!;
+        Assert.Equal(2000m, (decimal)live["current_bid"]!);
+        Assert.True((bool)live["reserve_met"]!);
+        Assert.Null(live["buy_now_price"]);
+        // the answer carries the listing as the bid left it, the same copy (by its change number) as everyone's
+        Assert.True((long)live["rev"]! > before);
+        foreach (var key in new[] { "rev", "current_bid", "bid_count", "leader_id", "ends_at", "reserve_met", "buy_now_price" })
+            Assert.Equal(live[key]?.ToJsonString(), body["live"]![key]?.ToJsonString());
+        res = await Send(amy, HttpMethod.Post, "/api/buy-now", new { lotId = lot });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal("Buy Now is no longer available on this listing.", await ErrorOf(res));
+
+        // withdrawn: the first bidder in front again at their whole maximum, the reserve unmet and Buy Now back, said at once
+        body = await Json(await Send(ben, HttpMethod.Delete, "/api/bid", new { lotId = lot }));
+        Assert.True((bool)body["ok"]!);
+        Assert.Equal(1500m, (decimal)body["live"]!["current_bid"]!);
+        Assert.False((bool)body["live"]!["reserve_met"]!);
+        Assert.Equal(5000m, (decimal)body["live"]!["buy_now_price"]!);
+        Assert.True((long)body["live"]!["rev"]! > (long)live["rev"]!);
+
+        // the settings and the legal copy the API serves say 2 minutes too
+        Assert.Contains("A bid in the last 2 minutes moves the close 2 minutes later", await api.CreateClient().GetStringAsync(new Uri("/api/legal/terms", UriKind.Relative)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task BiddingAsTheWebsiteDoes()
     {

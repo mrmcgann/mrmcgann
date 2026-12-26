@@ -56,6 +56,9 @@ export const toE164 = (au: string) => {
 export const BID_STEPS: readonly (readonly [under: number, step: number])[] = [[200, 1], [1000, 5], [5000, 10], [25000, 50]];
 export const BID_STEP_TOP = 100;
 export const bidIncrement = (n: number) => BID_STEPS.find(([under]) => n < under)?.[1] ?? BID_STEP_TOP;
+/** A bid (or a withdrawal) in an auction's last 2 minutes closes it 2 minutes later, every time, as Trade Me's do
+ *  (late_bid_minutes() in the database, migration 152). */
+export const LATE_BID_MINUTES = 2;
 /** The agent model's (selling.model 'agent', switched off): a truck auction's steps. */
 export const agentIncrement = (n: number) => (n < 5000 ? 100 : n < 20000 ? 250 : 500);
 

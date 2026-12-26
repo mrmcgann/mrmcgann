@@ -307,7 +307,8 @@ class TyrebiterApi(
     suspend fun bid(lotId: Long, max: Double): BidAnswer =
         decode(BidAnswer.serializer(), call("POST", "/api/bid", buildJsonObject { put("lotId", lotId); put("max", max) }))
 
-    suspend fun withdrawBid(lotId: Long) { call("DELETE", "/api/bid", buildJsonObject { put("lotId", lotId) }) }
+    /** Takes the member's bid off: the listing as that leaves it (the price is worked out as if they'd never bid). */
+    suspend fun withdrawBid(lotId: Long): LiveState? = decode(BidWithdrawn.serializer(), call("DELETE", "/api/bid", buildJsonObject { put("lotId", lotId) })).live
 
     /** Buy Now: the auction ends and it's theirs, sent how they chose (migration 90: `delivery` and `shipTo`). The purchase's id. */
     suspend fun buyNow(lotId: Long, quantity: Int = 1, delivery: Map<String, JsonElement> = emptyMap()): String =

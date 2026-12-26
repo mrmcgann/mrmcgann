@@ -134,20 +134,34 @@ extension Words {
 
     // ---- the bid box
 
-    public static func bidHelp(_ min: Double) -> String {
-        "Minimum \(money(min)). We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes."
+    /// What a maximum does while the reserve isn't met (RESERVE_BID; bid_lands() in the database, migration 152).
+    static let reserveBid = "The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there."
+
+    /// `reserve`: bidding still has a reserve to meet (reserveOpen()).
+    public static func bidHelp(_ min: Double, reserve: Bool = false) -> String {
+        "Minimum \(money(min)). \(reserve ? reserveBid : "We bid for you, one increment at a time, up to your max.") A bid in the last 2 minutes adds 2 minutes."
     }
 
     public static func bidUntilClose(hasReserve: Bool) -> String {
         "You can withdraw your bid until the auction closes. At the close, the highest bid buys it\(hasReserve ? " if it meets the reserve (if not, it goes to the seller to accept or decline)" : "")."
     }
 
-    /// `extended` is the bid words' own sentence for a close that moved ("The auction has been extended by 10 minutes.").
-    public static func bidLeading(_ bid: Double, max: Double, extended: String? = nil) -> String {
-        "You're the highest bidder at \(money(bid)). We'll bid for you up to \(money(max)).\(extended.map { " \($0)" } ?? "")"
+    /// After a leading bid: we bid for them up to their maximum, or it's all in.
+    private static func theirMax(_ bid: Double, _ max: Double, _ reserveMet: Bool) -> String {
+        bid >= max ? ", your full maximum.\(reserveMet ? "" : " The reserve isn't met yet.")" : ". We'll bid for you up to \(money(max))."
     }
 
-    public static func bidOutbid(_ bid: Double) -> String { "Another bidder's maximum is higher. The current bid is now \(money(bid)). Try a higher maximum." }
+    /// `extended` is the bid words' own sentence for a close that moved ("The auction has been extended by 2 minutes.").
+    public static func bidLeading(_ bid: Double, max: Double, extended: String? = nil, reserveMet: Bool = true) -> String {
+        "You're the highest bidder at \(money(bid))\(theirMax(bid, max, reserveMet))\(extended.map { " \($0)" } ?? "")"
+    }
+
+    /// Outbid: by a higher maximum, or by the same one set first.
+    public static func bidOutbid(_ bid: Double, max: Double) -> String {
+        bid == max
+            ? "Another bidder set the same maximum before you, so they're in front at \(money(bid)). Try a higher maximum."
+            : "Another bidder's maximum is higher. The current bid is now \(money(bid)). Try a higher maximum."
+    }
     public static func bidMinimum(_ min: Double) -> String { "Enter \(money(min)) or more." }
 
     /// How the buyer pays, after "No buyer fees." (the bid words' `noFees`).
@@ -161,8 +175,10 @@ extension Words {
     // ---- confirming a bid (nothing is placed until it's confirmed)
 
     public static func confirmTitle(_ max: Double) -> String { "Confirm your maximum: \(money(max))" }
-    public static func confirmLead(_ title: String, max: Double) -> String {
-        "\(title). We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to \(money(max))."
+    public static func confirmLead(_ title: String, max: Double, reserve: Bool = false) -> String {
+        reserve
+            ? "\(title). The reserve isn't met yet. If \(money(max)) is at or below it, your bid goes in at the full \(money(max)). If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front."
+            : "\(title). We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to \(money(max))."
     }
     public static func placeBid(_ max: Double) -> String { "Place bid of up to \(money(max))" }
 
@@ -213,14 +229,13 @@ extension Words {
 
     // ---- bidding from the watchlist
 
-    public static func quickBidHint(floor: Double, amount: Double) -> String {
-        "Minimum \(money(floor)). We bid for you, one increment at a time, only as far as needed. If you win at \(money(amount)) you pay the seller \(money(amount)): no buyer fees."
+    public static func quickBidHint(floor: Double, amount: Double, reserve: Bool = false) -> String {
+        "Minimum \(money(floor)). \(reserve ? reserveBid : "We bid for you, one increment at a time, only as far as needed.") If you win at \(money(amount)) you pay the seller \(money(amount)): no buyer fees."
     }
 
-    public static func quickBidResult(_ title: String, leading: Bool, bid: Double, max: Double, extended: String? = nil) -> String {
-        leading
-            ? "You're winning \(title) at \(money(bid)). We'll bid for you up to \(money(max)).\(extended.map { " \($0)" } ?? "")"
-            : "Another bidder's maximum is higher. The bid on \(title) is now \(money(bid))."
+    public static func quickBidResult(_ title: String, leading: Bool, bid: Double, max: Double, extended: String? = nil, reserveMet: Bool = true) -> String {
+        if leading { return "You're winning \(title) at \(money(bid))\(theirMax(bid, max, reserveMet))\(extended.map { " \($0)" } ?? "")" }
+        return "\(bid == max ? "Another bidder set the same maximum before you, so they're in front." : "Another bidder's maximum is higher.") The bid on \(title) is now \(money(bid))."
     }
 
     // ---- a purchase (the buyer pays the seller directly: it's a record, not our tax invoice)
@@ -366,7 +381,7 @@ extension Words {
 }
 
 /// A listing's bid box as the website's works it out (BidPanel in web/src/app/shared/bid-panel.ts): the price shown,
-/// the next bid, Buy Now while bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
+/// the next bid, Buy Now while it's there and bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
 public struct BidBox: Sendable, Equatable {
     public var live: LiveState
     public var startPrice: Double
@@ -377,6 +392,9 @@ public struct BidBox: Sendable, Equatable {
         self.live = live
         self.startPrice = startPrice
     }
+
+    /// Bidding still has a reserve to meet (reserveOpen()): how a maximum goes in is said first (migration 152).
+    public var reserveOpen: Bool { live.hasReserve && !live.reserveMet }
 
     /// The least the next bid can be.
     public var minNext: Double { Words.nextBid(currentBid: live.currentBid, bidCount: live.bidCount, startPrice: startPrice) }
@@ -407,13 +425,15 @@ public struct BidBox: Sendable, Equatable {
     /// Bought by this member (they won it, or they have its purchase).
     public func mine(userId: String?, invoiceId: String?) -> Bool { (userId.map { live.winnerId == $0 } ?? false) || invoiceId != nil }
 
-    /// A newer copy from the edge (or a bid's answer): never taking the price backwards. True when it changed.
+    /// A copy from before the one shown (the edge keeps one for a second or two), by the listing's change number
+    /// (olderCopy(), migration 152): never shown over it, so neither the price nor who leads goes backwards.
+    public func older(_ next: LiveState) -> Bool { next.rev < live.rev }
+
+    /// A newer copy from the edge (or a bid's answer), never an older one. True when it changed.
     @discardableResult
     public mutating func apply(_ next: LiveState, now: Date = Date()) -> Bool {
         if let t = Words.instant(next.serverTime) { skew = t.timeIntervalSince(now) }
-        if next.bidCount < live.bidCount && next.status == live.status { return false }
-        // what's sold from a Buy Now only listing never goes backwards either (migration 89)
-        if next.quantitySold < live.quantitySold && next.status == live.status { return false }
+        if older(next) { return false }
         var merged = next
         merged.serverTime = nil
         if merged == live { return false }

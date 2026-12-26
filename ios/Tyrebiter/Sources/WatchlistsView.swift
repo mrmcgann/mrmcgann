@@ -102,18 +102,15 @@ struct WatchlistsView: View {
         }
     }
 
-    /// A bid from the watchlist went in: its price, close and who leads, straight away; then the list and counts again.
+    /// A bid from the watchlist went in: the listing as it left it, straight away; then the list and counts again.
     private func placed(_ item: WatchItem, _ answer: BidAnswer, _ max: Double) {
-        let me = member.me?.user?.id
         model.update(item.id) { x in
             x.myMax = max
-            x.lot.currentBid = answer.currentBid
-            if let end = answer.endsAt { x.lot.endsAt = end }
-            x.lot.bidCount += 1
-            x.leaderId = answer.leading ? me : (x.leaderId == me ? nil : x.leaderId)
+            x.lot = x.lot.now(answer.live)
+            if let live = answer.live { x.leaderId = live.leaderId }
         }
         say(Words.quickBidResult(item.lot.title, leading: answer.leading, bid: answer.currentBid, max: max,
-                                 extended: answer.extended ? app.words.buy?.bid["extended"] : nil))
+                                 extended: answer.extended ? app.words.buy?.bid["extended"] : nil, reserveMet: answer.reserveMet))
         Task {
             await member.load()
             try? await Task.sleep(for: .seconds(1))
@@ -592,6 +589,8 @@ struct QuickBidSheet: View {
     private static func minNext(_ i: WatchItem) -> Double {
         Words.nextBid(currentBid: i.lot.currentBid ?? 0, bidCount: i.lot.bidCount, startPrice: i.lot.startPrice ?? 0)
     }
+    /// Bidding still has a reserve to meet (migration 152).
+    private static func reserve(_ i: WatchItem) -> Bool { i.lot.hasReserve && !i.lot.reserveMet }
     /// Raising: they already have a maximum at or above the next bid.
     private static func raising(_ i: WatchItem) -> Bool { (i.myMax ?? -1) >= minNext(i) }
     /// The least they can enter: the next bid, or a dollar above their own maximum when they're raising it.
@@ -601,7 +600,7 @@ struct QuickBidSheet: View {
 
     var body: some View {
         if confirming {
-            ConfirmBidSheet(title: item.lot.title, sellerType: item.sellerType, typed: typed, minNext: Self.minNext(item)) {
+            ConfirmBidSheet(title: item.lot.title, sellerType: item.sellerType, typed: typed, minNext: Self.minNext(item), reserve: Self.reserve(item)) {
                 await place()
             } close: { confirming = false }
         } else {
@@ -614,7 +613,7 @@ struct QuickBidSheet: View {
                 }
                 .font(Txt.muted).foregroundStyle(Palette.muted)
                 Text(item.lot.title).font(Txt.strong).foregroundStyle(Palette.ink)
-                MoneyField(label: "Your maximum", text: $amount, hint: Words.quickBidHint(floor: Self.floor(item), amount: typed > 0 ? typed : Self.minNext(item)))
+                MoneyField(label: "Your maximum", text: $amount, hint: Words.quickBidHint(floor: Self.floor(item), amount: typed > 0 ? typed : Self.minNext(item), reserve: Self.reserve(item)))
                 if let error { NoticeBox(text: error) }
                 PillButton(title: app.words.buy?.bid["placeBid"] ?? "", wide: true) { review() }
                 PillButton(title: "Cancel", kind: .soft, wide: true, action: close)

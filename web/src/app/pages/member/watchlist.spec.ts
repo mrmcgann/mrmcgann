@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { RESERVE_BID } from '@/lib/buyWords';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { WatchlistPage, type WatchItem } from './watchlist';
@@ -31,7 +32,8 @@ async function open(items: WatchItem[]) {
   f.detectChanges();
   for (let i = 0; i < 5; i++) { await wait(); f.detectChanges(); }
   const el = f.nativeElement as HTMLElement;
-  return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null };
+  const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
+  return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null, settle };
 }
 
 describe('Watchlist: offers (migration 150)', () => {
@@ -49,5 +51,19 @@ describe('Watchlist: offers (migration 150)', () => {
     expect(q('wl-fin-904')!.textContent).toContain('Sold: the seller accepted an offer');
     expect(q('wl-status-904')!.textContent).toBe("Didn't win");
     expect(el.textContent).not.toContain('$0');
+  });
+});
+
+describe('Watchlist: bidding from it (migration 152)', () => {
+  it('says how a maximum goes in while the reserve is still to meet, and once it is met', async () => {
+    const { q, el, settle } = await open([item({ watched: true, has_reserve: true, reserve_met: false }), item({ id: 905, watched: true, title: 'Badge', has_reserve: true, reserve_met: true, current_bid: 300 })]);
+    q('wl-bidbtn-901')!.click();
+    await settle();
+    expect(document.querySelector('#qbhelp')!.textContent).toBe(`Minimum $151. ${RESERVE_BID} If you win at $151 you pay the seller $151: no buyer fees.`);
+    ([...document.querySelectorAll('tb-modal button')].find((b) => b.textContent === 'Cancel') as HTMLElement).click();
+    await settle();
+    (el.querySelector('[data-testid="wl-bidbtn-905"]') as HTMLElement).click();
+    await settle();
+    expect(document.querySelector('#qbhelp')!.textContent).toBe('Minimum $305. We bid for you, one increment at a time, only as far as needed. If you win at $305 you pay the seller $305: no buyer fees.');
   });
 });

@@ -26,17 +26,22 @@ struct BuyingTests {
         let words = try Fixture.shared().words
         let buy = try #require(words.buy)
         let extended = buy.bid["extended"]
-        #expect(extended == "The auction has been extended by 10 minutes.")
+        #expect(extended == "The auction has been extended by 2 minutes.")
         #expect(Self.list("bidLines").count == 4)
         for c in Self.list("bidLines") {
             let n = try #require(Self.num(c["n"]))
             #expect(Words.bidHelp(n) == c["help"]?.string)
             #expect(Words.bidMinimum(n) == c["minimum"]?.string)
-            #expect(Words.bidOutbid(n) == c["outbid"]?.string)
+            #expect(Words.bidHelp(n, reserve: true) == c["helpReserve"]?.string)
+            #expect(Words.bidOutbid(n, max: n - 1) == c["outbid"]?.string)
+            #expect(Words.bidOutbid(n, max: n) == c["tied"]?.string)
+            #expect(Words.bidLeading(n, max: n) == c["leadingAll"]?.string)
+            #expect(Words.bidLeading(n, max: n, extended: extended, reserveMet: false) == c["leadingAllReserve"]?.string)
             #expect(Words.bidLeading(n, max: n * 2) == c["leading"]?.string)
             #expect(Words.bidLeading(n, max: n + 1, extended: extended) == c["leadingExtended"]?.string)
             #expect(Words.confirmTitle(n) == c["confirmTitle"]?.string)
             #expect(Words.confirmLead("2018 Toyota HiLux SR5", max: n) == c["confirmLead"]?.string)
+            #expect(Words.confirmLead("2018 Toyota HiLux SR5", max: n, reserve: true) == c["confirmLeadReserve"]?.string)
             #expect(Words.placeBid(n) == c["place"]?.string)
             #expect(Words.buyNowTitle(n) == c["buyTitle"]?.string)
             #expect(Words.soldLine(mine: false, price: n) == c["sold"]?.string)
@@ -47,7 +52,10 @@ struct BuyingTests {
             #expect(Words.quickBidHint(floor: n, amount: n + 250) == c["quickHint"]?.string)
             #expect(Words.quickBidResult("a 2012 Mazda2", leading: true, bid: n, max: n + 900) == c["quickLeading"]?.string)
             #expect(Words.quickBidResult("a 2012 Mazda2", leading: true, bid: n, max: n + 900, extended: extended) == c["quickLeadingExtended"]?.string)
-            #expect(Words.quickBidResult("a 2012 Mazda2", leading: false, bid: n, max: n) == c["quickOutbid"]?.string)
+            #expect(Words.quickBidHint(floor: n, amount: n + 250, reserve: true) == c["quickHintReserve"]?.string)
+            #expect(Words.quickBidResult("a 2012 Mazda2", leading: true, bid: n, max: n, reserveMet: false) == c["quickLeadingAll"]?.string)
+            #expect(Words.quickBidResult("a 2012 Mazda2", leading: false, bid: n, max: n - 1) == c["quickOutbid"]?.string)
+            #expect(Words.quickBidResult("a 2012 Mazda2", leading: false, bid: n, max: n) == c["quickTied"]?.string)
         }
         for c in Self.list("untilClose") { #expect(Words.bidUntilClose(hasReserve: c["hasReserve"] == true) == c["out"]?.string) }
         for c in Self.list("buyLead") { #expect(Words.buyNowLead(c["title"]?.string ?? "") == c["out"]?.string) }
@@ -253,7 +261,7 @@ struct BuyingTests {
         let live = try JSONDecoder().decode(LiveState.self, from: try Fixture.api("live.json"))
         #expect(live.status == "live" && live.currentBid == 6000 && live.bidCount == 4 && live.hasReserve && !live.reserveMet && live.serverTime != nil)
         let me = try #require(try JSONDecoder().decode(LotMeAnswer.self, from: try Fixture.api("lot-me.json")).state)
-        #expect(me.myMax == 7500 && me.watched && me.isLeader == true && !me.isSeller && me.remindHours == 1 && !me.favouriteSeller)
+        #expect(me.myMax == 6000 && me.watched && me.isLeader == true && !me.isSeller && me.remindHours == 1 && !me.favouriteSeller)
         #expect(me.questions.count == 2 && me.questions.contains { $0.answer == nil && $0.status == "open" } && me.lastOffer == nil && me.invoiceId == nil)
         let history = try JSONDecoder().decode([BidRow].self, from: try Fixture.api("history.json"))
         #expect(history.count == 4 && history.map(\.amount) == history.map(\.amount).sorted(by: >))
@@ -269,12 +277,17 @@ struct BuyingTests {
         #expect(box.leading(userId: "00000000-0000-4000-8000-00000000f1a5") && !box.leading(userId: "someone") && !box.leading(userId: nil))
         #expect(!box.mine(userId: nil, invoiceId: nil) && box.mine(userId: nil, invoiceId: "abc"))
 
-        // an older copy never takes the price backwards; a newer one moves it, and the server's clock is kept
+        // an older copy (by the listing's change number) never shows over a newer one, and the server's clock is kept
+        box.live.rev = 8
         var older = box.live
-        older.bidCount = 3; older.currentBid = 5750; older.serverTime = "2026-12-18T08:00:05Z"
-        #expect(!box.apply(older, now: now) && box.live.currentBid == 6000 && box.skew == 5)
+        older.rev = 7; older.bidCount = 9; older.currentBid = 5750; older.serverTime = "2026-12-18T08:00:05Z"
+        #expect(box.older(older) && !box.apply(older, now: now) && box.live.currentBid == 6000 && box.skew == 5)
+        // a withdrawal does show: a lower price, fewer bids, and Buy Now back (migration 152)
+        var withdrawn = box.live
+        withdrawn.rev = 9; withdrawn.bidCount = 2; withdrawn.currentBid = 5500; withdrawn.buyNowPrice = 9000
+        #expect(!box.older(withdrawn) && box.apply(withdrawn, now: now) && box.minNext == 5550 && box.buyNow == 9000)
         var newer = box.live
-        newer.bidCount = 5; newer.currentBid = 6250
+        newer.rev = 10; newer.bidCount = 5; newer.currentBid = 6250
         #expect(box.apply(newer, now: now) && box.minNext == 6300)
         // closed by the clock, or by its state; sold shows what it sold for
         var closing = box.live
@@ -328,8 +341,8 @@ struct BuyingTests {
         let fake = FakeAPI { request in
             switch (request.method, request.path) {
             case ("GET", "/api/lots/10599/me"): return (200, #"{"state":{"my_max":7500,"is_leader":true,"watched":true}}"#)
-            case ("POST", "/api/bid"): return (200, #"{"max":8000,"status":"leading","current_bid":6250,"ends_at":"2026-12-20T08:10:00Z","extended":true}"#)
-            case ("DELETE", "/api/bid"): return (200, #"{"ok":true}"#)
+            case ("POST", "/api/bid"): return (200, #"{"max":8000,"status":"leading","current_bid":6250,"ends_at":"2026-12-20T08:10:00Z","extended":true,"live":{"id":10599,"status":"live","current_bid":6250,"bid_count":6,"ends_at":"2026-12-20T08:10:00Z","reserve_met":true,"has_reserve":true,"leader_id":"me","buy_now_price":null,"quantity":1,"quantity_sold":0,"rev":12}}"#)
+            case ("DELETE", "/api/bid"): return (200, #"{"ok":true,"current_bid":5500,"live":{"id":10599,"status":"live","current_bid":5500,"bid_count":2,"ends_at":"2026-12-20T08:10:00Z","reserve_met":false,"has_reserve":true,"leader_id":"someone","buy_now_price":9000,"rev":14}}"#)
             case ("POST", "/api/buy-now"): return (200, #"{"invoiceId":"inv-1"}"#)
             case ("POST", "/api/offer"): return (409, #"{"error":"Please accept the current terms first."}"#)
             case ("GET", "/api/favourites?name=wanda_wings"): return (200, #"{"state":{"on":true,"self":false}}"#)
@@ -348,7 +361,10 @@ struct BuyingTests {
         #expect(try await api.lotState(10599)?.myMax == 7500)
         let bid = try await api.bid(10599, max: 8000)
         #expect(bid.leading && bid.currentBid == 6250 && bid.extended)
-        try await api.withdrawBid(10599)
+        // the listing exactly as the bid left it, for the bid box and the watchlist's row
+        #expect(bid.live?.bidCount == 6 && bid.live?.leaderId == "me" && bid.live?.buyNowPrice == nil && bid.live?.rev == 12)
+        let off = try await api.withdrawBid(10599)
+        #expect(off?.currentBid == 5500 && off?.bidCount == 2 && off?.buyNowPrice == 9000 && off?.reserveMet == false && off?.rev == 14)
         #expect(try await api.buyNow(10599) == "inv-1")
         await #expect(throws: APIFailure.self) { try await api.offer(10599, amount: 7000) }
         #expect(try await api.favouriteState("wanda_wings")?.on == true)

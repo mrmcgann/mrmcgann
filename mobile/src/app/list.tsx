@@ -336,7 +336,7 @@ export default function ListAnItem() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {[...new Set([...HOURS, Number(f.end_hour)])].sort((a, b) => a - b).map((h) => <Chip key={h} label={hourLabel(h)} on={Number(f.end_hour) === h} onPress={() => set("end_hour", String(h))} testID={`li-hour-${h}`} />)}
         </ScrollView>
-        <T v="small">{`Listed now, it closes ${closeLabel(closes, f.state || null)}. A bid in the last minutes pushes the close back a little, so nobody is sniped.`}</T>
+        <T v="small">{W.closesLine(closeLabel(closes, f.state || null))}</T>
         {nav(() => { void save("delivery"); })}
       </>
     );

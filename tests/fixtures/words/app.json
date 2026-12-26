@@ -9009,7 +9009,15 @@
       },
       {
         "q": "How long does an auction run?",
-        "a": "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 10 minutes pushes the close back 10 minutes, so nobody is sniped."
+        "a": "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 2 minutes adds 2 minutes to the close, every time, so nobody is sniped."
+      },
+      {
+        "q": "How does my maximum bid work?",
+        "a": "Enter the most you'd pay, and we bid for you, one step at a time, only as far as needed to keep you in front. While bidding hasn't met the reserve, a maximum at or below the reserve goes in as your bid in full, and with a higher one your bid goes to the reserve, then we bid for you from there. Nobody else sees your maximum (once it's all in, it shows only as the current bid). If someone set the same maximum before you, they stay in front. Raise yours at any time until the auction closes."
+      },
+      {
+        "q": "Why has Buy Now gone from an auction?",
+        "a": "Buy Now can be used until bidding meets the reserve or, when there's no reserve, until the first bid. After that the auction decides. If a bid is withdrawn and the reserve isn't met any more, Buy Now comes back."
       },
       {
         "q": "What if Tyrebiter isn't working when an auction closes?",
@@ -9125,7 +9133,7 @@
       },
       {
         "q": "How long does my auction run?",
-        "a": "You choose: 2 to 30 days after it goes live, closing at the hour you pick."
+        "a": "You choose: 2 to 30 days after it goes live, closing at the hour you pick. A bid in the last 2 minutes adds 2 minutes, every time."
       },
       {
         "q": "When does it go live?",
@@ -9427,15 +9435,15 @@
         ],
         "hits": [
           1,
-          26,
-          32,
-          33,
+          28,
           34,
           35,
           36,
-          59,
-          100,
-          110
+          37,
+          38,
+          61,
+          102,
+          112
         ]
       },
       {
@@ -9445,15 +9453,15 @@
         ],
         "hits": [
           1,
-          26,
-          32,
-          33,
+          28,
           34,
           35,
           36,
-          59,
-          100,
-          110
+          37,
+          38,
+          61,
+          102,
+          112
         ]
       },
       {
@@ -9464,17 +9472,17 @@
         ],
         "hits": [
           1,
-          27,
-          28,
-          31,
-          32,
+          29,
+          30,
+          33,
           34,
-          35,
           36,
-          45,
-          58,
-          71,
-          73
+          37,
+          38,
+          47,
+          60,
+          73,
+          75
         ]
       },
       {
@@ -9485,7 +9493,9 @@
         ],
         "hits": [
           8,
-          38
+          19,
+          20,
+          40
         ]
       },
       {
@@ -9498,11 +9508,11 @@
           12,
           14,
           17,
-          42,
-          43,
-          64,
-          79,
-          97
+          44,
+          45,
+          66,
+          81,
+          99
         ]
       },
       {
@@ -9512,9 +9522,9 @@
           "gst"
         ],
         "hits": [
-          35,
-          44,
-          84
+          37,
+          46,
+          86
         ]
       },
       {
@@ -9537,7 +9547,7 @@
         ],
         "hits": [
           0,
-          100
+          102
         ]
       },
       {
@@ -9546,18 +9556,18 @@
           "store"
         ],
         "hits": [
-          35,
-          36,
-          39,
-          45,
-          49,
-          52,
-          65,
-          74,
-          79,
-          80,
+          37,
+          38,
+          41,
+          47,
+          51,
+          54,
+          67,
+          76,
           81,
-          82
+          82,
+          83,
+          84
         ]
       },
       {
@@ -9567,8 +9577,8 @@
           "reply"
         ],
         "hits": [
-          49,
-          76
+          51,
+          78
         ]
       },
       {
@@ -9953,6 +9963,18 @@
         },
         {
           "text": " You can turn on Autobiller with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until Autobiller is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, Autobiller turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why."
+        }
+      ]
+    },
+    {
+      "html": "<b>Your maximum bid.</b> You enter the most you’d pay, and we bid for you, one step at a time, only as far as needed to keep you in front. While bidding hasn’t met the reserve, a maximum at or below the reserve goes in as your bid in full; with one above it, your bid goes to the reserve, and we bid for you from there. If two members set the same maximum, the one who set it first is in front.",
+      "runs": [
+        {
+          "text": "Your maximum bid.",
+          "bold": true
+        },
+        {
+          "text": " You enter the most you’d pay, and we bid for you, one step at a time, only as far as needed to keep you in front. While bidding hasn’t met the reserve, a maximum at or below the reserve goes in as your bid in full; with one above it, your bid goes to the reserve, and we bid for you from there. If two members set the same maximum, the one who set it first is in front."
         }
       ]
     },
@@ -59096,13 +59118,18 @@
   "bidLines": [
     {
       "n": 100,
-      "help": "Minimum $100. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.",
+      "help": "Minimum $100. We bid for you, one increment at a time, up to your max. A bid in the last 2 minutes adds 2 minutes.",
       "minimum": "Enter $100 or more.",
       "outbid": "Another bidder's maximum is higher. The current bid is now $100. Try a higher maximum.",
       "leading": "You're the highest bidder at $100. We'll bid for you up to $200.",
-      "leadingExtended": "You're the highest bidder at $100. We'll bid for you up to $101. The auction has been extended by 10 minutes.",
+      "leadingExtended": "You're the highest bidder at $100. We'll bid for you up to $101. The auction has been extended by 2 minutes.",
+      "helpReserve": "Minimum $100. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. A bid in the last 2 minutes adds 2 minutes.",
+      "tied": "Another bidder set the same maximum before you, so they're in front at $100. Try a higher maximum.",
+      "leadingAll": "You're the highest bidder at $100, your full maximum.",
+      "leadingAllReserve": "You're the highest bidder at $100, your full maximum. The reserve isn't met yet. The auction has been extended by 2 minutes.",
       "confirmTitle": "Confirm your maximum: $100",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $100.",
+      "confirmLeadReserve": "2018 Toyota HiLux SR5. The reserve isn't met yet. If $100 is at or below it, your bid goes in at the full $100. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front.",
       "place": "Place bid of up to $100",
       "buyTitle": "Buy Now for $100?",
       "sold": "Sold for $100.",
@@ -59111,19 +59138,27 @@
       "offerLastDeclined": "Your last offer: $100 (declined)",
       "offerAsk": "Offer $100? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win.",
       "quickHint": "Minimum $100. We bid for you, one increment at a time, only as far as needed. If you win at $350 you pay the seller $350: no buyer fees.",
+      "quickHintReserve": "Minimum $100. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. If you win at $350 you pay the seller $350: no buyer fees.",
       "quickLeading": "You're winning a 2012 Mazda2 at $100. We'll bid for you up to $1,000.",
-      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $100. We'll bid for you up to $1,000. The auction has been extended by 10 minutes.",
-      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $100."
+      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $100. We'll bid for you up to $1,000. The auction has been extended by 2 minutes.",
+      "quickLeadingAll": "You're winning a 2012 Mazda2 at $100, your full maximum. The reserve isn't met yet.",
+      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $100.",
+      "quickTied": "Another bidder set the same maximum before you, so they're in front. The bid on a 2012 Mazda2 is now $100."
     },
     {
       "n": 5100,
-      "help": "Minimum $5,100. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.",
+      "help": "Minimum $5,100. We bid for you, one increment at a time, up to your max. A bid in the last 2 minutes adds 2 minutes.",
       "minimum": "Enter $5,100 or more.",
       "outbid": "Another bidder's maximum is higher. The current bid is now $5,100. Try a higher maximum.",
       "leading": "You're the highest bidder at $5,100. We'll bid for you up to $10,200.",
-      "leadingExtended": "You're the highest bidder at $5,100. We'll bid for you up to $5,101. The auction has been extended by 10 minutes.",
+      "leadingExtended": "You're the highest bidder at $5,100. We'll bid for you up to $5,101. The auction has been extended by 2 minutes.",
+      "helpReserve": "Minimum $5,100. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. A bid in the last 2 minutes adds 2 minutes.",
+      "tied": "Another bidder set the same maximum before you, so they're in front at $5,100. Try a higher maximum.",
+      "leadingAll": "You're the highest bidder at $5,100, your full maximum.",
+      "leadingAllReserve": "You're the highest bidder at $5,100, your full maximum. The reserve isn't met yet. The auction has been extended by 2 minutes.",
       "confirmTitle": "Confirm your maximum: $5,100",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $5,100.",
+      "confirmLeadReserve": "2018 Toyota HiLux SR5. The reserve isn't met yet. If $5,100 is at or below it, your bid goes in at the full $5,100. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front.",
       "place": "Place bid of up to $5,100",
       "buyTitle": "Buy Now for $5,100?",
       "sold": "Sold for $5,100.",
@@ -59132,19 +59167,27 @@
       "offerLastDeclined": "Your last offer: $5,100 (declined)",
       "offerAsk": "Offer $5,100? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win.",
       "quickHint": "Minimum $5,100. We bid for you, one increment at a time, only as far as needed. If you win at $5,350 you pay the seller $5,350: no buyer fees.",
+      "quickHintReserve": "Minimum $5,100. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. If you win at $5,350 you pay the seller $5,350: no buyer fees.",
       "quickLeading": "You're winning a 2012 Mazda2 at $5,100. We'll bid for you up to $6,000.",
-      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $5,100. We'll bid for you up to $6,000. The auction has been extended by 10 minutes.",
-      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $5,100."
+      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $5,100. We'll bid for you up to $6,000. The auction has been extended by 2 minutes.",
+      "quickLeadingAll": "You're winning a 2012 Mazda2 at $5,100, your full maximum. The reserve isn't met yet.",
+      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $5,100.",
+      "quickTied": "Another bidder set the same maximum before you, so they're in front. The bid on a 2012 Mazda2 is now $5,100."
     },
     {
       "n": 20500,
-      "help": "Minimum $20,500. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.",
+      "help": "Minimum $20,500. We bid for you, one increment at a time, up to your max. A bid in the last 2 minutes adds 2 minutes.",
       "minimum": "Enter $20,500 or more.",
       "outbid": "Another bidder's maximum is higher. The current bid is now $20,500. Try a higher maximum.",
       "leading": "You're the highest bidder at $20,500. We'll bid for you up to $41,000.",
-      "leadingExtended": "You're the highest bidder at $20,500. We'll bid for you up to $20,501. The auction has been extended by 10 minutes.",
+      "leadingExtended": "You're the highest bidder at $20,500. We'll bid for you up to $20,501. The auction has been extended by 2 minutes.",
+      "helpReserve": "Minimum $20,500. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. A bid in the last 2 minutes adds 2 minutes.",
+      "tied": "Another bidder set the same maximum before you, so they're in front at $20,500. Try a higher maximum.",
+      "leadingAll": "You're the highest bidder at $20,500, your full maximum.",
+      "leadingAllReserve": "You're the highest bidder at $20,500, your full maximum. The reserve isn't met yet. The auction has been extended by 2 minutes.",
       "confirmTitle": "Confirm your maximum: $20,500",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $20,500.",
+      "confirmLeadReserve": "2018 Toyota HiLux SR5. The reserve isn't met yet. If $20,500 is at or below it, your bid goes in at the full $20,500. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front.",
       "place": "Place bid of up to $20,500",
       "buyTitle": "Buy Now for $20,500?",
       "sold": "Sold for $20,500.",
@@ -59153,19 +59196,27 @@
       "offerLastDeclined": "Your last offer: $20,500 (declined)",
       "offerAsk": "Offer $20,500? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win.",
       "quickHint": "Minimum $20,500. We bid for you, one increment at a time, only as far as needed. If you win at $20,750 you pay the seller $20,750: no buyer fees.",
+      "quickHintReserve": "Minimum $20,500. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. If you win at $20,750 you pay the seller $20,750: no buyer fees.",
       "quickLeading": "You're winning a 2012 Mazda2 at $20,500. We'll bid for you up to $21,400.",
-      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $20,500. We'll bid for you up to $21,400. The auction has been extended by 10 minutes.",
-      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $20,500."
+      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $20,500. We'll bid for you up to $21,400. The auction has been extended by 2 minutes.",
+      "quickLeadingAll": "You're winning a 2012 Mazda2 at $20,500, your full maximum. The reserve isn't met yet.",
+      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $20,500.",
+      "quickTied": "Another bidder set the same maximum before you, so they're in front. The bid on a 2012 Mazda2 is now $20,500."
     },
     {
       "n": 1234567,
-      "help": "Minimum $1,234,567. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.",
+      "help": "Minimum $1,234,567. We bid for you, one increment at a time, up to your max. A bid in the last 2 minutes adds 2 minutes.",
       "minimum": "Enter $1,234,567 or more.",
       "outbid": "Another bidder's maximum is higher. The current bid is now $1,234,567. Try a higher maximum.",
       "leading": "You're the highest bidder at $1,234,567. We'll bid for you up to $2,469,134.",
-      "leadingExtended": "You're the highest bidder at $1,234,567. We'll bid for you up to $1,234,568. The auction has been extended by 10 minutes.",
+      "leadingExtended": "You're the highest bidder at $1,234,567. We'll bid for you up to $1,234,568. The auction has been extended by 2 minutes.",
+      "helpReserve": "Minimum $1,234,567. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. A bid in the last 2 minutes adds 2 minutes.",
+      "tied": "Another bidder set the same maximum before you, so they're in front at $1,234,567. Try a higher maximum.",
+      "leadingAll": "You're the highest bidder at $1,234,567, your full maximum.",
+      "leadingAllReserve": "You're the highest bidder at $1,234,567, your full maximum. The reserve isn't met yet. The auction has been extended by 2 minutes.",
       "confirmTitle": "Confirm your maximum: $1,234,567",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $1,234,567.",
+      "confirmLeadReserve": "2018 Toyota HiLux SR5. The reserve isn't met yet. If $1,234,567 is at or below it, your bid goes in at the full $1,234,567. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front.",
       "place": "Place bid of up to $1,234,567",
       "buyTitle": "Buy Now for $1,234,567?",
       "sold": "Sold for $1,234,567.",
@@ -59174,9 +59225,12 @@
       "offerLastDeclined": "Your last offer: $1,234,567 (declined)",
       "offerAsk": "Offer $1,234,567? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win.",
       "quickHint": "Minimum $1,234,567. We bid for you, one increment at a time, only as far as needed. If you win at $1,234,817 you pay the seller $1,234,817: no buyer fees.",
+      "quickHintReserve": "Minimum $1,234,567. The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there. If you win at $1,234,817 you pay the seller $1,234,817: no buyer fees.",
       "quickLeading": "You're winning a 2012 Mazda2 at $1,234,567. We'll bid for you up to $1,235,467.",
-      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $1,234,567. We'll bid for you up to $1,235,467. The auction has been extended by 10 minutes.",
-      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $1,234,567."
+      "quickLeadingExtended": "You're winning a 2012 Mazda2 at $1,234,567. We'll bid for you up to $1,235,467. The auction has been extended by 2 minutes.",
+      "quickLeadingAll": "You're winning a 2012 Mazda2 at $1,234,567, your full maximum. The reserve isn't met yet.",
+      "quickOutbid": "Another bidder's maximum is higher. The bid on a 2012 Mazda2 is now $1,234,567.",
+      "quickTied": "Another bidder set the same maximum before you, so they're in front. The bid on a 2012 Mazda2 is now $1,234,567."
     }
   ],
   "untilClose": [
@@ -69757,7 +69811,7 @@
     "closesLine": [
       {
         "when": "Friday 25 December at 7pm Brisbane time",
-        "out": "Listed now, it closes Friday 25 December at 7pm Brisbane time. A bid in the last minutes pushes the close back a little, so nobody is sniped."
+        "out": "Listed now, it closes Friday 25 December at 7pm Brisbane time. A bid in the last 2 minutes adds 2 minutes, so nobody is sniped."
       }
     ],
     "closesBuy": [
@@ -70180,7 +70234,7 @@
       "closesLine": [
         {
           "when": "Monday 21 December at 7pm Brisbane time",
-          "out": "It goes live as soon as you list it. Listed now, it closes Monday 21 December at 7pm Brisbane time. A bid in the last minutes pushes the close back, so nobody is sniped."
+          "out": "It goes live as soon as you list it. Listed now, it closes Monday 21 December at 7pm Brisbane time. A bid in the last 2 minutes adds 2 minutes, so nobody is sniped."
         }
       ],
       "askingLine": [

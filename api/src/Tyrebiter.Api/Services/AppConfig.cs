@@ -20,8 +20,8 @@ public sealed record AppEnv(string SiteUrl, string Phone, string SupportEmail, s
 /// </summary>
 public static partial class AppConfig
 {
-    private sealed record Lists(JsonObject DefaultFees, JsonObject MarketFees, string[] MarketCategories, string[] MarketStates, int MechanicFeeDefault,
-        string[] Categories, string[] States);
+    private sealed record Lists(JsonObject DefaultFees, JsonObject MarketFees, string[] MarketCategories, string[] MarketStates, int LateBidMinutes,
+        int MechanicFeeDefault, string[] Categories, string[] States);
 
     private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     private static readonly string[] PriceKeys = ["packages", "package_bands", "extras", "parts", "free_relist_days", "private_limit", "store_price", "store_setup",
@@ -35,7 +35,7 @@ public static partial class AppConfig
         var a = root["appConfig"] ?? throw new InvalidOperationException("shared.json has no appConfig: run api/tools/export-shared.mjs");
         static string[] Strings(JsonNode? n) => n!.AsArray().Select((x) => (string)x!).ToArray();
         return new(a["defaultFees"]!.AsObject(), a["marketFees"]!.AsObject(), Strings(a["marketCategories"]), Strings(a["marketStates"]),
-            (int)a["mechanicFeeDefault"]!, Strings(root["categories"]), Strings(root["states"]));
+            (int)a["lateBidMinutes"]!, (int)a["mechanicFeeDefault"]!, Strings(root["categories"]), Strings(root["states"]));
     }
 
     private static JsonObject ObjectOrEmpty(JsonNode? n) => n as JsonObject ?? [];
@@ -56,6 +56,7 @@ public static partial class AppConfig
         var auction = Copy(s["auction"]);
         auction["live_only"] = false;
         auction["format"] = "own";
+        auction["extend_minutes"] = Shared.LateBidMinutes;
         var selling = Copy(s["selling"]);
         selling["categories"] = new JsonArray(Shared.MarketCategories.Select((c) => (JsonNode)c).ToArray());
         selling["states"] = new JsonArray(Shared.MarketStates.Select((c) => (JsonNode)c).ToArray());

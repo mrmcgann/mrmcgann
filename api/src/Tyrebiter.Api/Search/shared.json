@@ -6347,6 +6347,7 @@
       "ACT",
       "NT"
     ],
+    "lateBidMinutes": 2,
     "mechanicFeeDefault": 495
   },
   "reader": {
@@ -15746,8 +15747,9 @@
           "5. How an item sells",
           [
             "The seller chooses how they sell: by auction, or with an asking price; car parts and car stereos sell by auction or Buy Now only. Each auction listing is its own online auction. The seller chooses how long it runs (2 to 30 days after it goes live) and the time it closes; the listing shows the close in the time where the item is. A bid in the last {{EXTEND}} minutes moves the close {{EXTEND}} minutes later, every time, so nobody wins by bidding in the last second. If Tyrebiter isn’t working properly around the time auctions close, or we’ve planned maintenance then, we may move those auctions’ closes later (by the same time for each, and to at least an hour from when we do it) so everyone gets a fair chance to bid: we tell their bidders, watchers and sellers, and say so on our Site status page. An auction that has already closed stays closed.",
+            "<b>Your maximum bid.</b> You enter the most you’d pay, and we bid for you, one step at a time, only as far as needed to keep you in front. While bidding hasn’t met the reserve, a maximum at or below the reserve goes in as your bid in full; with one above it, your bid goes to the reserve, and we bid for you from there. If two members set the same maximum, the one who set it first is in front.",
             "A bid is an offer to the seller to buy at that price. You can withdraw your bid until bidding closes (a withdrawal in the last {{EXTEND}} minutes extends the close, like a bid). When bidding closes, the highest bid that meets the reserve (or any bid, if there’s no reserve) makes a binding contract between the seller and that bidder.",
-            "If bidding ends below the reserve, the highest bid goes to the seller, who has {{REFERRAL_DAYS}} business days to accept or decline it; the bid stays binding until they decide. If the seller declines it (or doesn’t answer in time), or nobody bids on a listing with a reserve, members can make offers for {{OFFER_DAYS}} business days, and a seller who accepts one has sold it. Where the seller has set a Buy Now price, using it buys the item straight away at that price.",
+            "If bidding ends below the reserve, the highest bid goes to the seller, who has {{REFERRAL_DAYS}} business days to accept or decline it; the bid stays binding until they decide. If the seller declines it (or doesn’t answer in time), or nobody bids on a listing with a reserve, members can make offers for {{OFFER_DAYS}} business days, and a seller who accepts one has sold it. Where the seller of an auction has set a Buy Now price, using it buys the item straight away at that price; it can be used until bidding meets the reserve or, with no reserve, until the first bid.",
             "<b>Making an offer.</b> A private seller can let buyers make an offer on a listing that’s still open: an auction until bidding meets its reserve (or, with no reserve, for more than the bidding), a Buy Now only listing, or an asking price. Your offer is in whole dollars, up to the asking price or below the Buy Now price (for each, and how many, where there are several), and says how you’d get the item. It runs for 24 hours, or until the listing closes if that’s sooner. The seller can accept it, decline it or send you one counter-offer, which runs for 24 hours in the same way for you to accept or decline. <b>An offer the seller accepts, or a counter-offer you accept, is a binding purchase at that price</b>, as Buy Now is, and the listing closes (an auction too, whatever bidding has reached; a Buy Now only listing stays up while it has some left). You can take your offer back until the seller answers it, and the seller can take back a counter-offer until you answer that. You can make up to 7 offers on a listing, one at a time.",
             "An offer closes by itself, and we tell you why, when it can’t stand any longer: the listing sells or comes down, there aren’t that many left, bidding meets its reserve or reaches your offer, the seller brings the price down to your offer or below, or a key fact on the listing changes. Only the seller sees your offer, with your member name and feedback, and a listing sold by an offer never shows for how much.",
             "<b>A Fixed Price Offer.</b> Within 45 days of an auction or a Buy Now only listing closing without selling (or with some of it left), its seller can send one Fixed Price Offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7 days. Accepting it is a binding purchase at that price, as Buy Now is: where there’s one, the first member to accept it buys it; where there are several, each member who accepts chooses how many, from what’s left. You can say no thanks, and the seller can withdraw it until it’s accepted. If a listing you bid on or watched closes without selling, you can ask its seller to send one, or to list it again: they’re told someone asked, never who.",
@@ -15910,7 +15912,7 @@
           "s-sale",
           "5. Selling it",
           [
-            "You choose how long your auction runs (2 to 30 days after it goes live) and the time it closes, on the clock where the item is. Once it’s live, the close stays, except that a late bid extends it, and that we may move it later if Tyrebiter isn’t working properly around then, or for planned maintenance (we tell you and your bidders and watchers, and say so on our Site status page). When bidding closes, the highest bid that meets your reserve (or any bid, if you set none) is a binding sale to that bidder at that price. Below your reserve, you have {{REFERRAL_DAYS}} business days to accept or decline the highest bid. A Buy Now price you set, or an offer you accept, is a binding sale too.",
+            "You choose how long your auction runs (2 to 30 days after it goes live) and the time it closes, on the clock where the item is. Once it’s live, the close stays, except that a late bid extends it, and that we may move it later if Tyrebiter isn’t working properly around then, or for planned maintenance (we tell you and your bidders and watchers, and say so on our Site status page). When bidding closes, the highest bid that meets your reserve (or any bid, if you set none) is a binding sale to that bidder at that price. Below your reserve, you have {{REFERRAL_DAYS}} business days to accept or decline the highest bid. A buyer using a Buy Now price you set, or an offer you accept, is a binding sale too. On an auction, Buy Now can be used until bidding meets your reserve or, with no reserve, until the first bid.",
             "You can lower or remove your reserve at any time, but not raise it once bidding has started. Don’t bid on your own listing or have anyone bid for you, and don’t sell it elsewhere while it’s listed: if it’s sold or damaged before bidding closes, tell us at once so we can take it down and tell the bidders.",
             "<b>The people who live or work with you can’t bid on your auctions</b> (your household, and the people on your business’s team): they can still use Buy Now or an asking price. Bidding to push your price up is shill bidding. We look for it, including bids between accounts that share details, take those bids off and close the accounts involved, and the buyer of a sale it pushed up can treat the sale as fraudulent and cancel it. We look into a change to the bank account your buyers pay into, too, if it’s made while a buyer may be paying.",
             "<b>Buy Now only</b> is for car parts and car stereos: buyers buy at your price straight away, with no bidding. If you have several the same, list them together on one listing with how many you’ve got (up to 1,000): only identical items, never different things on one listing, and never a quantity that isn’t real. Each buyer chooses how many, and each purchase is a binding sale of its own, with its own buyer to be paid by and its own feedback. The listing closes once they’ve all sold, or when it runs its time; you can relist what’s left from My listings. If a purchase falls through while it’s listed, its items go back on the listing.",
@@ -16379,7 +16381,15 @@
             ],
             [
               "How long does an auction run?",
-              "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last {{EXTEND}} minutes pushes the close back {{EXTEND}} minutes, so nobody is sniped."
+              "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last {{EXTEND}} minutes adds {{EXTEND}} minutes to the close, every time, so nobody is sniped."
+            ],
+            [
+              "How does my maximum bid work?",
+              "Enter the most you'd pay, and we bid for you, one step at a time, only as far as needed to keep you in front. While bidding hasn't met the reserve, a maximum at or below the reserve goes in as your bid in full, and with a higher one your bid goes to the reserve, then we bid for you from there. Nobody else sees your maximum (once it's all in, it shows only as the current bid). If someone set the same maximum before you, they stay in front. Raise yours at any time until the auction closes."
+            ],
+            [
+              "Why has Buy Now gone from an auction?",
+              "Buy Now can be used until bidding meets the reserve or, when there's no reserve, until the first bid. After that the auction decides. If a bid is withdrawn and the reserve isn't met any more, Buy Now comes back."
             ],
             [
               "What if Tyrebiter isn't working when an auction closes?",
@@ -16507,7 +16517,7 @@
             ],
             [
               "How long does my auction run?",
-              "You choose: 2 to 30 days after it goes live, closing at the hour you pick."
+              "You choose: 2 to 30 days after it goes live, closing at the hour you pick. A bid in the last {{EXTEND}} minutes adds {{EXTEND}} minutes, every time."
             ],
             [
               "When does it go live?",

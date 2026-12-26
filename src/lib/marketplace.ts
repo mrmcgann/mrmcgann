@@ -2,7 +2,7 @@
 // the seller directly and pay us nothing; sellers pay a listing fee. Pure: shared by the website and the phone app.
 // The sentences marked "word for word" are also sent by the database (migration 44): tests/unit/marketplace.test.mjs
 // holds the two together.
-import { money } from "./format.ts";
+import { LATE_BID_MINUTES, money } from "./format.ts";
 
 export type SellingSettings = { model?: string; listing_fee?: number | string; private_limit?: number | string } | null | undefined;
 
@@ -37,8 +37,9 @@ export function marketplaceSettings<T extends SettingsMap>(s: T): T {
   return {
     ...s,
     fees: { ...(s.fees || {}), ...MARKET_FEES },
-    // each listing is its own timed auction, closing when its seller chose (migration 47): no weekly or live auctions
-    auction: { ...(s.auction || {}), live_only: false, format: "own" },
+    // each listing is its own timed auction, closing when its seller chose (migration 47): no weekly or live auctions;
+    // a late bid adds Trade Me's 2 minutes (migration 152)
+    auction: { ...(s.auction || {}), live_only: false, format: "own", extend_minutes: LATE_BID_MINUTES },
     selling: { ...(s.selling || {}), categories: MARKET_CATEGORIES, states: MARKET_STATES, unregistered_only: false, after_auction_states: [] },
   };
 }

@@ -22,7 +22,7 @@ import { consumerRights } from "@/lib/listing";
 import { ESTIMATE_NOTE, RESERVE_NOTE as AGENT_RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
 import { deliveryLines, paymentLines } from "@/lib/listItem";
-import { CLOSED_WORDS, OFFER, SEE_PURCHASE, soldLine } from "@/lib/buyWords";
+import { BID_WORDS, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidHelp, bidLeading, bidOutbid, reserveOpen, soldLine } from "@/lib/buyWords";
 
 type Live = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state">;
 export type LotSale = { slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string; closes_at?: string | null; weekly?: boolean; auctioneer?: string | null } | null;
@@ -152,6 +152,8 @@ export function BidPanel(props: {
   // auction, a bid can be withdrawn until it closes, and the close is told on the vehicle's own clock
   const ownClose = isMarketLot(lot) && lot.method !== "tender" && !live.live_state;
   const untilClose = !!weekly || ownClose;
+  // the reserve still to meet: a maximum goes in in full below it, or at it (migration 152)
+  const reserve = ownClose && reserveOpen({ has_reserve: lot.has_reserve, reserve_met: live.reserve_met });
   const opensMs = lot.starts_at ? new Date(lot.starts_at).getTime() - skew : 0;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -193,9 +195,11 @@ export function BidPanel(props: {
     if (res.status === 402) { setShort({ need: data.need, have: data.have, amount: typed }); return; }
     if (!res.ok) { setMsg({ kind: "bad", text: data.error }); void sync(); return; }
     setMyMax(typed);
-    apply({ current_bid: data.current_bid, ends_at: data.ends_at, bid_count: live.bid_count + 1 });
+    apply({ current_bid: data.current_bid, ends_at: data.ends_at, bid_count: live.bid_count + 1, reserve_met: data.reserve_met });
     setLeaderIsMe(data.status === "leading");
-    setMsg(data.status === "leading"
+    setMsg(ownClose
+      ? data.status === "leading" ? { kind: "ok", text: bidLeading(Number(data.current_bid), typed, !!data.extended, data.reserve_met) } : { kind: "bad", text: bidOutbid(Number(data.current_bid), typed) }
+      : data.status === "leading"
       ? { kind: "ok", text: `You're the highest bidder at ${money(data.current_bid)}. We'll bid for you up to ${money(typed)}.${data.extended ? (liveSale ? " The countdown has been reset." : " The auction has been extended by 10 minutes.") : ""}` }
       : { kind: "bad", text: `Another bidder's maximum is higher. The current bid is now ${money(data.current_bid)}. Try a higher maximum.` });
     void sync();
@@ -204,7 +208,7 @@ export function BidPanel(props: {
   // A bid can be withdrawn until the hammer falls: an early bid, a bid while it's up in a live auction, or a bid in a
   // weekly auction until it closes (Sale of Goods Act 1896 (Qld) s 59).
   async function withdraw() {
-    if (!window.confirm(untilClose ? "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close."
+    if (!window.confirm(ownClose ? BID_WORDS.withdrawAsk : untilClose ? "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close."
       : waiting ? "Withdraw your early bid? You can bid again any time before the hammer falls." : "Withdraw your bid now? The price is worked out again without it, and the countdown gives the room a moment to answer.")) return;
     setBusy(true); setMsg(null);
     const res = await fetch("/api/bid", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: lot.id }) });
@@ -278,7 +282,7 @@ export function BidPanel(props: {
         <form onSubmit={review} style={{ display: "flex", flexDirection: "column", gap: 14 }} noValidate>
           <label className="field"><span>Your maximum bid</span>
             <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} aria-describedby="bidhelp" /></span>
-            <span className="hint" id="bidhelp">Minimum {money(minNext)}. We bid for you, one increment at a time, up to your max. {extendLine}</span>
+            <span className="hint" id="bidhelp">{ownClose ? bidHelp(minNext, reserve) : `Minimum ${money(minNext)}. We bid for you, one increment at a time, up to your max. ${extendLine}`}</span>
           </label>
           {!short && <DepositNeed fees={fees} deposit={props.deposit ?? null} amount={typed} holdingHere={leading && myMax ? depositFor(myMax, fees) : 0} lotId={lot.id} signedIn={!!userId && !missing.length} />}
           {short && <DepositShort need={short.need} have={short.have} amount={short.amount} lotId={lot.id} />}
@@ -308,7 +312,7 @@ export function BidPanel(props: {
           <div style={{ fontSize: 14, lineHeight: 1.45, padding: "12px 14px", borderRadius: 14, background: "var(--panel)" }}>{payNote}</div>
         </div>
         )}
-        {confirm && <BidConfirm lot={lot} typed={typed} minNext={minNext} fees={fees} cardLabel={cardLabel} busy={busy} onPlace={placeBid} onClose={() => setConfirm(false)} withdrawable={liveSale ? true : untilClose ? "close" : false} />}
+        {confirm && <BidConfirm lot={lot} typed={typed} minNext={minNext} fees={fees} cardLabel={cardLabel} busy={busy} onPlace={placeBid} onClose={() => setConfirm(false)} withdrawable={liveSale ? true : untilClose ? "close" : false} reserve={reserve} />}
         {buyOpen && bn && bnPrev && (
           <Modal title={`Buy it now for ${money(bn)}?`} onClose={() => setBuyOpen(false)}>
             <p className="muted">{lot.title}. The auction ends straight away and it&apos;s yours{isMarketLot(lot) ? "" : ", as is, where is"}.</p>

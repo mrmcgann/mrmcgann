@@ -136,6 +136,7 @@ ok('a listing: its numbers read right', LISTING_PAGE.bids(1) === '(1 bid)' && LI
 ok('a listing: taking it down tells the seller why and its bidders that nothing sold', /seller is told why/.test(LISTING_PAGE.takeDownConfirm) && /nothing was sold/.test(LISTING_PAGE.takeDownConfirm));
 ok("a listing: a refund goes back on the seller's balance", LISTING_PAGE.refundConfirm('$39.00') === '$39.00 goes back on their balance.');
 ok('a listing: a number that isn\'t a listing says so', LISTING_PAGE.missing(7) === "There's no listing #7.");
+ok("a listing: Buy Now that's gone from an auction, and why", LISTING_PAGE.buyNowGone('$1,500', true) === '$1,500, gone since bidding met the reserve' && LISTING_PAGE.buyNowGone('$90', false) === '$90, gone since the first bid');
 ok('a listing: how it sold, in words', LISTING_PAGE.via.buy_now === 'Buy Now' && LISTING_PAGE.via.offer === 'an offer' && LISTING_PAGE.via.auction === 'the auction');
 ok('correcting: only what the seller asked, never its category, state, prices or close', /category, state, prices and close stay/.test(CORRECT_WORDS.note));
 const correctable = read('src/lib/adminActions.ts').match(/export const CORRECTABLE[^=]*= \{([\s\S]*?)\n\};/)[1];

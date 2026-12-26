@@ -23,7 +23,7 @@ import { ACK_CHECK, premiumLabel, feesLine } from "@/lib/transport";
 import { ESTIMATE_NOTE, RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
 import { deliveryLines, paymentLines } from "@/lib/listItem";
-import { soldLine } from "@/lib/buyWords";
+import { BID_WORDS, CONFIRM_BID, bidHelp, bidLeading, bidOutbid, reserveOpen, soldLine } from "@/lib/buyWords";
 
 type Msg = { kind: "ok" | "bad"; text: string } | null;
 
@@ -80,7 +80,10 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
   // a weekly auction (migration 40): bidding opens when the auction does (Monday 11am), and a bid can be withdrawn until it closes
   const weekly = sale && sale.mode !== "live" && sale.closes_at ? sale : null;
   // a marketplace listing is its own timed auction (migration 47): a bid can be withdrawn until it closes, as in the week
-  const untilClose = !!weekly || (isMarketLot(lot) && lot.method !== "tender" && !lot.live_state);
+  const ownClose = isMarketLot(lot) && lot.method !== "tender" && !lot.live_state;
+  const untilClose = !!weekly || ownClose;
+  // the reserve still to meet: a maximum goes in in full below it, or at it (migration 152)
+  const reserve = ownClose && reserveOpen({ has_reserve: lot.has_reserve, reserve_met: L.reserve_met });
   const notOpen = !!lot.starts_at && new Date(lot.starts_at).getTime() > now;
   const ended = L.status !== "live" || (!waiting && L.ends_at ? endsMs <= now : false);
   const typed = digits(amount);
@@ -109,13 +112,15 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
   async function placeBid() {
     setBusy(true);
     try {
-      const d = await api<{ status: string; current_bid: number; ends_at: string; extended: boolean }>("/api/bid", { body: { lotId: lot.id, max: typed } });
+      const d = await api<{ status: string; current_bid: number; ends_at: string; extended: boolean; reserve_met: boolean }>("/api/bid", { body: { lotId: lot.id, max: typed } });
       setSheet(null);
       setMyMax(typed);
-      apply({ current_bid: d.current_bid, ends_at: d.ends_at, bid_count: L.bid_count + 1 });
+      apply({ current_bid: d.current_bid, ends_at: d.ends_at, bid_count: L.bid_count + 1, reserve_met: d.reserve_met });
       setLeading(d.status === "leading");
       if (Platform.OS !== "web") Haptics.notificationAsync(d.status === "leading" ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
-      setMsg(d.status === "leading"
+      setMsg(ownClose
+        ? d.status === "leading" ? { kind: "ok", text: bidLeading(Number(d.current_bid), typed, d.extended, d.reserve_met) } : { kind: "bad", text: bidOutbid(Number(d.current_bid), typed) }
+        : d.status === "leading"
         ? { kind: "ok", text: `You're the highest bidder at ${money(d.current_bid)}. We'll bid for you up to ${money(typed)}.${d.extended ? (liveSale ? " The countdown has been reset." : " The auction has been extended by 10 minutes.") : ""}` }
         : { kind: "bad", text: `Another bidder's maximum is higher. The current bid is now ${money(d.current_bid)}. Try a higher maximum.` });
       onMineChange();
@@ -135,7 +140,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
     try {
       await api("/api/bid", { method: "DELETE", body: { lotId: lot.id } });
       setMyMax(null); setLeading(false);
-      setMsg({ kind: "ok", text: untilClose ? "Your bid has been withdrawn. You won't buy it unless you bid again. A withdrawal in the last 10 minutes adds 10 minutes to the close." : "Your bid has been withdrawn. You won't buy this vehicle unless you bid again." });
+      setMsg({ kind: "ok", text: ownClose ? BID_WORDS.withdrawn : untilClose ? "Your bid has been withdrawn. You won't buy it unless you bid again. A withdrawal in the last 10 minutes adds 10 minutes to the close." : "Your bid has been withdrawn. You won't buy this vehicle unless you bid again." });
       onMineChange();
     } catch (e) { setMsg({ kind: "bad", text: errText(e) }); }
     setBusy(false);
@@ -197,7 +202,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
             <T v="small">It's up now: bids are taken in the live room until the hammer falls.</T>
           </View>
         ) : (<>
-        <MoneyField testID="bid-amount" label="Your maximum bid" value={amount} onChange={setAmount} hint={`Minimum ${money(minNext)}. We bid for you, one increment at a time, up to your max. ${liveSale ? "When the auctioneer offers it, each bid resets the countdown." : "Bids in the last 10 minutes add 10 minutes."}`} />
+        <MoneyField testID="bid-amount" label="Your maximum bid" value={amount} onChange={setAmount} hint={ownClose ? bidHelp(minNext, reserve) : `Minimum ${money(minNext)}. We bid for you, one increment at a time, up to your max. ${liveSale ? "When the auctioneer offers it, each bid resets the countdown." : "Bids in the last 10 minutes add 10 minutes."}`} />
         {short ? <DepositShortBox need={short.need} have={short.have} amount={short.amount} lotId={lot.id} />
           : signedIn && !missing.length && !market ? <DepositHint fees={fees} deposit={me?.profile?.deposit} amount={typed} holdingHere={leading && myMax ? depositFor(myMax, fees) : 0} lotId={lot.id} /> : null}
         {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
@@ -328,7 +333,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           <Button testID="place-bid" title={`Place bid of up to ${money(typed)}`} busy={busy} disabled={!ack || (bigJump && !sure)} onPress={placeBid} />
           <Button kind="soft" title="Change amount" onPress={() => setSheet(null)} />
         </>}>
-        <T v="muted">{lot.title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. {liveSale ? "It's binding unless you withdraw it before the hammer falls." : untilClose ? "It's binding unless you withdraw it before the auction closes." : "Bids can't be withdrawn."}</T>
+        <T v="muted">{CONFIRM_BID.lead(lot.title, typed, reserve)} {liveSale ? "It's binding unless you withdraw it before the hammer falls." : untilClose ? "It's binding unless you withdraw it before the auction closes." : "Bids can't be withdrawn."}</T>
         {market ? (
           <View testID="confirm-market">
             <LineItem k="If you win at your full maximum, you pay the seller" v={money(preview.price)} bold />

@@ -88,7 +88,7 @@ sealed interface BidSheet {
 
 /**
  * A listing's bidding, kept current (the website's bid panel): the price and time left from the edge's one-second copy,
- * asked every few seconds and faster near the close, never going backwards; the member's own side of it; the bids.
+ * asked every few seconds and faster near the close, never from an older copy; the member's own side of it; the bids.
  * Nothing here calls the API until it's asked to (the screen runs it; a screenshot only draws it).
  */
 class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () -> Instant) {
@@ -117,6 +117,8 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
     /** The amount typed, as the website reads it (only its digits). */
     val typed: Double get() = digits(amount)
     val previewPrice: Double get() = if (typed > 0) typed else minNext
+    /** Bidding still has a reserve to meet, so how a maximum goes in is said first (migration 152). */
+    val reserve: Boolean get() = box.reserveOpen
     val ended: Boolean get() = box.ended(now)
 
     fun leading(userId: String?): Boolean = leaderIsMe ?: box.leading(userId)
@@ -129,7 +131,7 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
         keepAmount()
     }
 
-    /** The listing read again (it closed, or changed): its parts, never taking the price backwards. */
+    /** The listing read again (it closed, or changed): its parts, never from an older copy. */
     fun seed(listing: Listing) {
         box = box.apply(LiveState.of(listing.bundle.lot, listing.trade), clock())
         if (listing.bundle.history.isNotEmpty()) history = listing.bundle.history
@@ -164,8 +166,9 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
         } catch (_: Exception) {
             return
         }
+        // a copy from before their bid doesn't say who leads now
+        if (!box.older(next)) leaderIsMe = null
         box = box.apply(next, Instant.now())
-        leaderIsMe = null
         keepAmount()
         if (box.live.bidCount != lastCount) {
             lastCount = box.live.bidCount
@@ -196,12 +199,20 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
         }
     }
 
-    /** A bid went in: the price, the close and who leads, straight away. */
+    /** A bid went in: the listing exactly as it left it, and who leads, straight away. */
     fun placed(answer: BidAnswer, max: Double) {
         myMax = max
-        box = box.apply(box.live.copy(currentBid = answer.currentBid, endsAt = answer.endsAt ?: box.live.endsAt, bidCount = box.live.bidCount + 1), Instant.now())
+        answer.live?.let { box = box.apply(it, Instant.now()) }
         leaderIsMe = answer.leading
         keepAmount()
+    }
+
+    /** Their bid came off: the listing as that left it. */
+    fun withdrawn(live: LiveState?) {
+        myMax = null
+        live?.let { box = box.apply(it, Instant.now()) }
+        leaderIsMe = false
+        withdrawing = false
     }
 
     companion object {
@@ -265,8 +276,8 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             val answer = model.api.bid(lot.id, max)
             model.sheet = null
             model.placed(answer, max)
-            model.msg = if (answer.leading) Say(true, BuyLines.bidLeading(answer.currentBid, max, buy.bid["extended"].takeIf { answer.extended }))
-            else Say(false, BuyLines.bidOutbid(answer.currentBid))
+            model.msg = if (answer.leading) Say(true, BuyLines.bidLeading(answer.currentBid, max, buy.bid["extended"].takeIf { answer.extended }, answer.reserveMet))
+            else Say(false, BuyLines.bidOutbid(answer.currentBid, max))
             changed()
             model.sync()
         } catch (c: CancellationException) {
@@ -289,10 +300,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
         model.msg = null
         scope.launch {
             try {
-                model.api.withdrawBid(lot.id)
-                model.myMax = null
-                model.leaderIsMe = false
-                model.withdrawing = false
+                model.withdrawn(model.api.withdrawBid(lot.id))
                 model.msg = Say(true, buy.bid["withdrawn"])
                 changed()
                 model.sync()
@@ -403,7 +411,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                     PillButton(buy.bid["buyNow"], ::openBuy, kind = ButtonKind.Blue, height = 48.dp)
                 }
             }
-            MoneyField("Your maximum bid", model.amount, { model.amount = it }, hint = BuyLines.bidHelp(model.minNext))
+            MoneyField("Your maximum bid", model.amount, { model.amount = it }, hint = BuyLines.bidHelp(model.minNext, model.reserve))
             model.msg?.let { Notice(it.text, ok = it.ok) }
             PillButton(buy.bid[if (model.leading(uid)) "raiseMax" else "placeBid"], ::review, Modifier.fillMaxWidth(), enabled = !model.busy, height = 60.dp)
             if (model.myMax != null) {
@@ -454,7 +462,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
 
     when (val s = model.sheet) {
         BidSheet.Confirm -> ConfirmBidDialog(lot.title, listing.trade.sellerType, model.typed, model.minNext, buy, nav, busy = model.busy,
-            place = { scope.launch { place() } }, close = { model.sheet = null })
+            place = { scope.launch { place() } }, close = { model.sheet = null }, reserve = model.reserve)
         is BidSheet.BuyNow -> BuyNowDialog(
             lot.title, listing.trade.sellerType, s.price, payList, buy, nav, close = { model.sheet = null },
             choices = listing.bundle.delivery, last = model.me?.shipTo, combine = model.me?.combine,
@@ -691,6 +699,8 @@ fun SheetDialog(title: String, close: () -> Unit, content: @Composable () -> Uni
 fun ConfirmBidDialog(
     title: String, sellerType: String?, typed: Double, minNext: Double, buy: BuyWords, nav: Nav, busy: Boolean,
     changeLabel: String = "Change amount", place: () -> Unit, close: () -> Unit,
+    /** The reserve isn't met yet, so how the maximum goes in is said first (migration 152). */
+    reserve: Boolean = false,
 ) {
     val w = buy.confirm
     var ack by remember { mutableStateOf(false) }
@@ -699,7 +709,7 @@ fun ConfirmBidDialog(
     SheetDialog(BuyLines.confirmTitle(typed), close) {
         Text(
             buildAnnotatedString {
-                append(BuyLines.confirmLead(title, typed) + " ")
+                append(BuyLines.confirmLead(title, typed, reserve) + " ")
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = C.ink)) { append(w["binding"]) }
             },
             style = T.body.copy(color = C.ink2),

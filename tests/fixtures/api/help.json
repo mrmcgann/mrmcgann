@@ -81,7 +81,15 @@
     ],
     [
      "How long does an auction run?",
-     "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 10 minutes pushes the close back 10 minutes, so nobody is sniped."
+     "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 2 minutes adds 2 minutes to the close, every time, so nobody is sniped."
+    ],
+    [
+     "How does my maximum bid work?",
+     "Enter the most you'd pay, and we bid for you, one step at a time, only as far as needed to keep you in front. While bidding hasn't met the reserve, a maximum at or below the reserve goes in as your bid in full, and with a higher one your bid goes to the reserve, then we bid for you from there. Nobody else sees your maximum (once it's all in, it shows only as the current bid). If someone set the same maximum before you, they stay in front. Raise yours at any time until the auction closes."
+    ],
+    [
+     "Why has Buy Now gone from an auction?",
+     "Buy Now can be used until bidding meets the reserve or, when there's no reserve, until the first bid. After that the auction decides. If a bid is withdrawn and the reserve isn't met any more, Buy Now comes back."
     ],
     [
      "What if Tyrebiter isn't working when an auction closes?",
@@ -209,7 +217,7 @@
     ],
     [
      "How long does my auction run?",
-     "You choose: 2 to 30 days after it goes live, closing at the hour you pick."
+     "You choose: 2 to 30 days after it goes live, closing at the hour you pick. A bid in the last 2 minutes adds 2 minutes, every time."
     ],
     [
      "When does it go live?",

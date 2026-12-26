@@ -90,6 +90,10 @@ export interface Lot {
   /** The next bid would reach the reserve (migration 40): shown as "Next bid meets reserve", never the reserve itself. */
   reserve_near?: boolean;
   buy_now_price: number | null;
+  /** an auction's Buy Now price while it can't be used (migration 152) */
+  buy_now_was?: number | null;
+  /** goes up by one each time the listing changes, so an older copy of it is never shown over a newer one (migration 152) */
+  rev?: number;
   /** how many, and how many have sold: a Buy Now only listing's (migration 89); one otherwise */
   quantity?: number;
   quantity_sold?: number;

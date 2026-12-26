@@ -8862,7 +8862,7 @@
  {
   "fn": "friendly",
   "input": "buy_now_unavailable",
-  "expect": "Buy Now is no longer available on this vehicle.",
+  "expect": "Buy Now is no longer available on this listing.",
   "unexpected": false
  },
  {
@@ -8883,7 +8883,7 @@
  {
   "fn": "friendly",
   "input": "buy_now_unavailable:123",
-  "expect": "Buy Now is no longer available on this vehicle.",
+  "expect": "Buy Now is no longer available on this listing.",
   "unexpected": false
  },
  {
@@ -8904,7 +8904,7 @@
  {
   "fn": "friendly",
   "input": "buy_now_unavailable:4500:1200",
-  "expect": "Buy Now is no longer available on this vehicle.",
+  "expect": "Buy Now is no longer available on this listing.",
   "unexpected": false
  },
  {
@@ -8925,7 +8925,7 @@
  {
   "fn": "friendly",
   "input": "buy_now_unavailable:the seller has until Friday 5pm",
-  "expect": "Buy Now is no longer available on this vehicle.",
+  "expect": "Buy Now is no longer available on this listing.",
   "unexpected": false
  },
  {

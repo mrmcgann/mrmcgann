@@ -153,9 +153,11 @@ public struct LiveState: Decodable, Sendable, Hashable {
     /// A Buy Now only listing's (migration 89): how many, and how many have sold.
     public var quantity: Int
     public var quantitySold: Int
+    /// Goes up by one each time the listing changes (migration 152): which of two copies of it is the newer.
+    public var rev: Int64
 
     enum CodingKeys: String, CodingKey {
-        case status, quantity
+        case status, quantity, rev
         case currentBid = "current_bid", bidCount = "bid_count", endsAt = "ends_at", reserveMet = "reserve_met", reserveNear = "reserve_near"
         case hasReserve = "has_reserve", leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", soldPrice = "sold_price"
         case soldVia = "sold_via", buyNowPrice = "buy_now_price", serverTime = "server_time", quantitySold = "quantity_sold"
@@ -163,7 +165,7 @@ public struct LiveState: Decodable, Sendable, Hashable {
 
     public init(status: String, currentBid: Double = 0, bidCount: Int = 0, endsAt: String? = nil) {
         self.status = status; self.currentBid = currentBid; self.bidCount = bidCount; self.endsAt = endsAt
-        reserveMet = false; reserveNear = false; hasReserve = false; quantity = 1; quantitySold = 0
+        reserveMet = false; reserveNear = false; hasReserve = false; quantity = 1; quantitySold = 0; rev = 0
     }
 
     /// How many can still be bought.
@@ -187,6 +189,7 @@ public struct LiveState: Decodable, Sendable, Hashable {
         serverTime = c.maybe(.serverTime)
         quantity = c.or(.quantity, 1)
         quantitySold = c.or(.quantitySold, 0)
+        rev = c.or(.rev, 0)
     }
 
     /// What the page loaded, before the first copy from the edge.
@@ -206,6 +209,7 @@ public struct LiveState: Decodable, Sendable, Hashable {
         buyNowPrice = lot.buyNowPrice
         quantity = lot.quantity
         quantitySold = lot.quantitySold
+        rev = lot.rev
     }
 }
 
@@ -353,14 +357,18 @@ public struct WatchOffer: Decodable, Sendable, Hashable {
     }
 }
 
-/// What a bid came to (place_bid()): leading or not, the price now, and when it closes (later, if it was extended).
+/// What a bid came to (place_bid()): leading or not, the price now, when it closes (later, if it was extended), and the
+/// listing exactly as the bid left it.
 public struct BidAnswer: Decodable, Sendable, Hashable {
     public var status: String
     public var currentBid: Double
     public var endsAt: String?
     public var extended: Bool
+    /// Whether bidding has met the reserve (true without one).
+    public var reserveMet: Bool
+    public var live: LiveState?
 
-    enum CodingKeys: String, CodingKey { case status, extended, currentBid = "current_bid", endsAt = "ends_at" }
+    enum CodingKeys: String, CodingKey { case status, extended, live, currentBid = "current_bid", endsAt = "ends_at", reserveMet = "reserve_met" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -368,6 +376,8 @@ public struct BidAnswer: Decodable, Sendable, Hashable {
         currentBid = c.amount(.currentBid) ?? 0
         endsAt = c.maybe(.endsAt)
         extended = c.or(.extended, false)
+        reserveMet = c.or(.reserveMet, true)
+        live = c.maybe(.live)
     }
 
     public var leading: Bool { status == "leading" }
@@ -768,7 +778,12 @@ extension TyrebiterAPI {
         try decode(BidAnswer.self, try await call("POST", "/api/bid", body: ["lotId": .number(Double(lotId)), "max": .number(max)]))
     }
 
-    public func withdrawBid(_ lotId: Int64) async throws { _ = try await call("DELETE", "/api/bid", body: ["lotId": .number(Double(lotId))]) }
+    /// Takes the member's bid off: the listing as that leaves it (the price is worked out as if they'd never bid).
+    @discardableResult
+    public func withdrawBid(_ lotId: Int64) async throws -> LiveState? {
+        struct Answer: Decodable { var live: LiveState? }
+        return try decode(Answer.self, try await call("DELETE", "/api/bid", body: ["lotId": .number(Double(lotId))])).live
+    }
 
     /// Buy Now: the auction ends and it's theirs; from a Buy Now only listing (migration 89), as many as they choose; and
     /// how they'll get it (migration 90: DeliveryDraft.body()). The purchase's id.

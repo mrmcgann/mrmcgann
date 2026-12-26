@@ -9,8 +9,8 @@ import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { MARKET_RESERVE_NOTE } from '@/lib/marketplace';
 import { consumerRights } from '@/lib/listing';
 import {
-  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, OFFER, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid, bidUntilClose,
-  payWays, referredLine, soldLine, type WatchOfferView,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, OFFER, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid, bidUntilClose, olderCopy,
+  payWays, referredLine, reserveOpen, soldLine, type WatchOfferView,
 } from '@/lib/buyWords';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
@@ -45,14 +45,16 @@ export interface LotMe {
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 
-type Live = Pick<Lot, 'status' | 'current_bid' | 'bid_count' | 'ends_at' | 'reserve_met' | 'reserve_near' | 'leader_id' | 'decision_by' | 'winner_id' | 'sold_price' | 'sold_via' | 'buy_now_price'>;
-const LIVE_KEYS = ['status', 'current_bid', 'bid_count', 'ends_at', 'reserve_met', 'reserve_near', 'leader_id', 'decision_by', 'winner_id', 'sold_price', 'sold_via', 'buy_now_price'] as const;
+type Live = Pick<Lot, 'status' | 'current_bid' | 'bid_count' | 'ends_at' | 'reserve_met' | 'reserve_near' | 'leader_id' | 'decision_by' | 'winner_id' | 'sold_price' | 'sold_via' | 'buy_now_price' | 'rev'>;
+const LIVE_KEYS = ['status', 'current_bid', 'bid_count', 'ends_at', 'reserve_met', 'reserve_near', 'leader_id', 'decision_by', 'winner_id', 'sold_price', 'sold_via', 'buy_now_price', 'rev'] as const;
 const pick = (x: Partial<Live>): Partial<Live> => {
   const o: Record<string, unknown> = {};
   for (const k of LIVE_KEYS) if (x[k] !== undefined) o[k] = x[k];
   return o as Partial<Live>;
 };
 const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
+/** POST /api/bid (place_bid()): how it went, and the listing exactly as the bid left it. */
+export interface BidAnswer { status: string; current_bid: number; extended?: boolean; reserve_met: boolean; live?: Partial<Live> }
 
 /**
  * A listing's price, bidding, Buy Now and offers, the Trade Me way: the price and time left stay current (the edge's
@@ -198,7 +200,7 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
     </div>
 
     @if (confirming()) {
-      <tb-bid-confirm [title]="l.title" [sellerType]="l.seller_type" [typed]="typed()" [minNext]="minNext()" [busy]="busy()" (place)="placeBid()" (closed)="confirming.set(false)" />
+      <tb-bid-confirm [title]="l.title" [sellerType]="l.seller_type" [typed]="typed()" [minNext]="minNext()" [reserve]="reserve()" [busy]="busy()" (place)="placeBid()" (closed)="confirming.set(false)" />
     }
 
     @if (buying(); as bn) {
@@ -272,7 +274,10 @@ export class BidPanel {
   readonly referredLine = referredLine;
 
   /** the listing's changing parts, kept current from the edge */
-  readonly live = linkedSignal<Live>(() => pick(this.lot()) as Live);
+  readonly live = linkedSignal<Lot, Live>({
+    source: () => this.lot(),
+    computation: (lot, was) => (was && was.source.id === lot.id && olderCopy(lot, was.value) ? was.value : (pick(lot) as Live)),
+  });
   readonly hist = linkedSignal<HistoryRow[]>(() => this.history());
   private readonly skew = signal(0);
   private readonly now = signal(Date.now());
@@ -309,7 +314,9 @@ export class BidPanel {
   readonly shownPrice = computed(() => { const v = this.live(); return v.status === 'sold' ? Number(v.sold_price) || 0 : Math.max(Number(v.current_bid) || 0, v.bid_count ? 0 : Number(this.lot().start_price) || 0); });
   readonly buyNow = computed(() => { const v = this.live(); const bn = Number(v.buy_now_price) || 0; return bn && Number(v.current_bid) < bn ? bn : null; });
   readonly closes = computed(() => (this.live().ends_at ? closesLine(this.live().ends_at!, this.lot().state) : ''));
-  readonly help = computed(() => bidHelp(this.minNext()));
+  /** the reserve still to meet: a maximum goes in in full below it, or at it (migration 152) */
+  readonly reserve = computed(() => reserveOpen({ has_reserve: this.lot().has_reserve, reserve_met: this.live().reserve_met }));
+  readonly help = computed(() => bidHelp(this.minNext(), this.reserve()));
   readonly untilClose = computed(() => bidUntilClose(!!this.lot().has_reserve));
   readonly payList = computed(() => paymentLines(this.lot()));
   readonly ways = computed(() => payWays(this.payList(), this.lot().gst_status === 'inc'));
@@ -361,7 +368,7 @@ export class BidPanel {
     });
   }
 
-  /** The listing's changing parts from the edge (it keeps them a second), never going backwards. */
+  /** The listing's changing parts from the edge (it keeps them a second or two). */
   private async sync() {
     try {
       const next = await firstValueFrom(this.api.get<Partial<Live> & { server_time?: string }>(`/api/lots/${this.lot().id}/live`));
@@ -371,12 +378,9 @@ export class BidPanel {
 
   private apply(next: Partial<Live> & { server_time?: string }) {
     if (next.server_time) this.skew.set(new Date(next.server_time).getTime() - Date.now());
-    this.live.update((prev) => {
-      const merged = { ...prev, ...pick(next) };
-      // an older copy arriving after a newer answer never takes the price back
-      if (Number(next.bid_count ?? prev.bid_count) < prev.bid_count && merged.status === prev.status) return prev;
-      return merged;
-    });
+    // a copy from before the one shown never takes the price back, or who leads
+    if (olderCopy(next, this.live())) return;
+    this.live.update((prev) => ({ ...prev, ...pick(next) }));
     if (next.leader_id !== undefined) this.leaderIsMe.set(null);
   }
 
@@ -411,12 +415,12 @@ export class BidPanel {
     const max = this.typed();
     this.busy.set(true);
     try {
-      const d = await firstValueFrom(this.api.post<{ status: string; current_bid: number; ends_at: string; extended?: boolean }>('/api/bid', { lotId: this.lot().id, max }));
+      const d = await firstValueFrom(this.api.post<BidAnswer>('/api/bid', { lotId: this.lot().id, max }));
       this.confirming.set(false);
       this.myMax.set(max);
-      this.apply({ current_bid: Number(d.current_bid), ends_at: d.ends_at, bid_count: this.live().bid_count + 1 });
+      if (d.live) this.apply(d.live);
       this.leaderIsMe.set(d.status === 'leading');
-      this.msg.set(d.status === 'leading' ? { ok: true, text: bidLeading(Number(d.current_bid), max, !!d.extended) } : { ok: false, text: bidOutbid(Number(d.current_bid)) });
+      this.msg.set(d.status === 'leading' ? { ok: true, text: bidLeading(Number(d.current_bid), max, !!d.extended, d.reserve_met) } : { ok: false, text: bidOutbid(Number(d.current_bid), max) });
       this.changed.emit();
       void this.sync();
     } catch (x) {
@@ -433,7 +437,8 @@ export class BidPanel {
     this.busy.set(true);
     this.msg.set(null);
     try {
-      await firstValueFrom(this.api.request<unknown>('DELETE', '/api/bid', { lotId: this.lot().id }));
+      const d = await firstValueFrom(this.api.request<{ live?: Partial<Live> }>('DELETE', '/api/bid', { lotId: this.lot().id }));
+      if (d?.live) this.apply(d.live);
       this.myMax.set(null);
       this.leaderIsMe.set(false);
       this.withdrawing.set(false);

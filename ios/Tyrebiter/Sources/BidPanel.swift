@@ -22,7 +22,7 @@ enum BidSheet: Identifiable, Equatable {
 }
 
 /// A listing's bidding, kept current (the website's bid panel): the price and time left from the edge's one-second copy,
-/// asked every few seconds and faster near the close, never going backwards; the member's own side of it; the bids.
+/// asked every few seconds and faster near the close, never from an older copy; the member's own side of it; the bids.
 @MainActor
 @Observable
 final class BidModel {
@@ -58,6 +58,8 @@ final class BidModel {
     /// The amount typed, as the website reads it (only its digits).
     var typed: Double { Self.digits(amount) }
     var previewPrice: Double { typed > 0 ? typed : minNext }
+    /// Bidding still has a reserve to meet, so how a maximum goes in is said first (migration 152).
+    var reserve: Bool { box.reserveOpen }
     var ended: Bool { box.ended(now: now) }
 
     func leading(_ userId: String?) -> Bool { leaderIsMe ?? box.leading(userId: userId) }
@@ -65,7 +67,7 @@ final class BidModel {
 
     static func digits(_ s: String) -> Double { Double(s.filter(\.isASCII).filter(\.isNumber)) ?? 0 }
 
-    /// The listing read again (it closed, or changed): its parts, never taking the price backwards.
+    /// The listing read again (it closed, or changed): its parts, never from an older copy.
     func seed(_ listing: Listing) {
         box.apply(LiveState(listing.lot, listing.trade), now: now)
         if !listing.history.isEmpty { history = listing.history }
@@ -95,8 +97,9 @@ final class BidModel {
     /// The listing's changing parts from the edge (it keeps them a second).
     func sync(_ api: TyrebiterAPI) async {
         guard let next = try? await api.live(lotId) else { return }
+        // a copy from before their bid doesn't say who leads now
+        if !box.older(next) { leaderIsMe = nil }
         box.apply(next, now: Date())
-        leaderIsMe = nil
         keepAmount()
         await counted(api)
     }
@@ -126,16 +129,20 @@ final class BidModel {
         }
     }
 
-    /// A bid went in: the price, the close and who leads, straight away.
+    /// A bid went in: the listing exactly as it left it, and who leads, straight away.
     func placed(_ answer: BidAnswer, max: Double) {
         myMax = max
-        var next = box.live
-        next.currentBid = answer.currentBid
-        if let end = answer.endsAt { next.endsAt = end }
-        next.bidCount += 1
-        box.apply(next, now: Date())
+        if let live = answer.live { box.apply(live, now: Date()) }
         leaderIsMe = answer.leading
         keepAmount()
+    }
+
+    /// Their bid came off: the listing as that left it.
+    func withdrawn(_ live: LiveState?) {
+        myMax = nil
+        if let live { box.apply(live, now: Date()) }
+        leaderIsMe = false
+        withdrawing = false
     }
 }
 
@@ -176,7 +183,7 @@ struct BidPanel: View {
         .sheet(item: Bindable(model).sheet) { sheet in
             switch sheet {
             case .confirm:
-                ConfirmBidSheet(title: lot.title, sellerType: listing.trade.sellerType, typed: model.typed, minNext: model.minNext) {
+                ConfirmBidSheet(title: lot.title, sellerType: listing.trade.sellerType, typed: model.typed, minNext: model.minNext, reserve: model.reserve) {
                     await place()
                 } close: { model.sheet = nil }
             case let .buyNow(price):
@@ -282,7 +289,7 @@ struct BidPanel: View {
             .padding(.horizontal, 18).padding(.vertical, 14)
             .background(Palette.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        MoneyField(label: "Your maximum bid", text: Bindable(model).amount, hint: Words.bidHelp(model.minNext))
+        MoneyField(label: "Your maximum bid", text: Bindable(model).amount, hint: Words.bidHelp(model.minNext, reserve: model.reserve))
         if let m = model.msg { NoticeBox(text: m.text, ok: m.ok) }
         PillButton(title: buy?.bid[model.leading(uid) ? "raiseMax" : "placeBid"] ?? "", wide: true, height: 60) { review() }
             .disabled(model.busy)
@@ -469,8 +476,8 @@ struct BidPanel: View {
             model.sheet = nil
             model.placed(answer, max: max)
             model.msg = answer.leading
-                ? Say(ok: true, text: Words.bidLeading(answer.currentBid, max: max, extended: answer.extended ? buy?.bid["extended"] : nil))
-                : Say(ok: false, text: Words.bidOutbid(answer.currentBid))
+                ? Say(ok: true, text: Words.bidLeading(answer.currentBid, max: max, extended: answer.extended ? buy?.bid["extended"] : nil, reserveMet: answer.reserveMet))
+                : Say(ok: false, text: Words.bidOutbid(answer.currentBid, max: max))
             await changed()
             await model.sync(app.api)
         } catch let f as APIFailure where f.status == 409 {
@@ -487,10 +494,7 @@ struct BidPanel: View {
         defer { model.busy = false }
         model.msg = nil
         do {
-            try await app.api.withdrawBid(lot.id)
-            model.myMax = nil
-            model.leaderIsMe = false
-            model.withdrawing = false
+            model.withdrawn(try await app.api.withdrawBid(lot.id))
             model.msg = Say(ok: true, text: buy?.bid["withdrawn"] ?? "")
             await changed()
             await model.sync(app.api)
@@ -694,6 +698,8 @@ struct ConfirmBidSheet: View {
     let sellerType: String?
     let typed: Double
     let minNext: Double
+    /// The reserve isn't met yet, so how the maximum goes in is said first (migration 152).
+    var reserve = false
     var changeLabel = "Change amount"
     let place: () async -> Void
     let close: () -> Void
@@ -705,7 +711,7 @@ struct ConfirmBidSheet: View {
         let w = app.words.buy?.confirm ?? WordSet()
         let big = Words.isBigJump(typed, minNext: minNext)
         SheetPage(title: Words.confirmTitle(typed), close: close) {
-            (Text(Words.confirmLead(title, max: typed) + " ") + Text(w["binding"]).font(Txt.strong).foregroundColor(Palette.ink))
+            (Text(Words.confirmLead(title, max: typed, reserve: reserve) + " ") + Text(w["binding"]).font(Txt.strong).foregroundColor(Palette.ink))
                 .font(Txt.body).foregroundStyle(Palette.ink2)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {

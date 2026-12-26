@@ -57,6 +57,7 @@ import au.com.tyrebiter.app.data.WatchBoard
 import au.com.tyrebiter.app.data.WatchItem
 import au.com.tyrebiter.app.data.Watchlist
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.now
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -155,15 +156,10 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
             }
         },
         placed = { item, answer, max ->
-            // a bid from the watchlist went in: its price, close and who leads, straight away; then the list and counts again
-            val me = member.me?.user?.id
-            update(item.id) { x ->
-                x.copy(
-                    lot = x.lot.copy(currentBid = answer.currentBid, endsAt = answer.endsAt ?: x.lot.endsAt, bidCount = x.lot.bidCount + 1),
-                    side = x.side.copy(myMax = max, leaderId = if (answer.leading) me else if (x.side.leaderId == me) null else x.side.leaderId),
-                )
-            }
-            say(BuyLines.quickBidResult(item.lot.title, answer.leading, answer.currentBid, max, shared.words.buy.bid["extended"].takeIf { answer.extended }))
+            // a bid from the watchlist went in: the listing as it left it, straight away; then the list and counts again
+            val now = answer.live
+            update(item.id) { x -> x.copy(lot = x.lot.now(now), side = x.side.copy(myMax = max, leaderId = if (now != null) now.leaderId else x.side.leaderId)) }
+            say(BuyLines.quickBidResult(item.lot.title, answer.leading, answer.currentBid, max, shared.words.buy.bid["extended"].takeIf { answer.extended }, answer.reserveMet))
             scope.launch {
                 member.load()
                 delay(1_000)
@@ -546,6 +542,8 @@ fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit,
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val typed = BidModel.digits(amount)
+    // bidding still has a reserve to meet (migration 152)
+    val reserve = lot.hasReserve && !lot.reserveMet
 
     if (confirming) {
         ConfirmBidDialog(lot.title, item.side.sellerType, typed, minNext, shared.words.buy, nav, busy = busy, place = {
@@ -566,7 +564,7 @@ fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit,
                     busy = false
                 }
             }
-        }, close = { confirming = false })
+        }, close = { confirming = false }, reserve = reserve)
         return
     }
     SheetDialog(if (raising) "Raise your maximum" else "Your maximum bid", close) {
@@ -575,7 +573,7 @@ fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit,
             style = T.muted,
         )
         Text(lot.title, style = T.strong)
-        MoneyField("Your maximum", amount, { amount = it }, hint = BuyLines.quickBidHint(floor, if (typed > 0) typed else minNext))
+        MoneyField("Your maximum", amount, { amount = it }, hint = BuyLines.quickBidHint(floor, if (typed > 0) typed else minNext, reserve))
         error?.let { Notice(it) }
         PillButton(shared.words.buy.bid["placeBid"], {
             if (typed < floor) {

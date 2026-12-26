@@ -94,7 +94,8 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         <div class="rows">
           <div><span>{{ w.start }}</span><b>{{ money(num(d.lot['start_price'])) }}</b></div>
           <div><span>{{ w.reserve }}</span><b data-testid="admin-listing-reserve">{{ d.private.reserve_price != null ? money(d.private.reserve_price) : w.none }}</b></div>
-          @if (num(d.lot['buy_now_price'])) { <div><span>{{ w.buyNow }}</span><b>{{ money(num(d.lot['buy_now_price'])) }}</b></div> }
+          @if (num(d.lot['buy_now_price'])) { <div><span>{{ w.buyNow }}</span><b data-testid="admin-listing-buynow">{{ money(num(d.lot['buy_now_price'])) }}</b></div> }
+          @else if (num(d.lot['buy_now_was'])) { <div><span>{{ w.buyNow }}</span><b data-testid="admin-listing-buynow">{{ w.buyNowGone(money(num(d.lot['buy_now_was'])), !!d.lot['has_reserve']) }}</b></div> }
           <div><span>{{ d.lot.status === 'sold' ? w.soldFor : w.currentBid }}</span><b>{{ money(d.lot.status === 'sold' ? num(d.lot['sold_price']) ?? d.sale?.price : num(d.lot['current_bid'])) }} {{ w.bids(num(d.lot['bid_count']) ?? 0) }}</b></div>
           <div><span>{{ open(d) ? w.closes : w.closed }}</span><b>{{ d.lot['ends_at'] ? closes(d) : w.notSet }}</b></div>
           <div><span>{{ w.package }}</span><b>{{ plan(d) }}</b></div>

@@ -290,7 +290,7 @@ object SellLines {
 
     fun askingRuns(days: Int) = "It runs $days days from when you list it. Take it down from My listings as soon as it's sold."
     fun days(d: Int, usual: Int) = "$d days${if (d == usual) " (most choose this)" else ""}"
-    fun closesLine(whenText: String) = "Listed now, it closes $whenText. A bid in the last minutes pushes the close back a little, so nobody is sniped."
+    fun closesLine(whenText: String) = "Listed now, it closes $whenText. A bid in the last 2 minutes adds 2 minutes, so nobody is sniped."
 
     // a live listing, changed until the first bid (migration 57)
     fun kindLive(label: String, one: String) = "$label: what kind of $one?"
@@ -335,7 +335,7 @@ object SellLines {
     // the plan picker's (PLAN_WORDS)
 
     fun planClosesLine(whenText: String) =
-        "It goes live as soon as you list it. Listed now, it closes $whenText. A bid in the last minutes pushes the close back, so nobody is sniped."
+        "It goes live as soon as you list it. Listed now, it closes $whenText. A bid in the last 2 minutes adds 2 minutes, so nobody is sniped."
     fun planAskingLine(days: Int) =
         "It goes live as soon as you list it, with your asking price, for $days days. Buyers ring or email you; take it down once it's sold."
     fun pricedFor(band: String) = "(priced for $band)"

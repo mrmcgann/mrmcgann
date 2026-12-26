@@ -18,7 +18,7 @@ import { Modal } from './modal';
   host: { style: 'display:contents' },
   template: `
     <tb-modal [title]="w.title(typed())" (closed)="closed.emit()">
-      <p class="muted" style="font-size:16px">{{ w.lead(title(), typed()) }} <b data-testid="confirm-withdraw">{{ w.binding }}</b></p>
+      <p class="muted" style="font-size:16px">{{ w.lead(title(), typed(), reserve()) }} <b data-testid="confirm-withdraw">{{ w.binding }}</b></p>
       <div class="allin" style="border:0;padding:0" data-testid="confirm-market">
         <div class="tot"><span>{{ w.pay }}</span><span>{{ money(typed()) }}</span></div>
         <div class="hint">{{ w.payNote }}</div>
@@ -44,6 +44,8 @@ export class BidConfirm {
   readonly sellerType = input<Lot['seller_type'] | null | undefined>(null);
   readonly typed = input.required<number>();
   readonly minNext = input.required<number>();
+  /** the reserve isn't met yet, so how the maximum goes in is said first (migration 152) */
+  readonly reserve = input(false);
   readonly busy = input(false);
   readonly changeLabel = input('Change amount');
   readonly place = output<void>();

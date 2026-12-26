@@ -264,7 +264,7 @@ object MakeOffer {
  *  and whether it still takes one. */
 fun CardLot.now(live: LiveState?): CardLot = if (live == null) this else copy(
     status = live.status, currentBid = live.currentBid, bidCount = live.bidCount, endsAt = live.endsAt ?: endsAt, reserveMet = live.reserveMet,
-    buyNowPrice = live.buyNowPrice, quantity = live.quantity, quantitySold = live.quantitySold,
+    buyNowPrice = live.buyNowPrice, quantity = live.quantity, quantitySold = live.quantitySold, rev = live.rev,
 )
 
 // ---- the calls

@@ -504,7 +504,7 @@ public sealed class ListingApiTests(ApiFactory api)
         Assert.Equal("tyrebiter-my-listings.csv", csv.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
         var text = await csv.Content.ReadAsStringAsync();
         Assert.StartsWith("Listing,Title,Status,Bids,Highest bid,Sold for,How it sold,Closes,Time zone,Views,Listing fees,Refunded,Success fee\r\n", text.TrimStart('\uFEFF'), StringComparison.Ordinal);
-        Assert.Contains($"\r\n{id},Toyota HiLux SR5 dual cab,Taken down,1,15000,,,", text, StringComparison.Ordinal);
+        Assert.Contains($"\r\n{id},Toyota HiLux SR5 dual cab,Taken down,1,15500,,,", text, StringComparison.Ordinal);
         Assert.Contains(",Sydney,", text, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri("/api/seller/report", UriKind.Relative))).StatusCode);
 
@@ -562,7 +562,7 @@ public sealed class ListingApiTests(ApiFactory api)
         Assert.True((bool)One(live)["fee_paid"]!);
         Assert.True((int)One(live)["watchers"]! >= 1);
         var bid = Assert.Single(One(live)["bids"]!.AsArray())!;
-        Assert.Equal(15000m, (decimal)bid["amount"]!);
+        Assert.Equal(16000m, (decimal)bid["amount"]!);   // all of it: the reserve isn't met yet (migration 152)
         Assert.False(string.IsNullOrEmpty((string?)bid["bidder_mask"]));
         Assert.DoesNotContain("Sal", bid.ToJsonString(), StringComparison.Ordinal);
         var fee = Assert.Single(One(live)["fees"]!.AsArray())!;

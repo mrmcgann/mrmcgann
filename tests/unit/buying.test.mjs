@@ -30,7 +30,7 @@ for (const t of texts) {
 }
 
 // the bid box
-ok('bid: the minimum and the 10 minutes', bidHelp(1100) === 'Minimum $1,100. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.');
+ok('bid: the minimum and the 2 minutes', bidHelp(1100) === 'Minimum $1,100. We bid for you, one increment at a time, up to your max. A bid in the last 2 minutes adds 2 minutes.');
 ok('bid: leading, extended', bidLeading(1200, 2000, true) === `You're the highest bidder at $1,200. We'll bid for you up to $2,000. ${BID_WORDS.extended}`);
 ok('bid: outbid', bidOutbid(1500) === "Another bidder's maximum is higher. The current bid is now $1,500. Try a higher maximum.");
 ok('bid: paid to the seller, how the listing says', payWays(['Bank transfer', 'Cash'], true) === 'No buyer fees. The price includes GST. Pay the seller directly: bank transfer, cash.');

@@ -9,6 +9,7 @@ import { Modal } from "@/components/Modal";
 import { rightsLine } from "@/lib/listing";
 import { ackCheck, feesLine } from "@/lib/transport";
 import { ackPayLine, winPayLine } from "@/lib/deposits";
+import { CONFIRM_BID } from "@/lib/buyWords";
 
 /** How the winner pays, in one sentence (by PayID or bank transfer, with the hold on their card where there is one;
  *  or, the old way, by card). */
@@ -27,9 +28,11 @@ export const isBigJump = (typed: number, minNext: number) => typed >= 50_000 || 
 // maximum, how payment works, the as-is acknowledgement and the consumer-rights line. Nothing is placed until it's
 // confirmed. A bid can be withdrawn until the hammer falls: in a live auction (withdrawable), or until a weekly auction
 // closes (withdrawable "close"), and it says so.
-export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace, onClose, changeLabel = "Change amount", withdrawable = false }: {
+export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace, onClose, changeLabel = "Change amount", withdrawable = false, reserve = false }: {
   lot: Pick<Lot, "title" | "seller_type"> & { collect_from?: string | null }; typed: number; minNext: number; fees: Fees; cardLabel: string | null; busy: boolean;
   onPlace: () => void; onClose: () => void; changeLabel?: string; withdrawable?: boolean | "close";
+  /** the marketplace: the reserve isn't met yet, so how the maximum goes in is said first (migration 152) */
+  reserve?: boolean;
 }) {
   const [sure, setSure] = useState(false);
   const [ack, setAck] = useState(false);
@@ -39,7 +42,7 @@ export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace
   const market = isMarketLot({ fees });
   return (
     <Modal title={`Confirm your maximum: ${money(typed)}`} onClose={onClose}>
-      <p className="muted" style={{ fontSize: 16 }}>{lot.title}. We&apos;ll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. <b data-testid="confirm-withdraw">{withdrawable === "close" ? "It's binding unless you withdraw it before the auction closes." : withdrawable ? "It's binding unless you withdraw it before the hammer falls." : "Bids can't be withdrawn."}</b></p>
+      <p className="muted" style={{ fontSize: 16 }}>{CONFIRM_BID.lead(lot.title, typed, market && reserve)} <b data-testid="confirm-withdraw">{withdrawable === "close" ? "It's binding unless you withdraw it before the auction closes." : withdrawable ? "It's binding unless you withdraw it before the hammer falls." : "Bids can't be withdrawn."}</b></p>
       {market ? (
         <div className="allin" style={{ border: 0, padding: 0 }} data-testid="confirm-market">
           <div className="tot"><span>If you win at your full maximum, you pay the seller</span><span>{money(preview.price)}</span></div>

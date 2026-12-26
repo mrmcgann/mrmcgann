@@ -5,7 +5,7 @@ import { money } from '@/lib/format';
 import { closesLine } from '@/lib/listingPlans';
 import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { consumerRights } from '@/lib/listing';
-import { BID_GATE, BID_WORDS, BUY_NOW, BUY_ONLY, CLOSED_WORDS, availableLine, boughtLine, payWays, soldCountLine } from '@/lib/buyWords';
+import { BID_GATE, BID_WORDS, BUY_NOW, BUY_ONLY, CLOSED_WORDS, availableLine, boughtLine, olderCopy, payWays, soldCountLine } from '@/lib/buyWords';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
 import { errorText } from '../core/errors';
@@ -16,7 +16,7 @@ import type { LotMe } from './bid-panel';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
 import type { DeliveryChoice } from '@/lib/shipping';
 
-type Live = { status: string; ends_at: string | null; quantity: number; quantity_sold: number };
+type Live = { status: string; ends_at: string | null; quantity: number; quantity_sold: number; rev?: number };
 
 /**
  * A Buy Now only listing's box (migration 89; Trade Me's multiple-quantity listings, for parts and accessories): its
@@ -148,9 +148,10 @@ export class BuyBox {
   readonly boughtLine = boughtLine;
 
   /** what changes as people buy, kept current from the edge */
-  readonly live = linkedSignal<Live>(() => {
-    const l = this.lot();
-    return { status: l.status, ends_at: l.ends_at, quantity: Number(l.quantity) || 1, quantity_sold: Number(l.quantity_sold) || 0 };
+  readonly live = linkedSignal<CardLot, Live>({
+    source: () => this.lot(),
+    computation: (l, was) => (was && was.source.id === l.id && olderCopy(l, was.value) ? was.value
+      : { status: l.status, ends_at: l.ends_at, quantity: Number(l.quantity) || 1, quantity_sold: Number(l.quantity_sold) || 0, rev: l.rev }),
   });
   private readonly now = signal(Date.now());
   readonly qty = signal(1);
@@ -200,13 +201,13 @@ export class BuyBox {
     });
   }
 
-  /** What's left, from the edge (it keeps the listing a second), never going backwards. */
+  /** What's left, from the edge (it keeps the listing a second or two): never from a copy older than the one shown. */
   private async sync() {
     try {
       const next = await firstValueFrom(this.api.get<Partial<Live>>(`/api/lots/${this.lot().id}/live`));
-      this.live.update((prev) => (Number(next.quantity_sold ?? prev.quantity_sold) < prev.quantity_sold && next.status === prev.status ? prev
+      this.live.update((prev) => (olderCopy(next, prev) ? prev
         : { status: next.status ?? prev.status, ends_at: next.ends_at ?? prev.ends_at, quantity: Number(next.quantity ?? prev.quantity) || 1,
-            quantity_sold: Number(next.quantity_sold ?? prev.quantity_sold) || 0 }));
+            quantity_sold: Number(next.quantity_sold ?? prev.quantity_sold) || 0, rev: next.rev ?? prev.rev }));
     } catch { /* offline for a moment: keep what we have */ }
   }
 

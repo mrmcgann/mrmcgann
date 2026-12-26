@@ -4360,7 +4360,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('T1', `select my_listings_report() x`); const MR = r.rows?.[0]?.x || {};
     const mrRow = (MR.rows || []).find((x) => x[0] === String(KS)) || [];
     ok("staff tools: a seller's own report, in the marketplace's words", MR.name === 'tyrebiter-my-listings.csv' && MR.head?.[0] === 'Listing' && MR.head.length === 13
-      && mrRow[1] === '2015 Mazda BT-50 XTR' && mrRow[2] === 'Taken down' && mrRow[3] === '1' && mrRow[4] === '15000' && mrRow[8] === 'Sydney' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(mrRow[7])
+      && mrRow[1] === '2015 Mazda BT-50 XTR' && mrRow[2] === 'Taken down' && mrRow[3] === '1' && mrRow[4] === '15500' /* below the reserve, their whole maximum (migration 152) */ && mrRow[8] === 'Sydney' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(mrRow[7])
       && mrRow[10] === String(Number(B0.f)) && mrRow[11] === String(Number(B0.f)) && mrRow[12] === null && (MR.rows || []).every((x) => x.length === 13), JSON.stringify([MR.head, mrRow]));
     r = await as('T2', `select my_listings_report() x`); ok("staff tools: nobody else's listings", !(r.rows?.[0]?.x?.rows || []).some((x) => x[0] === String(KS)), JSON.stringify(r.rows?.[0]?.x?.rows?.length));
     r = await as('anon', `select my_listings_report()`); ok('staff tools: signed in only', !!r.error, r.error);
@@ -4402,7 +4402,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     await topUp('X2', 10, 'pi_x2a');
     r = await as('X2', `select place_bid(${KX}, 300)`); ok('delete (marketplace): (a member bids)', !r.error, r.error);
     b = await blockers(U.X2); ok('delete (marketplace): not with a bid on an open listing (it can be withdrawn)', b.includes('You have bids on listings that are still open. Withdraw them, or wait until they close.'), JSON.stringify(b));
-    r = await as('X2', `select buy_now(${KX}) x`); ok('delete (marketplace): (then buys it now)', !r.error, r.error);
+    r = await as('X2', `select buy_now(${KX}) x`); ok('delete (marketplace): (Buy Now went with the first bid: no reserve, migration 152)', r.error?.includes('buy_now_unavailable'), JSON.stringify(r));
+    await as('X2', `select withdraw_bid(${KX})`);
+    r = await as('X2', `select buy_now(${KX}) x`); ok('delete (marketplace): (they withdraw it, then buy it now)', !r.error, r.error);
     r = await as('service', `select id, pay_method, status from invoices where lot_id = ${KX}`); const IX = r.rows?.[0] || {};
     ok('delete (marketplace): (a sale paid straight to the seller)', IX.pay_method === 'direct', JSON.stringify(r.rows || r.error));
     await c.query(`update invoices set status = 'deposit_paid' where id = '${IX.id}'`);   // as the server does once it's announced
@@ -15937,6 +15939,161 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
   s = await steps();
   ok('bid steps: the agent model keeps $100, $250 and $500', s === '0:100 19:100 199:100 200:100 999:100 1000:100 4999:100 5000:250 24999:500 25000:500 90000:500', s);
+  await c.query(`update settings set value = $1 where key = 'selling'`, [was]);
+}
+
+// ---------- bidding, the last of Trade Me's rules (migration 152): late bids, maximums below the reserve, ties, and Buy Now going ----------
+{
+  Object.assign(U, { BRS: 'a1520000-0000-4000-8000-000000000001', BRA: 'a1520000-0000-4000-8000-000000000002', BRB: 'a1520000-0000-4000-8000-000000000003', BRC: 'a1520000-0000-4000-8000-000000000004' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'sal.152@x.example'), ($2, 'ann.152@x.example'), ($3, 'bob.152@x.example'), ($4, 'cam.152@x.example')`, [U.BRS, U.BRA, U.BRB, U.BRC]);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['BRS', 'Sal', '0491570321'], ['BRA', 'Ann', '0491570322'], ['BRB', 'Bob', '0491570323'], ['BRC', 'Cam', '0491570324']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Bidding', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`select setval('lot_number_seq', greatest((select max(id) from lots), (select last_value from lot_number_seq)) + 100)`);
+  let r = await as('BRS', `select topup_start(100, 'card') t`), q;
+  await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_bidding_152')`);
+  // a car part up for auction, live (free to list)
+  const put = async ({ title, start = 100, reserve = null, buy = null, left = '5 days' }) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, vehicle_type, state, suburb, postcode, start_price, method, seller_id, buy_now_price, condition, run_days, end_hour, pickup, shipping,
+        has_reserve, reserve_met, takes_offers, pay_methods, take)
+      values ($1, 'draft', $2, 'car-parts', 'part', 'QLD', 'Eagle Farm', '4009', $3, 'auction', $4, $5, 'used', 7, 19, 'allowed', '[]', $6, not $6, false, '{bank}', 'Tidy, off a wreck in the shed.')`,
+    [id, title, start, U.BRS, buy, reserve != null]);
+    await c.query(`insert into lot_private (lot_id, seller_address, reserve_price) values ($1, '3 Sample Road, Eagle Farm QLD 4009', $2)`, [id, reserve]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sal Bidding', '{}', '{}')`, [id, U.BRS]);
+    const p = await as('BRS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`); if (p.error) ok(`bidding: ${title} listed`, false, p.error);
+    const g = await as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status`); if (g.error) ok(`bidding: ${title} live`, false, g.error);
+    await c.query(`update lots set ends_at = now() + $2::interval where id = $1`, [id, left]);
+    return id;
+  };
+  const lot = async (id) => (await c.query(`select status, current_bid::float bid, bid_count n, leader_id, reserve_met met, has_reserve has, ends_at, buy_now_price::float buy, buy_now_was::float was from lots where id = $1`, [id])).rows[0];
+  const bid = async (who, id, max) => { const x = await as(who, `select place_bid(${id}, ${max}) r`); return x.error ? { error: x.error } : x.rows[0].r; };
+  const drop = async (who, id) => { const x = await as(who, `select withdraw_bid(${id}) r`); return x.error ? { error: x.error } : x.rows[0].r; };
+  const rows = async (id) => (await c.query(`select b.amount::float a, b.is_auto auto, b.bidder_id who from bids b where b.lot_id = $1 order by b.created_at, b.id`, [id])).rows
+    .map((x) => `${Object.keys(U).find((k) => U[k] === x.who)?.slice(2) || '?'}${x.a}${x.auto ? 'auto' : ''}`).join(' ');
+  const moved = (a, b) => Math.round((new Date(b.ends_at) - new Date(a.ends_at)) / 1000);
+
+  // the rules themselves
+  q = (await c.query(`select platform_mode() p, late_bid_minutes() m, late_bid_close(now() + interval '119 seconds') = now() + interval '239 seconds' late, late_bid_close(now() + interval '1 second') = now() + interval '121 seconds' last,
+    late_bid_close(now() + interval '2 minutes') = now() + interval '2 minutes' early, late_bid_close(now() + interval '5 seconds', 20) = now() + interval '20 seconds' room, late_bid_close(null) is null never`)).rows[0];
+  ok('late bids: in the last 2 minutes, 2 minutes more on the close; at 2 minutes or more left, nothing', q.p && q.m === 2 && q.late && q.last && q.early && q.room && q.never, JSON.stringify(q));
+  q = (await c.query(`select bid_lands(100, 600, null)::int none, bid_lands(100, 600, 1000)::int below, bid_lands(100, 1000, 1000)::int at, bid_lands(100, 1700, 1000)::int above, bid_lands(1010, 1700, 1000)::int past, bid_lands(100, 1700, 100)::int start`)).rows[0];
+  ok('maximums: without a reserve, or past it, the least needed; at or below it, in full; above it, at the reserve', q.none === 100 && q.below === 600 && q.at === 1000 && q.above === 1000 && q.past === 1010 && q.start === 100, JSON.stringify(q));
+
+  // late bids: every one, whoever leads
+  const LL = await put({ title: 'Holden tail light', left: '100 seconds' });
+  let a = await lot(LL); r = await bid('BRA', LL, 150); let b = await lot(LL);
+  ok('late bids: one with 100 seconds left: the close is 2 minutes later than it was', r.extended === true && moved(a, b) === 120 && new Date(r.ends_at).getTime() === new Date(b.ends_at).getTime(), JSON.stringify([r, a, b]));
+  a = b; r = await bid('BRB', LL, 200); b = await lot(LL);
+  ok('late bids: the next, with over 2 minutes left, leaves it', r.extended === false && moved(a, b) === 0, JSON.stringify([r, a, b]));
+  for (const [who, max, what] of [['BRA', 300, 'taking the lead'], ['BRB', 250, 'and one the leader answers']]) {
+    await c.query(`update lots set ends_at = now() + interval '30 seconds' where id = $1`, [LL]);
+    a = await lot(LL); r = await bid(who, LL, max); b = await lot(LL);
+    ok(`late bids: every one after it in the last 2 minutes too, ${what} (2 bids in the history, the close moved once)`, r.extended === true && moved(a, b) === 120 && b.n - a.n === 2, JSON.stringify([r, a, b]));
+  }
+  await c.query(`update lots set ends_at = now() + interval '30 seconds' where id = $1`, [LL]);
+  a = await lot(LL); r = await bid('BRA', LL, 400); b = await lot(LL);
+  ok('late bids: the leader raising a maximum nobody sees isn\'t one', r.status === 'leading' && r.extended === false && moved(a, b) === 0 && a.bid === b.bid, JSON.stringify([r, a, b]));
+  r = await drop('BRB', LL); b = await lot(LL);
+  ok('late bids: a withdrawal in the last 2 minutes adds 2 minutes too', !r.error && moved(a, b) === 120, JSON.stringify([r, a, b]));
+  a = b; r = await drop('BRA', LL); b = await lot(LL);
+  ok('late bids: and earlier, nothing', !r.error && moved(a, b) === 0 && b.n === 0, JSON.stringify([r, a, b]));
+
+  // a reserve that isn't met: each maximum in full, until one covers it
+  const LR = await put({ title: 'Ford diff', reserve: 1000, buy: 1500 });
+  r = await bid('BRA', LR, 600); b = await lot(LR);
+  ok('below the reserve: the whole maximum goes in, and the answer says the reserve isn\'t met', r.status === 'leading' && r.current_bid === 600 && r.max === 600 && r.reserve_met === false && b.bid === 600 && b.n === 1 && !b.met
+    && (await rows(LR)) === 'A600', JSON.stringify([r, b, await rows(LR)]));
+  ok('Buy Now: there while the reserve isn\'t met', b.buy === 1500 && b.was === null, JSON.stringify(b));
+  r = await bid('BRB', LR, 604); ok('below the reserve: the next bid is a step above it', Number(r.error?.split('too_low:')[1]) === 605, JSON.stringify(r));
+  r = await bid('BRB', LR, 700); b = await lot(LR);
+  ok('below the reserve: a higher one goes in in full too, with nothing for the leader to answer it with', r.status === 'leading' && r.current_bid === 700 && r.outbid_user === U.BRA && (await rows(LR)) === 'A600 B700', JSON.stringify([r, await rows(LR)]));
+  r = await bid('BRB', LR, 700); ok('below the reserve: the leader can\'t bid the same again', r.error?.includes('max_not_higher'), JSON.stringify(r));
+  await c.query(`update lots set ends_at = now() + interval '50 seconds' where id = $1`, [LR]);
+  a = await lot(LR); r = await bid('BRB', LR, 850); b = await lot(LR);
+  ok('below the reserve: the leader raising theirs puts it in in full, a bid like any other (late, so 2 minutes more)', r.status === 'leading' && r.current_bid === 850 && r.reserve_met === false && r.extended === true
+    && moved(a, b) === 120 && new Date(r.ends_at).getTime() === new Date(b.ends_at).getTime() && b.n === a.n + 1 && (await rows(LR)) === 'A600 B700 B850', JSON.stringify([r, a, b, await rows(LR)]));
+  r = await bid('BRC', LR, 1700); b = await lot(LR);
+  ok('reserve: a maximum above it goes in at the reserve, which is met', r.status === 'leading' && r.current_bid === 1000 && r.reserve_met === true && b.met && b.bid === 1000 && (await rows(LR)) === 'A600 B700 B850 C1000', JSON.stringify([r, b, await rows(LR)]));
+  ok('Buy Now: gone once bidding meets the reserve, its price kept aside', b.buy === null && b.was === 1500, JSON.stringify(b));
+  q = (await c.query(`select lot_live_payload(l)->'buy_now_price' p, (select count(*)::int from lots x where x.id = l.id and x.buy_now_price is not null) n, listing_basis(l.id)::int basis from lots l where l.id = $1`, [LR])).rows[0];
+  ok('Buy Now: and from everyone watching the price', q.p === null && q.n === 0, JSON.stringify(q));
+  r = await as('BRA', `select buy_now(${LR}, 1, 'pickup', null)`); ok('Buy Now: so nobody can use it', r.error?.includes('buy_now_unavailable'), JSON.stringify(r));
+  r = await bid('BRA', LR, 1200); b = await lot(LR);
+  ok('past the reserve: the leader\'s maximum answers, a step at a time', r.status === 'outbid' && r.current_bid === 1210 && r.outbid_user === U.BRA && b.leader_id === U.BRC && (await rows(LR)).endsWith('C1000 A1200 C1210auto'), JSON.stringify([r, await rows(LR)]));
+  r = await bid('BRB', LR, 1700); b = await lot(LR);
+  ok('the same maximum: the one set first stays in front, its bid the last in the history', r.status === 'outbid' && r.current_bid === 1700 && b.leader_id === U.BRC && b.bid === 1700 && (await rows(LR)).endsWith('B1700 C1700auto'), JSON.stringify([r, await rows(LR)]));
+
+  // withdrawing: worked out again by the same rules
+  r = await drop('BRC', LR); b = await lot(LR);
+  ok('withdrawn: the next in front a step above the one after', b.leader_id === U.BRB && b.bid === 1210 && b.met && b.buy === null, JSON.stringify([r, b, await rows(LR)]));
+  r = await drop('BRB', LR); b = await lot(LR);
+  ok('withdrawn: a maximum above the reserve alone is at the reserve', b.leader_id === U.BRA && b.bid === 1000 && b.met && b.buy === null && b.was === 1500, JSON.stringify([r, b, await rows(LR)]));
+  await bid('BRB', LR, 1300); await drop('BRA', LR);
+  r = await as('service', `select remove_bids_core(${LR}, '${U.BRB}', 'Testing the last of them', null, false)`); b = await lot(LR);
+  ok('withdrawn: with nobody left, the reserve isn\'t met and Buy Now is back', !r.error && b.n === 0 && b.bid === 0 && !b.met && b.buy === 1500 && b.was === null, JSON.stringify([r, b]));
+  await bid('BRA', LR, 500); await bid('BRB', LR, 900); r = await drop('BRB', LR); b = await lot(LR);
+  ok('withdrawn: below the reserve, the one left is in at their whole maximum', b.leader_id === U.BRA && b.bid === 500 && !b.met && b.buy === 1500 && (await rows(LR)) === 'A500', JSON.stringify([r, b, await rows(LR)]));
+
+  // which copy of a listing is the newer: a number that only goes up, and a bid's and a withdrawal's answers carry the
+  // listing as they left it, so an open page is right at once and never shows an older copy over it
+  const LV = await put({ title: 'Nissan mirror', reserve: 300, buy: 800 });
+  const rev = async (id) => Number((await c.query(`select rev from lots where id = $1`, [id])).rows[0].rev);
+  const shown = async (id) => (await c.query(`select lot_live_payload(l) p from lots l where l.id = $1`, [id])).rows[0].p;
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  let v = await rev(LV); await c.query(`update lots set views = views + 1 where id = $1`, [LV]);
+  ok('newer copies: any change to a listing makes its number one more', await rev(LV) === v + 1);
+  await c.query(`update lots set rev = 0 where id = $1`, [LV]); ok('newer copies: and nothing puts it back', await rev(LV) === v + 2);
+  v = await rev(LV); r = await bid('BRA', LV, 200);
+  ok('newer copies: a bid\'s answer is the listing as the bid left it', r.live && same(r.live, await shown(LV)) && r.live.rev > v && r.live.leader_id === U.BRA && r.live.current_bid === 200 && r.live.bid_count === 1 && r.live.buy_now_price === 800, JSON.stringify([v, r]));
+  v = r.live.rev; r = await bid('BRA', LV, 250);
+  ok('newer copies: the leader\'s raise too', same(r.live, await shown(LV)) && r.live.rev > v && r.live.current_bid === 250, JSON.stringify([v, r]));
+  v = r.live.rev; r = await bid('BRB', LV, 500);
+  ok('newer copies: with Buy Now gone the moment the reserve is met', same(r.live, await shown(LV)) && r.live.rev > v && r.live.reserve_met === true && r.live.buy_now_price === null && r.live.leader_id === U.BRB, JSON.stringify([v, r]));
+  v = r.live.rev; const count = r.live.bid_count; r = await bid('BRA', LV, 400);
+  ok('newer copies: outbid, with the leader\'s answer in it', same(r.live, await shown(LV)) && r.live.rev > v && r.status === 'outbid' && r.live.current_bid === 405 && r.live.leader_id === U.BRB, JSON.stringify([v, r]));
+  v = r.live.rev; r = await drop('BRB', LV);
+  ok('newer copies: a withdrawal\'s answer has fewer bids, a lower price, and a higher number', same(r.live, await shown(LV)) && r.live.rev > v && r.live.bid_count < count + 2 && r.live.current_bid === 300 && r.live.leader_id === U.BRA, JSON.stringify([v, r]));
+  v = r.live.rev; r = await drop('BRA', LV);
+  ok('newer copies: the last one off: the opening price, and Buy Now back', same(r.live, await shown(LV)) && r.live.rev > v && r.live.bid_count === 0 && r.live.leader_id === null && r.live.reserve_met === false && r.live.buy_now_price === 800, JSON.stringify([v, r]));
+
+  // the seller lowers the reserve
+  r = await as('BRS', `select seller_set_reserve(${LR}, 700) j`); b = await lot(LR);
+  ok('reserve lowered, still above the bid: nothing changes', r.rows?.[0]?.j?.reserve_met === false && b.bid === 500 && b.buy === 1500, JSON.stringify([r, b]));
+  r = await as('BRS', `select seller_set_reserve(${LR}, 450) j`); b = await lot(LR);
+  ok('reserve lowered to the bid or below: it\'s met, and Buy Now goes', r.rows?.[0]?.j?.reserve_met === true && b.met && b.bid === 500 && b.buy === null && b.was === 1500, JSON.stringify([r, b]));
+
+  // no reserve: the first bid takes Buy Now away
+  const LN = await put({ title: 'Mazda bonnet', buy: 400 });
+  b = await lot(LN); ok('no reserve: Buy Now is there before anyone bids', b.met && b.buy === 400 && b.was === null, JSON.stringify(b));
+  r = await bid('BRA', LN, 300); b = await lot(LN);
+  ok('no reserve: a maximum bids the least needed, and Buy Now goes at the first bid', r.current_bid === 100 && r.reserve_met === true && b.bid === 100 && b.buy === null && b.was === 400, JSON.stringify([r, b]));
+  q = (await c.query(`select listing_basis($1)::int x`, [LN])).rows[0].x; ok('no reserve: the price band is still worked out from it', q === 400, String(q));
+  r = await drop('BRA', LN); b = await lot(LN); ok('no reserve: withdrawn, it\'s back', b.n === 0 && b.buy === 400 && b.was === null, JSON.stringify([r, b]));
+
+  // once it closes: the price is the seller's again, for a relist or a Fixed Price Offer
+  await bid('BRB', LN, 250); await c.query(`update lots set ends_at = now() - interval '1 second' where id = any($1)`, [[LN]]);
+  await as('service', `select close_due_lots()`); b = await lot(LN);
+  ok('closed: sold to its highest bidder', b.status === 'sold' && b.bid === 100 && b.buy === 400 && b.was === null, JSON.stringify(b));
+  const LC = await put({ title: 'Subaru gearbox', reserve: 800, buy: 1000 });
+  await bid('BRA', LC, 700); await bid('BRB', LC, 760); await c.query(`update lots set ends_at = now() - interval '1 second' where id = $1`, [LC]);
+  await as('service', `select close_due_lots()`); b = await lot(LC);
+  ok('closed below the reserve: the bid the seller hears of is the bidder\'s whole maximum', b.status === 'referred' && b.bid === 760 && b.leader_id === U.BRB && b.buy === 1000, JSON.stringify(b));
+
+  // nobody can offer a Buy Now price that's gone, whatever writes the listing
+  await bid('BRA', LR, 520);
+  await c.query(`update lots set buy_now_price = 1600, bid_count = bid_count where id = $1`, [LR]); b = await lot(LR);
+  ok('Buy Now: a price set while it\'s gone is kept aside too', b.buy === null && b.was === 1600, JSON.stringify(b));
+
+  // members and visitors can't run the rules themselves
+  for (const f of [`late_bid_minutes()`, `late_bid_close(now())`, `bid_lands(1, 2, 3)`]) { r = await as('BRA', `select ${f}`); ok(`bidding: ${f.split('(')[0]} is the engine's own`, !!r.error, JSON.stringify(r)); }
+
+  // the agent model keeps its own: 10 minutes from the bid, and the least needed until a maximum covers the reserve
+  const was = (await c.query(`select value v from settings where key = 'selling'`)).rows[0].v;
+  await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
+  q = (await c.query(`select late_bid_close(now() + interval '3 minutes') = now() + interval '10 minutes' late, bid_lands(100, 600, 1000)::int below, bid_lands(100, 1200, 1000)::int above`)).rows[0];
+  ok('bidding: the agent model keeps its own rules', q.late && q.below === 100 && q.above === 1000, JSON.stringify(q));
   await c.query(`update settings set value = $1 where key = 'selling'`, [was]);
 }
 
