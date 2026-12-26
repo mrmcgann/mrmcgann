@@ -10926,7 +10926,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok("served: the views campaign's three running banners, each with its weight and aim", [B1, B2, B3].every((id) => byId(id)?.buy === 'views' && byId(id).aim?.cats?.join() === 'boats'
     && byId(id).aim.states.join() === 'QLD' && byId(id).aim.min === null && byId(id).aim.max === null), JSON.stringify(s.filter((b) => b.buy === 'views')));
   ok("served: the weight is today's share still to show (10,000 over 10 days), shared by its banners", Math.abs(Number(byId(B1)?.weight) - 333.333) < 0.001, JSON.stringify(byId(B1)));
-  const keys = new Set(['id', 'kind', 'alt', 'spots', 'images', 'external', 'starts_at', 'ends_at', 'buy', 'weight', 'aim']);
+  // (and since migration 149 each campaign banner's campaign, which says nothing about the advertiser)
+  const keys = new Set(['id', 'kind', 'alt', 'spots', 'images', 'external', 'starts_at', 'ends_at', 'buy', 'weight', 'aim', 'campaign']);
   ok('served: never the link, the advertiser or the price', s.every((b) => Object.keys(b).every((k) => keys.has(k))) && !JSON.stringify(s).includes('bayside.example'), JSON.stringify(s[0]));
   await c.query(`insert into ad_stats (day, banner_id, spot, views, clicks) values ((now() at time zone 'Australia/Brisbane')::date, $1, 'lot', 1000, 7)`, [B1]);
   s = await served();
@@ -15446,6 +15447,174 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('promotions: tidied', q.rows?.[0]?.x?.stale >= 1 && q.rows[0].x.gone >= 1
     && (await c.query(`select status, skipped from discover_mores where id = $1`, [W2.id])).rows[0]?.skipped === 'stale'
     && (await c.query(`select 1 from discover_mores where id = $1`, [Wd[0].id])).rows.length === 0, JSON.stringify(q));
+}
+
+// ---------- Deal Booster (migration 149): a business's own ads, by postcode, price and the listings members looked at ----------
+{
+  const B = { BIZ: 'a1490000-0000-4000-8000-000000000001', SHUT: 'a1490000-0000-4000-8000-000000000002', NEAR: 'a1490000-0000-4000-8000-000000000003',
+    LOOK: 'a1490000-0000-4000-8000-000000000004', LIKE: 'a1490000-0000-4000-8000-000000000005', OTHER: 'a1490000-0000-4000-8000-000000000006',
+    OFF: 'a1490000-0000-4000-8000-000000000007', SELL: 'a1490000-0000-4000-8000-000000000008' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'biz.149@x.au'), ($2, 'shut.149@x.au'), ($3, 'near.149@x.au'), ($4, 'look.149@x.au'),
+    ($5, 'like.149@x.au'), ($6, 'other.149@x.au'), ($7, 'off.149@x.au'), ($8, 'sell.149@x.au')`, [B.BIZ, B.SHUT, B.NEAR, B.LOOK, B.LIKE, B.OTHER, B.OFF, B.SELL]);
+  for (const [id, first, postcode] of [[B.BIZ, 'Bo', '4350'], [B.SHUT, 'Shu', '4350'], [B.NEAR, 'Nea', '4350'], [B.LOOK, 'Loo', '2000'], [B.LIKE, 'Lik', '3000'],
+    [B.OTHER, 'Oth', '6000'], [B.OFF, 'Ofi', '4350'], [B.SELL, 'Sel', '4000']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Boost', postcode = $3, state = 'QLD', terms_version = $4 where id = $1`,
+      [id, first, postcode, TERMS_REAL.buyer_version]);
+  }
+  const asWho = async (id, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal: 'aal1' })]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const replicaRun = async (fn) => {
+    await c.query(`set session_replication_role = replica`);
+    try { return await fn(); } finally { await c.query(`set session_replication_role = origin`); }
+  };
+  const st = (await c.query(`insert into stores (owner_id, slug, name, suburb, state, status, approval, paid_until)
+    values ($1, 'boost-149', 'Boost Motors', 'Toowoomba', 'QLD', 'active', 'approved', now() + interval '20 days'),
+           ($2, 'shut-149', 'Shut Motors', 'Toowoomba', 'QLD', 'active', 'declined', now() + interval '20 days') returning id, slug`, [B.BIZ, B.SHUT])).rows;
+  const STORE = Number(st.find((x) => x.slug === 'boost-149').id);
+  const SHUT_STORE = Number(st.find((x) => x.slug === 'shut-149').id);
+  const lotFor = (seller, title, make, model, cat = 'cars') => replicaRun(async () => Number((await c.query(`insert into lots (id, title, status, method, seller_id, starts_at,
+      ends_at, start_price, collect_from, category, kind, make, model, year, state, suburb, published_at)
+    values ((select max(id) + 1 from lots), $2, 'live', 'auction', $1, now() - interval '1 day', now() + interval '20 days', 30000, 'seller', $5, 'ute', $3, $4, 2019,
+      'QLD', 'Toowoomba', now() - interval '1 day') returning id`, [seller, title, make, model, cat])).rows[0].id));
+  const MINE = await lotFor(B.BIZ, '2019 Toyota Hilux SR5 (Boost)', 'Toyota', 'Hilux');
+  const LIKE = await lotFor(B.SELL, '2018 Toyota HiLux SR (like it)', 'toyota ', 'HILUX');
+  const ELSE = await lotFor(B.SELL, '2017 Mazda BT-50 (not like it)', 'Mazda', 'BT-50');
+  const dayPlus = async (n) => (await c.query(`select ((now() at time zone 'Australia/Brisbane')::date + $1::int)::text d`, [n])).rows[0].d;
+  const today = await dayPlus(0);
+  const save = (p) => as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify(p)]);
+  const refused = (r, words) => !!r.error && r.error.includes(`ad_campaign:${words}`);
+  const base = { name: 'Boost summer', advertiser: '', contact: '', spot: 'search', buy: 'views', starts_on: today, ends_on: await dayPlus(29), views: 100000, rate: 13,
+    categories: ['cars'], states: [], price_min: 20000, price_max: 60000, note: 'Booked by phone', store: STORE, postcodes: ['4350', '4352'], remarket: true };
+
+  let q = await c.query(`select booster_limits() l, booster_spots() s`);
+  ok('booster: from $1,230 and $410 a month before GST (Trade Me\'s NZ$1,500 and NZ$500 at 0.82), up to 200 postcodes, 30 days of looks, on the home page or in search results',
+    q.rows[0].l.least === 1230 && q.rows[0].l.monthly === 410 && q.rows[0].l.month === 30.4375 && q.rows[0].l.postcodes === 200 && q.rows[0].l.lookDays === 30
+    && q.rows[0].s.join() === 'home,search,large,native', JSON.stringify(q.rows));
+
+  // booking: each part checked, in words
+  for (const [p, words, what] of [
+    [{ store: 'x' }, 'choose the business', 'the business by its number'],
+    [{ store: SHUT_STORE }, 'a Deal Booster is for a business with its store on show', 'a store on show'],
+    [{ store: null, advertiser: 'Bayside Boats' }, 'only a Deal Booster can be aimed at where people live or what they looked at', 'an audience only for a Deal Booster'],
+    [{ store: null, advertiser: 'Bayside Boats', postcodes: [], remarket: true }, 'only a Deal Booster can be aimed at where people live or what they looked at', 'remarketing only for a Deal Booster'],
+    [{ postcodes: ['435'] }, 'list postcodes of 4 numbers, each one in Australia', 'postcodes of 4 numbers'],
+    [{ postcodes: ['0001'] }, 'list postcodes of 4 numbers, each one in Australia', 'postcodes in Australia'],
+    [{ postcodes: '4350' }, 'list postcodes of 4 numbers, each one in Australia', 'postcodes as a list'],
+    [{ remarket: 'yes' }, "say whether it goes to members who looked at the business's listings or listings like them", 'remarketing as yes or no'],
+    [{ buy: 'day', views: null, categories: [], price_min: null, price_max: null, postcodes: [], remarket: false }, 'a Deal Booster is bought by the thousand views', 'by the thousand views'],
+    [{ spot: 'lot' }, 'a Deal Booster runs on the home page or in search results', 'the home page or search results'],
+    [{ views: 90000 }, 'a Deal Booster is at least $1,230 before GST, and at least $410 a month before GST', 'at least $1,230'],
+    [{ ends_on: await dayPlus(119) }, 'a Deal Booster is at least $1,230 before GST, and at least $410 a month before GST', 'at least $410 a month'],
+  ]) {
+    r = await save({ ...base, ...p });
+    ok(`booster: ${what}`, refused(r, words), JSON.stringify(r));
+  }
+  q = await c.query(`select array_agg(postcode) p from (select distinct postcode from places order by postcode limit 201) x`);
+  r = await save({ ...base, postcodes: q.rows[0].p });
+  ok('booster: up to 200 postcodes', refused(r, 'a Deal Booster can be aimed at up to 200 postcodes'), JSON.stringify(r));
+  r = await as('A', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify(base)]);
+  ok("booster: a member can't book one", !!r.error, JSON.stringify(r));
+
+  // booked: its business's name and its owner's email, unless given; the same postcode twice once
+  r = await save({ ...base, postcodes: ['4350', '4352', '4350'] });
+  const CAMP = Number(r.rows?.[0]?.id);
+  q = await c.query(`select advertiser, contact, store_id, postcodes, remarket from ad_campaigns where id = $1`, [CAMP]);
+  ok("booster: booked, as its business, to its owner's email", q.rows[0]?.advertiser === 'Boost Motors' && q.rows[0].contact === 'biz.149@x.au'
+    && Number(q.rows[0].store_id) === STORE && q.rows[0].postcodes.join() === '4350,4352' && q.rows[0].remarket === true, JSON.stringify(q.rows));
+  // $1,230 for 30 days, exactly the least, is fine; 31 days asks $410 a month (417.57)
+  r = await save({ ...base, views: 95000, rate: 12.95, ends_on: await dayPlus(29), postcodes: [], remarket: false });
+  ok('booster: exactly $1,230 is enough for 30 days', !r.error && Number(r.rows?.[0]?.id) > 0, JSON.stringify(r));
+  const PLAIN = Number(r.rows?.[0]?.id);
+  r = await save({ ...base, spot: 'home', categories: [], price_min: null, price_max: null });
+  ok('booster: on the home page, aimed only by its audience', !r.error && Number(r.rows?.[0]?.id) > 0, JSON.stringify(r));
+  const HOME = Number(r.rows?.[0]?.id);
+
+  // banners: each campaign banner says its campaign, and a Deal Booster with an audience says so (with its postcodes)
+  await c.query(`update ad_banners set active = false where kind = 'paid'`);
+  const IMG = (n) => `banners/0b0e8f0e-2222-4333-8444-9555777${String(n).padStart(5, '0')}.png`;
+  const banner = async (campaign, spot, n) => Number((await c.query(`insert into ad_banners (kind, alt, spots, images, active, starts_at, ends_at, campaign_id)
+    values ('paid', 'Boost Motors utes', array[$2], $3::jsonb, true, now() - interval '1 hour', now() + interval '30 days', $1) returning id`,
+    [campaign, spot, JSON.stringify(spot === 'home' ? { '970x250': IMG(n), '728x90': IMG(n + 1), '300x250': IMG(n + 2) } : { '728x90': IMG(n), '300x250': IMG(n + 1) })])).rows[0].id);
+  const BAN = await banner(CAMP, 'search', 10);
+  const BAN_PLAIN = await banner(PLAIN, 'search', 20);
+  const BAN_HOME = await banner(HOME, 'home', 30);
+  q = await as('anon', `select ad_served() s`);
+  const served = q.rows?.[0]?.s ?? [];
+  const sv = (id) => served.find((b) => b.id === id);
+  ok("booster: the site's banners say their campaign, and a Deal Booster's audience", sv(BAN)?.campaign === CAMP && sv(BAN)?.aim?.who === true
+    && JSON.stringify(sv(BAN)?.aim?.pcs) === '["4350","4352"]' && JSON.stringify(sv(BAN)?.aim?.cats) === '["cars"]' && sv(BAN)?.aim?.min === 20000
+    && sv(BAN_PLAIN)?.campaign === PLAIN && sv(BAN_PLAIN)?.aim?.who === undefined && sv(BAN_HOME)?.aim?.who === true, JSON.stringify(served.filter((b) => [BAN, BAN_PLAIN, BAN_HOME].includes(b.id))));
+
+  // who's in an audience: where they live, the business's listings they looked at, or ones like them; never the rest
+  await c.query(`insert into recently_viewed (member, lot_id, viewed_at) values ($1, $4, now() - interval '2 days'), ($2, $5, now() - interval '3 days'),
+    ($3, $6, now() - interval '1 day'), ($7, $4, now() - interval '40 days')`, [B.LOOK, B.LIKE, B.OTHER, MINE, LIKE, ELSE, B.SELL]);
+  const mine = async (id) => (await asWho(id, `select ad_audience_mine() a`)).rows?.[0]?.a;
+  const both = JSON.stringify([CAMP, HOME].sort((x, y) => x - y));
+  let a = await mine(B.NEAR);
+  ok('audience: a member living in one of its postcodes (why: where they live)', a?.on === true && JSON.stringify(a.place) === both && a.looked.length === 0, JSON.stringify(a));
+  a = await mine(B.LOOK);
+  ok("audience: a member who looked at one of the business's listings in the last 30 days (why: what they looked at)",
+    JSON.stringify(a?.looked) === both && a.place.length === 0, JSON.stringify(a));
+  a = await mine(B.LIKE);
+  ok('audience: a member who looked at a listing like one of its live ones (the same category, make and model)', JSON.stringify(a?.looked) === both, JSON.stringify(a));
+  a = await mine(B.OTHER);
+  ok('audience: never a member who looked at something else', a?.on === true && a.place.length === 0 && a.looked.length === 0, JSON.stringify(a));
+  a = await mine(B.SELL);
+  ok('audience: never a look older than 30 days', a?.place.length === 0 && a.looked.length === 0, JSON.stringify(a));
+  r = await asWho(B.OFF, `select ads_personal_set(false) v`);
+  a = await mine(B.OFF);
+  ok("audience: never a member who turned it off, though they live in its postcodes", r.rows?.[0]?.v === false && a?.on === false && a.place.length === 0, JSON.stringify([r, a]));
+  r = await asWho(B.OFF, `select ads_personal_set(true) v`);
+  a = await mine(B.OFF);
+  ok('audience: on again', r.rows?.[0]?.v === true && a?.place.length === 2, JSON.stringify(a));
+  r = await as('anon', `select ad_audience_mine() a`);
+  ok("audience: a visitor has none (it's a member's own)", !!r.error, JSON.stringify(r));
+  r = await as('anon', `select ads_personal_set(false) v`);
+  ok("audience: a visitor can't turn it off for anyone", !!r.error, JSON.stringify(r));
+  // paused, it's nobody's
+  await c.query(`update ad_campaigns set status = 'paused' where id = $1`, [HOME]);
+  a = await mine(B.NEAR);
+  ok('audience: only a campaign running today', JSON.stringify(a?.place) === JSON.stringify([CAMP]), JSON.stringify(a));
+  await c.query(`update ad_campaigns set status = 'booked' where id = $1`, [HOME]);
+  // a store taken off show: its Deal Boosters stop (their ads point to it), and nobody's in their audience
+  await c.query(`update stores set status = 'suspended' where id = $1`, [STORE]);
+  a = await mine(B.NEAR);
+  q = await as('anon', `select ad_served() s`);
+  ok("booster: none while its business's store isn't on show", a?.place.length === 0 && !(q.rows?.[0]?.s ?? []).some((b) => [BAN, BAN_PLAIN, BAN_HOME].includes(b.id)), JSON.stringify(a));
+  await c.query(`update stores set status = 'active' where id = $1`, [STORE]);
+
+  // a campaign's business stays once it has a banner
+  r = await save({ ...base, id: CAMP, store: null, postcodes: [], remarket: false });
+  ok("booster: its business stays once it has a banner", refused(r, "a campaign's business stays the same once it has a banner: book a new campaign instead"), JSON.stringify(r));
+  r = await save({ ...base, id: CAMP, postcodes: ['4350'], remarket: false });
+  ok('booster: its audience can change', !r.error, JSON.stringify(r));
+  q = await c.query(`select postcodes, remarket from ad_campaigns where id = $1`, [CAMP]);
+  ok('booster: changed', q.rows[0].postcodes.join() === '4350' && q.rows[0].remarket === false, JSON.stringify(q.rows));
+
+  // what staff and the advertiser see
+  q = await as('service', `select ad_campaign_doc(c) d, ad_campaign_mine(c) m from ad_campaigns c where id = $1`, [CAMP]);
+  ok('booster: staff see its business, the advertiser how it\'s aimed (never who saw it)', q.rows?.[0]?.d?.store?.name === 'Boost Motors' && q.rows[0].d.store.slug === 'boost-149'
+    && q.rows[0].m.booster?.postcodes?.join() === '4350' && q.rows[0].m.booster.remarket === false && !('contact' in q.rows[0].m), JSON.stringify(q.rows));
+  q = await as('service', `select ad_campaign_mine(c) m from ad_campaigns c where id = (select min(id) from ad_campaigns where store_id is null)`);
+  ok('booster: none on an advertiser\'s own campaign', q.rows?.[0]?.m && q.rows[0].m.booster === null, JSON.stringify(q.rows));
+  r = await as('A', `select ad_campaign_doc(c) from ad_campaigns c limit 1`);
+  ok("booster: a member can't read a campaign's doc", !!r.error, JSON.stringify(r));
+  r = await asWho(B.BIZ, `select dealer_promotions(30) d`);
+  const bs = r.rows?.[0]?.d?.boosters ?? [];
+  ok('booster: the business sees its own, newest first, with how far along each is (never who saw them)', bs.length === 3
+    && bs.every((b) => /^AD-\d{5}$/.test(b.ref) && b.shown === 0 && b.views > 0 && typeof b.postcodes === 'number' && !('contact' in b))
+    && bs.find((b) => b.id === CAMP)?.postcodes === 1 && r.rows[0].d.booster?.least === 1230, JSON.stringify(r));
+  r = await asWho(B.OTHER, `select dealer_promotions(30) d`);
+  ok("booster: never another business's", !!r.error, JSON.stringify(r));
+  await c.query(`update ad_banners set active = false where id = any($1)`, [[BAN, BAN_PLAIN, BAN_HOME]]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
