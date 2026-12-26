@@ -1156,8 +1156,29 @@ Fastly's, on at launch). The four other fixes from the look: search results fill
 listing's pay line wraps cleanly and names the amount once, the bid count shows once, and the website's first download
 is back to 485 kB. The website's fonts moved to /fonts/ (Fastly sends /media/ to the photo bucket). Register section 99.
 
-Next: build 2 of the comparison, Make an offer with counter-offers; then the comparison's order (saved search counts,
-category from the title, dark mode, tablet and Chromebook layouts, the apps catching up), with the availability
-calendar for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates
-in the apps, sampling listings Claude passed, waiting times) after it.
+## Stage 6, part 23: Make an offer, with counter-offers (built)
+
+Rory (27 December 2026 in Auckland, "Okay next please" after build 1): build 2 of the comparison. Trade Me's Make an
+Offer: a private seller lets buyers offer less than the price on a listing that's still open (an auction until bidding
+meets its reserve, a Buy Now only listing of one or several, an asking price), on when they list unless they turn it off,
+free for both. A buyer offers whole dollars, says how they'd get it, and has up to seven offers on a listing, one at a
+time, each good for 24 hours; the seller accepts it, declines it or sends one counter-offer, which the buyer answers in
+24 hours. An accepted one is a sale at that price: the listing closes (an auction's bidders are told it's sold, never
+for how much), and the purchase page takes over, with how to arrange it between them for an asking price. An offer
+closes by itself, saying why, when the listing sells, comes down or changes. On the new website and in both apps, with
+the offers on the listing's staff page. Migration 150, register section 100. Different on purpose: an offer (and a
+counter-offer) can be taken back until it's answered, as Australian law allows and our bids do. Not yet: checking a
+vehicle's background again as an offer on it is accepted (with build 8's background checks), and the first website's and
+the Expo app's.
+
+Found and fixed on the way (migration 151): a marketplace seller confirming they'd been paid also set off the agent
+model's messages (that we'd been paid, a release code, storage), and bidding went up by a truck auction's $100 steps; it
+goes up by Trade Me's steps now, in whole dollars. Two differences in bidding noted for Rory: Trade Me extends an auction
+by two minutes for a bid in its last two (ours: ten and ten), and places an auto-bid's full maximum while it's at or
+below the reserve (ours places the least needed).
+
+Next: build 3 of the comparison, saved searches that show how many are new; then its order (category from the title, dark
+mode, tablet and Chromebook layouts, the apps catching up, background checks), with the availability calendar for the ad
+spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in the apps, sampling
+listings Claude passed, waiting times) after it.
 

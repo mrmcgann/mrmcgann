@@ -54,6 +54,17 @@ confirmed. Apple Pay shows beside a new card in the sheet once the API names its
 `merchant.au.com.tyrebiter.app`, and Stripe needs that merchant id's Apple Pay certificate (Stripe Dashboard, Settings,
 Payment methods, Apple Pay, iOS certificates; `infra/README.md`).
 
+Make an offer (migration 150; `docs/legal-basis.md` section 100; `MakeOfferViews.swift`, the kit's `MakeOffer.swift`),
+the way Trade Me's private sellers take offers: a listing that takes them has the offer box under its price
+(`OfferBox`): making one (`MakeOfferSheet`: how much, how many from a listing of several, how they'd get it, the total,
+and "If the seller accepts my offer, I've bought it at this price" ticked), where it's up to, taking it back until it's
+answered (asked in place), and the seller's counter-offer to accept or decline (`CounterOfferSheet` shows the total
+first). The same steps as a bid's come first (`MemberSession`: logged in, authenticated, the current Terms). The
+watchlist shows an offer still going, and a listing sold by an offer never shows for how much (`CardLot.priceText`,
+`soldByOffer`). The seller answers on My listings (below). The rules and sentences are the website's
+(`src/lib/makeOffer.ts`), held by app.json's cases and `MakeOfferTests`, which reads the API's own answers
+(`tests/fixtures/api/lot-offers.json`, `lot-me-offers.json`, `seller-offers.json`, `purchase-arranged.json`).
+
 ## Selling
 
 List an item is the website's own (`ListItemView.swift`, `PlanPickerView.swift`; the kit's `Selling.swift`): the
@@ -70,7 +81,9 @@ seller agrees).
 My listings is the website's own (`MyListingsView.swift`, `MyListingView.swift`; the kit's `Mine.swift`): buyers'
 questions to answer, the tabs with their counts, and each listing's page with what it needs next: finishing or
 deleting a draft, paying to list, the reserve, accepting or declining a bid below the reserve or an offer (asked on the
-page, never a pop-up), the sale and the buyer's details, feedback, taking it down, renewing or listing it again, and
+page, never a pop-up; the offers buyers have made, each with Accept, Counter-offer and Decline, and whether the listing
+takes them: `SellerOffersBox`, with what's waiting at the top of My listings: `OffersToAnswerBox`), the sale and the
+buyer's details, feedback, taking it down, renewing or listing it again, and
 promoting it. A listing fee's tax invoice opens in Quick Look. Every word is the website's (shared.json `words.mine`,
 held by `tests/fixtures/words/app.json` "mine"); the kit's tests read the API's own answer
 (`tests/fixtures/api/seller-listings.json`).

@@ -138,7 +138,8 @@ ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_A
 ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-27' && /"buyer_version": "2026-12-27", "seller_version": "2026-12-27"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000148_dealer_promotions.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
-ok('terms: an asking-price listing isn\'t a sale on Tyrebiter: the price, payment and pick-up are between buyer and seller', /An asking-price listing isn’t a sale on Tyrebiter/.test(T) && /Nobody bids, buys or makes an offer on it here/.test(T)
+ok('terms: an asking-price listing has no bidding, and a deal made off Tyrebiter isn\'t a sale here: the price, payment and pick-up are between buyer and seller (an accepted offer is the one sale on it: migration 150)',
+  /An asking-price listing has no bidding/.test(T) && /it’s off Tyrebiter and isn’t a sale here/.test(T) && /The one way to buy it on Tyrebiter is an offer made on the listing, where its seller takes them/.test(T)
   && /signed-in members see their number, if they show it/.test(T) && /the seller takes the listing down once it’s sold/.test(T));
 ok('terms: never a deposit for something unseen, and the consumer guarantees from a business apply to it', /never pay a deposit to hold something you haven’t seen/.test(T) && /and to a sale from an asking-price listing/.test(T));
 ok('seller terms: with an asking price the deal is the seller\'s own, off Tyrebiter, and they take it down once it\'s sold', /With an asking price, there’s no bidding on Tyrebiter/.test(SL2) && /take the listing down from My listings as soon as it’s sold/.test(SL2)

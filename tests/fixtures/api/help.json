@@ -29,7 +29,19 @@
     ],
     [
      "What's an asking-price listing?",
-     "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
+     "The seller has set a price, and you deal with them direct: ring them (log in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of a deal you make that way, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen. If the listing has Make an offer, you can offer the seller a price there too: if they accept it, that's a sale on Tyrebiter, with a purchase page and feedback."
+    ],
+    [
+     "How do I make an offer?",
+     "Some private sellers take offers while their listing's open: an auction until bidding meets its reserve, a Buy Now only listing, or an asking price. Press Make an offer on the listing, give your price in whole dollars (and how many, where there are several) and how you'd get it, then send it. The seller has 24 hours, or until the listing closes if that's sooner, to accept it, decline it or send you a counter-offer. If they accept, you've bought it at that price, so offer only what you'd really pay. You can take your offer back until they answer. You can make up to 7 offers on a listing, one at a time. Only the seller sees what you offer, with your member name and feedback. Your offers show on the listing and on your watchlist."
+    ],
+    [
+     "What's a counter-offer?",
+     "The price the seller would take instead of the one you offered. You have 24 hours, or until the listing closes if that's sooner, to accept it (then you've bought it at that price), say no thanks, or make another offer. The seller can take it back until you answer."
+    ],
+    [
+     "Why did my offer close?",
+     "An offer ends when its 24 hours are up without an answer, and closes sooner when it can't stand any longer: the listing sold or came down, there weren't that many left, bidding met the reserve or reached what you offered, the seller brought the price down to your offer or below, or something important on the listing changed (have a look, and offer again if you still want it). We tell you which."
     ],
     [
      "How do I buy more than one?",
@@ -45,7 +57,7 @@
     ],
     [
      "How do I pay?",
-     "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
+     "After an auction, Buy Now or an accepted offer, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. If the seller accepted your offer on an asking-price listing, the two of you agree how you'll pay: their name and number are on your purchase page. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
     ],
     [
      "What's a Fixed Price Offer?",
@@ -53,7 +65,7 @@
     ],
     [
      "How do I get it?",
-     "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction, or have an offer accepted, and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
+     "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now or make an offer, you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, a car part's card shows its shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
     ],
     [
      "The seller says the sale isn't going ahead. What now?",
@@ -161,11 +173,15 @@
    [
     [
      "Auction or asking price?",
-     "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to 90 days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down. It costs a little less to list. Parts and accessories sell by auction or Buy Now only."
+     "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to 90 days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down (or accept an offer made on the listing, if you're selling privately). It costs a little less to list. Parts and accessories sell by auction or Buy Now only."
     ],
     [
      "Can I sell several of the same thing?",
      "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing. A business with a store can list its parts from a stock file or its dealer software too, and keep how many are left up to date."
+    ],
+    [
+     "Can buyers make me an offer?",
+     "Yes, if you're selling privately, the way Trade Me's Make an offer works. It's free, and on when you list unless you turn off Let buyers make you an offer; turn it on or off later from the listing in My listings. Buyers can offer on an auction until bidding meets your reserve (without a reserve, only more than the bidding), on a Buy Now only listing below its price, and on an asking price up to it. We tell you about each offer by email and on the app, with the buyer's member name and feedback. Answer it in My listings within 24 hours, or before the listing closes if that's sooner: accept it, decline it or send one counter-offer, more than they offered. Accept, and it's sold to them at that price straight away: an auction closes, and we tell its bidders. If you do nothing, the offer runs out. Only you and the buyer see the price, even after it's sold."
     ],
     [
      "How do I send a Fixed Price Offer?",
@@ -233,7 +249,7 @@
     ],
     [
      "How do I get paid?",
-     "After an auction, your buyer pays you directly, in a way your listing offers. Confirm in My listings once the money is in your account, then hand it over or send it. Never on a screenshot or an email saying it's been paid."
+     "After an auction, a Buy Now purchase or an offer you accept, your buyer pays you directly, in a way your listing offers. For an offer on an asking price, ring or email your buyer (their details are on the sale in My listings) and agree how they'll pay and when they'll pick it up. Confirm in My listings once you have the money, then hand it over or send it. Never on a screenshot or an email saying it's been paid."
     ],
     [
      "When do I have to send it?",
@@ -311,7 +327,7 @@
     ],
     [
      "How do alerts reach me?",
-     "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers, price drops and Fixed Price Offers. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
+     "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers, price drops and Fixed Price Offers. Choose which way for each in your notification settings. Messages about offers you make or get, and about what you've bought or sold, always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
     ]
    ]
   ],
@@ -477,7 +493,7 @@
    [
     [
      "How do I spot a scam?",
-     "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name. Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
+     "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name (for an asking-price listing, the way you agree with the seller, once you've seen it). Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
     ],
     [
      "What's shill bidding?",

@@ -81,6 +81,18 @@ Pay shows beside a new card once the API says it's set up (`config.googlePay`, f
 info, Payment info (a saved card's brand, last four digits and expiry: collected, not shared, for app functionality;
 Stripe keeps the card).
 
+Make an offer (migration 150; `docs/legal-basis.md` section 100; `ui/MakeOffer.kt`, `data/MakeOffer.kt`), the way Trade
+Me's private sellers take offers: a listing that takes them has the offer box under its price (`OfferBox`): making one
+(`MakeOfferForm`: how much, how many from a listing of several, how they'd get it, the total, and "If the seller accepts
+my offer, I've bought it at this price" ticked), where it's up to, taking it back until it's answered (asked in place),
+and the seller's counter-offer to accept or decline (`CounterOfferForm` shows the total first). The same steps as a
+bid's come first (`buyStop`: logged in, authenticated, the current Terms). The watchlist shows an offer still going, and
+a listing sold by an offer never shows for how much (`CardLot.priceText`, `SoldByOffer`). The seller answers on My
+listings (below). The rules and sentences are the website's (`src/lib/makeOffer.ts`), held by app.json's cases and
+`MakeOfferTest`, which reads the API's own answers (`tests/fixtures/api/lot-offers.json`, `lot-me-offers.json`,
+`seller-offers.json`, `purchase-arranged.json`). Screenshots "Listing, make an offer", "Make an offer, how much",
+"Listing, a counter-offer" and "Purchase, by an offer".
+
 ## Selling
 
 List an item is the website's own (`ui/ListItem.kt`, `ui/PlanPicker.kt`; `data/Selling.kt`): the category and its
@@ -98,8 +110,10 @@ it is, saved together, a higher price band paid once the seller agrees). Screens
 
 My listings is the website's own (`ui/MyListings.kt`; `data/Mine.kt`): buyers' questions to answer, the tabs with their
 counts, and each listing's page with what it needs next: finishing or deleting a draft, paying to list, the reserve,
-accepting or declining a bid below the reserve or an offer (asked on the page, never a pop-up), the sale and the
-buyer's details, feedback, taking it down, renewing or listing it again, and promoting it. The screens run the calls
+accepting or declining a bid below the reserve or an offer (asked on the page, never a pop-up; the offers buyers have
+made, each with Accept, Counter-offer and Decline, and whether the listing takes them: `SellerOffersBox`, with what's
+waiting at the top of My listings: `OffersToAnswerBox`; screenshots "My listing, offers", "My listings, offers to
+answer" and "My listing, sold by an offer"), the sale and the buyer's details, feedback, taking it down, renewing or listing it again, and promoting it. The screens run the calls
 (`MineActions`) and the content only draws, so the screenshots ("My listings", "My listing, live auction", "My listing,
 sold", from `tests/fixtures/api/seller-listings.json`) never call the API. A listing fee's tax invoice opens in the
 phone's PDF viewer, read through the app's own `FileProvider` (`invoices/` in the cache). Every word is the website's

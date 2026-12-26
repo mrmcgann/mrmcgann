@@ -9,6 +9,7 @@ import { SOLD_BY_OFFER, soldLine, watchResult, watchState } from '../../src/lib/
 import { comparePrice } from '../../src/lib/compareRows.ts';
 import { ARRANGE_WORDS, buyerBoughtDirectLine, directPayLine, sellerArrangeLine } from '../../src/lib/shipping.ts';
 import { BID_STEPS, BID_STEP_TOP, agentIncrement, bidIncrement } from '../../src/lib/format.ts';
+import { MARKET_HELP, MARKET_PRIVACY, MARKET_SELLER_TERMS, MARKET_TERMS } from '../../src/content/marketplace.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -185,6 +186,23 @@ const all = JSON.stringify([MAKE_OFFER, OFFER_CLOSED, SELL_OFFERS, SOLD_BY_OFFER
 ok('words: never "vehicle", "sign in" or US spelling, and nothing promised', !/vehicle|sign in|\bauthorize|guarantee|no warranty|non-refundable/i.test(all));
 ok('words: an accepted offer is a purchase, said before it\'s sent and before a counter-offer is accepted', /If the seller accepts my offer, I've bought it at this price/.test(MAKE_OFFER.ack.join('')) && /buys the \{title\}/.test(MAKE_OFFER.acceptLead) && /24 hours/.test(MAKE_OFFER.rules) && /take your offer back until they do/.test(MAKE_OFFER.rules));
 ok('words: bidders are told an auction could sell first', /could sell before the auction closes/.test(MAKE_OFFER.auction));
+
+// ---- the legal copy says what the engine does, with its numbers
+const text = (x) => JSON.stringify(x), BT = text(MARKET_TERMS), ST = text(MARKET_SELLER_TERMS), H = text(MARKET_HELP), P = text(MARKET_PRIVACY);
+const HOURS = `${OFFER_LIMITS.hours} hours`, MOST = `up to ${OFFER_LIMITS.most} offers on a listing, one at a time`;
+ok('the buyer terms: whose listings, until when, how long, how many, and that it binds', /<b>Making an offer\.<\/b> A private seller can let buyers make an offer on a listing that’s still open: an auction until bidding meets its reserve/.test(BT)
+  && BT.includes(`It runs for ${HOURS}, or until the listing closes if that’s sooner`) && BT.includes(MOST) && /An offer the seller accepts, or a counter-offer you accept, is a binding purchase at that price/.test(BT)
+  && /You can take your offer back until the seller answers it, and the seller can take back a counter-offer until you answer that/.test(BT));
+ok('the buyer terms: when one closes by itself, who sees it, and that the price is never shown', /An offer closes by itself, and we tell you why/.test(BT) && /Only the seller sees your offer, with your member name and feedback, and a listing sold by an offer never shows for how much/.test(BT));
+ok('the buyer terms: paying for one on an asking price', /your purchase page has their name, mobile and email to arrange it, never an account to pay into/.test(BT) && /When you use Buy Now or make an offer on an open listing, you choose one of them/.test(BT));
+ok('the seller terms: free, theirs to turn off, 24 hours each way, one counter-offer, binding, private, and not for a business', /<b>Taking offers\.<\/b> Selling privately/.test(ST) && /It’s free, it’s on for a new listing unless you turn it off/.test(ST)
+  && ST.includes(`You have ${HOURS}, or until the listing closes if that’s sooner, to accept it, decline it or send one counter-offer`) && /is a binding sale at that price\.<\/b>/.test(ST)
+  && /your listing never shows it/.test(ST) && /totals and averages of 5 sales or more/.test(ST) && /Offers aren’t for business sellers/.test(ST));
+ok('Help: making one, a counter-offer, why one closed, and taking them as a seller', ['How do I make an offer?', "What's a counter-offer?", 'Why did my offer close?', 'Can buyers make me an offer?'].every((q) => H.includes(q)) && H.includes(MOST)
+  && H.includes(`The seller has ${HOURS}`) && H.includes(`You have ${HOURS}`) && H.includes(`within ${HOURS}`) && /Messages about offers you make or get, and about what you've bought or sold, always go out/.test(H));
+ok('Privacy: what we keep, who sees it, and for how long', /Bids, offers you make on listings \(how much, how you'd get the item, any counter-offer and how each ended\)/.test(P) && /its seller sees it with your member name, your feedback and how you'd get the item, and nobody else does/.test(P)
+  && P.includes(`An offer you make on a listing is kept until ${lim.keep_days} days after it ends`));
+ok('the legal copy never says "no warranty" or "non-refundable"', !/no warranty|non-refundable/i.test(BT + ST + H));
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
