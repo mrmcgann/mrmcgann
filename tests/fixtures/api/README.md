@@ -109,3 +109,16 @@ Masters' native ad aimed at cars, and Northside Finance's day on the watchlist, 
 
 - `ads.json`: `GET /api/ads` (read by both apps' ad tests and the Android screenshots "Search results, ads" and "Native
   ad, about this ad")
+
+Make an offer (migration 150, Trade Me's), saved from the API on a copy of the test data for a private seller in
+Toowoomba (the ids stand-ins, the mobiles from the range kept for fiction, the moments moved to Friday 18 December 2026,
+2 pm in Brisbane):
+
+- `lot-offers.json`: `GET /api/lots/{id}`, an asking price whose seller takes offers (`lot.takes_offers`)
+- `lot-me-offers.json`: `GET /api/lots/{id}/me` for the buyer the seller sent a counter-offer to (`state.price_offer`: what
+  an offer can be, how many they've left, and their latest)
+- `seller-offers.json`: `GET /api/seller/listings`: that asking price with one offer to answer, one answered with a
+  counter-offer and one declined; a Buy Now only listing with an offer for two; an auction and an asking price each sold by
+  an offer (`sold_via` "offer", no `sold_price`: what they sold for is only in `sale`)
+- `purchase-arranged.json`: `GET /api/purchases/{id}` for the asking price's buyer: the two of them arrange how it's paid
+  (`contacts.arrange`, and no account to pay into)

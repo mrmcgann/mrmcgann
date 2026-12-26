@@ -257,6 +257,12 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     /// A seller's Fixed Price Offer (migration 131), for a member it was sent to, and asking for one: its words, and its
     /// sentences with their blanks ("{seller}", "{price}", "{left}", "{when}", "{title}").
     public var fixedOffer: WordSet
+    /// Making an offer on a private seller's open listing (migration 150): its words, its sentences with their blanks
+    /// ("{price}", "{counter}", "{when}", "{min}", "{max}", "{left}", "{most}", "{title}") and why one closed ("why"); a
+    /// listing sold by one, which never says for how much; and a sale the two of them arrange (no account to pay into).
+    public var makeOffer: WordSet
+    public var soldByOffer: WordSet
+    public var arrange: WordSet
     /// A sale that falls through (migration 142): what the seller says, and the buyer's answer; its sentences with their
     /// blanks ("{note}", "{when}", "{money}", "{max}", "{on}", "{days}") and what each reason says ("said").
     public var fellThrough: WordSet
@@ -290,7 +296,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, delivery, ship, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
-        case shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer, fellThrough
+        case shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer, makeOffer, soldByOffer, arrange, fellThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -308,6 +314,9 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         asking = c.or(.asking, WordSet())
         watchOffer = c.or(.watchOffer, WordSet())
         fixedOffer = c.or(.fixedOffer, WordSet())
+        makeOffer = c.or(.makeOffer, WordSet())
+        soldByOffer = c.or(.soldByOffer, WordSet())
+        arrange = c.or(.arrange, WordSet())
         fellThrough = c.or(.fellThrough, WordSet())
         buyOnly = c.or(.buyOnly, WordSet())
         delivery = c.or(.delivery, WordSet())

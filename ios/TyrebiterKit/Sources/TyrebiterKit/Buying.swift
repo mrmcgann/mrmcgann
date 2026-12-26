@@ -279,12 +279,14 @@ public struct LotMe: Decodable, Sendable, Hashable {
     /// A seller's Fixed Price Offer sent to them, or whether they can ask the seller for one (migration 131).
     public var fixedOffer: FixedOfferView?
     public var fixedAsk: FixedAsk?
+    /// Their side of a listing that takes offers, or that they've made one on (migration 150).
+    public var priceOffer: MyPriceOffer?
 
     enum CodingKeys: String, CodingKey {
         case watched, questions, purchases, combine
         case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
         case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to", watchOffer = "watch_offer"
-        case fixedOffer = "fixed_offer", fixedAsk = "fixed_ask"
+        case fixedOffer = "fixed_offer", fixedAsk = "fixed_ask", priceOffer = "price_offer"
     }
 
     public init(from decoder: Decoder) throws {
@@ -304,6 +306,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
         watchOffer = c.maybe(.watchOffer)
         fixedOffer = c.maybe(.fixedOffer)
         fixedAsk = c.maybe(.fixedAsk)
+        priceOffer = c.maybe(.priceOffer)
     }
 }
 
@@ -574,6 +577,9 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var gstStatus: String?
     public var seller: Party?
     public var pay: Pay?
+    /// The two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank transfer
+    /// nor PayID taken; there's no account to pay into.
+    public var arrange: Bool
     public var pickup: Pickup?
     public var feedback: SaleFeedback?
     /// How they're getting it (migration 90): the way chosen, its shipping and the total to pay; where it's going; or the
@@ -611,7 +617,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
-        case seller, pay, pickup, delivery, shipping, total, choices, combine
+        case seller, pay, arrange, pickup, delivery, shipping, total, choices, combine
         case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
         case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
         case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day"
@@ -627,6 +633,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         let k = try? c.nestedContainer(keyedBy: ContactKeys.self, forKey: .contacts)
         seller = k?.maybe(.seller)
         pay = k?.maybe(.pay)
+        arrange = k?.maybe(.arrange) ?? false
         pickup = k?.maybe(.pickup)
         feedback = c.maybe(.feedback)
         delivery = k?.maybe(.delivery)

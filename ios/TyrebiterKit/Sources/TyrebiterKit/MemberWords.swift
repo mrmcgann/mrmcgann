@@ -221,15 +221,17 @@ extension Words {
 
     /// Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour.
     public static func watchState(status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Date,
-                                  method: String? = nil, askingLabel: String = "Asking price", buyLabel: String = "Buy Now") -> (k: String, t: String, tone: String) {
+                                  method: String? = nil, soldPrice: Double? = nil, askingLabel: String = "Asking price", buyLabel: String = "Buy Now") -> (k: String, t: String, tone: String) {
         // Buy Now only (migration 89): nobody bids; it's bought until they've all sold, it ends, or its seller takes it down
         if method == "buynow" {
             let listed = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
             if listed { return ("watch", buyLabel, "#FFFFFF") }
             return (status == "sold" ? "sold" : "passed", status == "sold" ? "Sold" : status == "cancelled" ? "Taken down" : "Ended", "var(--panel2)")
         }
-        // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down
+        // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down. It sells here
+        // only by an offer (migration 150)
         if method == "classified" {
+            if status == "sold" { return winnerId == (userId ?? "\u{0}") ? ("won", "You bought it", "var(--mint)") : ("sold", "Sold", "var(--panel2)") }
             let listed = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
             return listed ? ("watch", askingLabel, "#FFFFFF") : ("passed", status == "cancelled" ? "Taken down" : "Ended", "var(--panel2)")
         }
@@ -237,7 +239,7 @@ extension Words {
         let me = userId ?? "\u{0}"
         switch status {
         case "sold":
-            return winnerId == me ? ("won", "You won", "var(--mint)") : (bid ? "lost" : "sold", bid ? "Didn't win" : "Sold", "var(--panel2)")
+            return winnerId == me ? ("won", (soldPrice ?? 0) > 0 ? "You won" : "You bought it", "var(--mint)") : (bid ? "lost" : "sold", bid ? "Didn't win" : "Sold", "var(--panel2)")
         case "referred":
             return leaderId == me ? ("referred", "Your bid is with the seller", "var(--sun)") : (bid ? "lost" : "referred", "Referred to the seller", "var(--panel2)")
         case "offers":
@@ -259,6 +261,8 @@ extension Words {
         if method == "buynow" {
             return status == "cancelled" ? "Its seller took it down" : status == "live" ? buyType : status == "sold" ? "It sold" : "Its listing ran its time"
         }
+        // sold by an offer (migration 150): how, never for how much
+        if status == "sold" && (soldPrice ?? 0) <= 0 { return k == "won" ? "You bought it with an offer" : "Sold: the seller accepted an offer" }
         if method == "classified" {
             return status == "cancelled" ? "Its seller took it down" : status == "live" ? "Listed with an asking price" : "Its listing ran its time"
         }

@@ -14,8 +14,8 @@ public struct WatchBoard: Sendable {
         self.now = now
     }
 
-    /// What they watch, and everything they've bid on.
-    public var visible: [WatchItem] { items.filter { $0.watched || $0.myMax != nil } }
+    /// What they watch, everything they've bid on, and what they've an offer on that's still going (migration 150).
+    public var visible: [WatchItem] { items.filter { $0.watched || $0.myMax != nil || $0.priceOffer != nil } }
 
     /// When it closes (nothing: never, for sorting).
     public static func ends(_ i: WatchItem) -> Double { Words.instant(i.lot.endsAt)?.timeIntervalSince1970 ?? 0 }
@@ -29,7 +29,7 @@ public struct WatchBoard: Sendable {
 
     public func state(_ i: WatchItem) -> (k: String, t: String, tone: String) {
         Words.watchState(status: i.lot.status, endsAt: i.lot.endsAt, myMax: i.myMax, leaderId: i.leaderId, winnerId: i.winnerId, userId: userId, now: now,
-                         method: i.lot.method)
+                         method: i.lot.method, soldPrice: i.lot.soldPrice)
     }
 
     public func result(_ i: WatchItem) -> String {

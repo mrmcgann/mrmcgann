@@ -49,13 +49,17 @@ public struct MineWords: Decodable, Sendable, Hashable {
     public var editLocks: [String: String]
     /// Sending a Fixed Price Offer (migration 131): its words, and its sentences with their blanks.
     public var fixedOffer: WordSet
+    /// Offers on a private seller's open listing (migration 150): Start a listing's tick, the ones to answer, answering
+    /// one, and how each earlier one ended ("how"); and a sale the two of them arrange between them.
+    public var offers: WordSet
+    public var arrange: WordSet
     /// Telling us the sale has fallen through (migration 142): its words, and its sentences with their blanks ("{when}",
     /// "{days}", "{on}").
     public var fellThrough: WordSet
 
     enum CodingKeys: String, CodingKey {
         case words, tabs, status, statusAsking, decide, reserve, questions, sale, failedReasons, paidSteps, relistLine
-        case edit, editNote, editNoteAsking, editNoteBuy, editLockDays, editLocks, fixedOffer, fellThrough
+        case edit, editNote, editNoteAsking, editNoteBuy, editLockDays, editLocks, fixedOffer, offers, arrange, fellThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -78,6 +82,8 @@ public struct MineWords: Decodable, Sendable, Hashable {
         editLockDays = c.or(.editLockDays, 7)
         editLocks = c.or(.editLocks, [:])
         fixedOffer = c.or(.fixedOffer, WordSet())
+        offers = c.or(.offers, WordSet())
+        arrange = c.or(.arrange, WordSet())
         fellThrough = c.or(.fellThrough, WordSet())
     }
 
@@ -151,6 +157,9 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     /// way, nil while there's nothing to tell, or once it's cancelled).
     public var problem: FellThroughView?
     public var fallThrough: FellThroughOptions?
+    /// The two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank transfer
+    /// nor PayID taken.
+    public var arrange: Bool
     /// How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise).
     public var quantity: Int
     public var unitPrice: Double?
@@ -183,7 +192,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     enum CodingKeys: String, CodingKey {
         case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day", cancelReason = "cancel_reason"
         case refundDue = "refund_due", refundedDay = "refunded_day", dispute, fallThrough = "fall_through"
-        case invoice, ref, price, status, buyer, problem, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
+        case invoice, ref, price, status, buyer, problem, arrange, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
         case delivery, shipping, total, shipNote = "ship_note", shipTo = "ship_to"
         case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
     }
@@ -199,6 +208,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         buyer = c.maybe(.buyer)
         problem = c.maybe(.problem)
         fallThrough = c.maybe(.fallThrough)
+        arrange = c.or(.arrange, false)
         quantity = Int(c.amount(.quantity) ?? 1)
         unitPrice = c.amount(.unitPrice)
         delivery = c.maybe(.delivery)
@@ -338,6 +348,8 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var relist: Relisted?
     /// A closed auction or Buy Now listing: its Fixed Price Offer, whether one can go, and how many asked (migration 131).
     public var fixedOffer: FixedOfferBrief?
+    /// The offers on one that takes them, or has had one (migration 150).
+    public var priceOffers: ListingOffers?
     /// Buy Now only (migration 89): how many, how many have sold, and each purchase.
     public var quantity: Int
     public var quantitySold: Int
@@ -345,7 +357,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, feedback, ended, relist
-        case fixedOffer = "fixed_offer"
+        case fixedOffer = "fixed_offer", priceOffers = "price_offers"
         case quantity, sales, quantitySold = "quantity_sold"
         case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met", buyNowPrice = "buy_now_price"
@@ -392,6 +404,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         ended = c.maybe(.ended)
         relist = c.maybe(.relist)
         fixedOffer = c.maybe(.fixedOffer)
+        priceOffers = c.maybe(.priceOffers)
         quantity = Int(c.amount(.quantity) ?? 1)
         quantitySold = Int(c.amount(.quantitySold) ?? 0)
         sales = c.or(.sales, [])
@@ -407,8 +420,10 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var plan: ListingPlan { ListingPlan(package: package, extras: extras) }
     /// The offers still waiting on the seller.
     public var pendingOffers: [SellerOffer] { offers.filter { $0.status == "pending" } }
-    /// The price to show: its asking price, what it sold for, the current bid, or where it starts.
+    /// The price to show: its asking price, what it sold for (from the sale, when an offer sold it: migration 150), the
+    /// current bid, or where it starts.
     public var shownPrice: Double? {
+        if status == "sold", !buyOnly, soldPrice == nil, let p = sale?.price { return p }
         if asking { return askingPrice ?? startPrice }
         if buyOnly { return buyNowPrice ?? startPrice }
         if status == "sold" { return soldPrice }

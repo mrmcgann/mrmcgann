@@ -123,8 +123,9 @@ extension Words {
 
     // ---- the next bid (the database's rule: place_bid() refuses less)
 
-    /// The step between bids: $100 under $5,000, $250 under $20,000, then $500.
-    public static func bidIncrement(_ n: Double) -> Double { n < 5000 ? 100 : n < 20000 ? 250 : 500 }
+    /// The step between bids, Trade Me's in whole dollars: $1 up to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then
+    /// $100 (bid_increment(), migration 151).
+    public static func bidIncrement(_ n: Double) -> Double { n < 200 ? 1 : n < 1000 ? 5 : n < 5000 ? 10 : n < 25000 ? 50 : 100 }
 
     /// The least the next bid can be: the opening price (at least $1) before anyone bids, then a step above the bid.
     public static func nextBid(currentBid: Double, bidCount: Int, startPrice: Double) -> Double {
@@ -185,7 +186,12 @@ extension Words {
 
     // ---- after the close
 
-    public static func soldLine(mine: Bool, price: Double?) -> String { mine ? "You bought it." : "Sold for \(money(price ?? 0))." }
+    /// What it sold for, or (sold by an offer, migration 150) that what it sold for is between the seller and the buyer.
+    public static func soldLine(mine: Bool, price: Double?) -> String {
+        if mine { return "You bought it." }
+        guard let price, price > 0 else { return "Sold. The seller accepted an offer. What it sold for is between them and the buyer." }
+        return "Sold for \(money(price))."
+    }
 
     public static func referredLine(leading: Bool, bid: Double, decisionBy: String?) -> String {
         leading

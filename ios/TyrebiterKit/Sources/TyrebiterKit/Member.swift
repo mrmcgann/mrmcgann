@@ -240,13 +240,15 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var sellerType: String?
     /// A seller's Fixed Price Offer sent to them on a listing that closed without selling (migration 131).
     public var fixedOffer: FixedOfferView?
+    /// Their offer on it that's still going, or the seller's counter-offer (migration 150).
+    public var priceOffer: PriceOffer?
     public var id: Int64 { lot.id }
 
     enum CodingKeys: String, CodingKey {
         case watched, remind, note
         case remindHours = "remind_hours", addedAt = "added_at", myMax = "my_max", isSeller = "is_seller", invoiceId = "invoice_id"
         case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", sellerType = "seller_type"
-        case fixedOffer = "fixed_offer"
+        case fixedOffer = "fixed_offer", priceOffer = "price_offer"
     }
 
     public init(from decoder: Decoder) throws {
@@ -265,6 +267,7 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
         decisionBy = c.maybe(.decisionBy)
         sellerType = c.maybe(.sellerType)
         fixedOffer = c.maybe(.fixedOffer)
+        priceOffer = c.maybe(.priceOffer)
     }
 
     /// The reminder as the picker shows it: the hours, or none.

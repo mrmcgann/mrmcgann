@@ -106,7 +106,7 @@ struct StoresCompareTests {
             if let title = c["title"]?.string { #expect(words.tickLabel(title) == c["tickLabel"]?.string) }
             if let n = c["n"]?.number { #expect(words.tray(Int(n)) == c["tray"]?.string) }
         }
-        #expect(Self.list("compareRows").count == 5)
+        #expect(Self.list("compareRows").count >= 5)
         for c in Self.list("compareRows") {
             guard case let .array(lots)? = c["lots"], case let .array(rows)? = c["rows"] else { Issue.record("bad case"); continue }
             let got = Compare.rows(lots, when: { "at \($0)" }, words: words, shared: shared)

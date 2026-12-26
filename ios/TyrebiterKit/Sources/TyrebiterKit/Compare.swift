@@ -109,9 +109,9 @@ public enum Compare {
         return String(t)
     }
 
-    /// What it costs now: its sale price, the current bid, the price bidding starts at, or its asking price (comparePrice()).
+    /// What it costs now: its sale price (one sold by an offer keeps it private), the current bid, the price bidding starts at, or its asking price (comparePrice()).
     public static func price(_ l: JSON) -> String {
-        if l["status"]?.string == "sold" { return "\(Words.money(n(l["sold_price"]))) (sold)" }
+        if l["status"]?.string == "sold" { return n(l["sold_price"]) > 0 ? "\(Words.money(n(l["sold_price"]))) (sold)" : "Sold" }
         if l["method"]?.string == "classified" {
             let asking = l["asking_price"].flatMap { $0 == .null ? nil : $0 } ?? l["start_price"]
             return "\(Words.money(n(asking))) (asking\(truthy(l["near_offer"]) ? ", or near offer" : ""))"

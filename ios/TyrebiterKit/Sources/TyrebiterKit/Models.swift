@@ -45,6 +45,9 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var nearOffer: Bool
     public var showPhone: Bool
     public var startsAt: String?
+    /// Whether its seller lets buyers make an offer (migration 150), and who's selling ("private" or "business").
+    public var takesOffers: Bool
+    public var sellerType: String?
     /// A store's sale (migration 67): the price it came down from and when the sale ends (both, or neither).
     public var wasPrice: Double?
     public var saleEndsAt: String?
@@ -73,6 +76,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
         case lams, berths, kind, condition, subtitle, featured, highlighted, registration, method
         case askingPrice = "asking_price", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at"
+        case takesOffers = "takes_offers", sellerType = "seller_type"
         case wasPrice = "was_price", saleEndsAt = "sale_ends_at"
         case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met"
@@ -85,7 +89,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public init(id: Int64, title: String, status: String, category: String? = nil) {
         self.id = id; self.title = title; self.status = status; self.category = category
         bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
-        nearOffer = false; showPhone = true; spin = false; quantity = 1; quantitySold = 0; shipFree = false
+        nearOffer = false; showPhone = true; takesOffers = false; spin = false; quantity = 1; quantitySold = 0; shipFree = false
         shipping = []; shipArrange = false; shipTimes = []
     }
 
@@ -133,6 +137,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         nearOffer = try c.decodeIfPresent(Bool.self, forKey: .nearOffer) ?? false
         showPhone = try c.decodeIfPresent(Bool.self, forKey: .showPhone) ?? true
         startsAt = try c.decodeIfPresent(String.self, forKey: .startsAt)
+        takesOffers = c.or(.takesOffers, false)
+        sellerType = c.maybe(.sellerType)
         wasPrice = try c.decodeIfPresent(Double.self, forKey: .wasPrice)
         saleEndsAt = try c.decodeIfPresent(String.self, forKey: .saleEndsAt)
         spin = (try? c.decodeIfPresent(Bool.self, forKey: .spin)) ?? false
@@ -185,12 +191,16 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
             if status == "sold" && left == 0 { return "Sold out" }
             return status == "live" && quantity > 1 ? "Buy Now · \(Words.availableLine(left))" : "Buy Now"
         }
+        // an auction sold by an offer (migration 150): how, never for how much
+        if soldByOffer { return "Offer accepted" }
         if status == "sold" { return "Sold for" }
         if bidCount > 0 { return "Current bid · \(bidCount) bid\(bidCount == 1 ? "" : "s")" }
         return "Starting price"
     }
 
     public var shownPrice: Double? { status == "sold" && !isAsking && !isBuyOnly ? soldPrice : price }
+    /// An auction its seller sold by accepting an offer: what it sold for stays between them and the buyer.
+    public var soldByOffer: Bool { status == "sold" && !isAsking && !isBuyOnly && (soldPrice ?? 0) <= 0 }
     public var place: String { [suburb, state].compactMap { $0 }.joined(separator: " ") }
 }
 

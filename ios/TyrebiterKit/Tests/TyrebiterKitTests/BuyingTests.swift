@@ -265,7 +265,7 @@ struct BuyingTests {
         let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-bid.json"))
         let now = try #require(Words.instant("2026-12-18T08:00:00Z"))
         var box = BidBox(live: LiveState(l.lot, l.trade), startPrice: l.lot.startPrice ?? 0)
-        #expect(box.minNext == 6250 && box.shownPrice == 6000 && box.buyNow == nil)
+        #expect(box.minNext == 6050 && box.shownPrice == 6000 && box.buyNow == nil)
         #expect(box.leading(userId: "00000000-0000-4000-8000-00000000f1a5") && !box.leading(userId: "someone") && !box.leading(userId: nil))
         #expect(!box.mine(userId: nil, invoiceId: nil) && box.mine(userId: nil, invoiceId: "abc"))
 
@@ -275,7 +275,7 @@ struct BuyingTests {
         #expect(!box.apply(older, now: now) && box.live.currentBid == 6000 && box.skew == 5)
         var newer = box.live
         newer.bidCount = 5; newer.currentBid = 6250
-        #expect(box.apply(newer, now: now) && box.minNext == 6500)
+        #expect(box.apply(newer, now: now) && box.minNext == 6300)
         // closed by the clock, or by its state; sold shows what it sold for
         var closing = box.live
         closing.endsAt = "2026-12-18T08:00:03Z"
