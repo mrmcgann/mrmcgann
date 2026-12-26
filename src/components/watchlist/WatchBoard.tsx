@@ -19,7 +19,7 @@ import { RemindPicker, WatchNote } from "@/components/WatchRowControls";
 import { useViewer } from "@/components/Viewer";
 import { useAuctionFormat, useLiveOnly } from "@/components/SiteSettings";
 import {
-  ASKING_WORDS, SEE_PURCHASE, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, quickBidHint, quickBidResult, reserveTag, watchResult, watchState, watchSummary,
+  ASKING_WORDS, SOLD_BY_OFFER, SEE_PURCHASE, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, quickBidHint, quickBidResult, reserveTag, watchResult, watchState, watchSummary,
   type WatchState,
 } from "@/lib/buyWords";
 
@@ -286,6 +286,8 @@ function PriceBlock({ i, fees, big }: { i: WatchItem; fees: Fees; big?: boolean 
   const sold = i.status === "sold";
   // the marketplace has no buyer fees: the bid is what the buyer pays the seller, so there's no all-in beside it
   const market = i.fees?.pay_mode === "direct";
+  // sold by an offer (migration 150): what it sold for is between the seller and the buyer
+  const byOffer = market && sold && !i.sold_price;
   const base = sold ? Number(i.sold_price || 0) : Math.max(i.current_bid || 0, i.start_price || 0);
   const fl = lotFees(fees, i);
   const allIn = priceBreakdown(base, fl).total;
@@ -301,9 +303,9 @@ function PriceBlock({ i, fees, big }: { i: WatchItem; fees: Fees; big?: boolean 
   }
   return (
     <div className={`wl-price${big ? " big" : ""}`}>
-      <span className="muted">{sold ? "Sold for" : i.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</span>
+      <span className="muted">{byOffer ? SOLD_BY_OFFER.card : sold ? "Sold for" : i.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</span>
       <span className="wl-pair">
-        <b data-testid={`wl-bid-${i.id}`}>{money(sold ? i.sold_price : i.bid_count ? i.current_bid : base)}</b>
+        <b data-testid={`wl-bid-${i.id}`}>{byOffer ? SOLD_BY_OFFER.title : money(sold ? i.sold_price : i.bid_count ? i.current_bid : base)}</b>
         {!sold && !market && <b className="wl-allin" data-testid={`wl-allin-${i.id}`}>{allInMoney(allIn)} all-in</b>}
       </span>
       {!sold && hasEstimate(i) && <span className="wl-est" data-testid={`wl-est-${i.id}`}>Estimate {estimateText(i)} · {estimateAllInText(i, fl)} all-in</span>}
@@ -453,7 +455,7 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
 
 function Compare({ items, fees, userId, now, onClose }: { items: WatchItem[]; fees: Fees; userId: string; now: number; onClose: () => void }) {
   const rows: [string, (i: WatchItem) => React.ReactNode][] = [
-    ["Current bid", (i) => (i.method === "classified" ? `${ASKING_WORDS.label} ${money(i.asking_price ?? i.start_price)}` : money(i.status === "sold" ? i.sold_price : i.current_bid))],
+    ["Current bid", (i) => (i.method === "classified" ? `${ASKING_WORDS.label} ${money(i.asking_price ?? i.start_price)}` : i.status === "sold" && !i.sold_price && i.fees?.pay_mode === "direct" ? SOLD_BY_OFFER.title : money(i.status === "sold" ? i.sold_price : i.current_bid))],
     ["All-in with fees", (i) => (i.fees?.pay_mode === "direct" ? "No buyer fees" : money(priceBreakdown(Math.max(i.current_bid || 0, i.start_price || 0), lotFees(fees, i)).total, true))],
     ["Ends", (i) => (isLive(i, now) ? <><Countdown endsAt={i.ends_at} /><br /><span className="muted">{dateTime(i.ends_at)}</span></> : "Ended")],
     ["Details", (i) => i.spec || "–"],

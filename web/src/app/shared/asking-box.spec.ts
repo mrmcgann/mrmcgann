@@ -138,3 +138,17 @@ describe('asking box', () => {
     expect(q('watch-offer')).toBeNull();
   });
 });
+
+describe('asking box: sold by an offer (migration 150)', () => {
+  it('says it\'s sold and how, never for how much; its buyer goes on to their purchase', async () => {
+    const { fixture, q, settle } = open({ forms: null });
+    fixture.componentRef.setInput('lot', { ...lot, status: 'sold', sold_price: null, sold_via: 'offer' });
+    await settle();
+    expect(q('asking-sold')!.textContent).toBe('SoldThe seller accepted an offer. What it sold for is between them and the buyer.');
+    expect(q('asking-email')).toBeNull();
+    fixture.componentRef.setInput('me', { invoice_id: 'inv-9' });
+    await settle();
+    expect(q('asking-sold')!.textContent).toContain('You bought it.');
+    expect(q('asking-purchase')!.getAttribute('href')).toBe('/account/invoices/inv-9');
+  });
+});

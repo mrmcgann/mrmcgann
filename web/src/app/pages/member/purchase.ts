@@ -9,7 +9,7 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
-import { CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
 import { FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughNoteProblem, type FellThroughView } from '@/lib/fellThrough';
 import { moneyAuto } from '@/lib/format';
@@ -19,6 +19,8 @@ type Party = { name: string; company: string | null; mobile: string | null; emai
 type Contacts = {
   ref: string; price: number; due_at: string | null; status: string; seller: Party;
   pay: { account_name: string; bsb: string; account_number: string; payid: string | null } | null;
+  /** the two of them arrange how it's paid (migration 150): an asking price sold by an offer, or no bank transfer or PayID */
+  arrange?: boolean | null;
   pickup: { address: string | null; notes: string | null } | null;
   /** how they're getting it (migration 90): the way chosen, its shipping and the total; where it's going; or the ways
    *  to choose from while they haven't, with the address they last used */
@@ -160,9 +162,11 @@ type Purchase = {
             </div>
           }
 
-          @if (awaiting() && c?.pay; as pay) {
+          @if (awaiting() && (c?.pay || c?.arrange)) {
             <div class="soft" style="background:var(--sun);gap:14px" data-testid="pay-seller">
               <b style="font-size:22px;letter-spacing:-0.02em">{{ w.pay(who(), c?.total ?? p.price, p.due_at) }}</b>
+              <!-- into the seller's account, or (migration 150) the way the two of them agree -->
+              @if (c?.pay; as pay) {
               <div class="allin" style="border-top:0;padding-top:0">
                 <div><span class="muted">Account name</span><b>{{ pay.account_name }}</b></div>
                 <div><span class="muted">BSB</span><b>{{ pay.bsb }}</b></div>
@@ -170,8 +174,9 @@ type Purchase = {
                 @if (pay.payid) { <div><span class="muted">Or PayID</span><b>{{ pay.payid }}</b></div> }
                 <div><span class="muted">Reference</span><b>{{ p.ref }}</b></div>
               </div>
-              <span class="notice bad" style="font-size:14px;margin:0"><b>Scam warning:</b> {{ warning }}</span>
-              <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">@for (s of steps; track s) { <li>{{ s }}</li> }</ol>
+              } @else { <span data-testid="pay-arrange">{{ aw.lead }}</span> }
+              <span class="notice bad" style="font-size:14px;margin:0"><b>Scam warning:</b> {{ c?.pay ? warning : aw.warning }}</span>
+              <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">@for (s of c?.pay ? steps : aw.steps; track s) { <li>{{ s }}</li> }</ol>
               @if (p.buyer_says_paid_at) {
                 <span class="notice ok" style="margin:0" data-testid="said-paid-done">{{ w.saidPaid }}</span>
               } @else {
@@ -182,7 +187,7 @@ type Purchase = {
               }
             </div>
           }
-          @if (awaiting() && !c?.pay) { <div class="notice">{{ w.noAccount }}</div> }
+          @if (awaiting() && !c?.pay && !c?.arrange) { <div class="notice">{{ w.noAccount }}</div> }
           <!-- a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes -->
           @if (p.status === 'cancelled' && c?.cancelled_by) {
             <div class="notice bad" style="display:flex;flex-direction:column;gap:6px;margin:0" data-testid="purchase-cancelled">
@@ -241,6 +246,7 @@ export class PurchasePage {
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
   readonly w = PURCHASE;
   readonly steps = PAY_SELLER_STEPS;
+  readonly aw = ARRANGE_WORDS;
   readonly warning = PAY_SELLER_WARNING;
   readonly dw = DELIVERY_WORDS;
   readonly cw = CANCEL_WORDS;

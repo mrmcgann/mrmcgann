@@ -81,7 +81,7 @@ export class AdminListingsPage {
   }
 
   price(l: StaffListingRow): string {
-    if (l.status === 'sold') return this.w.sold(money(l.sold_price));
+    if (l.status === 'sold') return l.sold_price ? this.w.sold(money(l.sold_price)) : this.w.soldByOffer;
     return l.bid_count ? this.w.bids(money(l.current_bid), l.bid_count) : this.w.starts(money(l.start_price));
   }
 

@@ -18,7 +18,7 @@ const FORM: ListingForm = { ...BLANK_LISTING, category: 'car-parts', kind: 'engi
   pickup: 'allowed', shipping: [{ label: 'Own courier', cost: 20 }], pay_methods: ['bank'] };
 const ME = { user: { id: 'u1' }, profile: { first_name: 'Tia', last_name: 'Template', membership: 'personal', mobile: '0491570096' }, missing: [] } as unknown as Me;
 
-async function open(shipTemplate: number | null = null, o: { step?: string; me?: Me; form?: ListingForm; draft?: Record<string, unknown>; answer?: (path: string, body: Record<string, unknown>) => unknown;
+async function open(shipTemplate: number | null = null, o: { step?: string; fresh?: boolean; me?: Me; form?: ListingForm; draft?: Record<string, unknown>; answer?: (path: string, body: Record<string, unknown>) => unknown;
   config?: Record<string, unknown> } = {}) {
   const sent: Record<string, unknown>[] = [];
   const paths: string[] = [];
@@ -26,7 +26,7 @@ async function open(shipTemplate: number | null = null, o: { step?: string; me?:
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ id: '501', step: o.step ?? 'delivery' }) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ ...(o.fresh ? {} : { id: '501' }), step: o.step ?? 'delivery' }) } } },
       { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me } },
       {
         provide: Api,
@@ -213,5 +213,40 @@ describe('List an item: help writing it (register section 92)', () => {
     await settle();
     expect(q('price-guide')).toBeNull();
     expect(paths).toEqual([]);
+  });
+});
+
+describe('Start a listing: letting buyers make an offer (migration 150)', () => {
+  const PRICED: ListingForm = { ...FORM, sale: 'auction', start_price: '50', buy_now: '', quantity: '1' };
+  it('a private seller\'s choice on the price step, saved with it, and said for an auction', async () => {
+    const { q, settle, sent } = await open(null, { step: 'price', form: PRICED });
+    const tick = q('li-takes-offers') as HTMLInputElement;
+    expect(tick.checked).toBe(false);
+    expect(tick.closest('label')!.textContent).toContain('Let buyers make you an offer');
+    expect(tick.closest('label')!.textContent).toContain('On an auction, buyers can make offers until bidding meets your reserve.');
+    tick.checked = true;
+    tick.dispatchEvent(new Event('change'));
+    await settle();
+    q('li-next')!.click();
+    await settle();
+    expect((sent[0]['form'] as ListingForm).takes_offers).toBe(true);
+  });
+
+  it('says the auction\'s part only on an auction', async () => {
+    const { q } = await open(null, { step: 'price' });
+    expect(q('li-takes-offers')!.closest('label')!.textContent).not.toContain('On an auction');
+  });
+
+  it('a new listing takes them unless its seller says otherwise', async () => {
+    const { f } = await open(null, { fresh: true });
+    expect(f.componentInstance.f().takes_offers).toBe(true);
+    TestBed.resetTestingModule();
+    const business = await open(null, { fresh: true, me: { ...ME, profile: { ...ME.profile, membership: 'business' } } as unknown as Me });
+    expect(business.f.componentInstance.f().takes_offers).toBe(false);
+  });
+
+  it('is never offered to a business', async () => {
+    const { q } = await open(null, { step: 'price', form: PRICED, me: { ...ME, profile: { ...ME.profile, membership: 'business', company_name: 'Tia Parts' } } as unknown as Me });
+    expect(q('li-takes-offers')).toBeNull();
   });
 });

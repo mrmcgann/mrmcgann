@@ -8,11 +8,12 @@ import { nextBid } from '@/lib/live';
 import { summaryLine, type FeedbackSummary } from '@/lib/feedback';
 import { FAVOURITE_HINT } from '@/lib/reminders';
 import {
-  BID_WORDS, BUY_ONLY, availableLine, leftOf,
+  BID_WORDS, BUY_ONLY, SOLD_BY_OFFER, availableLine, leftOf,
   ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, outbidOn, quickBidHint,
   quickBidResult, reserveTag, watchResult, watchState, watchSummary, type WatchState,
 } from '@/lib/buyWords';
 import { fixedOfferWatchLine, type FixedOfferView } from '@/lib/fixedOffers';
+import { offerWatchLine, type PriceOffer } from '@/lib/makeOffer';
 import { Api, type CardLot } from '../../core/api';
 import { Session, type Me } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -33,6 +34,8 @@ export type WatchItem = CardLot & {
   my_max: number | null; is_seller: boolean; invoice_id: string | null;
   /** a seller's Fixed Price Offer sent to them on a listing that closed without selling (migration 131) */
   fixed_offer?: FixedOfferView | null;
+  /** their offer on it that's still going, or the seller's counter-offer (migration 150) */
+  price_offer?: PriceOffer | null;
 };
 type Saved = { id: string; label: string; query: Record<string, string>; created_at: string };
 type Fav = { name: string; added: string; summary: FeedbackSummary; live: number };
@@ -156,7 +159,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                         <ng-container *ngTemplateOutlet="bidButton; context: { $implicit: i, small: false }" />
                       }
                       <div class="wl-act-row">
-                        @if (i.watched) { <tb-remind-picker [lotId]="i.id" [initial]="i.remind ? i.remind_hours ?? 1 : null" (changed)="setRemind(i, $event)" /> } @else { <span class="hint">You bid on this</span> }
+                        @if (i.watched) { <tb-remind-picker [lotId]="i.id" [initial]="i.remind ? i.remind_hours ?? 1 : null" (changed)="setRemind(i, $event)" /> } @else { <span class="hint">{{ i.my_max == null && i.price_offer ? 'You made an offer on this' : 'You bid on this' }}</span> }
                       </div>
                       <div class="wl-act-row">
                         <label class="wl-cmp"><input type="checkbox" [checked]="compare().includes(i.id)" [disabled]="!compare().includes(i.id) && compare().length >= 3" (change)="toggleCompare(i.id)" /> Compare</label>
@@ -279,8 +282,8 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
         </div>
       } @else {
         <div class="wl-price" [class.big]="big">
-          <span class="muted">{{ i.status === 'sold' ? bidWords.soldFor : i.bid_count ? bidWords.current : bidWords.start }}</span>
-          <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ money(i.status === 'sold' ? i.sold_price : i.bid_count ? i.current_bid : base(i)) }}</b></span>
+          <span class="muted">{{ i.status === 'sold' ? (i.sold_price ? bidWords.soldFor : soldByOffer.card) : i.bid_count ? bidWords.current : bidWords.start }}</span>
+          <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ i.status === 'sold' && !i.sold_price ? soldByOffer.title : money(i.status === 'sold' ? i.sold_price : i.bid_count ? i.current_bid : base(i)) }}</b></span>
           <span class="muted" style="font-size:13px">{{ i.bid_count }} {{ i.bid_count === 1 ? 'bid' : 'bids' }}@if (i.my_max != null && i.status !== 'sold') { · your max {{ money(i.my_max) }}}</span>
         </div>
       }
@@ -294,6 +297,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
         <span class="tag" [style.background]="r.tone">{{ r.t }}</span>
         @if (i.buy_now_price && i.current_bid < i.buy_now_price) { <span class="tag" style="background:var(--lime)">{{ bidWords.buyNow }} {{ money(i.buy_now_price) }}</span> }
       }
+      @if (offerLine(i); as ol) { <a [routerLink]="['/lot', i.id]" fragment="bid" style="flex-basis:100%;font-size:14px;font-weight:700" [attr.data-testid]="'wl-offer-' + i.id">{{ ol }}</a> }
     </ng-template>
 
     <ng-template #bidButton let-i let-small="small">
@@ -323,7 +327,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
               }
             </tr></thead>
             <tbody>
-              <tr><th scope="row">Current bid</th>@for (i of comparing(); track i.id) { <td>{{ i.method === 'classified' ? askingWords.label + ' ' + money(i.asking_price ?? i.start_price) : i.method === 'buynow' ? buyOnly.label + ' ' + money(i.buy_now_price ?? i.start_price) : money(i.status === 'sold' ? i.sold_price : i.current_bid) }}</td> }</tr>
+              <tr><th scope="row">Current bid</th>@for (i of comparing(); track i.id) { <td>{{ i.method === 'classified' ? askingWords.label + ' ' + money(i.asking_price ?? i.start_price) : i.method === 'buynow' ? buyOnly.label + ' ' + money(i.buy_now_price ?? i.start_price) : i.status === 'sold' && !i.sold_price ? soldByOffer.title : money(i.status === 'sold' ? i.sold_price : i.current_bid) }}</td> }</tr>
               <tr><th scope="row">Buyer fees</th>@for (i of comparing(); track i.id) { <td>None</td> }</tr>
               <tr><th scope="row">Ends</th>@for (i of comparing(); track i.id) { <td>@if (isLive(i)) { <tb-countdown [endsAt]="i.ends_at" /><br /><span class="muted">{{ dateTime(i.ends_at) }}</span> } @else { Ended }</td> }</tr>
               <tr><th scope="row">Details</th>@for (i of comparing(); track i.id) { <td>{{ spec(i) || '–' }}</td> }</tr>
@@ -389,6 +393,9 @@ export class WatchlistPage {
   readonly result = watchResult;
   /** an offer still open to them (migration 131) */
   fixedLine(i: WatchItem) { return fixedOfferWatchLine(i.fixed_offer); }
+  /** their offer waiting on its seller, or a counter-offer waiting on them (migration 150) */
+  offerLine(i: WatchItem) { return offerWatchLine(i.price_offer, i.state); }
+  readonly soldByOffer = SOLD_BY_OFFER;
   readonly reserve = reserveTag;
   readonly askingWords = ASKING_WORDS;
   readonly buyOnly = BUY_ONLY;
@@ -413,7 +420,8 @@ export class WatchlistPage {
 
   readonly typed = computed(() => Number(this.amount().replace(/[^0-9]/g, '')) || 0);
   private readonly items = computed(() => this.data()?.items ?? []);
-  readonly visible = computed(() => this.items().filter((i) => i.watched || i.my_max != null));
+  // what they watch, have bid on, or have an offer on that's still going (migration 150)
+  readonly visible = computed(() => this.items().filter((i) => i.watched || i.my_max != null || !!i.price_offer));
   private readonly userId = computed(() => this.me()?.user?.id ?? '');
 
   readonly counts = computed(() => {

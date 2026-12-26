@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PAY_SELLER_STEPS, PAY_SELLER_WARNING } from "@/lib/marketplace";
 import { PURCHASE } from "@/lib/buyWords";
+import { ARRANGE_WORDS } from "@/lib/shipping";
 import { SaidPaid } from "./SaidPaid";
 import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/FeedbackBox";
 
@@ -9,6 +10,8 @@ export type Contacts = {
   ref: string; price: number; due_at: string | null; status: string; seller: Party;
   pay: { account_name: string; bsb: string; account_number: string; payid: string | null } | null;
   pickup: { address: string | null; notes: string | null } | null;
+  /** the two of them arrange how it's paid (migration 150) */
+  arrange?: boolean | null;
 } | null;
 
 /** A purchase on the marketplace (migration 44): the buyer pays the seller directly. Not a tax invoice: we aren't the
@@ -48,7 +51,16 @@ export function MarketPurchase({ inv, c, feedback }: {
             {inv.buyer_says_paid_at ? <span className="notice ok" style={{ margin: 0 }}>{PURCHASE.saidPaid}</span> : <SaidPaid invoiceId={inv.id} />}
           </div>
         )}
-        {awaiting && !c?.pay && <div className="notice">{PURCHASE.noAccount}</div>}
+        {awaiting && !c?.pay && c?.arrange && (
+          <div className="soft" style={{ background: "var(--sun)", gap: 14 }} data-testid="pay-seller">
+            <b style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{PURCHASE.pay(who, inv.price, inv.due_at)}</b>
+            <span>{ARRANGE_WORDS.lead}</span>
+            <span className="notice bad" style={{ fontSize: 14, margin: 0 }}><b>Scam warning:</b> {ARRANGE_WORDS.warning}</span>
+            <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 4 }}>{ARRANGE_WORDS.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+            {inv.buyer_says_paid_at ? <span className="notice ok" style={{ margin: 0 }}>{PURCHASE.saidPaid}</span> : <SaidPaid invoiceId={inv.id} />}
+          </div>
+        )}
+        {awaiting && !c?.pay && !c?.arrange && <div className="notice">{PURCHASE.noAccount}</div>}
         {(awaiting || paid) && c?.seller && (
           <div className="soft" style={{ gap: 6 }} data-testid="seller-contact">
             <b>{PURCHASE.seller}</b>

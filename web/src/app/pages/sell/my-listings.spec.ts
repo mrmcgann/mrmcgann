@@ -213,3 +213,47 @@ describe('My listings: the sale has fallen through (migration 142, Trade Me\'s w
     expect(q('fell-through-late')!.textContent).toContain("It's more than 45 days since the sale.");
   });
 });
+
+/** A private seller's asking price with two offers on it (migration 150), as GET /api/seller/listings has them. */
+const offered = (o: Record<string, unknown> = {}, offers: Record<string, unknown> | null = {}) => ({
+  ...(live([]) as object), id: 10920, title: '2012 Mitsubishi Pajero GLX', method: 'classified', asking_price: 12000, start_price: 12000, current_bid: 0, bid_count: 0, has_reserve: false, bids: null, package: 'basic', state: 'QLD',
+  price_offers: offers && { on: true, can: true, problem: null, max: 12000, earlier: [], open: [
+    { id: 31, n: 1, amount: 11000, quantity: 1, delivery: { kind: 'pickup' }, shipping: 0, sent_at: '2026-12-27T00:00:00Z', ends_at: '2026-12-28T06:00:00Z', status: 'open', from: 'Ava150', feedback: null },
+    { id: 32, n: 1, amount: 11500, quantity: 1, delivery: { kind: 'pickup' }, shipping: 0, sent_at: '2026-12-27T00:00:00Z', ends_at: '2026-12-28T00:00:00Z', status: 'open', from: null, feedback: null },
+  ], ...offers }, ...o,
+}) as unknown as MyListing;
+
+describe('My listings: offers (migration 150)', () => {
+  it('lists the ones to answer at the top, the soonest to run out first, and shows the listing they\'re on', async () => {
+    const q = await open([offered()]);
+    expect(q('my-offers')!.textContent).toContain('Offers to answer (2)');
+    expect([...q('my-offers')!.querySelectorAll('[data-testid^="to-answer-"]:not([data-testid^="to-answer-show"])')].map((x) => x.getAttribute('data-testid'))).toEqual(['to-answer-32', 'to-answer-31']);
+    expect(q('to-answer-31')!.textContent).toContain('$11,000 from Ava150. Answer by Mon 28th Dec, 4:00pm Brisbane time.');
+    expect(q('to-answer-32')!.textContent).toContain('$11,500 from A member.');
+    expect(q('offers-10920')!.textContent).toContain('Offers (2)');
+  });
+
+  it('says nothing about offers on a listing that never took any', async () => {
+    const q = await open([offered({}, null)]);
+    expect(q('my-offers')).toBeNull();
+    expect(q('offers-10920')).toBeNull();
+  });
+
+  it('an asking price sold by an offer: what it sold for, and the sale the two arrange between them', async () => {
+    const q = await open([offered({ status: 'sold', sold_via: 'offer', sold_price: null, ends_at: '2026-12-27T01:00:00Z',
+      sale: { invoice: 'inv-9', ref: 'TB-9', price: 11500, due_at: '2026-12-31T00:00:00Z', status: 'deposit_paid', buyer_says_paid_at: '2026-12-28T00:00:00Z', problem: null, arrange: true,
+        buyer: { name: 'Bea Buyer', company: null, mobile: '0491570082', email: 'bea@x.example' } } }, { on: true, can: false, problem: "it isn't listed now", open: [] })], 'sold');
+    expect(q('mine-10920')!.textContent).toContain('Sold for');
+    expect(q('mine-10920')!.textContent).toContain('$11,500');
+    expect(q('sale-steps')!.textContent).toContain('Call or email your buyer to agree how they\'ll pay');
+    expect(q('market-sale')!.textContent).toContain("Your buyer says they've paid. Make sure you have the money before you confirm.");
+    expect(q('confirm-paid')!.textContent).toBe("I've got the money");
+  });
+
+  it('an auction sold by an offer: what it sold for comes from the sale', async () => {
+    const q = await open([offered({ method: 'auction', asking_price: null, status: 'sold', sold_via: 'offer', sold_price: null, bid_count: 1, current_bid: 9000, ends_at: '2026-12-27T01:00:00Z',
+      sale: { invoice: 'inv-9', ref: 'TB-9', price: 11500, due_at: '2026-12-31T00:00:00Z', status: 'paid', buyer_says_paid_at: null, problem: null, buyer: null } }, null)], 'sold');
+    expect(q('mine-10920')!.textContent).toContain('$11,500');
+    expect(q('mine-10920')!.textContent).not.toContain('$9,000');
+  });
+});

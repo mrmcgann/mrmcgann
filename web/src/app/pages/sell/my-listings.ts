@@ -21,6 +21,8 @@ import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { MarketSale, SellerQuestions, SellerReserve, type SaleView, type SellerQuestion } from '../../shared/seller-parts';
 import { SalePrice } from '../../shared/sale-price';
 import { FixedOfferSend, type FixedOfferBrief } from '../../shared/fixed-offer-send';
+import { SellerOffersBox } from '../../shared/seller-offers';
+import { SELL_OFFERS, offersToAnswer, type SellerOffers } from '@/lib/makeOffer';
 
 /** GET /api/seller/listings: one of the seller's listings with their side of it. */
 export type MyListing = CardLot & {
@@ -39,6 +41,8 @@ export type MyListing = CardLot & {
     feedback: { invoice: string; view: SaleFeedbackView } | null }[] | null;
   /** a closed auction or Buy Now listing: its Fixed Price Offer, whether one can go, and how many asked (migration 131) */
   fixed_offer?: FixedOfferBrief | null;
+  /** the offers on one that takes them, or has had one (migration 150) */
+  price_offers?: SellerOffers | null;
 };
 type Ask = { lot: number; action: string; offerId?: string; text: string };
 type Prices = Parameters<typeof classifiedDays>[0];
@@ -53,7 +57,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
  */
 @Component({
   selector: 'tb-my-listings-page',
-  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve, SalePrice, FixedOfferSend],
+  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve, SalePrice, FixedOfferSend, SellerOffersBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(40px,6vw,72px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -64,6 +68,19 @@ type Prices = Parameters<typeof classifiedDays>[0];
       @if (listings(); as all) {
         @if (questions().length || hasLive()) {
           <tb-seller-questions [questions]="questions()" (answered)="loadQuestions()" />
+        }
+        <!-- offers waiting on the seller (migration 150), the one that runs out soonest first -->
+        @if (offers().length) {
+          <div class="soft" style="gap:10px" role="region" [attr.aria-label]="ow.toAnswer" data-testid="my-offers">
+            <b style="font-size:20px;letter-spacing:-0.01em">{{ ow.toAnswer }} ({{ offers().length }})</b>
+            <span class="hint" style="margin:0">{{ ow.toAnswerLead }}</span>
+            @for (t of offers(); track t.offer.id) {
+              <div style="display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;align-items:baseline" [attr.data-testid]="'to-answer-' + t.offer.id">
+                <span style="min-width:0;flex:1 1 280px"><b>{{ t.title }}</b>&nbsp;<span>{{ t.line }}</span></span>
+                <button type="button" class="linkbtn" (click)="showSale(t.lot)" [attr.data-testid]="'to-answer-show-' + t.offer.id">{{ w.showIt }}</button>
+              </div>
+            }
+          </div>
         }
         <!-- sending it on time (migration 95): what's paid for and still to send, late first (Trade Me's sold items by status) -->
         @if (toSend().length) {
@@ -99,6 +116,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
             </div>
             @if (asking(l)) {
               <div class="facts" [attr.data-testid]="'asking-facts-' + l.id">
+                @if (l.status === 'sold' && l.sale?.price) { <div class="fact"><span class="k">{{ w.soldFor }}</span><span class="v">{{ money(l.sale!.price) }}</span></div> }
                 <div class="fact"><span class="k">{{ w.asking }}</span><span class="v">{{ money(l.asking_price ?? l.start_price) }}</span></div>
                 <div class="fact"><span class="k">{{ w.watching }}</span><span class="v" [attr.data-testid]="'mine-watchers-' + l.id">{{ l.watchers }}</span></div>
                 <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
@@ -115,7 +133,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
               </div>
             } @else {
             <div class="facts">
-              <div class="fact"><span class="k">{{ l.status === 'sold' ? w.soldFor : l.bid_count ? w.currentBid : w.startingPrice }}</span><span class="v">{{ money(l.status === 'sold' ? l.sold_price : l.bid_count ? l.current_bid : l.start_price) }}</span></div>
+              <div class="fact"><span class="k">{{ l.status === 'sold' ? w.soldFor : l.bid_count ? w.currentBid : w.startingPrice }}</span><span class="v">{{ money(l.status === 'sold' ? l.sold_price ?? l.sale?.price : l.bid_count ? l.current_bid : l.start_price) }}</span></div>
               <div class="fact"><span class="k">{{ w.bids }}</span><span class="v">{{ l.bid_count }}</span></div>
               <div class="fact"><span class="k">{{ w.watching }}</span><span class="v" [attr.data-testid]="'mine-watchers-' + l.id">{{ l.watchers }}</span></div>
               <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
@@ -135,6 +153,9 @@ type Prices = Parameters<typeof classifiedDays>[0];
             @if ((l.status === 'live' || l.status === 'scheduled') && l.has_reserve) {
               <tb-seller-reserve [lotId]="l.id" [currentBid]="+l.current_bid || 0" [bidCount]="l.bid_count" (changed)="load()" />
             }
+
+            <!-- the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones -->
+            @if (l.price_offers; as po) { <tb-seller-offers [lotId]="l.id" [view]="po" [state]="l.state" [left]="buyOnly(l) ? left(l) : 1" (changed)="load()" (sold)="soldTo(l.id)" /> }
 
             @switch (l.status) {
               @case ('draft') {
@@ -217,6 +238,8 @@ type Prices = Parameters<typeof classifiedDays>[0];
               }
               @case ('passed') {
                 @if (asking(l)) {
+                  <!-- sold by an offer, then cancelled (migrations 142 and 150): the refund owed, then listing it again -->
+                  @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
                   <div style="display:flex;flex-direction:column;gap:8px" data-testid="asking-ended">
                     @if (l.relist; as again) {
                       <span>{{ w.listedAgain[0] }}@if (again.status === 'draft') {<button type="button" class="linkbtn" (click)="pickTab('pending')">{{ w.listedAgain[1] }}</button>} @else {<a class="blue" [routerLink]="['/lot', again.id]">{{ w.listedAgain[1] }}</a>}{{ w.listedAgain[2] }}</span>
@@ -327,6 +350,7 @@ export class MyListingsPage {
   readonly phone = inject(Site).config.phone;
 
   readonly w = MY_WORDS;
+  readonly ow = SELL_OFFERS;
   readonly tw = TEMPLATES_PAGE;
   /** a fee on the business's monthly invoice (migration 82) */
   readonly a = ACCOUNT_PAY;
@@ -369,6 +393,8 @@ export class MyListingsPage {
   readonly hasLive = computed(() => (this.listings() || []).some((l) => l.status === 'live'));
   /** what's paid for and still to send (migration 95): late, then due today, then by its day */
   readonly toSend = computed(() => toSendList(this.listings() || []));
+  /** the offers still to answer (migration 150), the soonest to run out first */
+  readonly offers = computed(() => offersToAnswer(this.listings() || []));
 
   constructor() {
     privatePage('My listings');
@@ -425,6 +451,12 @@ export class MyListingsPage {
     const k = MY_TABS.find(([, , st]) => !!l && st.includes(l.status))?.[0];
     if (k) this.pickTab(k);
     setTimeout(() => this.doc.getElementById('mine-' + lot)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  }
+
+  /** an offer accepted: the listing read again and shown where it is now, with the buyer's details */
+  async soldTo(lot: number) {
+    await this.load();
+    this.showSale(lot);
   }
 
   status(l: MyListing) { return (this.asking(l) && MY_STATUS_ASKING[l.status]) || MY_STATUS[l.status] || [l.status, 'var(--panel)']; }

@@ -3,8 +3,8 @@
 // copies are the ones they replace with only offers added; and migration 151's two fixes (what a paid marketplace sale says,
 // and the steps bidding goes up by).
 import fs from 'fs';
-import { MAKE_OFFER, OFFER_CLOSED, OFFER_LIMITS, SELL_OFFERS, counterHint, counterProblem, earlierOfferLine, myOfferLines, offerAmount, offerDeliveryLine,
-  offerHint, offerMoney, offerProblem, offerRange, offerWatchLine, offersToAnswer, sellerOfferLines, takesOffers } from '../../src/lib/makeOffer.ts';
+import { MAKE_OFFER, OFFER_CLOSED, OFFER_LIMITS, SELL_OFFERS, acceptAskLine, counterHint, counterProblem, earlierOfferLine, myOfferLines, offerAmount, offerDeliveryLine,
+  offerHint, offerMoney, offerProblem, offerRange, offerWatchLine, offersNowLine, offersToAnswer, sellerOfferLines, takesOffers } from '../../src/lib/makeOffer.ts';
 import { SOLD_BY_OFFER, soldLine, watchResult, watchState } from '../../src/lib/buyWords.ts';
 import { comparePrice } from '../../src/lib/compareRows.ts';
 import { ARRANGE_WORDS, buyerBoughtDirectLine, directPayLine, sellerArrangeLine } from '../../src/lib/shipping.ts';
@@ -106,9 +106,15 @@ for (const [x, want] of [[{ status: 'accepted' }, 'you accepted it'], [{ status:
   [{ status: 'closed', why: 'bid' }, 'it closed when bidding reached it'], [{ status: 'closed', why: 'account' }, 'their account was closed']]) {
   ok(`seller: earlier, ${x.status}${x.why ? `, ${x.why}` : ''}`, earlierOfferLine({ ...S, ...x }) === `Ava150 offered $250: ${want}`, earlierOfferLine({ ...S, ...x }));
 }
-const wait = offersToAnswer([{ id: 1, title: 'Bonnet', price_offers: { on: true, can: true, max: null, open: [{ ...S, id: 3, ends_at: '2026-12-29T00:00:00Z' }, { ...S, id: 4, status: 'countered', ...C }], earlier: [] } },
-  { id: 2, title: 'Badge', price_offers: { on: true, can: true, max: null, open: [{ ...S, id: 5, ends_at: '2026-12-28T00:00:00Z' }], earlier: [] } }, { id: 3, title: 'Mirror', price_offers: null }, { id: 4, title: 'Wheel' }]);
+ok('seller: whether the listing takes offers now', offersNowLine({ on: true, problem: null }) === 'This listing takes offers.' && offersNowLine({ on: false, problem: "it isn't taking offers" }) === "This listing doesn't take offers."
+  && offersNowLine({ on: true, problem: "bidding has met the reserve, so it isn't taking offers any more" }) === "Bidding has met the reserve, so it isn't taking offers any more.");
+ok('seller: accepting one is asked first, and says what happens to the listing', acceptAskLine(S) === "Accept $250? That's a sale at that price, and your listing closes."
+  && acceptAskLine({ ...S, amount: 30, quantity: 2 }, 5) === "Accept $60 for 2 ($30 each)? That's a sale at that price, and the rest stay listed."
+  && acceptAskLine({ ...S, amount: 30, quantity: 2 }, 2) === "Accept $60 for 2 ($30 each)? That's a sale at that price, and your listing closes.");
+const wait = offersToAnswer([{ id: 1, title: 'Bonnet', state: 'WA', price_offers: { on: true, can: true, max: null, open: [{ ...S, id: 3, ends_at: '2026-12-29T00:00:00Z' }, { ...S, id: 4, status: 'countered', ...C }], earlier: [] } },
+  { id: 2, title: 'Badge', state: 'QLD', price_offers: { on: true, can: true, max: null, open: [{ ...S, id: 5, ends_at: '2026-12-28T00:00:00Z' }], earlier: [] } }, { id: 3, title: 'Mirror', price_offers: null }, { id: 4, title: 'Wheel' }]);
 ok('seller: what waits on them, the one that runs out soonest first', JSON.stringify(wait.map((x) => [x.lot, x.offer.id])) === '[[2,5],[1,3]]', wait);
+ok('seller: each in a line, on the listing\'s own clock', wait[0].line === '$250 from Ava150. Answer by Mon 28th Dec, 10:00am Brisbane time.' && wait[1].line === '$250 from Ava150. Answer by Tue 29th Dec, 8:00am Perth time.', wait.map((x) => x.line));
 
 // ---- what it sold for stays between them
 const sell = fnText(m150, 'price_offer_sell');

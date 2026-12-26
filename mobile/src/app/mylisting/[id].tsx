@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from "@/lib/marketplace";
+import { ARRANGE_WORDS } from "@/lib/shipping";
 import { EDIT_WORDS, editState } from "@/lib/listItem";
 import { MY_WORDS } from "@/lib/sellWords";
 import { renewDays, renewWindowDays } from "@/lib/listingPlans";
@@ -24,6 +25,8 @@ type Sale = {
   invoice: string; ref: string; price: number; due_at: string | null; status: string; buyer_says_paid_at: string | null;
   buyer: { name: string; company: string | null; mobile: string | null; email: string | null } | null;
   problem: { id: number; reason: string; status: string; at: string } | null;
+  /** the two of them arrange how it's paid (migration 150) */
+  arrange?: boolean | null;
 };
 type Offer = { id: string; amount: number; status: string; created_at: string };
 type Bid = { amount: number; created_at: string; bidder_mask: string; is_auto: boolean };
@@ -235,12 +238,12 @@ function SaleBox({ sale, busy, act }: { sale: Sale; busy: boolean; act: (url: st
           {sale.buyer.email ? <T v="body" selectable>{sale.buyer.email}</T> : null}
         </View>
       ) : null}
-      {!paid && sale.buyer_says_paid_at ? <Notice kind="ok">Your buyer says they've paid. Check your bank account before you confirm.</Notice> : null}
-      {SELLER_PAID_STEPS.map((x, i) => <T key={x} v="body" style={{ fontSize: 15, lineHeight: 21 }}>{`${i + 1}. ${x}`}</T>)}
+      {!paid && sale.buyer_says_paid_at ? <Notice kind="ok">{sale.arrange ? ARRANGE_WORDS.saysPaid : "Your buyer says they've paid. Check your bank account before you confirm."}</Notice> : null}
+      {(sale.arrange ? ARRANGE_WORDS.sellerSteps : SELLER_PAID_STEPS).map((x, i) => <T key={x} v="body" style={{ fontSize: 15, lineHeight: 21 }}>{`${i + 1}. ${x}`}</T>)}
       {open ? <T v="body">You've told us the sale has fallen through. We've asked the buyer for their side and will let you know what happens next.</T> : null}
       {!paid && !open ? (
         <>
-          <Button testID="confirm-paid" kind="dark" title="The money's in my account" busy={busy} onPress={() => act("/api/seller/sale", { action: "confirm_paid", invoiceId: sale.invoice }, "Confirmed. Your buyer now has the pickup address.")} />
+          <Button testID="confirm-paid" kind="dark" title={sale.arrange ? ARRANGE_WORDS.confirmPaid : "The money's in my account"} busy={busy} onPress={() => act("/api/seller/sale", { action: "confirm_paid", invoiceId: sale.invoice }, "Confirmed. Your buyer now has the pickup address.")} />
           <Button testID="report-problem" kind="white" title="The sale has fallen through" onPress={() => setReporting(!reporting)} />
         </>
       ) : null}

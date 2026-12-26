@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { PAY_SELLER_STEPS, PAY_SELLER_WARNING } from "@/lib/marketplace";
 import { money } from "@/lib/format";
 import { PURCHASE } from "@/lib/buyWords";
+import { ARRANGE_WORDS } from "@/lib/shipping";
 import { api, errText } from "~/lib/api";
 import { supabase } from "~/lib/supabase";
 import { Button, LinkText, Loading, Notice, Screen, Soft, T } from "./kit";
@@ -16,6 +17,8 @@ type Contacts = {
   ref: string; price: number; due_at: string | null; status: string; seller: Party;
   pay: { account_name: string; bsb: string; account_number: string; payid: string | null } | null;
   pickup: { address: string | null; notes: string | null } | null;
+  /** the two of them arrange how it's paid (migration 150) */
+  arrange?: boolean | null;
 } | null;
 export type MarketInvoice = {
   id: string; lot_id: number; ref: string; status: string; price: number; due_at: string | null; buyer_says_paid_at?: string | null; cancel_reason?: string | null;
@@ -73,7 +76,18 @@ export function MarketPurchase({ inv, reload }: { inv: MarketInvoice; reload: ()
           {err ? <Notice kind="bad">{err}</Notice> : null}
         </Soft>
       ) : null}
-      {awaiting && !c?.pay ? <Notice>{PURCHASE.noAccount}</Notice> : null}
+      {awaiting && !c?.pay && c?.arrange ? (
+        <Soft bg={C.sun} style={{ gap: 12 }} testID="pay-seller">
+          <T v="strong" style={{ fontSize: 20, lineHeight: 25 }}>{PURCHASE.pay(who, inv.price, inv.due_at)}</T>
+          <T v="body">{ARRANGE_WORDS.lead}</T>
+          <View style={s.warn}><T v="body" style={{ fontSize: 14, lineHeight: 20 }}><Text style={{ fontFamily: F.bold }}>Scam warning: </Text>{ARRANGE_WORDS.warning}</T></View>
+          {ARRANGE_WORDS.steps.map((x, i) => <T key={x} v="body" style={{ fontSize: 15, lineHeight: 21 }}>{`${i + 1}. ${x}`}</T>)}
+          {inv.buyer_says_paid_at ? <Notice kind="ok">{PURCHASE.saidPaid}</Notice>
+            : <Button testID="said-paid" kind="dark" title={PURCHASE.iPaid} busy={busy} onPress={saidPaid} />}
+          {err ? <Notice kind="bad">{err}</Notice> : null}
+        </Soft>
+      ) : null}
+      {awaiting && !c?.pay && !c?.arrange ? <Notice>{PURCHASE.noAccount}</Notice> : null}
 
       {(awaiting || paid) && c?.seller ? (
         <Soft style={{ gap: 4 }} testID="seller-contact">

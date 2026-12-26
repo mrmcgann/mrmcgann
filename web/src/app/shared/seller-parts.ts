@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
 import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
-import { CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
+import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { FELL_THROUGH, FELL_THROUGH_LIMITS, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine, fill, type FellThroughOptions, type FellThroughReason, type FellThroughView } from '@/lib/fellThrough';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
 import { moneyAuto } from '@/lib/format';
@@ -21,6 +21,8 @@ export type SaleView = {
   fall_through?: FellThroughOptions | null;
   /** how many, from a Buy Now only listing (migration 89) */
   quantity?: number; unit_price?: number | null;
+  /** the two of them arrange it (migration 150): an asking price sold by an offer, or neither a bank transfer nor PayID taken */
+  arrange?: boolean | null;
   /** how they're getting it (migration 90): the way, its shipping, the total, the note with a cost the seller sent, and
    *  where to send it */
   delivery?: DeliveryChoice | null; shipping?: number | null; ship_note?: string | null; total?: number; ship_to?: ShipTo | null;
@@ -259,8 +261,8 @@ export class SellerReserve {
           </div>
         }
       }
-      @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ w.saysPaid }}</span> }
-      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">@for (x of steps; track x) { <li>{{ x }}</li> }</ol>
+      @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ s.arrange ? aw.saysPaid : w.saysPaid }}</span> }
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of s.arrange ? aw.sellerSteps : steps; track x) { <li>{{ x }}</li> }</ol>
       <!-- the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back -->
       @if (ftLine(); as fl) {
         <div class="notice" [class.ok]="s.problem?.status !== 'open'" style="margin:0;display:flex;flex-direction:column;gap:8px" role="status" data-testid="fell-through">
@@ -272,7 +274,7 @@ export class SellerReserve {
       }
       @if (!paid() || canTell()) {
         <div class="pill-row">
-          @if (!paid()) { <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="act({ action: 'confirm_paid', invoiceId: s.invoice })" data-testid="confirm-paid">{{ w.confirmPaid }}</button> }
+          @if (!paid()) { <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="act({ action: 'confirm_paid', invoiceId: s.invoice })" data-testid="confirm-paid">{{ s.arrange ? aw.confirmPaid : w.confirmPaid }}</button> }
           @if (canTell()) { <button type="button" class="btn btn-soft" [disabled]="busy()" [attr.aria-expanded]="reporting()" (click)="startTelling()" data-testid="report-problem">{{ w.fellThrough }}</button> }
         </div>
       }
@@ -307,6 +309,7 @@ export class MarketSale {
   readonly sale = input.required<SaleView>();
   readonly changed = output<void>();
   readonly w = SALE_WORDS;
+  readonly aw = ARRANGE_WORDS;
   readonly steps = SELLER_PAID_STEPS;
   readonly paid = computed(() => this.sale().status === 'paid');
   readonly busy = signal(false);

@@ -28,6 +28,7 @@ import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
 import { BuyBox } from '../shared/buy-box';
 import { FixedOfferBox } from '../shared/fixed-offer-box';
+import { OfferBox } from '../shared/offer-box';
 import { QuestionBox } from '../shared/question-box';
 import { FavouriteSeller } from '../shared/favourite-seller';
 import { ReportButton } from '../shared/report-button';
@@ -72,7 +73,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -210,6 +211,10 @@ function details(lot: Lot): [string, string][] {
             } @else {
               <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
             }
+            <!-- making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150) -->
+            @if (!me()?.is_seller && (lot.takes_offers || me()?.price_offer)) {
+              <tb-offer-box [lot]="current()" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" />
+            }
             <!-- live chat with the business while the listing's live and it has it on (migration 137) -->
             @if (b.seller?.store; as cs) { @if (cs.chat) { <tb-chat-card [lotId]="lot.id" [store]="cs" /> } }
             @if (open() && !parts()) {
@@ -341,6 +346,11 @@ export class LotPage {
   readonly asking = computed(() => this.lot()?.method === 'classified');
   /** Buy Now only, one or several the same (migration 89): bought, not bid on */
   readonly buyOnly = computed(() => this.lot()?.method === 'buynow');
+  /** the bid box or the Buy Now box, which keep the listing's price, bids and what's left current; and the listing with
+   *  them in it, for what an offer can be and whether it still takes one (migration 150) */
+  private readonly bidPanel = viewChild(BidPanel);
+  private readonly buyBox = viewChild(BuyBox);
+  readonly current = computed(() => ({ ...this.lot(), ...(this.bidPanel()?.live() ?? this.buyBox()?.live() ?? {}) }) as Lot);
   /** the asking box, so a business's services can fill in the email to it (migration 107) */
   private readonly askingBox = viewChild(AskingBox);
   /** a business's services can be asked about here: an asking price that's live, to a member who isn't its seller */
@@ -408,6 +418,14 @@ export class LotPage {
   onChanged() {
     void this.session.load(true).catch(() => undefined);
     void this.loadMe();
+  }
+
+  /** An offer of theirs waiting on someone: their side of it read again, and the listing too once it's been answered. */
+  async lookAgain() {
+    const was = this.me()?.price_offer?.offer?.status;
+    await this.loadMe();
+    const now = this.me()?.price_offer?.offer?.status;
+    if (was !== now && now === 'accepted') void this.reload();
   }
 
   /** It closed or changed state: the listing read again (the edge keeps it 15 seconds). */

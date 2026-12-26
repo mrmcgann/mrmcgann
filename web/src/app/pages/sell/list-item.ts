@@ -18,6 +18,7 @@ import { ACCOUNT_PAY } from '@/lib/billing';
 import { LIST_PAGE, LIST_WORDS } from '@/lib/sellWords';
 import { TEMPLATES_PAGE, type ShippingTemplate } from '@/lib/shipTemplates';
 import { MEMBERSHIP_WORDS, sellingAsLine } from '@/lib/memberWords';
+import { SELL_OFFERS } from '@/lib/makeOffer';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -333,6 +334,13 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
               <span class="hint" style="margin-top:-6px">{{ buyOnly() ? w.closesBuy(closes()) : w.closesLine(closes()) }}</span>
             }
             }
+            <!-- buyers can make an offer (migration 150): a private seller's choice, on unless they take it off -->
+            @if (!seller().business) {
+              <label style="display:flex;gap:10px;align-items:flex-start">
+                <input type="checkbox" [checked]="f().takes_offers" (change)="set('takes_offers', $any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" data-testid="li-takes-offers" />
+                <span style="display:flex;flex-direction:column;gap:2px"><span>{{ ow.take }}</span><span class="hint" style="margin:0">{{ ow.takeHint }}@if (!asking() && !buyOnly()) { {{ ow.takeAuction }}}</span></span>
+              </label>
+            }
           </div>
         }
         @case ('delivery') {
@@ -479,6 +487,7 @@ export class ListItemPage {
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
 
   readonly w = LIST_WORDS;
+  readonly ow = SELL_OFFERS;
   readonly page = LIST_PAGE;
   readonly tw = TEMPLATES_PAGE;
   /** the seller's shipping templates, and the one the listing is on (migration 92) */
@@ -579,6 +588,8 @@ export class ListItemPage {
     // details and a checked mobile first, as joining asks
     if (me.missing.includes(2) || me.missing.includes(3)) { await this.router.navigate(['/join'], { queryParams: { next: back }, replaceUrl: true }); return; }
     this.me.set(me);
+    // a private seller's new listing takes offers unless they say otherwise (migration 150), as Trade Me's does
+    if (!asked && !this.seller().business) this.f.update((x) => ({ ...x, takes_offers: true }));
     void this.loadTemplates();
     const want = this.query.get('step');
     const step = LIST_STEPS.some(([k]) => k === want) ? (want as Step) : 'category';

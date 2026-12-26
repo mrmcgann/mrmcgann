@@ -233,6 +233,8 @@ export const soldLine = (mine: boolean, price: number | null | undefined) => (mi
 /** A listing sold by an offer (migration 150): what it sold for stays between the seller and the buyer, so it has no price. */
 export const SOLD_BY_OFFER = {
   title: "Sold",
+  /** over "Sold", where a card has its price */
+  card: "Offer accepted",
   line: "The seller accepted an offer. What it sold for is between them and the buyer.",
   short: "Sold: the seller accepted an offer",
   mine: "You bought it with an offer",

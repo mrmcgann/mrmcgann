@@ -150,3 +150,27 @@ describe('Your purchase: the seller says it isn\'t going ahead (migration 142, T
     expect(q('purchase-fell-through')).toBeNull();
   });
 });
+
+describe('Your purchase: one the two of you arrange (migration 150)', () => {
+  const agreed = { delivery: { key: 'pickup', kind: 'pickup', label: 'Pick-up from Rocklea, QLD', cost: null }, shipping: 0, total: 289, ship_to: null, send_by: null };
+  it('no account to pay into: agree with the seller how, look it over first, then say it\'s paid', async () => {
+    const posted: unknown[] = [];
+    const q = await open({ ...agreed, arrange: true, status: 'deposit_paid' }, 'deposit_paid', posted);
+    const t = q('pay-seller')!.textContent!;
+    expect(t).toContain('$289');
+    expect(q('pay-arrange')!.textContent).toBe("Agree with the seller how you'll pay and when you'll get it. Their name and number are on this page, and only here.");
+    expect(t).toContain("don't pay: it's a scam");
+    expect(t).toContain('Look it over, and its papers, before you pay.');
+    expect(t).not.toContain('BSB');
+    expect(q.fixture.nativeElement.textContent).not.toContain("account details aren't ready yet");
+    expect(q('seller-contact')!.textContent).toContain('0491570110');
+    q('said-paid')!.click();
+    expect(JSON.stringify(posted[0])).toContain('inv-9');
+  });
+
+  it('with an account, it\'s paid into as before', async () => {
+    const q = await open({ ...agreed, pay: { account_name: 'Tia Template', bsb: '064-000', account_number: '1234 5678', payid: null }, status: 'deposit_paid' }, 'deposit_paid');
+    expect(q('pay-seller')!.textContent).toContain('064-000');
+    expect(q('pay-arrange')).toBeNull();
+  });
+});

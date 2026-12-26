@@ -130,7 +130,7 @@ export interface Lot {
   corrected_at?: string | null;
   sale_id?: number | null;
   /** "auction" (timed or live), "tender" (sealed, revealed at close) or "classified" (an asking price, migration 64:
-   *  buyers ring or email the seller, and nothing is bought on Tyrebiter) */
+   *  buyers ring or email the seller, and nothing is bought on Tyrebiter but by an offer: migration 150) */
   method?: "auction" | "tender" | "classified" | "buynow";
   /** an asking-price listing's price, whether the seller is open to offers, and whether their number shows */
   asking_price?: number | null;
@@ -138,6 +138,8 @@ export interface Lot {
   withdrawn_at?: string | null;
   near_offer?: boolean;
   show_phone?: boolean;
+  /** buyers can make an offer on it while it's open (migration 150): a private seller's choice */
+  takes_offers?: boolean;
   /** a store's sale (migration 67): the price it came down from and when the sale ends (both, or neither), and when the
    *  asking price started (it must hold 28 days before a sale) */
   was_price?: number | null;

@@ -47,12 +47,16 @@ export const MAKE_OFFER = {
   keep: "Keep it",
   counter: "The seller would take {counter}.",
   counterUntil: "You offered {price}. You have until {when} to answer.",
+  /** making another offer while a counter-offer is waiting */
+  replaces: "Sending this says no to the seller's counter-offer of {counter}.",
   accept: "Accept {counter}",
   acceptTitle: "Buy it for {counter}?",
   acceptLead: "Accepting the counter-offer buys the {title}: you and the seller have a sale, as with Buy Now.",
   acceptYes: "Accept it",
   accepting: "Accepting…",
   decline: "No thanks",
+  declineAsk: "Say no to the counter-offer of {counter}?",
+  declineYes: "Say no",
   accepted: "The seller accepted your offer of {price}, so you've bought it.",
   acceptedCounter: "You accepted the counter-offer of {counter}, so you've bought it.",
   seePurchase: "See your purchase",
@@ -97,14 +101,17 @@ export const SELL_OFFERS = {
   title: "Offers",
   toAnswer: "Offers to answer",
   toAnswerLead: "Each runs out at the time shown. Nothing's sold unless you accept.",
+  toAnswerLine: "{price} from {name}. Answer by {when}.",
   someone: "A member",
   answerBy: "Answer by {when}.",
   accept: "Accept",
-  acceptAsk: "Accept {price}? It's sold to them at that price, and your listing closes.",
-  acceptAskSome: "Accept {price}? They're sold to them at that price, and come off your listing.",
+  acceptAsk: "Accept {price}? That's a sale at that price, and your listing closes.",
+  acceptAskSome: "Accept {price}? That's a sale at that price, and the rest stay listed.",
   acceptYes: "Accept it",
   accepting: "Accepting…",
   decline: "Decline",
+  declineAsk: "Decline {price}? They can make another offer while it's listed.",
+  declineYes: "Decline it",
   counter: "Counter-offer",
   counterLabel: "Your counter-offer",
   counterLabelEach: "Your counter-offer for each",
@@ -118,13 +125,15 @@ export const SELL_OFFERS = {
   cancel: "Cancel",
   countered: "Your counter-offer: {counter}. They have until {when} to answer.",
   takeBack: "Take it back",
+  takeBackAsk: "Take back your counter-offer of {counter}?",
+  takeBackYes: "Take it back",
+  keep: "Keep it",
   none: "No offers yet.",
   on: "This listing takes offers.",
   off: "This listing doesn't take offers.",
   turnOn: "Take offers",
   turnOff: "Stop taking offers",
   offNote: "Offers you already have run their time.",
-  reserveMet: "Bidding has met your reserve, so it isn't taking offers any more.",
   earlier: "Earlier offers",
   // an earlier offer, in the seller's list: "Ava150 offered $250: you declined it"
   offered: "{name} offered {price}: {how}",
@@ -281,6 +290,16 @@ export function sellerOfferLines(o: SellerOffer, state: string | null | undefine
     until: filled(o.status === "countered" ? W.countered : W.answerBy, o, state) };
 }
 
+/** Whether the listing takes offers now, for its seller: on, off, or why it can't take one now (the database's words). */
+export function offersNowLine(v: Pick<SellerOffers, "on" | "problem">): string {
+  if (!v.on) return SELL_OFFERS.off;
+  return v.problem ? `${v.problem.charAt(0).toUpperCase()}${v.problem.slice(1)}.` : SELL_OFFERS.on;
+}
+
+/** Accepting one, asked first: the listing closes, or (some of a Buy Now only listing's) the rest stay listed. */
+export const acceptAskLine = (o: PriceOffer, left = 1) =>
+  fillOffer(left > o.quantity ? SELL_OFFERS.acceptAskSome : SELL_OFFERS.acceptAsk, { price: offerMoney(o.amount, o.quantity) });
+
 /** An earlier offer in the seller's list: "Ava150 offered $250: you declined it". */
 export function earlierOfferLine(o: SellerOffer): string {
   const W = SELL_OFFERS, H = W.how, countered = !!o.counter;
@@ -290,10 +309,11 @@ export function earlierOfferLine(o: SellerOffer): string {
   return fillOffer(W.offered, { name: o.from || W.someone, price: offerMoney(o.amount, o.quantity), how: filled(how, o) });
 }
 
-/** One of a seller's offers still to answer, for My listings' box. */
-export interface OfferToAnswer { lot: number; title: string; offer: SellerOffer }
+/** One of a seller's offers still to answer, for My listings' box, and its line: "$150 from Ava150. Answer by …". */
+export interface OfferToAnswer { lot: number; title: string; line: string; offer: SellerOffer }
 /** Every offer waiting on the seller, from their listings as My listings gets them: the one that runs out soonest first. */
-export function offersToAnswer(rows: readonly { id: number; title: string; price_offers?: SellerOffers | null }[]): OfferToAnswer[] {
-  return rows.flatMap((l) => (l.price_offers?.open ?? []).filter((o) => o.status === "open").map((offer) => ({ lot: l.id, title: l.title, offer })))
+export function offersToAnswer(rows: readonly { id: number; title: string; state?: string | null; price_offers?: SellerOffers | null }[]): OfferToAnswer[] {
+  const line = (o: SellerOffer, state?: string | null) => fillOffer(SELL_OFFERS.toAnswerLine, { price: offerMoney(o.amount, o.quantity), name: o.from || SELL_OFFERS.someone, when: fixedOfferWhen(o.ends_at, state) });
+  return rows.flatMap((l) => (l.price_offers?.open ?? []).filter((o) => o.status === "open").map((offer) => ({ lot: l.id, title: l.title, line: line(offer, l.state), offer })))
     .sort((a, b) => (a.offer.ends_at < b.offer.ends_at ? -1 : a.offer.ends_at > b.offer.ends_at ? 1 : a.offer.id - b.offer.id));
 }

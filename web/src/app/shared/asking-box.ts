@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
-import { ASKING_WORDS, WATCH_OFFER, saleLines, watchOfferLines } from '@/lib/buyWords';
+import { ASKING_WORDS, SEE_PURCHASE, SOLD_BY_OFFER, WATCH_OFFER, saleLines, soldLine, watchOfferLines } from '@/lib/buyWords';
 import { ENQUIRY_KINDS, ENQUIRY_WORDS, enquiryDay, enquiryTime, tradeProblem, zoneCity, type EnquiryForms, type EnquiryKind } from '@/lib/enquiries';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
@@ -22,7 +22,7 @@ import type { LotMe } from './bid-panel';
  */
 @Component({
   selector: 'tb-asking-box',
-  imports: [WatchButton, ReportButton],
+  imports: [RouterLink, WatchButton, ReportButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -57,7 +57,17 @@ import type { LotMe } from './bid-panel';
           <button type="button" class="btn btn-dark" style="height:44px;margin-top:8px;align-self:flex-start" (click)="askAbout(o.ask)" data-testid="watch-offer-ask">{{ wo.ask }}</button>
         </div>
       }
-      @if (l.status !== 'live') {
+      @if (l.status === 'sold') {
+        <!-- its seller accepted an offer (migration 150): what it sold for stays between them -->
+        <div class="soft" [style.background]="me()?.invoice_id ? 'var(--mint)' : 'var(--panel)'" data-testid="asking-sold">
+          @if (me()?.invoice_id; as inv) {
+            <b>{{ soldLine(true, null) }}</b>
+            <a class="btn btn-dark" style="height:48px;font-size:15px;align-self:flex-start" [routerLink]="['/account/invoices', inv]" data-testid="asking-purchase">{{ seePurchase }}</a>
+          } @else {
+            <b>{{ sold.title }}</b><span class="muted">{{ sold.line }}</span>
+          }
+        </div>
+      } @else if (l.status !== 'live') {
         <div class="soft" style="background:var(--panel)"><b>{{ w.closed }}</b></div>
       } @else if (me()?.is_seller) {
         <div class="notice ok" data-testid="asking-own">{{ w.own }}</div>
@@ -159,6 +169,9 @@ export class AskingBox {
   /** a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends */
   readonly sale = computed(() => (this.lot().status === 'live' ? saleLines(this.lot()) : null));
   readonly w = ASKING_WORDS;
+  readonly sold = SOLD_BY_OFFER;
+  readonly soldLine = soldLine;
+  readonly seePurchase = SEE_PURCHASE;
   readonly wo = WATCH_OFFER;
   readonly e = ENQUIRY_WORDS;
   /** the business's offer to the members watching it, for a member who got it, while the listing's live (migration 84) */

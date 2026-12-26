@@ -88,7 +88,7 @@ ok('the API\'s routes', api.includes('"/api/seller/fixed-offer"') && api.include
 ok('the member\'s side, My listings and the watchlist carry it', read('api/src/Tyrebiter.Api/Endpoints/MemberEndpoints.cs').includes("'fixed_offer', fixed_offer_mine($1), 'fixed_ask', fixed_offer_ask_state($1)")
   && read('api/src/Tyrebiter.Api/Endpoints/SellingEndpoints.cs').includes("'fixed_offer', fixed_offer_brief(l)")
   && read('api/src/Tyrebiter.Api/Endpoints/BuyingEndpoints.cs').includes("then fixed_offer_mine(l.id) end"));
-ok('the buyer\'s told they\'ve bought it, not won it', read('api/src/Tyrebiter.Api/Services/Sales.cs').includes('(string?)inv["sold_via"] == "fixed_offer"'));
+ok('the buyer\'s told they\'ve bought it, not won it', read('api/src/Tyrebiter.Api/Services/Sales.cs').includes('(string?)inv["sold_via"] is "fixed_offer" or "offer"'));
 ok('the clock ends them and tidies', read('api/src/Tyrebiter.Api/Services/Clock.cs').includes('CountAsync("fixed_offers_sweep")') && read('api/src/Tyrebiter.Api/Services/Clock.cs').includes('CallAsync("fixed_offers_prune")'));
 ok('the API\'s refusals pass through in the database\'s words', read('src/lib/errorWords.ts').includes('"fixed_offer", "fixed_offer_open",'));
 

@@ -9,7 +9,7 @@ import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { SPIN_TAG } from '@/lib/spins';
 import { distanceLine } from '@/lib/places';
 import { SHIP_WORDS, cardShipping } from '@/lib/shipping';
-import { ASKING_WORDS, BUY_ONLY, ON_SALE, availableLine, leftOf, listedAgo, saleLines } from '@/lib/buyWords';
+import { ASKING_WORDS, BUY_ONLY, ON_SALE, SOLD_BY_OFFER, availableLine, leftOf, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
 import { DeliverTo } from '../core/deliver-to';
 import { CarArt } from './car-art';
@@ -207,12 +207,15 @@ export class LotCard {
     const l = this.lot();
     if (this.asking()) return l.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label;
     if (this.buyOnly()) return l.status === 'live' && (Number(l.quantity) || 1) > 1 ? `${BUY_ONLY.label} · ${availableLine(leftOf(l))}` : BUY_ONLY.label;
+    // an auction sold by an offer (migration 150): how, never for how much
+    if (l.status === 'sold' && !l.sold_price) return SOLD_BY_OFFER.card;
     return l.status === 'sold' ? 'Sold for' : l.bid_count ? `Current bid · ${l.bid_count} bid${l.bid_count === 1 ? '' : 's'}` : 'Starting price';
   });
   readonly price = computed(() => {
     const l = this.lot();
     if (this.asking()) return money(l.asking_price ?? l.start_price);
     if (this.buyOnly()) return money(l.buy_now_price ?? l.start_price);
+    if (l.status === 'sold' && !l.sold_price) return SOLD_BY_OFFER.title;
     return money(l.status === 'sold' ? l.sold_price : Math.max(l.current_bid || 0, l.start_price || 0));
   });
   readonly buyNow = computed(() => {

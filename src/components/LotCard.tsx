@@ -15,7 +15,7 @@ import { cardLook, FEATURED_LABEL } from "@/lib/listingPlans";
 import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { kindLabel } from "@/lib/vehicles";
-import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from "@/lib/buyWords";
+import { ASKING_WORDS, ON_SALE, SOLD_BY_OFFER, listedAgo, saleLines } from "@/lib/buyWords";
 
 // Every price on a card has its all-in amount beside it, in the same size (the single price must be at least as
 // prominent as any part of it). Like any advertisement for the auction, a card says the buyer's premium applies and
@@ -27,6 +27,8 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
   const opens = lot.status === "live" && !lot.live_state && lot.starts_at && new Date(lot.starts_at).getTime() > Date.now() ? lot.starts_at : null;
   const label = lot.status === "live" ? (lot.live_state === "waiting" ? `Live auction · ${dayShort(lot.ends_at)}` : lot.live_state === "open" ? "Up now, live" : opens ? `Opens ${dayShort(opens)}` : null)
     : lot.status === "sold" ? "Sold" : lot.status === "offers" ? "Make an offer" : lot.status === "referred" ? "Under offer" : lot.status === "passed" ? "Passed in" : "Ended";
+  // sold by an offer (migration 150): what it sold for is between the seller and the buyer
+  const byOffer = isMarketLot(lot) && lot.status === "sold" && !lot.sold_price;
   const tender = lot.method === "tender" && lot.status === "live";
   const fl = fees ? lotFees(fees, lot) : null;
   const upNow = lot.status === "live" && lot.live_state === "open";
@@ -70,7 +72,7 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
             </span>
           ) : (
             <span className="pricerows">
-              <span><span>{lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price"}</span><b>{money(lot.status === "sold" ? lot.sold_price : bid)}</b></span>
+              <span><span>{byOffer ? SOLD_BY_OFFER.card : lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price"}</span><b>{byOffer ? SOLD_BY_OFFER.title : money(lot.status === "sold" ? lot.sold_price : bid)}</b></span>
               {bn && <span><span>Buy Now</span><b data-testid="card-buynow">{money(bn)}</b></span>}
             </span>
           )}

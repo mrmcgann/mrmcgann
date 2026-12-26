@@ -67202,12 +67202,66 @@
       "earlier": "Ava150 offered $250: it closed with the listing"
     }
   ],
+  "offersNow": [
+    {
+      "on": true,
+      "problem": null,
+      "out": "This listing takes offers."
+    },
+    {
+      "on": false,
+      "problem": null,
+      "out": "This listing doesn't take offers."
+    },
+    {
+      "on": false,
+      "problem": "it isn't listed now",
+      "out": "This listing doesn't take offers."
+    },
+    {
+      "on": true,
+      "problem": "bidding has met the reserve, so it isn't taking offers any more",
+      "out": "Bidding has met the reserve, so it isn't taking offers any more."
+    },
+    {
+      "on": true,
+      "problem": "they've all sold",
+      "out": "They've all sold."
+    }
+  ],
+  "acceptAsk": [
+    {
+      "amount": 250,
+      "quantity": 1,
+      "left": 1,
+      "out": "Accept $250? That's a sale at that price, and your listing closes."
+    },
+    {
+      "amount": 30,
+      "quantity": 2,
+      "left": 5,
+      "out": "Accept $60 for 2 ($30 each)? That's a sale at that price, and the rest stay listed."
+    },
+    {
+      "amount": 30,
+      "quantity": 5,
+      "left": 5,
+      "out": "Accept $150 for 5 ($30 each)? That's a sale at that price, and your listing closes."
+    },
+    {
+      "amount": 30,
+      "quantity": 1,
+      "left": 5,
+      "out": "Accept $30? That's a sale at that price, and the rest stay listed."
+    }
+  ],
   "offersToAnswer": [
     {
       "rows": [
         {
           "id": 1,
           "title": "Alternator",
+          "state": "QLD",
           "price_offers": {
             "on": true,
             "can": true,
@@ -67242,6 +67296,7 @@
         {
           "id": 2,
           "title": "Spotlights",
+          "state": "WA",
           "price_offers": {
             "on": true,
             "can": true,
@@ -67285,16 +67340,19 @@
         {
           "lot": 2,
           "title": "Spotlights",
+          "line": "$70 from Ava150. Answer by Mon 28th Dec, 9:42am Perth time.",
           "offer": 5
         },
         {
           "lot": 2,
           "title": "Spotlights",
+          "line": "$60 from Cam150. Answer by Mon 28th Dec, 9:42am Perth time.",
           "offer": 6
         },
         {
           "lot": 1,
           "title": "Alternator",
+          "line": "$150 from Ava150. Answer by Mon 28th Dec, 3:42pm Brisbane time.",
           "offer": 4
         }
       ]

@@ -103,6 +103,8 @@ export const LISTINGS_PAGE = {
   noMemberName: "No member name",
   reports: (n: number) => plural(n, "report"),
   sold: (price: string) => `Sold ${price}`,
+  // a private seller's accepted offer (migration 150): its price is on the listing's own staff page, with the sale
+  soldByOffer: "Sold by an offer",
   bids: (price: string, n: number) => `${price} · ${plural(n, "bid")}`,
   starts: (price: string) => `Starts ${price}`,
   reserveMet: "Reserve met",
@@ -172,6 +174,15 @@ export const LISTING_PAGE = {
   removeBids: "Remove their bids",
   removeWhy: "Reason (sent to the bidder)",
   removed: (who: string, max: string, when: string, why: string) => `Removed: ${who} (max ${max}) on ${when}: ${why}`,
+  // offers on it (migration 150): who offered what, and how each ended
+  offers: "Offers",
+  offersNote: "Private: the seller sees who by member name, and nobody else sees them at all. We keep them 90 days after the listing closes.",
+  offersOn: "Taking offers",
+  offerStatus: {
+    open: "with the seller", countered: "a counter-offer with the buyer", accepted: "accepted", declined: "declined", withdrawn: "taken back", ended: "ran out", closed: "closed by itself",
+  } as Record<string, string>,
+  offerLine: (price: string, how: string, when: string) => `${price}: ${how} (${when})`,
+  offerCounter: (price: string) => `Counter-offer: ${price}.`,
   fees: "Fees",
   noFees: "No fees: it hasn't been paid for.",
   feeColumns: ["What", "Amount", "Paid by", "When", "Status"],

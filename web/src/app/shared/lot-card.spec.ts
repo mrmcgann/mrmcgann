@@ -206,3 +206,21 @@ describe('LotCard', () => {
     to.set(null);
   });
 });
+
+describe('LotCard: an auction sold by an offer (migration 150)', () => {
+  it('says the seller accepted an offer, never for how much', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', { ...(lot as object), status: 'sold', sold_price: null, sold_via: 'offer' });
+    f.componentRef.setInput('wide', true);
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Offer accepted');
+    expect(el.textContent).toContain('Sold');
+    expect(el.textContent).not.toContain('$');
+    f.componentRef.setInput('lot', { ...(lot as object), status: 'sold', sold_price: 21000 });
+    await f.whenStable();
+    expect(el.textContent).toContain('Sold for');
+    expect(el.textContent).toContain('$21,000');
+  });
+});

@@ -360,3 +360,29 @@ describe('a listing for staff: its fees and refunds (migration 142)', () => {
     }
   });
 });
+
+describe('a listing for staff: its offers (migration 150)', () => {
+  it('shows each one, who made it, and how it ended; and what an auction sold for by one', async () => {
+    const o = { n: 1, quantity: 1, delivery: { kind: 'pickup' }, shipping: 0, why: null, counter: null, counter_ends_at: null, ends_at: '2026-12-21T01:00:00Z' };
+    const { q, el } = await open([listing({
+      price_offers: [
+        { ...o, id: 31, amount: 11000, status: 'accepted', sent_at: '2026-12-20T01:00:00Z', decided_at: '2026-12-20T03:00:00Z', buyer: { ...person('Ava', 'Buyer'), id: 'u-ava', email: 'ava@x.example', member_name: 'Ava150' } },
+        { ...o, id: 32, amount: 9000, status: 'declined', counter: 11500, sent_at: '2026-12-20T01:00:00Z', decided_at: '2026-12-20T02:00:00Z', buyer: null },
+      ] as unknown as StaffListing['price_offers'],
+      sale: { id: 's1', ref: 'TB-9', status: 'deposit_paid', price: 11000, sold_via: 'offer', created_at: '2026-12-20T03:00:00Z', buyer_says_paid_at: null, seller_paid_at: null, buyer: null },
+    }, { status: 'sold', sold_price: null, bid_count: 2, current_bid: 8000 })]);
+    expect(q('admin-offer-31')!.textContent).toContain('$11,000: accepted (');
+    expect(q('admin-offer-31')!.textContent).toContain('Ava Buyer (Ava150)');
+    expect(q('admin-offer-31')!.querySelector('a')!.getAttribute('href')).toBe('/admin/users/u-ava');
+    expect(q('admin-offer-32')!.textContent).toContain('$9,000: declined');
+    expect(q('admin-offer-32')!.textContent).toContain('Counter-offer: $11,500.');
+    expect(q('admin-listing-offers')!.textContent).toContain('nobody else sees them at all');
+    expect(el.textContent).toContain('$11,000');
+    expect(el.textContent).not.toContain('$8,000');
+  });
+
+  it('says nothing on a listing with none', async () => {
+    const { q } = await open([listing()]);
+    expect(q('admin-listing-offers')).toBeNull();
+  });
+});

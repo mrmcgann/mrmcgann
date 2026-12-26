@@ -173,3 +173,13 @@ describe("LotPage: a listing's video (migration 124)", () => {
     expect(q('gallery-video')).toBeNull();
   });
 });
+
+describe('the listing page: making an offer (migration 150)', () => {
+  it('a private seller\'s listing that takes offers has the box; one that doesn\'t has none', async () => {
+    const { q } = await page({ ...privately, lot: { ...privately.lot, seller_type: 'private', takes_offers: true } } as unknown as LotBundle);
+    expect(q('make-offer')!.textContent).toContain('Make an offer');
+    TestBed.resetTestingModule();
+    const other = await page(privately);
+    expect(other.q('make-offer')).toBeNull();
+  });
+});

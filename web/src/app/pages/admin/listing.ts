@@ -13,6 +13,7 @@ import { FAILED_SALE_REASONS } from '@/lib/marketplace';
 import { LISTING_PAGE } from '@/lib/staffWords';
 import { youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { SPOT_KINDS, type SpotKind } from '@/lib/spinSpots';
+import { offerMoney, type PriceOffer } from '@/lib/makeOffer';
 import { Api } from '../../core/api';
 import { Site } from '../../core/site';
 import { privatePage } from '../../core/page';
@@ -53,6 +54,8 @@ export interface StaffListing {
   fee_refunds?: FeeRefundsData | null;
   /** the hotspots on its spin and its inside (migration 144), each for staff to take down */
   spin_spots?: { id: number; place: string; kind: string; label: string; note: string | null; video?: string | null }[];
+  /** every offer on it, with who made it (migration 150: admin_price_offers()) */
+  price_offers?: (PriceOffer & { buyer: { id: string; first_name: string | null; last_name: string | null; email: string | null; member_name: string | null } | null })[] | null;
   /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
   has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
 }
@@ -92,7 +95,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           <div><span>{{ w.start }}</span><b>{{ money(num(d.lot['start_price'])) }}</b></div>
           <div><span>{{ w.reserve }}</span><b data-testid="admin-listing-reserve">{{ d.private.reserve_price != null ? money(d.private.reserve_price) : w.none }}</b></div>
           @if (num(d.lot['buy_now_price'])) { <div><span>{{ w.buyNow }}</span><b>{{ money(num(d.lot['buy_now_price'])) }}</b></div> }
-          <div><span>{{ d.lot.status === 'sold' ? w.soldFor : w.currentBid }}</span><b>{{ money(d.lot.status === 'sold' ? num(d.lot['sold_price']) : num(d.lot['current_bid'])) }} {{ w.bids(num(d.lot['bid_count']) ?? 0) }}</b></div>
+          <div><span>{{ d.lot.status === 'sold' ? w.soldFor : w.currentBid }}</span><b>{{ money(d.lot.status === 'sold' ? num(d.lot['sold_price']) ?? d.sale?.price : num(d.lot['current_bid'])) }} {{ w.bids(num(d.lot['bid_count']) ?? 0) }}</b></div>
           <div><span>{{ open(d) ? w.closes : w.closed }}</span><b>{{ d.lot['ends_at'] ? closes(d) : w.notSet }}</b></div>
           <div><span>{{ w.package }}</span><b>{{ plan(d) }}</b></div>
           <div><span>{{ w.listed }}</span><b>{{ d.lot['published_at'] ? when(str(d.lot['published_at'])) : w.notYet }}</b></div>
@@ -159,6 +162,16 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
             </div>
           }
           @for (r of d.removed; track $index) { <span class="muted" style="font-size:14px" data-testid="bidder-removed">{{ w.removed(name(r), money(r.max), when(r.created_at), r.reason) }}</span> }
+        </div>
+      }
+
+      @if (d.price_offers?.length) {
+        <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-offers">
+          <h2 style="font-size:22px;font-weight:800">{{ w.offers }}</h2>
+          <p class="hint" style="margin:0">{{ w.offersNote }}</p>
+          @for (o of d.price_offers; track o.id) {
+            <span [attr.data-testid]="'admin-offer-' + o.id"><b>{{ offerLine(o) }}</b>@if (o.counter) { {{ w.offerCounter(offerMoney(o.counter, o.quantity)) }}}@if (o.buyer; as b) {&nbsp;<span class="muted">{{ w.buyer }} <a class="blue" [routerLink]="['/admin/users', b.id]">{{ name(b) }}</a>{{ b.member_name ? ' (' + b.member_name + ')' : '' }}@if (b.email) { · {{ b.email }}}</span>}</span>
+          }
         </div>
       }
 
@@ -256,6 +269,9 @@ export class AdminListingPage {
   readonly when = (iso: string | null | undefined) => dateTime(iso);
   readonly name = nameOf;
   readonly state = saleState;
+  readonly offerMoney = offerMoney;
+  /** an offer on it (migration 150): how much, how it ended and when */
+  offerLine(o: PriceOffer) { return this.w.offerLine(offerMoney(o.amount, o.quantity), this.w.offerStatus[o.status] ?? o.status, dateTime(o.decided_at ?? o.sent_at)); }
 
   constructor() {
     privatePage(`${LISTING_PAGE.back} · Admin`);

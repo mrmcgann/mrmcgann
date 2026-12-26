@@ -21,6 +21,7 @@ import { WatchButton } from './watch-button';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
 import type { CombineWith, DeliveryChoice, ShipTo } from '@/lib/shipping';
 import type { FixedAsk, FixedOfferView } from '@/lib/fixedOffers';
+import type { MyOffer } from '@/lib/makeOffer';
 import { BidConfirm } from './bid-confirm';
 
 /** A member's own side of a listing (my_lot_state()). */
@@ -39,6 +40,8 @@ export interface LotMe {
   /** a seller's Fixed Price Offer sent to them, or whether they can ask the seller for one (migration 131) */
   fixed_offer?: FixedOfferView | null;
   fixed_ask?: FixedAsk | null;
+  /** their side of a listing that takes offers, or that they've made one on (migration 150) */
+  price_offer?: MyOffer | null;
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 
@@ -77,10 +80,12 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
         }
       </div>
       @if (l.has_reserve && !v.reserve_met && !ended()) { <span class="reserve-note" data-testid="reserve-note">{{ reserveNote }}</span> }
+      @if (v.status !== 'sold' || shownPrice()) {
       <div class="big2">
         <div><div class="k">{{ v.status === 'sold' ? bidWords.soldFor : v.bid_count ? bidWords.current : bidWords.start }}</div><div class="v" data-testid="bid-price">{{ money(shownPrice()) }}</div></div>
         @if (v.status !== 'sold') { <div><div class="k">Bids</div><div class="v" data-testid="bid-count">{{ v.bid_count || 0 }}</div></div> }
       </div>
+      }
       <div class="timeline">
         <!-- how many bids is beside the price until it sells, so it's said here only once it has -->
         @if (v.status === 'sold') { <span>{{ v.bid_count }} {{ v.bid_count === 1 ? 'bid' : 'bids' }}</span> }
