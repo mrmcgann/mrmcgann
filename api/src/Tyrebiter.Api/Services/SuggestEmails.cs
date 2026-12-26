@@ -12,7 +12,8 @@ namespace Tyrebiter.Api.Services;
 /// recommendation emails: similar listings in the same locations as what they've been looking at. The database decides
 /// who's due and what goes in each (suggest_emails_due(), suggest_email_pick(): only members who ticked for it, the Spam
 /// Act's express consent; Saturday from 9 am on their own clock, at most once a week, while they're active; up to 6
-/// listings new since the last one, the home page's rules, never paid for); this writes each one's words
+/// listings new since the last one, the home page's rules, the first of them a business's paid place when one of its
+/// listings is among the member's matches (migration 148), marked Sponsored); this writes each one's words
 /// (Words/SuggestEmails.cs) and queues it (queue_suggest_email()), and the outbox's sender adds the cards, our details and
 /// the one-click unsubscribe. Fewer than 3 new ones and nothing is sent that week (suggest_email_skip()). The clock runs
 /// it every five minutes for as long as it's given; the marketplace's only.
@@ -53,8 +54,15 @@ public sealed class SuggestEmails(Db db, IOptions<SiteOptions> site, ILogger<Sug
                         continue;
                     }
                     var id = await db.ScalarAsync(Caller.Service, "select queue_suggest_email($1, $2, $3, $4, $5)::text",
-                        [user, SuggestEmailWords.Title(lots), SuggestEmailWords.Body(), Db.Json(SuggestEmailWords.Cards(lots).ToJsonString()), now.ToUniversalTime()], ct);
-                    if (id is not null) sent++;
+                        [user, SuggestEmailWords.Title(lots), SuggestEmailWords.Body(lots), Db.Json(SuggestEmailWords.Cards(lots).ToJsonString()), now.ToUniversalTime()], ct);
+                    if (id is not null)
+                    {
+                        sent++;
+                        // a business's first place (migration 148): counted for it, never who got it
+                        foreach (var store in lots.Where((l) => l["sponsored"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.True)
+                                     .Select((l) => long.TryParse(Js.String(l["store"]), out var s) ? s : 0).Where((s) => s > 0).Distinct())
+                            await db.ScalarAsync(Caller.Service, "select promotion_counted($1, 'first', $2)::text", [store, now.ToUniversalTime()], ct);
+                    }
                 }
                 catch (PostgresException e)
                 {

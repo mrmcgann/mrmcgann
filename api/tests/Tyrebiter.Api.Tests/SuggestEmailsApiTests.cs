@@ -173,8 +173,8 @@ public sealed class SuggestEmailsApiTests(ApiFactory api)
         Assert.Equal((string?)mail["title"], sent.Subject);
         Assert.Contains("See more you might like", sent.Html, StringComparison.Ordinal);
         Assert.Contains($"https://tyrebiter.com.au/lot/{a1}", sent.Html, StringComparison.Ordinal);
-        Assert.Contains("Nobody can pay to be in this email.", sent.Text, StringComparison.Ordinal);
-        Assert.True(sent.Text.IndexOf($"/lot/{a1}", StringComparison.Ordinal) < sent.Text.IndexOf("Nobody can pay", StringComparison.Ordinal));
+        Assert.Contains("Nobody paid to be in this email.", sent.Text, StringComparison.Ordinal);
+        Assert.True(sent.Text.IndexOf($"/lot/{a1}", StringComparison.Ordinal) < sent.Text.IndexOf("Nobody paid", StringComparison.Ordinal));
         Assert.True(sent.Headers!.ContainsKey("List-Unsubscribe"));
 
         // the one-click link turns it off, and says so in the record

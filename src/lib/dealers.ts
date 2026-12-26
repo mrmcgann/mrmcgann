@@ -66,11 +66,12 @@ const DEALER_LEVEL_NAMES: Record<DealerTier, string> = { lite: "Lite", standard:
 /** Each level: its name, where its listings are placed and how they're shown. In order, Lite to Ultimate. */
 /** Each level: its name, where its listings are placed, how they're shown, and what else it includes (Trade Me's: the
  *  Premium Listing Page's branding and ad-free spots from Enhanced (migration 85), with its Dealer Services (migration
- *  107), the Watchlist Activator from Premium (migration 84)). */
+ *  107), the Watchlist Activator from Premium (migration 84), and from Premium its promotions: Recommendation Advantage
+ *  and Discover More Buyers (migration 148, PROMOTION_LEVELS in src/lib/promotions.ts)). */
 const BRANDED = "Branded listing pages: your store's banner, logo and words on each listing, your dealer services, and your own banners in place of ads";
-const BRANDED_OFFERS = "Branded listing pages with your dealer services, and offers to the members watching your listings";
+const BRANDED_OFFERS = "Branded listing pages with your dealer services, offers to the members watching your listings, your listings first in our weekly email of listings members might like, and emails about your business to members who watch or keep looking at your listings";
 /** Ultimate's: Trade Me's Ultimate dealers have Delve too (migration 141, INSIGHT_LEVELS in src/lib/marketInsights.ts). */
-const BRANDED_OFFERS_INSIGHTS = "Branded listing pages with your dealer services, offers to the members watching your listings, and market insights: what's selling, what's sitting and where the gaps are";
+const BRANDED_OFFERS_INSIGHTS = "Branded listing pages with your dealer services, offers to the members watching your listings, your listings first in our weekly email of listings members might like, emails about your business to members who watch or keep looking at your listings, and market insights: what's selling, what's sitting and where the gaps are";
 export const DEALER_LEVELS: Record<DealerTier, { name: string; place: string; shown: string; extras: string }> = {
   lite: { name: DEALER_LEVEL_NAMES.lite, place: "Placed above private sellers' Basic listings in the default search order", shown: "Each listing on Basic", extras: "" },
   standard: { name: DEALER_LEVEL_NAMES.standard, place: "Placed above Lite, with Standard listings", shown: "Each listing on Standard: up to 20 photos and videos, and a subtitle on the search card", extras: "" },

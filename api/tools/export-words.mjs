@@ -37,6 +37,7 @@ import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
 import { suggestEmailBody, suggestEmailCards, suggestEmailLine, suggestEmailTitle } from '../../src/lib/suggestEmails.ts';
+import { discoverEmailBody, discoverEmailCards, discoverEmailTitle } from '../../src/lib/promotions.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { youtubeId } from '../../src/lib/listingVideo.ts';
 import { shopDomain, wooAddress } from '../../src/lib/shopWords.ts';
@@ -559,7 +560,20 @@ const suggestLots = [
   { id: 206, title: 'Kenworth T909', suburb: 'Mackay', state: 'qld', method: 'buynow', buy_now_price: 185000, quantity: 1, photo: 'https://x.example/k.jpg' },
   { id: 207, title: 'Odd one', suburb: 7, state: 'SA', method: null, current_bid: '5', start_price: 100, bid_count: '2', buy_now_price: 0, ends_at: '' },
 ];
-const suggestSets = [suggestLots, suggestLots.slice(0, 1), suggestLots.slice(2, 5), []];
+// a business's first place (migration 148): marked sponsored with its store, and odd values that aren't
+const sponsoredLots = [{ ...suggestLots[5], sponsored: true, store: 41 }, ...suggestLots.slice(0, 3), { ...suggestLots[3], sponsored: 'true', store: 9 }, { ...suggestLots[4], sponsored: 1 }];
+const suggestSets = [suggestLots, suggestLots.slice(0, 1), suggestLots.slice(2, 5), [], sponsoredLots, sponsoredLots.slice(0, 1), [suggestLots[6], { ...suggestLots[1], sponsored: true }]];
+// Discover More (migration 148): discover_pick()'s answer, by a watch, by looks, with and without a listing, a tagline and
+// a place, and odd values
+const discoverPicks = [
+  { why: 'watch', store: { name: 'Bree Motors', slug: 'bree-148', suburb: 'Toowoomba', state: 'QLD', tagline: 'Family owned since 1988' }, lot: { id: 201, title: '2017 Ford Ranger XLT 3.2' },
+    sender: 'Sent by Tyrebiter for Bree Motors Pty Ltd, ABN 51 824 753 556.', lots: suggestLots.slice(1, 4) },
+  { why: 'views', store: { name: '  Westside Trucks  ', suburb: 'Wacol', state: null, tagline: '' }, lot: { id: 206, title: ' Kenworth T909 ' }, sender: '', lots: [suggestLots[5]] },
+  { why: 'watch', store: { name: 'Stella Parts', suburb: '', state: '' }, lot: null, sender: 'Sent by Tyrebiter for Stella Parts.', lots: [] },
+  { why: 'other', store: { name: 'Café Cars & Co.', suburb: 'Hobart', state: 'TAS', tagline: '<b>"Best"</b> in town' }, lot: { title: '' }, sender: null, lots: 'not a list' },
+  { store: null, lot: { title: 'No store' } },
+  {},
+];
 const cardSets = [
   suggestEmailCards(suggestLots),
   // what the sender must leave out: another site's page, a page with a quote, no title, a photo that isn't https, too many
@@ -567,6 +581,11 @@ const cardSets = [
     { href: '/lot/4', title: '  Trim me  ', line: '  a line  ', img: 'https://ok.example/i.png' }, 'not a card', null, ['/lot/5'], { href: 7, title: 'No' },
     { href: '/lot/6', title: 'T'.repeat(250), line: 'L'.repeat(350) }],
   Array.from({ length: 15 }, (_, i) => ({ href: `/lot/${300 + i}`, title: `Listing ${i}`, line: i % 2 ? 'Brisbane, QLD' : '' })),
+  // a card's mark (migration 148): a word or two in letters, up to 30, else left off
+  suggestEmailCards(sponsoredLots),
+  [{ href: '/lot/1', title: 'A', tag: '  Sponsored  ' }, { href: '/lot/2', title: 'B', tag: 'Two words' }, { href: '/lot/3', title: 'C', tag: 'Sponsored!' },
+    { href: '/lot/4', title: 'D', tag: 'A'.repeat(31) }, { href: '/lot/5', title: 'E', tag: 7 }, { href: '/lot/6', title: 'F', tag: '' },
+    { href: '/lot/7', title: 'G', tag: '<script>' }, { href: '/lot/8', title: 'H', tag: 'Two  spaces' }, { href: '/lot/9', title: 'I', tag: 'Caf\u00e9' }],
 ];
 const htmlCases = bodies.flatMap((body, i) => [
   { b: business, title: i % 2 ? 'You won the <Hilux> & "more"' : 'Plain title', body, link: i % 3 ? 'https://tyrebiter.com.au/lot/1?a=1&b="2"' : undefined, label: i % 4 ? undefined : 'View <it>', footer: i % 5 ? undefined : '<a href="x">Manage</a>' },
@@ -624,6 +643,14 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
   ['u7', '/dealer/chat?c=9', 'Waiting in live chat: 2019 Mazda CX-5', 'Cal wrote: "Saturday works"', {}],
 ].map(([user_id, link, title, body, meta], i) => ({
   id: 700 + i, user_id, channel: 'email', to_addr: 'chat@example.com', kind: 'chat', title, body, link, meta,
+})), [
+  // Discover More (migration 148): the business's other listings after the first paragraph, "See all their listings" to its
+  // store page, the opt-out link; and the weekly email with a business's first place, marked Sponsored
+  ['u8', 'discover', discoverEmailTitle(discoverPicks[0]), discoverEmailBody(discoverPicks[0]), '/stores/bree-148', discoverEmailCards(discoverPicks[0])],
+  [null, 'discover', discoverEmailTitle(discoverPicks[2]), discoverEmailBody(discoverPicks[2]), '/stores/stella-parts', []],
+  ['u7', 'suggestions', suggestEmailTitle(sponsoredLots), suggestEmailBody(sponsoredLots), '/', suggestEmailCards(sponsoredLots)],
+].map(([user_id, kind, title, body, link, cards], i) => ({
+  id: 800 + i, user_id, channel: 'email', to_addr: 'buyer@example.com', kind, title, body, link, meta: { cards },
 })));
 
 // the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,
@@ -1049,6 +1076,10 @@ const cases = [
   ...suggestSets.map((lots) => ({ fn: 'suggestEmailTitle', input: lots, expect: suggestEmailTitle(lots) })),
   ...suggestSets.map((lots) => ({ fn: 'suggestEmailCards', input: lots, expect: suggestEmailCards(lots) })),
   { fn: 'suggestEmailBody', input: null, expect: suggestEmailBody() },
+  ...suggestSets.map((lots) => ({ fn: 'suggestEmailBody', input: lots, expect: suggestEmailBody(lots) })),
+  ...discoverPicks.map((p) => ({ fn: 'discoverEmailTitle', input: p, expect: discoverEmailTitle(p) })),
+  ...discoverPicks.map((p) => ({ fn: 'discoverEmailBody', input: p, expect: discoverEmailBody(p) })),
+  ...discoverPicks.map((p) => ({ fn: 'discoverEmailCards', input: p, expect: discoverEmailCards(p) })),
   ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxMail', input: { b, row }, expect: mailFor(b, row, signer) }))),
   ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxSms', input: { b, row }, expect: smsText(b, row, signer) }))),
   // a page's text asks for its problem's code back, only when replies can come back (migration 103)

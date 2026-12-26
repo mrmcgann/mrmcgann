@@ -12,7 +12,7 @@ public sealed record OutboxRow(long Id, string? UserId, string Channel, string T
 
 /// <summary>A listing in an email (meta.cards: Listings you might like by email, migration 135; mailCards()): its page on
 /// our site, its photo (or none), its title and a line about it.</summary>
-public sealed record MailCard(string Href, string? Img, string Title, string Line);
+public sealed record MailCard(string Href, string? Img, string Title, string Line, string? Tag = null);
 
 /// <summary>An email as it's sent (Resend's fields). FromName: the name it's from when it isn't Tyrebiter's own ("Stella
 /// Motors via Tyrebiter": a business's automatic reply, migration 79).</summary>
@@ -40,9 +40,12 @@ public static partial class OutboxWords
     // of the attribute it goes in (the website's patterns, with JavaScript's meaning)
     private static readonly Regex CardHref = JsRegex.Create("^\\/(?!\\/)[^\\s\"'<>\\\\]*$");
     private static readonly Regex CardImg = JsRegex.Create("^https:\\/\\/[^\\s\"'<>\\\\]+$");
+    // a card's mark: a word or two in letters
+    private static readonly Regex CardTag = JsRegex.Create("^[A-Za-z]+( [A-Za-z]+)*$");
 
     /// <summary>mailCards(): the cards an email carries (meta.cards), as they're shown: at most 12, each with a title and
-    /// our own page, a photo only from an https address, the title up to 200 and the line up to 300.</summary>
+    /// our own page, a photo only from an https address, the title up to 200 and the line up to 300, and a mark of up to 30
+    /// letters and spaces (a business's paid first place, "Sponsored": migration 148).</summary>
     public static IReadOnlyList<MailCard> MailCards(JsonObject? meta)
     {
         var list = new List<MailCard>();
@@ -57,7 +60,8 @@ public static partial class OutboxWords
             if (title.Length == 0 || href.Length > 300 || !CardHref.IsMatch(href)) continue;
             var img = Str(o["img"]) is { } i && i.Length <= 500 && CardImg.IsMatch(i) ? i : null;
             var line = Str(o["line"]) is { } l ? Js.Slice(Js.Trim(l), 300) : "";
-            list.Add(new MailCard(href, img, title, line));
+            var tag = Str(o["tag"]) is { } g ? Js.Trim(g) : "";
+            list.Add(new MailCard(href, img, title, line, tag.Length <= 30 && CardTag.IsMatch(tag) ? tag : null));
         }
         return list;
     }
@@ -70,7 +74,7 @@ public static partial class OutboxWords
     }
 
     // a card: the photo (or a "No photo" box in its place, so the cards line up) beside the title and its line, each a link
-    // to the listing
+    // to the listing, its mark (Sponsored) above the title
     private static string CardHtml(Business b, MailCard c)
     {
         var href = Esc(b.SiteUrl + c.Href);
@@ -79,7 +83,8 @@ public static partial class OutboxWords
             : $"<a href=\"{href}\"><img src=\"{Esc(c.Img)}\" width=\"120\" height=\"90\" alt=\"\" style=\"display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7\"></a>";
         var img = $"<td width=\"120\" valign=\"top\" style=\"width:120px;padding:0 14px 0 0\">{pic}</td>";
         var line = c.Line.Length == 0 ? "" : $"<div style=\"font-size:14px;line-height:1.45;color:#6E6E73;margin-top:4px\">{Esc(c.Line)}</div>";
-        return $"<tr><td style=\"padding:0 0 16px\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>{img}<td valign=\"top\"><a href=\"{href}\" style=\"font-size:16px;font-weight:700;line-height:1.3;color:#1D1D1F;text-decoration:none\">{Esc(c.Title)}</a>{line}</td></tr></table></td></tr>";
+        var tag = string.IsNullOrEmpty(c.Tag) ? "" : $"<div style=\"font-size:12px;font-weight:700;line-height:1.3;color:#6E6E73;margin:0 0 2px\">{Esc(c.Tag)}</div>";
+        return $"<tr><td style=\"padding:0 0 16px\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>{img}<td valign=\"top\">{tag}<a href=\"{href}\" style=\"font-size:16px;font-weight:700;line-height:1.3;color:#1D1D1F;text-decoration:none\">{Esc(c.Title)}</a>{line}</td></tr></table></td></tr>";
     }
 
     private static string Esc(string s) => s.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal)
@@ -185,18 +190,19 @@ public static partial class OutboxWords
         var manage = token is null ? null : $"{b.SiteUrl}/u/{token}";
         var extra = EmailExtra(r.Meta);
         var body = extra is null ? r.Body : $"{r.Body}\n\n{extra}";
-        // the cards (Listings you might like by email) go after the first paragraph: in the text, each title, line and page
+        // the cards (Listings you might like by email) go after the first paragraph: in the text, each title (after its mark),
+        // line and page
         var cards = MailCards(r.Meta);
         var shown = body;
         if (cards.Count > 0)
         {
             var (first, rest) = FirstAndRest(body);
-            var list = string.Join("\n\n", cards.Select((c) => string.Join("\n", new[] { c.Title, c.Line, b.SiteUrl + c.Href }.Where((x) => x.Length > 0))));
+            var list = string.Join("\n\n", cards.Select((c) => string.Join("\n", new[] { string.IsNullOrEmpty(c.Tag) ? c.Title : $"{c.Tag}: {c.Title}", c.Line, b.SiteUrl + c.Href }.Where((x) => x.Length > 0))));
             shown = string.Join("\n\n", new[] { first, list, rest }.Where((x) => x.Length > 0));
         }
         var text = $"{shown}\n\n{url}\n\n{b.LegalName} · ABN {b.Abn}{(manage is null ? "" : $"\nManage alerts or unsubscribe: {manage}")}";
         var html = MailHtml(b, r.Title, body, url, r.Kind == "won" ? "View invoice and collection" : r.Kind is "dealer_reply" or "watch_offer" or "fixed_offer" ? "See the listing"
-            : r.Kind == "suggestions" ? "See more you might like" : r.Kind == "chat" ? "Open the chat" : "Open Tyrebiter",
+            : r.Kind == "suggestions" ? "See more you might like" : r.Kind == "chat" ? "Open the chat" : r.Kind == "discover" ? "See all their listings" : "Open Tyrebiter",
             manage is null ? null : $"<a href=\"{manage}\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a>", cards);
         var reply = ReplyTo(r.Meta);
         Dictionary<string, string>? headers = null;

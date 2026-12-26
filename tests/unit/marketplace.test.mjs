@@ -99,7 +99,7 @@ ok('terms: the prices, the free relist, the store and the private limit from the
   && filled.includes('runs up to 90 days') && filled.includes('renewed free on Basic within 45 days of ending, for 30 more days')
   && filled.includes('a highlighted card $9') && filled.includes('free within 90 days') && filled.includes('$71.50 a month and $359.70 once to set it up, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months')
   && filled.includes('at least $10') && filled.includes('2.5% of the top-up, at least $1') && filled.includes('less a $4.10 fee') && filled.includes('a success fee of 9.9% of the price, at most $409'));
-ok('terms: each auction listing is its own auction, closing when its seller chose (no weekly auction)', /Each auction listing is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly/i.test(T0), '');
+ok('terms: each auction listing is its own auction, closing when its seller chose (no weekly auction)', /Each auction listing is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly (auction|sale)|auctions? (each|every) week/i.test(T0), '');
 ok('terms: paid placement is called what it is', /That’s paid placement, not our recommendation/.test(T0) && /marked “Featured”/.test(T0));
 ok('terms: feedback is never taken down for being negative, and reports are decided within 7 days', /We don’t take feedback down because it’s negative/.test(T0) && /decide within 7 days/.test(T0) && /used to pressure someone/.test(T0));
 ok('terms: a store is the business’s own words, and not our recommendation', /What a store says is the business’s own/.test(T0) && /isn’t our recommendation of the business/.test(T0));
@@ -135,7 +135,7 @@ ok('terms: a falling-through sale, Trade Me\'s way: the buyer is asked to confir
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-26' && /"buyer_version": "2026-12-26", "seller_version": "2026-12-26"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000142_refunds.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-27' && /"buyer_version": "2026-12-27", "seller_version": "2026-12-27"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000148_dealer_promotions.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing isn\'t a sale on Tyrebiter: the price, payment and pick-up are between buyer and seller', /An asking-price listing isn’t a sale on Tyrebiter/.test(T) && /Nobody bids, buys or makes an offer on it here/.test(T)

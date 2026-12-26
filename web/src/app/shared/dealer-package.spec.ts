@@ -43,7 +43,7 @@ describe('DealerPackage', () => {
     expect(q('dealer-extras-standard')).toBeNull();
     expect(q('dealer-extras-enhanced')!.textContent).toMatch(/^Branded listing pages: your store's banner, logo and words on each listing/);
     expect(q('dealer-extras-enhanced')!.textContent).toContain('your dealer services');
-    expect(q('dealer-extras-premium')!.textContent).toBe('Branded listing pages with your dealer services, and offers to the members watching your listings');
+    expect(q('dealer-extras-premium')!.textContent).toBe('Branded listing pages with your dealer services, offers to the members watching your listings, your listings first in our weekly email of listings members might like, and emails about your business to members who watch or keep looking at your listings');
     expect(q('dealer-month')!.textContent).toBe('$65 + GST a month ($71.50)');
     expect((q('dealer-save') as HTMLButtonElement).disabled).toBe(true);
     await click('dealer-premium');

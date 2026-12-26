@@ -105,8 +105,8 @@ const mail = mailFor(biz, { id: 1, user_id: 'u1', channel: 'email', to_addr: 'cb
   body: 'Sam at Chloe\'s Cars: "Want to come Saturday?"', link: '/account/chats/9', meta: { email_extra: "Sent by Tyrebiter for Chloe's Cars Pty Ltd, ABN 51 824 753 556." } }, () => 'tok');
 ok('emails: an unsubscribe link, the chat to open, and who it\'s sent for (never in the push)', OPTIONAL.has('chat') && mail.html.includes('Open the chat') && mail.headers?.['List-Unsubscribe']
   && mail.text.includes("Sent by Tyrebiter for Chloe's Cars Pty Ltd") && m137.includes("jsonb_build_object('email_extra', store_sender_line(c.owner_id, c.sname))"));
-ok('emails: one-click unsubscribe turns them off, on both servers', read('src/app/api/unsubscribe/route.ts').includes('"suggestions", "chat"]')
-  && read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"suggestions", "chat"]') && read('api/src/Tyrebiter.Api/Words/OutboxWords.cs').includes('r.Kind == "chat" ? "Open the chat"'));
+ok('emails: one-click unsubscribe turns them off, on both servers', read('src/app/api/unsubscribe/route.ts').includes('"suggestions", "chat"')
+  && read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"suggestions", "chat"') && read('api/src/Tyrebiter.Api/Words/OutboxWords.cs').includes('r.Kind == "chat" ? "Open the chat"'));
 
 // ---- the business: the inbox, the dashboard, the menu, the roles and their activity
 ok('inbox: a lead of its own kind, opened in the chat', INBOX_KINDS.some(([k, w]) => k === 'chat' && w === 'Live chats') && LEAD_KIND_TAG.chat === 'Live chat'

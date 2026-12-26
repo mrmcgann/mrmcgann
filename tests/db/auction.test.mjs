@@ -3226,7 +3226,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (26 December 2026: sales that fall through, and refunds back the way they were paid), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-26' && TERMS_REAL.seller_version === '2026-12-26', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (27 December 2026: the promotions in Premium and Ultimate dealer packages), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-27' && TERMS_REAL.seller_version === '2026-12-27', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -15263,6 +15263,189 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('blocked: deleted with the account, unless we closed it first', q.rows.length === 1 && q.rows[0].user_id === P.ONE && q.rows[0].n === 5, JSON.stringify(q.rows));
   ok('blocked: and never kept for an account that\'s been deleted', await block({ charge: 'ch_block147_gone', user: P.TWO }) === false);
   await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
+}
+
+// ---------- promotions for dealers (migration 148): Recommendation Advantage and Discover More Buyers, in Premium and Ultimate ----------
+{
+  const P = { BIZ: 'a1480000-0000-4000-8000-000000000001', LITE: 'a1480000-0000-4000-8000-000000000002', W: 'a1480000-0000-4000-8000-000000000003',
+    V: 'a1480000-0000-4000-8000-000000000004', TEAM: 'a1480000-0000-4000-8000-000000000005', OFF: 'a1480000-0000-4000-8000-000000000006',
+    S: 'a1480000-0000-4000-8000-000000000007', PS: 'a1480000-0000-4000-8000-000000000008', STK: 'a1480000-0000-4000-8000-000000000009' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'biz.148@x.au'), ($2, 'lite.148@x.au'), ($3, 'w.148@x.au'), ($4, 'v.148@x.au'),
+    ($5, 'team.148@x.au'), ($6, 'off.148@x.au'), ($7, 's.148@x.au'), ($8, 'ps.148@x.au'), ($9, 'stk.148@x.au')`, [P.BIZ, P.LITE, P.W, P.V, P.TEAM, P.OFF, P.S, P.PS, P.STK]);
+  for (const [id, first, state] of [[P.BIZ, 'Bree', 'QLD'], [P.LITE, 'Lee', 'QLD'], [P.W, 'Wes', 'QLD'], [P.V, 'Val', 'WA'], [P.TEAM, 'Tom', 'QLD'],
+    [P.OFF, 'Olga', 'QLD'], [P.S, 'Sam', 'QLD'], [P.PS, 'Pat', 'QLD'], [P.STK, 'Stu', 'QLD']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Promo', state = $3, terms_version = $4 where id = $1`, [id, first, state, TERMS_REAL.buyer_version]);
+  }
+  await c.query(`update profiles set company_name = 'Bree Motors Pty Ltd', abn = '51824753556', membership = 'business' where id = $1`, [P.BIZ]);
+  await c.query(`update profiles set notify = jsonb_set(coalesce(notify, '{}'::jsonb), '{discover}', '{"email": false}') where id = $1`, [P.OFF]);
+  const asWho = async (id, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal: 'aal1' })]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const replicaRun = async (fn) => {
+    await c.query(`set session_replication_role = replica`);
+    try { return await fn(); } finally { await c.query(`set session_replication_role = origin`); }
+  };
+  const stores = (await c.query(`insert into stores (owner_id, slug, name, suburb, state, tagline, status, approval, paid_until)
+    values ($1, 'bree-148', 'Bree Motors', 'Toowoomba', 'QLD', 'Family owned since 1988', 'active', 'approved', now() + interval '20 days'),
+           ($2, 'lee-148', 'Lee Lite Cars', 'Ipswich', 'QLD', null, 'active', 'approved', now() + interval '20 days') returning id, slug`, [P.BIZ, P.LITE])).rows;
+  const BIZ_STORE = Number(stores.find((s) => s.slug === 'bree-148').id);
+  const LITE_STORE = Number(stores.find((s) => s.slug === 'lee-148').id);
+  await c.query(`insert into store_private (store_id, plan, listing_limit) values ($1, 'premium', 30), ($2, 'lite', 10)
+    on conflict (store_id) do update set plan = excluded.plan, listing_limit = excluded.listing_limit`, [BIZ_STORE, LITE_STORE]);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values ($1, 'team.148@x.au', $2, 'sales', 'active', now()),
+    ($1, 'stk.148@x.au', $3, 'stock', 'active', now())`, [BIZ_STORE, P.TEAM, P.STK]);
+  const lotFor = (seller, title, model, year, more = {}) => replicaRun(async () => Number((await c.query(`insert into lots (id, title, status, method, seller_id, starts_at,
+      ends_at, start_price, collect_from, category, kind, make, model, year, state, suburb, published_at)
+    values ((select max(id) + 1 from lots), $2, 'live', 'auction', $1, now() - interval '1 day', now() + $5::interval, $6, 'seller', 'cars', 'ute', $7, $3, $4, 'QLD', 'Toowoomba',
+      now() - interval '1 day') returning id`, [seller, title, model, year, more.ends ?? '20 days', more.price ?? 40000, more.make ?? 'Toyota'])).rows[0].id));
+  const L1 = await lotFor(P.BIZ, '2019 Toyota Hilux SR5', 'Hilux', 2019);
+  const L2 = await lotFor(P.BIZ, '2020 Toyota Hilux SR', 'Hilux', 2020);
+  const L3 = await lotFor(P.BIZ, '2018 Mazda BT-50 XT', 'BT-50', 2018, { make: 'Mazda' });
+  const L5 = await lotFor(P.BIZ, '2021 Toyota Hilux Rogue', 'Hilux', 2021, { ends: '6 hours' });
+  const L4 = await lotFor(P.LITE, '2019 Toyota Hilux Workmate', 'Hilux', 2019);
+  const X = await lotFor(P.PS, '2019 Toyota Hilux SR (private)', 'Hilux', 2019);
+  const P1 = await lotFor(P.PS, '2018 Toyota Hilux SR', 'Hilux', 2018);
+  const waiting = async (member) => (await c.query(`select * from discover_mores where member = $1 and status = 'waiting'`, [member])).rows;
+
+  let q = await c.query(`select promotion_limits() l, promotion_levels() v`);
+  ok('promotions: in Premium and Ultimate, first place from the first 24 matches, and Discover More on the 4th look 30 minutes apart, once a business every 30 days, at most one a day and three a week',
+    q.rows[0].v.join() === 'premium,ultimate' && q.rows[0].l.depth === 24 && q.rows[0].l.views === 4 && q.rows[0].l.gap === 30 && q.rows[0].l.storeDays === 30
+    && q.rows[0].l.perDay === 1 && q.rows[0].l.perWeek === 3 && q.rows[0].l.wait === 60 && q.rows[0].l.from === 9 && q.rows[0].l.until === 20
+    && q.rows[0].l.items === 4 && q.rows[0].l.keep === 90, JSON.stringify(q.rows));
+  q = await as('service', `select store_promotions($1) a, store_promotions($2) b, seller_promotions($3) c, seller_promotions($4) d`, [BIZ_STORE, LITE_STORE, P.BIZ, P.LITE]);
+  ok('promotions: a Premium business\'s store has them, a Lite one\'s doesn\'t', q.rows?.[0]?.a === true && q.rows[0].b === false && Number(q.rows[0].c) === BIZ_STORE && q.rows[0].d === null, JSON.stringify(q));
+
+  // Discover More: watching one of the business's listings
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [P.W, L1]);
+  let Wd = await waiting(P.W);
+  ok('discover: watching a Premium business\'s listing notes one', Wd.length === 1 && Number(Wd[0].store_id) === BIZ_STORE && Number(Wd[0].lot_id) === L1 && Wd[0].why === 'watch', JSON.stringify(Wd));
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [P.W, L2]);
+  ok('discover: one a member and business at a time', (await waiting(P.W)).length === 1);
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [P.W, L4]);
+  ok('discover: never for a package that doesn\'t include it', (await waiting(P.W)).length === 1);
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2), ($3, $2), ($4, $2)`, [P.TEAM, L1, P.OFF, P.BIZ]);
+  ok('discover: never the business\'s own team, a member who turned them off, or the business itself', (await waiting(P.TEAM)).length === 0
+    && (await waiting(P.OFF)).length === 0 && (await waiting(P.BIZ)).length === 0);
+
+  // looking at it a 4th time, each look 30 minutes after the last counted
+  const look = async () => (await asWho(P.V, `select recent_view($1) x`, [L1])).rows?.[0]?.x;
+  const views = async () => (await c.query(`select views from recently_viewed where member = $1 and lot_id = $2`, [P.V, L1])).rows[0]?.views;
+  const later = () => c.query(`update recently_viewed set counted_at = counted_at - interval '31 minutes' where member = $1 and lot_id = $2`, [P.V, L1]);
+  await look();
+  await look();
+  ok('discover: looking again within 30 minutes isn\'t another look', await views() === 1);
+  await later(); await look();
+  await later(); await look();
+  ok('discover: three looks aren\'t enough', await views() === 3 && (await waiting(P.V)).length === 0);
+  await later(); await look();
+  let Vd = await waiting(P.V);
+  ok('discover: the 4th look notes one', await views() === 4 && Vd.length === 1 && Vd[0].why === 'views' && Number(Vd[0].lot_id) === L1, JSON.stringify(Vd));
+
+  // when it goes: an hour after, from 9 am to 8 pm on the member's own clock (Val's in Perth, two hours behind Brisbane)
+  const at = async (hour) => (await c.query(`select (((now() at time zone 'Australia/Brisbane')::date + make_time($1, 0, 0)) at time zone 'Australia/Brisbane') t`, [hour])).rows[0].t;
+  const T10 = await at(10);
+  await c.query(`update discover_mores set came_at = $2::timestamptz - interval '30 minutes' where member = $1`, [P.W, T10]);
+  let due = (await as('service', `select discover_due($1) x`, [T10])).rows?.[0]?.x?.map(Number) ?? [];
+  ok('discover: not until an hour after the watch', !due.includes(Number(Wd[0].id)), JSON.stringify(due));
+  await c.query(`update discover_mores set came_at = $1::timestamptz - interval '2 hours' where member in ($2, $3)`, [T10, P.W, P.V]);
+  due = (await as('service', `select discover_due($1) x`, [T10])).rows?.[0]?.x?.map(Number) ?? [];
+  ok('discover: 10 am in Brisbane is due for Wes, but only 8 am for Val in Perth', due.includes(Number(Wd[0].id)) && !due.includes(Number(Vd[0].id)), JSON.stringify(due));
+  due = (await as('service', `select discover_due($1) x`, [await at(21)])).rows?.[0]?.x?.map(Number) ?? [];
+  ok('discover: never after 8 pm', !due.includes(Number(Wd[0].id)), JSON.stringify(due));
+
+  // what goes in it: the business, the listing, who it's sent for, and its other live listings, the most like that one first
+  let pk = (await as('service', `select discover_pick($1, now(), 'https://media.example') x`, [Wd[0].id])).rows?.[0]?.x;
+  ok('discover: the business, its own words and place, the listing, and who it\'s sent for', pk?.store?.name === 'Bree Motors' && pk.store.slug === 'bree-148'
+    && pk.store.suburb === 'Toowoomba' && pk.store.tagline === 'Family owned since 1988' && Number(pk.lot?.id) === L1 && pk.why === 'watch'
+    && pk.sender === 'Sent by Tyrebiter for Bree Motors Pty Ltd, ABN 51 824 753 556.', JSON.stringify(pk));
+  ok('discover: its other listings, the most like it first, never it or one closing within 12 hours', JSON.stringify((pk?.lots ?? []).map((x) => Number(x.id))) === JSON.stringify([L2, L3]), JSON.stringify(pk?.lots));
+  await c.query(`update store_private set plan = 'enhanced' where store_id = $1`, [BIZ_STORE]);
+  ok('discover: not once the package doesn\'t include it', (await as('service', `select discover_pick($1) x`, [Wd[0].id])).rows?.[0]?.x?.skip === 'package');
+  await c.query(`update store_private set plan = 'premium' where store_id = $1`, [BIZ_STORE]);
+
+  // sending it: email only, to the store's page, counted for the business; then the member's day is full
+  const cards = JSON.stringify([{ href: `/lot/${L2}`, img: null, title: '2020 Toyota Hilux SR', line: 'Toowoomba, QLD' }]);
+  const sent = (await as('service', `select queue_discover_email($1, 'Bree Motors has more like the 2019 Toyota Hilux SR5', 'Body', $2::jsonb, $3) x`, [Wd[0].id, cards, T10])).rows?.[0]?.x;
+  q = await c.query(`select * from outbox where id = $1`, [sent]);
+  ok('discover: queued by email only, to the business\'s store page, with its cards', !!sent && q.rows[0]?.kind === 'discover' && q.rows[0].channel === 'email'
+    && q.rows[0].to_addr === 'w.148@x.au' && q.rows[0].link === '/stores/bree-148' && q.rows[0].meta?.cards?.length === 1, JSON.stringify(q.rows));
+  q = await c.query(`select status, outbox_id from discover_mores where id = $1`, [Wd[0].id]);
+  ok('discover: marked sent', q.rows[0]?.status === 'sent' && Number(q.rows[0].outbox_id) === Number(sent));
+  ok('discover: once', (await as('service', `select queue_discover_email($1, 'Again', 'Body', $2::jsonb, $3) x`, [Wd[0].id, cards, T10])).rows?.[0]?.x === null);
+  // Wes watches another Premium business's listing: due, but his day's already had one, so it waits for tomorrow
+  const OTHER = (await c.query(`insert into stores (owner_id, slug, name, state, status, approval, paid_until) values ($1, 'pat-148', 'Pat Cars', 'QLD', 'active', 'approved',
+    now() + interval '20 days') returning id`, [P.PS])).rows[0].id;
+  await c.query(`insert into store_private (store_id, plan, listing_limit) values ($1, 'ultimate', 20) on conflict (store_id) do update set plan = 'ultimate', listing_limit = 20`, [OTHER]);
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [P.W, P1]);
+  const W2 = (await waiting(P.W))[0];
+  ok('discover: an Ultimate business too', !!W2 && Number(W2.store_id) === Number(OTHER));
+  await c.query(`update discover_mores set came_at = $1::timestamptz - interval '2 hours' where id = $2`, [T10, W2.id]);
+  due = (await as('service', `select discover_due($1) x`, [T10])).rows?.[0]?.x?.map(Number) ?? [];
+  ok('discover: one a day', !due.includes(Number(W2.id)), JSON.stringify(due));
+  ok('discover: and queueing it anyway waits', (await as('service', `select queue_discover_email($1, 'T', 'B', $2::jsonb, $3) x`, [W2.id, cards, T10])).rows?.[0]?.x === null
+    && (await waiting(P.W)).length === 1);
+  const T10b = await c.query(`select $1::timestamptz + interval '1 day 1 minute' t`, [T10]).then((x) => x.rows[0].t);
+  due = (await as('service', `select discover_due($1) x`, [T10b])).rows?.[0]?.x?.map(Number) ?? [];
+  ok('discover: the next day it goes', due.includes(Number(W2.id)), JSON.stringify(due));
+  // a business with nothing else live: dropped
+  await replicaRun(() => c.query(`update lots set status = 'passed' where id in ($1, $2, $3)`, [L2, L3, L5]));
+  ok('discover: nothing else for sale, nothing sent', (await as('service', `select discover_pick($1) x`, [Vd[0].id])).rows?.[0]?.x?.skip === 'nothing');
+  await as('service', `select discover_skip($1, 'nothing')`, [Vd[0].id]);
+  ok('discover: dropped, saying why', (await c.query(`select status, skipped from discover_mores where id = $1`, [Vd[0].id])).rows[0]?.skipped === 'nothing');
+  await replicaRun(() => c.query(`update lots set status = 'live' where id in ($1, $2)`, [L2, L3]));
+  // once a business every 30 days
+  await c.query(`delete from watchlist where user_id = $1 and lot_id = $2`, [P.W, L1]);
+  await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [P.W, L1]);
+  ok('discover: once a business every 30 days', !(await waiting(P.W)).some((d) => Number(d.store_id) === BIZ_STORE));
+
+  // Recommendation Advantage: Sam asked for the weekly email and looked at a private Hilux
+  await c.query(`update profiles set suggest_listings = true where id = $1`, [P.S]);
+  await c.query(`insert into recently_viewed (member, lot_id, viewed_at) values ($1, $2, now())`, [P.S, X]);
+  let pick = (await as('service', `select suggest_email_pick($1) x`, [P.S])).rows?.[0]?.x ?? [];
+  ok('advantage: the Premium business\'s most alike listing goes first, marked sponsored with its store', pick.length >= 3 && pick[0].sponsored === true
+    && Number(pick[0].store) === BIZ_STORE && [L1, L2].includes(Number(pick[0].id)), JSON.stringify(pick.map((x) => [x.id, x.sponsored ?? false])));
+  ok('advantage: only that one', pick.filter((x) => x.sponsored).length === 1 && !pick.some((x) => Number(x.id) === L4 && x.sponsored), JSON.stringify(pick));
+  ok('advantage: never one closing within 12 hours', !pick.some((x) => Number(x.id) === L5));
+  await c.query(`update store_private set plan = 'enhanced' where store_id = $1`, [BIZ_STORE]);
+  await c.query(`update store_private set plan = 'store', listing_limit = null where store_id = $1`, [OTHER]);
+  pick = (await as('service', `select suggest_email_pick($1) x`, [P.S])).rows?.[0]?.x ?? [];
+  ok('advantage: no first place without the package, and the email as it always was', pick.length >= 3 && !pick.some((x) => x.sponsored), JSON.stringify(pick));
+  await c.query(`update store_private set plan = 'premium', listing_limit = 30 where store_id = $1`, [BIZ_STORE]);
+
+  // what the business sees: how many, never to whom
+  await as('service', `select promotion_counted($1, 'first', now())`, [BIZ_STORE]);
+  await as('service', `select promotion_counted($1, 'first', now())`, [BIZ_STORE]);
+  await as('service', `select promotion_counted($1, 'nope', now())`, [BIZ_STORE]);
+  let dp = (await asWho(P.BIZ, `select dealer_promotions(30) x`)).rows?.[0]?.x;
+  ok('promotions: the owner sees how many weekly emails had a listing first and how many Discover More emails went', dp?.on === true && dp.plan === 'premium'
+    && dp.first === 2 && dp.discover === 1 && dp.days === 30 && dp.levels.join() === 'premium,ultimate', JSON.stringify(dp));
+  ok('promotions: so does the team with the inbox', (await asWho(P.TEAM, `select dealer_promotions(7) x`)).rows?.[0]?.x?.days === 7);
+  ok('promotions: not a role without it, or a member without a business', /dealer_right/.test((await asWho(P.STK, `select dealer_promotions()`)).error ?? '')
+    && /no_store/.test((await asWho(P.W, `select dealer_promotions()`)).error ?? ''));
+  dp = (await asWho(P.LITE, `select dealer_promotions() x`)).rows?.[0]?.x;
+  ok('promotions: a Lite business is told its package doesn\'t include them', dp?.on === false && dp.plan === 'lite' && dp.first === 0, JSON.stringify(dp));
+
+  // never a member's
+  ok('promotions: the steps are the server\'s', /permission denied/.test((await asWho(P.W, `select discover_note($1, $2, 'watch')`, [P.W, L1])).error ?? '')
+    && /permission denied/.test((await asWho(P.W, `select queue_discover_email(1, 'a', 'b', '[]'::jsonb)`)).error ?? '')
+    && /permission denied/.test((await asWho(P.W, `select * from discover_mores`)).error ?? '')
+    && /permission denied/.test((await asWho(P.W, `select promotion_counted(1, 'first')`)).error ?? '')
+    && /permission denied/.test((await as('anon', `select dealer_promotions()`)).error ?? ''));
+
+  // tidying: waiting a week is dropped, what's done goes after 90 days
+  await c.query(`update discover_mores set came_at = now() - interval '8 days' where id = $1`, [W2.id]);
+  await c.query(`update discover_mores set done_at = now() - interval '91 days' where id = $1`, [Wd[0].id]);
+  q = await as('service', `select promotions_prune() x`);
+  ok('promotions: tidied', q.rows?.[0]?.x?.stale >= 1 && q.rows[0].x.gone >= 1
+    && (await c.query(`select status, skipped from discover_mores where id = $1`, [W2.id])).rows[0]?.skipped === 'stale'
+    && (await c.query(`select 1 from discover_mores where id = $1`, [Wd[0].id])).rows.length === 0, JSON.stringify(q));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

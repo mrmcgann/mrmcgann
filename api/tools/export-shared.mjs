@@ -58,6 +58,7 @@ import { AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_RE
 import { LOOK_AGAIN, RECENT_LIMITS, RECENT_PAGE } from '../../src/lib/recentWords.ts';
 import { SUGGEST_LIMITS, SUGGEST_SWITCH, SUGGESTIONS } from '../../src/lib/suggestWords.ts';
 import { SUGGEST_EMAIL, SUGGEST_EMAIL_LIMITS } from '../../src/lib/suggestEmails.ts';
+import { DISCOVER_EMAIL, PROMOTION_LEVELS, PROMOTION_LIMITS } from '../../src/lib/promotions.ts';
 import { adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
 import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { AD_VIDEO_CHECK_KEYS, AD_VIDEO_ERRORS, AD_VIDEO_EVENTS, AD_VIDEO_PATH, LARGE_SIZE, VIDEO_LIMITS } from '../../src/lib/ads.ts';
@@ -1431,6 +1432,9 @@ const out = {
   autobiller: { limits: { ...AUTOBILLER_LIMITS }, words: AUTOBILLER_SAID },
   // Listings you might like by email (src/lib/suggestEmails.ts; Words/SuggestEmails.cs, migration 135): its limits and words
   suggestEmail: { limits: { ...SUGGEST_EMAIL_LIMITS }, words: SUGGEST_EMAIL },
+  // promotions for dealers (src/lib/promotions.ts; Words/Promotions.cs, migration 148): the packages that include them,
+  // their limits, and the Discover More email's words
+  promotions: { levels: [...PROMOTION_LEVELS], limits: { ...PROMOTION_LIMITS }, words: DISCOVER_EMAIL },
   // search by photo (src/lib/photoSearch.ts; Search/PhotoSearch.cs, register section 82): what Claude is told and the tool
   // it answers with, the categories it can answer with and each one's kinds (the marketplace's, utes and vans kinds of
   // car), the parts categories, its limits, and what the API says

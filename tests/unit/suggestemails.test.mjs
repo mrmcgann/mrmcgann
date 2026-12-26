@@ -2,8 +2,10 @@
 // its active buyers vehicle recommendation emails (similar listings in the same locations): only to members who tick for
 // it (the Spam Act's express consent), with a record of each yes and no and how; at most weekly, Saturday from 9 am on
 // their own clock, while they're active; up to 6 listings new since the last one by the home page's own rules, vehicles
-// in the same state; never paid for; with its cards, our details and a one-click unsubscribe that turns it off. The
-// limits and rules held to the database's, the API's copies and both apps', and the legal copy saying so.
+// in the same state; nobody paid for them but the first place, a business's when one of its listings is among the
+// member's matches, marked Sponsored (migration 148: src/lib/promotions.ts, tests/unit/promotions.test.mjs); with its
+// cards, our details and a one-click unsubscribe that turns it off. The limits and rules held to the database's, the API's
+// copies and both apps', and the legal copy saying so.
 import fs from 'fs';
 import * as E from '../../src/lib/suggestEmails.ts';
 import { SUGGEST_SWITCH } from '../../src/lib/suggestWords.ts';
@@ -91,8 +93,8 @@ ok("the alert settings' row: its own kind, email only", ALERT_KINDS.includes('su
 ok('off until they choose it, as the newsletter is', OFF_BY_DEFAULT.includes('suggestions') && OFF_BY_DEFAULT.includes('marketing')
   && !alertOn(null, 'suggestions', 'email', true) && alertOn({ suggestions: { email: true } }, 'suggestions', 'email', true) && !alertOn(null, 'suggestions', 'push', true));
 ok('its emails carry the manage link and one-click unsubscribe', OPTIONAL.has('suggestions'));
-ok('the unsubscribe link turns it off, on both websites', read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"fixed_offer", "suggestions", "chat"]')
-  && read('src/app/api/unsubscribe/route.ts').includes('"fixed_offer", "suggestions", "chat"]'));
+ok('the unsubscribe link turns it off, on both websites', read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"fixed_offer", "suggestions", "chat"')
+  && read('src/app/api/unsubscribe/route.ts').includes('"fixed_offer", "suggestions", "chat"'));
 ok('both apps: off until chosen', read('ios/TyrebiterKit/Sources/TyrebiterKit/MemberWords.swift').includes('offByDefault: Set<String> = ["marketing", "suggestions"]')
   && read('android/app/src/main/java/au/com/tyrebiter/app/data/MemberWords.kt').includes('OFF_BY_DEFAULT = setOf("marketing", "suggestions")'));
 
@@ -104,11 +106,20 @@ ok('Recently viewed: the tick, saying where', recent.includes('select suggest_em
 ok("the alert settings and the unsubscribe link: said so in the record", member.includes("set_config('tyrebiter.consent_how', $5, true)") && member.includes('"the manage alerts link in an email"')
   && member.includes('$"their alert settings {Members.ViaWords(Members.Via(ctx))}"') && account.includes("set_config('tyrebiter.consent_how', 'the unsubscribe link in an email', true)"));
 
-// the email's words: what they are, never paid for, never "recommended", how to stop
+// the email's words: what they are, who paid (only the first place, marked), never "recommended", how to stop
 const words = JSON.stringify(E.SUGGEST_EMAIL);
 ok('never "recommend", "vehicle" or "Sign in"', !/recommend|\bvehicles?\b|sign in/i.test(words + JSON.stringify(SUGGEST_SWITCH)), words);
-ok('nobody pays to be in it, and it says how to stop it', /Nobody can pay to be in this email/.test(E.SUGGEST_EMAIL.paid) && /turn off \u201cListings you might like\u201d in your alert settings/.test(E.SUGGEST_EMAIL.why)
+ok('nobody paid to be in it, or only the first place, marked, and it says how to stop it', /Nobody paid to be in this email/.test(E.SUGGEST_EMAIL.paid)
+  && /The first listing is from a business that pays to be shown first/.test(E.SUGGEST_EMAIL.sponsored) && /marked Sponsored\. Nobody paid for the rest\./.test(E.SUGGEST_EMAIL.sponsored)
+  && E.SUGGEST_EMAIL.tag === 'Sponsored' && /turn off \u201cListings you might like\u201d in your alert settings/.test(E.SUGGEST_EMAIL.why)
   && /unsubscribe link below/.test(E.SUGGEST_EMAIL.why));
+ok('the body says which: nobody paid, or the first is sponsored', E.suggestEmailBody().includes(E.SUGGEST_EMAIL.paid) && E.suggestEmailBody([{ sponsored: false }]).includes(E.SUGGEST_EMAIL.paid)
+  && E.suggestEmailBody([{ sponsored: true }, {}]).includes(E.SUGGEST_EMAIL.sponsored) && !E.suggestEmailBody([{ sponsored: true }]).includes(E.SUGGEST_EMAIL.paid)
+  && !E.suggestEmailBody([{ sponsored: 'true' }]).includes(E.SUGGEST_EMAIL.sponsored));
+ok("the subject names the member's own first match, never the sponsored one", E.suggestEmailTitle([{ title: 'Paid', sponsored: true }, { title: 'Theirs' }, { title: 'x' }]) === 'Listings you might like: Theirs and 2 more'
+  && E.suggestEmailTitle([{ title: 'Paid', sponsored: true }]) === 'A listing you might like: Paid');
+ok('the sponsored card is marked, the rest are not', JSON.stringify(E.suggestEmailCards([{ id: 1, title: 'A', sponsored: true }, { id: 2, title: 'B' }, { id: 3, title: 'C', sponsored: 1 }]).map((c) => c.tag ?? null))
+  === JSON.stringify(['Sponsored', null, null]));
 ok('the subject: the first and how many more', E.suggestEmailTitle([{ title: ' Ranger ' }, { title: 'x' }, { title: 'y' }]) === 'Listings you might like: Ranger and 2 more'
   && E.suggestEmailTitle([{ title: 'Ranger' }]) === 'A listing you might like: Ranger');
 ok("a line: an auction's bid, Buy Now and close on its own clock", E.suggestEmailLine({ id: 1, title: 'x', suburb: 'Perth', state: 'WA', method: 'auction', current_bid: 9100,
@@ -130,7 +141,7 @@ ok('cards: none unless a list', mailCards({ cards: 'x' }).length === 0 && mailCa
 const sent = mailFor(business, { id: 1, user_id: 'u1', channel: 'email', to_addr: 'a@b.au', kind: 'suggestions', title: 'Listings you might like: A and 1 more', body: E.suggestEmailBody(), link: '/',
   meta: { cards: [{ href: '/lot/7', img: 'https://tyrebiter.com.au/media/lot-photos/7/a.jpg', title: 'A <b>', line: 'Perth, WA' }, { href: '/lot/8', title: 'B', line: '' }] } }, (p) => 'SIG' + p.length);
 ok('the email: cards after the first paragraph, in the text and the HTML', sent.text.startsWith(`${E.SUGGEST_EMAIL.lede}\n\nA <b>\nPerth, WA\nhttps://tyrebiter.com.au/lot/7\n\nB\nhttps://tyrebiter.com.au/lot/8\n\n${E.SUGGEST_EMAIL.paid}`)
-  && sent.html.indexOf('href="https://tyrebiter.com.au/lot/7"') > sent.html.indexOf(E.SUGGEST_EMAIL.lede.replace(/'/g, "'")) && sent.html.indexOf('/lot/8') < sent.html.indexOf('Nobody can pay'), sent.text);
+  && sent.html.indexOf('href="https://tyrebiter.com.au/lot/7"') > sent.html.indexOf(E.SUGGEST_EMAIL.lede.replace(/'/g, "'")) && sent.html.indexOf('/lot/8') < sent.html.indexOf('Nobody paid'), sent.text);
 ok('the email: escaped, "See more you might like", and the one-click unsubscribe', sent.html.includes('A &lt;b&gt;') && sent.html.includes('See more you might like')
   && Boolean(sent.headers?.['List-Unsubscribe']) && sent.text.includes('Manage alerts or unsubscribe'));
 ok("the API's sender says the same", read('api/src/Tyrebiter.Api/Words/OutboxWords.cs').includes('r.Kind == "suggestions" ? "See more you might like"')

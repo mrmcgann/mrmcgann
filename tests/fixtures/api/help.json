@@ -295,7 +295,7 @@
     ],
     [
      "Can you email me listings I might like?",
-     "Yes, if you ask: turn on Email me new ones each week, under Suggest listings I might like in Recently viewed (in My Tyrebiter), or Listings you might like in your alert settings. Then on Saturday mornings (your own state's time), when there are at least 3 new listings that week like the ones you've looked at, watched and bid on, we email you up to 6 of them, never more than once a week, and only while you're using Tyrebiter (you've looked at, watched or bid on something in the last 30 days). The vehicles in it are in the same state as the ones you looked at (parts and stereos can be sent anywhere), none closes within 12 hours, and nobody can pay to be in it. To stop them, turn it off, or use the unsubscribe link in any of them: it works at once."
+     "Yes, if you ask: turn on Email me new ones each week, under Suggest listings I might like in Recently viewed (in My Tyrebiter), or Listings you might like in your alert settings. Then on Saturday mornings (your own state's time), when there are at least 3 new listings that week like the ones you've looked at, watched and bid on, we email you up to 6 of them, never more than once a week, and only while you're using Tyrebiter (you've looked at, watched or bid on something in the last 30 days). The vehicles in it are in the same state as the ones you looked at (parts and stereos can be sent anywhere), none closes within 12 hours. The first can be from a business that pays to be shown first when one of its listings is among your matches, marked Sponsored; nobody pays for the rest. To stop them, turn it off, or use the unsubscribe link in any of them: it works at once."
     ],
     [
      "Why did I get an automatic reply?",
@@ -304,6 +304,10 @@
     [
      "Why did I get an offer from a business?",
      "You're watching one of its asking-price listings, and the business sent the members watching it an offer, as dealers do with Trade Me's Watchlist Activator: a lower price, or something extra at its asking price, for a few days. It's the business's offer, and while it runs it shows on the listing for you. To take it up, contact the business from the listing (Ask about this offer) before it ends: it ends early if the listing comes down. We never tell the business who got it. Stop them in your notification settings, or with the link at the bottom of the email."
+    ],
+    [
+     "Why did a business email me about its other listings?",
+     "You watched one of its listings, or kept coming back to it (more than three times), and the business has a Premium or Ultimate dealer package, which includes an email about it to members like you, the way Trade Me does for its dealers: its other listings, what it says about itself and a link to its store page. It's the business's paid promotion, not our recommendation. We send at most one about the same business every 30 days (and no more than one a day, or three a week, about any), between 9 am and 8 pm where you are, and never tell the business who got one. Stop them in your notification settings (Emails from businesses whose listings you watch or keep looking at), or with the unsubscribe link at the bottom of the email."
     ],
     [
      "How do alerts reach me?",
@@ -432,6 +436,10 @@
     [
      "What's a watchlist offer?",
      "An email to the members watching one of your asking-price listings, with a lower price or something extra at its asking price, for the rest of the day and the 1 to 7 more days you choose, as Trade Me's Watchlist Activator does. It comes with a Premium or Ultimate dealer package: send it from the Offers page of your dealer dashboard (you, a manager, or sales on your team). You see the email exactly as it goes, and how many members it goes to, before you send it; once it's sent it can't be changed or taken back. One offer a listing every 7 days. Honour it while it runs and the listing is up, keep phone numbers, emails and web addresses out of it (buyers contact you from the listing), and like your listings it can't say buyers have no refunds or that it's sold as is. You see how many it went to and the emails and calls while it ran, never who got it."
+    ],
+    [
+     "What promotions come with Premium and Ultimate?",
+     "Beside watchlist offers, two promotions, as on Trade Me: when one of your live listings is among a member's matches for our weekly email of listings they might like, the most alike of yours goes first, marked Sponsored; and when a member watches one of your live listings, or looks at one more than three times, we email them about your business (signed with your business's name and ABN): up to 4 of your other live listings, your store's tagline and a link to your store page, at most once every 30 days to each member, never to your own team. We send them for you: there's nothing to set up, and what they show is what's on your listings and store page. The Offers page of your dealer dashboard shows how many of each went out in the last 30 days, never to whom."
     ],
     [
      "Can buyers ask for a viewing or offer a trade-in?",

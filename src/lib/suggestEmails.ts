@@ -1,7 +1,9 @@
 // Listings you might like by email (migration 135; register section 84), the way Trade Me sends its active buyers
 // vehicle recommendation emails: similar listings in the same locations as what they've been looking at. Ours goes only
 // to members who tick for it (the Spam Act's express consent), at most once a week (Saturday from 9 am on their own
-// clock), with up to 6 listings new since the last one, never paid for. The API's clock sends it
+// clock), with up to 6 listings new since the last one. Nobody pays to be in it, but for its first place: a business whose
+// dealer package includes Trade Me's Recommendation Advantage (Premium and Ultimate, migration 148) has its most alike
+// listing among the member's own matches shown first, marked Sponsored, and the email says so. The API's clock sends it
 // (Services/SuggestEmails.cs; its words are Words/SuggestEmails.cs, held to these by exported cases), and the outbox's
 // sender adds the cards, our name, ABN and address, and the one-click unsubscribe (src/lib/outboxWords.ts: OPTIONAL).
 // Pure, so the API reads these through shared.json ("suggestEmail").
@@ -21,7 +23,11 @@ export const SUGGEST_EMAIL = {
   title: "Listings you might like: {first} and {more} more",
   titleOne: "A listing you might like: {first}",
   lede: "New on Tyrebiter this week, picked for you from the listings you've looked at, watched and bid on, and your saved searches.",
-  paid: "Nobody can pay to be in this email.",
+  paid: "Nobody paid to be in this email.",
+  /** with a business's listing first (Recommendation Advantage, migration 148) */
+  sponsored: "The first listing is from a business that pays to be shown first when one of its listings matches what you've been looking at, and it's marked Sponsored. Nobody paid for the rest.",
+  /** that listing's mark on its card */
+  tag: "Sponsored",
   why: "You're getting this because you asked for it. To stop it, turn off \u201cListings you might like\u201d in your alert settings, or use the unsubscribe link below.",
   /** the email's button, to the home page's row */
   button: "See more you might like",
@@ -44,18 +50,23 @@ export interface SuggestEmailLot {
   quantity?: number | null;
   ends_at?: string | null;
   photo?: string | null;
+  /** the first place, a business's (migration 148), and its store */
+  sponsored?: boolean | null;
+  store?: number | null;
 }
 
-/** A card as the email shows it (MailCard in src/lib/outboxWords.ts): its page, picture, title and line. */
-export interface SuggestEmailCard { href: string; img: string | null; title: string; line: string }
+/** A card as the email shows it (MailCard in src/lib/outboxWords.ts): its page, picture, title and line, and the first
+ *  place's mark. */
+export interface SuggestEmailCard { href: string; img: string | null; title: string; line: string; tag?: string }
 
 const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? v[k] : m));
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-/** The subject: the first listing's title and how many more. */
-export function suggestEmailTitle(lots: Pick<SuggestEmailLot, "title">[]): string {
-  const first = text(lots[0]?.title);
+/** The subject: the first listing's title and how many more (never the business's in the first place, when there's
+ *  another). */
+export function suggestEmailTitle(lots: Pick<SuggestEmailLot, "title" | "sponsored">[]): string {
+  const first = text((lots.find((l) => l.sponsored !== true) ?? lots[0])?.title);
   const more = lots.length - 1;
   return more > 0 ? fill(SUGGEST_EMAIL.title, { first, more: String(more) }) : fill(SUGGEST_EMAIL.titleOne, { first });
 }
@@ -81,17 +92,20 @@ export function suggestEmailLine(l: SuggestEmailLot): string {
   return [place, ...price].filter(Boolean).join(" · ");
 }
 
-/** The email's words around its cards: what they are, that nobody pays to be in it, and why it came and how to stop it. */
-export function suggestEmailBody(): string {
-  return [SUGGEST_EMAIL.lede, SUGGEST_EMAIL.paid, SUGGEST_EMAIL.why].join("\n\n");
+/** The email's words around its cards: what they are, that nobody paid to be in it (or that the first is a business's
+ *  paid place, marked Sponsored), and why it came and how to stop it. */
+export function suggestEmailBody(lots: Pick<SuggestEmailLot, "sponsored">[] = []): string {
+  return [SUGGEST_EMAIL.lede, lots.some((l) => l.sponsored === true) ? SUGGEST_EMAIL.sponsored : SUGGEST_EMAIL.paid, SUGGEST_EMAIL.why].join("\n\n");
 }
 
-/** Its cards, in its order: each listing's page, its photo (only an https address), its title and its line. */
+/** Its cards, in its order: each listing's page, its photo (only an https address), its title and its line, the first
+ *  place marked Sponsored. */
 export function suggestEmailCards(lots: SuggestEmailLot[]): SuggestEmailCard[] {
   return lots.map((l) => ({
     href: `/lot/${l.id}`,
     img: typeof l.photo === "string" && /^https:\/\/[^\s"'<>\\]+$/.test(l.photo) ? l.photo : null,
     title: text(l.title),
     line: suggestEmailLine(l),
+    ...(l.sponsored === true ? { tag: SUGGEST_EMAIL.tag } : {}),
   }));
 }

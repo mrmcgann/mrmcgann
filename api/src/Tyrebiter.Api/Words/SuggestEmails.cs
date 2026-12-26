@@ -46,11 +46,15 @@ public static partial class SuggestEmailWords
 
     private static bool Is(JsonNode? n, string value) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == value;
 
-    /// <summary>suggestEmailTitle(): the first listing's title and how many more.</summary>
+    // the first place, a business's (migration 148): marked sponsored
+    private static bool Sponsored(JsonObject l) => l["sponsored"] is JsonValue v && v.GetValueKind() == JsonValueKind.True;
+
+    /// <summary>suggestEmailTitle(): the first listing's title and how many more (never the business's in the first place,
+    /// when there's another).</summary>
     public static string Title(IReadOnlyList<JsonObject> lots)
     {
         ArgumentNullException.ThrowIfNull(lots);
-        var first = lots.Count > 0 ? Text(lots[0]["title"]) : "";
+        var first = lots.Count > 0 ? Text((lots.FirstOrDefault((l) => !Sponsored(l)) ?? lots[0])["title"]) : "";
         var more = lots.Count - 1;
         return more > 0
             ? Fill(Word("title"), new Dictionary<string, string> { ["first"] = first, ["more"] = more.ToString(CultureInfo.InvariantCulture) })
@@ -88,19 +92,27 @@ public static partial class SuggestEmailWords
         return string.Join(" · ", new[] { place }.Concat(price).Where((x) => x.Length > 0));
     }
 
-    /// <summary>suggestEmailBody(): what they are, that nobody pays to be in it, and why it came and how to stop it.</summary>
-    public static string Body() => string.Join("\n\n", Word("lede"), Word("paid"), Word("why"));
+    /// <summary>suggestEmailBody(): what they are, that nobody paid to be in it (or that the first is a business's paid
+    /// place, marked Sponsored), and why it came and how to stop it.</summary>
+    public static string Body(IReadOnlyList<JsonObject>? lots = null) =>
+        string.Join("\n\n", Word("lede"), lots?.Any(Sponsored) == true ? Word("sponsored") : Word("paid"), Word("why"));
 
-    /// <summary>suggestEmailCards(): each listing's page, its photo (only an https address), its title and its line.</summary>
+    /// <summary>suggestEmailCards(): each listing's page, its photo (only an https address), its title and its line, the
+    /// first place marked Sponsored.</summary>
     public static JsonArray Cards(IReadOnlyList<JsonObject> lots)
     {
         ArgumentNullException.ThrowIfNull(lots);
-        return new JsonArray([.. lots.Select((l) => (JsonNode?)new JsonObject
+        return new JsonArray([.. lots.Select((l) =>
         {
-            ["href"] = $"/lot/{Js.String(l["id"])}",
-            ["img"] = l["photo"] is JsonValue p && p.GetValueKind() == JsonValueKind.String && Photo().IsMatch(p.GetValue<string>()) ? p.GetValue<string>() : null,
-            ["title"] = Text(l["title"]),
-            ["line"] = Line(l),
+            var card = new JsonObject
+            {
+                ["href"] = $"/lot/{Js.String(l["id"])}",
+                ["img"] = l["photo"] is JsonValue p && p.GetValueKind() == JsonValueKind.String && Photo().IsMatch(p.GetValue<string>()) ? p.GetValue<string>() : null,
+                ["title"] = Text(l["title"]),
+                ["line"] = Line(l),
+            };
+            if (Sponsored(l)) card["tag"] = Word("tag");
+            return (JsonNode?)card;
         })]);
     }
 

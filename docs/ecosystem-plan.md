@@ -1116,5 +1116,20 @@ fraud. Kept 2 years. Privacy and Help say so (the terms are unchanged). Migratio
 bank's decline of a lost or stolen card as a reason of its own, Radar for SetupIntents, and the first website's staff
 pages.
 
-Next: the next row to Trade Me's standard.
+## Stage 6, part 20: promotions for Premium and Ultimate dealers (built)
+
+Rory (27 December 2026 in Auckland, "I want to get all the functionality done first"; his choice, "Include both in
+Premium and Ultimate"): the plan's row 56, paid places for dealers, the first half. Trade Me's Recommendation Advantage
+and Discover More Buyers. A business with a Premium or Ultimate dealer package, while its store is on show, gets the
+first place in our weekly email of listings you might like (only for one of the member's own matches, marked Sponsored,
+and the email says so; nobody pays for the rest), and an email about the business, for it, to a member who watches one
+of its live listings or looks at one a 4th time (30 minutes apart): its other live listings, its tagline, its legal name
+and ABN, and a link to its store page, an hour on, from 9 am to 8 pm on the member's own clock, at most once a business
+every 30 days, one a day and three a week, never to its own team; a row of its own in the alert settings, by email only,
+and the unsubscribe link. The business sees how many of each went out on its Offers page, never to whom. The terms
+(section 14), seller terms (section 11), Help and Privacy say so, version 27 December 2026. Migration 148, register
+section 97. Not yet: Deal Booster (part 21), and the first website's and the Expo app's Offers page.
+
+Next: Deal Booster, a business's own ads in search and on the home page, aimed by place, price and what members looked
+at (Rory chose Trade Me's prices in Australian dollars, and remarketing that members can turn off).
 

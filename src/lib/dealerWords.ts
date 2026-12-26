@@ -469,6 +469,9 @@ export interface OfferListing {
 /** GET /api/dealer/offers (dealer_offers()). `stopped`: our team has stopped the business's offers, when and why (migration 105). */
 export interface DealerOffers {
   store: string; plan: string; live: boolean; role: string; can: boolean; stopped: { at: string; why: string } | null; listings: OfferListing[]; offers: DealerOffer[];
+  /** its other promotions (migration 148, dealer_promotions()): whether its package includes them now, and how many of
+   *  each went out over the last `days`, never to whom */
+  promotions?: { on: boolean; plan: string; levels: string[]; days: number; first: number; discover: number } | null;
 }
 
 /** An offer in a few words, as watch_offer_text() says it: "$2,000 off", or what's included in quote marks. */

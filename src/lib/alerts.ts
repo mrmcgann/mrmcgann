@@ -1,7 +1,7 @@
 // The alerts a member chooses, by kind and channel (profiles.notify; /api/notify-settings keeps exactly these kinds).
 // Pure: the website and the app.
 
-export const ALERT_KINDS = ["outbid", "ending", "won", "question", "chat", "searches", "favourites", "price_drop", "fixed_offer", "watch_offer", "dealer_reply", "suggestions", "marketing"] as const;
+export const ALERT_KINDS = ["outbid", "ending", "won", "question", "chat", "searches", "favourites", "price_drop", "fixed_offer", "watch_offer", "discover", "dealer_reply", "suggestions", "marketing"] as const;
 export type AlertChannel = "sms" | "email" | "push";
 export type AlertPrefs = Record<string, { sms?: boolean; email?: boolean; push?: boolean } | undefined>;
 
@@ -38,14 +38,16 @@ export const MARKET_ALERT_ROWS: [string, string][] = [
   ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"],
   ["fixed_offer", "Fixed Price Offers on listings you bid on or watched"],
   ["watch_offer", "Offers from businesses on listings you watch"],
+  ["discover", "Emails from businesses whose listings you watch or keep looking at"],
   ["dealer_reply", "Automatic replies from businesses you email"],
   ["suggestions", "Listings you might like: an email each week of new ones picked for you"], ["marketing", "News and featured listings"],
 ];
 
 /** Alerts that only ever come by email (a business's automatic reply, migration 79, its offers to the members watching
- *  its listings, migration 84, the way Trade Me sends them, and Listings you might like by email, migration 135): the app
- *  shows no push switch for them. */
-export const EMAIL_ONLY_ALERTS: readonly string[] = ["watch_offer", "dealer_reply", "suggestions"];
+ *  its listings, migration 84, the way Trade Me sends them, Listings you might like by email, migration 135, and the
+ *  emails about a business whose listings a member watches or keeps looking at, migration 148): the app shows no push
+ *  switch for them. */
+export const EMAIL_ONLY_ALERTS: readonly string[] = ["watch_offer", "discover", "dealer_reply", "suggestions"];
 
 /** Under the marketplace's alert settings: what always goes out, and how. */
 export const MARKET_ALERT_NOTE =

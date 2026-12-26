@@ -24,5 +24,5 @@ export const SUGGEST_SWITCH = {
   off: "We're not suggesting listings to you. Turn it on to see them on our home page and in our apps.",
   /** under it while it's on (migration 135): the weekly email, only for those who tick it (the alert settings' row too) */
   email: "Email me new ones each week",
-  emailHint: "Up to 6 new listings on Saturday mornings, never more than once a week. Stop them here, or with the link in any of them.",
+  emailHint: "Up to 6 new listings on Saturday mornings, never more than once a week; the first can be a business's paid place, marked Sponsored. Stop them here, or with the link in any of them.",
 } as const;

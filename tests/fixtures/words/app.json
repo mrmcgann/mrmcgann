@@ -8952,7 +8952,7 @@
       },
       {
         "q": "Can you email me listings I might like?",
-        "a": "Yes, if you ask: turn on Email me new ones each week, under Suggest listings I might like in Recently viewed (in My Tyrebiter), or Listings you might like in your alert settings. Then on Saturday mornings (your own state's time), when there are at least 3 new listings that week like the ones you've looked at, watched and bid on, we email you up to 6 of them, never more than once a week, and only while you're using Tyrebiter (you've looked at, watched or bid on something in the last 30 days). The vehicles in it are in the same state as the ones you looked at (parts and stereos can be sent anywhere), none closes within 12 hours, and nobody can pay to be in it. To stop them, turn it off, or use the unsubscribe link in any of them: it works at once."
+        "a": "Yes, if you ask: turn on Email me new ones each week, under Suggest listings I might like in Recently viewed (in My Tyrebiter), or Listings you might like in your alert settings. Then on Saturday mornings (your own state's time), when there are at least 3 new listings that week like the ones you've looked at, watched and bid on, we email you up to 6 of them, never more than once a week, and only while you're using Tyrebiter (you've looked at, watched or bid on something in the last 30 days). The vehicles in it are in the same state as the ones you looked at (parts and stereos can be sent anywhere), none closes within 12 hours. The first can be from a business that pays to be shown first when one of its listings is among your matches, marked Sponsored; nobody pays for the rest. To stop them, turn it off, or use the unsubscribe link in any of them: it works at once."
       },
       {
         "q": "Why did I get an automatic reply?",
@@ -8961,6 +8961,10 @@
       {
         "q": "Why did I get an offer from a business?",
         "a": "You're watching one of its asking-price listings, and the business sent the members watching it an offer, as dealers do with Trade Me's Watchlist Activator: a lower price, or something extra at its asking price, for a few days. It's the business's offer, and while it runs it shows on the listing for you. To take it up, contact the business from the listing (Ask about this offer) before it ends: it ends early if the listing comes down. We never tell the business who got it. Stop them in your notification settings, or with the link at the bottom of the email."
+      },
+      {
+        "q": "Why did a business email me about its other listings?",
+        "a": "You watched one of its listings, or kept coming back to it (more than three times), and the business has a Premium or Ultimate dealer package, which includes an email about it to members like you, the way Trade Me does for its dealers: its other listings, what it says about itself and a link to its store page. It's the business's paid promotion, not our recommendation. We send at most one about the same business every 30 days (and no more than one a day, or three a week, about any), between 9 am and 8 pm where you are, and never tell the business who got one. Stop them in your notification settings (Emails from businesses whose listings you watch or keep looking at), or with the unsubscribe link at the bottom of the email."
       },
       {
         "q": "How do alerts reach me?",
@@ -9079,6 +9083,10 @@
         "a": "An email to the members watching one of your asking-price listings, with a lower price or something extra at its asking price, for the rest of the day and the 1 to 7 more days you choose, as Trade Me's Watchlist Activator does. It comes with a Premium or Ultimate dealer package: send it from the Offers page of your dealer dashboard (you, a manager, or sales on your team). You see the email exactly as it goes, and how many members it goes to, before you send it; once it's sent it can't be changed or taken back. One offer a listing every 7 days. Honour it while it runs and the listing is up, keep phone numbers, emails and web addresses out of it (buyers contact you from the listing), and like your listings it can't say buyers have no refunds or that it's sold as is. You see how many it went to and the emails and calls while it ran, never who got it."
       },
       {
+        "q": "What promotions come with Premium and Ultimate?",
+        "a": "Beside watchlist offers, two promotions, as on Trade Me: when one of your live listings is among a member's matches for our weekly email of listings they might like, the most alike of yours goes first, marked Sponsored; and when a member watches one of your live listings, or looks at one more than three times, we email them about your business (signed with your business's name and ABN): up to 4 of your other live listings, your store's tagline and a link to your store page, at most once every 30 days to each member, never to your own team. We send them for you: there's nothing to set up, and what they show is what's on your listings and store page. The Offers page of your dealer dashboard shows how many of each went out in the last 30 days, never to whom."
+      },
+      {
         "q": "Can buyers ask for a viewing or offer a trade-in?",
         "a": "Yes, while your store is on show: on the dealer dashboard's Enquiry forms page, set your opening hours (they show on your store page) and turn on Arrange a viewing, with a line of your own for the form, and Trade-ins. Buyers pick a day and time you're open in the next 14 days, from an hour ahead, on an asking-price listing. It isn't booked until you reply and confirm it, so answer each request. Their requests come by email and into your inbox."
       },
@@ -9153,8 +9161,8 @@
           32,
           33,
           55,
-          95,
-          103
+          96,
+          105
         ]
       },
       {
@@ -9171,8 +9179,8 @@
           32,
           33,
           55,
-          95,
-          103
+          96,
+          105
         ]
       },
       {
@@ -9219,8 +9227,8 @@
           38,
           39,
           60,
-          74,
-          92
+          75,
+          93
         ]
       },
       {
@@ -9232,7 +9240,7 @@
         "hits": [
           32,
           40,
-          79
+          80
         ]
       },
       {
@@ -9255,7 +9263,7 @@
         ],
         "hits": [
           0,
-          95
+          96
         ]
       },
       {
@@ -9271,7 +9279,7 @@
           45,
           48,
           61,
-          74,
+          70,
           75,
           76,
           77,
@@ -9286,7 +9294,7 @@
         ],
         "hits": [
           45,
-          71
+          72
         ]
       },
       {
@@ -10116,6 +10124,18 @@
         },
         {
           "text": " With a Premium or Ultimate dealer package, while your store is on show, you (or anyone on your team who answers your emails) can send the members watching one of your asking-price listings an offer by email (signed with your store’s details and your business’s name and ABN), the way Trade Me’s Watchlist Activator works: a lower price, in whole dollars below its asking price, or something extra at its asking price, in up to 50 characters. It runs for the rest of the day you send it and the 1 to 7 more days you choose, on the listing’s own clock, ends early if the listing comes down, and shows on the listing to each member who got it while it runs. One offer a listing every 7 days. Once it’s sent it can’t be changed or taken back, so check it first: while it runs and the listing is up, honour it for a member who got it and takes it up, keep it true (it mustn’t mislead about the price or what’s included), and leave phone numbers, emails and web addresses out of it, since buyers contact you from the listing. It goes only to the members watching the listing when you send it (never to your own team), and you see how many it went to, never who. If offers are misused, we can stop your business sending them, telling you why."
+        }
+      ]
+    },
+    {
+      "html": "<b>Promotions.</b> With a Premium or Ultimate dealer package, while your store is on show, two more promotions are included, the way Trade Me’s are, and we run them for you. When one of your live listings is among a member’s matches for our weekly email of listings they might like (sent only to members who ask for it), the most alike of yours can go first in it, marked Sponsored (one listing in each email, for one business). And when a member watches one of your live listings, or looks at one more than three times, we email them about your business, signed with your business’s name and ABN: up to 4 of your other live listings, your store’s tagline and a link to your store page, at most one about your business to each member every 30 days, and never to your own team. What’s in them is what’s on your listings and your store page, so keep those true, as these terms ask. You see how many of each went out, never to whom.",
+      "runs": [
+        {
+          "text": "Promotions.",
+          "bold": true
+        },
+        {
+          "text": " With a Premium or Ultimate dealer package, while your store is on show, two more promotions are included, the way Trade Me’s are, and we run them for you. When one of your live listings is among a member’s matches for our weekly email of listings they might like (sent only to members who ask for it), the most alike of yours can go first in it, marked Sponsored (one listing in each email, for one business). And when a member watches one of your live listings, or looks at one more than three times, we email them about your business, signed with your business’s name and ABN: up to 4 of your other live listings, your store’s tagline and a link to your store page, at most one about your business to each member every 30 days, and never to your own team. What’s in them is what’s on your listings and your store page, so keep those true, as these terms ask. You see how many of each went out, never to whom."
         }
       ]
     },
@@ -31639,6 +31659,162 @@
     {
       "prefs": null,
       "kind": "watch_offer",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "discover",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "discover",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "discover",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "discover",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "discover",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "discover",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "discover",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "discover",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "discover",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "discover",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "discover",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "discover",
       "ch": "sms",
       "market": false,
       "out": false

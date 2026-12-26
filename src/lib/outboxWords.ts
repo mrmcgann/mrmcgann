@@ -22,20 +22,25 @@ export interface Mail {
 
 // Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
 // (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54; and a
-// business's automatic reply, migration 79; and Listings you might like by email, migration 135; and live chat, migration 137)
-export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer", "fixed_offer", "suggestions", "chat"]);
+// business's automatic reply, migration 79; and Listings you might like by email, migration 135; and live chat, migration 137;
+// and the emails about a business whose listings a member watches or keeps looking at, migration 148)
+export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply", "watch_offer", "fixed_offer", "suggestions", "chat", "discover"]);
 
 /** A listing in an email (meta.cards: Listings you might like by email, migration 135), shown after the email's first
- *  paragraph: its page on our site, its photo, its title and a line about it. */
-export interface MailCard { href: string; img: string | null; title: string; line: string }
+ *  paragraph: its page on our site, its photo, its title and a line about it, and a mark above its title when it has one
+ *  (a business's paid first place, "Sponsored": migration 148). */
+export interface MailCard { href: string; img: string | null; title: string; line: string; tag?: string }
 
 // our own page (never another site's: no "//"), and a photo only from an https address; nothing that could break out of
 // the attribute it goes in
 const CARD_HREF = /^\/(?!\/)[^\s"'<>\\]*$/;
 const CARD_IMG = /^https:\/\/[^\s"'<>\\]+$/;
+// a card's mark: a word or two in letters
+const CARD_TAG = /^[A-Za-z]+( [A-Za-z]+)*$/;
 
 /** The cards an email carries (meta.cards), as they're shown: at most 12, each with a title and our own page, a photo
- *  only from an https address, the title up to 200 and the line up to 300. Anything else is left out. */
+ *  only from an https address, the title up to 200 and the line up to 300, and a mark of up to 30 letters and spaces.
+ *  Anything else is left out. */
 export function mailCards(meta: Record<string, unknown> | null | undefined): MailCard[] {
   const v = meta?.cards;
   if (!Array.isArray(v)) return [];
@@ -49,7 +54,8 @@ export function mailCards(meta: Record<string, unknown> | null | undefined): Mai
     if (!title || href.length > 300 || !CARD_HREF.test(href)) continue;
     const img = typeof o.img === "string" && o.img.length <= 500 && CARD_IMG.test(o.img) ? o.img : null;
     const line = typeof o.line === "string" ? o.line.trim().slice(0, 300) : "";
-    out.push({ href, img, title, line });
+    const tag = typeof o.tag === "string" ? o.tag.trim() : "";
+    out.push({ href, img, title, line, ...(tag.length <= 30 && CARD_TAG.test(tag) ? { tag } : {}) });
   }
   return out;
 }
@@ -63,14 +69,15 @@ const firstAndRest = (body: string): [string, string] => {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 // A card: the photo (or a "No photo" box in its place, so the cards line up) beside the title and its line, each a link
-// to the listing.
+// to the listing, its mark (Sponsored) above the title.
 const cardHtml = (b: Business, c: MailCard) => {
   const href = esc(b.siteUrl + c.href);
   const pic = c.img
     ? `<a href="${href}"><img src="${esc(c.img)}" width="120" height="90" alt="" style="display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7"></a>`
     : `<a href="${href}" style="display:block;width:120px;height:90px;border-radius:10px;background:#F5F5F7;color:#6E6E73;font-size:12px;line-height:90px;text-align:center;text-decoration:none">No photo</a>`;
   const img = `<td width="120" valign="top" style="width:120px;padding:0 14px 0 0">${pic}</td>`;
-  return `<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${img}<td valign="top"><a href="${href}" style="font-size:16px;font-weight:700;line-height:1.3;color:#1D1D1F;text-decoration:none">${esc(c.title)}</a>${c.line ? `<div style="font-size:14px;line-height:1.45;color:#6E6E73;margin-top:4px">${esc(c.line)}</div>` : ""}</td></tr></table></td></tr>`;
+  const tag = c.tag ? `<div style="font-size:12px;font-weight:700;line-height:1.3;color:#6E6E73;margin:0 0 2px">${esc(c.tag)}</div>` : "";
+  return `<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${img}<td valign="top">${tag}<a href="${href}" style="font-size:16px;font-weight:700;line-height:1.3;color:#1D1D1F;text-decoration:none">${esc(c.title)}</a>${c.line ? `<div style="font-size:14px;line-height:1.45;color:#6E6E73;margin-top:4px">${esc(c.line)}</div>` : ""}</td></tr></table></td></tr>`;
 };
 
 // Branded, simple HTML that renders well in every mail app; an email's cards (mailCards()) after its first paragraph.
@@ -153,12 +160,13 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
   const manage = token ? `${b.siteUrl}/u/${token}` : null;
   const extra = emailExtra(r.meta);
   const body = extra ? `${r.body}\n\n${extra}` : r.body;
-  // the cards (Listings you might like by email) go after the first paragraph: in the text, each title, line and page
+  // the cards (Listings you might like by email) go after the first paragraph: in the text, each title (after its mark),
+  // line and page
   const cards = mailCards(r.meta);
   let shown = body;
   if (cards.length) {
     const [first, rest] = firstAndRest(body);
-    shown = [first, cards.map((c) => [c.title, c.line, b.siteUrl + c.href].filter(Boolean).join("\n")).join("\n\n"), rest].filter(Boolean).join("\n\n");
+    shown = [first, cards.map((c) => [c.tag ? `${c.tag}: ${c.title}` : c.title, c.line, b.siteUrl + c.href].filter(Boolean).join("\n")).join("\n\n"), rest].filter(Boolean).join("\n\n");
   }
   const text = `${shown}\n\n${url}\n\n${b.legalName} · ABN ${b.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
   const from = r.kind === "dealer_reply" ? fromName(r.meta) : null;
@@ -168,7 +176,7 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
     subject: r.title,
     text,
     html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : r.kind === "dealer_reply" || r.kind === "watch_offer" || r.kind === "fixed_offer" ? "See the listing"
-      : r.kind === "suggestions" ? "See more you might like" : r.kind === "chat" ? "Open the chat" : "Open Tyrebiter",
+      : r.kind === "suggestions" ? "See more you might like" : r.kind === "chat" ? "Open the chat" : r.kind === "discover" ? "See all their listings" : "Open Tyrebiter",
       manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined, cards),
     headers: token || reply ? {
       ...(reply ? { "Reply-To": reply } : {}),

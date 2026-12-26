@@ -13,7 +13,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// owner, or on its team with the inbox's right):
 ///  - GET /api/dealer/offers: its live asking-price listings (how many are watching, an offer running, when the next can
 ///    go) and the offers it sent in the last 90 days, with how many each went to and the leads while it ran, never who
-///    (dealer_offers()).
+///    (dealer_offers()); and its other promotions (migration 148): whether its package includes them, and how many of
+///    each went out in the last 30 days, never to whom (dealer_promotions(), as "promotions").
 ///  - POST /api/dealer/offers { lotId, kind: "discount" | "extra", amount, extra, days, dry }: checked first with dry
 ///    (what the email says, and to how many; nothing sent), then sent (watch_offer_send()). Once sent it can't be
 ///    changed or taken back.
@@ -29,7 +30,7 @@ public static class OffersEndpoints
         app.MapPost("/api/dealer/offers", Send).RequireRateLimiting("member");
     }
 
-    /// <summary>GET: dealer_offers(), each listing with its cover photo's address, as a card has.</summary>
+    /// <summary>GET: dealer_offers(), each listing with its cover photo's address, as a card has, and its other promotions.</summary>
     internal static async Task<IResult> Offers(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
         Edge.Private(ctx);
@@ -38,7 +39,7 @@ public static class OffersEndpoints
         {
             return Edge.Json(await db.ScalarAsync(who, $"""
                 select (o || jsonb_build_object('listings', coalesce((select jsonb_agg(r || jsonb_build_object('cover_url', {PublicEndpoints.Photo("(r->>'cover_path')")}) order by n)
-                  from jsonb_array_elements(o->'listings') with ordinality e(r, n)), '[]'::jsonb)))::text
+                  from jsonb_array_elements(o->'listings') with ordinality e(r, n)), '[]'::jsonb), 'promotions', dealer_promotions(30)))::text
                 from (select dealer_offers() o) x
                 """, [site.Value.PhotoBase], ctx.RequestAborted));
         }

@@ -37,7 +37,7 @@ public sealed class WordsTests
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
-                or "suggestEmailCards" or "describeFacts" or "describeTagLabels" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "suggestEmailCards" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -131,7 +131,10 @@ public sealed class WordsTests
                 "suggestEmailLine" => SuggestEmailWords.Line(input!.AsObject()),
                 "suggestEmailTitle" => SuggestEmailWords.Title([.. input!.AsArray().OfType<JsonObject>()]),
                 "suggestEmailCards" => Canon(SuggestEmailWords.Cards([.. input!.AsArray().OfType<JsonObject>()])),
-                "suggestEmailBody" => SuggestEmailWords.Body(),
+                "suggestEmailBody" => SuggestEmailWords.Body(input is JsonArray lots ? [.. lots.OfType<JsonObject>()] : null),
+                "discoverEmailTitle" => PromotionWords.Title(input!.AsObject()),
+                "discoverEmailBody" => PromotionWords.Body(input!.AsObject()),
+                "discoverEmailCards" => Canon(PromotionWords.Cards(input!.AsObject())),
                 "outboxMail" => Canon(MailJson(OutboxWords.MailFor(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer))),
                 "outboxSms" => OutboxWords.SmsText(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer,
                     input["replies"] is JsonValue replies && replies.GetValueKind() == System.Text.Json.JsonValueKind.True),

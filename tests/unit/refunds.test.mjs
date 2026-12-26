@@ -252,7 +252,7 @@ ok('business API: withdraw, and each sale says where it\'s up to', API_ENDPOINTS
     && /the buyer's answer is seen by them and our team, and the seller is told only whether they still want it/.test(P['Who sees what'])
     && /cancelling a sale whose seller told us it isn't going ahead when the buyer doesn't answer within 3 days/.test(P['Decisions made with computer programs'])
     && /what its seller and buyer told us if it fell through, and any refund of our fees are part of its sale record/.test(P['How long we keep it']));
-  ok('version: members agree to the terms again', MARKET_TERMS_VERSION === '2026-12-26' && m142.includes(`{"buyer_version": "2026-12-26", "seller_version": "2026-12-26"}`));
+  ok('version: members agree to the terms again (these, or a later version)', MARKET_TERMS_VERSION >= '2026-12-26' && m142.includes(`{"buyer_version": "2026-12-26", "seller_version": "2026-12-26"}`));
   ok('the seller\'s answer only goes to the buyer and our team (failed_sale_view())', /'answer_note', case when v_buyer or v_staff then sp\.answer_note end/.test(fnText(m142, 'failed_sale_view')));
 }
 

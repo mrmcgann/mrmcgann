@@ -28,7 +28,7 @@ public sealed class DatabaseErrorException : Exception
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller, SuggestEmails suggestEmails,
-    ShopSync shops, FeeRefunds feeRefunds)
+    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -45,6 +45,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["makesPrune"] = "authorised makes tidy-up",
         ["notesPrune"] = "staff notes tidy-up",
         ["suggestEmailsPrune"] = "listings you might like emails tidy-up",
+        ["promotionsPrune"] = "dealer promotions tidy-up",
     };
 
     /// <summary>
@@ -284,6 +285,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (minute % 5 == 0 && Left() > 120_000)
             await Guard("listings you might like emails", async () =>
                 s["suggestEmails"] = await suggestEmails.RunAsync(now, TimeSpan.FromMilliseconds(Math.Min(20_000, Left() - 100_000))));
+        // Discover More (migration 148), every five minutes: the emails about a business with a Premium or Ultimate package
+        // to members who watched one of its listings or kept looking at it, an hour on, from 9 am to 8 pm on their own clock
+        if (minute % 5 == 3 && Left() > 120_000)
+            await Guard("emails about a business", async () =>
+                s["discoverEmails"] = await discoverEmails.RunAsync(now, TimeSpan.FromMilliseconds(Math.Min(20_000, Left() - 100_000))));
         // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
         if (minute == 17 && Left() > 120_000)
             await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());
@@ -591,6 +597,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("suggest_emails_prune", 3, 35) && Left() > 60_000)
         {
             if (await Step("suggestEmailsPrune", async () => JsonNode.Parse(await CallAsync("suggest_emails_prune") ?? "null"))) await Done("suggest_emails_prune");
+        }
+        // dealer promotions (migration 148): one waiting a week is dropped, who got one 90 days after, the counts 2 years after
+        if (Due("promotions_prune", 5, 30) && Left() > 60_000)
+        {
+            if (await Step("promotionsPrune", async () => JsonNode.Parse(await CallAsync("promotions_prune") ?? "null"))) await Done("promotions_prune");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

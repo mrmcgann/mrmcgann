@@ -60,6 +60,7 @@ builder.Services.AddSingleton<Invoicing>();
 builder.Services.AddSingleton<Autobiller>();
 builder.Services.AddSingleton<FeeRefunds>();
 builder.Services.AddSingleton<SuggestEmails>();
+builder.Services.AddSingleton<DiscoverEmails>();
 builder.Services.AddSingleton<ErrorReports>();
 builder.Services.AddSingleton<Partners>();
 builder.Services.AddHttpContextAccessor();

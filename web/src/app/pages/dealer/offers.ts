@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { OFFERS_PAGE, OFFER_LIMITS, offerWhat, type DealerOffer, type DealerOffers, type OfferListing } from '@/lib/dealerWords';
 import { enquiryDay, enquiryWhen } from '@/lib/enquiries';
 import { money } from '@/lib/format';
+import { PROMOTIONS_PAGE } from '@/lib/promotions';
 import { teamDay } from '@/lib/teamWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
@@ -19,8 +20,10 @@ interface OfferSent { ok: true; sent: number }
  * dealer package, the business sends the members watching one of its live asking-price listings an offer by email, a
  * lower price or something extra, for the rest of today and 1 to 7 more days. Each is checked first (the email exactly as
  * it goes, and to how many), then sent; once sent it can't be changed or taken back. One a listing every 7 days. The
- * offers sent in the last 90 days, with how many each went to and the emails and calls while it ran, never who. For the
- * inbox's people (owner, managers, sales).
+ * offers sent in the last 90 days, with how many each went to and the emails and calls while it ran, never who. Then the
+ * package's other promotions (migration 148: its listings first in our weekly email, and the emails about the business),
+ * which we run for it: how many of each went out in the last 30 days, never to whom. For the inbox's people (owner,
+ * managers, sales).
  */
 @Component({
   selector: 'tb-dealer-offers',
@@ -43,6 +46,11 @@ interface OfferSent { ok: true; sent: number }
     .wo-mail p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
     .wo-actions{display:flex;gap:10px;flex-wrap:wrap}
     .wo-sent td{vertical-align:top}
+    .wo-promos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .wo-promo{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;background:var(--panel);min-width:0}
+    .wo-promo b{font-size:15px}
+    .wo-promo p{margin:0;line-height:1.5}
+    @media (max-width:760px){.wo-promos{grid-template-columns:minmax(0,1fr)}}
     @media (max-width:760px){.wo-item{grid-template-columns:minmax(0,1fr)}.wo-item>button{justify-self:start}.wo-fields{grid-template-columns:minmax(0,1fr)}}
   `,
   template: `
@@ -156,6 +164,25 @@ interface OfferSent { ok: true; sent: number }
           </div>
         }
       </div>
+
+      @if (p.promotions; as pr) {
+        <div class="admin-card dl-card wo-card" role="region" aria-labelledby="wo-promo-h" data-testid="wo-promotions">
+          <h3 id="wo-promo-h">{{ pw.title }}</h3>
+          <p class="muted" style="margin:0">{{ pr.on ? pw.lede : pw.off }}</p>
+          <div class="wo-promos">
+            <div class="wo-promo" data-testid="wo-promo-first">
+              <b>{{ pw.firstTitle }}</b>
+              @if (pr.on || pr.first) { <p>{{ pw.first(pr.first, pr.days) }}</p> }
+              <p class="muted">{{ pw.firstHow }}</p>
+            </div>
+            <div class="wo-promo" data-testid="wo-promo-discover">
+              <b>{{ pw.discoverTitle }}</b>
+              @if (pr.on || pr.discover) { <p>{{ pw.discover(pr.discover, pr.days) }}</p> }
+              <p class="muted">{{ pw.discoverHow }}</p>
+            </div>
+          </div>
+        </div>
+      }
     }
   `,
 })
@@ -163,6 +190,7 @@ export class DealerOffersPage {
   private readonly api = inject(Api);
   readonly data = inject(DealerData);
   readonly w = OFFERS_PAGE;
+  readonly pw = PROMOTIONS_PAGE;
   readonly limits = OFFER_LIMITS;
   readonly money = money;
   readonly dayChoices = Array.from({ length: OFFER_LIMITS.daysMax - OFFER_LIMITS.daysMin + 1 }, (_, i) => OFFER_LIMITS.daysMin + i);

@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of, throwError, type Observable } from 'rxjs';
 import { OFFERS_PAGE, type DealerOffers } from '@/lib/dealerWords';
+import { PROMOTIONS_PAGE } from '@/lib/promotions';
 import { Api } from '../../core/api';
 import { DealerData } from './data';
 import { DealerOffersPage } from './offers';
@@ -140,6 +141,30 @@ describe('watchlist offers', () => {
     expect(q('wo-contact')!.getAttribute('href')).toBe('/contact');
     expect(q('wo-no-package')).toBeNull();
     expect(q('wo-start-10835')).toBeNull();
+  });
+
+  it("shows the package's other promotions: how many of each went out, never to whom, and that we run them", async () => {
+    const { q, settle } = open(() => of(page({ promotions: { on: true, plan: 'premium', levels: ['premium', 'ultimate'], days: 30, first: 14, discover: 1 } })), () => of({}));
+    await settle();
+    expect(q('wo-promotions')!.textContent).toContain(PROMOTIONS_PAGE.title);
+    expect(q('wo-promotions')!.textContent).toContain(PROMOTIONS_PAGE.lede);
+    expect(q('wo-promo-first')!.textContent).toContain('14 weekly emails of listings members might like had one of your listings first, in the last 30 days.');
+    expect(q('wo-promo-first')!.textContent).toContain(PROMOTIONS_PAGE.firstHow);
+    expect(q('wo-promo-discover')!.textContent).toContain('1 member who watched one of your listings or kept looking at it got an email about your business, in the last 30 days.');
+    expect(q('wo-promo-discover')!.textContent).toContain(PROMOTIONS_PAGE.discoverHow);
+  });
+
+  it("says the promotions come with Premium or Ultimate when its package doesn't include them, with nothing counted", async () => {
+    const { q, settle } = open(() => of(page({ plan: 'enhanced', can: false, promotions: { on: false, plan: 'enhanced', levels: ['premium', 'ultimate'], days: 30, first: 0, discover: 0 } })), () => of({}));
+    await settle();
+    expect(q('wo-promotions')!.textContent).toContain(PROMOTIONS_PAGE.off);
+    expect(q('wo-promo-first')!.textContent).not.toContain('weekly emails of listings members might like had');
+    expect(q('wo-promo-discover')!.textContent).not.toContain('got an email about your business');
+    // an older answer without them shows nothing
+    TestBed.resetTestingModule();
+    const r = open(() => of(page()), () => of({}));
+    await r.settle();
+    expect(r.q('wo-promotions')).toBeNull();
   });
 
   it('offers to try again when it doesn\'t load', async () => {
