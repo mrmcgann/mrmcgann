@@ -402,7 +402,8 @@ export function BidPanel(props: {
           </div>
         )}
         <div className="big2">
-          <div><div className="k">{live.status === "sold" ? "Sold for" : live.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</div><div className="v">{money(live.status === "sold" ? live.sold_price : Math.max(live.current_bid || 0, live.bid_count ? 0 : lot.start_price || 0))}</div></div>
+          {/* sold by an offer (migration 150): for how much stays between the two of them */}
+          {!(live.status === "sold" && !live.sold_price && isMarketLot(lot)) && <div><div className="k">{live.status === "sold" ? "Sold for" : live.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</div><div className="v">{money(live.status === "sold" ? live.sold_price : Math.max(live.current_bid || 0, live.bid_count ? 0 : lot.start_price || 0))}</div></div>}
           {live.status !== "sold" && isMarketLot(lot) && <div><div className="k">Bids</div><div className="v" data-testid="bid-count">{live.bid_count || 0}</div></div>}
           {live.status !== "sold" && !isMarketLot(lot) && <div><div className="k">All-in</div><div className="v" data-testid="allin-now">{allInMoney(priceBreakdown(Math.max(live.current_bid || 0, lot.start_price || 0), fees).total)}</div></div>}
         </div>

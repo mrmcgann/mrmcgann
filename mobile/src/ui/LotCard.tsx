@@ -12,7 +12,7 @@ import { CAT, kindLabel, specLine } from "@/lib/vehicles";
 import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { FEATURED_LABEL, cardLook } from "@/lib/listingPlans";
-import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from "@/lib/buyWords";
+import { ASKING_WORDS, ON_SALE, SOLD_BY_OFFER, listedAgo, saleLines } from "@/lib/buyWords";
 import type { AppLot } from "~/lib/types";
 import { photoUrl } from "~/lib/env";
 import { CarArt, Icon } from "./art";
@@ -50,10 +50,13 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
   const parts = isPartsCategory(lot.category);
   const spec = parts ? [lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null, kindLabel(lot.category, lot.kind)].filter(Boolean).join(" · ")
     : [specLine(lot) || [lot.year, lot.make].filter(Boolean).join(" "), lot.registration === "unregistered" ? "Unregistered" : null].filter(Boolean).join(" · ");
+  // sold by an offer (migration 150): for how much stays between the two of them
+  const byOffer = !asking && lot.status === "sold" && !lot.sold_price;
+  const price = byOffer ? SOLD_BY_OFFER.title : money(lot.status === "sold" && !asking ? lot.sold_price : bid);
   const label = asking ? (lot.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label)
-    : lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price";
+    : byOffer ? SOLD_BY_OFFER.card : lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price";
   return (
-    <Pressable testID={`lot-${lot.id}`} accessibilityRole="button" accessibilityLabel={`${lot.title}, ${label.toLowerCase()} ${money(lot.status === "sold" ? lot.sold_price : bid)}${sale ? `, ${sale.was.toLowerCase()}` : ""}${bn ? `, Buy Now ${money(bn)}` : ""}`}
+    <Pressable testID={`lot-${lot.id}`} accessibilityRole="button" accessibilityLabel={`${lot.title}, ${label.toLowerCase()}${byOffer ? "" : ` ${price}`}${sale ? `, ${sale.was.toLowerCase()}` : ""}${bn ? `, Buy Now ${money(bn)}` : ""}`}
       onPress={() => router.push(`/lot/${lot.id}`)} style={[{ gap: 12 }, look.highlighted && s.hl]}>
       <View style={[s.stage, { backgroundColor: backdrop(lot.backdrop), height: compact ? 170 : 220 }]}>
         {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors /> : (
@@ -78,7 +81,7 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
         <T v="title" numberOfLines={2} style={{ fontSize: compact ? 17 : 19, lineHeight: compact ? 21 : 23 }}>{lot.title}</T>
         {look.subtitle && lot.subtitle ? <T v="body" numberOfLines={1} style={{ fontSize: 15, color: C.ink2, fontFamily: F.semibold }}>{lot.subtitle}</T> : null}
         {spec ? <T v="small" numberOfLines={1}>{spec}</T> : null}
-        <View style={s.row}><T v="small">{label}</T><Text style={s.price2}>{money(lot.status === "sold" && !asking ? lot.sold_price : bid)}</Text></View>
+        <View style={s.row}><T v="small">{label}</T><Text style={s.price2}>{price}</Text></View>
         {sale ? <T v="small" style={{ alignSelf: "flex-end" }} testID={`card-was-${lot.id}`}>{sale.was}</T> : null}
         {bn ? <View style={s.row}><T v="small">Buy Now</T><Text style={s.price2} testID={`card-buynow-${lot.id}`}>{money(bn)}</Text></View> : null}
       </View>

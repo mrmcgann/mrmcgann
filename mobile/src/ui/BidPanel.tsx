@@ -23,6 +23,7 @@ import { ACK_CHECK, premiumLabel, feesLine } from "@/lib/transport";
 import { ESTIMATE_NOTE, RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
 import { deliveryLines, paymentLines } from "@/lib/listItem";
+import { soldLine } from "@/lib/buyWords";
 
 type Msg = { kind: "ok" | "bad"; text: string } | null;
 
@@ -231,7 +232,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
     const won = !!userId && (L.winner_id === userId || !!mine?.invoice_id);
     body = (
       <Soft bg={won ? C.mint : C.panel}>
-        <T v="strong" testID="sold-box">{won ? (market ? "You bought this." : "You bought this vehicle.") : L.sold_via === "after_auction" ? `Passed in, then sold after the auction for ${money(L.sold_price)}.` : `Sold for ${money(L.sold_price)}.`}</T>
+        <T v="strong" testID="sold-box">{market ? soldLine(won, L.sold_price) : won ? "You bought this vehicle." : L.sold_via === "after_auction" ? `Passed in, then sold after the auction for ${money(L.sold_price)}.` : `Sold for ${money(L.sold_price)}.`}</T>
         {won && mine?.invoice_id ? <Button small kind="dark" title={market ? "Your purchase: pay the seller" : "View invoice and collection"} onPress={() => router.push(`/invoice/${mine.invoice_id}`)} /> : null}
       </Soft>
     );
@@ -284,10 +285,11 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           </Soft>
         ) : null}
         <View style={{ flexDirection: "row", gap: 16 }}>
-          <View style={{ flex: 1 }}>
+          {/* sold by an offer (migration 150): for how much stays between the two of them */}
+          {L.status === "sold" && !L.sold_price && market ? null : <View style={{ flex: 1 }}>
             <Text style={s.k}>{L.status === "sold" ? "Sold for" : L.bid_count ? (waiting ? "Early bid" : "Current bid") : market ? "Starting price" : "Opening bid"}</Text>
             <Text testID="current-bid" style={s.v}>{money(L.status === "sold" ? L.sold_price : L.bid_count ? L.current_bid : minNext)}</Text>
-          </View>
+          </View>}
           {L.status !== "sold" && market ? (
             <View style={{ flex: 1 }}>
               <Text style={s.k}>Bids</Text>
