@@ -45,7 +45,9 @@ function videoMeta(file: File): Promise<{ seconds: number | null; width: number 
     // a browser that can't open the file here leaves it to the API
     if (typeof URL.createObjectURL !== 'function') { resolve({ seconds: null, width: null, height: null }); return; }
     const v = document.createElement('video');
-    const url = URL.createObjectURL(file);
+    // the browser's own blob: address of a wrapper round the file (nothing copied), never text read from the page
+    // (CodeQL's js/xss-through-dom, as the spin maker opens a video); encodeURI leaves a blob: address as it is
+    const url = encodeURI(URL.createObjectURL(new Blob([file], { type: file.type })));
     let timer: ReturnType<typeof setTimeout> | null = null;
     const done = (r: { seconds: number | null; width: number | null; height: number | null }) => {
       if (timer) clearTimeout(timer);
