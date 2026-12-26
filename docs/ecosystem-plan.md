@@ -1145,6 +1145,19 @@ learns who saw it. Its Deal Boosters are on its Offers page, and its report is e
 11 and 14), Help and Privacy say so. Migration 149, register section 98. Not yet: booking and paying online, and the
 first website's and the Expo app's.
 
-Next: an availability calendar for the ad spots, then customer analytics (repeat visits and groups), month-end, and the
-smaller additions (Book a Courier, shipping templates in the apps, sampling listings Claude passed, waiting times).
+## Stage 6, part 22: photos at the size they're shown, and the fixes from the look (built)
+
+Rory (27 December 2026 in Auckland, "Start on the next step to get it up to Trademe spec"): build 1 of the forensic
+comparison with Trade Me (the doc "Tyrebiter against Trade Me: forensic comparison", 22 builds in order). Trade Me serves
+its photos through Fastly's Image Optimizer, so each is made at the size it's drawn; ours now are too: a listing's photo
+or a store's picture asked for at one of seven widths, on the website (every photo with a srcset), in both apps (at the
+size they measured) and in emails, with the edge shielded from Sydney as the optimizer needs (row 87; a paid add-on of
+Fastly's, on at launch). The four other fixes from the look: search results fill their column on a desktop, the phone
+listing's pay line wraps cleanly and names the amount once, the bid count shows once, and the website's first download
+is back to 485 kB. The website's fonts moved to /fonts/ (Fastly sends /media/ to the photo bucket). Register section 99.
+
+Next: build 2 of the comparison, Make an offer with counter-offers; then the comparison's order (saved search counts,
+category from the title, dark mode, tablet and Chromebook layouts, the apps catching up), with the availability
+calendar for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates
+in the apps, sampling listings Claude passed, waiting times) after it.
 
