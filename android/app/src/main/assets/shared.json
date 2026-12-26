@@ -7918,6 +7918,28 @@
         "all": "Everything you've looked at"
       }
     },
+    "saved": {
+      "limits": {
+        "most": 99,
+        "gapMinutes": 30,
+        "graceSeconds": 90,
+        "home": 6
+      },
+      "words": {
+        "title": "Your saved searches",
+        "lede": "With the new listings on each since you last looked.",
+        "all": "All your saved searches",
+        "count": "{count} new",
+        "nothing": "Nothing new",
+        "one": "1 new listing since you last looked.",
+        "some": "{count} new listings since you last looked.",
+        "none": "Nothing new since you last looked.",
+        "results": "Your saved search.",
+        "tag": "New listing",
+        "gone": "We couldn't find that saved search.",
+        "login": "Log in to see your saved searches."
+      }
+    },
     "suggest": {
       "limits": {
         "home": 8,

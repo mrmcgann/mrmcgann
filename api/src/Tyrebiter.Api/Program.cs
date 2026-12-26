@@ -479,6 +479,7 @@ app.MapLeadsEndpoints();
 app.MapClockEndpoints();
 app.MapWatchEndpoints();
 app.MapRecentEndpoints();
+app.MapSavedSearchEndpoints();
 app.MapSuggestEndpoints();
 app.MapPlacesEndpoints();
 app.MapOnCallReplyEndpoints();

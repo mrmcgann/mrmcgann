@@ -72,7 +72,7 @@ public sealed class AdminTests(ApiFactory api)
         using var anon = api.CreateClient();
         var r = await anon.GetAsync("/api/admin/health");
         Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
-        Assert.Equal("Sign in first.", (string?)(await Json(r))["error"]);
+        Assert.Equal("Log in first.", (string?)(await Json(r))["error"]);
         Assert.True(r.Headers.CacheControl is { Private: true, NoStore: true });
 
         using var plain = Client(api, member);

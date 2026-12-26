@@ -17,17 +17,19 @@ import { count } from '../shared/links';
 import { AdSlot } from '../shared/ad-slot';
 import { HomeFinder } from '../shared/home-finder';
 import { LookAgain } from '../shared/look-again';
+import { SavedSearchesRow } from '../shared/saved-searches';
 import { YouMightLike } from '../shared/you-might-like';
 
 /**
  * The home page, laid out like Trade Me Motors: search first, then every category with how many are listed now, the
- * home page's ad spot, a member's own Look again (the latest they've looked at, still for sale), the featured listings
+ * home page's ad spot, a member's own saved searches with what's new on each (migration 153) and Look again (the latest
+ * they've looked at, still for sale), the featured listings
  * sellers paid for, a member's Listings you might like (migration 134: after what sellers paid for, never above it),
  * what's closing soon and what's just listed, and selling.
  */
 @Component({
   selector: 'tb-home',
-  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder, LookAgain, YouMightLike],
+  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder, SavedSearchesRow, LookAgain, YouMightLike],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -62,6 +64,7 @@ import { YouMightLike } from '../shared/you-might-like';
     </section>
 
     <div class="wrap"><tb-ad-slot spot="home" extra="ad-band" /></div>
+    <tb-saved-searches />
     <tb-look-again />
 
     @if (h?.promoted?.length) {

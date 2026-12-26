@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Endpoints;
@@ -22,12 +23,15 @@ public static class BuyingEndpoints
     /// <summary>
     /// GET: everything the member watches (500 at most) and everything they've bid on (300), each as a listing's card
     /// with their side of it (watched, the reminder, their note, their maximum, when it was added, whether it's theirs,
-    /// and the purchase when they won it), their saved searches and their favourite sellers (migration 54).
+    /// and the purchase when they won it), their saved searches, each with how many listings are new since they last opened
+    /// it (migration 153), and their favourite sellers (migration 54).
     /// </summary>
-    internal static async Task<IResult> Watchlist(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Watchlist(HttpContext ctx, Db db, IOptions<SiteOptions> site, SearchService search, PublicCache cache)
     {
         Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Members.SignInFirst("Sign in to see your watchlist.");
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to see your watchlist.");
+        // how many listings are new on each saved search since they last opened it (migration 153)
+        var counts = await SavedSearchEndpoints.CountsAsync(ctx, db, search, cache, who);
         var json = await db.ScalarAsync(who, $"""
             with w as (select lot_id, remind, remind_hours, note, created_at from watchlist where user_id = auth.uid() order by created_at desc limit 500),
                  b as (select lot_id, max_amount, updated_at from max_bids where bidder_id = auth.uid() order by updated_at desc limit 300),
@@ -45,10 +49,10 @@ public static class BuyingEndpoints
                   order by coalesce(w.created_at, b.updated_at) desc)
                 from ids join lots l on l.id = ids.lot_id left join w on w.lot_id = l.id left join b on b.lot_id = l.id
                 where w.lot_id is not null or l.status <> 'draft'), '[]'::jsonb),
-              'searches', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'label', s.label, 'query', s.query, 'created_at', s.created_at) order by s.created_at desc)
+              'searches', coalesce((select jsonb_agg({SavedSearchEndpoints.Row("s", "$2")} order by s.created_at desc)
                 from saved_searches s where s.user_id = auth.uid()), '[]'::jsonb),
               'sellers', my_favourite_sellers())::text
-            """, [site.Value.PhotoBase], ctx.RequestAborted);
+            """, [site.Value.PhotoBase, Db.Json(counts)], ctx.RequestAborted);
         return Edge.Json(json ?? """{"items":[],"searches":[],"sellers":[]}""");
     }
 

@@ -23,7 +23,9 @@ async function page(signedIn: boolean, params: Record<string, string> = { cat: '
   const f = TestBed.createComponent(SearchPage);
   const http = TestBed.inject(HttpTestingController);
   f.detectChanges();
-  http.expectOne((r) => r.url.endsWith('/api/lots/search')).flush(ans);
+  const asked = http.expectOne((r) => r.url.endsWith('/api/lots/search'));
+  expect(asked.request.params.has('saved')).toBe(false);
+  asked.flush(ans);
   for (const r of http.match((r) => r.url.endsWith('/api/ads'))) r.flush({ settings: {}, banners: [] });
   await f.whenStable();
   f.detectChanges();
@@ -96,6 +98,71 @@ describe('SearchPage', () => {
     f.detectChanges();
     expect(save.textContent).toBe('Saved. We’ll alert you to new matches');
     expect(save.disabled).toBe(true);
+  });
+
+  describe('one of their saved searches (migration 153)', () => {
+    const ID = '0d0e0f00-1111-4222-8333-444455550001';
+    const lot = (id: number, published_at: string | null) => ({
+      id, title: `Toyota HiLux ${id}`, category: 'cars', make: 'Toyota', status: 'live', kind: 'ute', backdrop: 'sky', suburb: 'Rocklea', state: 'QLD', start_price: 1000, current_bid: 0, bid_count: 0,
+      has_reserve: false, ends_at: new Date(Date.now() + 86_400_000 * 5).toISOString(), fees: { pay_mode: 'direct' }, cover_path: null, published_at,
+    });
+    const lots = [lot(3, '2026-12-27T01:00:00.5+00:00'), lot(2, '2026-12-26T09:30:00+10:00'), lot(1, '2026-12-20T01:00:00+00:00'), lot(4, null)];
+    const SINCE = '2026-12-25T23:00:00.123456+00:00';
+    const params = { cat: 'cars', make: 'Toyota', sort: 'newest', saved: ID };
+    const saved = { ...answer, lots, hasMore: true, filters: { cat: 'cars', make: 'Toyota', sort: 'newest' } };
+    const seen = (r: { url: string }) => r.url.endsWith(`/api/saved-searches/${ID}/seen`);
+
+    it('says how many are new since they last looked, and marks each one', async () => {
+      const { f, http, el } = await page(true, params, saved);
+      // which one it is stays in the address: the search itself is asked for as anyone's
+      const post = http.expectOne(seen);
+      expect(post.request.method).toBe('POST');
+      expect(el.querySelector('[data-testid="saved-note"]')).toBeNull();
+      post.flush({ ok: true, id: ID, label: 'Toyota', since: SINCE, new_count: 2 });
+      await f.whenStable();
+      f.detectChanges();
+      const note = el.querySelector('[data-testid="saved-note"]') as HTMLElement;
+      expect(note.querySelector('.pn-words')!.textContent!.trim()).toBe('Your saved search. 2 new listings since you last looked.');
+      expect(note.querySelector('a')!.getAttribute('href')).toBe('/watchlist#searches');
+      const cards = [...el.querySelectorAll('tb-lot-card')];
+      expect(cards.map((c) => c.querySelector('[data-testid="card-mark"]')?.textContent ?? null)).toEqual(['New listing', 'New listing', null, null]);
+      // it's saved already
+      const save = el.querySelector('[data-testid="save-search"]') as HTMLButtonElement;
+      expect(save.textContent).toBe('Saved. We’ll alert you to new matches');
+      expect(save.disabled).toBe(true);
+    });
+
+    it('stays the same search in another order or on another page, and stops being it once it is changed', async () => {
+      const { f, http, el } = await page(true, params, saved);
+      http.expectOne(seen).flush({ ok: true, id: ID, label: 'Toyota', since: SINCE, new_count: 2 });
+      await f.whenStable();
+      f.detectChanges();
+      expect((el.querySelector('nav[aria-label="Pages"] a') as HTMLAnchorElement).getAttribute('href')).toBe(`/auctions?cat=cars&make=Toyota&sort=newest&saved=${ID}&page=2`);
+      const router = TestBed.inject(Router);
+      const went: Record<string, unknown>[] = [];
+      router.navigate = ((_: unknown[], extras?: { queryParams: Record<string, unknown> }) => { went.push(extras!.queryParams); return Promise.resolve(true); }) as Router['navigate'];
+      f.componentInstance.sort('price');
+      f.componentInstance.apply({ max: '20000' });
+      expect(went[0]).toEqual({ cat: 'cars', make: 'Toyota', sort: 'price', saved: ID });
+      expect(went[1]).toEqual({ cat: 'cars', make: 'Toyota', sort: 'newest', max: '20000' });
+    });
+
+    it('is just the search for anyone else: signed out, gone, or an address that names nothing', async () => {
+      const out = await page(false, params, saved);
+      out.http.expectNone(seen);
+      expect(out.el.querySelectorAll('tb-lot-card').length).toBe(4);
+      expect(out.el.querySelector('[data-testid="card-mark"]')).toBeNull();
+      TestBed.resetTestingModule();
+      const gone = await page(true, params, saved);
+      gone.http.expectOne(seen).flush({ error: "We couldn't find that saved search." }, { status: 404, statusText: 'Not Found' });
+      await gone.f.whenStable();
+      gone.f.detectChanges();
+      expect(gone.el.querySelector('[data-testid="saved-note"]')).toBeNull();
+      expect((gone.el.querySelector('[data-testid="save-search"]') as HTMLButtonElement).textContent).toBe('Save this search');
+      TestBed.resetTestingModule();
+      const odd = await page(true, { ...params, saved: 'everything' }, saved);
+      odd.http.expectNone((r) => r.url.includes('/seen'));
+    });
   });
 
   it('asks someone signed out to sign in first, then brings them back', async () => {

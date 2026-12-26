@@ -1188,8 +1188,23 @@ Found and fixed on the way: a page that was already open never showed a withdraw
 could tell the member who was leading that they'd been outbid (both from telling an old copy of the listing by its number
 of bids). Every copy is numbered now, and a bid's answer carries the listing as it left it.
 
-Next: the second half of build 3, saved searches that show how many are new; then the comparison's order (category from
-the title, dark mode, tablet and Chromebook layouts, the apps catching up, background checks), with the availability
-calendar for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in
-the apps, sampling listings Claude passed, waiting times) after it.
+Next: the second half of build 3 (part 25, below).
 
+## Stage 6, part 25: saved searches that say how many are new (built)
+
+Rory (27 December 2026 in Auckland, "… then build 3"): the rest of build 3 of the comparison. Trade Me's app shows how many
+listings are new on each of a member's saved searches since their last visit; ours does on the website and in both apps:
+on the home page and Discover ("Your saved searches", those with something new first), on the watchlist, and on a screen
+of their own in the apps (an alert about new matches opens it). Opening one puts its new listings first, each marked "New
+listing" (never "New" alone: the listing's new, not what's for sale), and says how many there are. The counts are worked
+out by the search's own rules, in the database or the search engine, so they're what the results show; the apps ask again
+each time the member comes back to them. Migration 153, register section 102. Not yet: the first website's and the Expo
+app's.
+
+Also from this part: coming back to either app after being away asks again what's on Discover and the watchlist (it used
+to show what was there when they left).
+
+Next: the comparison's order: build 4 (the category from the title), dark mode, tablet and Chromebook layouts, the apps
+catching up, background checks; with the availability calendar for the ad spots, customer analytics, month-end and the
+smaller additions (Book a Courier, shipping templates in the apps, sampling listings Claude passed, waiting times) after
+it.

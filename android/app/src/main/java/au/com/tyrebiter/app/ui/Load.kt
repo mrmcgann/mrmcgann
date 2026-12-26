@@ -27,6 +27,9 @@ class LoadModel<T>(private val fetch: suspend () -> T) : ViewModel() {
 
     fun reload() = load(first = false)
 
+    /** Asked again without the spinner: back in the app after being away. */
+    fun again() = load(first = true)
+
     private fun load(first: Boolean) {
         if (!first) _refreshing.value = true
         viewModelScope.launch {

@@ -69,6 +69,8 @@ struct LotCardView: View {
     let lot: CardLot
     var compact = false
     var brand = true
+    /// A mark in the words of the screen it's on: "New listing" in a saved search's results (migration 153).
+    var mark: String?
 
     var body: some View {
         let live = lot.status == "live"
@@ -77,6 +79,7 @@ struct LotCardView: View {
                 .frame(height: compact ? 170 : 220)
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
                 .overlay(alignment: .topLeading) { if live { TimeChip(lot: lot).padding(12) } }
+                .overlay(alignment: .topTrailing) { if let mark { TagView(label: mark, colour: Palette.blue, ink: .white).padding(12) } }
                 .overlay(alignment: .bottom) {
                     HStack {
                         if live && lot.featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white) }

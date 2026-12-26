@@ -83,7 +83,7 @@ public static partial class MemberEndpoints
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         if (!b.Parsed) return Members.Fail("That didn't work. Try again.");
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to save searches.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to save searches.", 401);
         if (int.Parse(await db.ScalarAsync(who, "select count(*) from saved_searches where user_id = auth.uid()") ?? "0", System.Globalization.CultureInfo.InvariantCulture) >= 50)
             return Members.Fail("You can save up to 50 searches. Delete one first.");
         var given = (b.Object("query") ?? []).Where((kv) => kv.Value is not null && !(kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>().Length == 0))
@@ -367,7 +367,7 @@ public static partial class MemberEndpoints
         var lotNumber = b.Has("lotId") ? Js.Number(b["lotId"]) : double.NaN;
         var lotId = double.IsFinite(lotNumber) && lotNumber == Math.Floor(lotNumber) && lotNumber > 0 && lotNumber <= long.MaxValue ? (long)lotNumber : 0;
         if (lotId <= 0) return Members.Fail("Which listing?");
-        if (ctx.Member() is not { } who) return Members.SignInFirst("Sign in to use your watchlist.");
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to use your watchlist.");
         var on = Bool(b["on"]);
         // remindHours: absent (no change), null (no reminder) or exactly 1, 12 or 24
         var hoursGiven = b.Has("remindHours");
@@ -433,7 +433,7 @@ public static partial class MemberEndpoints
         ["own_account"] = "That's you: you can't save yourself.",
         ["no_such_member"] = "We couldn't find that member.",
         ["too_many_favourites"] = "That's 500 favourite sellers: remove some first.",
-        ["not_signed_in"] = "Sign in first.",
+        ["not_signed_in"] = "Log in first.",
     };
 
     /// <summary>The member's favourite sellers, or (with ?name=) whether they've saved that seller and whether it's them.</summary>
@@ -453,7 +453,7 @@ public static partial class MemberEndpoints
     internal static async Task<IResult> Favourite(HttpContext ctx, Db db, FavouriteBody body)
     {
         Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Members.SignInFirst("Sign in to save sellers.");
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to save sellers.");
         var name = body.Name?.Trim();
         if (string.IsNullOrEmpty(name) || body.On is null) return Members.Fail("Which seller?");
         try

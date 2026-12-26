@@ -197,3 +197,24 @@ struct SectionHead: View {
         }
     }
 }
+
+/// Back in the app after being away (not a glance at Notification Centre): what's on screen is asked again.
+private struct OnReturn: ViewModifier {
+    @Environment(\.scenePhase) private var phase
+    @State private var away = false
+    let action: @MainActor () async -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: phase) { _, now in
+            if now == .background { away = true }
+            if now == .active, away {
+                away = false
+                Task { await action() }
+            }
+        }
+    }
+}
+
+extension View {
+    func onReturn(_ action: @escaping @MainActor () async -> Void) -> some View { modifier(OnReturn(action: action)) }
+}

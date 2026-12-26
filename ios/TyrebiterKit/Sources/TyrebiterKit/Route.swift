@@ -3,6 +3,8 @@ import Foundation
 /// Where you are in the app. Each tab keeps its own stack of these, so going back works the Trade Me way.
 public enum Route: Hashable, Codable, Sendable {
     case discover, categories, search, notifications, watchlists, account
+    /// The member's saved searches on their own (the website's /watchlist#searches: migration 153), on Watchlists.
+    case savedSearches
     /// Results for a search, given as the website's own query ("cat=cars", "q=hilux", "sort=ending").
     case results(query: String, title: String)
     case listing(id: Int64)
@@ -46,7 +48,7 @@ public enum Route: Hashable, Codable, Sendable {
     public var home: AppTab? {
         switch self {
         case .notifications: .notifications
-        case .watchlists: .watchlists
+        case .watchlists, .savedSearches: .watchlists
         case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .purchases, .purchase, .myListings, .myListing, .chats, .chat: .account
         default: nil
         }
@@ -77,7 +79,8 @@ public enum Route: Hashable, Codable, Sendable {
         case ["auctions"]:
             let query = url?.query ?? ""
             return .results(query: query, title: query.isEmpty ? "All listings" : "Search results")
-        case ["watchlist"]: return .watchlists
+        // an alert about new matches opens the saved searches themselves
+        case ["watchlist"]: return url?.fragment == "searches" ? .savedSearches : .watchlists
         case ["account"]: return .account
         case ["account", "notifications"]: return .notifications
         case ["account", "balance"]: return .balance

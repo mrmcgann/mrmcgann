@@ -20,6 +20,8 @@ sealed interface Route {
 
     data object Notifications : Route { override val key = "notifications" }
     data object Watchlists : Route { override val key = "watchlists" }
+    /** The member's saved searches on their own (the website's /watchlist#searches: migration 153), on Watchlists. */
+    data object SavedSearches : Route { override val key = "saved-searches" }
     data object Account : Route { override val key = "account" }
 
     // a member's own screens, on My Tyrebiter
@@ -87,7 +89,7 @@ sealed interface Route {
     /** The tab a member's screen belongs on (a link to the watchlist opens Watchlists, say), or none: it opens where you are. */
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
-        Watchlists -> Tab.Watchlists
+        Watchlists, SavedSearches -> Tab.Watchlists
         Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, Purchases, is Purchase, is MyListings, is MyListing, Chats, is Chat -> Tab.Account
         else -> null
     }
@@ -105,6 +107,7 @@ sealed interface Route {
             key == "search" -> Search
             key == "notifications" -> Notifications
             key == "watchlists" -> Watchlists
+            key == "saved-searches" -> SavedSearches
             key == "account" -> Account
             key == "details" -> Details
             key == "alerts" -> Alerts
@@ -157,7 +160,8 @@ sealed interface Route {
             return when {
                 parts.size == 2 && parts[0] == "lot" -> parts[1].toLongOrNull()?.takeIf { it > 0 }?.let(::Listing)
                 parts == listOf("auctions") -> (uri.rawQuery ?: "").let { q -> Results(q, if (q.isEmpty()) "All listings" else "Search results") }
-                parts == listOf("watchlist") -> Watchlists
+                // an alert about new matches opens the saved searches themselves
+                parts == listOf("watchlist") -> if (uri.rawFragment == "searches") SavedSearches else Watchlists
                 parts == listOf("account") -> Account
                 parts == listOf("account", "notifications") -> Notifications
                 parts == listOf("account", "balance") -> Balance

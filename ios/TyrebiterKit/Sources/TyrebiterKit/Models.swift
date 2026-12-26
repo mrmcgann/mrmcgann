@@ -45,6 +45,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var nearOffer: Bool
     public var showPhone: Bool
     public var startsAt: String?
+    /// When it went live, for what's new on a saved search (migration 153).
+    public var publishedAt: String?
     /// Whether its seller lets buyers make an offer (migration 150), and who's selling ("private" or "business").
     public var takesOffers: Bool
     public var sellerType: String?
@@ -77,7 +79,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
         case lams, berths, kind, condition, subtitle, featured, highlighted, registration, method
-        case askingPrice = "asking_price", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at"
+        case askingPrice = "asking_price", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at", publishedAt = "published_at"
         case takesOffers = "takes_offers", sellerType = "seller_type"
         case wasPrice = "was_price", saleEndsAt = "sale_ends_at"
         case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
@@ -139,6 +141,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         nearOffer = try c.decodeIfPresent(Bool.self, forKey: .nearOffer) ?? false
         showPhone = try c.decodeIfPresent(Bool.self, forKey: .showPhone) ?? true
         startsAt = try c.decodeIfPresent(String.self, forKey: .startsAt)
+        publishedAt = c.maybe(.publishedAt)
         takesOffers = c.or(.takesOffers, false)
         sellerType = c.maybe(.sellerType)
         wasPrice = try c.decodeIfPresent(Double.self, forKey: .wasPrice)

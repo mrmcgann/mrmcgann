@@ -40,7 +40,7 @@ final class WatchlistModel {
 }
 
 /// Watchlists, the Trade Me way: the watchlist (what they watch and everything they've bid on, with each listing's state,
-/// its reminder and a private note), their saved searches and their favourite sellers.
+/// its reminder and a private note), their saved searches (how many listings are new on each) and their favourite sellers.
 struct WatchlistsView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -86,6 +86,8 @@ struct WatchlistsView: View {
         .overlay(alignment: .bottom) { toastView }
         .refreshable { await model.load(app.api, member) }
         .task { await model.load(app.api, member) }
+        // back in the app: prices, and what's new on their saved searches, have moved on
+        .onReturn { await model.load(app.api, member) }
         .task { await app.loadAds() }
         .sheet(item: $noting) { item in
             NoteSheet(item: item) { text in model.update(item.id) { $0.note = text.isEmpty ? nil : text } }
@@ -233,36 +235,16 @@ struct WatchlistsView: View {
 
     // MARK: saved searches
 
-    @ViewBuilder
     private func searches(_ list: [SavedSearch]) -> some View {
-        if list.isEmpty {
-            EmptyBox(title: "No saved searches.", sub: words?.searchesEmpty ?? "")
-        }
-        ForEach(list) { s in
-            HStack(spacing: 12) {
-                NavigationLink(value: Route.results(query: s.queryString, title: s.label)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
-                        Text("Saved \(Words.day(s.createdAt))").font(Txt.small).foregroundStyle(Palette.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        SavedSearchList(list: list) { s in
+            Task {
+                do {
+                    try await app.api.deleteSearch(s.id)
+                    model.data?.searches.removeAll { $0.id == s.id }
+                } catch {
+                    say(member.words(error))
                 }
-                .buttonStyle(.plain)
-                Button {
-                    Task {
-                        do {
-                            try await app.api.deleteSearch(s.id)
-                            model.data?.searches.removeAll { $0.id == s.id }
-                        } catch {
-                            say(member.words(error))
-                        }
-                    }
-                } label: { Glyph(ico: .close, size: 18).foregroundStyle(Palette.muted).frame(width: 44, height: 44) }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Delete the saved search \(s.label)")
             }
-            .padding(.vertical, 6)
-            .overlay(alignment: .bottom) { Divider() }
         }
     }
 

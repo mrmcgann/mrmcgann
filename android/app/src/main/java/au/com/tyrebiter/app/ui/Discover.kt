@@ -21,7 +21,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,10 +36,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.AdContext
 import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Home
+import au.com.tyrebiter.app.data.SavedSearch
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
@@ -50,24 +54,38 @@ internal val TRY = listOf(
 )
 
 /**
- * Discover, the Trade Me way: search, the 13 categories with what's live in each, featured listings, a member's
- * Listings you might like (after what sellers paid for), closing soon, just listed, and List an item.
+ * Discover, the Trade Me way: search, the 13 categories with what's live in each, a member's saved searches with what's
+ * new on each and Look again, featured listings, their Listings you might like (after what sellers paid for), closing
+ * soon, just listed, and List an item.
  */
 @Composable
 fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "home") { LoadModel { api.home() } }
     val state by model.state.collectAsState()
     val refreshing by model.refreshing.collectAsState()
-    // a member's own Look again (migration 122): the latest they've looked at, still for sale
+    // back in the app after being away: what's for sale has moved on
+    var away by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (away) model.again()
+        away = false
+        onPauseOrDispose { away = true }
+    }
+    // a member's own saved searches with what's new on each (migration 153), asked again when they pull the screen down
     val member = LocalMember.current
+    var pulls by remember { mutableIntStateOf(0) }
+    val saved = rememberSavedSearches(member.api, member.signedIn, pulls)
+    // their Look again (migration 122): the latest they've looked at, still for sale
     val again = rememberLookAgain(member.api, member.signedIn, shared.words.recent.limits.home)
     // and their Listings you might like (migration 134), worked out for them alone
     val suggested = rememberSuggestions(member.api, member.signedIn, shared.words.suggest.limits.home)
     // the camera beside the search bar, as Trade Me's app has it (search by photo, register section 82)
     var photo by rememberSaveable { mutableStateOf(false) }
     val photoOn = LocalAppConfig.current?.photoSearch == true
-    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, suggested = suggested,
-        photo = if (photoOn) ({ photo = true }) else null, onRefresh = model::reload)
+    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, suggested = suggested, saved = saved,
+        photo = if (photoOn) ({ photo = true }) else null) {
+        model.reload()
+        pulls += 1
+    }
     if (photo) PhotoSearchDialog(api, shared, nav) { photo = false }
 }
 
@@ -76,7 +94,7 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
 @Composable
 fun DiscoverContent(
     state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, lookAgain: List<CardLot> = emptyList(),
-    suggested: List<CardLot> = emptyList(), photo: (() -> Unit)? = null, onRefresh: () -> Unit,
+    suggested: List<CardLot> = emptyList(), saved: List<SavedSearch> = emptyList(), photo: (() -> Unit)? = null, onRefresh: () -> Unit,
 ) {
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
@@ -120,6 +138,8 @@ fun DiscoverContent(
                     }
                 }
                 if (homeAd != null) item(key = "ad-home") { BannerAd(homeAd, "home", AdContext.NONE, shared.words.ads, nav, pad) }
+                // a member's own saved searches with what's new on each (migration 153)
+                if (saved.isNotEmpty()) item(key = "saved-searches") { SavedSearchesRow(saved, shared, nav) }
                 if (lookAgain.isNotEmpty()) item(key = "look-again") {
                     val w = shared.words.recent.lookAgain
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

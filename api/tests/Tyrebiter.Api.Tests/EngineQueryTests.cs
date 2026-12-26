@@ -29,6 +29,22 @@ public sealed class EngineQueryTests
     }
 
     [Fact]
+    public void ASavedSearchsNewListingsAreItsLiveOnesSinceATimeCountedNoFurtherThanAsked()
+    {
+        // search_count_since() (migration 153): the search's own conditions and when it went live, nothing sent back but how many
+        var body = EngineQuery.CountSince(G("{\"cat\":\"cars\",\"make\":\"Toyota\"}"), "2026-12-26T01:02:03.456789+00:00", 100);
+        Assert.Equal(0, (int)body["size"]!);
+        Assert.Equal(100, (int)body["track_total_hits"]!);
+        Assert.Equal("""{"bool":{"filter":[{"term":{"status":"live"}},{"term":{"category":"cars"}},{"term":{"make_lc":"toyota"}},{"range":{"published_at":{"gt":"2026-12-26T01:02:03.456789+00:00"}}}]}}""",
+            body["query"]!.ToJsonString().Replace("\\u002B", "+", StringComparison.Ordinal));
+        Assert.Null(body["sort"]);
+        Assert.Equal(7, EngineQuery.Counted(G("""{"hits":{"total":{"value":7,"relation":"eq"},"hits":[]}}"""), 100));
+        Assert.Equal(100, EngineQuery.Counted(G("""{"hits":{"total":{"value":100,"relation":"gte"},"hits":[]}}"""), 100));
+        Assert.Equal(100, EngineQuery.Counted(G("""{"hits":{"total":{"value":4321,"relation":"eq"},"hits":[]}}"""), 100));
+        Assert.Equal(0, EngineQuery.Counted(G("""{"hits":{"total":{"value":0,"relation":"eq"},"hits":[]}}"""), 100));
+    }
+
+    [Fact]
     public void ClosedListingsAreTheLastSixtyDaysAtTheirSalePrice()
     {
         var q = Q("""{"view":"closed","cat":"cheap","min":"1000"}""");

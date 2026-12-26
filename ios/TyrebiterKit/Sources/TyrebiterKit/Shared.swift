@@ -460,6 +460,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var ads: AdWords?
     /// Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again.
     public var recent: RecentWords?
+    /// Saved searches that say how many listings are new (migration 153): Discover's row, the counts and the results' line.
+    public var saved: SavedWords?
     /// A listing's YouTube video (migration 124): List an item's words, the listing's, and how a link is read.
     public var video: VideoWords?
     /// Saved cards (migration 132): the screen's words, the brands' names, and paying with one.
@@ -479,7 +481,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, video, cards, autobiller, photo, suggest, chat, listHelp, spots
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autobiller, photo, suggest, chat, listHelp, spots
     }
 
     public init(from decoder: Decoder) throws {
@@ -519,6 +521,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         status = c.maybe(.status)
         ads = c.maybe(.ads)
         recent = c.maybe(.recent)
+        saved = c.maybe(.saved)
         video = c.maybe(.video)
         cards = c.maybe(.cards)
         autobiller = c.maybe(.autobiller)

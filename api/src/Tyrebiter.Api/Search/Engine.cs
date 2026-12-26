@@ -41,6 +41,8 @@ public interface ISearchEngine
     bool Enabled { get; }
     /// <summary>A search: the engine's own answer (hits and aggregations).</summary>
     Task<JsonObject> SearchAsync(JsonObject body, CancellationToken ct = default);
+    /// <summary>Several searches in one request (a member's saved searches, counted together): each one's answer, in order.</summary>
+    Task<IReadOnlyList<JsonObject>> SearchManyAsync(IReadOnlyList<JsonObject> bodies, CancellationToken ct = default);
     /// <summary>Makes the index and its alias when they aren't there yet; true when it made them (everything then needs indexing).</summary>
     Task<bool> EnsureIndexAsync(CancellationToken ct = default);
     /// <summary>Writes listings to the index: a document to keep (or replace), or null to drop it.</summary>
@@ -54,6 +56,7 @@ public sealed class NoSearchEngine : ISearchEngine
 {
     public bool Enabled => false;
     public Task<JsonObject> SearchAsync(JsonObject body, CancellationToken ct = default) => throw new SearchEngineException("No search engine is set up (Search:Url).");
+    public Task<IReadOnlyList<JsonObject>> SearchManyAsync(IReadOnlyList<JsonObject> bodies, CancellationToken ct = default) => throw new SearchEngineException("No search engine is set up (Search:Url).");
     public Task<bool> EnsureIndexAsync(CancellationToken ct = default) => Task.FromResult(false);
     public Task IndexAsync(IReadOnlyList<(long Id, string? Doc)> docs, CancellationToken ct = default) => Task.CompletedTask;
     public Task RefreshAsync(CancellationToken ct = default) => Task.CompletedTask;
@@ -117,6 +120,21 @@ public sealed class HttpSearchEngine : ISearchEngine
         using var req = Request(HttpMethod.Post, $"{Uri.EscapeDataString(Alias)}/_search", Json(body));
         using var res = await http.SendAsync(req, ct);
         return await ReadAsync(res, "a search", ct);
+    }
+
+    public async Task<IReadOnlyList<JsonObject>> SearchManyAsync(IReadOnlyList<JsonObject> bodies, CancellationToken ct = default)
+    {
+        if (bodies.Count == 0) return [];
+        // the multi-search format: a line saying which index (the address's own), then the search, a line each
+        var lines = new StringBuilder();
+        foreach (var body in bodies) lines.Append("{}\n").Append(body.ToJsonString()).Append('\n');
+        using var req = Request(HttpMethod.Post, $"{Uri.EscapeDataString(Alias)}/_msearch", new StringContent(lines.ToString(), Encoding.UTF8, "application/x-ndjson"));
+        using var res = await http.SendAsync(req, ct);
+        var answers = (await ReadAsync(res, "several searches", ct))["responses"] as JsonArray ?? [];
+        if (answers.Count != bodies.Count) throw new SearchEngineException($"The search engine answered {answers.Count} of {bodies.Count} searches.");
+        // each has its own answer, or its own refusal
+        return [.. answers.Select((a) => a is JsonObject one && one["error"] is null ? one
+            : throw new SearchEngineException($"The search engine refused one of several searches ({a?["status"]}): {a?["error"]?.ToJsonString()}"))];
     }
 
     public async Task<bool> EnsureIndexAsync(CancellationToken ct = default)

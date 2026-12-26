@@ -1,0 +1,75 @@
+{
+ "items": [
+  {
+   "id": "5a7ed5ea-0000-4000-8000-000000000007",
+   "label": "Horse floats",
+   "query": {
+    "cat": "horse-floats"
+   },
+   "new_count": 0,
+   "created_at": "2026-12-25T09:00:00+10:00"
+  },
+  {
+   "id": "5a7ed5ea-0000-4000-8000-000000000006",
+   "label": "Caravans & motorhomes · Sleeps 4+",
+   "query": {
+    "cat": "caravans",
+    "berths": "4"
+   },
+   "new_count": 0,
+   "created_at": "2026-12-24T09:00:00+10:00"
+  },
+  {
+   "id": "5a7ed5ea-0000-4000-8000-000000000005",
+   "label": "Motorbikes · LAMS approved",
+   "query": {
+    "cat": "motorbikes",
+    "lams": "1"
+   },
+   "new_count": 0,
+   "created_at": "2026-12-23T09:00:00+10:00"
+  },
+  {
+   "id": "5a7ed5ea-0000-4000-8000-000000000004",
+   "label": "Within 100 km of Toowoomba, QLD 4350 · Pick-up available",
+   "query": {
+    "near": "Toowoomba, QLD 4350",
+    "pickup": "1",
+    "within": "100"
+   },
+   "new_count": 5,
+   "created_at": "2026-12-22T09:00:00+10:00"
+  },
+  {
+   "id": "5a7ed5ea-0000-4000-8000-000000000003",
+   "label": "Boats & marine",
+   "query": {
+    "cat": "boats"
+   },
+   "new_count": 0,
+   "created_at": "2026-12-21T09:00:00+10:00"
+  },
+  {
+   "id": "5a7ed5ea-0000-4000-8000-000000000002",
+   "label": "Cars · Under $30,000 · QLD",
+   "query": {
+    "cat": "cars",
+    "max": "30000",
+    "state": "QLD"
+   },
+   "new_count": 5,
+   "created_at": "2026-12-20T09:00:00+10:00"
+  },
+  {
+   "id": "5a7ed5ea-0000-4000-8000-000000000001",
+   "label": "Toyota HiLux",
+   "query": {
+    "cat": "cars",
+    "make": "Toyota",
+    "model": "HiLux"
+   },
+   "new_count": 2,
+   "created_at": "2026-12-19T09:00:00+10:00"
+  }
+ ]
+}

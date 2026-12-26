@@ -401,7 +401,7 @@ public sealed class SiteApiTests(ApiFactory api)
     [Fact]
     public async Task MembersReportListings()
     {
-        Assert.Equal("Sign in first.", await ErrorOf(await api.CreateClient().PostAsJsonAsync(new Uri("/api/reports", UriKind.Relative), new { lotId = 1, type = "Scam" })));
+        Assert.Equal("Log in first.", await ErrorOf(await api.CreateClient().PostAsJsonAsync(new Uri("/api/reports", UriKind.Relative), new { lotId = 1, type = "Scam" })));
         var email = $"{Letters("reporter")}@example.com";
         var member = await MemberAsync(email);
         var client = api.MemberClient(member, email);

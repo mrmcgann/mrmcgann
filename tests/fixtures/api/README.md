@@ -20,7 +20,8 @@ search, saved a favourite seller and got three notifications:
 
 - `session.json`: `POST /api/auth/join/verify` (the tokens replaced with stand-ins)
 - `me.json`: `GET /api/me?watched=1`
-- `watchlist.json`: `GET /api/watchlist`
+- `watchlist.json`: `GET /api/watchlist` (its saved search with `new_count`, how many listings are new since they last
+  opened it: migration 153)
 - `notifications.json`: `GET /api/notifications`
 - `balance.json`: `GET /api/balance`
 - `notify-settings.json`: `GET /api/notify-settings`
@@ -37,6 +38,10 @@ email each week (`suggest_email`, false here).
 `suggestions.json` is `GET /api/suggestions?limit=8` (migration 134, Listings you might like), saved from the API on the
 seed for the same member having looked at the same boat, caravan and car: their switch (`on`) and the live listings
 like them as cards, the most alike first (cars like the Corolla: the seed has no other boat or caravan live).
+
+`saved-searches.json` is `GET /api/saved-searches` (migration 153: saved searches that say how many listings are new),
+saved from the API on test data for a member with seven saved, the newest saved first, a day after they last opened them:
+each with its name, its filters and `new_count` (three with something new). The ids and `created_at` are stand-ins.
 
 `cards.json` is `GET /api/cards` (migration 132, Trade Me's saved cards), saved from the database on 24 December 2026
 (Brisbane) for a member with three cards: a Visa in date that they used last, a Mastercard expiring at the end of the

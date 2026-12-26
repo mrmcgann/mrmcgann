@@ -50,10 +50,11 @@ fun Stage(lot: CardLot, shared: Shared, modifier: Modifier = Modifier, artWidth:
 
 /**
  * A listing in a list: photo with the time left, then where, what, and the price (the website's market card), then the
- * business's logo and name while its store is on show (`brand`: not where every card is the same seller's).
+ * business's logo and name while its store is on show (`brand`: not where every card is the same seller's). `mark` is one
+ * in the words of the screen it's on: "New listing" in a saved search's results (migration 153).
  */
 @Composable
-fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, brand: Boolean = true) {
+fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, brand: Boolean = true, mark: String? = null) {
     val live = lot.status == "live"
     val featured = live && lot.featured
     val highlighted = live && lot.highlighted
@@ -80,13 +81,14 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
                     (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "") +
                     (ship?.let { ", ${it.line.lowercase()}" + (it.eta?.let { e -> ", ${e.lowercase()}" } ?: "") }
                         ?: if (lot.shipFree && !part) ", ${shared.words.buy.ship["freeTag"].lowercase()}" else "") +
-                    (store?.let { ", ${it.name}" } ?: "")
+                    (store?.let { ", ${it.name}" } ?: "") + (mark?.let { ", ${it.lowercase()}" } ?: "")
             },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box {
             Stage(lot, shared, Modifier.fillMaxWidth().height(if (compact) 170.dp else 220.dp).clip(RoundedCornerShape(Shape.card)))
             if (live) TimeChip(lot, Modifier.align(Alignment.TopStart).padding(12.dp))
+            mark?.let { Tag(it, C.blue, Modifier.align(Alignment.TopEnd).padding(12.dp), ink = Color.White) }
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (featured) Tag(shared.words.featured, C.ink, ink = Color.White)

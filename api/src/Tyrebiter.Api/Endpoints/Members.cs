@@ -19,7 +19,7 @@ public static class Members
             : null;
     }
 
-    public static IResult SignInFirst(string message = "Sign in first.") => Results.Json(new { error = message }, statusCode: 401);
+    public static IResult SignInFirst(string message = "Log in first.") => Results.Json(new { error = message }, statusCode: 401);
 
     /// <summary>
     /// Where a member's request came from, for the record of what they chose (email_consents, migration 135): "ios" (the

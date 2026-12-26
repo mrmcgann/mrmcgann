@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BidAnswer
 import au.com.tyrebiter.app.data.BuyLines
@@ -64,7 +65,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Watchlists, the Trade Me way: the watchlist (what they watch and everything they've bid on, with each listing's state,
- * its reminder and a private note), their saved searches and their favourite sellers.
+ * its reminder and a private note), their saved searches (how many listings are new on each) and their favourite sellers.
  */
 @Composable
 fun WatchlistsScreen(shared: Shared, nav: Nav) {
@@ -180,7 +181,11 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
         },
     )
 
-    LaunchedEffect(Unit) { load() }
+    // each time it's shown, and back in the app: prices, and what's new on their saved searches, have moved on
+    LifecycleResumeEffect(Unit) {
+        val job = scope.launch { load() }
+        onPauseOrDispose { job.cancel() }
+    }
     Box(Modifier.fillMaxSize()) {
         Refreshable(::load) {
             WatchlistsContent(data, failed, member.me?.user?.id, shared, nav, actions) { scope.launch { load() } }
@@ -231,7 +236,7 @@ fun WatchlistsContent(data: Watchlist?, failed: Boolean, userId: String?, shared
         }
         when {
             data != null -> when (part) {
-                1 -> Searches(data.searches, shared, nav, actions)
+                1 -> SavedSearchList(data.searches, shared, nav, actions.deleteSearch)
                 2 -> Sellers(data.sellers, shared, nav, actions)
                 else -> WatchlistPart(data, userId, shared, nav, actions)
             }
@@ -474,30 +479,6 @@ fun NoteDialog(item: WatchItem, shared: Shared, close: () -> Unit, saved: (Strin
                 }, Modifier.weight(1f), enabled = !busy)
                 PillButton("Close", close, kind = ButtonKind.Soft)
             }
-        }
-    }
-}
-
-@Composable
-private fun Searches(list: List<SavedSearch>, shared: Shared, nav: Nav, actions: WatchActions) {
-    if (list.isEmpty()) Empty("No saved searches.", shared.words.watch.searchesEmpty)
-    list.forEach { s ->
-        Column {
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(
-                    Modifier.weight(1f).clickable(role = Role.Button) { nav.go(Route.Results(s.queryString, s.label)) },
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(s.label, style = T.strong)
-                    Text("Saved ${MemberWords.day(s.createdAt)}", style = T.small)
-                }
-                Box(
-                    Modifier.size(44.dp).clickable(role = Role.Button) { actions.deleteSearch(s) }
-                        .semantics { contentDescription = "Delete the saved search ${s.label}" },
-                    contentAlignment = Alignment.Center,
-                ) { Glyph(Ico.Close, size = 18.dp, color = C.muted) }
-            }
-            HorizontalDivider(color = C.line)
         }
     }
 }

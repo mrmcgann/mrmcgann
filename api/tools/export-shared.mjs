@@ -130,6 +130,7 @@ import { FELL_THROUGH, FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, brisbaneWhen, fe
 import { PRICE_TEST_WORDS, priceTestLine, usualLine } from '../../src/lib/priceTests.ts';
 import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } from '../../src/lib/refunds.ts';
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
+import { SAVED_SEARCHES, SAVED_SEARCH_LIMITS, isNew, newCount, newLine, savedFirst, savedParams } from '../../src/lib/savedSearches.ts';
 import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
 import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
 import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/photoSearch.ts';
@@ -466,6 +467,10 @@ const apps = {
     // Recently viewed (migration 122; recentWords.ts; register section 70): the page's words (`keep` with its blanks {max}
     // and {days}, the API's own numbers filling them), the home row's and how many it shows
     recent: { limits: RECENT_LIMITS, page: RECENT_PAGE, lookAgain: LOOK_AGAIN },
+    // saved searches that say how many listings are new (migration 153; savedSearches.ts; register section 102): Discover's row,
+    // the count beside each and its results' line (sentences with their blank {count}), and the tag on a new one's card;
+    // newCount(), newLine(), isNew(), savedFirst() and savedParams() are held by app.json's cases
+    saved: { limits: SAVED_SEARCH_LIMITS, words: SAVED_SEARCHES },
     // Listings you might like (migration 134; suggestWords.ts; register section 83): Discover's row (how many it asks for,
     // its heading, what they're picked from, and the way to their switch) and the switch on Recently viewed
     suggest: { limits: SUGGEST_LIMITS, row: SUGGESTIONS, switch: SUGGEST_SWITCH },
@@ -663,6 +668,18 @@ const appCases = {
 
   saveLabel: [{}, { cat: 'cars' }, { cat: 'cars', sort: 'price' }, { cat: 'cars', make: 'Ford' }, { q: 'tinny' }, { sort: 'ending' }, { cat: 'trucks', view: 'closed' }]
     .map((f) => ({ f, out: saveLabel(f) })),
+  // a saved search's new listings (migration 153; savedSearches.ts): the count beside it, the line under it, which listings
+  // are new, the order the home page shows them in, and what opens one (its filters by name, newest first while something's
+  // new, and which one it is)
+  savedCounts: [null, 0, 1, 2, 47, 99, 100, 1234].map((n) => ({ n, count: newCount(n), line: newLine(n) })),
+  savedNew: [['2026-12-27T01:02:03.456789+00:00', '2026-12-26T01:02:03.456789+00:00'], ['2026-12-26T01:02:03+00:00', '2026-12-26T01:02:03+00:00'], ['2026-12-25T23:59:59.9+00:00', '2026-12-26T00:00:00+00:00'],
+    ['2026-12-27T10:00:00+10:00', '2026-12-27T00:00:01+00:00'], ['2026-12-27T10:00:02+10:00', '2026-12-27T00:00:01+00:00'], [null, '2026-12-26T01:02:03+00:00'], ['2026-12-27T01:02:03+00:00', null], ['soon', '2026-12-26T01:02:03+00:00']]
+    .map(([published, since]) => ({ published, since, out: isNew(published, since) })),
+  savedFirst: [[], [0, 0, 0], [0, 3, null, 1, 0, 100, 2, 0], [null], [1, 2, 3, 4, 5, 6, 7], [0, 0, 0, 0, 0, 0, 0, 9]].map((counts) => ({ counts,
+    out: savedFirst(counts.map((new_count, i) => ({ id: i, new_count }))).map((x) => x.id) })),
+  savedParams: [{ query: { cat: 'cars', make: 'Toyota', max: '30000' }, new_count: 3 }, { query: { cat: 'cars', make: 'Toyota' }, new_count: 0 }, { query: { q: 'bull bar & tray' }, new_count: null },
+    { query: {}, new_count: 100 }, { query: { near: 'Toowoomba, QLD 4350', within: '25', max: 5000, state: '' }, new_count: 1 }]
+    .map((x) => { const q = { id: '0d0e0f00-1111-4222-8333-444455550000', ...x }; return { ...q, out: savedParams(q) }; }),
   filterMakes: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterMakes(f, facets) }))),
   filterModels: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterModels(f, facets) }))),
   // a state's districts to pick from (migration 127): A to Z, none without a state or for a state with one, the one chosen always there
@@ -1556,6 +1573,9 @@ const out = {
   disputes: { limits: { ...DISPUTE_LIMITS }, words: DISPUTE_ERRORS },
   // saved cards (src/lib/savedCards.ts; Words/SavedCards.cs, migration 132): how many, and what the API says
   cards: { limits: { ...SAVED_CARD_LIMITS }, words: SAVED_CARD_SAID },
+  // saved searches that say how many are new (src/lib/savedSearches.ts, migration 153): the most a count shows, and what the
+  // API says itself
+  saved: { most: SAVED_SEARCH_LIMITS.most, words: { gone: SAVED_SEARCHES.gone, login: SAVED_SEARCHES.login } },
   // Autobiller (src/lib/autobiller.ts; Words/Autobiller.cs, migration 133): its rules, and what the API says
   autobiller: { limits: { ...AUTOBILLER_LIMITS }, words: AUTOBILLER_SAID },
   // Listings you might like by email (src/lib/suggestEmails.ts; Words/SuggestEmails.cs, migration 135): its limits and words

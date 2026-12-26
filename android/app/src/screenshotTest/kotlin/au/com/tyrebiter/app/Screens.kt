@@ -51,7 +51,9 @@ import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.PhotoFound
 import au.com.tyrebiter.app.data.SavedCards
+import au.com.tyrebiter.app.data.SavedSeen
 import au.com.tyrebiter.app.data.parsePartners
+import au.com.tyrebiter.app.data.parseSavedSearches
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.PlanView
@@ -121,6 +123,7 @@ import au.com.tyrebiter.app.ui.ResultsContent
 import au.com.tyrebiter.app.ui.ResultsView
 import au.com.tyrebiter.app.ui.Route
 import au.com.tyrebiter.app.ui.SavedCardsContent
+import au.com.tyrebiter.app.ui.SavedSearchesContent
 import au.com.tyrebiter.app.ui.SecurityActions
 import au.com.tyrebiter.app.ui.SecurityContent
 import au.com.tyrebiter.app.ui.SecurityState
@@ -189,17 +192,26 @@ fun DiscoverPreview() = Frame(Tab.Discover) {
 }
 
 /**
- * Discover for a member (migrations 122 and 134): their Look again, and Listings you might like after the featured
- * listings, as the API answered for a member who looked at a boat, a caravan and a car on the seed
- * (tests/fixtures/api/recently-viewed.json and suggestions.json).
+ * Discover for a member (migrations 153, 122 and 134): their saved searches with what's new on each, their Look again, and
+ * Listings you might like after the featured listings, as the API answered for a member who looked at a boat, a caravan and
+ * a car on the seed (tests/fixtures/api/saved-searches.json, recently-viewed.json and suggestions.json).
  */
 @PreviewTest
-@Preview(name = "Discover, for a member", widthDp = 412, heightDp = 2900, showBackground = true)
+@Preview(name = "Discover, for a member", widthDp = 412, heightDp = 3200, showBackground = true)
 @Composable
 fun DiscoverMemberPreview() = Frame(Tab.Discover) {
+    val saved = parseSavedSearches(fixture("saved-searches.json"))
     val kept = TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), fixture("recently-viewed.json"))
     val found = TyrebiterApi.json.decodeFromString(Suggestions.serializer(), fixture("suggestions.json"))
-    DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav, lookAgain = kept.items, suggested = found.items) {}
+    DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav, lookAgain = kept.items, suggested = found.items, saved = saved) {}
+}
+
+/** Every saved search on its own screen (migration 153), as an alert about new matches opens it. */
+@PreviewTest
+@Preview(name = "Saved searches", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun SavedSearchesPreview() = Frame(Tab.Watchlists, now = members, member = me()) {
+    SavedSearchesContent(parseSavedSearches(fixture("saved-searches.json")), false, null, shared, nav, {})
 }
 
 /** Tyrebiter can't be reached but its status page can (docs/legal-basis.md section 59): the banner across the top, with what the status page says. */
@@ -221,6 +233,20 @@ private fun searchPage(): SearchPage = TyrebiterApi.json.decodeFromString(Search
 fun ResultsPreview() = Frame(Tab.Discover) {
     val page = searchPage()
     ResultsContent(ResultsView(Load.Ready(Unit), page.lots, page.hasMore, page.filters, page.facets, page.heading, page.chips), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
+}
+
+/**
+ * One of a member's saved searches, opened (migration 153): how many are new since they last looked, the one that is marked
+ * on its card, and the other from before.
+ */
+@PreviewTest
+@Preview(name = "Search results, a saved search", widthDp = 412, heightDp = 1800, showBackground = true)
+@Composable
+fun ResultsSavedPreview() = Frame(Tab.Discover, now = members, member = me()) {
+    val page = searchPage()
+    val lots = page.lots.mapIndexed { i, l -> if (i == 0) l else l.copy(publishedAt = "2026-12-17T09:12:00+10:00") }
+    val seen = SavedSeen("5a7ed5ea-0000-4000-8000-000000000003", "2026-12-18T08:00:00+10:00", 1)
+    ResultsContent(ResultsView(Load.Ready(Unit), lots, page.hasMore, page.filters + ("sort" to "newest"), page.facets, page.heading, page.chips, saved = true, seen = seen), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
 }
 
 /** The ads the API answered (tests/fixtures/api/ads.json), as the app's ad spots hold them; nothing's asked for. */

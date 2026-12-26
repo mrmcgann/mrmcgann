@@ -62,7 +62,7 @@ public sealed class LeadsApiTests(ApiFactory api)
         Assert.Equal("Choose what you'd like help with.", (string?)(await Ask(anon, new { kind = "lunch" })).Body["error"]);
         Assert.Equal("Tick the box so we can pass your details on.", (string?)(await Ask(anon, new { kind = "finance", consent = "true" })).Body["error"]);
         var signedOut = await Ask(anon, new { kind = "finance", consent = true });
-        Assert.Equal((HttpStatusCode.Unauthorized, "Sign in first."), (signedOut.Status, (string?)signedOut.Body["error"]));
+        Assert.Equal((HttpStatusCode.Unauthorized, "Log in first."), (signedOut.Status, (string?)signedOut.Body["error"]));
 
         var unverified = await MemberAsync(verified: false);
         var notYet = await Ask(api.MemberClient(unverified.Id, unverified.Email), new { kind = "finance", consent = true });

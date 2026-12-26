@@ -79,6 +79,43 @@ public sealed class SearchService(Db db, ISearchEngine engine, IOptions<SearchEn
         return Page(JsonNode.Parse(json ?? "[]") as JsonArray ?? [], ids.Length > pageSize, pageSize);
     }
 
+    /// <summary>
+    /// How many live listings match each search and went live after its time, counting no further than <paramref name="most"/>
+    /// (search_count_since(), migration 153): the new ones on a member's saved searches. All of them in one go, the engine's
+    /// multi-search or one statement to the database. Each search's filters (a JSON object) without its order or view.
+    /// </summary>
+    public async Task<int[]> CountSinceAsync(IReadOnlyList<(string Filters, string Since)> searches, int most, CancellationToken ct = default)
+    {
+        if (searches.Count == 0) return [];
+        var asked = new JsonArray([.. searches.Select((s) => (JsonNode)new JsonObject { ["f"] = JsonNode.Parse(s.Filters), ["since"] = s.Since })]).ToJsonString();
+        if (engine.Enabled)
+        {
+            try
+            {
+                return await EngineCountsAsync(asked, searches, most, ct);
+            }
+            catch (Exception e) when (EngineTrouble(e) && !ct.IsCancellationRequested)
+            {
+                Failed(e, "saved searches' new listings");
+            }
+        }
+        var json = await db.ScalarAsync(Caller.Anon, """
+            select coalesce(jsonb_agg(search_count_since(x->'f', (x->>'since')::timestamptz, $2) order by n), '[]')::text
+              from jsonb_array_elements($1::jsonb) with ordinality as t(x, n)
+            """, [Db.Json(asked), most], ct);
+        return [.. (JsonNode.Parse(json ?? "[]") as JsonArray ?? []).Select((n) => (int?)n ?? 0)];
+    }
+
+    private async Task<int[]> EngineCountsAsync(string asked, IReadOnlyList<(string Filters, string Since)> searches, int most, CancellationToken ct)
+    {
+        var prepared = JsonNode.Parse(await db.ScalarAsync(Caller.Anon,
+            "select coalesce(jsonb_agg(search_prep(x->'f') order by n), '[]')::text from jsonb_array_elements($1::jsonb) with ordinality as t(x, n)", [Db.Json(asked)], ct) ?? "[]") as JsonArray ?? [];
+        using var deadline = Deadline();
+        using var both = CancellationTokenSource.CreateLinkedTokenSource(ct, deadline.Token);
+        var answers = await engine.SearchManyAsync([.. prepared.Select((g, i) => EngineQuery.CountSince(g as JsonObject ?? [], searches[i].Since, most))], both.Token);
+        return [.. answers.Select((a) => EngineQuery.Counted(a, most))];
+    }
+
     /// <summary>The counts beside the filters, in lot_facets()' shape: from the engine when there is one, else the database.</summary>
     public async Task<string?> FacetsAsync(string filters, CancellationToken ct = default)
     {

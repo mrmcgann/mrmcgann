@@ -242,6 +242,18 @@ public static partial class EngineQuery
         return (ids, total);
     }
 
+    /// <summary>How many match and went live after a time, counting no further than <paramref name="most"/>: search_count_since()
+    /// (migration 153), a saved search's new listings. The time as Postgres writes it, to the microsecond.</summary>
+    public static JsonObject CountSince(JsonObject g, string since, int most) => new()
+    {
+        ["size"] = 0,
+        ["track_total_hits"] = Math.Max(most, 1),
+        ["query"] = All([.. Where(g), Range("published_at", "gt", since)]),
+    };
+
+    /// <summary>CountSince()'s answer: at most <paramref name="most"/>.</summary>
+    public static int Counted(JsonObject answer, int most) => (int)Math.Min(Hits(answer).Total, most);
+
     private static JsonObject Count(string field, int size) => new() { ["terms"] = new JsonObject { ["field"] = field, ["size"] = size } };
     private static JsonObject Filtered(JsonObject filter, JsonObject? terms = null)
     {

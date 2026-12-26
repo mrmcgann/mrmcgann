@@ -105,6 +105,23 @@ final class ResultsModel {
     private var page = 0
     private var busy = false
     private var asked = 0
+    /// One of the member's saved searches, opened (migration 153): when they looked before, how many are new since, and what
+    /// it searches for. In another order it's the same search; changed, it isn't any more.
+    private var seen: SavedSeen?
+    private var seenOf: [String: String] = [:]
+    var saved: SavedSeen? { seen != nil && seenOf == Self.unordered(filters) ? seen : nil }
+
+    private static func unordered(_ f: [String: String]) -> [String: String] { f.filter { $0.key != "sort" } }
+
+    /// Its results are here, so they've looked at it: once, however often this screen comes back.
+    func look(_ api: TyrebiterAPI, _ id: String) async {
+        guard seen == nil, state == .ready else { return }
+        let of = Self.unordered(filters)
+        // one deleted since, or that couldn't be reached: the results are the same without it
+        guard let look = try? await api.savedSearchSeen(id) else { return }
+        seen = look
+        seenOf = of
+    }
 
     /// A new search from its first page (a filter changed, or the order).
     func start(_ api: TyrebiterAPI, _ f: [String: String], keys: [String]) async {
@@ -218,6 +235,10 @@ struct ResultsView: View {
         .task {
             if model.lots.isEmpty, model.state != .ready { await model.start(app.api, SearchQuery.read(query, keys: keys), keys: keys) }
         }
+        // one of their saved searches (migration 153): once its results are here, they've looked at it
+        .task(id: member.signedIn && model.state == .ready) {
+            if member.signedIn, model.state == .ready, let id = SavedSearch.id(in: query) { await model.look(app.api, id) }
+        }
         .sheet(isPresented: $filtering) {
             if let words {
                 FilterSheet(words: words, categories: app.shared.categories, kinds: app.words.sell?.kinds ?? [:], filters: model.filters, facets: model.facets,
@@ -269,7 +290,7 @@ struct ResultsView: View {
             case let .lots(range):
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 18)], spacing: 28) {
                     ForEach(model.lots[range]) { lot in
-                        NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
+                        NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, mark: mark(lot)) }
                             .buttonStyle(.plain)
                     }
                     if piece.last && model.hasMore {
@@ -291,6 +312,12 @@ struct ResultsView: View {
                 }
             }
         }
+    }
+
+    /// "New listing" on what went live since they last looked at this saved search.
+    private func mark(_ lot: CardLot) -> String? {
+        guard let seen = model.saved, SavedSearch.isNew(lot.publishedAt, since: seen.since) else { return nil }
+        return app.words.saved?["tag"]
     }
 
     /// The heading, the categories, the count, the filters and the order, and the chips with saving.
@@ -321,6 +348,7 @@ struct ResultsView: View {
             }
             if let error = model.saveError { NoticeBox(text: error).padding(.horizontal, Metrics.gutter) }
             if let note = photoNote { PhotoNoteBox(note: note) { photo = true } }
+            if let seen = model.saved { SavedNoteBox(seen: seen) }
         }
     }
 
@@ -400,7 +428,7 @@ struct ResultsView: View {
 
     private var saveButton: some View {
         let save = words?.save ?? [:]
-        let saved = model.savedFor == model.filters
+        let saved = model.savedFor == model.filters || model.saved != nil
         return Button {
             guard member.signedIn else { nav.signIn(then: .results(query: SearchQuery.write(model.filters, keys: keys), title: model.heading ?? title)); return }
             Task { await model.save(app.api, label: model.heading ?? title) }

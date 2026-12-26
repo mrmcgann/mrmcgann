@@ -65,6 +65,8 @@ data class CardLot(
     @SerialName("near_offer") val nearOffer: Boolean = false,
     @SerialName("show_phone") val showPhone: Boolean = true,
     @SerialName("starts_at") val startsAt: String? = null,
+    /** When it went live, for what's new on a saved search (migration 153). */
+    @SerialName("published_at") val publishedAt: String? = null,
     /** Whether its seller lets buyers make an offer (migration 150), and who's selling ("private" or "business"). */
     @SerialName("takes_offers") val takesOffers: Boolean = false,
     @SerialName("seller_type") val sellerType: String? = null,
@@ -433,6 +435,8 @@ data class SharedWords(
     val ads: AdWords = AdWords(),
     /** Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again. */
     val recent: RecentWords = RecentWords(),
+    /** Saved searches that say how many listings are new (migration 153): Discover's row, the counts and the results' line. */
+    val saved: SavedWords = SavedWords(),
     /** A listing's YouTube video (migration 124): List an item's words, the listing's, and how a link is read. */
     val video: VideoWords = VideoWords(),
     /** Saved cards (migration 132): the screen's words, the brands' names, and paying with one. */

@@ -109,7 +109,7 @@ public sealed class TradeApiTests(ApiFactory api)
         var anon = api.CreateClient();
         var res = await Send(anon, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 200 });
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
-        Assert.Equal("Sign in to bid.", await ErrorOf(res));
+        Assert.Equal("Log in to bid.", await ErrorOf(res));
 
         var tia = await MemberAsync("tia.bids@example.com");
         var tiaClient = api.MemberClient(tia);

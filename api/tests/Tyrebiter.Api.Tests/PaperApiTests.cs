@@ -82,7 +82,7 @@ public sealed partial class PaperApiTests(ApiFactory api)
 
         var anonymous = await api.CreateClient().GetAsync(new Uri($"/api/listing-fee/{fee}", UriKind.Relative));
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
-        Assert.Equal("Sign in first.", await ErrorOf(anonymous));
+        Assert.Equal("Log in first.", await ErrorOf(anonymous));
         // someone else's, nothing at all, a credit (no money changed hands), and an address that isn't a number
         foreach (var (who, path) in new[] { (other, $"{fee}"), (seller, "999999999"), (seller, $"{credit}"), (seller, "abc"), (seller, $"{fee}.5") })
         {

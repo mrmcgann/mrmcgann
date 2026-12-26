@@ -56,7 +56,7 @@ public static class LeadsEndpoints
         var kind = Str(b["kind"]);
         if (kind is null || !PartnerWords.Kinds.Contains(kind)) return Members.Fail("Choose what you'd like help with.");
         if (b["consent"] is not JsonValue consentGiven || consentGiven.GetValueKind() != JsonValueKind.True) return Members.Fail("Tick the box so we can pass your details on.");
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in first.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in first.", 401);
 
         var p = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select to_jsonb(x)::text from (select first_name, last_name, email, mobile, mobile_verified, postcode, suspended from profiles where id = $1) x

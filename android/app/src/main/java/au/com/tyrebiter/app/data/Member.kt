@@ -155,23 +155,6 @@ data class WatchItem(val lot: CardLot, val side: WatchSide) {
     val reminder: Int? get() = if (side.remind) side.remindHours ?: 1 else null
 }
 
-/** A saved search: its name (from its filters) and the filters, as the website's own query. */
-@Serializable
-data class SavedSearch(
-    val id: String = "",
-    val label: String = "",
-    val query: Map<String, JsonElement> = emptyMap(),
-    @SerialName("created_at") val createdAt: String? = null,
-) {
-    /** The search as a link's query ("cat=cars&make=Toyota&max=30000"), its filters in order. */
-    val queryString: String get() = query.keys.sorted().mapNotNull { k ->
-        val v = query[k] as? JsonPrimitive ?: return@mapNotNull null
-        if (v.content == "null" && !v.isString) return@mapNotNull null
-        val s = if (v.isString) v.content else v.content.removeSuffix(".0")
-        if (s.isEmpty()) null else "$k=${TyrebiterApi.enc(s)}"
-    }.joinToString("&")
-}
-
 /** A seller the member saved, with their feedback and what they have live. */
 @Serializable
 data class FavouriteSeller(

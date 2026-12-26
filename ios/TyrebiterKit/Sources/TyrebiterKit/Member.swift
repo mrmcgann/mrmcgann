@@ -274,33 +274,6 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var reminder: Int? { remind ? (remindHours ?? 1) : nil }
 }
 
-/// A saved search: its name (from its filters) and the filters, as the website's own query.
-public struct SavedSearch: Decodable, Sendable, Identifiable, Hashable {
-    public var id: String
-    public var label: String
-    public var query: [String: JSON]
-    public var createdAt: String?
-
-    enum CodingKeys: String, CodingKey { case id, label, query, createdAt = "created_at" }
-
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = c.or(.id, "")
-        label = c.or(.label, "")
-        query = c.or(.query, [:])
-        createdAt = c.maybe(.createdAt)
-    }
-
-    /// The search as a link's query ("cat=cars&make=Toyota&max=30000"), its filters in order.
-    public var queryString: String {
-        query.keys.sorted().compactMap { k -> String? in
-            guard let v = query[k], !v.isNull else { return nil }
-            let s = v.jsString
-            return s.isEmpty ? nil : "\(k)=\(TyrebiterAPI.enc(s))"
-        }.joined(separator: "&")
-    }
-}
-
 /// A seller the member saved, with their feedback and what they have live.
 public struct FavouriteSeller: Decodable, Sendable, Identifiable, Hashable {
     public var name: String

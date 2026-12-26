@@ -1443,6 +1443,243 @@
       "out": "Save this category"
     }
   ],
+  "savedCounts": [
+    {
+      "n": null,
+      "count": null,
+      "line": null
+    },
+    {
+      "n": 0,
+      "count": null,
+      "line": "Nothing new since you last looked."
+    },
+    {
+      "n": 1,
+      "count": "1 new",
+      "line": "1 new listing since you last looked."
+    },
+    {
+      "n": 2,
+      "count": "2 new",
+      "line": "2 new listings since you last looked."
+    },
+    {
+      "n": 47,
+      "count": "47 new",
+      "line": "47 new listings since you last looked."
+    },
+    {
+      "n": 99,
+      "count": "99 new",
+      "line": "99 new listings since you last looked."
+    },
+    {
+      "n": 100,
+      "count": "99+ new",
+      "line": "99+ new listings since you last looked."
+    },
+    {
+      "n": 1234,
+      "count": "99+ new",
+      "line": "99+ new listings since you last looked."
+    }
+  ],
+  "savedNew": [
+    {
+      "published": "2026-12-27T01:02:03.456789+00:00",
+      "since": "2026-12-26T01:02:03.456789+00:00",
+      "out": true
+    },
+    {
+      "published": "2026-12-26T01:02:03+00:00",
+      "since": "2026-12-26T01:02:03+00:00",
+      "out": false
+    },
+    {
+      "published": "2026-12-25T23:59:59.9+00:00",
+      "since": "2026-12-26T00:00:00+00:00",
+      "out": false
+    },
+    {
+      "published": "2026-12-27T10:00:00+10:00",
+      "since": "2026-12-27T00:00:01+00:00",
+      "out": false
+    },
+    {
+      "published": "2026-12-27T10:00:02+10:00",
+      "since": "2026-12-27T00:00:01+00:00",
+      "out": true
+    },
+    {
+      "published": null,
+      "since": "2026-12-26T01:02:03+00:00",
+      "out": false
+    },
+    {
+      "published": "2026-12-27T01:02:03+00:00",
+      "since": null,
+      "out": false
+    },
+    {
+      "published": "soon",
+      "since": "2026-12-26T01:02:03+00:00",
+      "out": false
+    }
+  ],
+  "savedFirst": [
+    {
+      "counts": [],
+      "out": []
+    },
+    {
+      "counts": [
+        0,
+        0,
+        0
+      ],
+      "out": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "counts": [
+        0,
+        3,
+        null,
+        1,
+        0,
+        100,
+        2,
+        0
+      ],
+      "out": [
+        1,
+        3,
+        5,
+        6,
+        0,
+        2
+      ]
+    },
+    {
+      "counts": [
+        null
+      ],
+      "out": [
+        0
+      ]
+    },
+    {
+      "counts": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "out": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        9
+      ],
+      "out": [
+        7,
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "savedParams": [
+    {
+      "id": "0d0e0f00-1111-4222-8333-444455550000",
+      "query": {
+        "cat": "cars",
+        "make": "Toyota",
+        "max": "30000"
+      },
+      "new_count": 3,
+      "out": {
+        "cat": "cars",
+        "make": "Toyota",
+        "max": "30000",
+        "sort": "newest",
+        "saved": "0d0e0f00-1111-4222-8333-444455550000"
+      }
+    },
+    {
+      "id": "0d0e0f00-1111-4222-8333-444455550000",
+      "query": {
+        "cat": "cars",
+        "make": "Toyota"
+      },
+      "new_count": 0,
+      "out": {
+        "cat": "cars",
+        "make": "Toyota",
+        "saved": "0d0e0f00-1111-4222-8333-444455550000"
+      }
+    },
+    {
+      "id": "0d0e0f00-1111-4222-8333-444455550000",
+      "query": {
+        "q": "bull bar & tray"
+      },
+      "new_count": null,
+      "out": {
+        "q": "bull bar & tray",
+        "saved": "0d0e0f00-1111-4222-8333-444455550000"
+      }
+    },
+    {
+      "id": "0d0e0f00-1111-4222-8333-444455550000",
+      "query": {},
+      "new_count": 100,
+      "out": {
+        "sort": "newest",
+        "saved": "0d0e0f00-1111-4222-8333-444455550000"
+      }
+    },
+    {
+      "id": "0d0e0f00-1111-4222-8333-444455550000",
+      "query": {
+        "near": "Toowoomba, QLD 4350",
+        "within": "25",
+        "max": 5000,
+        "state": ""
+      },
+      "new_count": 1,
+      "out": {
+        "near": "Toowoomba, QLD 4350",
+        "within": "25",
+        "max": "5000",
+        "sort": "newest",
+        "saved": "0d0e0f00-1111-4222-8333-444455550000"
+      }
+    }
+  ],
   "filterMakes": [
     {
       "f": {},
@@ -9220,6 +9457,10 @@
         "a": "Save a seller from About the seller on one of their listings, or from their profile, and we tell you when they list something new: at most once a day for each seller. They aren't told who saved them. See and remove them on your watchlist."
       },
       {
+        "q": "What do the numbers on my saved searches mean?",
+        "a": "How many listings have gone up on each one since you last opened it. They're beside your saved searches on the home page, on your watchlist and in our apps (99+ means more than 99). Open one and its new listings come first, each marked New listing; next time, it counts from then. New means just listed on Tyrebiter, not that what's for sale is new. Save a search from its results (up to 50) and we tell you when something new matches, too: choose how in your notification settings."
+      },
+      {
         "q": "Where can I see the listings I've looked at?",
         "a": "In Recently viewed, in My Tyrebiter on the website and in our apps: the last 50 listings you looked at while logged in, newest first, each kept for 90 days (closed ones show as closed). The latest still for sale are on the home page under Look again. Your own listings aren't there, and nobody else sees it: a seller is never told who looked. Clear them all whenever you like, or turn off Remember the listings I look at and we forget them at once and keep no more until you turn it back on."
       },
@@ -9442,8 +9683,8 @@
           37,
           38,
           61,
-          102,
-          112
+          103,
+          113
         ]
       },
       {
@@ -9460,8 +9701,8 @@
           37,
           38,
           61,
-          102,
-          112
+          103,
+          113
         ]
       },
       {
@@ -9481,8 +9722,8 @@
           38,
           47,
           60,
-          73,
-          75
+          74,
+          76
         ]
       },
       {
@@ -9511,8 +9752,8 @@
           44,
           45,
           66,
-          81,
-          99
+          82,
+          100
         ]
       },
       {
@@ -9524,7 +9765,7 @@
         "hits": [
           37,
           46,
-          86
+          87
         ]
       },
       {
@@ -9547,7 +9788,7 @@
         ],
         "hits": [
           0,
-          102
+          103
         ]
       },
       {
@@ -9563,11 +9804,11 @@
           51,
           54,
           67,
-          76,
-          81,
+          77,
           82,
           83,
-          84
+          84,
+          85
         ]
       },
       {
@@ -9578,7 +9819,7 @@
         ],
         "hits": [
           51,
-          78
+          79
         ]
       },
       {

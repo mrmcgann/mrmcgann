@@ -38,13 +38,15 @@ struct TrySearch: Identifiable, Sendable {
     ]
 }
 
-/// Discover, the Trade Me way: search, the 13 categories with what's live in each, featured listings, a member's
-/// Listings you might like (after what sellers paid for), closing soon, just listed, and List an item.
+/// Discover, the Trade Me way: search, the 13 categories with what's live in each, a member's saved searches with what's
+/// new on each and Look again, featured listings, their Listings you might like (after what sellers paid for), closing
+/// soon, just listed, and List an item.
 struct DiscoverView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @State private var model = HomeModel()
+    @State private var saved = SavedSearchesModel()
     @State private var again = LookAgainModel()
     @State private var suggested = SuggestModel()
     @State private var photo = false
@@ -65,6 +67,8 @@ struct DiscoverView: View {
                 categories
                 // the home spot, under the search and the categories, as the website's home page has it (migration 121)
                 AdSpotView(spot: "home", inset: Metrics.gutter)
+                // a member's own saved searches with what's new on each (migration 153)
+                if !saved.items.isEmpty, app.words.saved != nil { SavedSearchesRow(items: saved.items) }
                 // a member's own Look again (migration 122): the latest they've looked at, still for sale
                 if !again.lots.isEmpty, let w = app.words.recent {
                     row((w.lookAgain["title"] ?? "") + ".", more: .recentlyViewed, label: (w.lookAgain["all"] ?? "") + " ›", lots: again.lots, featured: false)
@@ -84,10 +88,13 @@ struct DiscoverView: View {
             .padding(.bottom, 32)
         }
         .background(Palette.bg)
-        .refreshable { await model.load(app.api) }
+        .refreshable { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn) }
+        // back in the app: what's for sale, and what's new on their saved searches, have moved on
+        .onReturn { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn) }
         .task { if model.home == nil { await model.load(app.api) } }
         .task(id: member.signedIn) { await app.loadAds(); await app.loadAdsMine(signedIn: member.signedIn) }
         .task(id: member.state) {
+            await saved.load(app.api, signedIn: member.signedIn)
             await again.load(app.api, signedIn: member.signedIn, limit: app.words.recent?.limits.home ?? 4)
             await suggested.load(app.api, signedIn: member.signedIn, limit: app.words.suggest?.limits.home ?? 8)
         }

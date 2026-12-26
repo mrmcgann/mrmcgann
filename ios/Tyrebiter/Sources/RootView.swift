@@ -116,6 +116,8 @@ struct Screen: View {
             members(.notifications) { NotificationsView() }
         case .watchlists:
             members(.watchlists) { WatchlistsView() }
+        case .savedSearches:
+            members(.watchlists) { SavedSearchesView() }
         case .account:
             members(.account) { MyTyrebiterView() }
         case .details:

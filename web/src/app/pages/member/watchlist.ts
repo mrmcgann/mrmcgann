@@ -26,6 +26,7 @@ import { BidConfirm } from '../../shared/bid-confirm';
 import type { BidAnswer } from '../../shared/bid-panel';
 import { RemindPicker } from '../../shared/remind-picker';
 import { WatchNote } from '../../shared/watch-note';
+import { SAVED_SEARCHES, newCount, savedParams, type SavedSearch } from '@/lib/savedSearches';
 import { AdSlot } from '../../shared/ad-slot';
 import { Photo } from '../../shared/photo';
 
@@ -38,9 +39,8 @@ export type WatchItem = CardLot & {
   /** their offer on it that's still going, or the seller's counter-offer (migration 150) */
   price_offer?: PriceOffer | null;
 };
-type Saved = { id: string; label: string; query: Record<string, string>; created_at: string };
 type Fav = { name: string; added: string; summary: FeedbackSummary; live: number };
-type Watchlist = { items: WatchItem[]; searches: Saved[]; sellers: Fav[] };
+type Watchlist = { items: WatchItem[]; searches: SavedSearch[]; sellers: Fav[] };
 type Live = Partial<Pick<WatchItem, 'status' | 'ends_at' | 'current_bid' | 'bid_count' | 'reserve_met' | 'leader_id' | 'winner_id' | 'sold_price' | 'decision_by' | 'buy_now_price' | 'rev'>>;
 type Status = { k: WatchState; t: string; tone: string };
 
@@ -221,15 +221,19 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap">
               <h2 class="d3" style="font-size:44px">Saved searches.</h2>
               <a class="more" style="font-size:17px" routerLink="/auctions">New saved search ›</a>
+              @if (data()?.searches?.length) { <span class="muted" style="flex-basis:100%">{{ savedWords.lede }}</span> }
             </div>
             @if (data()?.searches?.length) {
               <div class="ss" data-testid="saved-searches">
                 @for (s of data()!.searches; track s.id; let n = $index) {
                   <div [class]="'bg-' + colours[n % colours.length]">
-                    <b style="font-size:19px;letter-spacing:-0.02em">{{ s.label }}</b>
+                    <!-- how many went live since they last opened it (migration 153); opened, the new ones come first, marked -->
+                    <span style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><b style="font-size:19px;letter-spacing:-0.02em;min-width:0;overflow-wrap:anywhere">{{ s.label }}</b>
+                      @if (newCount(s.new_count); as c) { <b class="new-tag" [attr.data-testid]="'search-new-' + s.id">{{ c }}</b> }</span>
+                    @if (s.new_count === 0) { <span style="font-weight:500" [attr.data-testid]="'search-none-' + s.id">{{ savedWords.none }}</span> }
                     <span style="font-weight:500">We'll alert you to new matches.</span>
                     <span style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px">
-                      <a class="tag" style="background:var(--ink);color:#FFFFFF;height:32px" routerLink="/auctions" [queryParams]="s.query">See matches ›</a>
+                      <a class="tag" style="background:var(--ink);color:#FFFFFF;height:32px" routerLink="/auctions" [queryParams]="savedParams(s)">See matches ›</a>
                       <button class="linkbtn" style="font-size:14px" (click)="deleteSearch(s)" [attr.aria-label]="'Delete the saved search ' + s.label">Delete</button>
                     </span>
                   </div>
@@ -383,6 +387,9 @@ export class WatchlistPage {
   readonly sorts = WATCH_SORTS;
   readonly empty = WATCH_EMPTY;
   readonly searchesEmpty = SEARCHES_EMPTY;
+  readonly savedWords = SAVED_SEARCHES;
+  readonly newCount = newCount;
+  readonly savedParams = savedParams;
   readonly sellersEmpty = SELLERS_EMPTY;
   readonly favouriteHint = FAVOURITE_HINT;
   readonly seePurchase = SEE_PURCHASE;
@@ -591,7 +598,7 @@ export class WatchlistPage {
     this.compare.update((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= 3 ? c : [...c, id]));
   }
 
-  async deleteSearch(s: Saved) {
+  async deleteSearch(s: SavedSearch) {
     try {
       await firstValueFrom(this.api.request('DELETE', '/api/saved-searches', { id: s.id }));
       const d = this.data();

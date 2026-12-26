@@ -41,7 +41,7 @@ public static class SellingEndpoints
     internal static async Task<IResult> Report(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Results.Text("Sign in first", "text/plain; charset=utf-8", statusCode: 401);
+        if (ctx.Member() is not { } who) return Results.Text("Log in first", "text/plain; charset=utf-8", statusCode: 401);
         return Sheets.File(ctx, JsonNode.Parse(await db.ScalarAsync(who, "select my_listings_report()::text", ct: ctx.RequestAborted) ?? "null") as JsonObject);
     }
 
@@ -62,7 +62,7 @@ public static class SellingEndpoints
     internal static async Task<IResult> Listings(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
         Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Members.SignInFirst("Sign in to see your listings.");
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to see your listings.");
         var json = await db.ScalarAsync(who, $"""
             with mine as (
               select l.* from lots l

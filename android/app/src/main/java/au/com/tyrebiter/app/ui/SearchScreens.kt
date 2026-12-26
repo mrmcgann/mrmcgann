@@ -68,6 +68,8 @@ import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Facets
 import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.Place
+import au.com.tyrebiter.app.data.SavedSearch
+import au.com.tyrebiter.app.data.SavedSeen
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SearchQuery
 import au.com.tyrebiter.app.data.SearchWords
@@ -77,6 +79,7 @@ import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.places
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.saveSearch
+import au.com.tyrebiter.app.data.savedSearchSeen
 import au.com.tyrebiter.app.data.suggest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -191,8 +194,35 @@ class ResultsModel(private val api: TyrebiterApi, start: Map<String, String>, pr
     private var page = 0
     private var loadingMore = false
     private var asked = 0
+    /** One of the member's saved searches, opened (migration 153): when they looked before, how many are new since, and what
+     *  it searches for. In another order it's the same search; changed, it isn't any more. */
+    private var seen by mutableStateOf<SavedSeen?>(null)
+    private var seenOf: Map<String, String> = emptyMap()
+    private var looking = false
+    val savedSeen: SavedSeen? get() = seen?.takeIf { seenOf == unordered(filters) }
+
+    private fun unordered(f: Map<String, String>) = f - "sort"
 
     init { search(start) }
+
+    /** Its results are here, so they've looked at it: once, however often this screen comes back. */
+    fun look(id: String) {
+        if (seen != null || looking || state !is Load.Ready) return
+        looking = true
+        val of = unordered(filters)
+        viewModelScope.launch {
+            try {
+                val look = api.savedSearchSeen(id)
+                seenOf = of
+                seen = look
+            } catch (e: Exception) {
+                // one deleted since, or that couldn't be reached: the results are the same without it
+                if (e is CancellationException) throw e
+            } finally {
+                looking = false
+            }
+        }
+    }
 
     /** A new search from its first page (a filter changed, or the order). */
     fun search(f: Map<String, String>) {
@@ -270,6 +300,8 @@ data class ResultsView(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val saveError: String? = null,
+    /** One of their saved searches (migration 153): when they looked before, and how many are new since. */
+    val seen: SavedSeen? = null,
 )
 
 /** What the results screen does: a new search (the filters changed), the next page, and saving it. */
@@ -297,7 +329,13 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
         for ((k, v) in patch) if (v.isEmpty()) next.remove(k) else next[k] = v
         model.search(next)
     }
-    val view = ResultsView(model.state, model.lots, model.hasMore, f, model.facets, model.heading, model.chips, model.saving, model.savedFor == f, model.saveError)
+    // one of their saved searches (migration 153): once its results are here, they've looked at it
+    val ready = model.state is Load.Ready
+    LaunchedEffect(member.signedIn, ready) {
+        if (member.signedIn && ready) SavedSearch.idIn(route.query)?.let(model::look)
+    }
+    val seen = model.savedSeen
+    val view = ResultsView(model.state, model.lots, model.hasMore, f, model.facets, model.heading, model.chips, model.saving, model.savedFor == f || seen != null, model.saveError, seen)
     val note = notes?.note?.takeIf { it.query == route.query && it.found.f == f }
     ResultsContent(view, route.title, shared, nav, ResultsActions(
         change = change,
@@ -322,6 +360,8 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
     val open = { id: Long -> nav.go(Route.Listing(id)) }
     val f = view.filters
     val canSave = f.keys.any { it != "sort" && it != "view" }
+    // "New listing" on what went live since they last looked at this saved search
+    val mark = { lot: CardLot -> shared.words.saved["tag"].takeIf { it.isNotEmpty() && view.seen != null && SavedSearch.isNew(lot.publishedAt, view.seen.since) } }
     LoadAds()
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(view.heading ?: title, nav)
@@ -394,6 +434,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                         view.saveError?.let { Notice(it, Modifier.padding(horizontal = Shape.gutter)) }
                         // the results of a photo search say so, with another try
                         note?.let { PhotoNoteBox(it, shared.words.photo, act.photo ?: {}, Modifier.padding(horizontal = Shape.gutter)) }
+                        view.seen?.let { SavedNoteBox(it, shared.words.saved, nav, Modifier.padding(horizontal = Shape.gutter)) }
                     }
                 }
                 when (view.state) {
@@ -404,11 +445,11 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                     } else {
                         var from = 0
                         feed.forEach { (slot, banner) ->
-                            items(view.lots.subList(from, slot.after), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open) } }
+                            items(view.lots.subList(from, slot.after), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open, mark = mark(it)) } }
                             item(key = "ad-${slot.spot}-${slot.n}", span = { GridItemSpan(maxLineSpan) }) { FeedAd(slot, banner, ctx, shared, nav) }
                             from = slot.after
                         }
-                        items(view.lots.subList(from, view.lots.size), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open) } }
+                        items(view.lots.subList(from, view.lots.size), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open, mark = mark(it)) } }
                         if (view.hasMore) item(span = { GridItemSpan(maxLineSpan) }) {
                             LaunchedEffect(view.lots.size) { act.more() }
                             Loading()

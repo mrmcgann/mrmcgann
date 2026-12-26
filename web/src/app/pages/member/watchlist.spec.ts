@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { RESERVE_BID } from '@/lib/buyWords';
+import type { SavedSearch } from '@/lib/savedSearches';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { WatchlistPage, type WatchItem } from './watchlist';
@@ -18,14 +19,14 @@ const item = (o: Record<string, unknown> = {}) => ({
 }) as unknown as WatchItem;
 const offer = (o: Record<string, unknown> = {}) => ({ id: 7, n: 1, amount: 250, quantity: 1, sent_at: '2026-12-27T00:00:00Z', ends_at: '2026-12-28T00:00:00Z', status: 'open', ...o });
 
-async function open(items: WatchItem[]) {
+async function open(items: WatchItem[], searches: SavedSearch[] = []) {
   const me = { user: { id: 'u1' }, missing: [], profile: {} };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}), fragment: null }, fragment: of(null) } },
       { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me, hasCookie: () => true, signedIn: signal(true), profile: signal({}) } },
-      { provide: Api, useValue: { get: (path: string) => of(path === '/api/watchlist' ? { items, searches: [], sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: () => of({}) } },
+      { provide: Api, useValue: { get: (path: string) => of(path === '/api/watchlist' ? { items, searches, sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: () => of({}) } },
     ],
   });
   const f = TestBed.createComponent(WatchlistPage);
@@ -65,5 +66,28 @@ describe('Watchlist: bidding from it (migration 152)', () => {
     (el.querySelector('[data-testid="wl-bidbtn-905"]') as HTMLElement).click();
     await settle();
     expect(document.querySelector('#qbhelp')!.textContent).toBe('Minimum $305. We bid for you, one increment at a time, only as far as needed. If you win at $305 you pay the seller $305: no buyer fees.');
+  });
+});
+
+describe('Watchlist: saved searches (migration 153)', () => {
+  it('says how many are new on each since they last looked, and opens them newest first', async () => {
+    const id = (n: number) => `0d0e0f00-1111-4222-8333-44445555000${n}`;
+    const search = (n: number, label: string, new_count: number | null) => ({ id: id(n), label, query: { cat: 'cars', make: label }, created_at: '2026-12-20T01:00:00Z', new_count });
+    const { el, q } = await open([], [search(1, 'Toyota', 12), search(2, 'Mazda', 0), search(3, 'Kia', null)]);
+    const box = q('saved-searches')!;
+    expect(el.querySelector('#searches')!.textContent).toContain('With the new listings on each since you last looked.');
+    expect(q(`search-new-${id(1)}`)!.textContent).toBe('12 new');
+    expect(q(`search-none-${id(1)}`)).toBeNull();
+    expect(q(`search-none-${id(2)}`)!.textContent).toBe('Nothing new since you last looked.');
+    expect(q(`search-new-${id(2)}`)).toBeNull();
+    // one that couldn't be counted just now says nothing about it
+    expect(q(`search-new-${id(3)}`) ?? q(`search-none-${id(3)}`)).toBeNull();
+    const links = [...box.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual([`/auctions?cat=cars&make=Toyota&sort=newest&saved=${id(1)}`, `/auctions?cat=cars&make=Mazda&saved=${id(2)}`, `/auctions?cat=cars&make=Kia&saved=${id(3)}`]);
+  });
+
+  it('says nothing of counts to someone with none saved', async () => {
+    const { el } = await open([]);
+    expect(el.querySelector('#searches')!.textContent).not.toContain('since you last looked');
   });
 });

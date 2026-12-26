@@ -16097,6 +16097,72 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update settings set value = $1 where key = 'selling'`, [was]);
 }
 
+// ---------- saved searches that say how many listings are new (migration 153): counted by the search's own rules since the member last looked ----------
+{
+  Object.assign(U, { SSA: 'a1530000-0000-4000-8000-000000000001', SSB: 'a1530000-0000-4000-8000-000000000002' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'sue.153@x.example'), ($2, 'tim.153@x.example')`, [U.SSA, U.SSB]);
+  // listings made for this block: each went live so many minutes ago (their own make, so nothing else here is counted)
+  await c.query(`alter table lots disable trigger user`);
+  const put = (id, mins, x = {}) => c.query(`insert into lots (id, status, title, category, kind, make, model, state, suburb, postcode, start_price, method, seller_id, collect_from, published_at, ends_at, lat, lng, district)
+    values ($1, $2, $3, $4, 'ute', $5, $6, $7, 'Toowoomba', '4350', $8, 'auction', $9, 'seller', now() - $10 * interval '1 minute', now() + interval '5 days', -27.5614, 151.9539, 'Toowoomba')`,
+  [id, x.status || 'live', x.title || `Zedcount Ute ${id}`, x.category || 'cars', x.make || 'Zedcount', x.model || 'Ute', x.state || 'QLD', x.price ?? 9000, x.seller || U.SSB, mins]);
+  await put(15300, 10); await put(15301, 100, { price: 25000 }); await put(15302, 1000, { state: 'NSW' }); await put(15303, 5000);
+  await put(15304, 5, { status: 'draft' }); await put(15305, 5, { status: 'sold' }); await put(15306, 5, { status: 'scheduled' });
+  await put(15307, 20, { category: 'boats', model: 'Tinny' });
+  await c.query(`alter table lots enable trigger user`);
+  const since = async (who, f, mins, most = 100) => { const x = await as(who, `select search_count_since($1::jsonb, now() - $2 * interval '1 minute', $3::int) n`, [JSON.stringify(f), mins, most]); return x.error || x.rows[0].n; };
+  const Z = { make: 'zedcount' };
+
+  ok("saved counts: what's live now and went live since, never a draft, a sale or one that hasn't started", await since('anon', Z, 60) === 2 && await since('anon', Z, 200) === 3 && await since('anon', Z, 9999) === 5
+    && await since('anon', Z, 1) === 0, JSON.stringify([await since('anon', Z, 60), await since('anon', Z, 200), await since('anon', Z, 9999)]));
+  ok("saved counts: by the search's own filters", await since('anon', { ...Z, cat: 'cars' }, 200) === 2 && await since('anon', { ...Z, cat: 'boats' }, 200) === 1 && await since('anon', { ...Z, max: '10000', cat: 'cars' }, 200) === 1
+    && await since('anon', { ...Z, state: 'NSW' }, 9999) === 1 && await since('anon', { q: 'zedcount tinny' }, 200) === 1 && await since('anon', { q: 'zedcount submarine' }, 200) === 0 && await since('anon', { ...Z, model: 'tin' }, 200) === 1);
+  ok('saved counts: near a place, as its results are', await since('anon', { ...Z, near: 'Toowoomba, QLD 4350', within: '10' }, 200) === 3 && await since('anon', { ...Z, near: '2000', within: '10' }, 200) === 0 && await since('anon', { ...Z, near: 'Nowhere, QLD 4350' }, 200) === 3
+    && await since('anon', { ...Z, near: 'Nowhere, QLD 9999' }, 200) === 0, JSON.stringify([await since('anon', { ...Z, near: 'Nowhere, QLD 4350' }, 200)]));
+  ok('saved counts: the order and what a search was showing never matter: a saved search is always what\'s for sale', await since('anon', { ...Z, sort: 'price', view: 'closed' }, 200) === 3);
+  ok('saved counts: it stops once there are more than the pages show', await since('anon', Z, 9999, 3) === 3 && await since('anon', Z, 9999, 0) === 0 && await since('anon', {}, 9999, 1) === 1);
+  r = await as('anon', `select search_count_since(null, now() - interval '1 day', 100) n`); ok('saved counts: no filters is everything', r.rows?.[0]?.n >= 4, JSON.stringify(r));
+  for (const f of [{}, Z, { ...Z, cat: 'cars' }, { ...Z, cat: 'cars', max: '10000' }, { cat: 'cars' }, { q: 'ute' }, { state: 'QLD' }, { ...Z, near: '4350', within: '25' }]) {
+    r = await as('anon', `select search_count_since($1::jsonb, now() - interval '2000 minutes', 100) n, (select count(*)::int from search_lots($1::jsonb || '{"sort":"newest"}', 100, 0) l where l.published_at > now() - interval '2000 minutes') found`, [JSON.stringify(f)]);
+    ok(`saved counts: ${JSON.stringify(f)} counts what its results show`, r.rows?.[0] && r.rows[0].n === r.rows[0].found, JSON.stringify(r));
+  }
+
+  // opening one: when they looked before, and the look kept
+  r = await as('SSA', `insert into saved_searches (user_id, label, query) values ('${U.SSA}', 'Zedcount', '{"make":"zedcount"}') returning id, seen_at = now() fresh, seen_before`);
+  const ID = r.rows?.[0]?.id;
+  ok("opening one: saved, it counts from now", r.rows?.[0]?.fresh === true && r.rows[0].seen_before === null, JSON.stringify(r));
+  const seen = async (who, id = ID) => { const x = await as(who, `select saved_search_seen('${id}') s`); return x.error || x.rows[0].s; };
+  const at = async () => (await c.query(`select round(extract(epoch from now() - seen_at))::int ago, round(extract(epoch from now() - seen_before))::int before from saved_searches where id = $1`, [ID])).rows[0];
+  const set = (ago, before = null) => c.query(`update saved_searches set seen_at = now() - $2 * interval '1 minute', seen_before = now() - $3 * interval '1 minute' where id = $1`, [ID, ago, before]);
+  const mins = (s) => Math.round((Date.now() - Date.parse(s?.since)) / 60000);
+  await set(5);
+  let s = await seen('SSA'), a = await at();
+  ok('opening one: soon after saving it, it counts from when it was saved', mins(s) === 5 && s.label === 'Zedcount' && s.query.make === 'zedcount' && a.before >= 299 && a.before <= 302 && a.ago >= 89 && a.ago <= 92, JSON.stringify([s, a]));
+  await set(2 * 1440, 9 * 1440);
+  s = await seen('SSA'); a = await at();
+  ok('opening one: two days on, it counts from the last look, and this look is kept', mins(s) === 2 * 1440 && a.ago >= 89 && a.ago <= 92, JSON.stringify([s, a]));
+  s = await seen('SSA'); ok('opening one: opened again straight away, the same visit counts from the same look', mins(s) === 2 * 1440, JSON.stringify(s));
+  await set(29, 2 * 1440); s = await seen('SSA'); ok('opening one: within half an hour it\'s still the same visit', mins(s) === 2 * 1440, JSON.stringify(s));
+  await set(31, 2 * 1440); s = await seen('SSA'); ok('opening one: past half an hour it\'s a new one, counted from the last look', mins(s) === 31, JSON.stringify(s));
+  await c.query(`update saved_searches set seen_at = now(), seen_before = now() - interval '1 day' where id = $1`, [ID]);
+  await seen('SSA'); a = await at(); ok('opening one: the look never goes back', a.ago <= 1, JSON.stringify(a));
+  await set(100, 200);
+  s = await seen('SSB'); a = await at(); ok("opening one: someone else's is nobody's to open", s === null && a.ago >= 5999, JSON.stringify([s, a]));
+  s = await seen('SSA', 'a1530000-0000-4000-8000-0000000000ff'); ok("opening one: one that isn't there", s === null, JSON.stringify(s));
+  s = await seen('anon'); ok('opening one: only when logged in', String(s).includes('permission denied'), String(s));
+  // the new ones it marks are the ones it counted
+  await set(60, 90); s = await seen('SSA');
+  r = await as('anon', `select search_count_since($1::jsonb, $2::timestamptz, 100) n`, [JSON.stringify(s.query), s.since]);
+  ok('opening one: its count since then', r.rows?.[0]?.n === 2, JSON.stringify([s, r]));
+  r = await as('service', `select saved_search_limits() l`);
+  ok('saved counts: the limits', r.rows[0].l.most === 99 && r.rows[0].l.gapMinutes === 30 && r.rows[0].l.graceSeconds === 90 && r.rows[0].l.home === 6, JSON.stringify(r.rows[0]));
+
+  await c.query(`delete from saved_searches where user_id = $1`, [U.SSA]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`delete from lots where id between 15300 and 15307`);
+  await c.query(`alter table lots enable trigger user`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

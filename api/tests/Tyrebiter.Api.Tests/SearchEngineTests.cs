@@ -211,6 +211,23 @@ public sealed class SearchEngineTests(ApiFactory api)
                 Assert.True(total >= ids.Length, f);
             }
 
+            // a saved search's new listings (migration 153): every one of them counted in one multi-search, the database's own
+            // counts, from a time half of them are newer than and one all of them are
+            foreach (var since in new[] { "(select percentile_disc(0.5) within group (order by published_at) from lots where status = 'live')", "now() - interval '10 years'" })
+            {
+                var asked = searches.Where((s) => !s.ContainsKey("view")).Select((s) => JsonSerializer.Serialize(new SortedDictionary<string, string>(s, StringComparer.Ordinal))).ToArray();
+                var from = (string)(await api.Database.RunAsync($"select to_jsonb({since}) #>> '{{}}'"))!;
+                var prepared = JsonNode.Parse((string)(await api.Database.RunAsync("select jsonb_agg(search_prep(x::jsonb - 'sort') order by n)::text from unnest($1::text[]) with ordinality t(x, n)", (object)asked))!)!.AsArray();
+                var db = JsonNode.Parse((string)(await api.Database.RunAsync("select jsonb_agg(search_count_since(x::jsonb, $2::text::timestamptz, 100) order by n)::text from unnest($1::text[]) with ordinality t(x, n)", asked, from))!)!.AsArray();
+                var answers = await engine.SearchManyAsync([.. prepared.Select((g) => EngineQuery.CountSince(g!.AsObject(), from, 100))]);
+                for (var i = 0; i < asked.Length; i++)
+                    Assert.True((int)db[i]! == EngineQuery.Counted(answers[i], 100), $"{asked[i]} since {from}: the database counted {db[i]}, the engine {EngineQuery.Counted(answers[i], 100)}");
+                Assert.Contains(db, (n) => (int)n! > 0);
+            }
+            // one it can't read is refused, never counted as none
+            await Assert.ThrowsAsync<SearchEngineException>(() => engine.SearchManyAsync([EngineQuery.CountSince([], "not a time", 100)]));
+            Assert.Empty(await engine.SearchManyAsync([]));
+
             // through the API: the same page, read back from the database with its rules (the search cards and their photos)
             var client = factory.CreateClient();
             foreach (var path in new[] { "/api/lots/search?sort=year_asc&ending=3d", "/api/lots/search?cat=cars&sort=km_desc&nores=1", "/api/lots/search?view=closed&sort=year_asc",

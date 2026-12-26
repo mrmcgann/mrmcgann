@@ -134,7 +134,7 @@ public sealed class ListingApiTests(ApiFactory api)
         var anon = api.CreateClient();
         var noDraft = await anon.GetAsync(new Uri("/api/listings?id=1", UriKind.Relative));
         Assert.Equal(HttpStatusCode.Unauthorized, noDraft.StatusCode);
-        Assert.Equal("Sign in first.", await ErrorOf(noDraft));
+        Assert.Equal("Log in first.", await ErrorOf(noDraft));
 
         var newcomer = api.MemberClient(await MemberAsync("newcomer@example.com", details: false), "newcomer@example.com");
         Assert.Equal("Add your details and check your mobile number first.", await ErrorOf(await Post(newcomer, new { op = "save", form = Form("category") })));

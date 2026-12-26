@@ -319,6 +319,7 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.Listing -> ListingScreen(route.id, api, shared, nav)
         Route.Notifications -> Members(SignedOutKind.Notifications, shared, nav) { NotificationsScreen(shared, nav) }
         Route.Watchlists -> Members(SignedOutKind.Watchlists, shared, nav) { WatchlistsScreen(shared, nav) }
+        Route.SavedSearches -> Members(SignedOutKind.Watchlists, shared, nav) { SavedSearchesScreen(shared, nav) }
         Route.Account -> Members(SignedOutKind.Account, shared, nav) { MyTyrebiterScreen(shared, nav) }
         Route.Details -> Members(SignedOutKind.Account, shared, nav) { DetailsScreen(shared, nav) }
         Route.Alerts -> Members(SignedOutKind.Account, shared, nav) { AlertsScreen(shared, nav) }

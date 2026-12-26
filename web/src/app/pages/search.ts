@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, Injector, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -20,6 +20,7 @@ import { Counters } from '../core/counters';
 import { errorText } from '../core/errors';
 import { PHOTO_SEARCH } from '@/lib/photoSearchWords';
 import { openPhotoSearch, type PhotoNote } from '../shared/photo-search';
+import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/savedSearches';
 
 /**
  * Search results (/auctions), the way Trade Me's are laid out: the heading ("Cars for sale"), "Search within Cars",
@@ -80,6 +81,13 @@ import { openPhotoSearch, type PhotoNote } from '../shared/photo-search';
           <button type="button" class="btn btn-soft" (click)="photoAgain()">{{ pw.another }}</button>
         </div>
       }
+      @if (ofSaved(); as s) {
+        <!-- one of their saved searches (migration 153): how many are new since they last looked, each marked below -->
+        <div class="pn" data-testid="saved-note">
+          <span class="pn-words"><span><b>{{ sw.results }}</b> {{ newLine(s.new_count) }}</span></span>
+          <a class="more" style="font-size:16px" routerLink="/watchlist" fragment="searches">{{ sw.all }} ›</a>
+        </div>
+      }
       <div class="srch-results" [class.with-rail]="rail()">
         <div style="min-width:0">
           <div class="srch-bar">
@@ -99,7 +107,7 @@ import { openPhotoSearch, type PhotoNote } from '../shared/photo-search';
           @if (saveError()) { <div class="notice bad" role="alert">{{ saveError() }}</div> }
           <div class="grid list" [attr.aria-busy]="!result()">
             @if (result(); as r) {
-              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" [wide]="true" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" [ctx]="adCtx()" /> }
+              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" [wide]="true" [mark]="mark(l)" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" [ctx]="adCtx()" /> }
             } @else if (!failed()) {
               @for (i of skeleton; track i) { <div class="card" style="min-height:240px;background:var(--panel);border-radius:28px"></div> }
             }
@@ -138,11 +146,20 @@ export class SearchPage {
   readonly w = FILTER_WORDS;
   readonly saveWords = SAVE_SEARCH;
   private readonly session = inject(Session);
-  /** saving this search for an alert when something new matches: idle, saving, saved (for this search only) */
+  private readonly injector = inject(Injector);
+  /** which of their saved searches these results are of (migration 153): the address's `saved`, never sent with the search,
+   *  and gone once the search is changed (its order or its page is still the same search) */
+  readonly sw = SAVED_SEARCHES;
+  readonly newLine = newLine;
+  private readonly savedOf = toSignal(this.route.queryParamMap.pipe(map((m) => savedId(m.get(SAVED_PARAM)))), { initialValue: null });
+  /** when they looked at it before, and how many are new since */
+  private readonly seen = signal<{ id: string; since: string; new_count: number | null } | null>(null);
+  readonly ofSaved = computed(() => { const s = this.seen(); return s && s.id === this.savedOf() ? s : null; });
+  /** saving this search for an alert when something new matches: idle, saving, saved (for this search only, or it's one they saved) */
   private readonly saved = signal<string | null>(null);
   readonly saveBusy = signal(false);
   readonly saveError = signal('');
-  readonly saving = computed(() => (this.saveBusy() ? 'saving' : this.saved() === JSON.stringify(this.filters()) ? 'saved' : 'idle'));
+  readonly saving = computed(() => (this.saveBusy() ? 'saving' : this.ofSaved() || this.saved() === JSON.stringify(this.filters()) ? 'saved' : 'idle'));
   /** Anything to save: a category, words or a filter (never just the order). */
   readonly canSave = computed(() => Object.keys(this.filters()).some((k) => k !== 'sort' && k !== 'view'));
   readonly skeleton = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -167,7 +184,8 @@ export class SearchPage {
       const q: Record<string, string> = {};
       for (const k of [...FILTER_KEYS, 'page']) { const v = m.get(k); if (v) q[k] = v; }
       this.failed.set(false);
-      return this.api.search(q).pipe(catchError(() => { this.failed.set(true); return of(null); }));
+      // once its results are here (never when they couldn't be loaded), they've looked at it
+      return this.api.search(q).pipe(catchError(() => { this.failed.set(true); return of(null); }), tap((r) => { if (r) this.look(savedId(m.get(SAVED_PARAM))); }));
     }),
     tap((r) => this.setMeta({ title: r ? this.headingFor(r.filters) : MARKET_PAGE_META.search.title, description: MARKET_PAGE_META.search.description, path: MARKET_PAGE_META.search.path })),
   ), { initialValue: null });
@@ -178,7 +196,6 @@ export class SearchPage {
    *  search changes */
   readonly pw = PHOTO_SEARCH;
   readonly photo = toSignal(this.route.queryParamMap.pipe(map(() => this.photoNote())), { initialValue: null });
-  private readonly injector = inject(Injector);
   readonly facets = computed(() => this.result()?.facets || null);
 
   // What was searched and how many matched (none: demand we can't meet yet), for Insights and the dealer dashboard: the
@@ -246,6 +263,20 @@ export class SearchPage {
       this.saveBusy.set(false);
     }
   }
+  /** One of their saved searches opened: when they looked before, so what's listed since is marked (once a visit to the page). */
+  private look(id: string | null) {
+    if (!id || this.seen()?.id === id || !this.session.hasCookie()) return;
+    afterNextRender(async () => {
+      try {
+        const s = await firstValueFrom(this.api.post<{ since: string; new_count: number | null }>(`/api/saved-searches/${id}/seen`, {}));
+        if (this.savedOf() === id) this.seen.set({ id, since: s.since, new_count: s.new_count });
+      } catch {
+        // deleted since, someone else's, or it couldn't be reached: the results are the same without it
+      }
+    }, { injector: this.injector });
+  }
+  /** "New listing" on what went live since they last looked at this saved search. */
+  mark(l: { published_at?: string | null }): string | null { return isNew(l.published_at, this.ofSaved()?.since) ? this.sw.tag : null; }
   total(c: Record<string, number>) { return count(Object.values(c).reduce((a, b) => a + b, 0)); }
   /**
    * The search as filters, without some keys (and from the first page). Words someone typed are replaced by what the API
@@ -259,7 +290,7 @@ export class SearchPage {
   }
   /** every category: changing it clears what only some categories have */
   allCats() { return this.without('cat', ...CATEGORY_CLEARS); }
-  pageParams(page: number) { return { ...this.query(), page: page > 1 ? String(page) : null }; }
+  pageParams(page: number) { return { ...this.query(), [SAVED_PARAM]: this.savedOf(), page: page > 1 ? String(page) : null }; }
   /** a filter changed: the new search, from the first page */
   apply(patch: SearchFilters) {
     const q: Record<string, string | null> = { ...this.without() };
@@ -277,5 +308,5 @@ export class SearchPage {
     return { thumb, parts: p.parts, widened: typeof p.widened === 'string' ? p.widened : null };
   }
   photoAgain() { openPhotoSearch(this.injector); }
-    sort(v: string) { void this.router.navigate(['/auctions'], { queryParams: { ...this.without('sort'), sort: v === 'featured' ? null : v } }); }
+  sort(v: string) { void this.router.navigate(['/auctions'], { queryParams: { ...this.without('sort'), [SAVED_PARAM]: this.savedOf(), sort: v === 'featured' ? null : v } }); }
 }

@@ -40,7 +40,7 @@ public static partial class TradeEndpoints
     internal static async Task<IResult> Phone(long id, HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to see the phone number.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to see the phone number.", 401);
         if (id <= 0) return Members.Fail("Which listing?");
         try
         {
@@ -65,7 +65,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to email the seller.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to email the seller.", 401);
         if (id <= 0) return Members.Fail("Which listing?");
         var message = b.TextOrEmpty("message");
         // only the parts the database reads, each as words of a sensible length (it checks them all)
@@ -100,7 +100,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to bid.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to bid.", 401);
         var amount = Js.Round(b.Number("max"));
         if (!double.IsFinite(amount) || amount <= 0) return Members.Fail("Enter a whole-dollar amount.");
         try
@@ -121,7 +121,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to continue.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to continue.", 401);
         try
         {
             var json = await db.ScalarAsync(who, "select withdraw_bid($1)::text", [Js.Id(b.Number("lotId"))]);
@@ -142,7 +142,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to make an offer.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to make an offer.", 401);
         var amount = Js.Round(b.Number("amount"));
         try
         {
@@ -167,7 +167,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to buy.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to buy.", 401);
         string? invoiceId;
         try
         {
@@ -204,7 +204,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in first.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in first.", 401);
         if (!await limits.AllowAsync($"purchase:{who.UserId}", 20, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
         try
         {
@@ -246,7 +246,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in to ask a question.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in to ask a question.", 401);
         var q = Js.Trim(b.TextOrEmpty("question"));
         if (q.Length > 600) q = q[..600];
         if (q.Length < 8) return Members.Fail("Please write a little more.");
@@ -272,7 +272,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in first.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in first.", 401);
         if (!await limits.AllowAsync($"feedback:{who.UserId}", 30, 3600)) return Members.Fail("Too many tries. Try again in a while.", 429);
         try
         {
@@ -309,7 +309,7 @@ public static partial class TradeEndpoints
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.Fail("Sign in first.", 401);
+        if (ctx.Member() is not { } who) return Members.Fail("Log in first.", 401);
         if (!await limits.AllowAsync($"member-name:{who.UserId}", 20, 3600)) return Members.Fail("Too many tries. Try again in a while.", 429);
         var name = Js.Trim(b.TextOrEmpty("name"));
         if (Words.MemberNameProblem(name) is { } problem) return Members.Fail(problem);

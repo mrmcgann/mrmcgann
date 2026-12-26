@@ -2710,3 +2710,22 @@ the database's copies.
 Sources:
 - Trade Me Help, "Place a bid" (the last two minutes; auto-bids and the reserve; the same maximum): https://help.trademe.co.nz/hc/en-us/articles/360007263411
 - Trade Me Help, "Listing types" (auctions, and until when Buy Now can be used): https://help.trademe.co.nz/hc/en-us/articles/360007001132
+
+## 102. Saved searches that say how many listings are new (27 December 2026)
+
+Rory (27 December 2026 in Auckland, "… then build 3"): the rest of build 3 of the comparison. Since March 2025 Trade Me's
+app shows, on a member's saved searches, how many listings are new since their last visit. Ours does on the website and in
+both apps. Trade Me's announcement doesn't say when a count starts again, so that part is ours. Migration 153.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A count is how many listings for sale now match a saved search and went live after the member last opened it, worked out by the search's own rules, so it's never a number its results don't show. Past 99 it says "99+", and when it can't be worked out just then nothing is said, rather than a guess. | `search_count_since()` (`search_prep()`, `search_where()`), the search engine's own count by the same filters (`EngineQuery.CountSince`); `newCount()`, `newLine()` (`src/lib/savedSearches.ts`) | Trade Me Motors, "Saved search counter"; Australian Consumer Law s 18 |
+| What's marked in the results is "New listing", never "New" on its own: the listing has just gone up, and what's for sale can be twenty years old. Help says so too. | `SAVED_SEARCHES.tag`; `tests/unit/savedsearches.test.mjs` | Australian Consumer Law ss 18, 29(1)(c) (saying goods are new when they aren't) |
+| A visit lasts half an hour: the marks stay through a reload, or a look at a listing and back, and the count starts again on the next visit. A look is taken to be 90 seconds earlier than it was, because results can be that old on their way to the page: something listed just as they looked is counted next time, never missed. | `saved_search_limits()`, `saved_search_seen()` | Our own choice; Australian Consumer Law s 18 |
+| We keep when the member last opened each saved search, and the look before that, beside the search. Only they see it, it's used for nothing else, and it goes when they delete the search or their account. Opening one is never counted with the searches we count, and someone else's address with it in does nothing. | `saved_searches.seen_at`, `seen_before`; `delete_account()`; Privacy ("What we collect") | Privacy Act 1988 (Cth), Australian Privacy Principles 3, 5, 6 and 11 |
+
+The terms are unchanged. Help ("What do the numbers on my saved searches mean?") and Privacy say so.
+
+Sources:
+- Trade Me Motors, "Saved search counter" (March 2025): https://secure.trademe.co.nz/c/dealership/article/saved-search-counter
+- Trade Me Help, saved searches and favourites: https://help.trademe.co.nz/hc/en-us/articles/360026204672

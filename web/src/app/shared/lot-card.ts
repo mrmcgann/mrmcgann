@@ -76,7 +76,7 @@ export class FactIcon {
         </div>
         <div class="rc-body">
           <a [routerLink]="['/lot', l.id]" class="meta">
-            <span class="loc" data-testid="card-seller">{{ seller() }}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}</span>
+            <span class="loc" data-testid="card-seller">{{ seller() }}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}@if (mark(); as m) {<b class="new-tag" data-testid="card-mark">{{ m }}</b>}</span>
             <span class="ttl">{{ l.title }}</span>
             @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
             @if (facts().length) {
@@ -147,6 +147,8 @@ export class LotCard {
   readonly wide = input(false);
   /** the business's name and logo under it: not where every card is the same seller's (its store, its member page, "More from") */
   readonly brand = input(true);
+  /** a search result's mark, in the words of the page it's on: "New listing" in a saved search's results (migration 153) */
+  readonly mark = input<string | null>(null);
   private readonly site = inject(Site);
   readonly featured = FEATURED_LABEL;
   /** the 360° tag on a listing with a spin (migration 88: Trade Me's "360° tag on your listings") */
