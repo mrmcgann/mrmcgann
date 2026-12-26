@@ -17,6 +17,8 @@ namespace Tyrebiter.Api.Services;
 /// kept and posted once by the database (stripe_line(): Stripe's fee, a payout, a card payment matched to what we
 /// recorded, or left for a person with why). A payment that isn't a top-up's or a listing fee's is asked after its
 /// invoice (a store's month).</item>
+/// <item>Card payments Stripe Radar blocked as too risky over the last few hours whose own message never came, kept once
+/// (<see cref="CardBlocks"/>, migration 147).</item>
 /// <item>What it found, for Site health and Admin → Money (stripe_mark()).</item>
 /// </list>
 /// Nothing from the last ten minutes (<see cref="Settle"/>: a webhook takes a moment), and nothing without a Stripe key.
@@ -28,6 +30,16 @@ public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, 
 
     /// <summary>How far back a payment is looked for again (Stripe keeps events for 30 days).</summary>
     public static readonly TimeSpan HealWindow = TimeSpan.FromDays(3);
+
+    /// <summary>The event that means a card payment failed (one Stripe Radar blocked is kept: migration 147).</summary>
+    public static readonly string[] FailedEvents = ["payment_intent.payment_failed"];
+
+    /// <summary>
+    /// How far back a failed payment is looked at again: each run reads the last few hours (Stripe's own message is how a
+    /// block is usually kept, and a run every hour reads each one about three times), so Stripe isn't asked about every
+    /// failed payment of three days, every hour.
+    /// </summary>
+    public static readonly TimeSpan BlockWindow = TimeSpan.FromHours(3);
 
     /// <summary>How far back the first run reads Stripe's balance.</summary>
     public static readonly TimeSpan FirstWindow = TimeSpan.FromDays(35);
@@ -58,6 +70,22 @@ public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, 
             after = (string?)events.Data[^1]["id"];
         }
 
+        // card payments Stripe Radar blocked whose message never came (migration 147), kept once whoever gets there first
+        var blocks = 0;
+        after = null;
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var failed = await payments.EventsAsync(FailedEvents, now - BlockWindow, after);
+            if (failed is null) break;
+            foreach (var ev in failed.Data.Where((e) => Settled(e, now)))
+            {
+                if (ev["data"]?["object"] is JsonObject intent && await CardBlocks.RecordAsync(db, payments, intent, cancel)) blocks++;
+            }
+            if (!failed.HasMore || failed.Data.Count == 0) break;
+            after = (string?)failed.Data[^1]["id"];
+        }
+        if (blocks > 0) log.LogWarning("Kept {Blocks} card payments Stripe blocked from Stripe's events: their webhook never came", blocks);
+
         var last = await db.ScalarAsync(Caller.Service, "select extract(epoch from max(created))::bigint::text from stripe_lines", [], cancel);
         var since = last is null ? now - FirstWindow : DateTimeOffset.FromUnixTimeSeconds(long.Parse(last, CultureInfo.InvariantCulture)).AddDays(-1);
         var lines = new List<JsonObject>();
@@ -77,7 +105,7 @@ public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, 
             if (await KeepAsync(t, cancel)) read++;
         }
         return JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select stripe_mark($1::jsonb)::text",
-            [Db.Json(new JsonObject { ["healed"] = healed, ["read"] = read }.ToJsonString())], cancel) ?? "null") as JsonObject;
+            [Db.Json(new JsonObject { ["healed"] = healed, ["read"] = read, ["blocks"] = blocks }.ToJsonString())], cancel) ?? "null") as JsonObject;
     }
 
     /// <summary>Whether something Stripe sent happened long enough ago to act on (<see cref="Settle"/>).</summary>

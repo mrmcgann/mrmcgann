@@ -16,7 +16,8 @@ export const RISK_LIMITS = {
   max: 99,
   /** a disputed card payment, a sale that fell through or was cancelled, a dispute report, negative feedback: the last year */
   days: 365,
-  /** Stripe's rating of a card payment to us: a top-up, a listing fee, a store's month or a monthly invoice (migration 130) */
+  /** Stripe's rating of a card payment to us: a top-up, a listing fee, a store's month or a monthly invoice (migration 130),
+   *  and the cards Stripe blocked a payment of theirs on (migration 147) */
   cardDays: 90,
   /** a cash-out's risks */
   cashoutDays: 30,
@@ -32,6 +33,8 @@ export const RISK_LIMITS = {
     chargeback: [50],
     card_highest: [40],
     card_elevated: [20],
+    /** the cards Stripe blocked a card payment to us on as too risky, each card once (migration 147) */
+    card_blocked: [30, 50, 60],
     unpaid: [20, 45],
     not_sent: [15, 30],
     disputes: [15, 30],
@@ -99,6 +102,8 @@ export function riskReasonLine(r: { key: string; count?: number }): string {
       return many(n, "A card payment Stripe rated highest risk", (k) => `${k} card payments Stripe rated highest risk`);
     case "card_elevated":
       return many(n, "A card payment Stripe rated elevated risk", (k) => `${k} card payments Stripe rated elevated risk`);
+    case "card_blocked":
+      return many(n, "Stripe blocked a payment as too risky on a card they tried", (k) => `Stripe blocked payments as too risky on ${k} cards they tried`);
     case "unpaid":
       return many(n, "A sale that fell through: they didn't pay, pulled out or couldn't be reached",
         (k) => `${k} sales that fell through: they didn't pay, pulled out or couldn't be reached`);
@@ -156,7 +161,7 @@ export const RISK_PAGE = {
   how: "How it's worked out",
   howLines: [
     `Each reason adds points, up to ${RISK_LIMITS.max}: elevated from ${RISK_LIMITS.levels.elevated}, high from ${RISK_LIMITS.levels.high}.`,
-    `A pattern counts while it's open; a disputed card payment, a sale that fell through or was cancelled, a dispute report and negative feedback for a year; Stripe's rating of a card payment for ${RISK_LIMITS.cardDays} days; a cash-out for ${RISK_LIMITS.cashoutDays} days; a new account for its first ${RISK_LIMITS.newDays}.`,
+    `A pattern counts while it's open; a disputed card payment, a sale that fell through or was cancelled, a dispute report and negative feedback for a year; Stripe's rating of a card payment for ${RISK_LIMITS.cardDays} days, as does a card Stripe blocked a payment on (each card once); a cash-out for ${RISK_LIMITS.cashoutDays} days; a new account for its first ${RISK_LIMITS.newDays}.`,
     "High risk puts a member in the queue, unless a pattern of theirs is there already. Once someone says it looks fine, they come back only if it goes up.",
     "It's worked out again whenever something behind it changes, and every day.",
   ],

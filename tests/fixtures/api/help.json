@@ -126,6 +126,10 @@
      "Before it pays with a saved card, our app asks your phone to check it's you, with Face ID, Touch ID, your fingerprint or your phone's own lock, so nobody else holding your phone can pay with your card. The check happens on your phone: nothing about your face or fingerprint is sent to us. Your bank may also ask to check it's you."
     ],
     [
+     "My card was declined. What can I do?",
+     "Card payments can be declined by your bank, or by our payment provider's fraud checks, which decline payments they rate as too risky. Either way nothing is charged. Check the card's details, or try another card in your own name; a top-up can also be paid by PayID or bank transfer. Trying the same card again usually won't help: if it keeps happening, ask your bank, or contact us."
+    ],
+    [
      "What's Autobiller?",
      "A way to pay your Tyrebiter fees automatically, as Trade Me's Autobiller does. With it on, a fee can take your balance below zero, by up to $500, and each Thursday we charge what you owe to a saved card you chose, as a top-up with the usual top-up fee. We email you the day before with the amount, and never charge more than that: fees after the email wait for the next week. You can still top up yourself at any time, and then there's less to charge, or nothing."
     ],

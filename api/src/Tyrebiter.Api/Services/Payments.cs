@@ -74,6 +74,17 @@ public sealed record IntentState(string Status, string? Failure, long AmountCent
 public sealed record CardFacts(string Fingerprint, string? Brand, string? Last4, string? Country, string? Risk = null, int? RiskScore = null);
 
 /// <summary>
+/// An attempt at a card payment, as Stripe reports it (a charge): what became of it (Stripe's outcome: authorized,
+/// issuer_declined, blocked, manual_review or invalid, and why: a block by Stripe Radar's default rule is
+/// highest_risk_level, by one of its other rules or block lists rule, and Adaptive Acceptance's is
+/// low_probability_of_authorization), Radar's rating (its risk level, and its score where the account has Radar for Fraud
+/// Teams), how much in cents and in what currency, when, the payment intent and customer it was for, and the card tried
+/// (Stripe's code for it, never the number; its brand, last four digits and country). Migration 147.
+/// </summary>
+public sealed record ChargeFacts(string Id, string? Type, string? Reason, string? Risk, int? RiskScore, long AmountCents, string? Currency, long Created,
+    string? IntentId, string? CustomerId, string? Fingerprint, string? Brand, string? Last4, string? Country);
+
+/// <summary>
 /// A card saved for later (migration 132), as Stripe describes it once its page in setup mode or the app's card sheet has
 /// it: whether it's done, the metadata it was started with, the customer and payment method, and the card (Stripe's code
 /// for it, never the number; its brand, last four digits, expiry, credit or debit, the country it was issued in, and the
@@ -209,6 +220,9 @@ public interface IPayments
 
     /// <summary>The card a payment intent was paid with and Stripe's rating of it, or null (not a card, or Stripe doesn't know it).</summary>
     Task<CardFacts?> CardAsync(string intentId);
+
+    /// <summary>An attempt at a card payment (a charge), with what became of it and the card tried, or null if Stripe doesn't know it or didn't answer.</summary>
+    Task<ChargeFacts?> ChargeAsync(string chargeId);
 
     /// <summary>The member's own customer to save cards under (migration 132; once: the key makes a retry the same customer), or null.</summary>
     Task<string?> CardCustomerAsync(Guid userId, string? email, string? name);
@@ -704,6 +718,28 @@ public sealed class StripePayments(StripeClient client) : IPayments
         }
     }
 
+    public async Task<ChargeFacts?> ChargeAsync(string chargeId)
+    {
+        try
+        {
+            // read as Stripe sent it (its outcome and the card tried), so a new API version changes nothing here
+            var c = Raw(await new ChargeService(client).GetAsync(chargeId));
+            if (c is null) return null;
+            static string? S(JsonNode? v) => v is JsonValue s && s.GetValueKind() == JsonValueKind.String ? s.GetValue<string>() : null;
+            static long N(JsonNode? v) => v is JsonValue n && n.GetValueKind() == JsonValueKind.Number && Js.Number(n) is var d && double.IsFinite(d) ? (long)d : 0;
+            var outcome = c["outcome"] as JsonObject;
+            var card = c["payment_method_details"]?["card"] as JsonObject;
+            var score = outcome?["risk_score"] is JsonValue sv && sv.GetValueKind() == JsonValueKind.Number && Js.Number(sv) is var n && n is >= 0 and <= 100 ? (int?)(int)n : null;
+            return new(S(c["id"]) ?? chargeId, S(outcome?["type"]), S(outcome?["reason"]), S(outcome?["risk_level"]), score, N(c["amount"]), S(c["currency"]), N(c["created"]),
+                Tyrebiter.Api.Endpoints.StripeWebhook.IdOf(c["payment_intent"]), Tyrebiter.Api.Endpoints.StripeWebhook.IdOf(c["customer"]),
+                S(card?["fingerprint"]), S(card?["brand"]), S(card?["last4"]), S(card?["country"]));
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
     public async Task<string?> CardCustomerAsync(Guid userId, string? email, string? name)
     {
         try
@@ -931,6 +967,7 @@ public sealed class NoPayments : IPayments
     public Task<ChargeOutcome> ChargeSavedAsync(SavedCharge charge) => Task.FromResult(new ChargeOutcome("error", null, null));
     public Task<IntentState?> IntentStateAsync(string intentId) => Task.FromResult<IntentState?>(null);
     public Task<CardFacts?> CardAsync(string intentId) => Task.FromResult<CardFacts?>(null);
+    public Task<ChargeFacts?> ChargeAsync(string chargeId) => Task.FromResult<ChargeFacts?>(null);
     public Task<string?> CardCustomerAsync(Guid userId, string? email, string? name) => Task.FromResult<string?>(null);
     public Task<CardSetupSheet?> CardSetupSheetAsync(string customerId, IReadOnlyDictionary<string, string> metadata, string idempotencyKey) => Task.FromResult<CardSetupSheet?>(null);
     public Task<SavedCardFacts?> SavedCardAsync(string id) => Task.FromResult<SavedCardFacts?>(null);

@@ -38,8 +38,9 @@ public sealed class HealthMarks(Db db, ILogger<HealthMarks> log)
 /// <summary>
 /// Stripe's messages (src/app/api/stripe/webhook): each is checked against the endpoint's signing secret, then a paid
 /// top-up, listing fee or invoice is recorded (once: the member's return records it too), a store's month is recorded
-/// or its subscription ended, and an ID check's result is saved. Stripe's own shapes are read as JSON, so a new API
-/// version changes nothing here.
+/// or its subscription ended, and an ID check's result is saved. A card payment that failed because Stripe Radar
+/// blocked it as too risky is kept for our team (migration 147: <see cref="CardBlocks"/>). Stripe's own shapes are read
+/// as JSON, so a new API version changes nothing here.
 /// </summary>
 public static class StripeWebhook
 {
@@ -123,6 +124,8 @@ public static class StripeWebhook
                     await Autobiller.StripeSaidAsync(db, obj["metadata"] as JsonObject ?? [], (string?)obj["id"] ?? "", "failed", (string?)obj["last_payment_error"]?["message"]);
                     outbox.Kick(ctx);
                 }
+                // any card payment to us Stripe Radar blocked as too risky (migration 147): counted in its member's risk score
+                await CardBlocks.RecordAsync(db, payments, obj, ctx.RequestAborted);
                 break;
             default:
                 log.LogDebug("Stripe sent {Type}; nothing to do", type);

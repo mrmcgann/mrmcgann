@@ -8795,6 +8795,10 @@
         "a": "Before it pays with a saved card, our app asks your phone to check it's you, with Face ID, Touch ID, your fingerprint or your phone's own lock, so nobody else holding your phone can pay with your card. The check happens on your phone: nothing about your face or fingerprint is sent to us. Your bank may also ask to check it's you."
       },
       {
+        "q": "My card was declined. What can I do?",
+        "a": "Card payments can be declined by your bank, or by our payment provider's fraud checks, which decline payments they rate as too risky. Either way nothing is charged. Check the card's details, or try another card in your own name; a top-up can also be paid by PayID or bank transfer. Trying the same card again usually won't help: if it keeps happening, ask your bank, or contact us."
+      },
+      {
         "q": "What's Autobiller?",
         "a": "A way to pay your Tyrebiter fees automatically, as Trade Me's Autobiller does. With it on, a fee can take your balance below zero, by up to $500, and each Thursday we charge what you owe to a saved card you chose, as a top-up with the usual top-up fee. We email you the day before with the amount, and never charge more than that: fees after the email wait for the next week. You can still top up yourself at any time, and then there's less to charge, or nothing."
       },
@@ -9143,14 +9147,14 @@
         "hits": [
           1,
           23,
-          28,
           29,
           30,
           31,
           32,
-          54,
-          94,
-          102
+          33,
+          55,
+          95,
+          103
         ]
       },
       {
@@ -9161,14 +9165,14 @@
         "hits": [
           1,
           23,
-          28,
           29,
           30,
           31,
           32,
-          54,
-          94,
-          102
+          33,
+          55,
+          95,
+          103
         ]
       },
       {
@@ -9182,14 +9186,14 @@
           24,
           25,
           28,
-          30,
+          29,
           31,
           32,
-          40,
-          53,
-          66,
-          68,
-          76
+          33,
+          41,
+          54,
+          67,
+          69
         ]
       },
       {
@@ -9199,7 +9203,7 @@
           "met"
         ],
         "hits": [
-          34
+          35
         ]
       },
       {
@@ -9212,11 +9216,11 @@
           9,
           11,
           14,
-          37,
           38,
-          59,
-          73,
-          91
+          39,
+          60,
+          74,
+          92
         ]
       },
       {
@@ -9226,9 +9230,9 @@
           "gst"
         ],
         "hits": [
-          31,
-          39,
-          78
+          32,
+          40,
+          79
         ]
       },
       {
@@ -9251,7 +9255,7 @@
         ],
         "hits": [
           0,
-          94
+          95
         ]
       },
       {
@@ -9260,18 +9264,18 @@
           "store"
         ],
         "hits": [
-          31,
           32,
-          35,
-          40,
-          44,
-          47,
-          60,
-          73,
+          33,
+          36,
+          41,
+          45,
+          48,
+          61,
           74,
           75,
           76,
-          77
+          77,
+          78
         ]
       },
       {
@@ -9281,8 +9285,8 @@
           "reply"
         ],
         "hits": [
-          44,
-          70
+          45,
+          71
         ]
       },
       {

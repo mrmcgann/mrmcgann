@@ -23,8 +23,9 @@ namespace Tyrebiter.Api.Endpoints;
 /// admin_member_note_pin(), admin_member_note_remove()). The member is the admin log's target, and the note's words
 /// never go into the log (noteText is one of auditDetail()'s secrets).
 /// Card payments (migration 130): the member's page carries their card payments to us, top-ups included
-/// (admin_member_cards(): what each paid for, the card's brand, last four digits and country, and Stripe's rating), and
-/// their saved cards (migration 132: admin_member_saved_cards(), never Stripe's ids).
+/// (admin_member_cards(): what each paid for, the card's brand, last four digits and country, and Stripe's rating), the
+/// card payments Stripe blocked as too risky (migration 147: admin_member_card_blocks(): what each was for, the card
+/// tried, why and Stripe's rating), and their saved cards (migration 132: admin_member_saved_cards(), never Stripe's ids).
 /// Autobiller (migration 133): the member's page carries theirs (admin_member_autobiller(): on or off, its card, the week's
 /// charge and the charges so far, who turned it off), and staff turn it off saying why ('autobiller-off' { userId, why }:
 /// admin_autobiller_off(); the member is told). The member is the admin log's target.
@@ -43,7 +44,7 @@ public static partial class AdminEndpoints
         try
         {
             return Edge.Json(await db.ScalarAsync(who!.Value,
-                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autobiller', admin_member_autobiller($1::uuid), 'fee_refunds', admin_fees($1::uuid, null), 'price_tests', admin_member_price_tests($1::uuid)))::text",
+                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'card_blocks', admin_member_card_blocks($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autobiller', admin_member_autobiller($1::uuid), 'fee_refunds', admin_fees($1::uuid, null), 'price_tests', admin_member_price_tests($1::uuid)))::text",
                 [id], ctx.RequestAborted) ?? "null");
         }
         catch (PostgresException e) when (e.MessageText.Contains("member_not_found", StringComparison.Ordinal))

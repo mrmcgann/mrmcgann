@@ -181,6 +181,16 @@ internal sealed class FakeStripe : IPayments
         return Task.FromResult(Cards.GetValueOrDefault(intentId));
     }
 
+    /// <summary>Stripe's record of each attempt at a card payment, by its charge (migration 147), and each one asked about.</summary>
+    public Dictionary<string, ChargeFacts> Attempts { get; } = [];
+    public List<string> AttemptsAsked { get; } = [];
+
+    public Task<ChargeFacts?> ChargeAsync(string chargeId)
+    {
+        AttemptsAsked.Add(chargeId);
+        return Task.FromResult(Down ? null : Attempts.GetValueOrDefault(chargeId));
+    }
+
     public Task<string?> CardCustomerAsync(Guid userId, string? email, string? name)
     {
         CardCustomers.Add(userId);

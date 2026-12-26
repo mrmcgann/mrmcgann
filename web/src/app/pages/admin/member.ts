@@ -49,6 +49,8 @@ export interface StaffMemberHistory {
   notes?: MemberNote[];
   /** their card payments to us, top-ups included, each with its card and Stripe's rating (migration 130: admin_member_cards()) */
   cards?: StaffCardPayment[];
+  /** card payments to us Stripe blocked as too risky, with the card tried (migration 147: admin_member_card_blocks()) */
+  card_blocks?: StaffCardBlock[];
   /** the cards they've saved to pay with (migration 132: admin_member_saved_cards(), never Stripe's ids) */
   saved?: (SavedCard & { country: string | null })[];
   /** their Autobiller (migration 133: admin_member_autobiller()) */
@@ -65,6 +67,12 @@ export interface StaffCardPayment {
   brand: string | null; last4: string | null; country: string | null; risk: string | null; score: number | null;
 }
 
+/** A card payment to us Stripe blocked as too risky, on a member's page (admin_member_card_blocks(), migration 147). */
+export interface StaffCardBlock {
+  id: number; kind: 'topup' | 'listing_fee' | 'store' | 'billing' | 'other'; amount: number; currency: string; at: string; what: string | null; lot: number | null;
+  brand: string | null; last4: string | null; country: string | null; reason: string; risk: string | null; score: number | null;
+}
+
 const fullName = (p: { first_name: string | null; last_name: string | null }) => `${p.first_name || ''} ${p.last_name || ''}`.trim() || MEMBER_PAGE.title;
 const someone = (s: Someone) => (s ? s.name || s.member_name || MEMBER_PAGE.title : MEMBER_PAGE.title);
 const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
@@ -79,7 +87,8 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
  * the score, each reason with its points, how it's worked out, and "Looks fine" while it's elevated or high. Our
  * team's notes about them come next (migration 129: member-notes.ts), and the pinned ones show at the very top. Their
  * card payments to us (migration 130) follow their top-ups: what each paid for, the card, and Stripe's rating, elevated
- * and highest in red; then the cards they've saved (migration 132), each by its brand, last four digits and expiry.
+ * and highest in red; the card payments Stripe blocked as too risky (migration 147), each with what it was for, the card
+ * tried and why, in red; then the cards they've saved (migration 132), each by its brand, last four digits and expiry.
  */
 @Component({
   selector: 'tb-admin-member',
@@ -203,6 +212,15 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
             @if (rating(p); as r) { · <b [style.color]="redFlag(p) ? 'var(--urgent)' : null" [attr.data-testid]="'card-rating-' + p.kind + '-' + p.id">{{ r }}</b> }
             · <span class="muted">{{ when(p.at) }}</span></span>
         } @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.cardBlocks }}</h2>
+        <p class="hint" style="margin:0">{{ w.cardBlocksLead }}</p>
+        @for (b of d.card_blocks ?? []; track b.id) {
+          <span [attr.data-testid]="'card-block-' + b.id">{{ money(b.amount, true) }} ·
+            @if (b.lot) { <a class="blue" [routerLink]="['/admin/listings', b.lot]">{{ w.paidFor(b.kind, b.what) }}</a> } @else { {{ w.paidFor(b.kind, b.what) }} }
+            · {{ w.card(b.brand, b.last4) }}{{ b.country ? ' (' + b.country + ')' : '' }}
+            · <b style="color:var(--urgent)" [attr.data-testid]="'card-block-why-' + b.id">{{ w.blockedWhy(b.reason, b.score) }}</b>
+            · <span class="muted">{{ when(b.at) }}</span></span>
+        } @empty { <span class="muted" data-testid="card-blocks-none">{{ w.none }}</span> }
         <h2 style="font-size:22px;font-weight:800">{{ w.savedCards }}</h2>
         <p class="hint" style="margin:0">{{ w.savedCardsLead }}</p>
         @for (c of d.saved ?? []; track c.id) {

@@ -23,8 +23,10 @@ const fnText = (sql, name) => {
   const end = sql.indexOf('$$;', sql.indexOf('$$', sql.indexOf(' as $$', start) + 6) - 1);
   return sql.slice(start, end + 3);
 };
-const later = files.filter((f) => f > m130file && /function public\.(member_risk|risk_on_stripe_line)\(/.test(read(MIG + f)));
-ok('copies: nothing after migration 130 changes them again (or this test moves on with it)', later.length === 0, later);
+// migration 147 copies member_risk() again, with the cards Stripe blocked a payment on (unit cardblocks holds it to this one)
+const later = files.filter((f) => f > m130file && !f.includes('000147_card_blocks') && /function public\.(member_risk|risk_on_stripe_line)\(/.test(read(MIG + f)));
+ok('copies: nothing after migration 130 changes them again but migration 147 (or this test moves on with it)', later.length === 0
+  && !/function public\.risk_on_stripe_line\(/.test(read(MIG + files.find((f) => f.includes('000147_card_blocks')))), later);
 const undo = {
   member_risk: (t) => t
     .replace("  -- a listing fee, a store's month, or a business's monthly invoice\n", "  -- a listing fee, or a business's monthly invoice\n")

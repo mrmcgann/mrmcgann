@@ -16,10 +16,21 @@ import { MARKET_PRIVACY } from '../../src/content/marketplace.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m100 = fs.readFileSync(new URL('../../supabase/migrations/20261231000100_risk_scores.sql', import.meta.url), 'utf8');
-const memberRisk = m100.slice(m100.indexOf('create or replace function public.member_risk('), m100.indexOf('-- 3. The members at elevated or high risk now'));
+// the latest copy of a function: member_risk() and risk_limits() were last changed by migration 147 (the cards Stripe
+// blocked a payment on; held to the ones before by unit cardblocks)
+const MIGS = new URL('../../supabase/migrations/', import.meta.url);
+const latest = (name) => {
+  for (const f of fs.readdirSync(MIGS).sort().reverse()) {
+    const sql = fs.readFileSync(new URL(f, MIGS), 'utf8');
+    const i = sql.lastIndexOf(`create or replace function public.${name}(`);
+    if (i >= 0) return sql.slice(i, sql.indexOf('$$;', sql.indexOf('$$', sql.indexOf(' as $$', i) + 6) - 1) + 3);
+  }
+  return '';
+};
+const memberRisk = latest('member_risk');
 
 // ----- the database's numbers and reasons -----
-const limits = JSON.parse(m100.match(/select '(\{"levels"[^']+\})'::jsonb/)[1]);
+const limits = JSON.parse(latest('risk_limits').match(/select '(\{"levels"[^']+\})'::jsonb/)[1]);
 ok('limits: as risk_limits() has them', JSON.stringify(limits) === JSON.stringify(RISK_LIMITS), JSON.stringify(limits));
 ok('reasons: every pattern kind is one', PATTERN_KIND_KEYS.every((k) => RISK_REASON_KEYS.includes(k)) && /risk_reason\(r\.kind, r\.c,/.test(memberRisk));
 const own = RISK_REASON_KEYS.filter((k) => !PATTERN_KIND_KEYS.includes(k));
@@ -96,7 +107,7 @@ ok('privacy: risk scores: what goes into them, that a person decides, and who se
   && ['card payments to us', 'disputed with their bank', 'fell through', 'in time', 'dispute reports', 'negative feedback', 'cash-outs', 'how new'].every((w) => privacy['Risk scores'].includes(w)),
   privacy['Risk scores']);
 const adm = privacy['Decisions made with computer programs'] || '';
-ok('privacy: decisions made by a program alone, and those a program helps a person make (APP 1.8)', /made by a program alone/.test(adm) && /highest risk/.test(adm)
+ok('privacy: decisions made by a program alone, and those a program helps a person make (APP 1.8)', /made by a program alone/.test(adm) && /decline a card payment they rate as too risky/.test(adm)
   && /closed straight away/.test(adm) && /our team decides/.test(adm) && /risk scores/.test(adm) && /a person will look at it again/.test(adm), adm);
 ok('privacy: and the kinds of information they use', /They use the information under What we collect and Linked accounts/.test(adm));
 ok('privacy: how long a risk score is kept', /A risk score is kept only while it's elevated or high/.test(privacy['How long we keep it']));

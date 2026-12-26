@@ -10106,7 +10106,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select risk_limits() l`);
   const LIM = q.rows[0].l;
   ok('risk: the numbers', LIM.levels.elevated === 30 && LIM.levels.high === 60 && LIM.max === 99 && LIM.days === 365 && LIM.cardDays === 90 && LIM.cashoutDays === 30
-    && LIM.newDays === 30 && JSON.stringify(LIM.points.unpaid) === '[20,45]' && JSON.stringify(LIM.points.negative) === '[5,10,20]' && Object.keys(LIM.points).length === 17,
+    && LIM.newDays === 30 && JSON.stringify(LIM.points.unpaid) === '[20,45]' && JSON.stringify(LIM.points.negative) === '[5,10,20]'
+    && Object.keys(LIM.points).length === 18 && JSON.stringify(LIM.points.card_blocked) === '[30,50,60]' /* the cards Stripe blocked a payment on: migration 147 */,
     JSON.stringify(LIM));
   q = await c.query(`select risk_reason('unpaid', 1) a, risk_reason('unpaid', 2) b, risk_reason('unpaid', 7) c, risk_reason('negative', 2) d, risk_reason('new', 0) e,
     risk_reason('nothing', 3) f`);
@@ -15119,6 +15120,149 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = await c.query(`select count(*)::int n from admin_audit where target in ($1, $2)`, [`ad_banners:${LG}`, `ad_banners:${OURS}`]);
   ok('large: in the admin log', r.rows[0].n >= 2, JSON.stringify(r.rows));
   await c.query(`update ad_banners set active = false where id in ($1, $2, $3, $4)`, [LG, LG2, OURS, RAIL]);
+}
+
+// ---------- card payments Stripe blocked (migration 147): Stripe Radar's blocks counted in each member's risk score ----------
+{
+  const P = { ONE: 'a1470000-0000-4000-8000-000000000001', TWO: 'a1470000-0000-4000-8000-000000000002', THREE: 'a1470000-0000-4000-8000-000000000003',
+    BIZ: 'a1470000-0000-4000-8000-000000000004', OWN: 'a1470000-0000-4000-8000-000000000005', SAVER: 'a1470000-0000-4000-8000-000000000006' };
+  await c.query(`insert into auth.users (id, email) values ($1, 'one.147@x.au'), ($2, 'two.147@x.au'), ($3, 'three.147@x.au'), ($4, 'biz.147@x.au'),
+    ($5, 'own.147@x.au'), ($6, 'saver.147@x.au')`, [P.ONE, P.TWO, P.THREE, P.BIZ, P.OWN, P.SAVER]);
+  for (const [id, first] of [[P.ONE, 'Olive'], [P.TWO, 'Theo'], [P.THREE, 'Tia'], [P.BIZ, 'Bree'], [P.OWN, 'Oscar'], [P.SAVER, 'Sam']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Blocked', terms_version = $3 where id = $1`, [id, first, TERMS_REAL.buyer_version]);
+  }
+  await c.query(`update profiles set role = 'admin' where id = $1`, [P.OWN]);
+  const asWho = async (id, sql, params = [], aal = 'aal1') => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal })]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const replicaRun = async (fn) => {
+    await c.query(`set session_replication_role = replica`);
+    try { return await fn(); } finally { await c.query(`set session_replication_role = origin`); }
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const block = async (b) => (await as('service', `select card_block($1::jsonb) x`, [JSON.stringify({ type: 'blocked', reason: 'highest_risk_level', amount: 5125,
+    currency: 'aud', risk: 'highest', score: 91, at: now - 60, brand: 'Visa', last4: '4242', country: 'au', ...b })])).rows?.[0]?.x;
+  const row = async (charge) => (await c.query(`select * from card_blocks where charge = $1`, [charge])).rows[0];
+  const keysOf = (x) => (x?.reasons || []).map((y) => `${y.key}:${y.count}:${y.points}`).join(',');
+  const mr = async (id) => (await as('service', `select member_risk($1) r`, [id])).rows?.[0]?.r;
+
+  let q = await c.query(`select card_block_limits() l, risk_limits()->'points'->'card_blocked' p`);
+  ok('blocked: kept 2 years, Radar\'s default rule and its other rules only, and each card 30 points, 50 for two, 60 for three or more',
+    q.rows[0].l.keepDays === 730 && q.rows[0].l.reasons.join() === 'highest_risk_level,rule' && JSON.stringify(q.rows[0].p) === '[30,50,60]', JSON.stringify(q.rows));
+
+  // a top-up Stripe blocked as highest risk: whose it was from the top-up, the card tried, why and Radar's rating, once
+  const T = (await asWho(P.ONE, `select topup_start(50, 'card') t`)).rows?.[0]?.t;
+  ok('blocked: a top-up Stripe blocked as too risky is kept', await block({ charge: 'ch_block147_one', intent: 'pi_block147_one', kind: 'topup', item: T?.id,
+    user: P.TWO, fingerprint: 'fpBLOCK147AAAA' }) === true);
+  let K = await row('ch_block147_one');
+  ok('blocked: as the top-up\'s member (never the one it names when the top-up says otherwise), with the card tidied, why and the rating', K?.user_id === P.ONE
+    && K.kind === 'topup' && String(K.item) === String(T?.id) && Number(K.amount) === 51.25 && K.currency === 'aud' && K.reason === 'highest_risk_level'
+    && K.risk === 'highest' && K.risk_score === 91 && K.fingerprint === 'fpBLOCK147AAAA' && K.brand === 'visa' && K.last4 === '4242' && K.country === 'AU'
+    && Math.abs(new Date(K.blocked_at).getTime() / 1000 - (now - 60)) < 2 && K.intent === 'pi_block147_one', JSON.stringify(K));
+  ok('blocked: once', await block({ charge: 'ch_block147_one', kind: 'topup', item: T?.id, fingerprint: 'fpBLOCK147ZZZZ' }) === false
+    && (await row('ch_block147_one')).fingerprint === 'fpBLOCK147AAAA');
+  q = await as('service', `select card_block_known('ch_block147_one') a, card_block_known('ch_block147_nope') b`);
+  ok('blocked: the API asks whether it has one already, so Stripe isn\'t asked again', q.rows?.[0]?.a === true && q.rows[0].b === false, JSON.stringify(q));
+
+  // only Radar's blocks: never a bank's decline, and never Stripe's Adaptive Acceptance (a payment the bank's unlikely to approve)
+  ok('blocked: a bank\'s decline isn\'t one', await block({ charge: 'ch_block147_bank', type: 'issuer_declined', reason: 'stolen_card', user: P.ONE }) === false);
+  ok('blocked: nor Stripe blocking one it thinks the bank won\'t approve', await block({ charge: 'ch_block147_aa', reason: 'low_probability_of_authorization', risk: 'normal', user: P.ONE }) === false);
+  ok('blocked: nor anything that isn\'t a charge, an amount or a time', await block({ charge: 'nope', user: P.ONE }) === false
+    && await block({ charge: 'ch_block147_noamount', amount: null, user: P.ONE }) === false && await block({ charge: 'ch_block147_neg', amount: -5, user: P.ONE }) === false
+    && await block({ charge: 'ch_block147_future', at: now + 3 * 86400, user: P.ONE }) === false && await block({ charge: 'ch_block147_pi', intent: 'card_x', user: P.ONE }) === false);
+  ok('blocked: nor one that isn\'t anyone\'s', await block({ charge: 'ch_block147_nobody', user: 'a1470000-0000-4000-8000-0000000000ff' }) === false
+    && await block({ charge: 'ch_block147_nothing' }) === false && await block({ charge: 'ch_block147_cus', customer: 'cus_nobody147' }) === false);
+
+  // a listing fee by one of Stripe's rules: the listing's seller, without the card's code (its number never comes)
+  const lot = await replicaRun(async () => (await c.query(`insert into lots (id, title, status, method, seller_id, starts_at, ends_at, start_price, collect_from, category, state)
+    values ((select max(id) + 1 from lots), 'Ranger bull bar', 'draft', 'auction', $1, now(), now() + interval '7 days', 100, 'seller', 'car-parts', 'QLD') returning id`, [P.TWO])).rows[0].id);
+  ok('blocked: a listing fee blocked by one of Stripe\'s rules, as the listing\'s seller', await block({ charge: 'ch_block147_fee', kind: 'listing_fee', item: lot, reason: 'rule',
+    risk: 'normal', score: 12, fingerprint: '', brand: 'mastercard', last4: '5555', country: 'NZ' }) === true);
+  K = await row('ch_block147_fee');
+  ok('blocked: a rule\'s reason, its rating, and no card without Stripe\'s code for it', K?.user_id === P.TWO && K.kind === 'listing_fee' && String(K.item) === String(lot)
+    && K.reason === 'rule' && K.risk === 'normal' && K.risk_score === 12 && K.fingerprint === null && K.brand === null && K.last4 === null, JSON.stringify(K));
+
+  // a store's month (its subscription's payments carry nothing of ours), a business's monthly invoicing and the member's own
+  // saved cards, each by its Stripe customer
+  const store = (await c.query(`insert into stores (owner_id, slug, name, approval, status, paid_until) values ($1, 'blocked-147', 'Bree Blocked Parts', 'approved', 'active', now() + interval '30 days')
+    returning id`, [P.BIZ])).rows[0].id;
+  await c.query(`insert into store_private (store_id, stripe_customer) values ($1, 'cus_store147') on conflict (store_id) do update set stripe_customer = excluded.stripe_customer`, [store]);
+  ok('blocked: a store\'s month by its Stripe customer, as the store\'s owner', await block({ charge: 'ch_block147_store', intent: 'pi_block147_store', customer: 'cus_store147',
+    fingerprint: 'fpBLOCK147SSSS' }) === true && (await row('ch_block147_store'))?.user_id === P.BIZ && (await row('ch_block147_store')).kind === 'store'
+    && String((await row('ch_block147_store')).item) === String(store));
+  await replicaRun(async () => c.query(`insert into billing_accounts (user_id, status, stripe_customer) values ($1, 'open', 'cus_bill147')`, [P.THREE]));
+  await c.query(`update profiles set stripe_customer_id = 'cus_member147' where id = $1`, [P.SAVER]);
+  ok('blocked: a business\'s monthly invoicing by its customer, and the member\'s own by theirs', await block({ charge: 'ch_block147_bill', customer: 'cus_bill147' }) === true
+    && (await row('ch_block147_bill'))?.user_id === P.THREE && (await row('ch_block147_bill')).kind === 'billing'
+    && await block({ charge: 'ch_block147_saver', customer: 'cus_member147', kind: 'whatever', item: 77 }) === true
+    && (await row('ch_block147_saver'))?.user_id === P.SAVER && (await row('ch_block147_saver')).kind === 'other' && (await row('ch_block147_saver')).item === null);
+
+  // the risk score: the cards Stripe blocked a payment on in the last 90 days, each card once
+  let R = await mr(P.ONE);
+  let S = (await c.query(`select * from member_risks where user_id = $1`, [P.ONE])).rows[0];
+  ok('blocked: a card Stripe blocked a payment on adds 30, kept as it\'s blocked', keysOf(R) === 'card_blocked:1:30,new:1:10' && R.reasons[0].facts?.score === 91
+    && S?.score === 40 && S.level === 'elevated', JSON.stringify([R, S]));
+  await block({ charge: 'ch_block147_one_again', kind: 'topup', item: T?.id, fingerprint: 'fpBLOCK147AAAA', score: 95 });
+  R = await mr(P.ONE);
+  ok('blocked: trying the same card again isn\'t counted again', keysOf(R) === 'card_blocked:1:30,new:1:10' && R.reasons[0].facts?.score === 95, JSON.stringify(R));
+  await block({ charge: 'ch_block147_one_b', kind: 'topup', item: T?.id, fingerprint: 'fpBLOCK147BBBB' });
+  R = await mr(P.ONE);
+  S = (await c.query(`select * from member_risks where user_id = $1`, [P.ONE])).rows[0];
+  ok('blocked: a second card makes 50, and with a new account that\'s high risk', keysOf(R) === 'card_blocked:2:50,new:1:10' && S?.score === 60 && S.level === 'high', JSON.stringify([R, S]));
+  await block({ charge: 'ch_block147_one_c', kind: 'topup', item: T?.id, fingerprint: 'fpBLOCK147CCCC' });
+  await block({ charge: 'ch_block147_one_d', kind: 'topup', item: T?.id, fingerprint: '' });
+  ok('blocked: three or more cards make 60 (a payment without Stripe\'s code for its card counts alone)', keysOf(await mr(P.ONE)) === 'card_blocked:4:60,new:1:10');
+  await c.query(`update card_blocks set blocked_at = now() - interval '91 days' where user_id = $1`, [P.ONE]);
+  ok('blocked: 90 days on, they don\'t count', keysOf(await mr(P.ONE)) === 'new:1:10');
+  await c.query(`update card_blocks set blocked_at = now() - interval '1 hour' where user_id = $1`, [P.ONE]);
+
+  // linked accounts: a card tried on two accounts links them, and one tried on an account we've closed is a pattern
+  await block({ charge: 'ch_block147_twin', user: P.TWO, kind: 'listing_fee', item: lot, fingerprint: 'fpBLOCK147AAAA' });
+  r = await c.query(`select member_link_kinds($1, $2) k, (select array_agg(distinct source) from identity_keys where user_id = $2 and kind = 'card') s`, [P.ONE, P.TWO]);
+  ok('blocked: a card tried on two accounts links them, by Stripe\'s code for it', JSON.stringify(r.rows[0].k) === '["card"]' && JSON.stringify(r.rows[0].s) === '["blocked"]',
+    JSON.stringify(r.rows));
+  await c.query(`update profiles set suspended = true, suspended_at = now(), suspended_reason = 'Stolen cards' where id = $1`, [P.ONE]);
+  await block({ charge: 'ch_block147_three', user: P.THREE, fingerprint: 'fpBLOCK147BBBB' });
+  q = await c.query(`select facts from member_patterns where kind = 'linked_closed' and user_id = $1 and other_id = $2 and status = 'open'`, [P.THREE, P.ONE]);
+  ok('blocked: a card tried on an account we\'ve closed is found as it\'s tried', JSON.stringify(q.rows[0]?.facts?.kinds) === '["card"]' && q.rows[0].facts.reason === 'Stolen cards',
+    JSON.stringify(q.rows));
+
+  // staff see each one, newest first, with what it was for, the card tried, why and the rating
+  r = await asWho(P.OWN, `select admin_member_card_blocks($1) x`, [P.TWO], 'aal2');
+  const L = r.rows?.[0]?.x || [];
+  ok('blocked: staff see them newest first, with what each was for and the listing', L.length === 2 && L.every((x) => x.kind === 'listing_fee' && x.what === 'Ranger bull bar'
+    && x.lot === Number(lot)) && L[0].reason === 'highest_risk_level' && L[0].brand === 'visa' && L[0].last4 === '4242' && L[0].country === 'AU' && L[0].risk === 'highest'
+    && L[0].score === 91 && Number(L[0].amount) === 51.25 && L[1].reason === 'rule' && L[1].score === 12, JSON.stringify(L));
+  r = await asWho(P.OWN, `select admin_member_card_blocks($1) x`, [P.ONE], 'aal2');
+  ok('blocked: a top-up by its reference', (r.rows?.[0]?.x || []).length === 5 && r.rows[0].x.every((x) => x.kind === 'topup' && x.what === T?.reference && x.lot === null), JSON.stringify(r));
+  r = await asWho(P.OWN, `select admin_member_card_blocks($1) x`, [P.BIZ], 'aal2');
+  ok('blocked: a store\'s month by its store\'s name', JSON.stringify((r.rows?.[0]?.x || []).map((x) => [x.kind, x.what])) === '[["store","Bree Blocked Parts"]]', JSON.stringify(r));
+  ok('blocked: only our team', /not_admin/.test((await asWho(P.TWO, `select admin_member_card_blocks($1)`, [P.TWO])).error ?? ''));
+
+  // never a member's: not the table, not keeping one, not asking whether one's kept
+  ok('blocked: the table is the server\'s alone', /permission denied/.test((await asWho(P.TWO, `select * from card_blocks`)).error ?? '')
+    && /permission denied/.test((await as('anon', `select * from card_blocks`)).error ?? ''));
+  ok('blocked: and so is keeping one, or asking', /permission denied/.test((await asWho(P.TWO, `select card_block('{}'::jsonb)`)).error ?? '')
+    && /permission denied/.test((await asWho(P.TWO, `select card_block_known('ch_block147_one')`)).error ?? '')
+    && /permission denied/.test((await asWho(P.TWO, `select card_blocks_prune()`)).error ?? ''));
+
+  // kept 2 years, and deleted with the account unless we closed it first
+  await c.query(`update card_blocks set blocked_at = now() - interval '731 days' where charge = 'ch_block147_bill'`);
+  r = await as('service', `select card_blocks_prune() n`);
+  ok('blocked: kept 2 years', r.rows?.[0]?.n >= 1 && !(await row('ch_block147_bill')) && !!(await row('ch_block147_three')), JSON.stringify(r));
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [P.TWO]);
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [P.ONE]);
+  q = await c.query(`select user_id, count(*)::int n from card_blocks where user_id in ($1, $2) group by user_id`, [P.ONE, P.TWO]);
+  ok('blocked: deleted with the account, unless we closed it first', q.rows.length === 1 && q.rows[0].user_id === P.ONE && q.rows[0].n === 5, JSON.stringify(q.rows));
+  ok('blocked: and never kept for an account that\'s been deleted', await block({ charge: 'ch_block147_gone', user: P.TWO }) === false);
+  await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

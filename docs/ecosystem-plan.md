@@ -1102,5 +1102,19 @@ tracked), in the advertiser's report, spreadsheet and email. Beside the results,
 version). Not yet: video in the apps (Trade Me's runs on desktop), a second in-search place for video, and online
 booking.
 
+## Stage 6, part 19: card payments Stripe blocked as too risky (built)
+
+Rory (26 December 2026 in Auckland, "Okay next" after video ads): the last Next note of the Payments rows. Stripe Radar
+blocks a card payment it rates as too risky (its default rule for the highest risk, or one of its rules); Trade Me holds a
+card payment it suspects isn't the cardholder's until they verify it. We hold no member's money, so Stripe's block stands
+and now counts: each card payment to us Stripe blocked is kept once (from Stripe's message that the payment failed, or
+matching with Stripe when that never came), with whose it was, what it was for, the card tried (Stripe's code for it,
+never the number) and why. It adds to the member's risk score for 90 days, each card once (30, 50 for two cards, 60 for
+three or more), links the accounts a card is tried on (one tried on an account we closed is found as it's tried), and
+our team sees it on the member's staff page. Never a bank's decline or Stripe's Adaptive Acceptance, which aren't about
+fraud. Kept 2 years. Privacy and Help say so (the terms are unchanged). Migration 147, register section 96. Not yet: a
+bank's decline of a lost or stolen card as a reason of its own, Radar for SetupIntents, and the first website's staff
+pages.
+
 Next: the next row to Trade Me's standard.
 

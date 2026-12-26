@@ -187,6 +187,13 @@ export const MEMBER_PAGE = {
   savedCards: "Saved cards",
   savedCardsLead: "The cards they've saved to pay our fees with, newest first: each by its brand, last four digits and expiry (Stripe keeps the card). Accounts that save one card are linked.",
   savedOn: (added: string, used: string | null) => used ? `saved ${added}, last used ${used}` : `saved ${added}, not used yet`,
+  /** card payments to us Stripe's fraud checks blocked as too risky, each with the card tried (migration 147: admin_member_card_blocks()) */
+  cardBlocks: "Card payments Stripe blocked",
+  cardBlocksLead: "Payments to us that Stripe's fraud checks blocked as too risky, newest first: what each was for, the card tried and why. Nothing was charged, and they weren't told why. Accounts a card is tried on are linked.",
+  /** why Stripe blocked one: Radar's default rule (the highest risk, with its score where Stripe gives one) or one of its rules */
+  blockedWhy: (reason: string, score?: number | null) =>
+    reason === "highest_risk_level" ? `Stripe rated it highest risk${score != null && Number.isFinite(Number(score)) ? ` (score ${Number(score)})` : ""}`
+      : reason === "rule" ? "One of Stripe's fraud rules blocked it" : "Stripe blocked it",
   paidFor: (kind: string, what: string | null) =>
     kind === "topup" ? (what ? `Top-up ${what}` : "Top-up")
       : kind === "listing_fee" ? (what ? `Listing fee: ${what}` : "Listing fee")

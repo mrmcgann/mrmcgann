@@ -7,7 +7,7 @@ import { MEMBER_PAGE, PATTERN_KINDS } from '@/lib/patternWords';
 import { RISK_PAGE } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { Api } from '../../core/api';
-import { AdminMemberPage, type StaffCardPayment, type StaffMemberHistory } from './member';
+import { AdminMemberPage, type StaffCardBlock, type StaffCardPayment, type StaffMemberHistory } from './member';
 import { Staff } from '../../core/staff';
 
 /** the roles the page is opened with (staff roles, migration 128) */
@@ -261,6 +261,44 @@ describe('card payments on a member (migration 130)', () => {
     const r = await open([history({ cards: [] })]);
     expect(r.q('admin-member-cashouts')!.textContent).toContain(MEMBER_PAGE.cardPayments);
     expect(r.q('card-payment-topup-3')).toBeNull();
+  });
+});
+
+describe('card payments Stripe blocked on a member (migration 147)', () => {
+  const BLOCKS: StaffCardBlock[] = [
+    { id: 9, kind: 'listing_fee', amount: 49, currency: 'aud', at: '2026-12-26T02:00:00Z', what: 'Patrol snorkel', lot: 10920, brand: 'visa', last4: '4242', country: 'AU',
+      reason: 'rule', risk: 'normal', score: 8 },
+    { id: 8, kind: 'topup', amount: 51.25, currency: 'aud', at: '2026-12-25T02:00:00Z', what: 'TU0000052', lot: null, brand: 'mastercard', last4: '5555', country: 'NZ',
+      reason: 'highest_risk_level', risk: 'highest', score: 93 },
+    { id: 7, kind: 'store', amount: 71.5, currency: 'aud', at: '2026-12-24T02:00:00Z', what: 'Sol Spares', lot: null, brand: null, last4: null, country: null,
+      reason: 'highest_risk_level', risk: 'highest', score: null },
+  ];
+
+  it('lists each one with what it was for, the card tried and why, in red', async () => {
+    const r = await open([history({ card_blocks: BLOCKS })]);
+    const box = r.q('admin-member-cashouts')!;
+    expect(box.textContent).toContain(MEMBER_PAGE.cardBlocks);
+    expect(box.textContent).toContain(MEMBER_PAGE.cardBlocksLead);
+    const fee = r.q('card-block-9', box)!;
+    expect(fee.textContent).toContain('$49.00');
+    expect(fee.querySelector('a')!.getAttribute('href')).toBe('/admin/listings/10920');
+    expect(fee.querySelector('a')!.textContent).toBe('Listing fee: Patrol snorkel');
+    expect(fee.textContent).toContain('Visa ending 4242 (AU)');
+    expect(r.q('card-block-why-9')!.textContent).toBe("One of Stripe's fraud rules blocked it");
+    expect(r.q('card-block-why-9')!.style.color).toBe('var(--urgent)');
+    expect(r.q('card-block-8')!.textContent).toContain('Top-up TU0000052');
+    expect(r.q('card-block-8')!.textContent).toContain('Mastercard ending 5555 (NZ)');
+    expect(r.q('card-block-why-8')!.textContent).toBe('Stripe rated it highest risk (score 93)');
+    expect(r.q('card-block-7')!.textContent).toContain('Store: Sol Spares');
+    expect(r.q('card-block-7')!.textContent).toContain('· Card ·');
+    expect(r.q('card-block-why-7')!.textContent).toBe('Stripe rated it highest risk');
+    expect(r.q('card-blocks-none')).toBeNull();
+  });
+
+  it('says when there are none', async () => {
+    const r = await open([history({ card_blocks: [] })]);
+    expect(r.q('admin-member-cashouts')!.textContent).toContain(MEMBER_PAGE.cardBlocks);
+    expect(r.q('card-blocks-none')!.textContent).toBe(MEMBER_PAGE.none);
   });
 });
 

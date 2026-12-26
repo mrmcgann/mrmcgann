@@ -571,6 +571,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("chatsPrune", async () => JsonNode.Parse(await CallAsync("chats_prune") ?? "null"))) await Done("chats_prune");
         }
+        // card payments Stripe blocked as too risky (migration 147): 2 years after each
+        if (Due("card_blocks_prune", 5, 20) && Left() > 60_000)
+        {
+            if (await Step("cardBlocksPrune", async () => JsonValue.Create(await CountAsync("card_blocks_prune")))) await Done("card_blocks_prune");
+        }
         // saved cards (migration 132): the reminder 30 days before one expires, once a card, in the morning
         if (Due("cards_expiry", 9, 10) && Left() > 60_000)
         {
