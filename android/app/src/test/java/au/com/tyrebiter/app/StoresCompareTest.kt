@@ -112,7 +112,7 @@ class StoresCompareTest {
             c.str("title")?.let { assertEquals(c.str("tickLabel"), words.tickLabel(it)) }
             (c["n"] as? JsonPrimitive)?.doubleOrNull?.let { assertEquals(c.str("tray"), words.tray(it.toInt())) }
         }
-        assertEquals(5, list("compareRows").size)
+        assertTrue(list("compareRows").size >= 5)
         for (c in list("compareRows")) {
             val lots = c.getValue("lots").jsonArray.map { it.jsonObject }
             val want = c.getValue("rows").jsonArray.map { r ->

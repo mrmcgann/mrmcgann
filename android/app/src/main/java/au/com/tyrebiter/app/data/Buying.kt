@@ -136,6 +136,8 @@ data class LotMe(
     /** A seller's Fixed Price Offer sent to them, or whether they can ask the seller for one (migration 131). */
     @SerialName("fixed_offer") val fixedOffer: FixedOfferView? = null,
     @SerialName("fixed_ask") val fixedAsk: FixedAsk? = null,
+    /** Their side of a listing that takes offers, or that they've made one on (migration 150). */
+    @SerialName("price_offer") val priceOffer: MyPriceOffer? = null,
 ) {
     /** How many they've bought from it, all told. */
     val bought: Int get() = purchases.sumOf { it.quantity }
@@ -304,6 +306,9 @@ data class Pickup(val address: String? = null, val notes: String? = null)
 data class SaleContacts(
     val seller: Party? = null,
     val pay: SellerAccount? = null,
+    /** The two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank transfer
+     *  nor PayID taken, so there's no account to pay into. */
+    val arrange: Boolean = false,
     val pickup: Pickup? = null,
     val delivery: DeliveryChoice? = null,
     val shipping: Double? = null,
@@ -457,8 +462,9 @@ object BuyLines {
 
     // ---- the next bid (the database's rule: place_bid() refuses less)
 
-    /** The step between bids: $100 under $5,000, $250 under $20,000, then $500. */
-    fun bidIncrement(n: Double): Double = if (n < 5000) 100.0 else if (n < 20000) 250.0 else 500.0
+    /** The step between bids, Trade Me's in whole dollars: $1 up to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then
+     *  $100 (bid_increment(), migration 151). */
+    fun bidIncrement(n: Double): Double = if (n < 200) 1.0 else if (n < 1000) 5.0 else if (n < 5000) 10.0 else if (n < 25000) 50.0 else 100.0
 
     /** The least the next bid can be: the opening price (at least $1) before anyone bids, then a step above the bid. */
     fun nextBid(currentBid: Double, bidCount: Int, startPrice: Double): Double =
@@ -559,7 +565,12 @@ object BuyLines {
 
     // ---- after the close
 
-    fun soldLine(mine: Boolean, price: Double?) = if (mine) "You bought it." else "Sold for ${money(price ?: 0.0)}."
+    /** What it sold for, or (sold by an offer, migration 150) that what it sold for is between the seller and the buyer. */
+    fun soldLine(mine: Boolean, price: Double?) = when {
+        mine -> "You bought it."
+        price == null || price <= 0 -> "Sold. The seller accepted an offer. What it sold for is between them and the buyer."
+        else -> "Sold for ${money(price)}."
+    }
     fun referredLine(leading: Boolean, bid: Double, decisionBy: String?) =
         if (leading) "Bidding ended below the reserve. Your bid of ${money(bid)} has gone to the seller, who has until ${MemberWords.dateLong(decisionBy)} to accept or decline. Your bid stays binding until then."
         else "Bidding ended below the reserve and the highest bid is with the seller. If they decline, offers will open here."

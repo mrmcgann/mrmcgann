@@ -106,9 +106,9 @@ object Compare {
         return if ('.' in s) s.trimEnd('0').trimEnd('.') else s
     }
 
-    /** What it costs now: its sale price, the current bid, the price bidding starts at, or its asking price (comparePrice()). */
+    /** What it costs now: its sale price (just "Sold" for one an offer sold), the current bid, the price bidding starts at, or its asking price (comparePrice()). */
     fun price(l: JsonObject): String {
-        if (str(l, "status") == "sold") return "${Words.money(n(l["sold_price"]))} (sold)"
+        if (str(l, "status") == "sold") return if (n(l["sold_price"]) > 0) "${Words.money(n(l["sold_price"]))} (sold)" else "Sold"
         if (str(l, "method") == "classified") {
             val asking = l["asking_price"]?.takeIf { it !is JsonNull } ?: l["start_price"]
             return "${Words.money(n(asking))} (asking${if (truthy(l["near_offer"])) ", or near offer" else ""})"

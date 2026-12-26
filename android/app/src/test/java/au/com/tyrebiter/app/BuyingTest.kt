@@ -283,7 +283,7 @@ class BuyingTest {
         val l = TyrebiterApi.parseListing(fixture("lot-bid.json"))
         val now = Instant.parse("2026-12-18T08:00:00Z")
         var box = BidBox(LiveState.of(l.bundle.lot, l.trade), l.bundle.lot.startPrice ?: 0.0)
-        assertTrue(box.minNext == 6250.0 && box.shownPrice == 6000.0 && box.buyNow == null)
+        assertTrue(box.minNext == 6050.0 && box.shownPrice == 6000.0 && box.buyNow == null)
         assertTrue(box.leading(me) && !box.leading("someone") && !box.leading(null))
         assertTrue(!box.mine(null, null) && box.mine(null, "abc"))
 
@@ -291,7 +291,7 @@ class BuyingTest {
         box = box.apply(box.live.copy(bidCount = 3, currentBid = 5750.0, serverTime = "2026-12-18T08:00:05Z"), now)
         assertTrue(box.live.currentBid == 6000.0 && box.skewMs == 5_000L)
         box = box.apply(box.live.copy(bidCount = 5, currentBid = 6250.0), now)
-        assertEquals(6500.0, box.minNext, 0.0)
+        assertEquals(6300.0, box.minNext, 0.0)
         // closed by the clock, or by its state; sold shows what it sold for
         box = box.apply(box.live.copy(endsAt = "2026-12-18T08:00:03Z"), now)
         assertTrue(box.ended(now))

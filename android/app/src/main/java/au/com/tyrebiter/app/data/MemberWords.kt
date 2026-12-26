@@ -207,7 +207,7 @@ object MemberWords {
     /** Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour. */
     fun watchState(
         status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Instant,
-        method: String? = null, askingLabel: String = "Asking price", buyLabel: String = "Buy Now",
+        method: String? = null, soldPrice: Double? = null, askingLabel: String = "Asking price", buyLabel: String = "Buy Now",
     ): State {
         // Buy Now only (migration 89): nobody bids; it's bought until they've all sold, it ends, or its seller takes it down
         if (method == "buynow") {
@@ -215,15 +215,17 @@ object MemberWords {
             if (listed) return State("watch", buyLabel, "#FFFFFF")
             return State(if (status == "sold") "sold" else "passed", if (status == "sold") "Sold" else if (status == "cancelled") "Taken down" else "Ended", "var(--panel2)")
         }
-        // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down
+        // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down. It sells here
+        // only by an offer (migration 150)
         if (method == "classified") {
+            if (status == "sold") return if (winnerId != null && winnerId == userId) State("won", "You bought it", "var(--mint)") else State("sold", "Sold", "var(--panel2)")
             val listed = status == "live" && (endsAt == null || (Words.instant(endsAt)?.isAfter(now) ?: false))
             return if (listed) State("watch", askingLabel, "#FFFFFF") else State("passed", if (status == "cancelled") "Taken down" else "Ended", "var(--panel2)")
         }
         val bid = myMax != null
         val me = userId ?: "\u0000"
         when (status) {
-            "sold" -> return if (winnerId == me) State("won", "You won", "var(--mint)") else State(if (bid) "lost" else "sold", if (bid) "Didn't win" else "Sold", "var(--panel2)")
+            "sold" -> return if (winnerId == me) State("won", if ((soldPrice ?: 0.0) > 0) "You won" else "You bought it", "var(--mint)") else State(if (bid) "lost" else "sold", if (bid) "Didn't win" else "Sold", "var(--panel2)")
             "referred" -> return if (leaderId == me) State("referred", "Your bid is with the seller", "var(--sun)")
             else State(if (bid) "lost" else "referred", "Referred to the seller", "var(--panel2)")
             "offers" -> return State("offers", "Offers open", "var(--sun)")
@@ -240,6 +242,8 @@ object MemberWords {
         if (method == "buynow") {
             return if (status == "cancelled") "Its seller took it down" else if (status == "live") buyType else if (status == "sold") "It sold" else "Its listing ran its time"
         }
+        // sold by an offer (migration 150): how, never for how much
+        if (status == "sold" && (soldPrice ?: 0.0) <= 0) return if (k == "won") "You bought it with an offer" else "Sold: the seller accepted an offer"
         if (method == "classified") {
             return if (status == "cancelled") "Its seller took it down" else if (status == "live") "Listed with an asking price" else "Its listing ran its time"
         }
@@ -369,18 +373,19 @@ data class BalanceRules(
 
 /**
  * The watchlist as the website's watchlist page lays it out (web/src/app/pages/member/watchlist.ts): what's shown (what
- * they watch, and everything they've bid on), each listing's state for this member, the tabs and their counts, the order,
- * the line under the heading, and the listings they've been outbid on.
+ * they watch, everything they've bid on, and what they've an offer on that's still going: migration 150), each listing's
+ * state for this member, the tabs and their counts, the order, the line under the heading, and the listings they've been
+ * outbid on.
  */
 class WatchBoard(val items: List<WatchItem>, private val userId: String?, val now: Instant) {
-    val visible: List<WatchItem> get() = items.filter { it.side.watched || it.side.myMax != null }
+    val visible: List<WatchItem> get() = items.filter { it.side.watched || it.side.myMax != null || it.side.priceOffer != null }
 
     fun isLive(i: WatchItem) = i.lot.status == "live" && (i.lot.endsAt == null || (Words.instant(i.lot.endsAt)?.isAfter(now) ?: false))
 
     /** Closing within a day. */
     fun soon(i: WatchItem) = isLive(i) && ends(i) - now.toEpochMilli() < 86_400_000
 
-    fun state(i: WatchItem) = MemberWords.watchState(i.lot.status, i.lot.endsAt, i.side.myMax, i.side.leaderId, i.side.winnerId, userId, now, method = i.lot.method)
+    fun state(i: WatchItem) = MemberWords.watchState(i.lot.status, i.lot.endsAt, i.side.myMax, i.side.leaderId, i.side.winnerId, userId, now, method = i.lot.method, soldPrice = i.lot.soldPrice)
 
     fun result(i: WatchItem) = MemberWords.watchResult(i.lot.status, state(i).k, i.lot.soldPrice, i.lot.currentBid, method = i.lot.method)
 

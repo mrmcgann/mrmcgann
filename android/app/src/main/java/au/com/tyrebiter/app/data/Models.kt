@@ -65,6 +65,9 @@ data class CardLot(
     @SerialName("near_offer") val nearOffer: Boolean = false,
     @SerialName("show_phone") val showPhone: Boolean = true,
     @SerialName("starts_at") val startsAt: String? = null,
+    /** Whether its seller lets buyers make an offer (migration 150), and who's selling ("private" or "business"). */
+    @SerialName("takes_offers") val takesOffers: Boolean = false,
+    @SerialName("seller_type") val sellerType: String? = null,
     /** A store's sale (migration 67): the price it came down from and when the sale ends (both, or neither). */
     @SerialName("was_price") val wasPrice: Double? = null,
     @SerialName("sale_ends_at") val saleEndsAt: String? = null,
@@ -117,12 +120,18 @@ data class CardLot(
         // Buy Now only (migration 89): its price, how many are left while it's listed, and "Sold out" once they've all sold
         isBuyOnly && status == "sold" && left == 0 -> "Sold out"
         isBuyOnly -> if (status == "live" && quantity > 1) "Buy Now · ${BuyLines.availableLine(left)}" else "Buy Now"
+        // an auction sold by an offer (migration 150): how, never for how much
+        soldByOffer -> "Offer accepted"
         status == "sold" -> "Sold for"
         bidCount > 0 -> "Current bid · $bidCount bid${if (bidCount == 1) "" else "s"}"
         else -> "Starting price"
     }
 
     val shownPrice: Double? get() = if (status == "sold" && !isAsking && !isBuyOnly) soldPrice else price
+    /** An auction its seller sold by accepting an offer: what it sold for stays between them and the buyer. */
+    val soldByOffer: Boolean get() = status == "sold" && !isAsking && !isBuyOnly && (soldPrice ?: 0.0) <= 0
+    /** What it's at, as a card writes it: its price, or just "Sold" ([BuyWords.soldByOffer]) for one an offer sold. */
+    fun priceText(buy: BuyWords): String = if (soldByOffer) buy.soldByOffer["title"] else Words.money(shownPrice)
     val place: String get() = listOfNotNull(suburb, state).joinToString(" ")
 }
 
@@ -305,6 +314,12 @@ data class BuyWords(
     /** A seller's Fixed Price Offer (migration 131), for a member it was sent to, and asking for one: its words, and its
      *  sentences with their blanks ("{seller}", "{price}", "{left}", "{when}", "{title}"). */
     val fixedOffer: WordSet = WordSet(),
+    /** Making an offer on a private seller's open listing (migration 150): its words, its sentences with their blanks
+     *  ("{price}", "{counter}", "{when}", "{min}", "{max}", "{left}", "{most}", "{title}") and why one closed ("why"); a
+     *  listing sold by one, which never says for how much; and a sale the two of them arrange (no account to pay into). */
+    val makeOffer: WordSet = WordSet(),
+    val soldByOffer: WordSet = WordSet(),
+    val arrange: WordSet = WordSet(),
     /** A sale that falls through (migration 142): what the seller says, and the buyer's answer; its sentences with their
      *  blanks ("{note}", "{when}", "{money}", "{max}", "{on}", "{days}") and what each reason says ("said"). */
     val fellThrough: WordSet = WordSet(),

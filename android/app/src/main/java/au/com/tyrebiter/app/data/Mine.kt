@@ -52,6 +52,10 @@ data class MineWords(
     val editLocks: Map<String, String> = emptyMap(),
     /** Sending a Fixed Price Offer (migration 131): its words, and its sentences with their blanks. */
     val fixedOffer: WordSet = WordSet(),
+    /** Offers on a private seller's open listing (migration 150): Start a listing's tick, the ones to answer, answering one,
+     *  and how each earlier one ended ("how"); and a sale the two of them arrange between them. */
+    val offers: WordSet = WordSet(),
+    val arrange: WordSet = WordSet(),
     /** Telling us the sale has fallen through (migration 142): its words, and its sentences with their blanks ("{when}",
      *  "{days}", "{on}"). */
     val fellThrough: WordSet = WordSet(),
@@ -90,6 +94,9 @@ data class SellerSale(
      *  way, null while there's nothing to tell, or once it's cancelled). */
     val problem: FellThroughView? = null,
     @SerialName("fall_through") val fallThrough: FellThroughOptions? = null,
+    /** The two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank transfer
+     *  nor PayID taken. */
+    val arrange: Boolean = false,
     /** How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise). */
     val quantity: Int = 1,
     @SerialName("unit_price") val unitPrice: Double? = null,
@@ -212,6 +219,8 @@ data class MyListing(
     val sales: List<MySale> = emptyList(),
     /** A closed auction or Buy Now listing: its Fixed Price Offer, whether one can go, and how many asked (migration 131). */
     @SerialName("fixed_offer") val fixedOffer: FixedOfferBrief? = null,
+    /** The offers on one that takes them, or has had one (migration 150). */
+    @SerialName("price_offers") val priceOffers: ListingOffers? = null,
 ) {
     /** An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time. */
     val asking: Boolean get() = method == "classified"
@@ -223,8 +232,10 @@ data class MyListing(
     val plan: ListingPlan get() = ListingPlan(pkg, extras)
     /** The offers still waiting on the seller. */
     val pendingOffers: List<SellerOffer> get() = offers.filter { it.status == "pending" }
-    /** The price to show: its asking price, what it sold for, the current bid, or where it starts. */
+    /** The price to show: its asking price, what it sold for (from the sale, when an offer sold it: migration 150), the
+     *  current bid, or where it starts. */
     val shownPrice: Double? get() = when {
+        status == "sold" && !buyOnly && soldPrice == null && sale != null -> sale.price
         asking -> askingPrice ?: startPrice
         buyOnly -> buyNowPrice ?: startPrice
         status == "sold" -> soldPrice
