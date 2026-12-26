@@ -2,15 +2,11 @@ package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -24,12 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ApiFailure
@@ -72,7 +63,6 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
     val left = v.left
     val ended = model.ended || left <= 0
     val payList = BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay)
-    val missing = (member.me?.missing ?: emptyList()).filter { it in 2..4 }
     var qty by remember { mutableIntStateOf(1) }
     var sheet by remember { mutableStateOf<BuySheet?>(null) }
     var msg by remember { mutableStateOf<Say?>(null) }
@@ -82,24 +72,14 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
 
     /** Signed out, not set up, suspended or the Terms have changed: say so (or send them to log in) and stop. */
     fun needsSetup(): Boolean {
-        val me = member.me
-        if (!member.signedIn || me == null) {
-            nav.signIn(Route.Listing(lot.id))
-            return true
+        when (member.buyStop) {
+            null -> return false
+            BuyStop.SignIn -> nav.signIn(Route.Listing(lot.id))
+            BuyStop.Suspended -> msg = Say(false, buy.bid["suspended"])
+            BuyStop.Setup -> sheet = BuySheet.Gate
+            BuyStop.Terms -> sheet = BuySheet.Terms
         }
-        if (me.profile?.suspended == true) {
-            msg = Say(false, buy.bid["suspended"])
-            return true
-        }
-        if (missing.isNotEmpty()) {
-            sheet = BuySheet.Gate
-            return true
-        }
-        if (me.profile?.termsCurrent == false) {
-            sheet = BuySheet.Terms
-            return true
-        }
-        return false
+        return true
     }
 
     /** Their side read again, and who they are (the watched hearts, the steps). */
@@ -160,17 +140,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
                 Modifier.fillMaxWidth().background(C.lime, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                if (left > 1) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(w["quantity"], style = T.strong, modifier = Modifier.weight(1f))
-                        StepButton("−", w["fewer"], qty > 1) { qty -= 1 }
-                        Text(
-                            "$qty", style = T.h.copy(fontSize = 22.sp, textAlign = TextAlign.Center),
-                            modifier = Modifier.widthIn(min = 44.dp).semantics { contentDescription = "${w["quantity"]} $qty" },
-                        )
-                        StepButton("+", w["more"], qty < left) { qty += 1 }
-                    }
-                }
+                if (left > 1) HowMany(w["quantity"], qty, left, w, fill = Color.White) { qty = it }
                 PillButton(w["buy"], ::open, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, height = 52.dp)
             }
             msg?.let { Notice(it.text, ok = it.ok) }
@@ -236,9 +206,9 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
                 }
             }
         }
-        BuySheet.Gate -> GateDialog(missing, buy, go = {
+        BuySheet.Gate -> GateDialog(member.leftToJoin, buy, go = {
             sheet = null
-            missing.firstOrNull()?.let { nav.go(Route.Join(it)) }
+            member.leftToJoin.firstOrNull()?.let { nav.go(Route.Join(it)) }
         }, close = { sheet = null })
         BuySheet.Terms -> TermsDialog(buy, nav, close = { sheet = null }) {
             try {
@@ -255,17 +225,6 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
         }
         null -> {}
     }
-}
-
-/** One fewer, or one more: a square button with its words for TalkBack. */
-@Composable
-private fun StepButton(glyph: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(44.dp).alpha(if (enabled) 1f else 0.35f).background(Color.White, RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Text(glyph, style = T.h.copy(fontSize = 22.sp)) }
 }
 
 /**

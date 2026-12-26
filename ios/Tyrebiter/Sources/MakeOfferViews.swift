@@ -511,19 +511,19 @@ struct SellerOffersBox: View {
             if let s = step, s.id == o.id {
                 if s.what == .counter { counterForm(o) } else { ask(o, s.what) }
             } else if o.status == "open" {
+                // one under the other: side by side, "Counter-offer" doesn't fit on a phone
                 PillButton(title: w["accept"], wide: true, height: 48) { start(o, .accept) }
                     .disabled(busy)
                     .accessibilityIdentifier("offer-accept")
-                HStack(spacing: 10) {
-                    // whether there's a whole dollar between their offer and the listing's price for a counter-offer
-                    if offers.max.map({ $0 > o.amount }) ?? true {
-                        PillButton(title: w["counter"], kind: .soft, wide: true, height: 48) { start(o, .counter) }
-                            .accessibilityIdentifier("offer-counter")
-                    }
-                    PillButton(title: w["decline"], kind: .soft, wide: true, height: 48) { start(o, .decline) }
-                        .accessibilityIdentifier("offer-decline")
+                // whether there's a whole dollar between their offer and the listing's price for a counter-offer
+                if offers.max.map({ $0 > o.amount }) ?? true {
+                    PillButton(title: w["counter"], kind: .soft, wide: true, height: 48) { start(o, .counter) }
+                        .disabled(busy)
+                        .accessibilityIdentifier("offer-counter")
                 }
-                .disabled(busy)
+                PillButton(title: w["decline"], kind: .soft, wide: true, height: 48) { start(o, .decline) }
+                    .disabled(busy)
+                    .accessibilityIdentifier("offer-decline")
             } else {
                 Button(w["takeBack"]) { start(o, .back) }
                     .font(Txt.strong).foregroundStyle(Palette.blue)

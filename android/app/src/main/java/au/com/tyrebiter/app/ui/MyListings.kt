@@ -54,6 +54,7 @@ import androidx.core.net.toUri
 import au.com.tyrebiter.app.data.FixedOfferCheck
 import au.com.tyrebiter.app.data.FixedOfferInput
 import au.com.tyrebiter.app.data.FixedOfferSendView
+import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MineLines
 import au.com.tyrebiter.app.data.ToSend
@@ -71,9 +72,11 @@ import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.answerQuestion
+import au.com.tyrebiter.app.data.answerOffer
 import au.com.tyrebiter.app.data.checkFixedOffer
 import au.com.tyrebiter.app.data.fixedOffer
 import au.com.tyrebiter.app.data.sendFixedOffer
+import au.com.tyrebiter.app.data.takeOffers
 import au.com.tyrebiter.app.data.withdrawFixedOffer
 import au.com.tyrebiter.app.data.confirmPaid
 import au.com.tyrebiter.app.data.decide
@@ -130,6 +133,10 @@ class MineActions(
     val checkFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> FixedOfferCheck? = { _, _ -> null },
     val sendFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> Unit = { _, _ -> },
     val withdrawFixedOffer: suspend (lotId: Long) -> Unit = {},
+    /** An offer on it (migration 150): accepted, declined, answered with a counter-offer, or that counter taken back. */
+    val answerOffer: suspend (offerId: Long, op: String, amount: Double?) -> Unit = { _, _, _ -> },
+    /** Whether it takes offers. */
+    val takeOffers: suspend (lotId: Long, on: Boolean) -> Unit = { _, _ -> },
     /** Reads the listings again after a change. */
     val reload: suspend () -> Unit = {},
 )
@@ -154,6 +161,8 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     checkFixedOffer = { lot, offer -> member.api.checkFixedOffer(lot, offer) },
     sendFixedOffer = { lot, offer -> member.api.sendFixedOffer(lot, offer) },
     withdrawFixedOffer = { member.api.withdrawFixedOffer(it) },
+    answerOffer = { offer, op, amount -> member.api.answerOffer(offer, op, amount) },
+    takeOffers = { lot, on -> member.api.takeOffers(lot, on) },
     reload = reload,
 )
 
@@ -243,6 +252,9 @@ fun MyListingsContent(
         when {
             listings != null -> {
                 if (questions.isNotEmpty() || listings.any { it.status == "live" }) SellerQuestionsBox(questions, true, shared, answer)
+                // offers waiting on the seller (migration 150), the one that runs out soonest first
+                val toAnswer = MakeOffer.toAnswer(listings, { shared.zone(it) }, w.offers)
+                if (toAnswer.isNotEmpty()) OffersToAnswerBox(toAnswer, shared) { nav.push(Route.MyListing(it)) }
                 // sending it on time (migration 95): what's paid for and still to send, late first
                 val toSend = MineLines.toSendList(listings)
                 if (toSend.isNotEmpty()) ToSendBox(toSend, shared) { nav.push(Route.MyListing(it)) }
@@ -339,9 +351,9 @@ private fun priceLine(l: MyListing, words: WordSet): String {
 }
 
 private fun priceLabel(l: MyListing, words: WordSet) = when {
-    l.asking -> words["asking"]
     l.buyOnly -> words["buyOnly"]
     l.status == "sold" -> words["soldFor"]
+    l.asking -> words["asking"]
     l.bidCount > 0 -> words["currentBid"]
     else -> words["startingPrice"]
 }
@@ -519,6 +531,8 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
         }
         said?.let { (text, ok) -> Notice(text, ok = ok) }
         if ((l.status == "live" || l.status == "scheduled") && l.hasReserve) ReserveBox(l, shared, actions)
+        // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
+        l.priceOffers?.let { SellerOffersBox(l, it, shared, nav, actions) }
 
         val plan: @Composable () -> Unit = {
             val holder = remember(l.id) { PlanState(member, shared.words.sell, l.id, scope) }
@@ -605,6 +619,8 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 if (l.buyOnly) {
                     RelistRest(l, words, nav, busy) { relist() }
                 } else if (l.asking) {
+                    // sold by an offer, then cancelled (migrations 142 and 150): the refund owed, then listing it again
+                    l.sale?.let { SaleBox(it, shared, actions, nav.web, nav.open) }
                     if (again != null) {
                         RelistedLink(again, words, nav)
                     } else {
@@ -684,6 +700,8 @@ private fun Header(l: MyListing, shared: Shared, nav: Nav) {
 private fun Facts(l: MyListing, words: WordSet) {
     val rows = buildList {
         add(priceLabel(l, words) to Words.money(l.shownPrice))
+        // sold by an offer (migration 150): what was asked, beside what it sold for
+        if (l.asking && l.status == "sold") add(words["asking"] to Words.money(l.askingPrice ?: l.startPrice))
         // Buy Now only (migration 89): how many have sold, never bids
         if (l.buyOnly) add(words["quantity"] to MineLines.soldOf(l.quantitySold, maxOf(l.quantity, 1)))
         else if (!l.asking) add(words["bids"] to "${l.bidCount}")
@@ -824,6 +842,9 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
     val context = LocalContext.current
     val mine = shared.words.mine
     val w = mine.sale
+    // the two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank transfer
+    // nor PayID taken
+    val arrange = mine.arrange.takeIf { sale.arrange }
     val dw = shared.words.buy.delivery
     // telling us the sale has fallen through (migration 142, Trade Me's way)
     val ft = mine.fellThrough
@@ -979,8 +1000,8 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
                 }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
             }
         }
-        if (!sale.paid && sale.buyerSaysPaidAt != null) Notice(w["saysPaid"], ok = true)
-        mine.paidSteps.forEachIndexed { n, step ->
+        if (!sale.paid && sale.buyerSaysPaidAt != null) Notice((arrange ?: w)["saysPaid"], ok = true)
+        (arrange?.list("steps") ?: mine.paidSteps).forEachIndexed { n, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${n + 1}.", style = T.label)
                 Text(step, style = T.muted.copy(color = C.ink))
@@ -995,7 +1016,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
             }
         }
         if (!sale.paid) {
-            PillButton(if (busy) "…" else w["confirmPaid"], { act { actions.confirmPaid(sale.invoice) } }, Modifier.fillMaxWidth(), enabled = !busy)
+            PillButton(if (busy) "…" else (arrange ?: w)["confirmPaid"], { act { actions.confirmPaid(sale.invoice) } }, Modifier.fillMaxWidth(), enabled = !busy)
         }
         val options = sale.fallThrough
         val choices = FellThrough.choices(options, mine.failedReasons, ft)

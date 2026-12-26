@@ -2,7 +2,6 @@ package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -23,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -34,9 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.FixedAsk
 import au.com.tyrebiter.app.data.FixedOfferBrief
@@ -205,17 +200,7 @@ private fun FixedOfferAcceptDialog(
     val total = quantity * offer.price
     SheetDialog(MemberWords.fill(w["acceptTitle"], mapOf("price" to Words.money(total))), close) {
         Text(MemberWords.fill(w["acceptLead"], mapOf("title" to title)), style = T.body.copy(color = C.ink2))
-        if (offer.buyOnly && offer.left > 1) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(w["howMany"], style = T.strong, modifier = Modifier.weight(1f))
-                Step("−", buy.buyOnly["fewer"], quantity > 1) { quantity -= 1 }
-                Text(
-                    "$quantity", style = T.h.copy(fontSize = 22.sp, textAlign = TextAlign.Center),
-                    modifier = Modifier.widthIn(min = 44.dp).semantics { contentDescription = "${w["howMany"]} $quantity" },
-                )
-                Step("+", buy.buyOnly["more"], quantity < offer.left) { quantity += 1 }
-            }
-        }
+        if (offer.buyOnly && offer.left > 1) HowMany(w["howMany"], quantity, offer.left, buy.buyOnly) { quantity = it }
         if (choices.isNotEmpty()) DeliveryPicker(choices, draft, buy.delivery, quantity, combine = combine) { draft = it }
         DeliveryTotals(total, draft.chosen(choices), buy.delivery, quantity, buy.buyNow["pay"])
         error?.let { Notice(it) }
@@ -236,17 +221,6 @@ private fun FixedOfferAcceptDialog(
         }, Modifier.fillMaxWidth().testTag("fixed-accept-yes"), enabled = !busy)
         PillButton(w["keep"], close, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
     }
-}
-
-/** One fewer, or one more: a square button with its words for TalkBack. */
-@Composable
-private fun Step(glyph: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(44.dp).alpha(if (enabled) 1f else 0.35f).background(C.panel, RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Text(glyph, style = T.h.copy(fontSize = 22.sp)) }
 }
 
 /**

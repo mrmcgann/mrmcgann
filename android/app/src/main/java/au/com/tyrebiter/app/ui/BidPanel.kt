@@ -224,29 +224,18 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
     val v = model.box.live
     val uid = member.me?.user?.id
     val payList = BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay)
-    val missing = (member.me?.missing ?: emptyList()).filter { it in 2..4 }
     var watchError by remember { mutableStateOf<String?>(null) }
 
     /** Signed out, not set up, suspended or the Terms have changed: say so (or send them to sign in) and stop. */
     fun needsSetup(): Boolean {
-        val me = member.me
-        if (!member.signedIn || me == null) {
-            nav.signIn(Route.Listing(lot.id))
-            return true
+        when (member.buyStop) {
+            null -> return false
+            BuyStop.SignIn -> nav.signIn(Route.Listing(lot.id))
+            BuyStop.Suspended -> model.msg = Say(false, buy.bid["suspended"])
+            BuyStop.Setup -> model.sheet = BidSheet.Gate
+            BuyStop.Terms -> model.sheet = BidSheet.Terms
         }
-        if (me.profile?.suspended == true) {
-            model.msg = Say(false, buy.bid["suspended"])
-            return true
-        }
-        if (missing.isNotEmpty()) {
-            model.sheet = BidSheet.Gate
-            return true
-        }
-        if (me.profile?.termsCurrent == false) {
-            model.sheet = BidSheet.Terms
-            return true
-        }
-        return false
+        return true
     }
 
     /** They bid, bought or accepted the Terms: their side read again, and who they are (the watched hearts, the steps). */
@@ -376,9 +365,12 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
         if (lot.hasReserve && !v.reserveMet && !model.ended) Text(buy.reserveNote, style = T.small)
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(buy.bid[if (v.status == "sold") "soldFor" else if (v.bidCount > 0) "current" else "start"], style = T.small)
-                Text(Words.money(model.box.shownPrice), style = T.d2.copy(fontSize = 34.sp))
+            // sold by an offer (migration 150): what it sold for stays between them, so there's no price to show
+            if (v.status != "sold" || model.box.shownPrice > 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(buy.bid[if (v.status == "sold") "soldFor" else if (v.bidCount > 0) "current" else "start"], style = T.small)
+                    Text(Words.money(model.box.shownPrice), style = T.d2.copy(fontSize = 34.sp))
+                }
             }
             if (v.status != "sold") {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -484,9 +476,9 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 }
             }
         }
-        BidSheet.Gate -> GateDialog(missing, buy, go = {
+        BidSheet.Gate -> GateDialog(member.leftToJoin, buy, go = {
             model.sheet = null
-            missing.firstOrNull()?.let { nav.go(Route.Join(it)) }
+            member.leftToJoin.firstOrNull()?.let { nav.go(Route.Join(it)) }
         }, close = { model.sheet = null })
         BidSheet.Terms -> TermsDialog(buy, nav, close = { model.sheet = null }) {
             try {

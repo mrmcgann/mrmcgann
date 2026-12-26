@@ -49,6 +49,7 @@ import au.com.tyrebiter.app.data.BidAnswer
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FavouriteSeller
 import au.com.tyrebiter.app.data.FixedOffers
+import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.SavedSearch
 import au.com.tyrebiter.app.data.Shared
@@ -107,9 +108,10 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
 
     val actions = WatchActions(
         remove = { item ->
-            // off the list on screen straight away (still there, not watched, when they've bid on it), back if the API says no
+            // off the list on screen straight away (still there, not watched, when they've bid on it or have an offer on it
+            // that's still going: migration 150), back if the API says no
             data = data?.let { d ->
-                d.copy(items = if (item.side.myMax == null) d.items.filter { it.id != item.id } else d.items.map { if (it.id == item.id) it.copy(side = it.side.copy(watched = false)) else it })
+                d.copy(items = if (item.side.myMax == null && item.side.priceOffer == null) d.items.filter { it.id != item.id } else d.items.map { if (it.id == item.id) it.copy(side = it.side.copy(watched = false)) else it })
             }
             member.unwatched(item.id)
             scope.launch {
@@ -366,6 +368,13 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                     }
                 }
             }
+        }
+        // their offer waiting on its seller, or a counter-offer waiting on them (migration 150)
+        MakeOffer.watchLine(item.side.priceOffer, shared.zone(lot.state), shared.words.buy.makeOffer)?.let {
+            Text(
+                it, style = T.label.copy(color = C.blue),
+                modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Listing(item.id)) }.padding(vertical = 4.dp).testTag("watch-price-offer"),
+            )
         }
         if (live && lot.isAsking) {
             if (item.side.isSeller) Text("Your listing", style = T.small)

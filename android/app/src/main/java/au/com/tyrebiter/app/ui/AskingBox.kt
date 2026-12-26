@@ -150,6 +150,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             }
         }
         when {
+            lot.status == "sold" -> SoldByOffer(me?.invoiceId, shared, nav)
             lot.status != "live" -> Text(w["closed"], style = T.strong)
             me?.isSeller == true -> Notice(w["own"], ok = true)
             else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -266,6 +267,25 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             if (!member.signedIn) nav.signIn(Route.Listing(lot.id)) else scope.launch { watchError = member.toggleWatch(lot.id) }
         }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = if (watching) Ico.HeartOn else Ico.Heart)
         watchError?.let { Notice(it) }
+    }
+}
+
+/** Its seller accepted an offer (migration 150): bought, for its buyer; for anyone else, what it sold for stays between the
+ *  two of them. */
+@Composable
+private fun SoldByOffer(invoice: String?, shared: Shared, nav: Nav) {
+    val buy = shared.words.buy
+    Column(
+        Modifier.fillMaxWidth().background(if (invoice != null) C.mint else C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp).testTag("asking-sold"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (invoice != null) {
+            Text(BuyLines.soldLine(true, null), style = T.strong)
+            PillButton(buy.seePurchase, { nav.go(Route.Purchase(invoice)) }, kind = ButtonKind.Dark, height = 48.dp)
+        } else {
+            Text(buy.soldByOffer["title"], style = T.strong)
+            Text(buy.soldByOffer["line"], style = T.muted)
+        }
     }
 }
 

@@ -14,6 +14,10 @@ import au.com.tyrebiter.app.push.AlertStatus
 import au.com.tyrebiter.app.push.PhoneAlerts
 import kotlinx.coroutines.CancellationException
 
+/** What stands between a member and bidding, buying or making an offer: logging in, a suspended account, what's left of
+ *  joining, or the current Terms to accept. */
+enum class BuyStop { SignIn, Suspended, Setup, Terms }
+
 /**
  * Who's signed in on this phone (the website's Session): their /api/me, what they watch, how many notifications they
  * haven't seen, and this phone's alerts. The session itself is sealed in the Android Keystore by the API's Auth.
@@ -36,6 +40,19 @@ class MemberSession(val api: TyrebiterApi, val alerts: PhoneAlerts = PhoneAlerts
 
     val profile: Profile? get() = me?.profile
     val signedIn: Boolean get() = state == State.SignedIn
+    /** What's left of joining before they can bid, buy or make an offer: their details, their mobile, a top-up. */
+    val leftToJoin: List<Int> get() = (me?.missing ?: emptyList()).filter { it in 2..4 }
+    /** What's stopping them, the first of it (null: they can). */
+    val buyStop: BuyStop? get() {
+        val m = me
+        return when {
+            !signedIn || m == null -> BuyStop.SignIn
+            m.profile?.suspended == true -> BuyStop.Suspended
+            leftToJoin.isNotEmpty() -> BuyStop.Setup
+            m.profile?.termsCurrent == false -> BuyStop.Terms
+            else -> null
+        }
+    }
 
     /** A session as the screenshots draw it: signed in as `me`, or signed out. */
     fun show(me: Me?) {

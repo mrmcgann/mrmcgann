@@ -45,6 +45,7 @@ import au.com.tyrebiter.app.data.LegalDoc
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.LotMe
+import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MyListing
@@ -96,6 +97,7 @@ import au.com.tyrebiter.app.ui.LocalAds
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
+import au.com.tyrebiter.app.ui.MakeOfferForm
 import au.com.tyrebiter.app.ui.MemberProfileContent
 import au.com.tyrebiter.app.ui.MemberSession
 import au.com.tyrebiter.app.ui.MineActions
@@ -410,6 +412,44 @@ fun FixedOfferPreview() = Frame(Tab.Discover, members, me()) {
     ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
 }
 
+/** A private seller's Pajero that takes offers (migration 150, Trade Me's Make an offer), as the API answered it. */
+private fun offersLot() = TyrebiterApi.parseListing(fixture("lot-offers.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+
+@PreviewTest
+@Preview(name = "Listing, a counter-offer", widthDp = 412, heightDp = 1700, showBackground = true)
+@Composable
+fun CounterOfferPreview() = Frame(Tab.Discover, members, me()) {
+    // the member offered $10,900 and the seller has sent back $11,500: accept it, say no, or make another
+    val listing = offersLot()
+    val mine = TyrebiterApi.json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-offers.json")).state
+    ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "Listing, make an offer", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun MakeOfferPreview() = Frame(Tab.Discover, members) {
+    // the same listing for someone who hasn't made one, logged out: that it takes offers
+    val listing = offersLot()
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
+/** The step an offer's made in (it opens over the listing): how much, how they'd get it, what it comes to and the rules. */
+@PreviewTest
+@Preview(name = "Make an offer, how much", widthDp = 412, heightDp = 1100, showBackground = true)
+@Composable
+fun MakeOfferStepPreview() = Frame(Tab.Discover, members, me()) {
+    val listing = offersLot()
+    val lot = listing.bundle.lot
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(shared.words.buy.makeOffer["title"], style = T.h)
+        MakeOfferForm(
+            lot.title, listing.trade.sellerType, MakeOffer.range(lot), 1, shared.words.buy.makeOffer["arrange"], null, shared.words.buy, nav,
+            close = {}, choices = listing.bundle.delivery, start = "10900",
+        ) { _, _, _ -> null }
+    }
+}
+
 @PreviewTest
 @Preview(name = "Listing, spin", widthDp = 412, heightDp = 900, showBackground = true)
 @Composable
@@ -539,6 +579,14 @@ fun PurchasePaidPreview() = Frame(Tab.Account, members, me()) {
 fun PurchaseShippingPreview() = Frame(Tab.Account, members, me()) {
     // three by courier (migration 90, Trade Me's shipping): the way chosen, $25 each, where it's going, and the total
     PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-shipping.json")), shared, nav, saidPaid = {}) {}
+}
+
+@PreviewTest
+@Preview(name = "Purchase, by an offer", widthDp = 412, heightDp = 1700, showBackground = true)
+@Composable
+fun PurchaseArrangedPreview() = Frame(Tab.Account, members, me()) {
+    // an asking price the seller accepted an offer on (migration 150): the two of them arrange how it's paid
+    PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-arranged.json")), shared, nav, saidPaid = {}) {}
 }
 
 @PreviewTest
@@ -780,6 +828,33 @@ fun MyListingFixedOfferPreview() = Frame(Tab.Account, members, me()) {
         ),
     )
     MyListingContent(passed, emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+/** A private seller's listings that take offers (migration 150), as the API answered them. */
+private fun offered(): List<MyListing> = TyrebiterApi.json.parseToJsonElement(fixture("seller-offers.json")).jsonObject.getValue("listings")
+    .let { TyrebiterApi.json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), it) }
+
+@PreviewTest
+@Preview(name = "My listings, offers to answer", widthDp = 412, heightDp = 1300, showBackground = true)
+@Composable
+fun MyListingsOffersPreview() = Frame(Tab.Account, members, me()) {
+    MyListingsContent(offered(), emptyList(), false, null, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "My listing, offers", widthDp = 412, heightDp = 1700, showBackground = true)
+@Composable
+fun MyListingOffersPreview() = Frame(Tab.Account, members, me()) {
+    // the Pajero: one offer to answer, one answered with a counter-offer, and an earlier one
+    MyListingContent(offered().first { it.id == 10820L }, emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+@PreviewTest
+@Preview(name = "My listing, sold by an offer", widthDp = 412, heightDp = 1900, showBackground = true)
+@Composable
+fun MyListingSoldByOfferPreview() = Frame(Tab.Account, members, me()) {
+    // an asking price sold by an offer: for how much, and the two of them arranging how it's paid
+    MyListingContent(offered().first { it.id == 10823L }, emptyList(), SellingDays(), shared, nav, MineActions())
 }
 
 @PreviewTest

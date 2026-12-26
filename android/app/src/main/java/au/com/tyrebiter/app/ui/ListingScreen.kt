@@ -122,12 +122,16 @@ private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav
             reload()
         }
     }
-    ListingBody(listing, bid, shared, nav)
+    ListingBody(listing, bid, shared, nav, reload = reload)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scroll: ScrollState = rememberScrollState(), enquiry: String = "general") {
+fun ListingBody(
+    listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scroll: ScrollState = rememberScrollState(), enquiry: String = "general",
+    /** It's sold, or something about it changed: the listing read again. */
+    reload: () -> Unit = {},
+) {
     val member = LocalMember.current
     val lot = listing.bundle.lot
     val facts = listing.facts
@@ -192,8 +196,10 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             BuyBox(listing, bid, shared, nav, pad)
         } else {
             BidPanel(listing, bid, shared, nav, pad)
-            BidHistory(bid.history, shared, pad)
         }
+        // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
+        if (bid.me?.isSeller != true) OfferBox(listing, bid, shared, nav, pad, reload)
+        if (!lot.isAsking && !lot.isBuyOnly) BidHistory(bid.history, shared, pad)
         // live chat with the business on its live listing (migration 137), while it has it on
         if (lot.status == "live") ChatCard(listing, shared, nav, pad)
         // finance and insurance while it's for sale (parts aren't financed)

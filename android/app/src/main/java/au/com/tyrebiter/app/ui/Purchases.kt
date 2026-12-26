@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -204,11 +205,15 @@ fun PurchaseContent(
         if (!d.cancelled && (d.contacts?.delivery != null || (d.awaiting && d.choices.isNotEmpty()))) {
             PurchaseDelivery(d, words.delivery, chooseDelivery, cancelWords = words.cancel, cancel = cancelSale) { member.words(it) }
         }
+        // the seller's account to pay into; or, when the two of them arrange it (migration 150: an asking price sold by an
+        // offer, or neither a bank transfer nor PayID taken), how that goes
         val pay = d.contacts?.pay
-        if (d.awaiting && pay != null) {
+        val arrange = words.arrange.takeIf { pay == null && d.contacts?.arrange == true }
+        if (d.awaiting && (pay != null || arrange != null)) {
             Column(Modifier.fillMaxWidth().background(C.sun, RoundedCornerShape(Shape.soft)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(BuyLines.purchasePay(d.who, d.toPay, p.dueAt), style = T.h)
-                Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
+                if (arrange != null) Text(arrange["lead"], style = T.body, modifier = Modifier.testTag("pay-arrange"))
+                if (pay != null) Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
                     PayRow("Account name", pay.accountName)
                     PayRow("BSB", pay.bsb)
                     PayRow("Account number", pay.accountNumber)
@@ -218,13 +223,13 @@ fun PurchaseContent(
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Scam warning: ") }
-                        append(words.payWarning)
+                        append(if (arrange != null) arrange["warning"] else words.payWarning)
                     },
                     style = T.small.copy(color = C.badInk),
                     modifier = Modifier.fillMaxWidth().background(C.badBg, RoundedCornerShape(Shape.field)).padding(12.dp),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    words.paySteps.forEachIndexed { n, step ->
+                    (arrange?.list("steps") ?: words.paySteps).forEachIndexed { n, step ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${n + 1}.", style = T.label)
                             Text(step, style = T.muted.copy(color = C.ink))
@@ -253,7 +258,7 @@ fun PurchaseContent(
                 }
             }
         }
-        if (d.awaiting && pay == null) Notice(w["noAccount"])
+        if (d.awaiting && pay == null && arrange == null) Notice(w["noAccount"])
         // a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes
         val c = d.contacts
         if (d.cancelled && c?.cancelledBy != null) {

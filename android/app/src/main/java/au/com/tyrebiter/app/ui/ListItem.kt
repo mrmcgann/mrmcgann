@@ -261,6 +261,8 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
 
     private fun blank(p: Profile?): ListingForm {
         var f = ListingForm(w.blank)
+        // a private seller's new listing takes offers unless they say otherwise (migration 150), as Trade Me's does
+        if (p?.isBusiness != true) f = f.with("takes_offers", true)
         if (p != null) {
             p.suburb?.takeIf { it.isNotEmpty() }?.let { f = f.with("suburb", it) }
             p.state?.takeIf { it.isNotEmpty() && it in w.states }?.let { f = f.with("state", it) }
@@ -874,6 +876,14 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
                     model.form = model.form.with("end_hour", it.toString())
                 }
                 Text(SellLines.closesLine(Words.closeLabel(SellLines.closeAt(now(), days, hour, zone).toString(), zone)), style = T.small)
+            }
+        }
+        // buyers can make an offer (migration 150): a private seller's choice, on unless they take it off
+        if (member.profile?.isBusiness != true) {
+            val offers = shared.words.mine.offers
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SwitchRow(offers["take"], form.flag("takes_offers")) { model.form = model.form.with("takes_offers", it) }
+                Text(if (asking || buyOnly) offers["takeHint"] else "${offers["takeHint"]} ${offers["takeAuction"]}", style = T.small)
             }
         }
         StepNav(model, w.list["next"], nav) { model.save("delivery") }
