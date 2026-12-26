@@ -185,9 +185,9 @@ struct BidPanel: View {
                     await buyNow(delivery)
                 } close: { model.sheet = nil }
             case .gate:
-                GateSheet(missing: missing) {
+                GateSheet(missing: member.leftToJoin) {
                     model.sheet = nil
-                    if let first = missing.first { nav.go(.join(step: first)) }
+                    if let first = member.leftToJoin.first { nav.go(.join(step: first)) }
                 } close: { model.sheet = nil }
             case .terms:
                 TermsSheet { await acceptTerms() } close: { model.sheet = nil }
@@ -231,9 +231,12 @@ struct BidPanel: View {
     private var priceRow: some View {
         let v = model.box.live
         return HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(buy?.bid[v.status == "sold" ? "soldFor" : v.bidCount > 0 ? "current" : "start"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                Text(Words.money(model.box.shownPrice)).font(Txt.jakarta("ExtraBold", 34, .largeTitle)).tracking(-1.5).foregroundStyle(Palette.ink)
+            // sold by an offer (migration 150): what it sold for stays between them, so there's no price to show
+            if v.status != "sold" || model.box.shownPrice > 0 {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(buy?.bid[v.status == "sold" ? "soldFor" : v.bidCount > 0 ? "current" : "start"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                    Text(Words.money(model.box.shownPrice)).font(Txt.jakarta("ExtraBold", 34, .largeTitle)).tracking(-1.5).foregroundStyle(Palette.ink)
+                }
             }
             Spacer()
             if v.status != "sold" {
@@ -428,30 +431,19 @@ struct BidPanel: View {
                             shipHandling: listing.trade.shipHandling, shipCutoff: listing.trade.shipCutoff, shipTimes: listing.trade.shipTimes,
                             zone: app.shared.zone(lot.state).name).joined(separator: ". ") + "."
     }
-    /// What's left of joining before they can bid: their details, their mobile, a top-up.
-    private var missing: [Int] { (member.me?.missing ?? []).filter { (2...4).contains($0) } }
 
     // MARK: what the buttons do
 
     /// Signed out, not set up, suspended or the Terms have changed: say so (or send them to sign in) and stop.
     private func needsSetup() -> Bool {
-        guard member.signedIn, let me = member.me else {
-            nav.signIn(then: .listing(id: lot.id))
-            return true
+        switch member.buyStop {
+        case nil: return false
+        case .signIn?: nav.signIn(then: .listing(id: lot.id))
+        case .suspended?: model.msg = Say(ok: false, text: buy?.bid["suspended"] ?? "")
+        case .setup?: model.sheet = .gate
+        case .terms?: model.sheet = .terms
         }
-        if me.profile?.suspended == true {
-            model.msg = Say(ok: false, text: buy?.bid["suspended"] ?? "")
-            return true
-        }
-        if !missing.isEmpty {
-            model.sheet = .gate
-            return true
-        }
-        if me.profile?.termsCurrent == false {
-            model.sheet = .terms
-            return true
-        }
-        return false
+        return true
     }
 
     private func review() {
@@ -790,6 +782,23 @@ struct BuyNowSheet: View {
             PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
         }
         .onAppear { draft.start(choices, last: last) }
+    }
+}
+
+/// What stands between a member and bidding, buying or making an offer: logging in, a suspended account, what's left of
+/// joining, or the current Terms to accept.
+enum BuyStop: Equatable { case signIn, suspended, setup, terms }
+
+extension MemberSession {
+    /// What's left of joining before they can: their details, their mobile, a top-up.
+    var leftToJoin: [Int] { (me?.missing ?? []).filter { (2...4).contains($0) } }
+
+    /// What's stopping them, the first of it (nothing: they can).
+    var buyStop: BuyStop? {
+        guard signedIn, let me else { return .signIn }
+        if me.profile?.suspended == true { return .suspended }
+        if !leftToJoin.isEmpty { return .setup }
+        return me.profile?.termsCurrent == false ? .terms : nil
     }
 }
 

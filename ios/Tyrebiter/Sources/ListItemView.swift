@@ -316,6 +316,12 @@ struct ListItemView: View {
                     Text(Words.listClosesLine(closing)).font(Txt.small).foregroundStyle(Palette.muted)
                 }
             }
+            // buyers can make an offer (migration 150): a private seller's choice, on unless they take it off
+            if member.profile?.isBusiness != true {
+                let offers = app.words.mine?.offers ?? WordSet()
+                Toggle(offers["take"], isOn: flag("takes_offers")).font(Txt.body).tint(Palette.blue).accessibilityIdentifier("takes-offers")
+                Text(asking || buyOnly ? offers["takeHint"] : "\(offers["takeHint"]) \(offers["takeAuction"])").font(Txt.small).foregroundStyle(Palette.muted)
+            }
             stepNav(next: w?.list["next"] ?? "") { await save(then: "delivery") }
         }
         .task { askingDays = await app.api.classifiedDays() }
@@ -594,6 +600,8 @@ struct ListItemView: View {
     /// The website's blank form, with where they live as where it is.
     private func blank() -> ListingForm {
         var f = ListingForm(w?.blank ?? [:])
+        // a private seller's new listing takes offers unless they say otherwise (migration 150), as Trade Me's does
+        if member.profile?.isBusiness != true { f.set("takes_offers", flag: true) }
         if let p = member.profile {
             if let s = p.suburb, !s.isEmpty { f.set("suburb", s) }
             if let s = p.state, !s.isEmpty, (w?.states ?? []).contains(s) { f.set("state", s) }

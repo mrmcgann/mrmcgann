@@ -96,7 +96,7 @@ struct LotCardView: View {
                     Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(1)
                 }
                 if let spec = Words.cardSpec(lot, app.shared) { Text(spec).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1) }
-                PriceRow(label: priceLabel, value: Words.money(lot.shownPrice))
+                PriceRow(label: priceLabel, value: lot.priceText(app.words.buy))
                 if let sale = lot.sale(now: app.now()) {
                     Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -187,6 +187,8 @@ struct MiniCardView: View {
             what = app.words.buy?.asking["label"] ?? ""
         } else if buyNowOnly {
             what = "Buy Now"
+        } else if lot.soldByOffer {
+            what = lot.priceLabel
         } else if lot.bidCount > 0 {
             what = lot.bidCount == 1 ? "1 bid" : "\(lot.bidCount) bids"
         } else {
@@ -208,7 +210,7 @@ struct MiniCardView: View {
                 }
                 .padding(.bottom, 6)
             Text(lot.title).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).lineLimit(2)
-            Text(Words.money(buyNowOnly ? lot.buyNowPrice : lot.shownPrice)).font(Txt.price).foregroundStyle(Palette.ink)
+            Text(buyNowOnly ? Words.money(lot.buyNowPrice) : lot.priceText(app.words.buy)).font(Txt.price).foregroundStyle(Palette.ink)
             Text(line).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1)
         }
         .frame(width: 220, alignment: .leading)

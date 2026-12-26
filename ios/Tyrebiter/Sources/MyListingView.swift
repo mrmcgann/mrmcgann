@@ -79,6 +79,8 @@ struct MyListingView: View {
                 if (l.status == "live" || l.status == "scheduled") && l.hasReserve {
                     ReserveBox(lotId: l.id, currentBid: l.currentBid, bidCount: l.bidCount) { await load() }
                 }
+                // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
+                if let offers = l.priceOffers { SellerOffersBox(listing: l, offers: offers) { await load() } }
                 next(l)
                 // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
                 if let fo = l.fixedOffer { FixedOfferSendBox(listing: l, brief: fo) { await load() } }
@@ -124,7 +126,9 @@ struct MyListingView: View {
     private func facts(_ l: MyListing) -> some View {
         var rows: [(String, String)] = []
         if l.asking {
-            rows.append((words["asking"], Words.money(l.shownPrice)))
+            // sold by an offer (migration 150): for how much, from the sale, beside what was asked
+            if l.status == "sold", let price = l.sale?.price { rows.append((words["soldFor"], Words.money(price))) }
+            rows.append((words["asking"], Words.money(l.askingPrice ?? l.startPrice)))
             rows.append((words["watching"], String(l.watchers)))
             rows.append((words["views"], Words.count(l.views)))
             let ended: String? = l.status == "cancelled" ? (l.withdrawnAt ?? l.endsAt) : l.endsAt
@@ -288,6 +292,8 @@ struct MyListingView: View {
     private func passedBox(_ l: MyListing) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if l.asking {
+                // sold by an offer, then cancelled (migrations 142 and 150): the refund owed, then listing it again
+                if let sale = l.sale { SaleBox(sale: sale) { await load() } }
                 if let again = l.relist {
                     relistedLink(again)
                 } else {
@@ -532,6 +538,7 @@ struct SaleBox: View {
 
     private var w: WordSet { app.words.mine?.sale ?? WordSet() }
     private var dw: WordSet { app.words.buy?.delivery ?? WordSet() }
+    private var arrange: WordSet { app.words.mine?.arrange ?? WordSet() }
     /// Telling us the sale has fallen through (migration 142, Trade Me's way)
     private var ft: WordSet { app.words.mine?.fellThrough ?? WordSet() }
 
@@ -648,8 +655,10 @@ struct SaleBox: View {
                     }
                 }
             }
-            if !sale.paid, sale.buyerSaysPaidAt != nil { NoticeBox(text: w["saysPaid"], ok: true) }
-            ForEach(Array((app.words.mine?.paidSteps ?? []).enumerated()), id: \.offset) { i, step in
+            // the two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank
+            // transfer nor PayID taken
+            if !sale.paid, sale.buyerSaysPaidAt != nil { NoticeBox(text: sale.arrange ? arrange["saysPaid"] : w["saysPaid"], ok: true) }
+            ForEach(Array((sale.arrange ? arrange.list("steps") : app.words.mine?.paidSteps ?? []).enumerated()), id: \.offset) { i, step in
                 Text("\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
             }
             // the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back
@@ -662,7 +671,7 @@ struct SaleBox: View {
                 }
             }
             if !sale.paid {
-                PillButton(title: busy ? "…" : w["confirmPaid"], wide: true) { Task { await act { try await app.api.confirmPaid(invoiceId: sale.invoice) } } }
+                PillButton(title: busy ? "…" : sale.arrange ? arrange["confirmPaid"] : w["confirmPaid"], wide: true) { Task { await act { try await app.api.confirmPaid(invoiceId: sale.invoice) } } }
             }
             if sale.fallThrough?.canTell == true {
                 PillButton(title: w["fellThrough"], kind: .white, wide: true) { startTelling() }

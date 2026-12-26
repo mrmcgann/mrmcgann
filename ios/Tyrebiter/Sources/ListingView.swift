@@ -116,8 +116,10 @@ struct ListingBody: View {
                         BuyBox(listing: listing, model: bid)
                     } else {
                         BidPanel(listing: listing, model: bid)
-                        BidHistoryView(rows: bid.history)
                     }
+                    // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
+                    if bid.me?.isSeller != true && (lot.takesOffers || bid.me?.priceOffer != nil) { OfferBox(listing: listing, model: bid) { await reload() } }
+                    if !lot.isAsking && !lot.isBuyOnly { BidHistoryView(rows: bid.history) }
                     // live chat with the business while the listing's live and it has it on (migration 137)
                     if lot.status == "live", let store = listing.seller?.store, let chat = store.chat { ChatCard(lot: lot.id, store: store, chat: chat) }
                     // finance and insurance while it's for sale (parts aren't financed)

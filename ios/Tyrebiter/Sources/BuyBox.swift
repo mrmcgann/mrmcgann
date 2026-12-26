@@ -83,9 +83,9 @@ struct BuyBox: View {
                     await buyNow(q, delivery)
                 } close: { self.sheet = nil }
             case .gate:
-                GateSheet(missing: missing) {
+                GateSheet(missing: member.leftToJoin) {
                     self.sheet = nil
-                    if let first = missing.first { nav.go(.join(step: first)) }
+                    if let first = member.leftToJoin.first { nav.go(.join(step: first)) }
                 } close: { self.sheet = nil }
             case .terms:
                 TermsSheet { await acceptTerms() } close: { self.sheet = nil }
@@ -112,17 +112,7 @@ struct BuyBox: View {
     @ViewBuilder
     private var openBox: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if left > 1 {
-                HStack(spacing: 12) {
-                    Text(w["quantity"]).font(Txt.strong).foregroundStyle(Palette.ink)
-                    Spacer()
-                    stepButton("−", label: w["fewer"], enabled: qty > 1) { qty -= 1 }
-                    Text("\(qty)").font(Txt.jakarta("ExtraBold", 22, .title2)).monospacedDigit().foregroundStyle(Palette.ink)
-                        .frame(minWidth: 44)
-                        .accessibilityLabel("\(w["quantity"]) \(qty)")
-                    stepButton("+", label: w["more"], enabled: qty < left) { qty += 1 }
-                }
-            }
+            if left > 1 { HowMany(label: w["quantity"], most: left, quantity: $qty, fill: .white) }
             Button { open() } label: {
                 Text(w["buy"]).font(Txt.strong).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
                     .background(Palette.ink, in: Capsule())
@@ -144,17 +134,6 @@ struct BuyBox: View {
         }
         .padding(.top, 12)
         .overlay(alignment: .top) { Divider() }
-    }
-
-    private func stepButton(_ glyph: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).foregroundStyle(Palette.ink).frame(width: 44, height: 44)
-                .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.35)
-        .accessibilityLabel(label)
     }
 
     @ViewBuilder
@@ -202,30 +181,19 @@ struct BuyBox: View {
                             shipHandling: listing.trade.shipHandling, shipCutoff: listing.trade.shipCutoff, shipTimes: listing.trade.shipTimes,
                             zone: app.shared.zone(lot.state).name).joined(separator: ". ") + "."
     }
-    /// What's left of joining before they can buy: their details, their mobile, a top-up.
-    private var missing: [Int] { (member.me?.missing ?? []).filter { (2...4).contains($0) } }
 
     // MARK: what the buttons do
 
     /// Signed out, not set up, suspended or the Terms have changed: say so (or send them to log in) and stop.
     private func needsSetup() -> Bool {
-        guard member.signedIn, let me = member.me else {
-            nav.signIn(then: .listing(id: lot.id))
-            return true
+        switch member.buyStop {
+        case nil: return false
+        case .signIn?: nav.signIn(then: .listing(id: lot.id))
+        case .suspended?: msg = Say(ok: false, text: buy?.bid["suspended"] ?? "")
+        case .setup?: sheet = .gate
+        case .terms?: sheet = .terms
         }
-        if me.profile?.suspended == true {
-            msg = Say(ok: false, text: buy?.bid["suspended"] ?? "")
-            return true
-        }
-        if !missing.isEmpty {
-            sheet = .gate
-            return true
-        }
-        if me.profile?.termsCurrent == false {
-            sheet = .terms
-            return true
-        }
-        return false
+        return true
     }
 
     private func open() {

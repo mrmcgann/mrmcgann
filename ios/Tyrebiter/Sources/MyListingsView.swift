@@ -48,6 +48,9 @@ struct MyListingsView: View {
         if !questions.isEmpty || all.contains(where: { $0.status == "live" }) {
             SellerQuestionsBox(questions: questions, showListing: true) { await load() }
         }
+        // offers waiting on the seller (migration 150), the one that runs out soonest first
+        let toAnswer = MakeOffer.toAnswer(all.map { (id: $0.id, title: $0.title, state: $0.state, offers: $0.priceOffers) }, zone: { app.shared.zone($0) }, words: w?.offers ?? WordSet())
+        if !toAnswer.isEmpty { OffersToAnswerBox(items: toAnswer) }
         // sending it on time (migration 95): what's paid for and still to send, late first
         let toSend = Words.toSendList(all)
         if !toSend.isEmpty { ToSendBox(items: toSend) }
@@ -176,7 +179,7 @@ struct MyListingRow: View {
         if listing.status == "draft" { return words[listing.feePaid ? "draftPaid" : "draftNew"] }
         // Buy Now only (migration 89): its price each, and how many have sold
         if listing.buyOnly { return "\(words["buyOnly"]) \(Words.money(listing.shownPrice)) · \(Words.soldOf(listing.quantitySold, max(listing.quantity, 1)))" }
-        let label = listing.asking ? words["asking"] : listing.status == "sold" ? words["soldFor"] : listing.bidCount > 0 ? words["currentBid"] : words["startingPrice"]
+        let label = listing.status == "sold" ? words["soldFor"] : listing.asking ? words["asking"] : listing.bidCount > 0 ? words["currentBid"] : words["startingPrice"]
         return "\(label) \(Words.money(listing.shownPrice))"
     }
 }

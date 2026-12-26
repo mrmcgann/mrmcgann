@@ -93,7 +93,9 @@ struct AskingBox: View {
                 if let sale { Text(sale.ends).font(Txt.small).foregroundStyle(Palette.muted).accessibilityIdentifier("asking-sale-ends") }
             }
             if let offer { offerBox(offer.lines, words: offer.words) }
-            if lot.status != "live" {
+            if lot.status == "sold" {
+                soldBox
+            } else if lot.status != "live" {
                 Text(w["closed"]).font(Txt.strong).foregroundStyle(Palette.ink)
             } else if me?.isSeller == true {
                 NoticeBox(text: w["own"], ok: true)
@@ -113,6 +115,29 @@ struct AskingBox: View {
         .padding(20)
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
         .onChange(of: ask) { _, next in if let next { asked(next) } }
+    }
+
+    /// Its seller accepted an offer (migration 150): what it sold for stays between the two of them.
+    private var soldBox: some View {
+        let sold = app.words.buy?.soldByOffer ?? WordSet()
+        return VStack(alignment: .leading, spacing: 10) {
+            if let invoice = me?.invoiceId {
+                Text(Words.soldLine(mine: true, price: nil)).font(Txt.strong).foregroundStyle(Palette.ink)
+                NavigationLink(value: Route.purchase(id: invoice)) {
+                    Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                        .background(Palette.ink, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Text(sold["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                Text(sold["line"]).font(Txt.muted).foregroundStyle(Palette.muted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(me?.invoiceId != nil ? Palette.mint : Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("asking-sold")
     }
 
     /// A business's service on its listing (migration 107): its trade-in form when it takes them, else an email asking

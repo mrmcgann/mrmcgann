@@ -21,7 +21,8 @@ final class WatchlistModel {
     func remove(_ id: Int64) -> WatchItem? {
         guard let i = data?.items.firstIndex(where: { $0.id == id }) else { return nil }
         let item = data?.items[i]
-        if item?.myMax == nil { data?.items.remove(at: i) } else { data?.items[i].watched = false }
+        // one they've bid on, or have an offer on that's still going (migration 150), stays
+        if item?.myMax == nil && item?.priceOffer == nil { data?.items.remove(at: i) } else { data?.items[i].watched = false }
         return item
     }
 
@@ -378,6 +379,14 @@ struct WatchCard: View {
                 }
             }
             .buttonStyle(.plain)
+            // their offer waiting on its seller, or a counter-offer waiting on them (migration 150)
+            if let line = MakeOffer.watchLine(item.priceOffer, zone: app.shared.zone(lot.state), words: app.words.buy?.makeOffer ?? WordSet()) {
+                NavigationLink(value: Route.listing(id: item.id)) {
+                    Text(line).font(Txt.label).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("watch-price-offer")
+            }
             if live && !lot.isAsking && !lot.isBuyOnly {
                 let tag = Words.reserveTag(hasReserve: lot.hasReserve, reserveMet: lot.reserveMet)
                 TagView(label: tag.t, colour: Palette.tone(tag.tone))

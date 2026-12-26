@@ -183,17 +183,7 @@ struct FixedOfferAcceptSheet: View {
         let total = Double(quantity) * offer.price
         SheetPage(title: Words.fill(w["acceptTitle"], ["price": Words.money(total)]), close: close) {
             Text(Words.fill(w["acceptLead"], ["title": title])).font(Txt.body).foregroundStyle(Palette.ink2)
-            if offer.buyOnly && offer.left > 1 {
-                HStack(spacing: 12) {
-                    Text(w["howMany"]).font(Txt.strong).foregroundStyle(Palette.ink)
-                    Spacer()
-                    step("−", label: app.words.buy?.buyOnly["fewer"] ?? "", enabled: quantity > 1) { quantity -= 1 }
-                    Text("\(quantity)").font(Txt.jakarta("ExtraBold", 22, .title2)).monospacedDigit().foregroundStyle(Palette.ink)
-                        .frame(minWidth: 44)
-                        .accessibilityLabel("\(w["howMany"]) \(quantity)")
-                    step("+", label: app.words.buy?.buyOnly["more"] ?? "", enabled: quantity < offer.left) { quantity += 1 }
-                }
-            }
+            if offer.buyOnly && offer.left > 1 { HowMany(label: w["howMany"], most: offer.left, quantity: $quantity) }
             if !choices.isEmpty { DeliveryPicker(choices: choices, quantity: quantity, draft: $draft, combine: combine) }
             DeliveryTotals(price: total, choice: draft.chosen(choices), quantity: quantity, pay: app.words.buy?.buyNow["pay"] ?? "")
             if let error { NoticeBox(text: error) }
@@ -214,17 +204,6 @@ struct FixedOfferAcceptSheet: View {
             quantity = min(max(start, 1), max(offer.left, 1))
             draft.start(choices, last: last)
         }
-    }
-
-    private func step(_ glyph: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).foregroundStyle(Palette.ink).frame(width: 44, height: 44)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.35)
-        .accessibilityLabel(label)
     }
 }
 

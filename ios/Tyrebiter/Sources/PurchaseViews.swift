@@ -187,8 +187,8 @@ struct PurchaseView: View {
                 if !d.cancelled && (d.delivery != nil || (d.awaiting && !d.choices.isEmpty)) {
                     PurchaseDelivery(detail: d) { await model.load(app.api, id) }
                 }
-                if d.awaiting, let pay = d.pay { payBox(d, pay) }
-                if d.awaiting && d.pay == nil { NoticeBox(text: w["noAccount"]) }
+                if d.awaiting && (d.pay != nil || d.arrange) { payBox(d) }
+                if d.awaiting && d.pay == nil && !d.arrange { NoticeBox(text: w["noAccount"]) }
                 // a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes
                 if d.cancelled && d.cancelledBy != nil { cancelledBox(d) }
                 if d.awaiting || d.paid || (d.cancelled && d.cancelledBy != nil), let s = d.seller { sellerBox(s, title: w["seller"]) }
@@ -215,29 +215,36 @@ struct PurchaseView: View {
         }
     }
 
-    /// The seller's account, the reference, the scam warning and the steps; then "I've paid the seller".
-    private func payBox(_ d: PurchaseDetail, _ pay: PurchaseDetail.Pay) -> some View {
+    /// The seller's account, the reference, the scam warning and the steps; then "I've paid the seller". Or, when the two of
+    /// them arrange it (migration 150: an asking price sold by an offer, or neither a bank transfer nor PayID taken), how
+    /// that goes, with no account to pay into.
+    private func payBox(_ d: PurchaseDetail) -> some View {
         let words = app.words.buy
         let w = words?.purchase ?? WordSet()
+        let arrange = words?.arrange ?? WordSet()
         let p = d.purchase
         return VStack(alignment: .leading, spacing: 14) {
             Text(Words.purchasePay(d.who, price: d.toPay, by: p.dueAt)).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink)
-            VStack(spacing: 0) {
-                payRow("Account name", pay.accountName)
-                payRow("BSB", pay.bsb)
-                payRow("Account number", pay.accountNumber)
-                if let payId = pay.payId, !payId.isEmpty { payRow("Or PayID", payId) }
-                payRow("Reference", p.ref)
+            if let pay = d.pay {
+                VStack(spacing: 0) {
+                    payRow("Account name", pay.accountName)
+                    payRow("BSB", pay.bsb)
+                    payRow("Account number", pay.accountNumber)
+                    if let payId = pay.payId, !payId.isEmpty { payRow("Or PayID", payId) }
+                    payRow("Reference", p.ref)
+                }
+                .padding(.horizontal, 14)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            } else {
+                Text(arrange["lead"]).font(Txt.body).foregroundStyle(Palette.ink).accessibilityIdentifier("pay-arrange")
             }
-            .padding(.horizontal, 14)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            (Text("Scam warning: ").font(Txt.label) + Text(words?.payWarning ?? ""))
+            (Text("Scam warning: ").font(Txt.label) + Text(d.pay != nil ? words?.payWarning ?? "" : arrange["warning"]))
                 .font(Txt.small).foregroundStyle(Palette.badInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(Palette.badBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array((words?.paySteps ?? []).enumerated()), id: \.offset) { n, step in
+                ForEach(Array((d.pay != nil ? words?.paySteps ?? [] : arrange.list("steps")).enumerated()), id: \.offset) { n, step in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(n + 1).").font(Txt.label)
                         Text(step).font(Txt.muted)
