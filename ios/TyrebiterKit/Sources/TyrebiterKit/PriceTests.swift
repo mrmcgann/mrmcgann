@@ -36,13 +36,13 @@ public enum PriceTestLines {
     public static func line(_ t: PriceTestSaw?, words w: WordSet) -> String? {
         guard let t, t.lower || t.higher else { return nil }
         let blanks = ["until": t.untilWords ?? "", "told": t.toldWords ?? ""]
-        return MemberWords.fill(w[t.lower && t.higher ? "both" : t.higher ? "higher" : "lower"], blanks)
+        return Words.fill(w[t.lower && t.higher ? "both" : t.higher ? "higher" : "lower"], blanks)
     }
 
     /// usualLine(): "Usually $39" beside a member's price that isn't the usual one; nil when it's the same (or none).
     public static func usual(price: Double, usual: Double?, words w: WordSet) -> String? {
         guard let usual, usual.isFinite, Words.jsRound(usual * 100) != Words.jsRound(price * 100) else { return nil }
-        return MemberWords.fill(w["usual"], ["amount": MemberWords.moneyAuto(usual)])
+        return Words.fill(w["usual"], ["amount": Words.moneyAuto(usual)])
     }
 
     /// Where Help explains it: the section of PRICE_TEST_WORDS.href ("/help#h-selling").
