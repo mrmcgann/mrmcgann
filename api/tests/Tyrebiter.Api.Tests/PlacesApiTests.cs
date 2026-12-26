@@ -135,13 +135,24 @@ public sealed class PlacesApiTests(ApiFactory api)
         var sent = (string?)await api.Database.RunAsync(
             "update lots set pickup = 'none' where id = (select id from lots where status = 'live' and suburb = 'Toowoomba' and pickup <> 'none' order by id limit 1) returning id::text");
         Assert.NotNull(sent);
-        static long[] Ids(JsonArray lots) => [.. lots.Select((l) => (long)l!["id"]!).Order()];
-        var all = Ids((await Get(anon, "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&facets=0"))["lots"]!.AsArray());
+        // every page of it (other tests list near Brisbane too, so there can be more than one page)
+        async Task<long[]> Every(string search)
+        {
+            var ids = new List<long>();
+            for (var page = 1; page <= 20; page++)
+            {
+                var lots = (await Get(anon, $"{search}&page={page}"))["lots"]!.AsArray();
+                ids.AddRange(lots.Select((l) => (long)l!["id"]!));
+                if (lots.Count < PublicEndpoints.PageSize) break;
+            }
+            return [.. ids.Order()];
+        }
+        var all = await Every("/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&facets=0");
         var onlySent = ((string?)await api.Database.RunAsync("select coalesce(string_agg(id::text, ','), '') from lots where pickup = 'none'") ?? "")
             .Split(',', StringSplitOptions.RemoveEmptyEntries).Select((x) => long.Parse(x, CultureInfo.InvariantCulture)).ToHashSet();
         Assert.Contains(long.Parse(sent, CultureInfo.InvariantCulture), all);
         var picked = (await Get(anon, "/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&pickup=1")).AsObject();
-        Assert.Equal(all.Where((id) => !onlySent.Contains(id)).ToArray(), Ids(picked["lots"]!.AsArray()));
+        Assert.Equal(all.Where((id) => !onlySent.Contains(id)).ToArray(), await Every("/api/lots/search?near=Toowoomba%2C+QLD+4350&within=250&pickup=1&facets=0"));
         Assert.Equal("1", (string?)picked["filters"]!["pickup"]);
         Assert.Contains(picked["chips"]!.AsArray(), (c) => (string?)c![0] == "pickup" && (string?)c[1] == "Pick-up available");
         Assert.Equal(PickedParts, picked["parts"]!.AsArray().Select((x) => (string?)x).ToArray());

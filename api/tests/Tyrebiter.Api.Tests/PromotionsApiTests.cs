@@ -17,8 +17,17 @@ namespace Tyrebiter.Api.Tests;
 /// business sees how many of each went out on its Offers page, never to whom.
 /// </summary>
 [Collection("api")]
-public sealed class PromotionsApiTests(ApiFactory api)
+public sealed class PromotionsApiTests(ApiFactory api) : IAsyncLifetime
 {
+    // the listings this test made: the weekly email's are listed "before" a Saturday that can be days away, so they're put
+    // back in the past once it's done, or they'd be the newest listings for the tests after it (the newsletter's)
+    private readonly List<long> made = [];
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync() =>
+        await api.Database.RunAsync("update lots set published_at = now() - interval '1 minute' where id = any($1) and published_at > now()", made.ToArray());
+
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
     private static Uri At(string path) => new(path, UriKind.Relative);
@@ -55,16 +64,21 @@ public sealed class PromotionsApiTests(ApiFactory api)
     }
 
     /// <summary>
-    /// A live auction of the seller's, listed <paramref name="ago"/> before <paramref name="listed"/>, in Toowoomba, or in
-    /// Hobart (a state of its own, so the weekly emails of other tests' members, in Queensland, never match it).
+    /// A live auction of the seller's, listed <paramref name="ago"/> before <paramref name="listed"/>: in Broome, or in Hobart
+    /// (each far from where other tests search, and Tasmania a state of its own, so the weekly emails of other tests'
+    /// members, in Queensland, never match it).
     /// </summary>
-    private async Task<long> LiveAsync(Guid seller, string make, string model, int price, TimeSpan ago, DateTimeOffset listed, DateTimeOffset ends, bool tas = false) =>
-        (long)(await api.Database.RunAsync("""
+    private async Task<long> LiveAsync(Guid seller, string make, string model, int price, TimeSpan ago, DateTimeOffset listed, DateTimeOffset ends, bool tas = false)
+    {
+        var id = (long)(await api.Database.RunAsync("""
             insert into lots (status, title, category, kind, make, model, year, state, suburb, postcode, start_price, method, seller_id, starts_at, ends_at, published_at)
             values ('live', concat_ws(' ', '2019', $1, $2, 'for test'), 'cars', 'ute', $1, $2, 2019, $8, $9, $10, $3, 'auction', $4,
                     now() - $5::interval, $7, $6::timestamptz - $5::interval)
             returning id
-            """, make, model, price, seller, ago, listed.ToUniversalTime(), ends.ToUniversalTime(), tas ? "TAS" : "QLD", tas ? "Hobart" : "Toowoomba", tas ? "7000" : "4350"))!;
+            """, make, model, price, seller, ago, listed.ToUniversalTime(), ends.ToUniversalTime(), tas ? "TAS" : "WA", tas ? "Hobart" : "Broome", tas ? "7000" : "6725"))!;
+        made.Add(id);
+        return id;
+    }
 
     private async Task<JsonArray> OutboxAsync(Guid member, string kind) =>
         JsonNode.Parse((string)(await api.Database.RunAsync("""

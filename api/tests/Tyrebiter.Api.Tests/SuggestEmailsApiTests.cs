@@ -20,8 +20,17 @@ namespace Tyrebiter.Api.Tests;
 /// one-click unsubscribe, which turns it off.
 /// </summary>
 [Collection("api")]
-public sealed class SuggestEmailsApiTests(ApiFactory api)
+public sealed class SuggestEmailsApiTests(ApiFactory api) : IAsyncLifetime
 {
+    // the listings this test made: listed "before" a Saturday that can be days away, so put back in the past once it's
+    // done, or they'd be the newest listings for the tests after it (the newsletter's, the home page's)
+    private readonly List<long> made = [];
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync() =>
+        await api.Database.RunAsync("update lots set published_at = now() - interval '1 minute' where id = any($1) and published_at > now()", made.ToArray());
+
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
     private static Uri At(string path) => new(path, UriKind.Relative);
@@ -49,13 +58,17 @@ public sealed class SuggestEmailsApiTests(ApiFactory api)
     /// Saturday morning that Saturday can be a week away, and a listing from 3 hours ago wouldn't be new by then) and closing at
     /// <paramref name="ends"/>.
     /// </summary>
-    private async Task<long> LiveAsync(Guid seller, string make, string model, int price, string state, TimeSpan ago, DateTimeOffset ends, DateTimeOffset listed) =>
-        (long)(await api.Database.RunAsync("""
+    private async Task<long> LiveAsync(Guid seller, string make, string model, int price, string state, TimeSpan ago, DateTimeOffset ends, DateTimeOffset listed)
+    {
+        var id = (long)(await api.Database.RunAsync("""
             insert into lots (status, title, category, kind, make, model, year, state, suburb, postcode, start_price, method, seller_id, starts_at, ends_at, published_at)
             values ('live', concat_ws(' ', '2019', $1, $2, 'for test'), 'cars', 'ute', $1, $2, 2019, $4, 'Rocklea', '4106', $3, 'auction', $5,
                     now() - $6::interval, $7, $8::timestamptz - $6::interval)
             returning id
             """, make, model, price, state, seller, ago, ends.ToUniversalTime(), listed.ToUniversalTime()))!;
+        made.Add(id);
+        return id;
+    }
 
     /// <summary>The next Saturday at that time in Brisbane, always ahead of now.</summary>
     private static DateTimeOffset NextSaturday(int hour, int minute)
