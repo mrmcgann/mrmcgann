@@ -11,7 +11,8 @@ import { LotCard } from '../shared/lot-card';
 import { SearchBox } from '../shared/search-box';
 import { SearchFilterPanel } from '../shared/search-filters';
 import { count } from '../shared/links';
-import { AdSlot, FeedAd } from '../shared/ad-slot';
+import { AdSlot } from '../shared/ad-slot';
+import { FeedAd } from '../shared/feed-ad';
 import { searchContext } from '@/lib/ads';
 import { Ads } from '../core/ads';
 import { Session } from '../core/session';
@@ -116,7 +117,7 @@ import { openPhotoSearch, type PhotoNote } from '../shared/photo-search';
             }
           }
         </div>
-        @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="xwide" [ctx]="adCtx()" /></div> }
+        @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="desk" [ctx]="adCtx()" /></div> }
       </div>
     </div>
   `,

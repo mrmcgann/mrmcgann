@@ -14,7 +14,7 @@ export const AD_BUY_KEYS: AdBuy[] = ["day", "week", "views"];
 export const AD_BUYS: Record<AdBuy, { label: string; rate: string; hint: string }> = {
   day: { label: "By the day", rate: "a day", hint: "The spot to them alone, every time it shows, on each day booked. Two advertisers never have one spot to themselves on the same day." },
   week: { label: "By the week", rate: "a week", hint: "The same, for whole weeks: 7, 14 or 21 days, and so on." },
-  views: { label: "By the thousand views", rate: "a thousand views", hint: "The views booked, spread evenly over its dates, sharing the spot with other campaigns bought this way. In, between and beside search results, and on listing pages, it can be aimed at the page's category, state and price range. A native ad is always bought this way." },
+  views: { label: "By the thousand views", rate: "a thousand views", hint: "The views booked, spread evenly over its dates, sharing the spot with other campaigns bought this way. In, between and beside search results, and on listing pages, it can be aimed at the page's category, state and price range. A native ad, and a large banner or video in search results, are always bought this way." },
 };
 export const isBuy = (x: unknown): x is AdBuy => x === "day" || x === "week" || x === "views";
 
@@ -24,9 +24,10 @@ export const CAMPAIGN_LIMITS = { viewsMin: 1000, viewsMax: 10_000_000, viewsStep
  *  given it by now, past its first `settleDays` days, and back on track at `onTrack` (ad_campaign_sweep(), migration 119). */
 export const PACE = { behind: 0.9, onTrack: 0.95, settleDays: 2 };
 /** The spots a campaign can be aimed in: those on pages about one kind of listing (ad_aim_spots()). */
-export const AIM_SPOTS: AdSpot[] = ["search", "rail", "lot", "native"];
-/** The spots bought only by the thousand views: a native ad among the listings, as Trade Me sells its own (migration 120). */
-export const VIEWS_ONLY_SPOTS: AdSpot[] = ["native"];
+export const AIM_SPOTS: AdSpot[] = ["search", "rail", "lot", "native", "large"];
+/** The spots bought only by the thousand views (ad_views_spots()): a native ad among the listings (migration 120), and a
+ *  large banner or video there (migration 146), as Trade Me sells its own. */
+export const VIEWS_ONLY_SPOTS: AdSpot[] = ["native", "large"];
 /** The states and territories a campaign can be aimed at, by their codes, A to Z. */
 export const AIM_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
 /** The categories a campaign can be aimed at: the marketplace's, in Trade Me Motors' order. */
@@ -42,8 +43,9 @@ export const CAMPAIGN_ERRORS = {
   contact: "check the advertiser's email address",
   spot: "choose one of our spots",
   buy: "choose how it's bought: by the day, the week or the thousand views",
-  // migration 120: a native ad, as Trade Me sells its own
+  // migration 120: a native ad, as Trade Me sells its own; migration 146: a large banner or video
   native: "a native ad is bought by the thousand views",
+  large: "a large banner or video in search results is bought by the thousand views",
   locked: "a campaign's spot and how it's bought stay the same once it has a banner: book a new campaign instead",
   dates: "choose its first and last day, the last on or after the first",
   long: "a campaign runs for a year at most",
@@ -172,7 +174,7 @@ export function campaignProblem(f: CampaignFields, today: string, was?: Pick<Cam
   if (contact && (contact.length > 120 || !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(contact))) return say(e.contact);
   if (!isSpot(f.spot)) return say(e.spot);
   if (!isBuy(f.buy)) return say(e.buy);
-  if (VIEWS_ONLY_SPOTS.includes(f.spot as AdSpot) && f.buy !== "views") return say(e.native);
+  if (VIEWS_ONLY_SPOTS.includes(f.spot as AdSpot) && f.buy !== "views") return say(f.spot === "large" ? e.large : e.native);
   if (was && was.banners > 0 && (f.spot !== was.spot || f.buy !== was.buy)) return say(e.locked);
   const from = dayOf(f.starts_on), to = dayOf(f.ends_on);
   if (!from || !to || to < from) return say(e.dates);
@@ -214,20 +216,26 @@ export type MyCampaign = Pick<CampaignRow, "id" | "ref" | "advertiser" | "spot" 
   & { cancelled_at: string | null; reported_at: string | null; created_at: string };
 /** One part of a report: a size, a category or a state ('' when it wasn't recorded, or the page wasn't about one). */
 export type ReportPart = { key: string; views: number; clicks: number };
-/** One of its banners, as its advertiser sees it: what it says, its pictures, its dates, its link (theirs), its numbers. */
+/** One of its banners, as its advertiser sees it: what it says, its pictures, its dates, its link (theirs), its numbers,
+ *  and (migration 146) its video with how many times it played and was watched to the end. */
 export type MyBanner = {
   id: number; alt: string; images: Partial<Record<AdSize, string>>; active: boolean; starts_at: string; ends_at: string | null; link: string | null;
-  views: number; clicks: number;
+  views: number; clicks: number; video?: { path: string; seconds: number } | null; plays?: number; done?: number;
 };
-/** A campaign's report (my_ad_campaign()). */
+/** A video's totals in a campaign's report (migration 146): its plays, how many got a quarter, half, three quarters and
+ *  all the way through, and the seconds watched in all. */
+export type VideoTotals = { plays: number; q25: number; q50: number; q75: number; done: number; watched: number };
+/** A campaign's report (my_ad_campaign()). A large banner's has each day's plays and how many were watched to the end,
+ *  and the video's totals (none elsewhere). */
 export type MyCampaignReport = MyCampaign & {
-  days: { day: string; views: number; clicks: number }[]; by_size: ReportPart[]; by_category: ReportPart[]; by_state: ReportPart[]; creatives: MyBanner[];
+  days: { day: string; views: number; clicks: number; plays?: number; done?: number }[]; by_size: ReportPart[]; by_category: ReportPart[]; by_state: ReportPart[];
+  creatives: MyBanner[]; video?: VideoTotals | null;
 };
 
 /** Where each spot is, as a report's email says it (ad_spot_where()). */
 export const AD_SPOT_WHERE: Record<AdSpot, string> = {
   home: "on the home page", search: "between search results", rail: "beside search results", lot: "on listing pages", watch: "on watchlists",
-  native: "in search results, as a native ad",
+  native: "in search results, as a native ad", large: "in search results, as a large banner or video",
 };
 /** What a report calls a part it hasn't got (ad_size_name(), ad_campaign_sheet()). */
 export const REPORT_WORDS = { notRecorded: "Not recorded", noCategory: "Not about one category", noState: "Not about one state" };
@@ -237,6 +245,18 @@ export const sizeName = (k: string) => (isSize(k) ? `${AD_SIZES[k].name} ${AD_SI
 export const pageCategory = (k: string) => (k ? categoryLabel(k) : REPORT_WORDS.noCategory);
 /** The page's state in a report: its name ("Queensland"), or not about one. */
 export const pageState = (k: string) => (k ? STATE_NAMES[k] ?? k : REPORT_WORDS.noState);
+/** A video's numbers as a report says them (ad_campaign_report_text(), migration 146): its plays, how many were watched to
+ *  the end and the rate ("1 of 2: 50%"), the seconds watched on average to a tenth ("17.0"), and how far through each
+ *  quarter got, as rows of a bar list. Nothing when it hasn't played. */
+export function videoReport(v: VideoTotals | null | undefined): { plays: string; done: string; rate: string; average: string; marks: { label: string; value: number; sub: string }[] } | null {
+  if (!v || !(Number(v.plays) > 0)) return null;
+  const plays = Number(v.plays), share = (n: number) => clickRate(plays, Number(n) || 0);
+  return {
+    plays: count(plays), done: count(Number(v.done) || 0), rate: share(v.done),
+    average: (Math.round(((Number(v.watched) || 0) / plays) * 10) / 10).toLocaleString("en-AU", { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    marks: ([["q25", 0], ["q50", 1], ["q75", 2], ["done", 3]] as const).map(([k, i]) => ({ label: ADVERTISING_PAGE.video.marks[i], value: Number(v[k]) || 0, sub: share(v[k]) })),
+  };
+}
 /** A breakdown as a bar list's rows: each part's views, with its clicks and their rate. */
 export function reportRows(parts: readonly ReportPart[] | null | undefined, label: (k: string) => string): { label: string; value: number; sub: string }[] {
   return (parts ?? []).map((p) => { const v = Number(p.views) || 0; return { label: label(p.key), value: v, sub: clicksLine(v, Number(p.clicks) || 0) }; });
@@ -299,13 +319,25 @@ export const ADVERTISING_PAGE = {
   catsTitle: "By what the page was about",
   statesTitle: "By the page's state",
   report: "Download the report",
-  reportNote: "A spreadsheet of each day, banner, size and page, with its views, clicks and click-through rate.",
+  reportNote: "A spreadsheet of each day, banner, size and page, with its views, clicks and click-through rate (and a video's plays, how far through people watched and the seconds watched).",
+  // migration 146: a video's numbers
+  video: {
+    title: "The video",
+    tiles: { plays: "Plays", done: "Watched to the end", rate: "Completion rate", average: "Seconds watched, on average" },
+    marksTitle: "How far through people watched",
+    marks: ["A quarter of the way", "Halfway", "Three quarters of the way", "To the end"] as const,
+    banner: (plays: number, done: number) => `Video: ${count(plays)} ${plays === 1 ? "play" : "plays"}, ${count(done)} watched to the end`,
+    length: (seconds: number) => `${Math.round(seconds)}-second video`,
+    none: "The video hasn't played yet.",
+    daysColumns: ["Plays", "Watched to the end"],
+  },
   howTitle: "How we count",
   how: [
     "A view is counted once at least half your banner has been on screen for a second, and a click when someone follows it.",
     "Search engines and other robots aren't counted, and nor are views from browsers that ask not to be tracked, or more than 30 views or 5 clicks an hour on one banner from one network.",
     "A page's category and state are what it was about (the search, or the listing being looked at), never who was looking.",
     "Clicks to your own website carry utm_source=tyrebiter and utm_medium=display (native for a native ad), with the spot as utm_campaign, so you can see those visits in your own analytics.",
+    "A video starts with the sound off once half of it is on screen. We count a play when it starts, each quarter it gets through, the end and the seconds watched. It waits for people who've asked their device to reduce motion or save data to press play, and nothing about it is counted for browsers that ask not to be tracked.",
   ],
   notFound: "We couldn't find that campaign.",
   loading: "Loading…",

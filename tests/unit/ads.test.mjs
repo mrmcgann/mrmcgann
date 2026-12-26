@@ -15,17 +15,20 @@ const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; consol
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const sql = read('supabase/migrations/20261206000043_ads.sql');
-// the spots, their sizes and a native ad's rules as they are now (migration 120: native ads among the listings)
+// a native ad's rules (migration 120: native ads among the listings), and the spots and their sizes as they are now
+// (migration 146: the large banner or video in search results, and the skyscraper beside them)
 const m120 = read('supabase/migrations/20261231000120_native_ads.sql');
+const m146 = read('supabase/migrations/20261231000146_video_ads.sql');
 
 // ---- the database keeps the same rules ----
 for (const s of AD_SPOT_KEYS) {
-  const m = new RegExp(`when '${s}' then array\\[([^\\]]+)\\]`).exec(m120);
+  const m = new RegExp(`when '${s}' then array\\[([^\\]]+)\\]`).exec(m146);
   const dbSizes = m ? m[1].split(',').map((x) => x.trim().replace(/'/g, '')).sort() : [];
   ok(`database: ${s} takes the same sizes`, JSON.stringify(dbSizes) === JSON.stringify(sizesFor([s]).slice().sort()), JSON.stringify(dbSizes));
 }
-ok('database: the same six spots (migration 120)', m120.includes(`select array['${AD_SPOT_KEYS.join("', '")}']`) && AD_SPOT_KEYS.join() === 'home,search,rail,lot,watch,native'
-  && m120.includes(`spots <@ array['${AD_SPOT_KEYS.join("', '")}']`) && m120.includes(`spot = any (array['${AD_SPOT_KEYS.join("', '")}'])`));
+ok('database: the same seven spots (migration 146)', m146.includes(`select array['${AD_SPOT_KEYS.join("', '")}']`) && AD_SPOT_KEYS.join() === 'home,search,rail,lot,watch,native,large'
+  && m146.includes(`spots <@ array['${AD_SPOT_KEYS.join("', '")}']`) && m146.includes(`spot = any (array['${AD_SPOT_KEYS.join("', '")}'])`)
+  && m146.includes(`spot in ('${AD_SPOT_KEYS.join("', '")}')`));
 ok('database: the same checks, in the same order', sql.includes(`select array['${AD_CHECK_KEYS.join("', '")}']`), AD_CHECK_KEYS.join());
 ok('database: images are 300 KB at most, in the public ad-banners bucket', /'ad-banners', 'ad-banners', true, 307200/.test(sql) && AD_IMAGE_MAX === 307200);
 ok('database (migration 43): anyone read only banners that are running, staff the rest (since migration 118 the site reads them through ad_served(): adcampaigns.test.mjs)', /using \(\(active and starts_at <= now\(\) and \(ends_at is null or ends_at > now\(\)\)\) or \(select public\.is_admin\(\)\)\)/.test(sql));
@@ -36,13 +39,15 @@ ok('database: counting is for the server only', /revoke execute on function publ
 ok('database: staff changes are logged', /'ad_banners', 'id'\), \('ad_banner_private', 'banner_id'\)/.test(sql) && /zz_audit_admin/.test(sql));
 
 // ---- spots and sizes ----
-ok('sizes: the four Trade Me display sizes, then its native ad\'s picture and logo', JSON.stringify(Object.keys(AD_SIZES)) === '["970x250","728x90","300x250","300x600","702x367","200x200"]'
-  && AD_SIZES['300x600'].h === 600 && AD_SIZES['702x367'].w === 702 && AD_SIZES['702x367'].h === 367 && AD_SIZES['200x200'].w === 200);
-ok('sizes: what a banner for the home page and the rail needs, biggest first', JSON.stringify(sizesFor(['rail', 'home'])) === '["970x250","728x90","300x250","300x600"]');
+ok('sizes: Trade Me\'s display sizes (with its in-search banner and skyscraper), then its native ad\'s picture and logo',
+  JSON.stringify(Object.keys(AD_SIZES)) === '["970x250","728x90","640x360","300x250","300x600","160x600","702x367","200x200"]'
+  && AD_SIZES['300x600'].h === 600 && AD_SIZES['160x600'].w === 160 && AD_SIZES['640x360'].h === 360 && AD_SIZES['702x367'].w === 702 && AD_SIZES['702x367'].h === 367 && AD_SIZES['200x200'].w === 200);
+ok('sizes: what a banner for the home page and the rail needs, biggest first', JSON.stringify(sizesFor(['rail', 'home'])) === '["970x250","728x90","300x250","300x600","160x600"]');
 ok('sizes: in-feed, truck pages and the watchlist take a leaderboard and a box', ['search', 'lot', 'watch'].every((s) => JSON.stringify(sizesFor([s])) === '["728x90","300x250"]'));
 ok('fit: a phone gets the box, a tablet the leaderboard, a wide screen the billboard', boxFor('home', 340) === '300x250' && boxFor('home', 727) === '300x250'
   && boxFor('home', 728) === '728x90' && boxFor('home', 969) === '728x90' && boxFor('home', 970) === '970x250' && boxFor('home', 0) === '300x250');
-ok('fit: the rail is always the half page', boxFor('rail', 0) === '300x600' && boxFor('rail', 2000) === '300x600');
+ok('fit: the rail is the skyscraper where it\'s narrower, the half page from 300 (migration 146)', boxFor('rail', 0) === '160x600' && boxFor('rail', 299) === '160x600'
+  && boxFor('rail', 300) === '300x600' && boxFor('rail', 2000) === '300x600');
 ok('fit: a truck page never gets a billboard', boxFor('lot', 2000) === '728x90');
 ok('images: exactly the size, or exactly twice it', fitsSize('970x250', 970, 250) && fitsSize('970x250', 1940, 500) && !fitsSize('970x250', 1455, 375) && !fitsSize('300x250', 300, 251) && !fitsSize('728x90', 728, 728));
 ok('words: sizes as people write them', sizeText('728x90') === '728 × 90');
@@ -203,12 +208,12 @@ ok('native: its clicks tagged as native for the advertiser', withUtm('https://de
 ok('native: the database\'s limits, check and words are the same', /char_length\(v_h\) < 3 or char_length\(v_h\) > 30/.test(m120) && /char_length\(v_b\) < 3 or char_length\(v_b\) > 90/.test(m120)
   && /char_length\(v_c\) < 2 or char_length\(v_c\) > 25/.test(m120) && /char_length\(v_n\) < 2 or char_length\(v_n\) > 25/.test(m120)
   && NATIVE_MIN.headline === 3 && NATIVE_MIN.body === 3 && NATIVE_MIN.cta === 2 && NATIVE_MIN.name === 2
-  && m120.includes(`select array['${AD_NATIVE_CHECK_KEYS.join("', '")}']`) && m120.includes(`select array['${AIM_SPOTS.join("', '")}']`)
+  && m120.includes(`select array['${AD_NATIVE_CHECK_KEYS.join("', '")}']`) && m146.includes(`select array['${AIM_SPOTS.join("', '")}']`)
   && m120.includes(`when 'native' then '${AD_SPOT_WHERE.native}'`) && m120.includes(`when '702x367' then '${sizeName('702x367')}'`) && m120.includes(`when '200x200' then '${sizeName('200x200')}'`));
 ok('native: bought by the thousand views, as Trade Me sells its own', /if v_spot = 'native' and v_buy <> 'views' then raise exception 'ad_campaign:a native ad is bought by the thousand views'/.test(m120)
-  && /check \(spot <> 'native' or buy = 'views'\)/.test(m120) && /A native ad among the listings is always bought this way/.test(ADVERTISE_PAGE.buys[2][1]));
-ok('native: the advertise page says six spots and what a native ad needs', ADVERTISE_PAGE.spots === 'Six spots.' && ADVERTISE_PAGE.need.some(([h, t]) => h === 'For a native ad:' && /702 × 367/.test(t) && /200 × 200/.test(t)));
-ok('placed: one native ad a page, after the 7th listing in search results and the 12th on category pages', (() => { const f = read('web/src/app/shared/ad-slot.ts');
+  && /check \(spot <> 'native' or buy = 'views'\)/.test(m120) && /A native ad, and a large banner or video, among the listings are always bought this way/.test(ADVERTISE_PAGE.buys[2][1]));
+ok('native: the advertise page says seven spots and what a native ad needs', ADVERTISE_PAGE.spots === 'Seven spots.' && ADVERTISE_PAGE.need.some(([h, t]) => h === 'For a native ad:' && /702 × 367/.test(t) && /200 × 200/.test(t)));
+ok('placed: one native ad a page, after the 7th listing in search results and the 12th on category pages', (() => { const f = read('web/src/app/shared/feed-ad.ts');
   return /@if \(i\(\) === 6 && count\(\) > 7\) \{ <tb-native-ad \[ctx\]="ctx\(\)" \/> \}/.test(f) && /@if \(i\(\) === 11 && count\(\) > 12\) \{ <tb-native-ad \[ctx\]="ctx\(\)" \/> \}/.test(f); })());
 
 console.log(`${pass} passed, ${fail} failed`);

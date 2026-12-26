@@ -12,8 +12,9 @@ import { adImageUrl } from "@/lib/photos";
 // (container queries on .ad), so nothing on the page moves when the banner arrives. The picture is chosen in the
 // browser, from the space the spot actually has, and a view is counted once half of it has been on screen for a
 // second. Clicks go through /go/ad/<id>, which counts them and sends people on.
-// (a native ad among the listings, migration 120, is the new website's: no page here places one)
-const SHAPE: Record<AdSpot, string> = { home: "ad ad-wide ad-bill", search: "ad ad-wide", rail: "ad ad-tall", lot: "ad ad-wide", watch: "ad ad-wide", native: "ad ad-wide" };
+// (a native ad among the listings, migration 120, and the large banner or video, migration 146, are the new website's: no
+// page here places one)
+const SHAPE: Record<AdSpot, string> = { home: "ad ad-wide ad-bill", search: "ad ad-wide", rail: "ad ad-tall", lot: "ad ad-wide", watch: "ad ad-wide", native: "ad ad-wide", large: "ad ad-wide" };
 const MEDIA = { phone: "(max-width: 599px)", wide: "(min-width: 600px)", xwide: "(min-width: 1680px)" } as const;
 
 export function AdSlot({ spot, n = 0, only, className }: { spot: AdSpot; n?: number; only?: keyof typeof MEDIA; className?: string }) {

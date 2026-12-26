@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AD_CHECKS, AD_NATIVE_CHECKS, AD_SIZES, AD_SPOTS, AD_SPOT_KEYS, NATIVE_CTAS, NATIVE_LOGO, NATIVE_MAX, NATIVE_SIZE, NEVER_RUN, bannerProblem, brisbaneDate, isSpot,
-  nativeCopy, nativeLength, sizeText, sizesFor, type AdSize, type NativeCopy,
+  AD_CHECKS, AD_NATIVE_CHECKS, AD_SIZES, AD_SPOTS, AD_SPOT_KEYS, AD_VIDEO_CHECKS, LARGE_SIZE, NATIVE_CTAS, NATIVE_LOGO, NATIVE_MAX, NATIVE_SIZE, NEVER_RUN, bannerProblem,
+  brisbaneDate, isSpot, nativeCopy, nativeLength, sizeText, sizesFor, videoFileProblem, type AdSize, type NativeCopy,
 } from '@/lib/ads';
 import { boughtLine, brisbaneToday, campaignState, type CampaignRow } from '@/lib/adCampaigns';
 import { ADS_PAGE, staffDay } from '@/lib/staffWords';
@@ -17,6 +17,9 @@ export interface StaffBanner {
   starts_at: string; ends_at: string | null; active: boolean; created_at: string; campaign_id: number | null;
   /** a native ad's words (migration 120) */
   native?: NativeCopy | null;
+  /** a large banner's video (migration 146): its path, and what the API read from it */
+  video?: string | null;
+  video_facts?: VideoFacts | null;
   ad_banner_private: { name: string; advertiser: string | null; link: string; deal: string | null; note: string | null; checks: string[]; checked_at: string | null } | null;
 }
 
@@ -25,9 +28,40 @@ interface BannerFields {
   starts: string; ends: string; deal: string; note: string; checks: string[]; active: boolean; campaign: number | null;
   /** a native ad's words, as staff type them */
   native: NativeCopy;
+  /** a large banner's video (migration 146): its path ('' for none), and what the API read from it */
+  video: string;
+  videoFacts: VideoFacts | null;
 }
 
+/** What the API read from a video (POST /api/admin/ad-video; ad_videos). */
+export interface VideoFacts { seconds: number; width: number; height: number; kbps: number; audio: boolean }
+
 const NO_WORDS: NativeCopy = { headline: '', body: '', cta: '', name: '' };
+
+/** What the browser can tell about a video file before it's sent: its length and picture (null when it can't read it:
+ *  the API decides). */
+function videoMeta(file: File): Promise<{ seconds: number | null; width: number | null; height: number | null }> {
+  return new Promise((resolve) => {
+    // a browser that can't open the file here leaves it to the API
+    if (typeof URL.createObjectURL !== 'function') { resolve({ seconds: null, width: null, height: null }); return; }
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const done = (r: { seconds: number | null; width: number | null; height: number | null }) => {
+      if (timer) clearTimeout(timer);
+      v.removeAttribute('src');
+      v.load();
+      URL.revokeObjectURL(url);
+      resolve(r);
+    };
+    v.preload = 'metadata';
+    v.muted = true;
+    v.onloadedmetadata = () => done({ seconds: Number.isFinite(v.duration) ? v.duration : null, width: v.videoWidth || null, height: v.videoHeight || null });
+    v.onerror = () => done({ seconds: null, width: null, height: null });
+    timer = setTimeout(() => done({ seconds: null, width: null, height: null }), 10_000);
+    v.src = url;
+  });
+}
 
 /**
  * A banner (the first website's BannerForm): a paid ad in its campaign (migration 118: the campaign's spot, on its dates,
@@ -36,7 +70,9 @@ const NO_WORDS: NativeCopy = { headline: '', body: '', cta: '', name: '' };
  * says for screen readers, its dates, the deal, and the checks staff make before it runs. Saved through the server
  * (ad-save), which checks it all again; a new picture is a new ad, so its checks are made again. A native ad (migration
  * 120) is one in the native spot alone: its words (Trade Me's limits, counted as they're typed), its picture and logo,
- * and a preview of it among the listings; its own check is made too.
+ * and a preview of it among the listings; its own check is made too. A large banner in search results (migration 146)
+ * in that spot alone can have a video (POST /api/admin/ad-video: an MP4 the API reads and cleans), checked here first
+ * for what the browser can tell, watched before it's saved, with its own checks.
  */
 @Component({
   selector: 'tb-ad-banner-form',
@@ -125,6 +161,23 @@ const NO_WORDS: NativeCopy = { headline: '', body: '', cta: '', name: '' };
           <div style="max-width:720px"><tb-native-ad [preview]="preview()" /></div>
         </div>
       }
+      @if (videoShown()) {
+        <div class="field" data-testid="banner-video"><span>{{ w.videoTitle }}</span>
+          <p class="hint" style="margin:0">{{ w.videoHint }}</p>
+          @if (f().video) {
+            <video class="ad-video-pre" [src]="site.adImage(f().video)" [attr.poster]="f().images[large] ? site.adImage(f().images[large]) : null" controls muted playsinline
+              preload="metadata" [attr.aria-label]="w.videoPreview" data-testid="banner-video-preview"></video>
+            @if (f().videoFacts; as v) { <span class="muted" style="font-size:13px" data-testid="banner-video-facts">{{ w.videoFacts(v.seconds, v.width, v.height, v.kbps, v.audio) }}</span> }
+          }
+          <span class="pill-row" style="align-items:center">
+            <label class="btn btn-soft" style="height:40px;font-size:14px;padding:0 16px;cursor:pointer">
+              {{ uploading() === 'video' ? w.videoUploading : f().video ? w.videoReplace : w.videoUpload }}
+              <input type="file" accept="video/mp4" class="sr-only" (change)="uploadVideo($event)" data-testid="banner-video-file" />
+            </label>
+            @if (f().video) { <button type="button" class="linkbtn" (click)="dropVideo()" data-testid="banner-video-remove">{{ w.videoRemove }}</button> }
+          </span>
+        </div>
+      }
       <div class="grid2">
         @if (!inCampaign()) {
           <label class="field"><span>{{ w.starts }}</span><input class="input" type="date" [value]="f().starts" (input)="set('starts', $any($event.target).value)" data-testid="banner-starts" /></label>
@@ -159,8 +212,9 @@ export class AdBannerForm implements OnInit {
   readonly spotKeys = AD_SPOT_KEYS;
   readonly spots = AD_SPOTS;
   readonly sizes = AD_SIZES;
-  /** every banner's checks, and a native ad's own */
-  readonly checks = computed(() => (this.native() ? [...AD_CHECKS, ...AD_NATIVE_CHECKS] : AD_CHECKS));
+  /** every banner's checks, a native ad's own, and a video's own */
+  readonly checks = computed(() => [...AD_CHECKS, ...(this.native() ? AD_NATIVE_CHECKS : []), ...(this.videoShown() && this.f().video ? AD_VIDEO_CHECKS : [])]);
+  readonly large = LARGE_SIZE;
   readonly max = NATIVE_MAX;
   readonly ctas = NATIVE_CTAS;
   readonly len = nativeLength;
@@ -191,6 +245,8 @@ export class AdBannerForm implements OnInit {
   readonly need = computed(() => sizesFor(this.f().spots.filter(isSpot)));
   /** a native ad among the listings (migration 120): its words, picture and logo, and how it looks */
   readonly native = computed(() => this.f().spots.includes('native'));
+  /** a large banner in search results on its own (migration 146): it can have a video */
+  readonly videoShown = computed(() => this.f().spots.length === 1 && this.f().spots[0] === 'large');
   readonly preview = computed(() => {
     const f = this.f(), pic = f.images[NATIVE_SIZE], logo = f.images[NATIVE_LOGO];
     const c = nativeCopy(f.native) ?? NO_WORDS;
@@ -219,12 +275,13 @@ export class AdBannerForm implements OnInit {
       kind: b.kind, name: p?.name ?? '', advertiser: p?.advertiser ?? '', link: p?.link ?? '', alt: b.alt ?? '', spots: [...(b.spots ?? [])],
       images: { ...(b.images ?? {}) }, starts: brisbaneDate(b.starts_at), ends: b.ends_at ? brisbaneDate(b.ends_at) : '',
       deal: p?.deal ?? '', note: p?.note ?? '', checks: [...(p?.checks ?? [])], active: b.active, campaign: b.campaign_id ?? null,
-      native: { ...NO_WORDS, ...(b.native ?? {}) },
+      native: { ...NO_WORDS, ...(b.native ?? {}) }, video: b.video ?? '', videoFacts: b.video_facts ?? null,
     });
   }
 
   private blank(): BannerFields {
-    return { kind: 'paid', name: '', advertiser: '', link: '', alt: '', spots: [], images: {}, starts: brisbaneDate(new Date().toISOString()), ends: '', deal: '', note: '', checks: [], active: true, campaign: null, native: { ...NO_WORDS } };
+    return { kind: 'paid', name: '', advertiser: '', link: '', alt: '', spots: [], images: {}, starts: brisbaneDate(new Date().toISOString()), ends: '', deal: '', note: '', checks: [], active: true, campaign: null,
+      native: { ...NO_WORDS }, video: '', videoFacts: null };
   }
 
   /** a paid ad's campaign: its spot and advertiser come with it (a native ad's name too, when it fits) */
@@ -275,16 +332,46 @@ export class AdBannerForm implements OnInit {
     }
   }
 
+  /** A video for the large banner: what the browser can tell checked first, then the API reads it, cleans it and keeps it. */
+  async uploadVideo(e: Event): Promise<void> {
+    const el = e.target as HTMLInputElement;
+    const file = el.files?.[0];
+    el.value = '';
+    if (!file) return;
+    this.said.set(null);
+    this.uploading.set('video');
+    try {
+      // what the file says about itself first (its size and type), then what a <video> can read from it
+      const problem = videoFileProblem({ bytes: file.size, type: file.type, seconds: null, width: null, height: null })
+        ?? videoFileProblem({ bytes: file.size, type: file.type, ...(await videoMeta(file)) });
+      if (problem) { this.said.set({ ok: false, text: problem }); return; }
+      const fd = new FormData();
+      fd.set('file', file);
+      const d = await firstValueFrom(this.api.post<{ path: string } & VideoFacts>('/api/admin/ad-video', fd));
+      // a new video is a new ad: the checks are made again
+      this.f.update((x) => ({ ...x, video: d.path, videoFacts: { seconds: Number(d.seconds), width: d.width, height: d.height, kbps: d.kbps, audio: d.audio }, checks: [] }));
+    } catch (err) {
+      this.said.set({ ok: false, text: errorText(err, this.w.videoFailed) });
+    } finally {
+      this.uploading.set(null);
+    }
+  }
+
+  /** The video taken off: the banner shows on its own. */
+  dropVideo(): void { this.f.update((x) => ({ ...x, video: '', videoFacts: null })); }
+
   async save(): Promise<void> {
     const f = this.f();
     if (f.kind === 'paid' && !this.legacy() && f.campaign === null) { this.said.set({ ok: false, text: this.open().length ? `${this.w.campaignPick}.` : this.w.noCampaigns }); return; }
-    const problem = bannerProblem({ ...f, native: this.native() ? nativeCopy(f.native) : null });
+    const video = this.videoShown() ? f.video : '';
+    const problem = bannerProblem({ ...f, native: this.native() ? nativeCopy(f.native) : null, video: video || null });
     if (problem) { this.said.set({ ok: false, text: problem }); return; }
     this.busy.set(true);
     this.said.set(null);
     const b = this.banner();
     try {
-      await firstValueFrom(this.api.post('/api/admin/ad-save', { bannerId: b?.id, campaignId: f.kind === 'paid' ? f.campaign : null, ...f, native: this.native() ? f.native : null }));
+      await firstValueFrom(this.api.post('/api/admin/ad-save', { bannerId: b?.id, campaignId: f.kind === 'paid' ? f.campaign : null, ...f, videoFacts: undefined,
+        native: this.native() ? f.native : null, video }));
       this.said.set({ ok: true, text: b ? this.w.saved : f.active ? this.w.added : this.w.addedOff });
       if (!b) this.f.set({ ...this.blank(), kind: f.kind, starts: f.starts });
       this.saved.emit();

@@ -618,7 +618,8 @@
       "rail",
       "lot",
       "watch",
-      "native"
+      "native",
+      "large"
     ],
     "link": {
       "source": "^(https:\\/\\/[^\\s<>\"\\\\]+|\\/([^/\\\\\\s<>\"][^\\s<>\"\\\\]*)?)$",
@@ -631,7 +632,8 @@
         "rail": true,
         "lot": true,
         "watch": true,
-        "native": true
+        "native": true,
+        "large": true
       },
       "placeholder": {
         "home": true,
@@ -639,7 +641,8 @@
         "rail": true,
         "lot": true,
         "watch": false,
-        "native": false
+        "native": false,
+        "large": false
       },
       "contact": ""
     },
@@ -656,12 +659,20 @@
         "w": 728,
         "h": 90
       },
+      "640x360": {
+        "w": 640,
+        "h": 360
+      },
       "300x250": {
         "w": 300,
         "h": 250
       },
       "300x600": {
         "w": 300,
+        "h": 600
+      },
+      "160x600": {
+        "w": 160,
         "h": 600
       },
       "702x367": {
@@ -684,6 +695,7 @@
         "728x90"
       ],
       "rail": [
+        "160x600",
         "300x600"
       ],
       "lot": [
@@ -697,6 +709,9 @@
       "native": [
         "702x367",
         "200x200"
+      ],
+      "large": [
+        "640x360"
       ]
     },
     "checks": [
@@ -722,7 +737,9 @@
       "ad_headline": "Write the native ad's headline, up to 30 characters.",
       "ad_body": "Write the native ad's line of words, up to 90 characters.",
       "ad_cta": "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\").",
-      "ad_sponsor": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it."
+      "ad_sponsor": "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it.",
+      "ad_video_alone": "A video goes in the large spot in search results on its own: make a banner of its own for the other spots.",
+      "ad_video": "Upload the video again: we couldn't find the one you chose."
     },
     "imageNeeded": "Add the {size} image.",
     "imagePath": {
@@ -757,7 +774,49 @@
         "many": "You've sent a few reports already. Try again in an hour.",
         "bad": "Choose what's wrong with it."
       }
-    }
+    },
+    "videoChecks": [
+      "sound_off",
+      "flashing",
+      "loudness"
+    ],
+    "videoPath": {
+      "source": "^videos\\/[0-9a-f-]{36}\\.mp4$",
+      "flags": ""
+    },
+    "videoLimits": {
+      "secondsMin": 1,
+      "secondsMax": 30,
+      "minWidth": 640,
+      "minHeight": 360,
+      "maxWidth": 1920,
+      "maxHeight": 1080,
+      "kbps": 4000,
+      "bytes": 16777216
+    },
+    "videoErrors": {
+      "choose": "Choose a video to upload.",
+      "tooBig": "Keep the video to 16 MB or less: 30 seconds at up to 4,000 kbps fits.",
+      "notMp4": "Send the video as an MP4: H.264 for the picture, with AAC sound or none.",
+      "pieces": "Export the video as an ordinary MP4, not one made to stream in pieces.",
+      "codec": "The picture must be H.264 and any sound AAC: export the video again as an MP4 with those settings.",
+      "long": "Keep the video to 30 seconds or less.",
+      "short": "The video must be at least a second long.",
+      "shape": "The video must be 16:9, from 640 × 360 up to 1920 × 1080.",
+      "turned": "The video is turned on its side: export it the right way up, in landscape.",
+      "bitrate": "Keep the video to 4,000 kbps or less: we suggest 3,000 for the picture and 128 for the sound.",
+      "unreadable": "We couldn't read that video. Export it again as an MP4 and try once more.",
+      "notStored": "We couldn't keep that video just now. Try again."
+    },
+    "videoEvents": [
+      "play",
+      "q25",
+      "q50",
+      "q75",
+      "done",
+      "watched"
+    ],
+    "largeSize": "640x360"
   },
   "partners": {
     "kinds": [
@@ -15137,6 +15196,9 @@
         "ad-image": [
           "sales"
         ],
+        "ad-video": [
+          "sales"
+        ],
         "ad-campaign-save": [
           "sales"
         ],
@@ -16097,7 +16159,7 @@
         ],
         [
           "Advertising",
-          "Some pages show ads, each marked \"Advertisement\": banners, and native ads among the listings in search results, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. Our apps show the same ads, chosen and counted the same way, and say which app it is. Each ad's options (About this ad) say why it's there, and anyone can report an ad from them: we keep what's wrong with it, what you write, where you saw it and, if you're logged in, your account, so our team can look into it, and nobody else sees it. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
+          "Some pages show ads, each marked \"Advertisement\": banners, native ads among the listings in search results and, on desktops and tablets, a large banner or a short video in the first ad place there, from businesses that pay us to show them, or our own, marked \"From Tyrebiter\". An ad can be aimed at the kind of page it's on (the category, state and price range being searched, or the listing being looked at), never at you: nothing about you or what you've looked at before chooses which one you see, and nothing about you is sent anywhere to choose one. Ads set no cookies, load nothing from anyone else and don't follow you around the web. We count how often each ad is seen and clicked, as daily totals by the ad's size and by the category and state of the page it was on, and give the advertiser those totals and nothing else: never your name, your details or what you looked at. Browsers that send Do Not Track or Global Privacy Control aren't counted. A video ad starts with the sound off once half of it is on screen (unless you've asked your device to reduce motion or save data: then it waits for you to press play), and only you turn its sound on; we count its plays, how far through each got and the seconds watched, as the same kind of totals, and it comes from us like the rest of the page. Clicking an ad takes you to the advertiser's own website, where their privacy policy applies. Our apps show the same ads, chosen and counted the same way, and say which app it is. Each ad's options (About this ad) say why it's there, and anyone can report an ad from them: we keep what's wrong with it, what you write, where you saw it and, if you're logged in, your account, so our team can look into it, and nobody else sees it. If you advertise with us, we keep the details you give us for your bookings, and show your campaigns and their totals to the Tyrebiter account that logs in with the email address you gave us for them."
         ],
         [
           "Videos",
@@ -16625,7 +16687,7 @@
             ],
             [
               "Can I advertise on Tyrebiter?",
-              "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists, on the website and in our iPhone and Android apps (all but beside search results). A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page, and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
+              "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists, on the website and in our iPhone and Android apps (all but beside search results). A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose (never at the people looking). You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button, the way Trade Me's are; it's bought by the thousand views and can be aimed the same way. So is the first ad place there on desktops and tablets: a large banner (640 × 360), or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever it can't play. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page (and a video's plays, how far through people watched and the seconds watched), and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. See Advertise with us at the bottom of any page."
             ]
           ]
         ],
@@ -16663,7 +16725,7 @@
             ],
             [
               "Why am I seeing an ad, and how do I report one?",
-              "Ads are marked \"Advertisement\" (our own say \"From Tyrebiter\"), on the website and in our apps. A business booked the spot with us, and it may have chosen the kind of page it shows on: the category, state and price range being searched, or the listing being looked at. Nothing about you chooses it: not your account, where you are, or what you've looked at before. Every ad has a button with three dots beside it, About this ad, that says why it's there and lets you report it if it's misleading or looks like a scam, if it's offensive or inappropriate, or if it isn't suitable for young people, whether you're logged in or not. Our team looks at every report, usually within a business day, and takes down anything that breaks our rules."
+              "Ads are marked \"Advertisement\" (our own say \"From Tyrebiter\"), on the website and in our apps. A business booked the spot with us, and it may have chosen the kind of page it shows on: the category, state and price range being searched, or the listing being looked at. Nothing about you chooses it: not your account, where you are, or what you've looked at before. A video ad in search results starts with the sound off once it's on screen and stops at the end: its buttons pause it, play it again and turn the sound on, and if you've asked your device to reduce motion or save data, it waits for you to press play. Every ad has a button with three dots beside it, About this ad, that says why it's there and lets you report it if it's misleading or looks like a scam, if it's offensive or inappropriate, or if it isn't suitable for young people, whether you're logged in or not. Our team looks at every report, usually within a business day, and takes down anything that breaks our rules."
             ]
           ]
         ]

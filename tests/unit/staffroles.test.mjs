@@ -63,7 +63,7 @@ ok("pages: the API never gates a staff page without saying which", !fs.readdirSy
 ok("pages: the dashboard's tiles are each a page in the map", TODAY_TILES.every((t) => Object.hasOwn(STAFF_PAGES, staffPageOf(t[2]) ?? '?')));
 
 // ---- actions: every one the API answers has its roles, and the API checks each before it runs
-const actions = new Set(['ad-image', 'health', 'ask', 'settings']);
+const actions = new Set(['ad-image', 'ad-video', 'health', 'ask', 'settings']);
 for (const f of ['AdminEndpoints.cs', 'AdminEndpoints.Everyday.cs']) {
   const src = read(`api/src/Tyrebiter.Api/Endpoints/${f}`);
   const sw = f === 'AdminEndpoints.cs' ? src.slice(src.indexOf('RunAsync(HttpContext ctx')) : src.slice(src.indexOf('EverydayAsync(HttpContext ctx'), src.indexOf('private static string OrEmpty'));

@@ -62,6 +62,9 @@ public static class SiteEndpoints
             var banners = JsonNode.Parse(await db.ScalarAsync(Caller.Anon, "select ad_served()::text") ?? "[]") as JsonArray ?? [];
             foreach (var b in banners.OfType<JsonObject>())
             {
+                // a large banner's video (migration 146): its address beside its pictures', in the same folder
+                if (b["video"] is JsonObject video && video["path"] is JsonValue vp && vp.GetValueKind() == JsonValueKind.String)
+                    video["url"] = AdImage(site.Value.PhotoBase, vp.GetValue<string>());
                 if (b["images"] is not JsonObject images) continue;
                 var urls = new JsonObject();
                 foreach (var (size, path) in images)

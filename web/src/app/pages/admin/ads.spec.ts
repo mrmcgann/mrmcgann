@@ -52,7 +52,7 @@ async function open(url = '/', answers: Record<string, unknown> = {}, more: Reco
     providers: [
       provideRouter([]),
       { provide: Api, useValue: {
-        get: (path: string) => of(path.includes('/campaigns/') ? view : path.includes('/complaints/') ? reports : { ...data, ...more }),
+        get: (path: string) => of(path.includes('/campaigns/') ? (more['view'] ?? view) : path.includes('/complaints/') ? (more['reports'] ?? reports) : { ...data, ...more }),
         post: (path: string, body: Record<string, unknown>) => { posted.push({ path, body }); return of(answers[path] ?? { ok: true }); },
       } },
     ],
@@ -217,6 +217,138 @@ describe('Ads: campaigns (migration 118)', () => {
     expect(r.q('banner-campaign-line')!.textContent).toContain('By the thousand views, Listing pages');
     expect(r.q('banner-spot-lot')).toBeNull();
     expect((r.q('banner-advertiser') as HTMLInputElement).value).toBe('Bayside Boats');
+  });
+});
+
+describe('Ads: the large banner in search results and its video (migration 146)', () => {
+  const videoPath = 'videos/0b0e8f0e-1111-4222-8333-944455556671.mp4';
+  const large = campaign({ id: 15, ref: 'AD-00015', spot: 'large', banners: 0, running: 0, shown: 0, clicks: 0, today: 0 });
+  const said = { ok: true, path: videoPath, seconds: 20, width: 1280, height: 720, kbps: 2400, audio: true, bytes: 6_000_000 };
+  /** A file chosen; for a video, what the browser's own <video> reads from it first (jsdom plays nothing). */
+  const pick = async (r: Awaited<ReturnType<typeof open>>, id: string, file: File, meta: { seconds: number; width: number; height: number } | null = null) => {
+    const input = r.q(id) as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    const make = document.createElement.bind(document);
+    const spy = vi.spyOn(document, 'createElement').mockImplementation(((tag: string, o?: ElementCreationOptions) => {
+      const el = make(tag, o);
+      if (tag !== 'video' || !meta) return el;
+      const v = el as HTMLVideoElement;
+      Object.defineProperty(v, 'duration', { value: meta.seconds });
+      Object.defineProperty(v, 'videoWidth', { value: meta.width });
+      Object.defineProperty(v, 'videoHeight', { value: meta.height });
+      Object.defineProperty(v, 'src', { configurable: true, get: () => '', set: () => queueMicrotask(() => v.onloadedmetadata?.(new Event('loadedmetadata'))) });
+      v.load = () => undefined;
+      return v;
+    }) as typeof document.createElement);
+    try { input.dispatchEvent(new Event('change')); } finally { spy.mockRestore(); }
+    await r.settle();
+  };
+
+  it('is bought by the thousand views, like a native ad', async () => {
+    const r = await open('/?c=new');
+    (r.q('campaign-spot') as HTMLSelectElement).value = 'large';
+    r.q('campaign-spot')!.dispatchEvent(new Event('change'));
+    await r.settle();
+    expect(r.q('campaign-large-buy')!.textContent).toBe(ADS_PAGE.campaignForm.largeBuy);
+    expect((r.q('campaign-buy-views') as HTMLButtonElement).className).toBe('on');
+    expect((r.q('campaign-buy-day') as HTMLButtonElement).disabled).toBe(true);
+    // aimed at the search's category, state and price range
+    expect(r.q('campaign-cat-boats')).not.toBeNull();
+  });
+
+  it('a banner in its campaign takes a video: the API reads it, it shows what it found, the video\'s own checks come with it, and it\'s saved with the banner', async () => {
+    const r = await open('/?bc=15', { '/api/admin/ad-save': { ok: true, id: 43 }, '/api/admin/ad-image': { ok: true, path: 'banners/0b0e8f0e-1111-4222-8333-944455556672.jpg' }, '/api/admin/ad-video': said },
+      { campaigns: [campaign(), large] });
+    expect(r.q('banner-video')).not.toBeNull();
+    expect(r.q('banner-video-preview')).toBeNull();
+    expect(r.q('banner-check-sound_off')).toBeNull();
+    // not an MP4: said in the browser, nothing sent
+    await pick(r, 'banner-video-file', new File(['x'], 'ad.mov', { type: 'video/quicktime' }));
+    expect(r.q('banner-said')!.textContent).toBe('Send the video as an MP4: H.264 for the picture, with AAC sound or none.');
+    expect(r.posted.filter((p) => p.path === '/api/admin/ad-video')).toEqual([]);
+    // read in the browser first: longer than 30 seconds, or the wrong shape, it's said here and never sent
+    await pick(r, 'banner-video-file', new File(['0123456789'], 'ad.mp4', { type: 'video/mp4' }), { seconds: 45, width: 1280, height: 720 });
+    expect(r.q('banner-said')!.textContent).toBe('Keep the video to 30 seconds or less.');
+    await pick(r, 'banner-video-file', new File(['0123456789'], 'ad.mp4', { type: 'video/mp4' }), { seconds: 20, width: 1080, height: 1920 });
+    expect(r.q('banner-said')!.textContent).toBe('The video must be 16:9, from 640 × 360 up to 1920 × 1080.');
+    expect(r.posted.filter((p) => p.path === '/api/admin/ad-video')).toEqual([]);
+    await pick(r, 'banner-video-file', new File(['0123456789'], 'ad.mp4', { type: 'video/mp4' }), { seconds: 20, width: 1280, height: 720 });
+    expect(r.q('banner-said')).toBeNull();
+    const sent = r.posted.filter((p) => p.path === '/api/admin/ad-video');
+    expect(sent.length).toBe(1);
+    expect((sent[0].body as unknown as FormData).get('file')).toBeInstanceOf(File);
+    expect(r.q('banner-video-facts')!.textContent).toBe(ADS_PAGE.form.videoFacts(20, 1280, 720, 2400, true));
+    expect(r.q('banner-video-preview')!.getAttribute('src')).toContain(videoPath);
+    expect(r.q('banner-video-preview')!.hasAttribute('muted') || (r.q('banner-video-preview') as HTMLVideoElement).muted).toBe(true);
+    await pick(r, 'banner-image-640x360', new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    r.set('banner-name', 'Boats video');
+    r.set('banner-link', 'https://bayside.example/boats');
+    r.set('banner-alt', 'Summer sale on trailer boats at Bayside Boats');
+    await r.settle();
+    for (const k of ['plain', 'true', 'allowed', 'rights', 'link', 'licensed']) (r.q(`banner-check-${k}`) as HTMLInputElement).click();
+    r.q('banner-save')!.click();
+    await r.settle();
+    // the video's own checks too, before it runs
+    expect(r.q('banner-said')!.textContent).toBe('Make every check before it runs (or save it switched off).');
+    for (const k of ['sound_off', 'flashing', 'loudness']) (r.q(`banner-check-${k}`) as HTMLInputElement).click();
+    r.q('banner-save')!.click();
+    await r.settle();
+    const saved = r.posted.find((p) => p.path === '/api/admin/ad-save')!;
+    expect(saved.body['spots']).toEqual(['large']);
+    expect(saved.body['campaignId']).toBe(15);
+    expect(saved.body['video']).toBe(videoPath);
+    expect(saved.body['videoFacts']).toBeUndefined();
+    expect(saved.body['checks']).toEqual(['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'sound_off', 'flashing', 'loudness']);
+  });
+
+  it('a video taken off: the banner runs on its own, saved without it', async () => {
+    const withVideo = { ...data.banners[0], id: 44, spots: ['large'], campaign_id: 15, images: { '640x360': 'banners/0b0e8f0e-1111-4222-8333-944455556673.jpg' }, video: videoPath,
+      video_facts: { seconds: 20, width: 1280, height: 720, kbps: 2400, audio: false },
+      ad_banner_private: { ...data.banners[0].ad_banner_private, name: 'Boats video', checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'sound_off', 'flashing', 'loudness'] } };
+    const r = await open('/?b=44', { '/api/admin/ad-save': { ok: true, id: 44 } }, { campaigns: [campaign(), large], banners: [withVideo] });
+    // the list says it has a video
+    expect(r.q('banner-video-44')!.textContent).toBe(ADS_PAGE.withVideo(20));
+    expect(r.q('banner-video-facts')!.textContent).toBe(ADS_PAGE.form.videoFacts(20, 1280, 720, 2400, false));
+    r.q('banner-video-remove')!.click();
+    await r.settle();
+    expect(r.q('banner-video-preview')).toBeNull();
+    expect(r.q('banner-check-sound_off')).toBeNull();
+    r.q('banner-save')!.click();
+    await r.settle();
+    const saved = r.posted.find((p) => p.path === '/api/admin/ad-save')!;
+    expect(saved.body['video']).toBe('');
+    expect(saved.body['checks']).toEqual(['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'sound_off', 'flashing', 'loudness']);
+  });
+
+  it('a campaign\'s report: its video\'s plays, how far through people watched, and each banner\'s plays', async () => {
+    const largeView = { ...view, ...large, video: { plays: 1200, q25: 900, q50: 700, q75: 500, done: 400, watched: 9600 },
+      creatives: [{ id: 44, name: 'Boats video', alt: 'Summer sale', active: true, checked: true, views: 5000, clicks: 30, video: { path: videoPath, seconds: 20 }, plays: 1200, done: 400 }],
+      days: [{ day: day(-1), views: 2500, clicks: 15, plays: 700, done: 230 }, { day: today, views: 2500, clicks: 15, plays: 500, done: 170 }] };
+    const r = await open('/?c=15', {}, { view: largeView });
+    expect(r.q('campaign-video-plays')!.textContent).toBe('1,200');
+    expect(r.q('campaign-video-rate')!.textContent).toBe('33.33%');
+    expect(r.q('campaign-video-average')!.textContent).toBe('8.0');
+    expect(r.q('campaign-video-marks')!.textContent).toContain('A quarter of the way');
+    expect(r.q('campaign-banner-video-44')!.textContent).toContain(ADS_PAGE.campaign.videoLine(20, 1200, 400));
+    const days = r.q('campaign-days')!.textContent!;
+    expect(days).toContain('Plays');
+    expect(days).toContain('700');
+    expect(days).toContain('230');
+    // a campaign without a video has none of it
+    TestBed.resetTestingModule();
+    const other = await open('/?c=12');
+    expect(other.q('campaign-video')).toBeNull();
+    expect(other.q('campaign-days')!.textContent).not.toContain('Plays');
+  });
+
+  it('an ad\'s reports: a video is what staff watch', async () => {
+    const r = await open('/?r=46', {}, { reports: { ...reports, banner: { ...reports.banner, id: 46, spots: ['large'], native: null, alt: 'Summer sale on trailer boats',
+      images: { '640x360': 'banners/46.jpg' }, video: videoPath } } });
+    const v = r.q('ad-reports-video') as HTMLVideoElement;
+    expect(v.getAttribute('src')).toContain(videoPath);
+    expect(v.getAttribute('poster')).toContain('banners/46.jpg');
+    expect(v.getAttribute('aria-label')).toBe(ADS_PAGE.reports.watch);
+    expect(r.q('ad-reports-picture')).toBeNull();
   });
 });
 

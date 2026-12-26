@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http.Features;
 using Npgsql;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Services;
@@ -31,6 +32,7 @@ public static partial class AdminEndpoints
     private static void MapEveryday(IEndpointRouteBuilder app)
     {
         app.MapPost("/api/admin/ad-image", AdImage).RequireRateLimiting("member");
+        app.MapPost("/api/admin/ad-video", AdVideo).RequireRateLimiting("member");
         app.MapGet("/api/admin/balances", BalancesPage);
         app.MapGet("/api/admin/sales-problems", SalesProblemsPage);
         app.MapGet("/api/admin/stores", StoresPage);
@@ -231,10 +233,10 @@ public static partial class AdminEndpoints
                     var v = AdminActions.BannerSave(b.Root, input);
                     static string[] List(JsonNode? a) => [.. (a as JsonArray ?? []).Select((x) => (string)x!)];
                     var id = await db.ScalarAsync(who, """
-                        select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text, $15::bigint, $16::jsonb)::text
+                        select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text, $15::bigint, $16::jsonb, $17::text)::text
                         """, [v["id"] is null ? null : (long)v["id"]!, (string)v["kind"]!, (string)v["name"]!, (string?)v["advertiser"], (string)v["link"]!, (string)v["alt"]!, List(v["spots"]),
                         Db.Json(v["images"]!.ToJsonString()), (string?)v["starts"], (string?)v["ends"], (bool)v["active"]!, List(v["checks"]), (string?)v["deal"], (string?)v["note"],
-                        v["campaign"] is null ? null : (long)v["campaign"]!, v["native"] is null ? null : Db.Json(v["native"]!.ToJsonString())], cancel);
+                        v["campaign"] is null ? null : (long)v["campaign"]!, v["native"] is null ? null : Db.Json(v["native"]!.ToJsonString()), (string?)v["video"]], cancel);
                     Cache(ctx).Forget("ads");
                     return Done(new JsonObject { ["id"] = id is null ? null : long.Parse(id, CultureInfo.InvariantCulture) });
                 }
@@ -477,6 +479,59 @@ public static partial class AdminEndpoints
         return Answer(new JsonObject { ["ok"] = true, ["path"] = path, ["width"] = info.Width, ["height"] = info.Height });
     }
 
+    /// <summary>
+    /// POST /api/admin/ad-video (form data: file): a large banner's video (migration 146; register section 95), the way
+    /// Trade Me asks for its own: an MP4 of one H.264 picture with AAC sound or none, 16:9 from 640 x 360 to 1920 x 1080,
+    /// 1 to 30 seconds and 4,000 kbps at most, 16 MB at most, read from its bytes (Mp4.Check), never its name. It's kept
+    /// made to start playing at once, with everything but its picture and sound taken out (where a phone recorded it, the
+    /// camera, the software), under a new name beside the banners' images, and what was read is recorded (ad_video_record)
+    /// so a banner can use it ('ad-save' with its path) and its reports can say how much of it was watched.
+    /// </summary>
+    internal static async Task<IResult> AdVideo(HttpContext ctx, Db db, IMediaStore media)
+    {
+        var (who, refused) = await GateAsync(ctx, db, "ads");
+        if (refused is not null) return refused;
+        if (await RefusedActionAsync(ctx, db, who!.Value, "ad-video", null) is { } notYours) return notYours;
+        var max = AdminActions.VideoLimits;
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit) limit.MaxRequestBodySize = max.Bytes + (1 << 20);
+        IFormCollection? form = null;
+        if (ctx.Request.HasFormContentType)
+        {
+            try
+            {
+                form = await ctx.Request.ReadFormAsync(ctx.RequestAborted);
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or BadHttpRequestException)
+            {
+                // too big for the request; else a form with nothing in it to read
+                if (ctx.Request.ContentLength > max.Bytes) return Members.Fail(AdminActions.VideoWord("tooBig"));
+                form = null;
+            }
+        }
+        var file = form?.Files.GetFile("file");
+        if (file is null || file.Length == 0) return Members.Fail(AdminActions.VideoWord("choose"));
+        if (file.Length > max.Bytes) return Members.Fail(AdminActions.VideoWord("tooBig"));
+        byte[] bytes;
+        using (var ms = new MemoryStream())
+        {
+            await file.CopyToAsync(ms, ctx.RequestAborted);
+            bytes = ms.ToArray();
+        }
+        var (video, problem) = Mp4.Check(bytes, max);
+        if (video is null) return Members.Fail(AdminActions.VideoWord(problem ?? "unreadable"));
+        var path = $"videos/{Guid.NewGuid()}.mp4";
+        if (!await media.PutAsync(AdImageFolder, path, video.Bytes, "video/mp4", YearSeconds)) return Members.Fail(AdminActions.VideoWord("notStored"));
+        var kept = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select ad_video_record($1, $2, $3, $4, $5, $6, $7, $8)::text",
+            [path, (decimal)Math.Round(video.Seconds, 3), video.Width, video.Height, (long)video.Bytes.Length, video.Kbps, video.Audio, who.Value.UserId], ctx.RequestAborted) ?? "{}") as JsonObject ?? [];
+        await AuditAsync(ctx, db, who.Value.UserId, "ad video", $"ad-video:{path}",
+            new JsonObject { ["seconds"] = kept["seconds"]?.DeepClone(), ["width"] = video.Width, ["height"] = video.Height, ["kbps"] = video.Kbps, ["audio"] = video.Audio, ["bytes"] = video.Bytes.Length }, "ok");
+        return Answer(new JsonObject
+        {
+            ["ok"] = true, ["path"] = path, ["seconds"] = kept["seconds"]?.DeepClone(), ["width"] = video.Width, ["height"] = video.Height, ["kbps"] = video.Kbps,
+            ["audio"] = video.Audio, ["bytes"] = video.Bytes.Length,
+        });
+    }
+
     private static async Task<IResult> PageAsync(HttpContext ctx, Db db, string page, string sql, object?[] args, Caller? caller = null)
     {
         var (who, refused) = await GateAsync(ctx, db, page);
@@ -603,8 +658,9 @@ public static partial class AdminEndpoints
         """;
 
     /// <summary>
-    /// GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details, each one's views and
-    /// clicks over 30 days (Brisbane), and every campaign (admin_ad_campaigns(), as the admin: migration 118).
+    /// GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details and, for a large
+    /// banner's video, what was read from it (`video_facts`: migration 146), each one's views and clicks over 30 days
+    /// (Brisbane), and every campaign (admin_ad_campaigns(), as the admin: migration 118).
     /// </summary>
     internal static async Task<IResult> AdsPage(HttpContext ctx, Db db)
     {
@@ -613,7 +669,8 @@ public static partial class AdminEndpoints
         var page = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
               'settings', (select value from settings where key = 'ads'),
-              'banners', coalesce((select jsonb_agg(to_jsonb(b) || jsonb_build_object('ad_banner_private', (select to_jsonb(p) from ad_banner_private p where p.banner_id = b.id))
+              'banners', coalesce((select jsonb_agg(to_jsonb(b) || jsonb_build_object('ad_banner_private', (select to_jsonb(p) from ad_banner_private p where p.banner_id = b.id),
+                    'video_facts', (select jsonb_build_object('seconds', v.seconds, 'width', v.width, 'height', v.height, 'kbps', v.kbps, 'audio', v.audio) from ad_videos v where v.path = b.video))
                   order by b.created_at desc, b.id desc) from (select * from ad_banners order by created_at desc, id desc limit 500) b), '[]'),
               'totals', coalesce((select jsonb_object_agg(t.banner_id, jsonb_build_object('views', t.views, 'clicks', t.clicks)) from (
                   select banner_id, sum(views) views, sum(clicks) clicks from ad_stats where day >= (now() at time zone 'Australia/Brisbane')::date - 30 group by banner_id) t), '{}'))::text

@@ -322,11 +322,14 @@ export function bannerInput(raw: unknown): BannerInput {
     kind: String(b.kind || ""), name: text(b.name, 120), advertiser: text(b.advertiser, 120), link: String(b.link || "").trim(), alt: text(b.alt, 200),
     spots: Array.isArray(b.spots) ? b.spots.map(String) : [], images, starts: String(b.starts || ""), ends: String(b.ends || ""), active: b.active !== false,
     checks: Array.isArray(b.checks) ? b.checks.map(String) : [], native: nativeCopy(b.native),
+    // a large banner's video (migration 146): its path, "" to take it off, or none sent (it keeps what it has)
+    video: typeof b.video === "string" ? b.video.trim() : null,
   };
 }
 
 /** admin_ad_save's arguments for a banner (its id when it's one already saved, its dates as Brisbane's whole days, the
- *  campaign it's in: migration 118, and a native ad's words, which say what it says: migration 120). */
+ *  campaign it's in: migration 118, a native ad's words, which say what it says: migration 120, and a large banner's
+ *  video: migration 146). */
 export function bannerSave(raw: unknown, input: BannerInput) {
   const b = body(raw);
   const id = Number(b.bannerId);
@@ -337,7 +340,7 @@ export function bannerSave(raw: unknown, input: BannerInput) {
     alt: native ? nativeAlt(native) : input.alt.trim(),
     spots: input.spots, images: input.images, starts: brisbaneStart(input.starts), ends: brisbaneEnd(input.ends), active: input.active, checks: input.checks,
     deal: text(b.deal, 500) || null, note: text(b.note, 1000) || null, campaign: Number.isSafeInteger(campaign) && campaign > 0 ? campaign : null,
-    native,
+    native, video: input.video,
   };
 }
 

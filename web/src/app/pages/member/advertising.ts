@@ -5,7 +5,7 @@ import { firstValueFrom, map } from 'rxjs';
 import { AD_SPOTS, isSpot, type AdSize } from '@/lib/ads';
 import {
   ADVERTISING_PAGE, AD_BUYS, aimLine, campaignState, clickRate, deliveryLine, myCampaignNote, pageCategory, pageState, priceLine, reportDay,
-  reportRows, sizeName, type MyBanner, type MyCampaign, type MyCampaignReport,
+  reportRows, sizeName, videoReport, type MyBanner, type MyCampaign, type MyCampaignReport,
 } from '@/lib/adCampaigns';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -14,14 +14,15 @@ import { Site } from '../../core/site';
 import { AccountNav } from '../../shared/account-nav';
 import { BarList, TrendChart } from '../../shared/charts';
 
-/** The smallest picture a banner has: its thumbnail here (a native ad's: its picture). */
-const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '970x250', '702x367'];
+/** The smallest picture a banner has: its thumbnail here (a native ad's: its picture; a large banner's: its 640 x 360). */
+const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '160x600', '970x250', '640x360', '702x367'];
 
 /**
  * An advertiser's own (/account/advertising; migration 119), the way Trade Me reports to its advertisers: their ad
  * campaigns (booked with the email address they log in with) and, at ?c=<id>, one campaign's report: what they booked,
  * how it's going, each day's views, each banner, and the views and clicks by size and by what the page was about, with
- * the report to download. Totals only, never who saw or clicked.
+ * the report to download. A large banner's video (migration 146) adds its plays, how many were watched to the end, the
+ * seconds watched on average and how far through people got. Totals only, never who saw or clicked.
  */
 @Component({
   selector: 'tb-advertising',
@@ -86,6 +87,20 @@ const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '970x250', '702x367'];
                 <div class="adv-tile"><span class="muted">{{ w.tiles.rate }}</span><b data-testid="adv-rate">{{ rate(c.shown, c.clicks) || '–' }}</b></div>
               </div>
               <p style="margin:0" data-testid="adv-delivery">{{ delivery(c) }}</p>
+              @if (video(); as v) {
+                <section style="display:flex;flex-direction:column;gap:12px;padding:0" data-testid="adv-video">
+                  <h2>{{ w.video.title }}</h2>
+                  <div class="adv-tiles">
+                    <div class="adv-tile"><span class="muted">{{ w.video.tiles.plays }}</span><b data-testid="adv-video-plays">{{ v.plays }}</b></div>
+                    <div class="adv-tile"><span class="muted">{{ w.video.tiles.done }}</span><b>{{ v.done }}</b></div>
+                    <div class="adv-tile"><span class="muted">{{ w.video.tiles.rate }}</span><b data-testid="adv-video-rate">{{ v.rate }}</b></div>
+                    <div class="adv-tile"><span class="muted">{{ w.video.tiles.average }}</span><b data-testid="adv-video-average">{{ v.average }}</b></div>
+                  </div>
+                  <tb-bar-list [title]="w.video.marksTitle" [rows]="v.marks" fmt="count" testid="adv-video-marks" />
+                </section>
+              } @else if (c.spot === 'large' && hasVideo()) {
+                <p class="muted" style="margin:0" data-testid="adv-video-none">{{ w.video.none }}</p>
+              }
 
               <section style="display:flex;flex-direction:column;gap:10px;padding:0">
                 <h2>{{ w.daysTitle }}</h2>
@@ -93,10 +108,11 @@ const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '970x250', '702x367'];
                   <tb-trend-chart [title]="w.daysChart" [points]="points()" fmt="count" testid="adv-days-chart" />
                   <div style="overflow-x:auto">
                     <table class="table" data-testid="adv-days">
-                      <thead><tr>@for (h of w.daysColumns; track h) { <th>{{ h }}</th> }</tr></thead>
+                      <thead><tr>@for (h of w.daysColumns; track h) { <th>{{ h }}</th> } @if (c.spot === 'large') { @for (h of w.video.daysColumns; track h) { <th>{{ h }}</th> } }</tr></thead>
                       <tbody>
                         @for (d of c.days; track d.day) {
-                          <tr><td>{{ day(d.day) }}</td><td>{{ count(d.views) }}</td><td>{{ count(d.clicks) }}</td><td>{{ rate(d.views, d.clicks) }}</td></tr>
+                          <tr><td>{{ day(d.day) }}</td><td>{{ count(d.views) }}</td><td>{{ count(d.clicks) }}</td><td>{{ rate(d.views, d.clicks) }}</td>
+                            @if (c.spot === 'large') { <td>{{ count(d.plays) }}</td><td>{{ count(d.done) }}</td> }</tr>
                         }
                       </tbody>
                     </table>
@@ -114,6 +130,7 @@ const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '970x250', '702x367'];
                     <div>
                       <b>{{ w.banner(b.id) }}: {{ b.alt }}</b>
                       <span class="muted">{{ b.active ? w.showing : w.notShowing }} · {{ count(b.views) }} {{ b.views === 1 ? 'view' : 'views' }} · {{ count(b.clicks) }} {{ b.clicks === 1 ? 'click' : 'clicks' }}@if (b.views > 0) { ({{ rate(b.views, b.clicks) }})}</span>
+                      @if (b.video) { <span class="muted" [attr.data-testid]="'adv-banner-video-' + b.id">{{ w.video.length(b.video.seconds) }} · {{ w.video.banner(b.plays ?? 0, b.done ?? 0) }}</span> }
                       @if (host(b.link); as h) { <span class="muted">{{ w.goesTo(h) }}</span> }
                     </div>
                   </div>
@@ -190,6 +207,9 @@ export class AdvertisingPage {
   readonly sizes = computed(() => reportRows(this.one()?.by_size, sizeName));
   readonly cats = computed(() => reportRows(this.one()?.by_category, pageCategory));
   readonly states = computed(() => reportRows(this.one()?.by_state, pageState));
+  /** a large banner's video (migration 146): its numbers once it's played */
+  readonly video = computed(() => videoReport(this.one()?.video));
+  readonly hasVideo = computed(() => (this.one()?.creatives ?? []).some((b) => !!b.video));
   readonly aim = aimLine;
   readonly price = priceLine;
   readonly delivery = deliveryLine;

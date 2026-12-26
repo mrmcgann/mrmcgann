@@ -866,7 +866,7 @@ export const NEWSLETTER_PAGE = {
 export const ADS_PAGE = {
   title: "Ads",
   heading: "Ads.",
-  lede: ["Banners we place ourselves, in the spots Trade Me uses: the home page, between and beside search results, listing pages and watchlists, and native ads among the listings in search results. A spot shows a campaign that has it to itself first (booked by the day or week), then campaigns booked by the thousand views that are aimed at the page, then one of our own promotions, then (if you tick it) an \u201cAd space\u201d card that sends businesses to ",
+  lede: ["Banners we place ourselves, in the spots Trade Me uses: the home page, between and beside search results, listing pages and watchlists, native ads among the listings in search results, and a large banner or video in the first ad place there. A spot shows a campaign that has it to itself first (booked by the day or week), then campaigns booked by the thousand views that are aimed at the page, then one of our own promotions, then (if you tick it) an \u201cAd space\u201d card that sends businesses to ",
     "Advertise with us", ". No ad networks and no cookies: every ad is ours to check."] as [string, string, string],
   campaigns: {
     title: "Campaigns",
@@ -882,6 +882,8 @@ export const ADS_PAGE = {
     heading: (name: string) => `Reports about ${name}`,
     lede: "Anyone can report an ad from its options (\u201cAbout this ad\u201d), in the apps and on the website. Look at the ad and where it goes, then say whether it looks fine (it keeps running) or comes down (it\u2019s switched off now). Either way, every report waiting is closed with what you write, which only our team sees.",
     facts: { kind: "Kind", says: "What it says", spots: "Spots", advertiser: "Advertiser", booking: "Booking", link: "Where it goes", now: "Now" },
+    /** a large banner's video, to watch (migration 146) */
+    watch: "Watch its video",
     running: "Running",
     notRunning: "Switched on, but not running now",
     off: "Switched off",
@@ -930,6 +932,10 @@ export const ADS_PAGE = {
     noBanners: "No banners yet: it shows nothing until one is added and checked.",
     bannerLine: (on: boolean, checked: boolean, views: number, clicks: number) =>
       `${on ? "On" : checked ? "Stopped" : "Off (checks not made)"} · ${Number(views || 0).toLocaleString("en-AU")} ${views === 1 ? "view" : "views"} · ${Number(clicks || 0).toLocaleString("en-AU")} ${clicks === 1 ? "click" : "clicks"}`,
+    // migration 146: a large banner's video
+    videoTitle: "The video",
+    videoLine: (seconds: number, plays: number, done: number) =>
+      `${Math.round(seconds)}-second video · ${Number(plays || 0).toLocaleString("en-AU")} ${plays === 1 ? "play" : "plays"} · ${Number(done || 0).toLocaleString("en-AU")} watched to the end`,
     addBanner: "Add a banner to it",
     report: "Download its report",
     reportNote: "Each day, banner, size and page, with its views and clicks: the same one the advertiser downloads. Totals only, never who saw it.",
@@ -967,6 +973,7 @@ export const ADS_PAGE = {
     aim: "Aim it (optional)",
     aimNote: "Only in, between and beside search results, and on listing pages. It shows only on pages that match every part chosen: leave them all empty to show it everywhere the spot is.",
     nativeBuy: "A native ad is bought by the thousand views, as Trade Me sells its own.",
+    largeBuy: "A large banner or video in search results is bought by the thousand views, as Trade Me sells its own.",
     aimOff: "The home page and watchlists show every kind of listing, so a campaign there isn\u2019t aimed.",
     categories: "Categories",
     states: "States and territories",
@@ -982,8 +989,10 @@ export const ADS_PAGE = {
     failed: "Couldn\u2019t save the campaign.",
   },
   banners: "Banners",
-  bannersNote: "Views count when half the banner has been on screen for a second; clicks when someone follows it. Last 30 days, Brisbane time. Send advertisers these totals: they never get anything about who saw their ad.",
+  bannersNote: "Views count when half the banner has been on screen for a second; clicks when someone follows it. Last 30 days, Brisbane time. A video\u2019s plays and how far through people watched are in its campaign\u2019s report. Send advertisers these totals: they never get anything about who saw their ad.",
   columns: ["Banner", "Spots", "Dates", "Status", "Last 30 days", ""],
+  /** a large banner with a video (migration 146), in the list */
+  withVideo: (seconds: number) => `With a ${Math.round(seconds)}-second video`,
   bannerName: (id: number) => `Banner ${id}`,
   paidAd: "Paid ad",
   ours: "Our own",
@@ -1041,6 +1050,18 @@ export const ADS_PAGE = {
     count: (n: number, max: number) => `${n} of ${max}`,
     preview: "How it looks among the listings",
     nativeImagesHint: "Its picture: 702 \u00d7 367, or twice it, with no words on it (phones show a square from its middle, so keep what matters there). Its logo: a square, 200 \u00d7 200 or twice it. JPEG, PNG, WebP or GIF, up to 300 KB.",
+    // a large banner's video (migration 146): Trade Me's "Video in-search"
+    videoTitle: "Its video (optional)",
+    videoHint: "It plays in the banner\u2019s place on desktops and tablets, with the sound off until someone turns it on, and stops at the end. Its 640 \u00d7 360 banner shows before it plays, and instead of it whenever it can\u2019t. An MP4 (H.264, with AAC sound or none), 16:9 from 640 \u00d7 360 to 1920 \u00d7 1080, up to 30 seconds and 16 MB.",
+    videoUpload: "Upload a video",
+    videoReplace: "Replace the video",
+    videoRemove: "Take the video off",
+    videoUploading: "Uploading the video\u2026",
+    videoFailed: "Couldn\u2019t upload that video.",
+    videoChecking: "Checking the video\u2026",
+    videoFacts: (seconds: number, w: number, h: number, kbps: number, audio: boolean) =>
+      `${Math.round(seconds)} seconds \u00b7 ${w} \u00d7 ${h} \u00b7 ${kbps.toLocaleString("en-AU")} kbps \u00b7 ${audio ? "with sound" : "no sound"}`,
+    videoPreview: "Watch it",
     spots: "Spots",
     images: "Images",
     imagesHint: "One for each size: exactly that size, or twice it for sharper phones and screens. JPEG, PNG, WebP or GIF, up to 300 KB. Keep words and logos away from the edges: the corners are rounded.",

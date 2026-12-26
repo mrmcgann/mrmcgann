@@ -69,6 +69,7 @@ export class TrendChart {
       const fig = el.querySelector('figure') ?? el;
       const measure = (w: number) => this.width.set(Math.max(260, Math.round(w)));
       measure(fig.getBoundingClientRect().width);
+      if (typeof ResizeObserver === 'undefined') return;
       const ro = new ResizeObserver(([e]) => measure(e.contentRect.width));
       ro.observe(fig);
       destroy.onDestroy(() => ro.disconnect());

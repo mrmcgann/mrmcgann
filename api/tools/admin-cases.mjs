@@ -189,6 +189,18 @@ const banners = [
     images: { '702x367': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg', '200x200': 'banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png' },
     native: { headline: 'Sell it here', body: 'List your boat with us.', cta: 'Start a listing', name: 'Tyrebiter' } },
   { kind: 'ours', name: 'Sell banner', link: '/sell', alt: 'List your boat with us', spots: ['search'], native: { headline: 'Kept out', body: 'A banner has no words', cta: 'No', name: 'Tyrebiter' } },
+  // a large banner in search results, with its video (migration 146): the path, "" to take it off, or none sent (kept)
+  ...[' videos/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.mp4 ', '', undefined, null, 7, 'videos/clip.mov', 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg'].map((video) => ({
+    kind: 'paid', name: 'Utes video', advertiser: 'Coastal Utes', link: 'https://coastal.example/utes', alt: 'New utes from Coastal', spots: ['large'],
+    images: { '640x360': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg' }, campaignId: 14,
+    checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'sound_off', 'flashing', 'loudness'], ...(video === undefined ? {} : { video }) })),
+  { kind: 'paid', name: 'Utes video', advertiser: 'Coastal Utes', link: 'https://coastal.example/utes', alt: 'New utes from Coastal', spots: ['large'], campaignId: 14,
+    images: { '640x360': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg' }, checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed'], video: 'videos/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.mp4' },
+  { kind: 'ours', name: 'Utes video', link: '/sell', alt: 'Sell your ute', spots: ['large', 'search'], video: 'videos/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.mp4',
+    images: { '640x360': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg', '728x90': 'banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg', '300x250': 'banners/2b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg' } },
+  // the skyscraper beside search results (migration 146): the rail needs both its sizes
+  { kind: 'ours', name: 'Rail sell', link: '/sell', alt: 'Sell with Tyrebiter', spots: ['rail'], images: { '300x600': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif', '160x600': 'banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png' },
+    checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed'] },
 ];
 
 // a campaign as staff send it (ad-campaign-save, migration 118): the database checks every part, so only the types are tidied

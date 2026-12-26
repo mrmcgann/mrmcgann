@@ -13,7 +13,7 @@ import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
 import { routeOf } from '../shared/links';
 import { NotFoundBody } from './not-found';
-import { FeedAd } from '../shared/ad-slot';
+import { FeedAd } from '../shared/feed-ad';
 import type { AdContext } from '@/lib/ads';
 
 interface Page { cat: CategoryKey; state: string | null; live: SearchResult | null; sold: SearchResult | null }

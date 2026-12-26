@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { aimLine, boughtLine, campaignState, clickRate, deliveryLine, pageCategory, pageState, priceLine, reportRows, sizeName, type CampaignRow, type ReportPart } from '@/lib/adCampaigns';
+import { ADVERTISING_PAGE, aimLine, boughtLine, campaignState, clickRate, deliveryLine, pageCategory, pageState, priceLine, reportRows, sizeName, videoReport, type CampaignRow, type ReportPart, type VideoTotals } from '@/lib/adCampaigns';
 import { ADS_PAGE, staffDay } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { staffData } from '../../core/staff';
@@ -11,8 +11,10 @@ import { StaffState } from '../../shared/staff-state';
 
 /** One campaign as Admin → Ads shows it (GET /api/admin/ads/campaigns/{id}). */
 export interface CampaignView extends CampaignRow {
-  creatives: { id: number; name: string | null; alt: string; active: boolean; checked: boolean; views: number; clicks: number }[];
-  days: { day: string; views: number; clicks: number }[];
+  creatives: { id: number; name: string | null; alt: string; active: boolean; checked: boolean; views: number; clicks: number; video?: { path: string; seconds: number } | null; plays?: number; done?: number }[];
+  days: { day: string; views: number; clicks: number; plays?: number; done?: number }[];
+  /** migration 146: a large banner's video's totals (none elsewhere) */
+  video?: VideoTotals | null;
   taken: string | null;
   /** migration 119: the report's breakdowns, whose account its email is, its report, and what's been said about its pace */
   by_size: ReportPart[];
@@ -95,6 +97,7 @@ export interface CampaignView extends CampaignRow {
               <li [attr.data-testid]="'campaign-banner-' + b.id">
                 <a class="blue" [routerLink]="[]" [queryParams]="{ b: b.id }" fragment="banner">{{ b.name || b.alt }}</a>
                 <span class="muted"> · {{ w.bannerLine(b.active, b.checked, b.views, b.clicks) }}</span>
+                @if (b.video) { <span class="muted" [attr.data-testid]="'campaign-banner-video-' + b.id"> · {{ w.videoLine(b.video.seconds, b.plays ?? 0, b.done ?? 0) }}</span> }
               </li>
             }
           </ul>
@@ -105,14 +108,25 @@ export interface CampaignView extends CampaignRow {
           <a class="btn btn-soft" style="height:40px;font-size:14px;align-self:flex-start" [routerLink]="[]" [queryParams]="{ c: c.id, bc: c.id }" fragment="banner" data-testid="campaign-add-banner">{{ w.addBanner }}</a>
         }
 
+        @if (video(); as v) {
+          <h3 style="font-size:18px;font-weight:800;margin:8px 0 0">{{ w.videoTitle }}</h3>
+          <dl class="facts" style="margin:0" data-testid="campaign-video">
+            <dt>{{ vw.tiles.plays }}</dt><dd data-testid="campaign-video-plays">{{ v.plays }}</dd>
+            <dt>{{ vw.tiles.done }}</dt><dd>{{ v.done }}</dd>
+            <dt>{{ vw.tiles.rate }}</dt><dd data-testid="campaign-video-rate">{{ v.rate }}</dd>
+            <dt>{{ vw.tiles.average }}</dt><dd data-testid="campaign-video-average">{{ v.average }}</dd>
+          </dl>
+          <tb-bar-list [title]="vw.marksTitle" [rows]="v.marks" fmt="count" testid="campaign-video-marks" />
+        }
         <h3 style="font-size:18px;font-weight:800;margin:8px 0 0">{{ w.daysTitle }}</h3>
         @if (c.days.length) {
           <div style="overflow-x:auto">
             <table class="table" data-testid="campaign-days">
-              <thead><tr>@for (h of w.daysColumns; track h) { <th>{{ h }}</th> }</tr></thead>
+              <thead><tr>@for (h of w.daysColumns; track h) { <th>{{ h }}</th> } @if (c.spot === 'large') { @for (h of vw.daysColumns; track h) { <th>{{ h }}</th> } }</tr></thead>
               <tbody>
                 @for (d of c.days; track d.day) {
-                  <tr><td>{{ day(d.day) }}</td><td>{{ count(d.views) }}</td><td>{{ count(d.clicks) }}</td><td>{{ rate(d.views, d.clicks) }}</td></tr>
+                  <tr><td>{{ day(d.day) }}</td><td>{{ count(d.views) }}</td><td>{{ count(d.clicks) }}</td><td>{{ rate(d.views, d.clicks) }}</td>
+                    @if (c.spot === 'large') { <td>{{ count(d.plays ?? 0) }}</td><td>{{ count(d.done ?? 0) }}</td> }</tr>
                 }
               </tbody>
             </table>
@@ -144,6 +158,9 @@ export class AdCampaignPanel {
   readonly sizes = computed(() => reportRows(this.page.data()?.by_size, sizeName));
   readonly cats = computed(() => reportRows(this.page.data()?.by_category, pageCategory));
   readonly states = computed(() => reportRows(this.page.data()?.by_state, pageState));
+  /** a large banner's video (migration 146): its plays, how many were watched to the end, the seconds watched and how far each got */
+  readonly video = computed(() => videoReport(this.page.data()?.video));
+  readonly vw = ADVERTISING_PAGE.video;
   readonly day = (d: string) => staffDay(d.length === 10 ? `${d}T00:00:00+10:00` : d);
   readonly bought = boughtLine;
   readonly aim = aimLine;

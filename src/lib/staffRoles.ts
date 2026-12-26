@@ -49,7 +49,7 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
 };
 
 /**
- * Each staff action (POST /api/admin/{action}, and the API's own: "ad-image", "health" and "ask") and the roles that
+ * Each staff action (POST /api/admin/{action}, and the API's own: "ad-image", "ad-video", "health" and "ask") and the roles that
  * can do it. An owner can do every one; an action that isn't here is the owner's alone. "settings" goes by the
  * setting (SETTING_ROLES); closing a member's account from a dispute report also needs trust & safety; putting Claude
  * Code's fix live ("health" with "fix-merge") is an owner's.
@@ -82,7 +82,7 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "creator-adjust": ["finance"], "creator-pay": ["finance"],
   // stores, ads, partners and creators
   store: ["sales", "safety"], "software-off": ["sales", "safety"], "location-out": ["sales", "safety"], "store-make": ["sales"],
-  "ad-save": ["sales"], "ad-stop": ["sales"], "ad-image": ["sales"], "ad-campaign-save": ["sales"], "ad-campaign": ["sales"], "ad-complaint": ["sales"],
+  "ad-save": ["sales"], "ad-stop": ["sales"], "ad-image": ["sales"], "ad-video": ["sales"], "ad-campaign-save": ["sales"], "ad-campaign": ["sales"], "ad-complaint": ["sales"],
   "partner-save": ["sales"], "lead-update": ["sales"],
   "creator-save": ["sales"], "creator-end": ["sales"], "creator-reinstate": ["sales"], "creator-attach": ["sales"], "creator-detach": ["sales"],
   // the queue (each kind its own roles, checked by the database) and "I'm on it" when the site breaks

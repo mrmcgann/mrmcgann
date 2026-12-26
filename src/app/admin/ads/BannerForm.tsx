@@ -46,7 +46,7 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
   }
 
   async function save() {
-    const problem = bannerProblem({ ...f, native: null });
+    const problem = bannerProblem({ ...f, native: null, video: null });
     if (problem) { setMsg({ ok: false, text: problem }); return; }
     setBusy(true); setMsg(null);
     const res = await fetch("/api/admin/ad-save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bannerId: banner?.id, ...f }) });
@@ -76,7 +76,7 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
 
       <div className="field"><span>{w.spots}</span>
         {/* a native ad among the listings (migration 120) is made on the new website, which has its words and preview */}
-        <div className="ad-pick">{AD_SPOT_KEYS.filter((s) => s !== "native").map((s) => (
+        <div className="ad-pick">{AD_SPOT_KEYS.filter((s) => s !== "native" && s !== "large").map((s) => (
           <label key={s} className={f.spots.includes(s) ? "on" : ""}>
             <input type="checkbox" checked={f.spots.includes(s)} onChange={() => toggle("spots", s)} />
             <span><b>{AD_SPOTS[s].label}</b><span className="muted">{sizesFor([s]).map(sizeText).join(", ")}</span></span>

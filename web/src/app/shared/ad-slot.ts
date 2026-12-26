@@ -7,11 +7,12 @@ import { Ads } from '../core/ads';
 import { Site } from '../core/site';
 import { AdAbout } from './ad-about';
 import { CarArt } from './car-art';
-import { NativeAd } from './native-ad';
 
 // (a native ad among the listings is NativeAd's, never a banner spot's)
-const SHAPE: Record<AdSpot, string> = { home: 'ad ad-wide ad-bill', search: 'ad ad-wide', rail: 'ad ad-tall', lot: 'ad ad-wide', watch: 'ad ad-wide', native: 'ad ad-wide' };
-const MEDIA = { phone: '(max-width: 599px)', wide: '(min-width: 600px)', xwide: '(min-width: 1440px)' } as const;
+// (the large banner or video in the first place among the listings is LargeAd's: migration 146)
+const SHAPE: Record<AdSpot, string> = { home: 'ad ad-wide ad-bill', search: 'ad ad-wide', rail: 'ad ad-tall', lot: 'ad ad-wide', watch: 'ad ad-wide', native: 'ad ad-wide', large: 'ad ad-wide' };
+// desk: the rail beside search results, a skyscraper from 1,200 px and a half page from 1,440 (migration 146)
+const MEDIA = { phone: '(max-width: 599px)', wide: '(min-width: 600px)', desk: '(min-width: 1200px)', xwide: '(min-width: 1440px)' } as const;
 export type AdScreen = keyof typeof MEDIA;
 
 /** The browser asked not to be tracked: its views aren't counted at all. */
@@ -184,39 +185,4 @@ export class AdSlot {
       onCleanup(() => { io.disconnect(); if (timer) clearTimeout(timer); });
     });
   }
-}
-
-/**
- * The "search" spot between listings, and a native ad among them (migration 120). In search results, one column of
- * listings as Trade Me's are, the banners come where Trade Me's do: after the 4th listing and again after the 10th
- * (`list`), with the native ad between them, after the 7th. In a grid of cards (the category pages, the first website's
- * withFeedAds) they keep to whole rows: a banner after the 3rd listing on a phone, after the 6th on anything wider, and
- * again after the 18th, and the native ad after the 12th; each spans the grid's whole row (.grid > .ad, .nat-ad). Only
- * between listings, never after the last. Put it after each card: <tb-feed-ad [i]="$index" [count]="$count" />.
- */
-@Component({
-  selector: 'tb-feed-ad',
-  imports: [AdSlot, NativeAd],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display:contents' },
-  template: `
-    @if (list()) {
-      @if (i() === 3 && count() > 4) { <tb-ad-slot spot="search" [ctx]="ctx()" /> }
-      @if (i() === 6 && count() > 7) { <tb-native-ad [ctx]="ctx()" /> }
-      @if (i() === 9 && count() > 10) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
-    } @else {
-      @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" [ctx]="ctx()" /> }
-      @if (i() === 5 && count() > 6) { <tb-ad-slot spot="search" only="wide" [ctx]="ctx()" /> }
-      @if (i() === 11 && count() > 12) { <tb-native-ad [ctx]="ctx()" /> }
-      @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
-    }
-  `,
-})
-export class FeedAd {
-  readonly i = input.required<number>();
-  readonly count = input.required<number>();
-  /** one column of listings (search results): after the 4th and the 10th, as Trade Me's */
-  readonly list = input(false);
-  /** what the page is about (the search, the category page), as a campaign can be aimed at it */
-  readonly ctx = input<AdContext | null>(null);
 }

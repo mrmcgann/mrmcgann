@@ -40,10 +40,12 @@ public static class TelemetryEndpoints
 {
     private static readonly HashSet<string> Kinds = ["view", "search", "click", "identify"];
     private static readonly string[] Spots = LoadSpots();
+    private static readonly string[] VideoEvents = LoadVideoEvents();
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
     private static readonly HitCounter TrafficHits = new(120, TimeSpan.FromMinutes(1));
     private static readonly HitCounter ErrorHits = new(20, TimeSpan.FromMinutes(1));
     private static readonly HitCounter BannerViews = new(30, TimeSpan.FromHours(1));
+    private static readonly HitCounter VideoPlays = new(30, TimeSpan.FromHours(1));
     private static HealthAnswer? lastHealth;
 
     private sealed record HealthAnswer(long At, int Status, string Body);
@@ -55,6 +57,12 @@ public static class TelemetryEndpoints
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
         return JsonNode.Parse(stream)!["ads"]!["spots"]!.AsArray().Select((x) => (string)x!).ToArray();
+    }
+
+    private static string[] LoadVideoEvents()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+        return JsonNode.Parse(stream)!["ads"]!["videoEvents"]!.AsArray().Select((x) => (string)x!).ToArray();
     }
 
     public static void MapTelemetryEndpoints(this IEndpointRouteBuilder app)
@@ -236,7 +244,9 @@ public static class TelemetryEndpoints
     /// that banner and spot, by the size it was shown at and the page's category and state (migration 119: the advertiser's
     /// report gives both, as Trade Me's does; ad_count() keeps each only when it's one there is), and nothing else; capped
     /// per network so nobody can run a count up. Counted after the answer has gone. From our own pages, or (migration 121)
-    /// the apps' own HTTP clients saying they're the app, as their visits and errors are.
+    /// the apps' own HTTP clients saying they're the app, as their visits and errors are. With `e` (migration 146), one of a
+    /// large banner's video's events instead (it started playing, got a quarter, half or three quarters through, or to the
+    /// end; or `watched` with `sec`, the seconds watched), each capped per network as views are.
     /// </summary>
     internal static async Task<IResult> BannerSeen(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
@@ -253,6 +263,27 @@ public static class TelemetryEndpoints
         if (id is not > 0 || spot is null || !Spots.Contains(spot)) return Results.StatusCode(400);
         string? Part(string key) => b[key] is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() is { Length: > 0 and <= 40 } x ? x : null;
         var (size, cat, state) = (Part("z"), Part("c"), Part("st"));
+        if (b["e"] is not null)
+        {
+            var e = b["e"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? ev.GetValue<string>() : null;
+            if (e is null || !VideoEvents.Contains(e) || spot != "large") return Results.StatusCode(400);
+            var sec = e == "watched" && b["sec"] is JsonValue sv2 && sv2.GetValueKind() == JsonValueKind.Number && sv2.GetValue<double>() is var x && double.IsFinite(x) && x > 0 ? Math.Min(x, 3600) : (double?)null;
+            if (e == "watched" && sec is null) return Results.StatusCode(400);
+            if (VideoPlays.Limited($"{Traffic.IpKey(Limits.ClientIp(ctx))}:{id}:{e}")) return Results.NoContent();
+            ctx.Response.OnCompleted(async () =>
+            {
+                try
+                {
+                    await db.ScalarAsync(Caller.Service, "select ad_count($1, $2, $3, $4::text, $5::text, $6::text, $7::numeric)::text",
+                        [id, spot, e, size, cat, state, sec is null ? null : (decimal)Math.Round(sec.Value, 1)]);
+                }
+                catch (NpgsqlException)
+                {
+                    // a play that didn't count
+                }
+            });
+            return Results.NoContent();
+        }
         if (BannerViews.Limited($"{Traffic.IpKey(Limits.ClientIp(ctx))}:{id}")) return Results.NoContent();
         ctx.Response.OnCompleted(async () =>
         {

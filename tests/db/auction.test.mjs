@@ -3156,7 +3156,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('ads: the spot settings are public, with the "Ad space" card on the home page, the rail and truck pages to start', r.rows?.[0]?.value?.spots?.home === true && r.rows[0].value.placeholder.home === true
     && r.rows[0].value.placeholder.search === false && r.rows[0].value.placeholder.watch === false, JSON.stringify(r));
   r = await as('anon', `select ad_spot_sizes('home') h, ad_spot_sizes('rail') r, ad_check_keys() k`);
-  ok('ads: the sizes and checks', r.rows?.[0]?.h.join() === '300x250,728x90,970x250' && r.rows[0].r.join() === '300x600' && r.rows[0].k.length === 6, JSON.stringify(r));
+  ok('ads: the sizes and checks (the rail takes the skyscraper too since migration 146)', r.rows?.[0]?.h.join() === '300x250,728x90,970x250' && r.rows[0].r.join() === '160x600,300x600' && r.rows[0].k.length === 6, JSON.stringify(r));
   for (const [link, good] of [['/sell', true], ['/', true], ['https://dealer.com.au/a?b=1', true], ['//evil.example/x', false], ['/\\evil.example', false], ['http://dealer.com.au', false], ['javascript:alert(1)', false], ['https://deal er.com.au', false], ['/a b', false]]) {
     r = await as('anon', `select ad_link_ok($1) ok`, [link]);
     ok(`ads: link ${good ? 'allowed' : 'refused'}: ${link}`, r.rows?.[0]?.ok === good, JSON.stringify(r));
@@ -11120,7 +11120,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
       [id, kind, spots, images, active, campaign, copy === null ? null : JSON.stringify(copy)]);
 
   r = await as('anon', `select ad_spots() s, ad_spot_sizes('native') z, ad_native_check_keys() k, ad_aim_spots() a, ad_spot_where('native') w, ad_size_name('702x367') n`);
-  ok('native: a sixth spot, its picture and logo, its own check, aimed like search, in its words', r.rows?.[0]?.s?.join() === 'home,search,rail,lot,watch,native'
+  ok('native: a sixth spot, its picture and logo, its own check, aimed like search, in its words', r.rows?.[0]?.s?.slice(0, 6).join() === 'home,search,rail,lot,watch,native'
     && r.rows[0].z.join() === '200x200,702x367' && r.rows[0].k.join() === 'native' && r.rows[0].a.includes('native') && r.rows[0].w === 'in search results, as a native ad'
     && r.rows[0].n === 'Native ad 702 × 367', JSON.stringify(r.rows));
   r = await as('anon', `select value from settings where key = 'ads'`);
@@ -14990,6 +14990,135 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('price tests: who saw it and who was told go 2 years after it ends; the test stays', r.rows?.[0]?.n >= 2 && q.rows[0].s === 0 && q.rows[0].t === 0 && q.rows[0].s1 === 2
     && q.rows[0].k === 1, JSON.stringify([r.rows || r.error, q.rows]));
   r = await as('PTA', `select price_tests_prune()`); ok("price tests: tidying is the server's", r.error?.includes('permission denied'), r.error);
+}
+
+// ---------- video ads in search results (migration 146): a large banner among the listings with its video, the skyscraper beside them, and a video's plays counted ----------
+{
+  const IMG = (n) => `banners/0b0e8f0e-4444-4555-8666-98889999${String(n).padStart(4, '0')}.jpg`;
+  const VID = (n) => `videos/0b0e8f0e-4444-4555-8666-98889999${String(n).padStart(4, '0')}.mp4`;
+  const SIX = `array['plain', 'true', 'allowed', 'rights', 'link', 'licensed']`;
+  const NINE = `array['plain', 'true', 'allowed', 'rights', 'link', 'licensed', 'sound_off', 'flashing', 'loudness']`;
+  const dayPlus = async (n) => (await c.query(`select ((now() at time zone 'Australia/Brisbane')::date + $1::int)::text d`, [n])).rows[0].d;
+  const today = await dayPlus(0);
+  const refused = (r, words) => !!r.error && r.error.includes(`ad_campaign:${words}`);
+  let q;
+
+  r = await as('anon', `select ad_spots() s, ad_spot_sizes('large') z, ad_spot_sizes('rail') rl, ad_video_check_keys() k, ad_aim_spots() a, ad_views_spots() v,
+      ad_spot_where('large') w, ad_size_name('640x360') n, ad_size_name('160x600') sk, ad_seconds_text(34, 4) avg, ad_seconds_text(34, 0) none`);
+  const W = r.rows?.[0] || {};
+  ok('large: a seventh spot, its 640 x 360, aimed like search and bought by the thousand views, a video\'s own checks, in its words', W.s?.join() === 'home,search,rail,lot,watch,native,large'
+    && W.z?.join() === '640x360' && W.k?.join() === 'sound_off,flashing,loudness' && W.a?.includes('large') && W.v?.join() === 'native,large'
+    && W.w === 'in search results, as a large banner or video' && W.n === 'In-search banner 640 × 360' && W.avg === '8.5' && W.none === null, JSON.stringify(r.rows || r.error));
+  ok('skyscraper: the rail takes the 160 x 600 as well as the half page', W.rl?.join() === '160x600,300x600' && W.sk === 'Skyscraper 160 × 600', JSON.stringify(W));
+  r = await as('anon', `select value from settings where key = 'ads'`);
+  ok('large: the spot is on, and never shows the "Ad space" card', r.rows?.[0]?.value?.spots?.large === true && r.rows[0].value.placeholder.large === false, JSON.stringify(r.rows));
+
+  // a video the API has read: only the server records it, with what it read; the table holds the rules too
+  const rec = (who, path, seconds, w, h, bytes, kbps, audio) => as(who, `select ad_video_record($1, $2, $3, $4, $5, $6, $7, $8) v`, [path, seconds, w, h, bytes, kbps, audio, U.ADM]);
+  r = await rec('ADM', VID(1), 20.4567, 640, 360, 4000000, 1600, true); ok("videos: only the server records one (the API, once it's read the file)", r.error?.includes('permission denied'), r.error);
+  r = await rec('A', VID(1), 20.4567, 640, 360, 4000000, 1600, true); ok('videos: nor can a member', r.error?.includes('permission denied'), r.error);
+  r = await rec('service', VID(1), 20.4567, 640, 360, 4000000, 1600, true);
+  ok('videos: recorded with what the API read (its length to the thousandth, never who uploaded it)', Number(r.rows?.[0]?.v?.seconds) === 20.457 && r.rows[0].v.width === 640 && r.rows[0].v.audio === true
+    && !('uploaded_by' in r.rows[0].v), JSON.stringify(r.rows || r.error));
+  for (const [args, what] of [
+    [[VID(2), 30.6, 640, 360, 4000000, 1000, false], '30 seconds or less, to the nearest second'], [[VID(2), 0.8, 640, 360, 400000, 1000, false], 'a second at least'],
+    [[VID(2), 20, 640, 480, 4000000, 1600, false], '16:9'], [[VID(2), 20, 3840, 2160, 9000000, 3600, false], '1920 x 1080 at most'], [[VID(2), 20, 480, 270, 2000000, 800, false], '640 x 360 at least'],
+    [[VID(2), 20, 1280, 720, 12000000, 4800, true], '4,000 kbps at most'], [['videos/clip.mov', 20, 640, 360, 4000000, 1600, true], 'kept only as one of ours'],
+  ]) {
+    r = await rec('service', ...args); ok(`videos: ${what}`, !!r.error && r.error.includes('ad_videos'), r.error || JSON.stringify(r.rows));
+  }
+  r = await rec('service', VID(3), 30.42, 1920, 1080, 15000000, 3950, false); ok('videos: 30.4 seconds counts as 30, a full HD one at its limit, no sound', !r.error, r.error);
+  r = await rec('service', VID(4), 15, 854, 480, 5000000, 2600, true); ok('videos: 854 x 480 is 16:9 to within a hundredth', !r.error, r.error);
+  r = await as('ADM', `select * from ad_videos`); ok("videos: the table is the server's (staff see a video through its banner)", !!r.error, r.error);
+
+  // a campaign in the large spot: by the thousand views, as Trade Me sells its video
+  const base = { name: 'Utes video', advertiser: 'Coastal Utes', contact: null, spot: 'large', buy: 'views', starts_on: today, ends_on: await dayPlus(9),
+    views: 20000, rate: 40, categories: ['cars'], states: ['QLD'], price_min: null, price_max: null, note: null };
+  r = await as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify({ ...base, buy: 'week', views: null, categories: [], states: [], ends_on: await dayPlus(6) })]);
+  ok('large: never by the day or week', refused(r, 'a large banner or video in search results is bought by the thousand views'), JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify(base)]); const CAMP = Number(r.rows?.[0]?.id);
+  ok('large: by the thousand views, aimed at cars in Queensland', !r.error && CAMP > 0, JSON.stringify(r));
+  r = await c.query(`update ad_campaigns set buy = 'day', views = null, categories = '{}', states = '{}' where id = $1`, [CAMP]).catch((e) => ({ error: e.message }));
+  ok('large: the table holds it too', String(r.error || '').includes('ad_campaigns_large'), JSON.stringify(r));
+
+  // a large banner: its 640 x 360 picture and, if it has one, its video (one the API checked), in its campaign
+  const large = (who, { id = null, kind = 'paid', spots = ['large'], images = JSON.stringify({ '640x360': IMG(1) }), checks = NINE, campaign = null, video = VID(1), active = true } = {}) =>
+    as(who, `select admin_ad_save($1::bigint, $2::text, 'Utes video', 'Coastal Utes', 'https://coastal.example/utes', 'New utes from Coastal', $3::text[], $4::jsonb, null, null, $5::boolean,
+      ${checks}, null, null, $6::bigint, null, $7::text) id`, [id, kind, spots, images, active, campaign, video]);
+  r = await large('ADM'); ok('large: a paid one goes in a campaign bought by the thousand views', refused(r, 'a paid large banner or video goes in a campaign bought by the thousand views'), JSON.stringify(r));
+  r = await large('ADM', { campaign: CAMP, images: '{}' }); ok('large: its 640 x 360 picture, which shows if the video can\'t play', r.error?.includes('ad_image:640x360'), JSON.stringify(r));
+  r = await large('ADM', { campaign: CAMP, video: VID(9) }); ok('large: only a video the API checked', r.error?.includes('ad_video'), JSON.stringify(r));
+  r = await large('ADM', { campaign: CAMP, checks: SIX }); ok("large: a video's own checks before it runs", r.error?.includes('ad_checks'), JSON.stringify(r));
+  r = await large('ADM', { kind: 'ours', spots: ['large', 'search'], images: JSON.stringify({ '640x360': IMG(1), '728x90': IMG(2), '300x250': IMG(3) }) });
+  ok('large: a video in the large spot alone', r.error?.includes('ad_video_alone'), JSON.stringify(r));
+  r = await large('A', { campaign: CAMP }); ok("large: a member can't make one", !!r.error, JSON.stringify(r));
+  r = await large('ADM', { campaign: CAMP }); const LG = Number(r.rows?.[0]?.id);
+  ok('large: a complete one with its video, in its campaign', !r.error && LG > 0, JSON.stringify(r));
+  r = await c.query(`select b.spots, b.video, p.checks from ad_banners b join ad_banner_private p on p.banner_id = b.id where b.id = $1`, [LG]);
+  ok("large: its video and its checks kept", r.rows[0]?.spots.join() === 'large' && r.rows[0].video === VID(1) && ['sound_off', 'flashing', 'loudness'].every((k) => r.rows[0].checks.includes(k)), JSON.stringify(r.rows));
+  r = await large('ADM', { campaign: CAMP, video: null, checks: SIX }); const LG2 = Number(r.rows?.[0]?.id);
+  ok('large: a 640 x 360 banner without a video (Trade Me\'s in-search banner) needs only the usual checks', !r.error && LG2 > 0, JSON.stringify(r));
+  r = await large('ADM', { id: LG, campaign: CAMP, video: null });
+  q = await c.query(`select video from ad_banners where id = $1`, [LG]); ok('large: a change that sends no video keeps it (the first website sends none)', !r.error && q.rows[0]?.video === VID(1), JSON.stringify([r, q.rows]));
+  r = await large('ADM', { id: LG, campaign: CAMP, video: '', checks: SIX });
+  q = await c.query(`select video from ad_banners where id = $1`, [LG]); ok('large: an empty one takes it off', !r.error && q.rows[0]?.video === null, JSON.stringify([r, q.rows]));
+  r = await large('ADM', { id: LG, campaign: CAMP }); q = await c.query(`select video from ad_banners where id = $1`, [LG]); ok('large: and puts it back', !r.error && q.rows[0]?.video === VID(1), JSON.stringify([r, q.rows]));
+  r = await c.query(`update ad_banners set spots = array['large', 'search'] where id = $1`, [LG]).catch((e) => ({ error: e.message }));
+  ok('large: the table holds a video to the large spot alone', String(r.error || '').includes('ad_banners_video'), JSON.stringify(r));
+  r = await large('ADM', { kind: 'ours', video: VID(4) }); const OURS = Number(r.rows?.[0]?.id);
+  ok('large: one of ours, with a video, no campaign', !r.error && OURS > 0, JSON.stringify(r));
+
+  // the skyscraper: a banner beside search results has both its sizes
+  r = await as('ADM', `select admin_ad_save(null, 'ours', 'Rail sell', null, '/sell', 'Sell with Tyrebiter', array['rail'], $1::jsonb, null, null, true, ${SIX}, null, null) id`,
+    [JSON.stringify({ '300x600': IMG(5) })]);
+  ok('skyscraper: a rail banner needs its 160 x 600 too', r.error?.includes('ad_image:160x600'), JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_save(null, 'ours', 'Rail sell', null, '/sell', 'Sell with Tyrebiter', array['rail'], $1::jsonb, null, null, true, ${SIX}, null, null) id`,
+    [JSON.stringify({ '300x600': IMG(5), '160x600': IMG(6) })]); const RAIL = Number(r.rows?.[0]?.id);
+  ok('skyscraper: with both, it runs', !r.error && RAIL > 0, JSON.stringify(r));
+
+  // what the site gets: the video's facts with its banner (the API makes its address); never the link, advertiser or price
+  r = await as('anon', `select ad_served() s`); const served = r.rows?.[0]?.s || [];
+  const sv = served.find((b) => b.id === LG), s2 = served.find((b) => b.id === LG2), so = served.find((b) => b.id === OURS);
+  ok('served: the large banner with its video, bought by the thousand views and aimed', sv?.video?.path === VID(1) && Number(sv.video.seconds) === 20.457 && sv.video.width === 640 && sv.video.height === 360
+    && sv.video.audio === true && sv.buy === 'views' && sv.aim?.cats?.join() === 'cars' && sv.weight > 0 && !JSON.stringify(sv).includes('coastal.example'), JSON.stringify(sv));
+  ok('served: one without a video has none; ours with its video', !!s2 && !('video' in s2) && so?.video?.path === VID(4) && so.video.audio === true, JSON.stringify([s2, so]));
+
+  // counting a video: it started, how far it got, the seconds watched (never more than it lasts), at its size and page
+  for (const [what, sec] of [['view', null], ['view', null], ['click', null], ['play', null], ['play', null], ['q25', null], ['q25', null], ['q50', null], ['q75', null], ['done', null],
+    ['watched', 12.6], ['watched', 99], ['watched', -3], ['watched', null], ['stare', null]]) {
+    await as('service', `select ad_count(${LG}, 'large', $1, '640x360', 'cars', 'qld', $2)`, [what, sec]);
+  }
+  await as('service', `select ad_count(${LG}, 'search', 'play', '640x360', 'cars', 'QLD')`);
+  await as('service', `select ad_count(${LG2}, 'large', 'play', '640x360', 'cars', 'QLD')`);
+  r = await c.query(`select size, cat, state, views, clicks, plays, q25, q50, q75, done, watched::int w from ad_stats where banner_id = $1`, [LG]);
+  ok('counting: the plays, how far each got, and the seconds watched (a play\'s worth at most, nothing for a stray event)', r.rows.length === 1 && r.rows[0].size === '640x360' && r.rows[0].state === 'QLD'
+    && r.rows[0].views === 2 && r.rows[0].clicks === 1 && r.rows[0].plays === 2 && r.rows[0].q25 === 2 && r.rows[0].q50 === 1 && r.rows[0].q75 === 1 && r.rows[0].done === 1 && r.rows[0].w === 34, JSON.stringify(r.rows));
+  r = await c.query(`select coalesce(sum(plays), 0)::int n from ad_stats where banner_id = $1`, [LG2]); ok('counting: no plays for a banner without a video', r.rows[0].n === 0, JSON.stringify(r.rows));
+  r = await as('A', `select ad_count(${LG}, 'large', 'play', '640x360', 'cars', 'QLD', null)`); ok("counting: a member can't count", !!r.error, r.error);
+
+  // its reports: each day's plays, how far they got, the seconds; the spreadsheet's columns; the email's words
+  r = await as('ADM', `select admin_ad_campaign_view(${CAMP}) v`); const V = r.rows?.[0]?.v || {};
+  const cv = (V.creatives || []).find((x) => x.id === LG), c2 = (V.creatives || []).find((x) => x.id === LG2);
+  ok("report: the video's totals, today's plays, and each banner's video", JSON.stringify(V.video) === JSON.stringify({ q25: 2, q50: 1, q75: 1, done: 1, plays: 2, watched: 34 })
+    && V.days?.at(-1)?.plays === 2 && V.days.at(-1).done === 1 && cv?.video?.path === VID(1) && cv.plays === 2 && cv.done === 1 && !!c2 && !('video' in c2), JSON.stringify(V));
+  r = await as('ADM', `select admin_ad_campaign_csv(${CAMP}) s`); const S = r.rows?.[0]?.s || {};
+  ok("report: the spreadsheet's video columns", (S.head || []).slice(10).join() === 'Video plays,Watched a quarter,Watched half,Watched three quarters,Watched to the end,Seconds watched'
+    && (S.rows || []).some((x) => x[4] === 'In-search banner 640 × 360' && x[10] === 2 && x[14] === 1 && x[15] === 34), JSON.stringify(S));
+  r = await c.query(`select ad_campaign_report_text(c) t from ad_campaigns c where id = $1`, [CAMP]);
+  ok('report: the email says how the video went', (r.rows[0]?.t || '').includes(', in search results, as a large banner or video. Views: 2 of the 20,000 you booked. Clicks: 1 (50%). Video plays: 2. Watched to the end: 1 (50%). Seconds watched on average: 17.0.'),
+    JSON.stringify(r.rows));
+  r = await c.query(`select id from ad_campaigns where spot = 'native' order by id limit 1`);
+  q = await as('ADM', `select admin_ad_campaign_csv(${r.rows[0]?.id}) s`);
+  ok("report: a campaign elsewhere keeps its ten columns, and no video totals", (q.rows?.[0]?.s?.head || []).length === 10, JSON.stringify(q.rows || q.error));
+
+  // a report about a video ad: our team watches what was reported
+  r = await as('service', `select ad_complain(${LG}, 'large', 'misleading', 'The ute in the video is not the one advertised', null, 'web') id`);
+  q = await as('ADM', `select admin_ad_complaints(${LG}) v`);
+  ok('reports: our team sees the video that was reported', !r.error && q.rows?.[0]?.v?.banner?.video === VID(1) && q.rows[0].v.open.length === 1, JSON.stringify([r, q.rows || q.error]));
+  r = await as('ADM', `select admin_ad_complaint_close(${LG}, 'fine', 'Watched it: the same ute as the listing')`); ok('reports: and closes it', !r.error, r.error);
+  r = await c.query(`select count(*)::int n from admin_audit where target in ($1, $2)`, [`ad_banners:${LG}`, `ad_banners:${OURS}`]);
+  ok('large: in the admin log', r.rows[0].n >= 2, JSON.stringify(r.rows));
+  await c.query(`update ad_banners set active = false where id in ($1, $2, $3, $4)`, [LG, LG2, OURS, RAIL]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

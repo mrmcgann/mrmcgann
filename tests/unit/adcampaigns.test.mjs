@@ -27,6 +27,8 @@ const sql = read('supabase/migrations/20261231000118_ad_campaigns.sql');
 const m119 = read('supabase/migrations/20261231000119_ad_reports.sql');
 // migration 120: native ads, a sixth spot (the campaign's refusals, the spots it can be aimed in and the report's words for it)
 const m120 = read('supabase/migrations/20261231000120_native_ads.sql');
+// migration 146: the large banner or video in search results, a seventh spot (its refusal, the spots it can be aimed in, the words for it and its size)
+const m146 = read('supabase/migrations/20261231000146_video_ads.sql');
 const fnOf = (src, name) => { const i = src.indexOf(`function public.${name}(`); return i < 0 ? '' : src.slice(i, src.indexOf('\n$$;', i) > 0 && src.indexOf('\n$$;', i) < (src.indexOf('end $$;', i) < 0 ? Infinity : src.indexOf('end $$;', i)) ? src.indexOf('\n$$;', i) : src.indexOf('end $$;', i)); };
 
 // ---- what a spot shows ----
@@ -95,7 +97,7 @@ ok('today: Brisbane\'s', brisbaneToday(Date.parse('2026-12-22T14:30:00Z')) === '
 // ---- the database's refusals, word for word, checked first on the page ----
 for (const [k, w] of Object.entries(CAMPAIGN_ERRORS)) {
   const words = typeof w === 'function' ? w('%') : w;
-  ok(`refusal ${k}: the database says it word for word`, (sql + m119 + m120).includes(`'ad_campaign:${words.replace(/'/g, "''")}'`), words);
+  ok(`refusal ${k}: the database says it word for word`, (sql + m119 + m120 + m146).includes(`'ad_campaign:${words.replace(/'/g, "''")}'`), words);
 }
 ok('refusals: passed through to staff as sentences', errorWords(`ad_campaign:${CAMPAIGN_ERRORS.taken('AD-00012')}`).text === 'That spot is already booked by the day or week on some of those days (AD-00012).'
   && sentence(CAMPAIGN_ERRORS.name) === 'Give the campaign a name (only staff see it).');
@@ -117,7 +119,7 @@ ok('problem: a change once it has banners and has started', p({ id: 1, starts_on
   && p({ id: 1, starts_on: '2026-12-20', ends_on: '2026-12-22' }, was) === sentence(CAMPAIGN_ERRORS.ended) && p({ id: 1, starts_on: '2026-12-20', views: 10000 }, was) === sentence(CAMPAIGN_ERRORS.fewer));
 ok('limits: the database\'s', CAMPAIGN_LIMITS.viewsMin === 1000 && CAMPAIGN_LIMITS.viewsMax === 10000000 && CAMPAIGN_LIMITS.banners === 3 && /views between 1000 and 10000000 and views % 1000 = 0/.test(sql)
   && /ends_on - starts_on <= 365/.test(sql) && /rate > 0 and rate <= 1000000/.test(sql) && /\) >= 3 then\n\s+raise exception 'ad_campaign:a campaign has three banners at most/.test(sql));
-ok('aim: the same spots, states and categories as the database', m120.includes(`select array['${AIM_SPOTS.join("', '")}']`) && sql.includes(`array['${AIM_STATES.join("', '")}']`)
+ok('aim: the same spots, states and categories as the database', m146.includes(`select array['${AIM_SPOTS.join("', '")}']`) && sql.includes(`array['${AIM_STATES.join("', '")}']`)
   && [...AIM_CATEGORIES].sort().join() === [...MARKET_CATEGORIES].sort().join() && /any \(selling_categories\(\)\)/.test(sql));
 
 // ---- the database: a spot to one advertiser each day, the public list, who may call what ----
@@ -169,11 +171,11 @@ ok('pace: the database\'s, and campaignState()\'s Behind', PACE.behind === 0.9 &
   && m119.includes(`v_shown < v_expected * ${PACE.behind}`) && m119.includes(`v_shown >= v_expected * ${PACE.onTrack}`) && m119.includes(`interval '${PACE.settleDays} days'`)
   && campaignState({ status: 'booked', buy: 'views', starts_on: '2027-01-01', ends_on: '2027-01-10', views: 10000, shown: 4499 }, Date.parse('2027-01-05T14:00:00Z')).label === 'Behind'
   && campaignState({ status: 'booked', buy: 'views', starts_on: '2027-01-01', ends_on: '2027-01-10', views: 10000, shown: 4500 }, Date.parse('2027-01-05T14:00:00Z')).label === 'On track');
-const sqlWords = (fn) => Object.fromEntries([...fnOf(m120, fn).matchAll(/when '([^']*)' then '([^']*)'/g)].map((x) => [x[1], x[2]]));
+const sqlWords = (fn) => Object.fromEntries([...fnOf(m146, fn).matchAll(/when '([^']*)' then '([^']*)'/g)].map((x) => [x[1], x[2]]));
 ok('words: where each spot is, as the database says it', JSON.stringify(sqlWords('ad_spot_where')) === JSON.stringify(AD_SPOT_WHERE), JSON.stringify(sqlWords('ad_spot_where')));
 const sizes = sqlWords('ad_size_name');
 ok('words: each size, as the database names it', Object.keys(AD_SIZES).every((k) => sizes[k] === sizeName(k)) && Object.keys(sizes).length === Object.keys(AD_SIZES).length
-  && fnOf(m120, 'ad_size_name').includes(`else '${REPORT_WORDS.notRecorded}'`) && sizeName('') === 'Not recorded' && sizeName('728x90') === 'Leaderboard 728 × 90');
+  && fnOf(m146, 'ad_size_name').includes(`else '${REPORT_WORDS.notRecorded}'`) && sizeName('') === 'Not recorded' && sizeName('728x90') === 'Leaderboard 728 × 90');
 ok('words: a page not about one category or state, as the sheet says it', m119.includes(`'${REPORT_WORDS.noCategory}'`) && m119.includes(`'${REPORT_WORDS.noState}'`)
   && pageCategory('') === REPORT_WORDS.noCategory && pageCategory('boats') === 'Boats & marine' && pageState('QLD') === 'Queensland' && pageState('') === REPORT_WORDS.noState);
 ok('words: a click-through rate, as the database writes it (none without views)', clickRate(1000, 8) === '0.8%' && clickRate(3, 1) === '33.33%' && clickRate(0, 0) === ''

@@ -29,5 +29,7 @@
   <ItemGroup>
     <None Include="error-words.cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="words.cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- a 2-second MP4 (640 x 360, H.264 and AAC, its index at the end, with a place and a title in it) for video ads (migration 146) -->
+    <None Include="Videos\ad-end.mp4" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -88,6 +88,32 @@ describe('Advertising (migration 119)', () => {
     expect(r.q('adv-note')).toBeNull();
   });
 
+  it('a large banner\'s video (migration 146): its plays, how many were watched to the end, the seconds watched and how far through people got', async () => {
+    const large = { ...report, ...campaign({ spot: 'large' }), video: { plays: 800, q25: 640, q50: 500, q75: 380, done: 300, watched: 7200 },
+      days: [{ day: day(-1), views: 1200, clicks: 5, plays: 450, done: 170 }, { day: today, views: 1200, clicks: 4, plays: 350, done: 130 }],
+      by_size: [{ key: '640x360', views: 2400, clicks: 9 }],
+      creatives: [{ ...report.creatives[0], images: { '640x360': 'banners/c.jpg' }, video: { path: 'videos/0b0e8f0e-1111-4222-8333-944455556671.mp4', seconds: 15 }, plays: 800, done: 300 }] };
+    let r = await open('/?c=12', (path) => (path === '/api/account/advertising' ? [] : large));
+    expect(r.q('adv-where')!.textContent).toBe('Large banner or video in search results');
+    expect(r.q('adv-video-plays')!.textContent).toBe('800');
+    expect(r.q('adv-video-rate')!.textContent).toBe('37.5%');
+    expect(r.q('adv-video-average')!.textContent).toBe('9.0');
+    expect(r.q('adv-video-marks')!.textContent).toContain('Three quarters of the way');
+    expect(r.q('adv-banner-video-40')!.textContent).toBe(`${ADVERTISING_PAGE.video.length(15)} · ${ADVERTISING_PAGE.video.banner(800, 300)}`);
+    // its picture is the banner people see before it plays
+    expect(r.q('adv-banner-40')!.querySelector('img')!.getAttribute('src')).toContain('banners/c.jpg');
+    const days = r.q('adv-days')!.textContent!;
+    expect(days).toContain('Watched to the end');
+    expect(days).toContain('450');
+    expect(r.q('adv-sizes')!.textContent).toContain('In-search banner 640 × 360');
+    expect(r.el.textContent).toContain(ADVERTISING_PAGE.how[4]);
+    // before it's played: said so
+    TestBed.resetTestingModule();
+    r = await open('/?c=12', (path) => (path === '/api/account/advertising' ? [] : { ...large, video: { plays: 0, q25: 0, q50: 0, q75: 0, done: 0, watched: 0 } }));
+    expect(r.q('adv-video')).toBeNull();
+    expect(r.q('adv-video-none')!.textContent).toBe(ADVERTISING_PAGE.video.none);
+  });
+
   it('says what we will do when it is behind, and when one is not theirs says so', async () => {
     let r = await open('/?c=12', (path) => (path === '/api/account/advertising' ? [] : { ...report, shown: 100 }));
     expect(r.q('adv-note')!.textContent).toBe(ADVERTISING_PAGE.notes.behind);

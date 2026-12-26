@@ -1513,6 +1513,258 @@
  },
  {
   "fn": "friendly",
+  "input": "ad_video",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_video:123",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_video:4500:1200",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_video:the seller has until Friday 5pm",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_video_alone",
+  "expect": "A video goes in the large spot in search results on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video_alone",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video_alone",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video_alone",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_video_alone:123",
+  "expect": "A video goes in the large spot in search results on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video_alone:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video_alone:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video_alone:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_video_alone:4500:1200",
+  "expect": "A video goes in the large spot in search results on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video_alone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video_alone:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video_alone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_video_alone:the seller has until Friday 5pm",
+  "expect": "A video goes in the large spot in search results on its own: make a banner of its own for the other spots.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_video_alone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_video_alone:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_video_alone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_videos",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_videos",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_videos",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_videos",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_videos:123",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_videos:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_videos:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_videos:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_videos:4500:1200",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_videos:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_videos:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_videos:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ad_videos:the seller has until Friday 5pm",
+  "expect": "Upload the video again: we couldn't find the one you chose.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ad_videos:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ad_videos:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ad_videos:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "admin_ad_save",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -32765,6 +33017,90 @@
  {
   "fn": "balance",
   "input": "sold_price:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "sound_off",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "sound_off",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "sound_off",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "sound_off",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "sound_off:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "sound_off:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "sound_off:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "sound_off:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "sound_off:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "sound_off:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "sound_off:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "sound_off:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "sound_off:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "sound_off:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "sound_off:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "sound_off:the seller has until Friday 5pm",
   "expect": null
  },
  {

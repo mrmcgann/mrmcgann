@@ -20,6 +20,8 @@ public static partial class AdminActions
     private static readonly string[] Spots = Strings(Ads["spots"]);
     private static readonly string[] Checks = Strings(Ads["checks"]);
     private static readonly string[] NativeChecks = Strings(Ads["nativeChecks"]);
+    private static readonly string[] VideoChecks = Strings(Ads["videoChecks"]);
+    private static readonly Regex VideoPath = JsRegex.Create((string)Ads["videoPath"]!["source"]!);
     private static readonly string[] NativeFields = ["headline", "body", "cta", "name"];
     private static readonly Dictionary<string, long> NativeMax = Ads["nativeMax"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (long)kv.Value!, StringComparer.Ordinal);
     private static readonly Dictionary<string, long> NativeMin = Ads["nativeMin"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (long)kv.Value!, StringComparer.Ordinal);
@@ -35,6 +37,14 @@ public static partial class AdminActions
 
     /// <summary>AD_IMAGE_MAX: a banner image's most bytes.</summary>
     public static readonly long AdImageMax = (long)Ads["imageMax"]!;
+
+    /// <summary>A large banner's video's limits (VIDEO_LIMITS, migration 146): Mp4.Check holds a file to them.</summary>
+    public static readonly Services.Mp4.Limits VideoLimits = new(
+        (double)Ads["videoLimits"]!["secondsMin"]!, (double)Ads["videoLimits"]!["secondsMax"]!, (int)Ads["videoLimits"]!["minWidth"]!, (int)Ads["videoLimits"]!["minHeight"]!,
+        (int)Ads["videoLimits"]!["maxWidth"]!, (int)Ads["videoLimits"]!["maxHeight"]!, (int)Ads["videoLimits"]!["kbps"]!, (long)Ads["videoLimits"]!["bytes"]!);
+
+    /// <summary>A video's refusal in words (AD_VIDEO_ERRORS).</summary>
+    public static string VideoWord(string key) => (string)Ads["videoErrors"]![key]!;
 
     private static JsonObject LoadAds()
     {
@@ -203,9 +213,10 @@ public static partial class AdminActions
     /// <summary>isNative(): a banner in the native spot.</summary>
     public static bool IsNative(IEnumerable<string> spots) => spots.Contains("native");
 
-    /// <summary>A banner as staff sent it (bannerInput()).</summary>
+    /// <summary>A banner as staff sent it (bannerInput()): with a large banner's video (migration 146), its path, "" to take
+    /// it off, or null when none was sent (it keeps what it has).</summary>
     public sealed record Banner(string Kind, string Name, string Advertiser, string Link, string Alt, IReadOnlyList<string> Spots,
-        IReadOnlyList<KeyValuePair<string, string>> Images, string Starts, string Ends, bool Active, IReadOnlyList<string> Checks, NativeCopy? Native = null)
+        IReadOnlyList<KeyValuePair<string, string>> Images, string Starts, string Ends, bool Active, IReadOnlyList<string> Checks, NativeCopy? Native = null, string? Video = null)
     {
         public JsonObject ImagesJson()
         {
@@ -218,7 +229,7 @@ public static partial class AdminActions
         {
             ["kind"] = Kind, ["name"] = Name, ["advertiser"] = Advertiser, ["link"] = Link, ["alt"] = Alt, ["spots"] = new JsonArray([.. Spots.Select((x) => (JsonNode)x)]),
             ["images"] = ImagesJson(), ["starts"] = Starts, ["ends"] = Ends, ["active"] = Active, ["checks"] = new JsonArray([.. Checks.Select((x) => (JsonNode)x)]),
-            ["native"] = Native?.ToJson(),
+            ["native"] = Native?.ToJson(), ["video"] = Video,
         };
     }
 
@@ -230,7 +241,8 @@ public static partial class AdminActions
         var images = b["images"] is JsonObject o ? Js.Entries(o).Select((kv) => new KeyValuePair<string, string>(kv.Key, Js.String(kv.Value))).ToList() : [];
         return new(Js.Truthy(b["kind"]) ? Js.String(b["kind"]) : "", Text(b["name"], 120), Text(b["advertiser"], 120), Js.Trim(Js.Truthy(b["link"]) ? Js.String(b["link"]) : ""),
             Text(b["alt"], 200), List(b["spots"]), images, Js.Truthy(b["starts"]) ? Js.String(b["starts"]) : "", Js.Truthy(b["ends"]) ? Js.String(b["ends"]) : "",
-            !(b["active"] is JsonValue a && a.GetValueKind() == JsonValueKind.False), List(b["checks"]), NativeInput(b["native"]));
+            !(b["active"] is JsonValue a && a.GetValueKind() == JsonValueKind.False), List(b["checks"]), NativeInput(b["native"]),
+            b["video"] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? Js.Trim(v.GetValue<string>()) : null);
     }
 
     /// <summary>isSize(): one of AD_SIZES.</summary>
@@ -265,10 +277,14 @@ public static partial class AdminActions
         if (spots.Count == 0 || spots.Count != b.Spots.Count) return W("ad_spots");
         if (native && spots.Distinct(StringComparer.Ordinal).Count() > 1) return W("ad_alone");
         if (native && NativeProblem(b.Native) is { } words) return words;
+        // a large banner's video (migration 146): in the large spot alone, one the API kept
+        var video = !string.IsNullOrEmpty(b.Video);
+        if (video && (spots.Count != 1 || spots[0] != "large")) return W("ad_video_alone");
+        if (video && !VideoPath.IsMatch(b.Video!)) return W("ad_video");
         foreach (var size in SizesFor(spots))
             if (!ImagePath.IsMatch(b.Images.LastOrDefault((kv) => kv.Key == size).Value ?? "")) return ((string)Ads["imageNeeded"]!).Replace("{size}", SizeText(size), StringComparison.Ordinal);
         if (b.Ends.Length > 0 && b.Starts.Length > 0 && string.CompareOrdinal(b.Ends, b.Starts) < 0) return W("ad_dates");
-        if (b.Active && !(native ? Checks.Concat(NativeChecks) : Checks).All(b.Checks.Contains)) return W("ad_checks");
+        if (b.Active && !Checks.Concat(native ? NativeChecks : []).Concat(video ? VideoChecks : []).All(b.Checks.Contains)) return W("ad_checks");
         return null;
     }
 
@@ -277,7 +293,8 @@ public static partial class AdminActions
 
     public static string? BrisbaneEnd(string d) => IsoDay.IsMatch(d) ? $"{d}T23:59:59+10:00" : null;
 
-    /// <summary>bannerSave(): admin_ad_save's arguments, with the campaign it's in (migration 118) and a native ad's words (migration 120).</summary>
+    /// <summary>bannerSave(): admin_ad_save's arguments, with the campaign it's in (migration 118), a native ad's words (migration 120)
+    /// and a large banner's video (migration 146).</summary>
     public static JsonObject BannerSave(JsonNode? raw, Banner input)
     {
         var b = raw as JsonObject ?? [];
@@ -291,7 +308,7 @@ public static partial class AdminActions
             ["alt"] = native is not null ? $"{native.Headline}: {native.Body}" : Js.Trim(input.Alt),
             ["spots"] = new JsonArray([.. input.Spots.Select((x) => (JsonNode)x)]), ["images"] = input.ImagesJson(), ["starts"] = BrisbaneStart(input.Starts), ["ends"] = BrisbaneEnd(input.Ends),
             ["active"] = input.Active, ["checks"] = new JsonArray([.. input.Checks.Select((x) => (JsonNode)x)]), ["deal"] = Or(Text(b["deal"], 500)), ["note"] = Or(Text(b["note"], 1000)),
-            ["campaign"] = campaign is > 0 ? campaign : null, ["native"] = native?.ToJson(),
+            ["campaign"] = campaign is > 0 ? campaign : null, ["native"] = native?.ToJson(), ["video"] = input.Video,
         };
     }
 

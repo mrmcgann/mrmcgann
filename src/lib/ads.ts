@@ -8,16 +8,24 @@
 // Native ads (migration 120; register section 68), the way Trade Me's are: a sixth spot, among the listings in search
 // results, laid out like a listing with its words built in (a headline, a line, a button and the advertiser's name, to
 // Trade Me's limits) and marked "Advertisement"; bought by the thousand views, as Trade Me sells its own.
+// Video ads (migration 146; register section 95), the way Trade Me's are: a seventh spot, the first ad place among the
+// listings on a screen wide enough for it (desktop and tablet), a 640 x 360 banner and, if it has one, its video, which
+// plays muted when it's on screen (the sound and pausing are the person's), with the banner in its place whenever the
+// video can't play; bought by the thousand views. And the rail beside search results takes Trade Me's 160 x 600
+// skyscraper as well as its half page, so it shows on narrower desktop screens too.
 // Pure: the server, the browser and the tests share it, and the app can when it gets ads.
 
-export type AdSpot = "home" | "search" | "rail" | "lot" | "watch" | "native";
-export type AdSize = "970x250" | "728x90" | "300x250" | "300x600" | "702x367" | "200x200";
+export type AdSpot = "home" | "search" | "rail" | "lot" | "watch" | "native" | "large";
+export type AdSize = "970x250" | "728x90" | "640x360" | "300x250" | "300x600" | "160x600" | "702x367" | "200x200";
 
 export const AD_SIZES: Record<AdSize, { w: number; h: number; name: string }> = {
   "970x250": { w: 970, h: 250, name: "Billboard" },
   "728x90": { w: 728, h: 90, name: "Leaderboard" },
+  // Trade Me's "640x360 in-search" (its Large Desktop Banner): the large spot's banner, and its video's picture
+  "640x360": { w: 640, h: 360, name: "In-search banner" },
   "300x250": { w: 300, h: 250, name: "Medium rectangle" },
   "300x600": { w: 300, h: 600, name: "Half page" },
+  "160x600": { w: 160, h: 600, name: "Skyscraper" },
   // a native ad's picture and its logo: Trade Me's own sizes for its native ads, so the pictures an advertiser made for
   // theirs fit ours (the picture shows cropped from the middle, as a listing's photo is: square on a phone)
   "702x367": { w: 702, h: 367, name: "Native ad" },
@@ -32,10 +40,11 @@ const SIZE_ORDER = Object.keys(AD_SIZES) as AdSize[];
 export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [AdSize, number][]; also?: AdSize[] }> = {
   home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome. In our apps, under the categories on Discover.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
   search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down, as Trade Me places them. In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
-  rail: { label: "Beside search results", where: "Beside the search results on wide screens, kept in view while people scroll through and compare the listings.", boxes: [["300x600", 0]] },
+  rail: { label: "Beside search results", where: "Beside the search results on desktop screens, kept in view while people scroll through and compare the listings: a skyscraper where there's room for it, a half page on wider screens.", boxes: [["160x600", 0], ["300x600", 300]] },
   lot: { label: "Listing pages", where: "On a listing's page, under its questions and well away from the bid box (not on a dealer's branded listings, which show the dealer's own banners). In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
   watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following. In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
   native: { label: "Native ad in search results", where: "Among the listings in search results and on category pages, laid out like a listing: your picture, headline, words and button, with your name and logo, and marked \u201cAdvertisement\u201d. One a page, partway down the results. In our apps too.", boxes: [["702x367", 0]], also: ["200x200"] },
+  large: { label: "Large banner or video in search results", where: "The first ad place among the listings in search results and on category pages, on screens wide enough for it (desktops and tablets): a 640 \u00d7 360 banner, or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever the video can\u2019t play.", boxes: [["640x360", 0]] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
 export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && Object.hasOwn(AD_SPOTS, x);
@@ -80,8 +89,17 @@ export const AD_NATIVE_CHECKS: [string, string][] = [
 export const AD_NATIVE_CHECK_KEYS = AD_NATIVE_CHECKS.map(([k]) => k);
 /** A native ad is in the native spot (on its own: ad_alone). */
 export const isNative = (spots: readonly string[]) => spots.includes("native");
-/** The checks a banner in these spots needs before it runs: every banner's, and a native ad's own. */
-export const checksFor = (spots: readonly string[]) => (isNative(spots) ? [...AD_CHECK_KEYS, ...AD_NATIVE_CHECK_KEYS] : AD_CHECK_KEYS);
+/** And for a video (migration 146), what Trade Me asks of its own: it plays muted, so it makes sense without its sound; it
+ *  never flashes (WCAG 2.3.1's three flashes); its sound is mixed to -18 LKFS (the database's ad_video_check_keys()). */
+export const AD_VIDEO_CHECKS: [string, string][] = [
+  ["sound_off", "It makes sense with the sound off: anything it says out loud is also written on screen, since it plays muted until someone turns the sound on."],
+  ["flashing", "Nothing in it flashes more than three times a second."],
+  ["loudness", "Its sound is mixed to -18 LKFS, as we ask, so it's no louder than it should be when someone turns it on."],
+];
+export const AD_VIDEO_CHECK_KEYS = AD_VIDEO_CHECKS.map(([k]) => k);
+/** The checks a banner in these spots needs before it runs: every banner's, a native ad's own, and a video's own. */
+export const checksFor = (spots: readonly string[], video = false) =>
+  [...AD_CHECK_KEYS, ...(isNative(spots) ? AD_NATIVE_CHECK_KEYS : []), ...(video ? AD_VIDEO_CHECK_KEYS : [])];
 
 /** What we never run. Tobacco and e-cigarette ads are against the law to publish; the rest is our choice. */
 export const NEVER_RUN: string[] = [
@@ -116,29 +134,31 @@ export const AD_SPOT_MAPS: Record<AdSpot, [number, number, number, number, ("ad"
   lot: [[0, 0, 100, 7], [4, 11, 92, 30], [4, 46, 56, 4], [4, 53, 48, 3], [4, 59, 52, 3], [4, 65, 27, 8], [33, 65, 27, 8], [4, 78, 56, 12, "ad"], [65, 46, 31, 36, "bid"]],
   watch: [[0, 0, 100, 7], [4, 12, 17, 40], [25, 12, 71, 12], [25, 27, 71, 12], [25, 42, 71, 12], [25, 58, 71, 10, "ad"], [25, 74, 34, 17], [62, 74, 34, 17]],
   native: [[0, 0, 100, 7], [4, 11, 60, 5], [4, 18, 60, 3], [4, 24, 58, 9], [4, 35, 58, 9], [4, 46, 58, 9], [4, 57, 58, 9, "ad"], [4, 68, 58, 9], [4, 79, 58, 9], [4, 90, 58, 8]],
+  large: [[0, 0, 100, 7], [4, 11, 60, 5], [4, 18, 60, 3], [4, 24, 58, 9], [4, 35, 58, 9], [13, 46, 40, 23, "ad"], [4, 71, 58, 9], [4, 82, 58, 9], [4, 93, 58, 6]],
 };
 
 /** Advertise with us (/advertise): the spots, what we need, what we don't run, how a booking works, and who to ask.
  *  Private placements only: booked direct with us, no ad networks and no cookies (register section 24). */
 export const ADVERTISE_PAGE = {
   title: "Advertise with us",
-  description: "Ad spots on Tyrebiter, booked direct with us: the home page, between and beside search results, native ads among the listings, listing pages and watchlists.",
+  description: "Ad spots on Tyrebiter, booked direct with us: the home page, between and beside search results, native ads and video among the listings, listing pages and watchlists.",
   eyebrow: "Advertise with Tyrebiter",
   heading: "Your brand,",
   headingSerif: "where people buy and sell.",
-  lede: "Banner spots, and native ads among the listings, booked direct with us, on the website and in our iPhone and Android apps. No agencies, no ad networks and nothing that follows people around the web: your ad, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
-  spots: "Six spots.",
+  lede: "Banner spots, native ads and video among the listings, booked direct with us, on the website and in our iPhone and Android apps. No agencies, no ad networks and nothing that follows people around the web: your ad, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
+  spots: "Seven spots.",
   buysTitle: "How it’s bought.",
   buys: [
     ["By the day.", "The spot to yourself: every time it’s shown that day, it’s your banner."],
     ["By the week.", "The same, a whole week at a time."],
-    ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad. A native ad among the listings is always bought this way, as Trade Me sells its own."],
+    ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad. A native ad, and a large banner or video, among the listings are always bought this way, as Trade Me sells its own."],
   ] as [string, string][],
-  buysNote: "Up to three banners (or native ads) in each booking, taking turns, on the website and in our apps alike (your totals count both). We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
+  buysNote: "Up to three banners (or native ads, or videos) in each booking, taking turns, on the website and in our apps alike (your totals count both). We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
   needTitle: "What we need.",
   need: [
     ["A banner for each size", "your spots use: exactly that size, or twice it for sharper screens."],
     ["For a native ad:", "a picture 702 × 367 with no words on it (phones show a square from its middle, so keep what matters there), a square logo 200 × 200, a headline of up to 30 characters, a line of up to 90, your button’s words (up to 25) and your name as it should show (up to 25). Its words are built in, as Trade Me’s are."],
+    ["For a video:", "an MP4 (H.264, with AAC sound or none), 16:9 from 640 × 360 to 1920 × 1080, up to 30 seconds and 4,000 kbps (we suggest 3,000 for the picture and 128 for the sound), with its sound mixed to -18 LKFS. It plays with the sound off until someone turns it on, so it needs to make sense without it, and nothing in it can flash more than three times a second. With it, a 640 × 360 banner, which shows whenever the video can’t play."],
     ["JPEG, PNG, WebP or GIF,", "up to 300 KB each. Keep words and logos clear of a banner’s rounded corners."],
     ["Your link:", "a secure page (https) that matches the ad and works on a phone."],
     ["A line saying what it says,", "for people who use screen readers."],
@@ -151,7 +171,7 @@ export const ADVERTISE_PAGE = {
     ["Tell us the spots and dates you want, and how you’d like to buy.", "We check what’s free and send you the price."],
     ["Confirm the booking.", "A one-page booking: spots, dates, price and the ad rules."],
     ["Send your banners and link.", "We check them against the rules and set them to start on your date."],
-    ["See how it’s going, any time.", "Log in to Tyrebiter with the email address you gave us: your views, clicks and click-through rate by day, banner, size and page. Your report comes the morning after it ends. Totals only, never who saw it."],
+    ["See how it’s going, any time.", "Log in to Tyrebiter with the email address you gave us: your views, clicks and click-through rate by day, banner, size and page, and a video’s plays, how far through people watched and for how long. Your report comes the morning after it ends. Totals only, never who saw it."],
   ] as [string, string][],
   book: "Book a",
   bookSerif: "spot.",
@@ -166,9 +186,9 @@ export const ADVERTISE_PAGE = {
 // ---------------------------------------------------------------------------------------------------------------------
 export type AdSettings = { spots: Record<AdSpot, boolean>; placeholder: Record<AdSpot, boolean>; contact: string };
 export const AD_DEFAULTS: AdSettings = {
-  spots: { home: true, search: true, rail: true, lot: true, watch: true, native: true },
-  // never the "Ad space" card among the listings: a native ad's spot shows an ad or nothing
-  placeholder: { home: true, search: false, rail: true, lot: true, watch: false, native: false },
+  spots: { home: true, search: true, rail: true, lot: true, watch: true, native: true, large: true },
+  // never the "Ad space" card among the listings: a native ad's spot, and the large one, show an ad or nothing
+  placeholder: { home: true, search: false, rail: true, lot: true, watch: false, native: false, large: false },
   contact: "",
 };
 export const AD_EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
@@ -213,6 +233,80 @@ export type Banner = {
   buy?: AdBuy; weight?: number; aim?: AdAim;
   /** a native ad's words (migration 120) */
   native?: NativeCopy | null;
+  /** a large banner's video (migration 146): what the API read from it, and its address (the API's) */
+  video?: AdVideo | null;
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Video ads (migration 146; register section 95): Trade Me's "Video in-search". An MP4 of 16:9 (640 x 360 to 1920 x
+// 1080), 30 seconds or less, H.264 with AAC sound or none, kept as it was sent (so 4,000 kbps at most: a little over
+// Trade Me's suggested 3,000 for the picture and 128 for the sound), with a 640 x 360 banner that shows in its place.
+// The API reads the file (Mp4.cs) and the database keeps what it read (ad_videos).
+// ---------------------------------------------------------------------------------------------------------------------
+/** A banner's video as /api/ads gives it: its path, length in seconds, picture size, whether it has sound, its address. */
+export type AdVideo = { path: string; seconds: number; width: number; height: number; audio: boolean; url?: string };
+/** The video's limits (the database's ad_videos checks; the API's Mp4.Check). 30 seconds is to the nearest second. */
+export const VIDEO_LIMITS = { secondsMin: 1, secondsMax: 30, minWidth: 640, minHeight: 360, maxWidth: 1920, maxHeight: 1080, kbps: 4000, bytes: 16 * 1024 * 1024 };
+/** Where a video is kept (/api/admin/ad-video names it, beside the banners' images). */
+export const AD_VIDEO_PATH = /^videos\/[0-9a-f-]{36}\.mp4$/;
+/** The size a large banner, and its video, are counted at. */
+export const LARGE_SIZE: AdSize = "640x360";
+/** 16:9, to within a hundredth (854 x 480 counts). */
+export const videoShapeOk = (w: number, h: number) => w > 0 && h > 0 && Math.abs(w * 9 - h * 16) <= (w * 9) / 100;
+/** The API's refusals of a video, and what the browser checks before it sends one (videoFileProblem()). */
+export const AD_VIDEO_ERRORS = {
+  choose: "Choose a video to upload.",
+  tooBig: "Keep the video to 16 MB or less: 30 seconds at up to 4,000 kbps fits.",
+  notMp4: "Send the video as an MP4: H.264 for the picture, with AAC sound or none.",
+  pieces: "Export the video as an ordinary MP4, not one made to stream in pieces.",
+  codec: "The picture must be H.264 and any sound AAC: export the video again as an MP4 with those settings.",
+  long: "Keep the video to 30 seconds or less.",
+  short: "The video must be at least a second long.",
+  shape: "The video must be 16:9, from 640 × 360 up to 1920 × 1080.",
+  turned: "The video is turned on its side: export it the right way up, in landscape.",
+  bitrate: "Keep the video to 4,000 kbps or less: we suggest 3,000 for the picture and 128 for the sound.",
+  unreadable: "We couldn't read that video. Export it again as an MP4 and try once more.",
+  notStored: "We couldn't keep that video just now. Try again.",
+};
+/** What the browser can tell about a video before it's sent (its length, picture and size, from the file and a <video>
+ *  element), and what's wrong with it; the API reads the file itself and decides. */
+export function videoFileProblem(v: { bytes: number; type: string; seconds: number | null; width: number | null; height: number | null }): string | null {
+  const e = AD_VIDEO_ERRORS, L = VIDEO_LIMITS;
+  if (!(v.bytes > 0)) return e.choose;
+  if (v.bytes > L.bytes) return e.tooBig;
+  if (v.type && v.type !== "video/mp4") return e.notMp4;
+  if (v.seconds !== null && Number.isFinite(v.seconds)) {
+    if (Math.round(v.seconds) > L.secondsMax) return e.long;
+    if (v.seconds < L.secondsMin) return e.short;
+    if ((v.bytes * 8) / v.seconds / 1000 > L.kbps) return e.bitrate;
+  }
+  // (a browser shows a phone's upright video upright, so here it's only the wrong shape: the API can tell a turned one)
+  if (v.width && v.height) {
+    if (!videoShapeOk(v.width, v.height) || v.width < L.minWidth || v.height < L.minHeight || v.width > L.maxWidth || v.height > L.maxHeight) return e.shape;
+  }
+  return null;
+}
+/** A video's length as it's written: "0:30", "0:07". */
+export const videoLength = (seconds: number) => { const s = Math.max(0, Math.round(seconds)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+/** What a video's player counts (ad_count(), migration 146): it started playing, how far through it got (a quarter, half,
+ *  three quarters, the end) and the seconds watched. Totals only. */
+export const AD_VIDEO_EVENTS = ["play", "q25", "q50", "q75", "done", "watched"] as const;
+export type AdVideoEvent = (typeof AD_VIDEO_EVENTS)[number];
+/** The quarter marks a play has passed, at this point in a video this long (the end is "done", when it ends). */
+export function videoMarks(at: number, length: number): ("q25" | "q50" | "q75")[] {
+  if (!(length > 0) || !(at > 0)) return [];
+  const f = at / length;
+  return (["q25", "q50", "q75"] as const).filter((_, i) => f >= (i + 1) / 4);
+}
+/** A video's event to count (POST /api/ads/seen with `e`, and `sec` for the seconds watched): its banner in the large spot,
+ *  at its size, with the page's category and state when they're known. What the page is about, never who's looking. */
+export function adVideoBody(id: number, e: AdVideoEvent, ctx: AdContext | null = null, seconds: number | null = null): string {
+  return JSON.stringify({ id, s: "large", z: LARGE_SIZE, ...(ctx?.cat ? { c: ctx.cat } : {}), ...(ctx?.state ? { st: ctx.state.toUpperCase() } : {}), e,
+    ...(e === "watched" ? { sec: Math.round(Math.max(0, seconds ?? 0) * 10) / 10 } : {}) });
+}
+/** A large banner's player (the website's LargeAd), in words: its buttons, as a screen reader hears them too. */
+export const VIDEO_AD = {
+  play: "Play video", pause: "Pause video", again: "Watch again", soundOn: "Turn the sound on", soundOff: "Turn the sound off",
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -335,7 +429,20 @@ export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], n
   if (!s.spots[spot]) return null;
   const c = candidates(spot, s, banners, now, ctx);
   if (c.length) return { show: "banner", banner: c[0].buy === "views" ? weighted(c, n) : c[((n % c.length) + c.length) % c.length] };
-  return s.placeholder[spot] && spot !== "native" ? { show: "ask" } : null;
+  return s.placeholder[spot] && spot !== "native" && spot !== "large" ? { show: "ask" } : null;
+}
+
+/** The first ad place in search results and on category pages (Trade Me's "position 1"), on a screen wide enough for it:
+ *  the large banner or video when one can show there (a paid one bought by the thousand views and aimed at the page,
+ *  else one of ours), unless the spot between results is booked to one advertiser by the day or week, which keeps its
+ *  place; and one of ours only where no paid banner would show between the results either. */
+export function inSearchLarge(s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}): boolean {
+  if (!s.spots.large) return false;
+  const large = candidates("large", s, banners, now, ctx);
+  if (!large.length) return false;
+  const search = candidates("search", s, banners, now, ctx);
+  if (search.some((b) => b.kind === "paid" && b.buy !== "views")) return false;
+  return large[0].kind === "paid" || !search.some((b) => b.kind === "paid");
 }
 
 /** A link is one of our pages ("/sell") or a secure page elsewhere ("https://..."): the database's ad_link_ok(). */
@@ -371,6 +478,8 @@ export type BannerInput = {
   images: Record<string, string>; starts: string; ends: string; active: boolean; checks: string[];
   /** a native ad's words (migration 120) */
   native: NativeCopy | null;
+  /** a large banner's video (migration 146): its path, or none */
+  video: string | null;
 };
 /** Where a banner's uploaded image is kept (/api/admin/ad-image names it). */
 export const AD_IMAGE_PATH = /^banners\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
@@ -389,9 +498,12 @@ export function bannerProblem(b: BannerInput): string | null {
   if (!spots.length || spots.length !== b.spots.length) return w("ad_spots");
   if (native && new Set(spots).size > 1) return w("ad_alone");
   if (native) { const p = nativeProblem(b.native); if (p) return p; }
+  const video = !!b.video;
+  if (video && (spots.length !== 1 || spots[0] !== "large")) return w("ad_video_alone");
+  if (video && !AD_VIDEO_PATH.test(b.video!)) return w("ad_video");
   for (const size of sizesFor(spots)) if (!AD_IMAGE_PATH.test(b.images[size] || "")) return AD_IMAGE_NEEDED.replace("{size}", sizeText(size));
   if (b.ends && b.starts && b.ends < b.starts) return w("ad_dates");
-  if (b.active && !checksFor(spots).every((k) => b.checks.includes(k))) return w("ad_checks");
+  if (b.active && !checksFor(spots, video).every((k) => b.checks.includes(k))) return w("ad_checks");
   return null;
 }
 
@@ -416,6 +528,9 @@ export const AD_ERRORS: [string, string][] = [
   ["ad_body", "Write the native ad's line of words, up to 90 characters."],
   ["ad_cta", "Write the words on the native ad's button, up to 25 characters (like \"Get a quote\")."],
   ["ad_sponsor", "Write the name the native ad shows, up to 25 characters: the advertiser's name as people know it."],
+  // a video (migration 146): before ad_video, which its name starts
+  ["ad_video_alone", "A video goes in the large spot in search results on its own: make a banner of its own for the other spots."],
+  ["ad_video", "Upload the video again: we couldn't find the one you chose."],
 ];
 export function adError(m: string): string | null {
   for (const [code, words] of AD_ERRORS) if (m.includes(code)) return words;

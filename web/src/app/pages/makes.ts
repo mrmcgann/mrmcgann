@@ -13,7 +13,7 @@ import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
-import { FeedAd } from '../shared/ad-slot';
+import { FeedAd } from '../shared/feed-ad';
 import { routeOf } from '../shared/links';
 import { NotFoundBody } from './not-found';
 

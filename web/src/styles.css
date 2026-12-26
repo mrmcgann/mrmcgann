@@ -1406,6 +1406,17 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .ad-tall .ad-ask-go{margin-top:auto;height:44px;padding:0 20px;border-radius:22px;font-size:15px}
 .ad-tall .ad-ask-art{right:-22px;bottom:90px;width:104%}
 .ad-tall .ad-ask::after{content:"";position:absolute;right:-70px;bottom:40px;width:250px;height:250px;border-radius:50%;background:rgba(255,255,255,.34);z-index:-1}
+/* the rail where it's narrower than a half page: Trade Me's 160 x 600 skyscraper (migration 146) */
+@container ad (max-width:299px){
+  .ad-tall .ad-box{aspect-ratio:160/600;border-radius:18px}
+  .ad-tall .ad-ask{gap:12px;padding:30px 14px 16px}
+  .ad-tall .ad-ask-h{font-size:23px}
+  .ad-tall .ad-ask-p{font-size:13px}
+  .ad-tall .ad-ask-list{display:none}
+  .ad-tall .ad-ask-go{height:auto;min-height:38px;padding:8px 12px;border-radius:19px;font-size:13px;white-space:normal;text-align:center;line-height:1.2}
+  .ad-tall .ad-ask-art{right:-46px;bottom:86px;width:170%}
+  .ad-tall .ad-ask::after{display:none}
+}
 @container ad (min-width:728px){
   .ad-wide .ad-fig{width:728px}
   .ad-wide .ad-box{aspect-ratio:728/90;border-radius:16px}
@@ -1429,16 +1440,21 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 }
 /* where the spots sit */
 .ad-band{padding-top:clamp(48px,6vw,80px)}
-.grid > .ad,.grid > tb-feed-ad > tb-ad-slot > .ad{grid-column:1/-1}
+.grid > .ad,.grid > tb-feed-ad > tb-ad-slot > .ad,.grid > tb-feed-ad > tb-large-ad > .ad-first,.grid > tb-feed-ad > tb-large-ad > tb-ad-slot > .ad{grid-column:1/-1}
 .lotmain > .ad{margin-top:-24px}
 @media (min-width:600px){.ad-only-phone{display:none}}
 @media (max-width:599px){.ad-only-wide{display:none}}
+@media (max-width:1199px){.ad-only-desk{display:none}}
 @media (max-width:1439px){.ad-only-xwide{display:none}}
 .srch-rail{display:none}
-/* search results: the tall ad beside the listings from 1,440 px, kept in view as people scroll (Trade Me's) */
+/* search results: the tall ad beside the listings, kept in view as people scroll (Trade Me's): a 160 x 600 skyscraper
+   from 1,200 px, a 300 x 600 half page from 1,440 (migration 146) */
+@media (min-width:1200px){
+  .srch-results.with-rail{grid-template-columns:minmax(0,1fr) 160px}
+  .srch-rail{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px)}
+}
 @media (min-width:1440px){
   .srch-results.with-rail{grid-template-columns:minmax(0,1fr) 300px}
-  .srch-rail{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px)}
 }
 /* Admin → Ads: choosing spots and uploading a banner's images */
 .ad-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
@@ -1450,6 +1466,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .ad-img{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .ad-img-pre{width:100%;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(-45deg,var(--panel) 0 10px,#FFFFFF 10px 20px);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted)}
 .ad-img-pre img{display:block;width:100%;height:100%;object-fit:cover}
+.ad-video-pre{display:block;width:100%;max-width:420px;aspect-ratio:16/9;border-radius:12px;background:#1D1D1F;object-fit:contain}
 /* Advertise with us (/advertise): the spots drawn on little pages, what we need, what we don't run, booking */
 .adv{display:flex;flex-direction:column}
 .adv-spots{display:grid;grid-template-columns:1fr;gap:28px 22px}
@@ -1463,7 +1480,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .adv-map span:first-child{border-radius:0;background:var(--panel)}
 .adv-map .adv-ad{border-radius:6px;background:var(--spot);box-shadow:0 0 0 3px #FFFFFF,0 6px 18px rgba(29,29,31,.16);background-image:repeating-linear-gradient(-45deg,var(--ink) 0 5px,transparent 5px 10px);background-size:100% 4px;background-repeat:no-repeat;background-color:var(--spot)}
 .adv-map .adv-bid{background:#FFFFFF;box-shadow:inset 0 0 0 1.5px var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted)}
-.spot-home{--spot:var(--sun)}.spot-search{--spot:var(--lilac)}.spot-rail{--spot:var(--sky)}.spot-lot{--spot:var(--mint)}.spot-watch{--spot:var(--lime)}
+.spot-home{--spot:var(--sun)}.spot-search{--spot:var(--lilac)}.spot-rail{--spot:var(--sky)}.spot-lot{--spot:var(--mint)}.spot-watch{--spot:var(--lime)}.spot-native{--spot:var(--coral)}.spot-large{--spot:var(--tangerine)}
 .adv-sizes{display:flex;flex-wrap:wrap;gap:6px}
 .adv-sizes span{height:28px;padding:0 11px;border-radius:14px;background:var(--panel);font-size:13px;font-weight:700;display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}
 .adv-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}

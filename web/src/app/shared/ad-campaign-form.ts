@@ -39,7 +39,7 @@ import { errorText } from '../core/errors';
         <div class="segfull" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" [attr.aria-label]="w.buy">
           @for (k of buyKeys; track k) { <button type="button" [class]="f().buy === k ? 'on' : ''" [disabled]="locked() || (viewsOnly() && k !== 'views')" (click)="setBuy(k)" [attr.data-testid]="'campaign-buy-' + k">{{ buys[k].label }}</button> }
         </div>
-        @if (viewsOnly()) { <p class="hint" style="margin:0" data-testid="campaign-native-buy">{{ w.nativeBuy }}</p> }
+        @if (viewsOnly()) { <p class="hint" style="margin:0" [attr.data-testid]="f().spot === 'large' ? 'campaign-large-buy' : 'campaign-native-buy'">{{ f().spot === 'large' ? w.largeBuy : w.nativeBuy }}</p> }
         @if (buyHint(); as h) { <p class="hint" style="margin:0">{{ h }}</p> }
       </div>
       <div class="grid2">
@@ -107,7 +107,7 @@ export class AdCampaignForm implements OnInit {
   /** a campaign's spot and how it's bought stay the same once it has a banner */
   readonly locked = computed(() => (this.campaign()?.banners ?? 0) > 0);
   readonly aimable = computed(() => AIM_SPOTS.includes(this.f().spot as AdSpot));
-  /** a native ad is bought by the thousand views only (migration 120) */
+  /** a native ad, and a large banner or video, are bought by the thousand views only (migrations 120 and 146) */
   readonly viewsOnly = computed(() => VIEWS_ONLY_SPOTS.includes(this.f().spot as AdSpot));
   readonly buyHint = computed(() => { const b = this.f().buy; return isBuy(b) ? AD_BUYS[b].hint : null; });
   /** what it comes to: "$1,250.00 + GST $125.00 = $1,375.00" */

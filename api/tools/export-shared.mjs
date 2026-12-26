@@ -60,6 +60,7 @@ import { SUGGEST_LIMITS, SUGGEST_SWITCH, SUGGESTIONS } from '../../src/lib/sugge
 import { SUGGEST_EMAIL, SUGGEST_EMAIL_LIMITS } from '../../src/lib/suggestEmails.ts';
 import { adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
 import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
+import { AD_VIDEO_CHECK_KEYS, AD_VIDEO_ERRORS, AD_VIDEO_EVENTS, AD_VIDEO_PATH, LARGE_SIZE, VIDEO_LIMITS } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
 import { INSURANCE_FEATURES, WARRANTY_FEATURES } from '../../src/lib/finance.ts';
 import { SOLD_WINDOW_DAYS } from '../../src/lib/seo.ts';
@@ -1384,6 +1385,9 @@ const out = {
     nativeChecks: AD_NATIVE_CHECK_KEYS, nativeMax: NATIVE_MAX, nativeMin: NATIVE_MIN,
     // ads in the apps (migration 121; adOptions.ts): what someone reporting an ad can say, and the API's own refusals
     report: { reasons: AD_REPORT_KEYS, noteMax: AD_REPORT_NOTE_MAX, errors: AD_REPORT_ERRORS },
+    // a large banner's video (migration 146): its own checks, where it's kept, its limits and refusals (Mp4.cs reads the
+    // file), what its player counts, and the size it's counted at
+    videoChecks: AD_VIDEO_CHECK_KEYS, videoPath: rx(AD_VIDEO_PATH), videoLimits: VIDEO_LIMITS, videoErrors: AD_VIDEO_ERRORS, videoEvents: AD_VIDEO_EVENTS, largeSize: LARGE_SIZE,
   },
   // a member's enquiry to a partner (/api/leads; src/lib/partners.ts; PartnerWords.cs)
   partners: { kinds: LEAD_KINDS, fields: LEAD_FIELDS, kindNoun: KIND_NOUN },

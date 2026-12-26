@@ -1083,5 +1083,24 @@ has 100 members, and stop a test at any time, saying why. The seller terms, Help
 version). Not yet: tests on the success fee, top-ups or cash-outs (Trade Me tests those too), and the first website's and
 the Expo app's plan pickers.
 
+## Stage 6, part 18: video ads in search results, and the skyscraper (built)
+
+Migration 146, register section 95. Rory (26 December 2026 in Auckland, "Okay next please" after price tests): the plan's
+Display ads row, Trade Me's "Video in-search", its 640 x 360 in-search banner and its 160 x 600 skyscraper. A seventh
+spot: the first ad place among the listings in search results and on category pages, on desktops and tablets, shows a
+large banner (640 x 360) or a video of up to 30 seconds. The video plays with the sound off once half of it is on screen,
+stops when it isn't and at the end, and has buttons to pause it, play it again and turn the sound on; it waits for people
+who've asked their device to reduce motion or save data, and its banner shows before it plays and whenever it can't.
+Staff upload an MP4 (H.264 with AAC sound or none, 16:9 from 640 x 360 to 1920 x 1080, up to 4,000 kbps and 16 MB): the
+API reads it, keeps only its picture and sound (where it was made and the rest taken out) and makes it start at once,
+without re-encoding it; a video has its own checks before it runs (it makes sense muted, nothing flashes, its sound at
+-18 LKFS). It's bought by the thousand views and aimed as a native ad is, and never takes the place from an advertiser
+who booked the spot between results by the day or week; a phone gets that banner as before. Its plays, how far through
+people watched and the seconds watched are counted as totals (never who, and nothing for a browser that asks not to be
+tracked), in the advertiser's report, spreadsheet and email. Beside the results, the rail is a 160 x 600 skyscraper from
+1,200 pixels and the 300 x 600 half page from 1,440. Privacy, Help and Advertise with us say so (the terms keep their
+version). Not yet: video in the apps (Trade Me's runs on desktop), a second in-search place for video, and online
+booking.
+
 Next: the next row to Trade Me's standard.
 

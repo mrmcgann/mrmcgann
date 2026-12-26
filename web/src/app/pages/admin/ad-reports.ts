@@ -41,6 +41,8 @@ interface AdReports {
     name: string | null;
     advertiser: string | null;
     link: string | null;
+    /** a large banner's video (migration 146) */
+    video: string | null;
   };
   open: AdReport[];
   dealt: AdReport[];
@@ -49,8 +51,8 @@ interface AdReports {
 const REASONS: Record<string, string> = Object.fromEntries(AD_REPORT_REASONS);
 
 /**
- * An ad's reports (/admin/ads?r=<id>; migration 121), opened from the queue: the ad (what it says, its picture, where it
- * goes), each report waiting (what's wrong, what they said, a member's name or someone not logged in, and where they saw
+ * An ad's reports (/admin/ads?r=<id>; migration 121), opened from the queue: the ad (what it says, its picture or its
+ * video (migration 146), where it goes), each report waiting (what's wrong, what they said, a member's name or someone not logged in, and where they saw
  * it), and dealing with them: it looks fine (it keeps running) or it comes down (switched off now), with what was
  * checked or why, which closes every report waiting. The last 20 dealt with stay beneath.
  */
@@ -67,7 +69,11 @@ const REASONS: Record<string, string> = Object.fromEntries(AD_REPORT_REASONS);
         <h2 style="font-size:22px;font-weight:800;margin:0" data-testid="ad-reports-heading">{{ w.heading(adName()) }}</h2>
         <p class="hint" style="margin:0">{{ w.lede }}</p>
         <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
-          @if (picture(); as p) { <img [src]="site.adImage(p)" alt="" style="width:240px;max-width:100%;border-radius:12px;border:1px solid var(--line)" data-testid="ad-reports-picture" /> }
+          <!-- a video is what people saw first, so it's what staff watch (its banner as the picture before it plays) -->
+          @if (d.banner.video) {
+            <video [src]="site.adImage(d.banner.video)" [attr.poster]="picture() ? site.adImage(picture()!) : null" controls muted playsinline preload="metadata" [attr.aria-label]="w.watch"
+              style="width:320px;max-width:100%;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line);background:var(--ink)" data-testid="ad-reports-video"></video>
+          } @else if (picture(); as p) { <img [src]="site.adImage(p)" alt="" style="width:240px;max-width:100%;border-radius:12px;border:1px solid var(--line)" data-testid="ad-reports-picture" /> }
           <dl class="facts" style="margin:0;flex:1;min-width:240px">
             <dt>{{ w.facts.kind }}</dt><dd>{{ d.banner.kind === 'paid' ? kinds.paid : kinds.ours }}</dd>
             <dt>{{ w.facts.says }}</dt>
