@@ -54,6 +54,7 @@ import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.PlanView
+import au.com.tyrebiter.app.data.PriceTestSaw
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.ReachBanner
@@ -694,6 +695,23 @@ fun ListItemPlanPreview() = Listing(
         hasPaid = false, runDays = null, endHour = null, subtitle = null, balance = 20.0, authenticated = true, asking = true,
         packagePrices = mapOf("basic" to 39.0, "standard" to 79.0, "premium" to 139.0), extraPrices = mapOf("subtitle" to 5.0, "highlight" to 9.0, "feature" to 29.0),
         classifiedDays = 90,
+    ),
+)
+
+/** A price test (migration 145): her prices for an asking price of $20,000 or more, Standard $10 less and the home page
+ *  spot $10 less than usual, with the usual prices beside them and why. */
+@PreviewTest
+@Preview(name = "List an item, a price test", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun ListItemPriceTestPreview() = Listing(
+    "confirm",
+    PlanView(
+        lotId = 10600, status = "draft", state = "QLD", band = 6, bandText = "\$20,000 and over", current = ListingPlan(), paid = 0.0,
+        hasPaid = false, runDays = null, endHour = null, subtitle = null, balance = 120.0, authenticated = true, asking = true,
+        packagePrices = mapOf("basic" to 39.0, "standard" to 69.0, "premium" to 139.0), extraPrices = mapOf("subtitle" to 5.0, "highlight" to 9.0, "feature" to 19.0),
+        classifiedDays = 90,
+        usualPackagePrices = mapOf("basic" to 39.0, "standard" to 79.0, "premium" to 139.0), usualExtraPrices = mapOf("subtitle" to 5.0, "highlight" to 9.0, "feature" to 29.0),
+        test = PriceTestSaw(lower = true),
     ),
 )
 

@@ -7,6 +7,7 @@ import { planPrice } from '@/lib/listingPlans';
 import { PLAN_WORDS } from '@/lib/sellWords';
 import { PAY_AUTOBILLER } from '@/lib/autobiller';
 import type { SavedCard } from '@/lib/savedCards';
+import { PRICE_TEST_WORDS } from '@/lib/priceTests';
 import { Api } from '../core/api';
 import { PlanPicker, type PlanView } from './plan-picker';
 
@@ -126,5 +127,47 @@ describe('PlanPicker, with Autobiller on (migration 133)', () => {
     expect((q('plan-from-balance') as HTMLButtonElement).disabled).toBe(true);
     expect(q('plan-by-card')!.getAttribute('aria-pressed')).toBe('true');
     expect(q('plan-autobiller')).toBeNull();
+  });
+});
+
+describe('PlanPicker, in a price test (migration 145)', () => {
+  // the member's own prices: Standard $10 less and the home page spot $10 less in band 1; the usual prices beside them
+  const usual = { packages: { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] }, extras: { subtitle: 5, highlight: 9, feature: 29 } };
+  const mine = { packages: { basic: [19, 39, 49], standard: [39, 59, 89], premium: [69, 109, 149] }, extras: { subtitle: 5, highlight: 9, feature: 19 } };
+  const lower = { lower: true, higher: false, until: null, untilWords: null, told: null, toldWords: null };
+
+  it('shows their own price with the usual one beside it, and says why', async () => {
+    const { q } = await open(view({ prices: mine, usualPrices: usual, test: lower }));
+    expect(q('package-standard')!.textContent).toContain('$59');
+    expect(q('usual-standard')!.textContent).toBe('Usually $69');
+    expect(q('usual-basic')).toBeNull();
+    expect(q('usual-premium')).toBeNull();
+    expect(q('usual-extra-feature')!.textContent).toBe('Usually $29');
+    expect(q('usual-extra-highlight')).toBeNull();
+    expect(q('plan-price-test')!.textContent).toContain(PRICE_TEST_WORDS.lower);
+    expect(q('plan-price-test')!.querySelector('a')!.getAttribute('href')).toBe('/help#h-selling');
+  });
+
+  it('charges what it shows: their own price', async () => {
+    const { q, sent, settle } = await open(view({ prices: mine, usualPrices: usual, test: lower, balance: 500 }));
+    (q('package-standard') as HTMLButtonElement).click();
+    await settle();
+    expect(q('plan-due')!.textContent).toBe('$59');
+    (q('pay-listing-7') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toMatchObject({ plan: { package: 'standard', extras: [] }, method: 'balance' });
+  });
+
+  it('says a higher price was emailed to them, and until when', async () => {
+    const higher = { lower: false, higher: true, until: '2027-01-09', untilWords: 'Saturday 9 January 2027', told: '2026-12-26', toldWords: 'Saturday 26 December 2026' };
+    const { q } = await open(view({ prices: { ...mine, packages: { ...mine.packages, standard: [39, 79, 89] } }, usualPrices: usual, test: higher }));
+    expect(q('usual-standard')!.textContent).toBe('Usually $69');
+    expect(q('plan-price-test')!.textContent).toContain('Some of your prices are higher than usual until Saturday 9 January 2027, as we emailed you on Saturday 26 December 2026');
+  });
+
+  it('says nothing for everyone else', async () => {
+    const { q } = await open(view({ prices: usual }));
+    expect(q('plan-price-test')).toBeNull();
+    expect(q('usual-standard')).toBeNull();
   });
 });

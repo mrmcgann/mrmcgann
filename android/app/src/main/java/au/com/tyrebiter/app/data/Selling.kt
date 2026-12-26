@@ -93,6 +93,8 @@ data class SellWords(
     val shipModes: List<Choice> = emptyList(),
     val shipPers: List<Choice> = emptyList(),
     val shipMax: Int = 10,
+    /** Price tests (migration 145): the plan picker's usual price beside a member's own, and its line (PRICE_TEST_WORDS). */
+    val priceTest: WordSet = WordSet(),
 ) {
     /** The extras a package already includes (listing_included()). */
     fun included(pkg: String): List<String> = packages.firstOrNull { it.key == pkg }?.includes ?: emptyList()
@@ -192,12 +194,13 @@ data class ListingPlan(val pkg: String = "basic", val extras: List<String> = emp
 }
 
 @Serializable
-private data class PlanAnswer(
+internal data class PlanAnswer(
     val lotId: Long, val status: String = "draft", val state: String? = null, val band: Int = 0, val bandText: String = "",
     val current: JsonObject? = null, val paid: JsonElement? = null, val hasPaid: Boolean = false, val runDays: Int? = null, val endHour: Int? = null,
     val subtitle: String? = null, val balance: JsonElement? = null, val authenticated: Boolean = false, val asking: Boolean = false,
     val packagePrices: Map<String, JsonElement> = emptyMap(), val extraPrices: Map<String, JsonElement> = emptyMap(), val prices: JsonObject? = null,
-    val autobiller: JsonObject? = null,
+    val autobiller: JsonObject? = null, val usualPackagePrices: Map<String, JsonElement>? = null, val usualExtraPrices: Map<String, JsonElement>? = null,
+    val test: PriceTestSaw? = null,
 )
 
 /** The plan picker's view of a listing (GET /api/listing-fee?lotId=): its band, its own prices, what it has and has paid. */
@@ -207,6 +210,10 @@ data class PlanView(
     val asking: Boolean, val packagePrices: Map<String, Double>, val extraPrices: Map<String, Double>, val classifiedDays: Int,
     /** Autobiller (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off). */
     val autobillerRoom: Double = 0.0,
+    /** A price test (migration 145): the usual prices while one changes any of the member's own, and what the picker says of it. */
+    val usualPackagePrices: Map<String, Double>? = null,
+    val usualExtraPrices: Map<String, Double>? = null,
+    val test: PriceTestSaw? = null,
 ) {
     /** What the balance can pay: what's on it, and while Autobiller's on, how far below zero a fee can take it. */
     val spendable: Double get() = balance + autobillerRoom
@@ -424,8 +431,11 @@ suspend fun TyrebiterApi.classifiedDays(): Int = try {
 }
 
 /** GET /api/listing-fee?lotId=: the plan picker's view of a listing of theirs. */
-suspend fun TyrebiterApi.planView(lotId: Long): PlanView {
-    val a = decode(PlanAnswer.serializer(), call("GET", "/api/listing-fee?lotId=$lotId"))
+suspend fun TyrebiterApi.planView(lotId: Long): PlanView = planViewOf(decode(PlanAnswer.serializer(), call("GET", "/api/listing-fee?lotId=$lotId")))
+
+/** The plan picker's answer as the picker reads it: its own prices, and while a price test (migration 145) changes any
+ *  of them, the usual ones beside them and what it says of it. */
+internal fun planViewOf(a: PlanAnswer): PlanView {
     val current = ListingPlan(
         (a.current?.get("package") as? JsonPrimitive)?.contentOrNull ?: "basic",
         (a.current?.get("extras") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList(),
@@ -436,6 +446,9 @@ suspend fun TyrebiterApi.planView(lotId: Long): PlanView {
         amount(a.balance) ?: 0.0, a.authenticated, a.asking, a.packagePrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(),
         a.extraPrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(), if (days > 0) days.toInt() else 90,
         autobillerRoom(a.autobiller),
+        a.usualPackagePrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
+        a.usualExtraPrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
+        a.test,
     )
 }
 

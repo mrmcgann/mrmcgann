@@ -1066,5 +1066,22 @@ the dealer's device, checked in a preview, and kept beside the plain pictures, s
 terms, Help and Privacy say so (the terms keep their version). Not yet: hotspots through stock files and dealer
 software, and the first website's and the Expo app's.
 
+## Stage 6, part 17: price tests on listing fees (built)
+
+Migration 145, register section 94. Rory (26 December 2026 in Auckland, "okay next please" after hotspots and the blur):
+the plan's Listing fees row, Trade Me's price tests (its fees pages: from time to time it tests new pricing by raising a
+price or offering a discount, for a limited time, so some members are offered a different price than others). On Admin →
+Prices, finance staff try a listing's package or promotion at another price (up to 12 at once, in every category its
+prices are for or only some) for 1 to 8 weeks with 1% to 50% of members chosen at random from their account number
+alone; everyone else pays the usual price. It's checked first (nothing done), then planned. A lower price can start
+tomorrow; a higher one is emailed to its test group when it's planned and can't start for 14 full days, as the Terms
+promise of a rise, and only those told pay it. The plan picker, on the website and in both apps, shows a member their own
+price with the usual one beside it ("Usually $39") and a line saying why, and every way of paying charges exactly that;
+a listing a dealer package covers is never in a test, and a free relist stays free. Staff see each group side by side
+(how many saw their prices and listed, our fees per member, what each chose), with "too early to tell" until each group
+has 100 members, and stop a test at any time, saying why. The seller terms, Help and Privacy say so (the terms keep their
+version). Not yet: tests on the success fee, top-ups or cash-outs (Trade Me tests those too), and the first website's and
+the Expo app's plan pickers.
+
 Next: the next row to Trade Me's standard.
 

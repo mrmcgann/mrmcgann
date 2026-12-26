@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.PlanView
+import au.com.tyrebiter.app.data.PriceTestLines
 import au.com.tyrebiter.app.data.Plans
 import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
@@ -181,6 +182,13 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onD
                 withStyle(T.muted.toSpanStyle()) { append(" " + SellLines.pricedFor(v.bandText.lowercase())) }
             },
         )
+        // a price test (migration 145): the member's own prices, and why they differ
+        PriceTestLines.line(v.test, w.priceTest)?.let { line ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(line, style = T.small.copy(color = C.ink))
+                TextLink(w.priceTest["why"], { nav.go(Route.Help(PriceTestLines.helpAnchor(w.priceTest))) })
+            }
+        }
         w.packages.forEach { p ->
             val off = locked && rank(p.key) < rank(v.current.pkg)
             val on = chosen.pkg == p.key
@@ -196,7 +204,12 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onD
                 val alpha = if (off) 0.45f else 1f
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, style = T.title.copy(color = C.ink.copy(alpha = alpha)), modifier = Modifier.weight(1f))
-                    Text(MemberWords.moneyAuto(v.packagePrices[p.key] ?: 0.0), style = T.price.copy(color = C.ink.copy(alpha = alpha)))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(MemberWords.moneyAuto(v.packagePrices[p.key] ?: 0.0), style = T.price.copy(color = C.ink.copy(alpha = alpha)))
+                        PriceTestLines.usual(v.packagePrices[p.key] ?: 0.0, v.usualPackagePrices?.get(p.key), w.priceTest)?.let {
+                            Text(it, style = T.small.copy(color = C.muted.copy(alpha = alpha)))
+                        }
+                    }
                 }
                 p.does.forEach { d -> Text("• $d", style = T.small.copy(color = C.muted.copy(alpha = alpha))) }
                 if (v.current.pkg == p.key && v.hasPaid) Text(w.plan["yours"], style = T.label)
@@ -211,6 +224,11 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onD
                     inPackage -> Text("${e.name} · ${SellLines.included(packageName)}", style = T.strong.copy(color = C.muted))
                     had -> Text("${e.name} · ${w.plan["had"]}", style = T.strong.copy(color = C.muted))
                     else -> CheckRow("${e.name} · ${MemberWords.moneyAuto(v.extraPrices[e.key] ?: 0.0)}", e.key in plan.extras) { plan.toggle(e.key) }
+                }
+                if (!inPackage && !had) {
+                    PriceTestLines.usual(v.extraPrices[e.key] ?: 0.0, v.usualExtraPrices?.get(e.key), w.priceTest)?.let {
+                        Text(it, style = T.small.copy(color = C.ink), modifier = Modifier.padding(start = 34.dp))
+                    }
                 }
                 Text(e.does, style = T.small, modifier = Modifier.padding(start = if (inPackage || had) 0.dp else 34.dp))
             }

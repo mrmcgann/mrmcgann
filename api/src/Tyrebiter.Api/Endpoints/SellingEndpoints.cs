@@ -104,7 +104,8 @@ public static class SellingEndpoints
 
     /// <summary>
     /// GET ?lotId=: the seller's own listing as the plan picker needs it (planPickerProps()): its band and the band's
-    /// words, the prices, what it has, what's been paid, how long it runs, and the seller's balance.
+    /// words, the prices (the member's own, with a price test's, migration 145, and the usual ones beside them while a
+    /// test changes any), what it has, what's been paid, how long it runs, and the seller's balance.
     /// </summary>
     internal static async Task<IResult> PlanPicker(HttpContext ctx, Db db, Settings settings, ListingFees fees)
     {
@@ -119,25 +120,48 @@ public static class SellingEndpoints
         var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
             "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle, 'asking', method = 'classified')::text from lots where id = $1", [lotId]) ?? "null");
         if (q is null || lot is null) return Members.Fail("We couldn't work out the price. Try again.");
-        var selling = AppConfig.Overlay(await settings.AllAsync())["selling"];
+        var raw = await settings.AllAsync();
+        var selling = AppConfig.Overlay(raw)["selling"];
         var balance = Js.Number(me?["balance"] ?? JsonValue.Create(0));
-        // its own prices, for the apps' plan picker: each package and each extra in its band (listing_price(), as bandPrices())
+        // its own prices, for the apps' plan picker: each package and each extra in its band at the member's own prices
+        // (listing_price_lot(): the usual ones, with a price test's written in for its test group, migration 145), the
+        // usual ones beside them, the member's own settings for the website's picker, and what the picker says of a test
+        // (price_test_saw(), which counts the member in their test's group, once)
         var priced = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
-              'packagePrices', (select jsonb_object_agg(k, listing_price(jsonb_build_object('package', k), $1)) from unnest(array['basic', 'standard', 'premium']) k),
-              'extraPrices', (select jsonb_object_agg(e, listing_price(jsonb_build_object('package', 'basic', 'extras', jsonb_build_array(e)), $1)
-                                - listing_price('{"package":"basic"}'::jsonb, $1)) from unnest(array['subtitle', 'highlight', 'feature']) e))::text
-            """, [q.Band]) ?? "{}")!;
+              'packagePrices', (select jsonb_object_agg(k, listing_price_lot($2, jsonb_build_object('package', k), $1)) from unnest(array['basic', 'standard', 'premium']) k),
+              'extraPrices', (select jsonb_object_agg(e, listing_price_lot($2, jsonb_build_object('package', 'basic', 'extras', jsonb_build_array(e)), $1)
+                                - listing_price_lot($2, '{"package":"basic"}'::jsonb, $1)) from unnest(array['subtitle', 'highlight', 'feature']) e),
+              'usualPackagePrices', (select jsonb_object_agg(k, listing_price(jsonb_build_object('package', k), $1)) from unnest(array['basic', 'standard', 'premium']) k),
+              'usualExtraPrices', (select jsonb_object_agg(e, listing_price(jsonb_build_object('package', 'basic', 'extras', jsonb_build_array(e)), $1)
+                                - listing_price('{"package":"basic"}'::jsonb, $1)) from unnest(array['subtitle', 'highlight', 'feature']) e),
+              'mine', (select listing_selling_for(l.seller_id, l.category, $1) from lots l where l.id = $2 and l.dealer_tier is null and dealer_cover(l.id) is null),
+              'test', price_test_saw($2))::text
+            """, [q.Band, lotId]) ?? "{}")!;
+        // a price test changes some of the member's prices: their own settings, and the usual ones beside them
+        var testing = !SamePrices(priced["packagePrices"], priced["usualPackagePrices"]) || !SamePrices(priced["extraPrices"], priced["usualExtraPrices"]);
+        var prices = selling;
+        if (testing && priced["mine"] is JsonObject mine)
+        {
+            var own = (JsonObject)raw.DeepClone();
+            own["selling"] = mine.DeepClone();
+            prices = AppConfig.Overlay(own)["selling"];
+        }
         return Edge.Json(new JsonObject
         {
             ["lotId"] = lotId, ["status"] = lot["status"]?.DeepClone(), ["state"] = lot["state"]?.DeepClone(), ["band"] = q.Band,
-            ["bandText"] = Plans.BandLabel(q.Band, selling), ["prices"] = selling?.DeepClone() ?? new JsonObject(), ["current"] = q.Current.ToJson(),
+            ["bandText"] = Plans.BandLabel(q.Band, selling), ["prices"] = prices?.DeepClone() ?? new JsonObject(), ["current"] = q.Current.ToJson(),
             ["paid"] = q.Paid, ["hasPaid"] = q.HasPaid, ["runDays"] = lot["run_days"]?.DeepClone(), ["endHour"] = lot["end_hour"]?.DeepClone(),
             ["subtitle"] = lot["subtitle"]?.DeepClone(), ["balance"] = double.IsFinite(balance) && balance != 0 ? balance : 0,
             ["authenticated"] = Js.Truthy(me?["authenticated"]),
             // an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown
             ["asking"] = lot["asking"] is JsonValue a && a.GetValueKind() == JsonValueKind.True,
             ["packagePrices"] = priced["packagePrices"]?.DeepClone(), ["extraPrices"] = priced["extraPrices"]?.DeepClone(),
+            // a price test (migration 145): the usual prices beside the member's, and what the picker says of it
+            ["usualPrices"] = testing ? selling?.DeepClone() : null,
+            ["usualPackagePrices"] = testing ? priced["usualPackagePrices"]?.DeepClone() : null,
+            ["usualExtraPrices"] = testing ? priced["usualExtraPrices"]?.DeepClone() : null,
+            ["test"] = priced["test"]?.DeepClone(),
             // a dealer package covering it (migration 75): its level, how much of it is in use, and whether it's this listing's now
             ["covered"] = q.Covered?.DeepClone(),
             // the seller's saved cards (migration 132), to pay with in a tap: the one used last first, never Stripe's ids
@@ -151,6 +175,18 @@ public static class SellingEndpoints
                   from billing_accounts a where a.user_id = $1 and a.status = 'open'
                 """, [who.UserId!.Value]) ?? "null"),
         }.ToJsonString());
+    }
+
+    /// <summary>Two sets of prices by name are the same, to the cent (a price test changes none of them).</summary>
+    private static bool SamePrices(JsonNode? a, JsonNode? b)
+    {
+        if (a is not JsonObject x || b is not JsonObject y) return a is null && b is null;
+        if (x.Count != y.Count) return false;
+        foreach (var (k, v) in x)
+        {
+            if (!y.TryGetPropertyValue(k, out var w) || Math.Round(Js.Number(v) * 100) != Math.Round(Js.Number(w) * 100)) return false;
+        }
+        return true;
     }
 
     /// <summary>The seller's own choices before paying: how long it runs and the hour it closes (before it's live), the subtitle.</summary>

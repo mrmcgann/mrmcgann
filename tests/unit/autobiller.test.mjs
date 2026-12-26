@@ -73,7 +73,10 @@ const fnText = (sql, name) => {
 };
 const copied = { topup_start: '000050_', record_topup: '000050_', my_balance: '000050_', pay_listing_from_balance: '000050_', lot_market_rules: '000050_',
   seller_edit_listing: '000090_', stock_store: '000091_' };
-const later = files.filter((f) => f > m133file && new RegExp(`function public\\.(${Object.keys(copied).join('|')})\\(`).test(read(MIG + f)));
+// migration 145 (price tests) copies seller_edit_listing again with only the member's own price for the plan: unit `pricetests` holds it to this one
+const movedOn = { seller_edit_listing: '000145_' };
+const later = files.filter((f) => f > m133file && Object.keys(copied).some((n) => !(movedOn[n] && f.includes(movedOn[n]))
+  && read(MIG + f).includes(`function public.${n}(`)));
 ok('copies: nothing after migration 133 changes them again (or this test moves on with it)', later.length === 0, later);
 for (const [name, from] of Object.entries(copied)) {
   const prior = files.filter((f) => f < m133file && read(MIG + f).includes(`create or replace function public.${name}(`));

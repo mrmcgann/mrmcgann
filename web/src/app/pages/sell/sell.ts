@@ -6,6 +6,7 @@ import { PACKAGES, PACKAGE_KEYS } from '@/lib/listingPlans';
 import { SELL_PAGE, SELL_SAFE, SELL_STEPS, marketFees, type MarketBalance, type MarketPrices } from '@/lib/sellWords';
 import { MARKET_PAGE_META } from '@/lib/seo';
 import { DEALER_LEVELS, DEALER_PERKS, DEALER_TIERS, DEALER_WORDS, dealerPrices } from '@/lib/dealers';
+import { PRICE_TEST_WORDS } from '@/lib/priceTests';
 import { Api } from '../../core/api';
 import { pageMeta } from '../../core/meta';
 import { CarArt } from '../../shared/car-art';
@@ -72,6 +73,7 @@ interface SellConfig {
               </div>
               <ul class="msell-does">@for (k of packageKeys; track k) { <li><b>{{ packages[k].name }}:</b> {{ packages[k].does.join('; ') }}.</li> }</ul>
               <p class="muted" style="margin:0">{{ w.extrasLine(f.extras) }}</p>
+              <p class="muted" style="margin:0" data-testid="sell-price-tests">{{ priceTests }}</p>
             </div>
             <div class="msell-card bg-lime">
               <h3>{{ w.parts }}</h3>
@@ -136,6 +138,8 @@ export class SellPage {
   readonly packages = PACKAGES;
   readonly packageKeys = PACKAGE_KEYS;
   readonly dw = DEALER_WORDS;
+  /** price tests (migration 145): some members are offered a different price, and always see their own before they pay */
+  readonly priceTests = PRICE_TEST_WORDS.sell;
   readonly tiers = DEALER_TIERS;
   readonly levels = DEALER_LEVELS;
   readonly dealerPerks = DEALER_PERKS;

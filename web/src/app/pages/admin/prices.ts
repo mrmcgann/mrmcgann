@@ -8,6 +8,8 @@ import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
+import type { PriceTest } from '@/lib/priceTests';
+import { PriceTestsPanel } from './price-tests';
 
 /** A price in the catalogue (catalogue_products, in a band where it has bands), with the price in force today. */
 export interface CatalogueProduct {
@@ -22,10 +24,11 @@ export interface PlannedPrice {
 }
 /** A change that started, or was cancelled before it did. */
 export interface ChangedPrice { id: number; name: string; starts_on: string; words: string; why: string; rise: boolean; cancelled: boolean; at: string }
-/** GET /api/admin/prices: catalogue_now(). */
+/** GET /api/admin/prices: catalogue_now(), with the price tests (migration 145) and the categories a test can be in. */
 export interface StaffPrices {
   today: string; members: number; products: CatalogueProduct[]; planned: PlannedPrice[]; changed: ChangedPrice[];
   check: { at: string; value: Record<string, unknown> } | null;
+  tests?: PriceTest[]; categories?: string[];
 }
 /** What checking a change said (admin_price_plan with dry): whether it's a rise, and what members would be told. */
 interface PlanCheck { dry: boolean; rise: boolean; earliest: string; title: string | null; body: string | null; members: number; was: string | null; price: string }
@@ -180,11 +183,12 @@ export class PricePlanForm {
  * Prices (/admin/prices; migration 74, the money engine's catalogue): everything Tyrebiter charges, what members pay
  * today and since when, the changes planned (each one cancellable until it starts, telling the members emailed about a
  * rise), planning one, what changed before, and the settings held to the catalogue (Check now; put the catalogue's
- * prices back when one was changed any other way, which Site health shows too).
+ * prices back when one was changed any other way, which Site health shows too). Price tests (migration 145) have their
+ * own part: PriceTestsPanel.
  */
 @Component({
   selector: 'tb-admin-prices',
-  imports: [StaffAction, StaffState, PricePlanForm],
+  imports: [StaffAction, StaffState, PricePlanForm, PriceTestsPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -245,6 +249,8 @@ export class PricePlanForm {
         <p class="muted" style="margin:0">{{ w.planLede }}</p>
         <tb-price-plan [products]="d.products" [today]="d.today" (planned)="planned($event)" />
       </div>
+
+      <tb-price-tests [tests]="d.tests ?? []" [products]="d.products" [categories]="d.categories ?? []" [today]="d.today" (changed)="page.load()" />
 
       @if (d.changed.length) {
         <div class="admin-card" style="display:flex;flex-direction:column;gap:6px" data-testid="prices-changed">

@@ -12878,11 +12878,13 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const at = (ms) => new Date(sat.getTime() + ms).toISOString();
   const H = 3600e3, D = 86400e3;
   await c.query(`alter table lots disable trigger user`);
+  // each listed that long before the Saturday the email is made on (never before now: on a Saturday morning that Saturday can be
+  // a week away, and a listing from 3 hours ago wouldn't be new by then)
   const L = (id, seller, cat, kind, make, model, price, state, publishedAgo, endsAt) => c.query(
     `insert into lots (id, status, title, category, kind, make, model, year, start_price, state, suburb, seller_id, collect_from, starts_at, ends_at, published_at, cover_path)
      values ($1::bigint, 'live', 'Mail ' || $1::text, $2, $3, $4, $5, 2019, $6::numeric, $7, 'Rocklea', $8::uuid, 'seller', now() - $9::interval, $10::timestamptz,
-             now() - $9::interval, $1::text || '/a.jpg')`,
-    [id, cat, kind, make, model, price, state, seller, publishedAgo, endsAt]);
+             $11::timestamptz - $9::interval, $1::text || '/a.jpg')`,
+    [id, cat, kind, make, model, price, state, seller, publishedAgo, endsAt, sat.toISOString()]);
   const far = at(20 * D);
   await L(13500, U.B, 'cars', 'ute', 'Zedmail', 'Prowl', 30000, 'QLD', '2 days', far);   // the one looked at
   await L(13501, U.C, 'cars', 'ute', 'Zedmail', 'Prowl', 31000, 'QLD', '3 hours', far);
@@ -14717,6 +14719,277 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   // tidied away: its listings and the photo on the other listing (the business stays, for nothing later reads it)
   await c.query(`delete from lot_photos where id = $1`, [OTHERP]);
   await c.query(`delete from lots where id in (${LIVE}, ${DRAFT}, ${ENDED})`);
+}
+
+// ---------- price tests (migration 145): a listing's package or promotion at another price, for some members chosen at random, the Trade Me way ----------
+{
+  // Pat and Pip sell; Ned joins later. Their listings are put in without the publishing triggers
+  Object.assign(U, { PTA: 'e3e3e3e3-0000-4000-8000-000000000451', PTB: 'e3e3e3e3-0000-4000-8000-000000000452', PTN: 'e3e3e3e3-0000-4000-8000-000000000453' });
+  for (const [k, email, first] of [['PTA', 'pat.test@x.au', 'Pat'], ['PTB', 'pip.test@x.au', 'Pip']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = $2, created_at = now() - interval '30 days' where id = $1`, [U[k], first]);
+  }
+  const today = (await c.query(`select (now() at time zone 'Australia/Brisbane')::date::text d`)).rows[0].d;
+  const day = async (n, f = 'FMDay FMDD FMMonth YYYY') => (await c.query(`select to_char('${today}'::date + ${n}, $1) d`, [f])).rows[0].d;
+  const iso = async (n) => (await c.query(`select ('${today}'::date + ${n})::text d`)).rows[0].d;
+  const usual = async (plan, band) => Number((await c.query(`select listing_price($1::jsonb, $2) p`, [JSON.stringify(plan), band])).rows[0].p);
+  const dollars = (n) => '$' + (Number.isInteger(n) ? n.toLocaleString('en-AU') : n.toFixed(2));
+  const mk = async ({ seller, reserve = 3000, cat = 'cars', status = 'draft', pub = null, ends = -1, pkg = 'basic' }) => {
+    await c.query(`set session_replication_role = replica`);
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, method, seller_id, seller_type, state, suburb, postcode, start_price, fees, registration,
+        collect_from, published_at, starts_at, ends_at, package) values ($1, $2, 'Test pricing ute', $3, 'ute', 'auction', $4, 'private', 'QLD', 'Rocklea', '4106', 1,
+        '{"pay_mode": "direct"}', 'unregistered', 'seller', $5::timestamptz, $5::timestamptz, now() + make_interval(days => $6::int), $7)`, [id, status, cat, seller, pub, ends, pkg]);
+    await c.query(`insert into lot_private (lot_id, reserve_price) values ($1, $2)`, [id, reserve]);
+    await c.query(`set session_replication_role = origin`);
+    return id;
+  };
+  const quote = async (who, lot, plan) => {
+    const r = await as(who, `select listing_quote(${lot}, $1::jsonb) q`, [JSON.stringify(plan)]);
+    return r.rows?.[0]?.q ? Number(r.rows[0].q.price) : r.error;
+  };
+  const lotPrice = async (lot, plan, band) => Number((await c.query(`select listing_price_lot(${lot}, $1::jsonb, ${band}) p`, [JSON.stringify(plan)])).rows[0].p);
+  const plan = (who, p, dry = false) => as(who, `select admin_price_test_plan($1::jsonb, $2) x`, [JSON.stringify(p), dry]);
+
+  // the usual prices now, and the prices tried: Standard under $5,000, Basic from $5,000 and the home page spot, each $10 less
+  const STD0 = await usual({ package: 'standard' }, 0), STD1 = await usual({ package: 'standard' }, 1), BAS0 = await usual({ package: 'basic' }, 0);
+  const BAS1 = await usual({ package: 'basic' }, 1), PRE0 = await usual({ package: 'premium' }, 0);
+  const FEAT = await usual({ package: 'basic', extras: ['feature'] }, 0) - BAS0, HIGH = await usual({ package: 'basic', extras: ['highlight'] }, 0) - BAS0;
+  const T_STD = STD0 - 10, T_BAS1 = BAS1 - 10, T_FEAT = FEAT - 10, T_PRE = PRE0 + 10, T_HIGH = HIGH - 2;
+
+  // the pieces: the limits, what can be tried, a member's place at random from their account number alone, and a plan's usual price as before
+  const SELL = (await c.query(`select value from settings where key = 'selling'`)).rows[0].value;
+  let q = await c.query(`select price_test_limits() l, price_test_products() p, price_test_bucket('s1', '${U.PTA}') a, price_test_bucket('s1', '${U.PTA}') b,
+      price_test_bucket('s2', '${U.PTA}') c2, (select count(*)::int from generate_series(1, 4000) g where price_test_bucket('fair', gen_random_uuid()) < 2500) quarter,
+      listing_price('{"package":"basic","extras":["feature"]}', 2) p2, listing_price('{"package":"standard","extras":["highlight"]}', 5) p5,
+      listing_price('{"package":"basic","extras":["subtitle"]}', 3) p3, listing_price('{"package":"premium","extras":["highlight"]}', 1) inc`);
+  ok('price tests: their limits (PRICE_TEST_LIMITS)', q.rows[0].l.items === 12 && q.rows[0].l.shareMin === 1 && q.rows[0].l.shareMax === 50 && q.rows[0].l.daysMin === 7
+    && q.rows[0].l.daysMax === 56 && q.rows[0].l.notice === 14 && q.rows[0].l.least === 100 && q.rows[0].l.keepDays === 730, JSON.stringify(q.rows[0].l));
+  ok("price tests: a listing's packages and promotions, and a part's (never the success fee, top-ups, cash-outs or stores)", q.rows[0].p.length === 15
+    && !q.rows[0].p.includes('parts.success') && !q.rows[0].p.includes('topup.fee') && !q.rows[0].p.includes('store.month'), JSON.stringify(q.rows[0].p));
+  ok("price tests: a member's place, 0 to 9,999 at random, the same all through a test and different in another", q.rows[0].a === q.rows[0].b && q.rows[0].a >= 0
+    && q.rows[0].a < 10000 && q.rows[0].a !== q.rows[0].c2 && q.rows[0].quarter > 850 && q.rows[0].quarter < 1150, JSON.stringify(q.rows[0]));
+  ok('price tests: the usual prices are worked out from the settings as before (an auction, an asking price and a part; Premium includes the promotions)',
+    Number(q.rows[0].p2) === SELL.packages.basic[2] + SELL.extras.feature && Number(q.rows[0].p5) === SELL.classified_packages.standard[1] + SELL.extras.highlight
+    && Number(q.rows[0].p3) === Math.round((SELL.parts.packages.basic + SELL.parts.extras.subtitle) * 100) / 100 && Number(q.rows[0].inc) === SELL.packages.premium[1],
+    JSON.stringify([q.rows[0], SELL.parts]));
+  q = await c.query(`select price_test_fits('auction.standard', 0, 0) a, price_test_fits('auction.standard', 0, 1) b, price_test_fits('asking.basic', 1, 5) c,
+      price_test_fits('asking.basic', 1, 1) d, price_test_fits('extra.feature', null, 6) e, price_test_fits('extra.feature', null, 3) f, price_test_fits('parts.premium', null, 3) g,
+      price_test_has('{"product":"auction.premium","band":2}', '{"package":"premium","extras":[],"band":2}') h, price_test_has('{"product":"asking.premium","band":2}', '{"package":"premium","band":6}') i,
+      price_test_has('{"product":"extra.feature"}', '{"package":"basic","extras":["feature"],"band":0}') j, price_test_has('{"product":"extra.feature"}', '{"package":"basic","extras":["feature"],"band":3}') k,
+      price_test_has('{"product":"parts.feature"}', '{"package":"basic","extras":["feature"],"band":3}') m`);
+  ok("price tests: a tried price fits a listing of its kind in its band, and a fee's plan has it",
+    Object.values(q.rows[0]).join() === 'true,false,true,false,true,false,true,true,true,true,false,true', JSON.stringify(q.rows[0]));
+
+  // planning: staff only, each refusal in its own words
+  const S1 = await iso(1), E1 = await iso(14);
+  const base = (o = {}) => ({ name: 'Standard for less', why: 'Does a lower price sell more Standard listings?', share: 50, starts_on: S1, ends_on: E1,
+    items: [{ product: 'auction.standard', band: 0, amount: T_STD }, { product: 'extra.feature', band: null, amount: T_FEAT }, { product: 'auction.basic', band: 1, amount: T_BAS1 }], ...o });
+  let r = await plan('PTA', base()); ok('price tests: only staff plan a test', r.error?.includes('not_admin'), r.error);
+  r = await plan('anon', base()); ok('price tests: closed to visitors', r.error?.includes('permission denied'), r.error);
+  const refusals = [
+    [{ name: 'ab' }, 'price_test:give the test a name of 3 to 60 characters', 'a name'],
+    [{ why: 'x' }, "price_test:say why you're trying it, in 3 to 300 characters", 'why'],
+    [{ items: [] }, 'price_test:choose a price to try', 'a price to try'],
+    [{ items: Array.from({ length: 13 }, (_, i) => ({ product: 'auction.basic', band: 0, amount: 1 + i })) }, 'price_test:a test tries 12 prices at most', '12 at most'],
+    [{ share: 60 }, 'price_test:the test group is 1% to 50% of members, in whole percent', 'the share'],
+    [{ share: 12.5 }, 'price_test:the test group is 1% to 50% of members, in whole percent', 'whole percent'],
+    [{ starts_on: 'soon' }, 'price_test:choose the days it starts and ends', 'its days'],
+    [{ starts_on: today }, 'price_test:a test starts from tomorrow, and within a year', 'from tomorrow'],
+    [{ ends_on: await iso(5) }, 'price_test:a test runs for 1 to 8 weeks', 'at least a week'],
+    [{ ends_on: await iso(60) }, 'price_test:a test runs for 1 to 8 weeks', '8 weeks at most'],
+    [{ items: [{ product: 'parts.success', band: null, amount: 9 }] }, "price_test:only a listing's package or promotion can be tried", 'never the success fee'],
+    [{ items: [{ product: 'store.month', band: null, amount: 60 }] }, "price_test:only a listing's package or promotion can be tried", 'never a store'],
+    [{ items: [{ product: 'auction.standard', amount: T_STD }] }, 'price_test:choose a price band for each package, and none for a promotion', 'a package in its band'],
+    [{ items: [{ product: 'extra.feature', band: 1, amount: T_FEAT }] }, 'price_test:choose a price band for each package, and none for a promotion', 'a promotion has no band'],
+    [{ items: [{ product: 'auction.standard', band: 0, amount: -1 }] }, 'price_test:give each test price in dollars, from $0 to $10,000', 'a price'],
+    [{ items: [{ product: 'auction.standard', band: 0, amount: '29' }] }, 'price_test:give each test price in dollars, from $0 to $10,000', 'a number'],
+    [{ items: [{ product: 'auction.standard', band: 0, amount: STD0 }] }, `price_test:Standard auction listing, under $5,000 costs ${dollars(STD0)} then anyway: choose a different price`, 'a different price'],
+    [{ items: [{ product: 'auction.standard', band: 0, amount: T_STD }, { product: 'auction.standard', band: 0, amount: T_STD - 1 }] }, 'price_test:each price is in a test once', 'once'],
+    [{ categories: ['nonsense'] }, 'price_test:choose categories we sell', 'categories we sell'],
+    [{ categories: ['car-parts'] }, 'price_test:a category chosen has none of the prices being tried', "a category its prices aren't for"],
+  ];
+  for (const [o, said, what] of refusals) {
+    r = await plan('ADM', base(o));
+    ok(`price tests: refused, ${what}`, r.error?.includes(said), `${r.error} / ${said}`);
+  }
+  r = await plan('ADM', base({ starts_on: await iso(14), ends_on: await iso(27), items: [{ product: 'auction.premium', band: 0, amount: T_PRE }] }));
+  ok("price tests: a higher price can't start until 14 full days after its test group is told, saying the earliest day",
+    r.error?.includes(`price_notice:members are told at least 14 days before a price they pay rises, so the earliest this can start is ${await day(15)}`), r.error);
+
+  // lower prices, checked first (nothing done), then planned to start tomorrow; nobody is emailed
+  const members = (await c.query(`select count(*)::int n from catalogue_members()`)).rows[0].n;
+  r = await plan('ADM', base({ categories: ['cars', 'cars'] }), true); const D = r.rows?.[0]?.x || {};
+  ok('price tests: checking lower prices first says what each tries, against what, and about how many are in its test group', D.dry === true && D.rise === false
+    && D.earliest === S1 && D.items?.length === 3 && D.items[0].name === 'Standard auction listing, under $5,000' && D.items[0].words === dollars(T_STD)
+    && D.items[0].usualWords === dollars(STD0) && D.items[0].rise === false && D.items[1].name === 'Home page spot' && D.items[1].usualWords === dollars(FEAT)
+    && D.members === members && D.group >= 0 && D.group <= members && D.title === null && JSON.stringify(D.categories) === '["cars"]', JSON.stringify(r.rows || r.error));
+  q = await c.query(`select count(*)::int n from price_tests`); ok('price tests: checking does nothing', q.rows[0].n === 0, JSON.stringify(q.rows));
+  r = await plan('ADM', base()); const T1 = r.rows?.[0]?.x || {};
+  ok('price tests: planned, lower prices start tomorrow, and nobody is told', T1.state === 'planned' && T1.rise === false && T1.told === 0 && T1.share === 50
+    && T1.items?.[0]?.words === dollars(T_STD) && T1.items[0].usualWords === dollars(STD0) && T1.seen?.test === 0 && T1.seen.control === 0, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select count(*)::int n from outbox where dedupe_key like 'price-test:%'`); ok('price tests: a lower price is never emailed', q.rows[0].n === 0, JSON.stringify(q.rows));
+  r = await plan('ADM', base({ name: 'Standard again', starts_on: await iso(10), ends_on: await iso(20), items: [{ product: 'auction.standard', band: 0, amount: T_STD + 3 }] }));
+  ok('price tests: one price in one test at a time', r.error?.includes('price_test:Standard auction listing, under $5,000 is already in a test then'), r.error);
+
+  // running (time moved on here), Pat in its test group and Pip in the usual one: Pat's prices are the test's, everywhere a price is worked out
+  const salt = (await c.query(`select s from (select 'pt' || g s from generate_series(1, 5000) g) x
+      where price_test_bucket(s, '${U.PTA}') < 5000 and price_test_bucket(s, '${U.PTB}') >= 5000 limit 1`)).rows[0].s;
+  await c.query(`update price_tests set starts_on = '${today}', ends_on = '${today}'::date + 13, salt = $1 where id = ${T1.id}`, [salt]);
+  const PA = await mk({ seller: U.PTA }), PB = await mk({ seller: U.PTB }), PA1 = await mk({ seller: U.PTA, reserve: 9000 }), PAB = await mk({ seller: U.PTA, cat: 'boats' });
+  const PA2 = await mk({ seller: U.PTA });
+  q = await c.query(`select price_test_group(${T1.id}, '${U.PTA}') a, price_test_group(${T1.id}, '${U.PTB}') b, price_test_running('${today}', '${today}'::date + 13, null) r,
+      price_test_running('${today}', '${today}'::date + 13, now() - interval '1 second') st`);
+  ok("price tests: a member's group, at random, and running from the start of its first day until it's stopped", q.rows[0].a === 'test' && q.rows[0].b === 'control'
+    && q.rows[0].r === true && q.rows[0].st === false, JSON.stringify(q.rows));
+  ok("price tests: the test group's price for the package tried, in its band; the usual group's the usual price", await quote('PTA', PA, { package: 'standard' }) === T_STD
+    && await quote('PTB', PB, { package: 'standard' }) === STD0, JSON.stringify([await quote('PTA', PA, { package: 'standard' }), await quote('PTB', PB, { package: 'standard' })]));
+  ok('price tests: and the promotion tried, with the package', await quote('PTA', PA, { package: 'standard', extras: ['feature'] }) === T_STD + T_FEAT
+    && await quote('PTB', PB, { package: 'standard', extras: ['feature'] }) === STD0 + FEAT, JSON.stringify([await quote('PTA', PA, { package: 'standard', extras: ['feature'] })]));
+  ok('price tests: in another band, its own tried price; another package is the usual price', await quote('PTA', PA1, { package: 'standard', extras: ['feature'] }) === STD1 + T_FEAT
+    && await quote('PTA', PA1, { package: 'basic' }) === T_BAS1 && await quote('PTA', PA, { package: 'premium' }) === PRE0,
+    JSON.stringify([await quote('PTA', PA1, { package: 'standard', extras: ['feature'] }), await quote('PTA', PA1, { package: 'basic' }), await quote('PTA', PA, { package: 'premium' })]));
+  q = await c.query(`select listing_selling_for('${U.PTA}', 'cars', 0)->'packages'->'standard' s, listing_selling_for('${U.PTB}', 'cars', 0)->'packages'->'standard' u,
+      listing_selling_for('${U.PTA}', 'cars', 0)->'extras'->'feature' f`);
+  ok("price tests: a member's prices are the usual ones with their test prices written in", JSON.stringify(q.rows[0].s) === JSON.stringify([T_STD, STD1, SELL.packages.standard[2]])
+    && JSON.stringify(q.rows[0].u) === JSON.stringify(SELL.packages.standard) && q.rows[0].f === T_FEAT, JSON.stringify(q.rows));
+
+  // who saw it: the plan picker counts each member in their group once, and says the test group's prices are lower
+  r = await as('PTA', `select price_test_saw(${PA}) x`); ok('price tests: only the server marks who saw a test', r.error?.includes('permission denied'), r.error);
+  r = await as('service', `select price_test_saw(${PA}) x`); const SAW = r.rows?.[0]?.x || {};
+  ok("price tests: the picker says the member's prices are lower than usual", SAW.lower === true && SAW.higher === false && SAW.until === null, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select price_test_saw(${PB}) x`); ok('price tests: nothing to say to the usual group', r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
+  await as('service', `select price_test_saw(${PA1})`); await as('service', `select price_test_saw(${PAB})`);
+  q = await c.query(`select user_id, grp, lot_id from price_test_seen where test_id = ${T1.id} order by grp desc`);
+  ok('price tests: each member counted once, in their group, with the listing they first saw it for', q.rows.length === 2 && q.rows[0].user_id === U.PTA && q.rows[0].grp === 'test'
+    && Number(q.rows[0].lot_id) === PA && q.rows[1].user_id === U.PTB && q.rows[1].grp === 'control', JSON.stringify(q.rows));
+
+  // what they pay is what they saw; the results compare the two groups (members who saw it, how many listed, our fees and what was bought, while it ran)
+  await as('service', `select record_listing_fee(${PA}, '${U.PTA}', ${T_STD + T_FEAT}, 'pi_pt_a', '{"package":"standard","extras":["feature"]}'::jsonb)`);
+  await as('service', `select record_listing_fee(${PB}, '${U.PTB}', ${STD0}, 'pi_pt_b', '{"package":"standard"}'::jsonb)`);
+  r = await as('PTA', `select admin_price_test(${T1.id}) x`); ok('price tests: only staff see one', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_price_test(${T1.id}) x`); const R1 = r.rows?.[0]?.x || {};
+  ok('price tests: what came of it, for each group', R1.state === 'running' && R1.results?.test?.n === 1 && R1.results.test.listed === 1
+    && Number(R1.results.test.money) === T_STD + T_FEAT && Number(R1.results.test.moneySq) === (T_STD + T_FEAT) ** 2 && R1.results.control?.n === 1
+    && Number(R1.results.control.money) === STD0 && R1.results.least === 100 && R1.results.items?.length === 3 && R1.results.items[0].test === 1
+    && R1.results.items[0].control === 1 && R1.results.items[1].test === 1 && R1.results.items[1].control === 0 && R1.results.items[2].test === 0
+    && R1.seen?.test === 1 && R1.seen.control === 1, JSON.stringify(r.rows || r.error).slice(0, 900));
+  r = await as('ADM', `select admin_price_tests() x`);
+  ok('price tests: staff see them all, newest first', (r.rows?.[0]?.x || []).length === 1 && r.rows[0].x[0].id === T1.id && r.rows[0].x[0].results === undefined,
+    JSON.stringify(r.rows || r.error).slice(0, 300));
+  r = await as('ADM', `select admin_member_price_tests('${U.PTA}') x`);
+  ok("price tests: a member's tests on their staff page", r.rows?.[0]?.x?.[0]?.id === T1.id && r.rows[0].x[0].grp === 'test' && !!r.rows[0].x[0].seen && r.rows[0].x[0].told === false,
+    JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set dealer_tier = 'lite' where id = ${PA2}`);
+  r = await as('service', `select price_test_saw(${PA2}) x`);
+  ok("price tests: never a listing a dealer package covers (its package pays for its level)", await lotPrice(PA2, { package: 'standard' }, 0) === STD0
+    && r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set dealer_tier = null where id = ${PA2}`);
+  r = await as('PTA', `select * from price_tests`); ok("price tests: members can't read them", !!r.error || (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('PTA', `select * from price_test_seen`); ok('price tests: nor who saw one', !!r.error || (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('PTA', `select listing_selling_for('${U.PTA}', 'cars', 0) x`); ok("price tests: a member's prices are the server's to work out", r.error?.includes('permission denied'), r.error);
+
+  // a live listing edited into a higher price band costs the difference at the member's own price for that band
+  const PE = await mk({ seller: U.PTA, status: 'live', ends: 5 }), PF = await mk({ seller: U.PTB, status: 'live', ends: 5 });
+  for (const [lot, who] of [[PE, U.PTA], [PF, U.PTB]]) {
+    await c.query(`insert into listing_fees (lot_id, seller_id, kind, amount, gst, stripe_payment_intent, plan, created_at) values ($1, $2, 'fee', $3, 0, $4,
+      '{"package":"basic","extras":[],"band":0}', now() - interval '1 day')`, [lot, who, BAS0, 'pi_pt_e' + lot]);
+  }
+  r = await as('service', `select seller_edit_listing(${PE}, '${U.PTA}', '{}'::jsonb, 9000, null) x`);
+  const r2 = await as('service', `select seller_edit_listing(${PF}, '${U.PTB}', '{}'::jsonb, 9000, null) x`);
+  ok("price tests: a live listing edited into a higher band costs the difference at the member's own price", r.error?.includes(`edit_fee:${T_BAS1 - BAS0}`)
+    && r2.error?.includes(`edit_fee:${BAS1 - BAS0}`), JSON.stringify([r.error, r2.error]));
+
+  // the usual price cut below a test's while it runs: never charged to a member who wasn't told
+  await c.query(`update settings set value = jsonb_set(value, '{packages,standard,0}', $1::jsonb) where key = 'selling'`, [String(T_STD - 4)]);
+  r = await as('service', `select price_test_saw(${PA2}) x`);
+  ok("price tests: a test price above the usual one is never charged to a member who wasn't told", await lotPrice(PA2, { package: 'standard' }, 0) === T_STD - 4
+    && await quote('PTA', PA2, { package: 'standard' }) === T_STD - 4 && r.rows?.[0]?.x?.higher === false, JSON.stringify(r.rows || r.error));
+  await c.query(`update settings set value = jsonb_set(value, '{packages,standard,0}', $1::jsonb) where key = 'selling'`, [String(STD0)]);
+
+  // only some categories: a listing in another one pays the usual prices
+  await c.query(`update price_tests set categories = '{boats}' where id = ${T1.id}`);
+  ok('price tests: only the categories chosen', await quote('PTA', PA1, { package: 'standard', extras: ['feature'] }) === STD1 + FEAT
+    && await quote('PTA', PAB, { package: 'standard' }) === T_STD, JSON.stringify([await quote('PTA', PA1, { package: 'standard', extras: ['feature'] }), await quote('PTA', PAB, { package: 'standard' })]));
+  await c.query(`update price_tests set categories = null where id = ${T1.id}`);
+
+  // a free relist stays free once the test is over, though it was paid for at the test's price
+  const PR = await mk({ seller: U.PTA, status: 'passed', pub: new Date(Date.now() - 10 * 864e5).toISOString(), pkg: 'standard' });
+  await c.query(`insert into listing_fees (lot_id, seller_id, kind, amount, gst, stripe_payment_intent, plan) values ($1, $2, 'fee', $3, 0, 'pi_pt_r', '{"package":"standard","extras":[],"band":0}')`,
+    [PR, U.PTA, T_STD]);
+  r = await as('ADM', `select admin_price_test_stop(${T1.id}, 'no') x`); ok('price tests: stopping one says why', r.error?.includes('reason_needed'), r.error);
+  r = await as('PTA', `select admin_price_test_stop(${T1.id}, 'Enough to go on') x`); ok('price tests: only staff stop one', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_price_test_stop(${T1.id}, 'Enough to go on') x`); const ST = r.rows?.[0]?.x || {};
+  ok('price tests: stopped while it ran: everyone pays the usual prices at once', ST.state === 'stopped' && ST.stop_why === 'Enough to go on' && ST.stoppedTold === 0
+    && await quote('PTA', PA1, { package: 'basic', extras: ['feature'] }) === BAS1 + FEAT && await lotPrice(PA, { package: 'standard' }, 0) === STD0, JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_price_test_stop(${T1.id}, 'Enough to go on') x`); ok('price tests: once', r.error?.includes('price_test:that test has already ended'), r.error);
+  r = await as('PTA', `select seller_relist(${PR}) x`); const NR = Number(r.rows?.[0]?.x);
+  q = await c.query(`select amount::numeric a from listing_fees where lot_id = $1 and kind = 'credit'`, [NR]);
+  const NQ = (await as('PTA', `select listing_quote(${NR}, null) q`)).rows?.[0]?.q || {};
+  ok('price tests: a free relist stays free, whatever the price is now', NR > 0 && Number(q.rows[0]?.a) === STD0 && Number(NQ.due) === 0 && NQ.package === 'standard',
+    JSON.stringify([r.rows || r.error, q.rows, NQ]));
+
+  // a higher price: its test group is told 14 full days before it starts, exactly what and when; only those told pay it, and a member who joins later is in neither group
+  const S15 = await iso(15), E15 = await iso(29);
+  const RP = { name: 'Premium for more', why: 'Is Premium worth more?', share: 30, starts_on: S15, ends_on: E15,
+    items: [{ product: 'auction.premium', band: 0, amount: T_PRE }, { product: 'extra.highlight', band: null, amount: T_HIGH }] };
+  r = await plan('ADM', RP, true); const RD = r.rows?.[0]?.x || {};
+  const lines = `a Premium auction listing (under $5,000) costs ${dollars(T_PRE)}, up from ${dollars(PRE0)}; a Highlight costs ${dollars(T_HIGH)}, down from ${dollars(HIGH)}`;
+  ok('price tests: checking a higher price says it emails its test group, and exactly what', RD.rise === true && RD.earliest === S15
+    && RD.title === `A price we're trying with you from ${await day(15, 'FMDD FMMonth YYYY')}`
+    && RD.body === `We're trying some different prices with members chosen at random, and you're one of them. From ${await day(15)} to ${await day(29)}, ${lines}. You'll see your price before you pay, and anything you've already paid for stays as it is. If you don't accept it, you can close your account before then.`,
+    JSON.stringify(r.rows || r.error));
+  r = await plan('ADM', RP); const T2 = r.rows?.[0]?.x || {};
+  q = await c.query(`select (select count(*)::int from price_test_told where test_id = ${T2.id}) told, (select count(*)::int from catalogue_members() m, price_tests t where t.id = ${T2.id}
+      and price_test_bucket(t.salt, m.id) < t.share * 100) bucket, (select count(*)::int from outbox where dedupe_key like 'price-test:${T2.id}:%' and channel = 'email' and kind = 'account'
+      and title = $1 and body = $2) mail`, [RD.title, RD.body]);
+  ok('price tests: its test group is emailed now, and kept as told', T2.rise === true && T2.told === q.rows[0].told && q.rows[0].told === q.rows[0].bucket && q.rows[0].mail === q.rows[0].told
+    && T2.state === 'planned' && !!T2.told_at, JSON.stringify([T2, q.rows]));
+  // running, with Pat told and Pip not in its test group; Ned joins after it was planned and lands in its test group, untold
+  const salt2 = (await c.query(`select s from (select 'rt' || g s from generate_series(1, 20000) g) x
+      where price_test_bucket(s, '${U.PTA}') < 3000 and price_test_bucket(s, '${U.PTB}') >= 3000 and price_test_bucket(s, '${U.PTN}') < 3000 limit 1`)).rows[0].s;
+  await c.query(`update price_tests set salt = $1, starts_on = '${today}', ends_on = '${today}'::date + 14 where id = ${T2.id}`, [salt2]);
+  await c.query(`delete from price_test_told where test_id = ${T2.id}`);
+  await c.query(`insert into price_test_told (test_id, user_id) values (${T2.id}, '${U.PTA}')`);
+  await c.query(`insert into auth.users (id, email) values ($1, 'ned.test@x.au')`, [U.PTN]);
+  const PN = await mk({ seller: U.PTN }), PA3 = await mk({ seller: U.PTA });
+  q = await c.query(`select price_test_group(${T2.id}, '${U.PTA}') a, price_test_group(${T2.id}, '${U.PTB}') b, price_test_group(${T2.id}, '${U.PTN}') n`);
+  ok("price tests: a higher price's test group is the members told; a member who joined later is in neither group", q.rows[0].a === 'test' && q.rows[0].b === 'control'
+    && q.rows[0].n === null, JSON.stringify(q.rows));
+  ok('price tests: only the members told pay the higher price, and its lower one', await quote('PTA', PA3, { package: 'premium' }) === T_PRE
+    && await quote('PTA', PA3, { package: 'basic', extras: ['highlight'] }) === BAS0 + T_HIGH && await quote('PTB', PB, { package: 'premium' }) === PRE0
+    && await quote('PTN', PN, { package: 'premium' }) === PRE0 && await quote('PTN', PN, { package: 'basic', extras: ['highlight'] }) === BAS0 + HIGH
+    && await quote('PTA', PA1, { package: 'basic', extras: ['highlight'] }) === BAS1 + T_HIGH,
+    JSON.stringify([await quote('PTA', PA3, { package: 'premium' }), await quote('PTN', PN, { package: 'basic', extras: ['highlight'] })]));
+  r = await as('service', `select price_test_saw(${PA3}) x`); const SAW2 = r.rows?.[0]?.x || {};
+  ok('price tests: the picker says some are higher and some lower, until when, and when they were told', SAW2.higher === true && SAW2.lower === true
+    && SAW2.until === await iso(14) && SAW2.untilWords === await day(14) && SAW2.toldWords === await day(0), JSON.stringify(SAW2));
+  await as('service', `select price_test_saw(${PN})`);
+  q = await c.query(`select count(*)::int n from price_test_seen where test_id = ${T2.id} and user_id = '${U.PTN}'`);
+  ok('price tests: a member in neither group is never counted', q.rows[0].n === 0, JSON.stringify(q.rows));
+  r = await as('ADM', `select admin_price_test_stop(${T2.id}, 'We have the answer') x`);
+  q = await c.query(`select title, body from outbox where dedupe_key = 'price-test-stop:${T2.id}:${U.PTA}:email'`);
+  ok('price tests: stopping a higher price early tells the members told', r.rows?.[0]?.x?.stoppedTold === 1 && q.rows[0]?.title === 'The price we were trying with you has ended early'
+    && q.rows[0].body === `We told you that until ${await day(14)}, a Premium auction listing (under $5,000) would cost ${dollars(T_PRE)}; a Highlight would cost ${dollars(T_HIGH)}. That test has ended early: from now, you pay the usual prices.`,
+    JSON.stringify([r.rows || r.error, q.rows]));
+
+  // cancelled before it starts: those told hear it won't go ahead
+  r = await plan('ADM', { ...RP, name: 'Premium for more again', starts_on: await iso(20), ends_on: await iso(34) }); const T3 = r.rows?.[0]?.x || {};
+  r = await as('ADM', `select admin_price_test_stop(${T3.id}, 'Changed our minds') x`);
+  q = await c.query(`select count(*)::int n, min(title) t, min(body) b from outbox where dedupe_key like 'price-test-stop:${T3.id}:%'`);
+  ok("price tests: cancelled before it starts, and those told hear it won't go ahead", r.rows?.[0]?.x?.state === 'cancelled' && q.rows[0].n === T3.told && T3.told > 0
+    && q.rows[0].t === "The price we were going to try with you won't go ahead"
+    && q.rows[0].b === `We told you that from ${await day(20)} to ${await day(34)}, a Premium auction listing (under $5,000) would cost ${dollars(T_PRE)}; a Highlight would cost ${dollars(T_HIGH)}. That test won't go ahead: you'll pay the usual prices.`,
+    JSON.stringify([r.rows || r.error, q.rows]));
+
+  // tidying up: who saw a test, and who was told of one, 2 years after it ends; the test stays
+  await c.query(`update price_tests set starts_on = '${today}'::date - 800, ends_on = '${today}'::date - 790 where id = ${T2.id}`);
+  r = await as('service', `select price_tests_prune() n`);
+  q = await c.query(`select (select count(*)::int from price_test_seen where test_id = ${T2.id}) s, (select count(*)::int from price_test_told where test_id = ${T2.id}) t,
+      (select count(*)::int from price_test_seen where test_id = ${T1.id}) s1, (select count(*)::int from price_tests where id = ${T2.id}) k`);
+  ok('price tests: who saw it and who was told go 2 years after it ends; the test stays', r.rows?.[0]?.n >= 2 && q.rows[0].s === 0 && q.rows[0].t === 0 && q.rows[0].s1 === 2
+    && q.rows[0].k === 1, JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('PTA', `select price_tests_prune()`); ok("price tests: tidying is the server's", r.error?.includes('permission denied'), r.error);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

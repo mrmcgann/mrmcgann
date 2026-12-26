@@ -28,6 +28,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// Autobiller (migration 133): the member's page carries theirs (admin_member_autobiller(): on or off, its card, the week's
 /// charge and the charges so far, who turned it off), and staff turn it off saying why ('autobiller-off' { userId, why }:
 /// admin_autobiller_off(); the member is told). The member is the admin log's target.
+/// Price tests (migration 145): the member's page carries the tests they saw or were told of, and those running or
+/// planned they're in (admin_member_price_tests(): their group, when they first saw it, whether they were told).
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -41,7 +43,7 @@ public static partial class AdminEndpoints
         try
         {
             return Edge.Json(await db.ScalarAsync(who!.Value,
-                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autobiller', admin_member_autobiller($1::uuid), 'fee_refunds', admin_fees($1::uuid, null)))::text",
+                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autobiller', admin_member_autobiller($1::uuid), 'fee_refunds', admin_fees($1::uuid, null), 'price_tests', admin_member_price_tests($1::uuid)))::text",
                 [id], ctx.RequestAborted) ?? "null");
         }
         catch (PostgresException e) when (e.MessageText.Contains("member_not_found", StringComparison.Ordinal))

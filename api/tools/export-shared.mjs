@@ -121,6 +121,7 @@ import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, 
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
 import { FELL_THROUGH, FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, brisbaneWhen, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine } from '../../src/lib/fellThrough.ts';
+import { PRICE_TEST_WORDS, priceTestLine, usualLine } from '../../src/lib/priceTests.ts';
 import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } from '../../src/lib/refunds.ts';
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
 import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
@@ -329,6 +330,9 @@ const apps = {
       extras: EXTRA_KEYS.map((k) => ({ key: k, name: EXTRAS[k].name, does: EXTRAS[k].does })),
       runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, defaultRunDays: DEFAULT_RUN_DAYS, defaultEndHour: DEFAULT_END_HOUR, subtitleMax: SUBTITLE_MAX,
       classifiedBand: CLASSIFIED_BAND, partsBand: PARTS_BAND, dayChips: RUN_DAY_CHIPS, hourChips: END_HOUR_CHIPS,
+      // price tests (migration 145): the plan picker's usual price beside a member's own, and its line, sentences with
+      // blanks ({amount}, {until}, {told}) filled as usualLine() and priceTestLine() fill them (app.json's cases)
+      priceTest: PRICE_TEST_WORDS,
     },
     // My listings (sellWords.ts, marketplace.ts, listItem.ts): the tabs and what each status is called (its colour by the
     // theme's name), deciding on a bid or an offer, the reserve, buyers' questions, the sale, and editing a live listing
@@ -996,6 +1000,14 @@ const appCases = {
     { until: '2027-02-08T00:00:00Z', late: false, paid: true, reasons: [{ reason: 'agreed', from: null }] }, { until: '2027-02-08T00:00:00Z', late: true, paid: false, reasons: [] }, null,
   ].map((o) => ({ o, out: fellThroughChoices(o, FAILED_SALE_REASONS) })),
   fellThroughNoteProblem: [['', 0], ['', 5], ['ok', 5], ['Paid on Friday', 5], ['x'.repeat(1001), 0], ['  pad  ', 5]].map(([note, min]) => ({ note, min, out: fellThroughNoteProblem(note, min) })),
+  // price tests (migration 145): the plan picker's line about a member's test prices, and the usual price beside one
+  priceTestLine: [
+    { lower: true, higher: false, until: null, untilWords: null, told: null, toldWords: null },
+    { lower: false, higher: true, until: '2027-01-09', untilWords: 'Saturday 9 January 2027', told: '2026-12-26', toldWords: 'Saturday 26 December 2026' },
+    { lower: true, higher: true, until: '2027-01-09', untilWords: 'Saturday 9 January 2027', told: '2026-12-26', toldWords: 'Saturday 26 December 2026' },
+    { lower: false, higher: false, until: null, untilWords: null, told: null, toldWords: null }, null,
+  ].map((t) => ({ t, out: priceTestLine(t) })),
+  usualLine: [[29, 39], [79, 69], [39, 39], [0.81, 0.45], [19, null], [1299, 1349], [39.004, 39]].map(([price, usual]) => ({ price, usual, out: usualLine(price, usual) })),
   // refunds of our fees (migration 142): where each went, where it's written down, and why
   refundLines: [
     { to: 'card', status: 'done', note: 'AN-00018', receipt: null, invoice: null, why: "The Home page spot didn't show" },

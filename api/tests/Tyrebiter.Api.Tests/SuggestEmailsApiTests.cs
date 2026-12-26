@@ -44,14 +44,18 @@ public sealed class SuggestEmailsApiTests(ApiFactory api)
         return client;
     }
 
-    /// <summary>A live listing, gone live <paramref name="ago"/> ago and closing at <paramref name="ends"/>.</summary>
-    private async Task<long> LiveAsync(Guid seller, string make, string model, int price, string state, TimeSpan ago, DateTimeOffset ends) =>
+    /// <summary>
+    /// A live listing, listed <paramref name="ago"/> before <paramref name="listed"/> (the Saturday the email is made on: on a
+    /// Saturday morning that Saturday can be a week away, and a listing from 3 hours ago wouldn't be new by then) and closing at
+    /// <paramref name="ends"/>.
+    /// </summary>
+    private async Task<long> LiveAsync(Guid seller, string make, string model, int price, string state, TimeSpan ago, DateTimeOffset ends, DateTimeOffset listed) =>
         (long)(await api.Database.RunAsync("""
             insert into lots (status, title, category, kind, make, model, year, state, suburb, postcode, start_price, method, seller_id, starts_at, ends_at, published_at)
             values ('live', concat_ws(' ', '2019', $1, $2, 'for test'), 'cars', 'ute', $1, $2, 2019, $4, 'Rocklea', '4106', $3, 'auction', $5,
-                    now() - $6::interval, $7, now() - $6::interval)
+                    now() - $6::interval, $7, $8::timestamptz - $6::interval)
             returning id
-            """, make, model, price, state, seller, ago, ends.ToUniversalTime()))!;
+            """, make, model, price, state, seller, ago, ends.ToUniversalTime(), listed.ToUniversalTime()))!;
 
     /// <summary>The next Saturday at that time in Brisbane, always ahead of now.</summary>
     private static DateTimeOffset NextSaturday(int hour, int minute)
@@ -83,14 +87,14 @@ public sealed class SuggestEmailsApiTests(ApiFactory api)
         var far = sat.AddDays(20);
         var s1 = await PersonAsync($"se1-{tag}@example.com", "QLD");
         var s2 = await PersonAsync($"se2-{tag}@example.com", "QLD");
-        var viewed = await LiveAsync(s1, make, "Prowl", 30000, "QLD", TimeSpan.FromDays(2), far);
-        var a1 = await LiveAsync(s2, make, "Prowl", 31000, "QLD", TimeSpan.FromHours(3), far);
-        var a2 = await LiveAsync(s2, make, "Prowl", 28000, "QLD", TimeSpan.FromHours(4), far);
-        var a3 = await LiveAsync(s2, make, "Sprint", 30000, "QLD", TimeSpan.FromHours(5), far);
-        var a4 = await LiveAsync(s1, make, "Sprint", 29000, "QLD", TimeSpan.FromHours(6), far);
-        var westward = await LiveAsync(s2, make, "Prowl", 30000, "WA", TimeSpan.FromHours(3), far);
-        var closing = await LiveAsync(s2, make, "Prowl", 30000, "QLD", TimeSpan.FromHours(3), sat.AddHours(6));
-        var old = await LiveAsync(s2, make, "Prowl", 30000, "QLD", TimeSpan.FromDays(20), far);
+        var viewed = await LiveAsync(s1, make, "Prowl", 30000, "QLD", TimeSpan.FromDays(2), far, sat);
+        var a1 = await LiveAsync(s2, make, "Prowl", 31000, "QLD", TimeSpan.FromHours(3), far, sat);
+        var a2 = await LiveAsync(s2, make, "Prowl", 28000, "QLD", TimeSpan.FromHours(4), far, sat);
+        var a3 = await LiveAsync(s2, make, "Sprint", 30000, "QLD", TimeSpan.FromHours(5), far, sat);
+        var a4 = await LiveAsync(s1, make, "Sprint", 29000, "QLD", TimeSpan.FromHours(6), far, sat);
+        var westward = await LiveAsync(s2, make, "Prowl", 30000, "WA", TimeSpan.FromHours(3), far, sat);
+        var closing = await LiveAsync(s2, make, "Prowl", 30000, "QLD", TimeSpan.FromHours(3), sat.AddHours(6), sat);
+        var old = await LiveAsync(s2, make, "Prowl", 30000, "QLD", TimeSpan.FromDays(20), far, sat);
 
         // Amy looks at one, then ticks for the email on Recently viewed (on the website)
         var amyEmail = $"amy-{tag}@example.com";

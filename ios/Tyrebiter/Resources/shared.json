@@ -3271,7 +3271,16 @@
         19,
         20,
         21
-      ]
+      ],
+      "priceTest": {
+        "usual": "Usually {amount}",
+        "lower": "Some of your prices are lower than usual: we're trying different prices with members chosen at random.",
+        "higher": "Some of your prices are higher than usual until {until}, as we emailed you on {told}: we're trying different prices with members chosen at random.",
+        "both": "Some of your prices are lower than usual, and some higher until {until}, as we emailed you on {told}: we're trying different prices with members chosen at random.",
+        "why": "Why is my price different?",
+        "href": "/help#h-selling",
+        "sell": "From time to time we try a different price with some members chosen at random, for a limited time. You'll always see your own price before you pay."
+      }
     },
     "mine": {
       "words": {

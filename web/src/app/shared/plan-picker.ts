@@ -12,6 +12,7 @@ import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
 import { PAY_AUTOBILLER } from '@/lib/autobiller';
+import { PRICE_TEST_WORDS, priceTestLine, usualLine, type PriceTestSaw } from '@/lib/priceTests';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
@@ -30,6 +31,10 @@ export interface PlanView {
   autobiller?: { on: boolean; room: number } | null;
   /** the seller's saved cards (migration 132), the one used last first */
   cards?: SavedCard[];
+  /** a price test (migration 145): the usual prices while one changes any of the member's (`prices` are their own), and
+   *  what the picker says of it */
+  usualPrices?: Prices | null;
+  test?: PriceTestSaw | null;
 }
 
 /**
@@ -69,11 +74,14 @@ export interface PlanView {
 
         <div style="display:flex;flex-direction:column;gap:10px">
           <b>{{ w.shown }} <span class="muted" style="font-weight:500">{{ w.pricedFor(v.bandText) }}</span></b>
+          @if (testLine(); as t) {
+            <p class="hint" style="margin:0" data-testid="plan-price-test">{{ t }} <a class="blue" [routerLink]="help.path" [fragment]="help.fragment" style="font-weight:700">{{ pt.why }}</a></p>
+          }
           <div class="plans" role="radiogroup" aria-label="Package">
             @for (k of packageKeys; track k) {
               <button type="button" role="radio" [attr.aria-checked]="plan().package === k" [attr.aria-disabled]="below(k)" class="plan" [class.on]="plan().package === k"
                       (click)="pickPackage(k)" [attr.data-testid]="'package-' + k">
-                <span class="plan-h"><b>{{ packages[k].name }}</b><span class="plan-price">{{ money(packagePrice(k, v.band, v.prices)) }}</span></span>
+                <span class="plan-h"><b>{{ packages[k].name }}</b><span class="plan-price">{{ money(packagePrice(k, v.band, v.prices)) }}@if (usualPackage(k); as u) {<small class="muted" style="display:block;font-size:12px;font-weight:500;text-align:right" [attr.data-testid]="'usual-' + k">{{ u }}</small>}</span></span>
                 <ul>@for (d of packages[k].does; track d) { <li>{{ d }}</li> }</ul>
                 @if (v.current.package === k && v.hasPaid) { <span class="tag" style="align-self:flex-start">{{ w.yours }}</span> }
               </button>
@@ -89,7 +97,7 @@ export interface PlanView {
             @let on = inc || had || extras().includes(e);
             <label [class.on]="on">
               <input type="checkbox" [checked]="on" [disabled]="inc || had" (change)="toggle(e)" [attr.data-testid]="'extra-' + e" />
-              <span><b>{{ extrasInfo[e].name }}: {{ inc ? w.included(packages[plan().package].name) : had ? w.had : money(extraPrice(e, v.prices, v.band)) }}</b><span class="muted">{{ extrasInfo[e].does }}</span></span>
+              <span><b>{{ extrasInfo[e].name }}: {{ inc ? w.included(packages[plan().package].name) : had ? w.had : money(extraPrice(e, v.prices, v.band)) }}</b>@if (!inc && !had && usualExtra(e); as u) {<span class="muted" [attr.data-testid]="'usual-extra-' + e">{{ u }}</span>}<span class="muted">{{ extrasInfo[e].does }}</span></span>
             </label>
           }
         </div>
@@ -238,6 +246,19 @@ export class PlanPicker {
   readonly spendable = computed(() => { const v = this.view(); return v ? v.balance + (v.autobiller?.on ? Number(v.autobiller.room) || 0 : 0) : 0; });
   readonly autobillerCovers = PAY_AUTOBILLER.covers;
   readonly relistLine = computed(() => (this.view()?.asking ? renewLine(this.view()?.prices) : freeRelistLine(freeRelistDays(this.view()?.prices))));
+  /** a price test (migration 145): what the picker says of the member's own prices, and where Help explains it */
+  readonly pt = PRICE_TEST_WORDS;
+  readonly testLine = computed(() => priceTestLine(this.view()?.test));
+  readonly help = { path: PRICE_TEST_WORDS.href.split('#')[0], fragment: PRICE_TEST_WORDS.href.split('#')[1] };
+  /** "Usually $39" beside a package or extra whose price a test changes for the member */
+  usualPackage(k: PackageKey): string | null {
+    const v = this.view();
+    return v?.usualPrices ? usualLine(packagePrice(k, v.band, v.prices), packagePrice(k, v.band, v.usualPrices)) : null;
+  }
+  usualExtra(e: ExtraKey): string | null {
+    const v = this.view();
+    return v?.usualPrices ? usualLine(extraPrice(e, v.prices, v.band), extraPrice(e, v.usualPrices, v.band)) : null;
+  }
   readonly askingDays = computed(() => classifiedDays(this.view()?.prices));
 
   constructor() {

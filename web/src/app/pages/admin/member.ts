@@ -18,6 +18,8 @@ import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 import { MemberNotes } from './member-notes';
 import { FeeRefunds, type FeeRefundsData } from '../../shared/fee-refunds';
+import { PRICE_TESTS_PAGE, brisbaneDayOf, type PriceTestState } from '@/lib/priceTests';
+import { priceDay } from '@/lib/staffWords';
 
 type Someone = { id: string; name: string | null; member_name: string | null } | null;
 /** admin_member() (migration 99): a member's history for our team. */
@@ -53,6 +55,8 @@ export interface StaffMemberHistory {
   autobiller?: StaffAutobiller | null;
   /** the fees we took from them, what's left of each, and the refunds (migration 142: admin_fees()) */
   fee_refunds?: FeeRefundsData | null;
+  /** the price tests they saw or were told of, and those planned or running they're in (migration 145: admin_member_price_tests()) */
+  price_tests?: { id: number; name: string; state: PriceTestState; starts_on: string; ends_on: string; grp: string | null; seen: string | null; told: boolean }[];
 }
 
 /** A card payment to us on a member's page (admin_member_cards()). */
@@ -211,6 +215,13 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         @if (d.autobiller?.on && staff.can('autobiller-off')) {
           <span class="pill-row"><tb-staff-action action="autobiller-off" [payload]="{ userId: d.profile.id }" [label]="ab.turnOff" [field]="{ name: 'why', placeholder: ab.turnOffWhy }" tone="bad" testid="member-autobiller-off" (done)="after($event)" /></span>
         }
+        <h2 style="font-size:22px;font-weight:800">{{ pt.memberHead }}</h2>
+        <p class="hint" style="margin:0">{{ pt.memberLead }}</p>
+        @for (t of d.price_tests ?? []; track t.id) {
+          <span [attr.data-testid]="'member-test-' + t.id">
+            @if (staff.canOpen('/admin/prices')) { <a class="blue" routerLink="/admin/prices" [queryParams]="{ test: t.id }">{{ t.name }}</a> } @else { {{ t.name }} }
+            · {{ pt.memberLine(t.state, t.grp, t.seen ? testDay(t.seen) : null, t.told) }}</span>
+        } @empty { <span class="muted">{{ w.none }}</span> }
       </div>
 
       <tb-fee-refunds [data]="d.fee_refunds" (done)="after($event)" />
@@ -280,6 +291,9 @@ export class AdminMemberPage {
   readonly cardLine = cardLine;
   /** their Autobiller (migration 133) */
   readonly ab = AUTOBILLER_STAFF;
+  /** price tests (migration 145) */
+  readonly pt = PRICE_TESTS_PAGE;
+  testDay(at: string): string { return priceDay(brisbaneDayOf(at)); }
   abLine(a: StaffAutobiller | null | undefined): string { return staffAutobillerLine(a, (iso) => this.when(iso)); }
   abCharge(c: StaffAutobiller['charges'][number]): string { return chargeLine(c); }
   readonly name = fullName;

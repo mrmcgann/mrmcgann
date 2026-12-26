@@ -100,11 +100,13 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var shipModes: [Choice<String>]
     public var shipPers: [Choice<String>]
     public var shipMax: Int
+    /// Price tests (migration 145): the plan picker's usual price beside a member's own, and its line (PRICE_TEST_WORDS).
+    public var priceTest: WordSet
 
     enum CodingKeys: String, CodingKey {
         case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, fields, acks, blank
         case packages, extras, runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
-        case shipModes, shipPers, shipMax
+        case shipModes, shipPers, shipMax, priceTest
     }
 
     public init(from decoder: Decoder) throws {
@@ -141,6 +143,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
         shipModes = c.or(.shipModes, [])
         shipPers = c.or(.shipPers, [])
         shipMax = c.or(.shipMax, 10)
+        priceTest = c.or(.priceTest, WordSet())
     }
 
     /// The extras a package already includes (listing_included()).
@@ -370,9 +373,14 @@ public struct PlanView: Decodable, Sendable {
     public var classifiedDays: Int
     /// Autobiller (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off).
     public var autobillerRoom: Double
+    /// A price test (migration 145): the usual prices while one changes any of the member's own, and what the picker says of it.
+    public var usualPackagePrices: [String: Double]?
+    public var usualExtraPrices: [String: Double]?
+    public var test: PriceTestSaw?
 
     enum CodingKeys: String, CodingKey {
         case lotId, status, state, band, bandText, current, paid, hasPaid, runDays, endHour, subtitle, balance, authenticated, asking, packagePrices, extraPrices, prices, autobiller
+        case usualPackagePrices, usualExtraPrices, test
     }
     struct Autobiller: Decodable {
         var on: Bool?
@@ -410,6 +418,9 @@ public struct PlanView: Decodable, Sendable {
         let ab: Autobiller? = c.maybe(.autobiller)
         let room = ab?.on == true ? ab?.room?.jsNumber ?? 0 : 0
         autobillerRoom = room.isFinite && room > 0 ? room : 0
+        usualPackagePrices = (c.maybe(.usualPackagePrices) as [String: JSON]?)?.compactMapValues { $0.jsNumber.isFinite ? $0.jsNumber : nil }
+        usualExtraPrices = (c.maybe(.usualExtraPrices) as [String: JSON]?)?.compactMapValues { $0.jsNumber.isFinite ? $0.jsNumber : nil }
+        test = c.maybe(.test)
     }
 
     /// What the balance can pay: what's on it, and while Autobiller's on, how far below zero a fee can take it.

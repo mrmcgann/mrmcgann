@@ -550,6 +550,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("fixedOffersPrune", async () => JsonNode.Parse(await CallAsync("fixed_offers_prune") ?? "null"))) await Done("fixed_offers_prune");
         }
+        // price tests (migration 145): who saw a test, and who was told of one, 2 years after it ended (the test stays)
+        if (Due("price_tests_prune", 5, 25) && Left() > 60_000)
+        {
+            if (await Step("priceTestsPrune", async () => JsonValue.Create(await CountAsync("price_tests_prune")))) await Done("price_tests_prune");
+        }
         // online shops (migration 139): sales sent to a shop, a year on; a shop disconnected 30 days ago, with its products
         if (Due("shops_prune", 5, 10) && Left() > 60_000)
         {

@@ -73,6 +73,14 @@ struct PlanPickerView: View {
             }
             (Text(w?.plan["shown"] ?? "").font(Txt.title).foregroundColor(Palette.ink)
                 + Text(" " + Words.planPricedFor(v.bandText.lowercased())).font(Txt.muted).foregroundColor(Palette.muted))
+            // a price test (migration 145): the member's own prices, and why they differ
+            if let words = w?.priceTest, let line = PriceTestLines.line(v.test, words: words) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(line).font(Txt.small).foregroundStyle(Palette.ink)
+                    Button(words["why"]) { nav.go(.help(anchor: PriceTestLines.helpAnchor(words))) }
+                        .font(Txt.small.weight(.bold)).foregroundStyle(Palette.blue).buttonStyle(.plain)
+                }
+            }
             ForEach(w?.packages ?? [], id: \.key) { p in
                 let off = locked && rank(p.key) < rank(v.current.package)
                 let on = plan.package == p.key
@@ -84,7 +92,12 @@ struct PlanPickerView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(p.name).font(Txt.title).foregroundStyle(Palette.ink)
                             Spacer()
-                            Text(Words.moneyAuto(v.packagePrices[p.key] ?? 0)).font(Txt.price).foregroundStyle(Palette.ink)
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(Words.moneyAuto(v.packagePrices[p.key] ?? 0)).font(Txt.price).foregroundStyle(Palette.ink)
+                                if let words = w?.priceTest, let usual = PriceTestLines.usual(price: v.packagePrices[p.key] ?? 0, usual: v.usualPackagePrices?[p.key], words: words) {
+                                    Text(usual).font(Txt.small).foregroundStyle(Palette.muted)
+                                }
+                            }
                         }
                         ForEach(p.does, id: \.self) { d in Text("• \(d)").font(Txt.small).foregroundStyle(Palette.muted) }
                         if v.current.package == p.key && v.hasPaid {
@@ -114,6 +127,9 @@ struct PlanPickerView: View {
                         CheckRow(label: "\(e.name) · \(Words.moneyAuto(v.extraPrices[e.key] ?? 0))", on: extras.contains(e.key)) {
                             extras = extras.contains(e.key) ? extras.filter { $0 != e.key } : extras + [e.key]
                             problem = nil
+                        }
+                        if let words = w?.priceTest, let usual = PriceTestLines.usual(price: v.extraPrices[e.key] ?? 0, usual: v.usualExtraPrices?[e.key], words: words) {
+                            Text(usual).font(Txt.small).foregroundStyle(Palette.ink).padding(.leading, 34)
                         }
                     }
                     Text(e.does).font(Txt.small).foregroundStyle(Palette.muted).padding(.leading, included(plan.package).contains(e.key) || had ? 0 : 34)

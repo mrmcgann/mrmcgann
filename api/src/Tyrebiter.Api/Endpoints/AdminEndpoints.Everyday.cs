@@ -323,7 +323,7 @@ public static partial class AdminEndpoints
                     return await MoneyActionAsync(ctx, db, who, action, b);
 
                 // ---- Prices: the catalogue, a change planned or cancelled, the settings held to it (migration 74; AdminEndpoints.Prices.cs) ----
-                case "price-plan" or "price-cancel" or "prices-restore" or "prices-check":
+                case "price-plan" or "price-cancel" or "prices-restore" or "prices-check" or "price-test-plan" or "price-test-stop":
                     return await PricesActionAsync(ctx, db, who, action, b);
 
                 // ---- Invoicing: businesses' monthly invoicing decided, held, paid, debited again, a store moved (migration 82; AdminEndpoints.Invoicing.cs) ----

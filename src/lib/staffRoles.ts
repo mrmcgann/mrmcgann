@@ -74,6 +74,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "topup-record": ["finance"], "balance-withdrawal": ["finance"], "balance-adjust": ["finance"],
   "ledger-account": ["finance"], "ledger-check": ["finance"], "stripe-match": ["finance"], "stripe-resolve": ["finance"], "bank-statement": ["finance"], "bank-resolve": ["finance"],
   "price-plan": ["finance"], "price-cancel": ["finance"], "prices-restore": ["finance"], "prices-check": ["finance"],
+  // price tests (migration 145): planning one, and stopping or cancelling it
+  "price-test-plan": ["finance"], "price-test-stop": ["finance"],
   billing: ["finance"], "billing-payment": ["finance"], "billing-retry": ["finance"], "billing-store": ["finance"],
   // Autobiller (migration 133): turning it off on a member's account, saying why
   "autobiller-off": ["finance", "support"],

@@ -306,3 +306,15 @@ describe('Autobiller on a member (migration 133)', () => {
   });
 });
 
+
+describe('Price tests on a member (migration 145)', () => {
+  it('shows the tests they were in, their group, when they first saw its prices and whether they were told', async () => {
+    const r = await open([history({ price_tests: [
+      { id: 3, name: 'Standard for less', state: 'running', starts_on: '2026-12-20', ends_on: '2027-01-02', grp: 'test', seen: '2026-12-21T23:30:00Z', told: false },
+      { id: 4, name: 'Premium for more', state: 'planned', starts_on: '2027-01-10', ends_on: '2027-01-23', grp: 'test', seen: null, told: true },
+    ] })]);
+    expect(r.q('member-test-3')!.textContent).toContain('Standard for less');
+    expect(r.q('member-test-3')!.textContent).toContain('Running: in its test group, first saw its prices on 22 December 2026');
+    expect(r.q('member-test-4')!.textContent).toContain('Planned: in its test group, emailed about it');
+  });
+});
