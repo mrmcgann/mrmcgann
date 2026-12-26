@@ -12178,8 +12178,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('FS', `select fixed_offer_view(${LA}) v`);
   let V = r.rows?.[0]?.v;
   ok('fixed price offers: the seller\'s view: one can go, its bidders by name and highest bid, the highest marked', V?.can === true && V.bidders?.length === 2
-    && V.bidders[0].key === MB && Number(V.bidders[0].top) === 200 && V.bidders[0].highest === true && V.bidders[1].key === MA && V.bidders[1].highest === false, JSON.stringify(V));
-  ok('fixed price offers: and the members watching it who didn\'t bid, never a suspended account', V?.watchers === 1 && V.left === 1 && Number(V.prices.highest_bid) === 200
+    && V.bidders[0].key === MB && Number(V.bidders[0].top) === 151 && V.bidders[0].highest === true && V.bidders[1].key === MA && V.bidders[1].highest === false, JSON.stringify(V));
+  ok('fixed price offers: and the members watching it who didn\'t bid, never a suspended account', V?.watchers === 1 && V.left === 1 && Number(V.prices.highest_bid) === 151
     && V.limits.within_days === 45 && JSON.stringify(V.limits.days) === '[1,3,7]', JSON.stringify(V));
   ok('fixed price offers: never who: no member\'s id or name in it', !JSON.stringify(V).includes(U.FC) && !JSON.stringify(V).includes(U.FB) && !/Cal|Bea/.test(JSON.stringify(V)));
   r = await as('FA', `select fixed_offer_view(${LA}) v`);
@@ -15615,6 +15615,329 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = await asWho(B.OTHER, `select dealer_promotions(30) d`);
   ok("booster: never another business's", !!r.error, JSON.stringify(r));
   await c.query(`update ad_banners set active = false where id = any($1)`, [[BAN, BAN_PLAIN, BAN_HOME]]);
+}
+
+// ---------- Make an offer, with counter-offers (migration 150): a private seller's open listing, the Trade Me way ----------
+{
+  Object.assign(U, { OFS: 'a1500000-0000-4000-8000-000000000001', OFA: 'a1500000-0000-4000-8000-000000000002', OFB: 'a1500000-0000-4000-8000-000000000003',
+    OFC: 'a1500000-0000-4000-8000-000000000004', OFX: 'a1500000-0000-4000-8000-000000000005', OFZ: 'a1500000-0000-4000-8000-000000000006',
+    OFQ: 'a1500000-0000-4000-8000-000000000007' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'sam.150@x.example'), ($2, 'ava.150@x.example'), ($3, 'ben.150@x.example'),
+    ($4, 'cat.150@x.example'), ($5, 'xan.150@x.example'), ($6, 'zoe.150@x.example'), ($7, 'quin.150@x.example')`, [U.OFS, U.OFA, U.OFB, U.OFC, U.OFX, U.OFZ, U.OFQ]);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['OFS', 'Sam', '0491570301'], ['OFA', 'Ava', '0491570302'], ['OFB', 'Ben', '0491570303'], ['OFC', 'Cat', '0491570304'],
+    ['OFX', 'Xan', '0491570305'], ['OFZ', 'Zoe', '0491570306'], ['OFQ', 'Quin', '0491570307']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Offering', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`insert into member_names (user_id, name) values ($1, 'Sam150'), ($2, 'Ava150'), ($3, 'Ben150')`, [U.OFS, U.OFA, U.OFB]);
+  for (const k of ['OFS', 'OFZ', 'OFQ']) {
+    const t = await as(k, `select topup_start(200, 'card') t`); await as('service', `select record_topup(${t.rows?.[0]?.t?.id}, 'pi_offers_${k}')`);
+  }
+  let r; let q;
+  await c.query(`select setval('lot_number_seq', greatest((select max(id) from lots), (select last_value from lot_number_seq)) + 100)`);
+  // a listing as Start a listing makes it, then live (a part: free to list; a car: paid from the balance)
+  const put = async (o) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id); const car = !!o.car;
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, year, make, model, registration, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, asking_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per, takes_offers, pay_methods, take)
+      values ($1, 'draft', $2, $3, $4, $5, $6, 'Holden', 'Commodore', $7, 'QLD', 'Eagle Farm', '4009', $8, $9, $10, $11, $12, $13, 'used', case when $9 = 'classified' then null else 7 end,
+        case when $9 = 'classified' then null else 19 end, 'allowed', $14, false, false, 'item', $15, $16, 'Tidy, off a wreck in the shed.')`,
+    [id, o.title, car ? 'cars' : 'car-parts', car ? 'sedan' : null, car ? 'car' : 'part', car ? 2008 : null, car ? 'unregistered' : null, o.start ?? o.asking ?? o.buy ?? 40,
+      o.method || 'auction', U[o.seller || 'OFS'], o.buy ?? null, o.asking ?? null, o.qty ?? 1, car ? '[]' : '[{"label":"Courier Australia-wide","cost":15}]', o.offers ?? true, o.pay ?? ['bank']]);
+    if (o.reserve) { await c.query(`update lots set has_reserve = true, reserve_met = false where id = $1`, [id]); }
+    await c.query(`insert into lot_private (lot_id, seller_address, reserve_price) values ($1, '3 Sample Road, Eagle Farm QLD 4009', $2)`, [id, o.reserve ?? null]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sam Offering', '{}', '{}')`, [id, U[o.seller || 'OFS']]);
+    if (o.draft) return id;
+    r = await as(o.seller || 'OFS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    if (r.error) ok(`offers: ${o.title} paid for`, false, r.error);
+    r = await as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status`);
+    if (r.error) ok(`offers: ${o.title} live`, false, r.error);
+    return id;
+  };
+  const lot = async (id) => (await c.query(`select * from lots where id = $1`, [id])).rows[0];
+  const mine = async (who, id) => (await as(who, `select price_offer_mine(${id}) m`)).rows?.[0]?.m;
+  const make = async (who, id, amount, o = {}) => as(who, `select price_offer_make(${id}, ${amount}, ${o.qty ?? 1}, ${o.key === null ? 'null' : `'${o.key ?? 'pickup'}'`}, $1::jsonb) m`, [o.to ? JSON.stringify(o.to) : null]);
+  const forSeller = async (id, who = 'OFS') => (await as(who, `select price_offers_for(${id}) p`)).rows?.[0]?.p;
+  const answer = async (offer, what, amount = 'null', who = 'OFS') => as(who, `select price_offer_answer(${offer}, '${what}', ${amount}) p`);
+  const told = async (who, like) => (await c.query(`select title, body, link, kind from notifications where user_id = $1 and title like $2 order by created_at desc, id desc limit 1`, [U[who], like])).rows[0];
+  const TO = { name: 'Ava Offering', line1: '5 Sample Street', suburb: 'Toowoomba', state: 'QLD', postcode: '4350' };
+
+  // whether a listing takes offers: its private seller's choice
+  q = await c.query(`select price_offer_limits() l, stock_row_columns() c`);
+  ok('offers: 24 hours, seven a buyer on a listing, up to $10,000,000, kept 90 days', JSON.stringify(q.rows[0].l) === '{"hours":24,"most":7,"keep_days":90,"price_max":10000000}'
+    || (q.rows[0].l.hours === 24 && q.rows[0].l.most === 7 && q.rows[0].l.price_max === 10000000 && q.rows[0].l.keep_days === 90), JSON.stringify(q.rows));
+  ok('offers: a listing\'s columns as the API writes them have it', q.rows[0].c.includes('takes_offers'), JSON.stringify(q.rows[0].c));
+  const LD = await put({ title: 'Holden VN door handle', draft: true });
+  ok('offers: a private seller\'s draft keeps the choice', (await lot(LD)).takes_offers === true && (await lot(LD)).seller_type === 'private');
+  await c.query(`update profiles set company_name = 'Zoe Parts Pty Ltd', abn = '51824753556' where id = $1`, [U.OFZ]);
+  const LZ = await put({ title: 'Ford XR6 grille', seller: 'OFZ' });
+  ok('offers: a business\'s listing never takes them, whatever it says', (await lot(LZ)).takes_offers === false && (await lot(LZ)).seller_type === 'business', JSON.stringify([(await lot(LZ)).takes_offers, (await lot(LZ)).seller_type]));
+  r = await as('OFZ', `select price_offers_switch(${LZ}, true)`);
+  ok('offers: nor can it turn them on', r.error === 'price_offer:offers are for private sellers\' listings', JSON.stringify(r));
+  ok('offers: and a buyer isn\'t offered one there', (await mine('OFA', LZ)) === null);
+
+  // an auction with a reserve and a Buy Now price: making one
+  const LA = await put({ title: 'Holden VN bonnet', start: 40, reserve: 300, buy: 400 });
+  ok('offers: the auction is live and takes them', (await lot(LA)).status === 'live' && (await lot(LA)).takes_offers === true, JSON.stringify((await lot(LA)).status));
+  let m = await mine('OFA', LA);
+  ok('offers: a buyer can make one: anything under the Buy Now price, up to seven', m?.can === true && m.min === 1 && m.max === 399 && m.left === 7 && m.offer === null && m.problem === null, JSON.stringify(m));
+  ok('offers: its seller isn\'t asked to', (await mine('OFS', LA)) === null);
+  r = await as('anon', `select price_offer_mine(${LA})`); ok('offers: nor anyone logged out', !!r.error, JSON.stringify(r));
+  for (const [what, args, want] of [['the seller\'s own', ['OFS', LA, 200], 'price_offer:this is your listing, so you can\'t make an offer on it'],
+    ['nothing', ['OFA', LA, 0], 'price_offer:offer an amount in whole dollars'], ['cents', ['OFA', LA, 120.5], 'price_offer:offer an amount in whole dollars'],
+    ['the Buy Now price', ['OFA', LA, 400], 'price_offer:offer less than the Buy Now price of $400, or buy it now'],
+    ['two of one thing', ['OFA', LA, 200, { qty: 2 }], 'price_offer:there\'s only one of these'], ['no way of getting it', ['OFA', LA, 200, { key: null }], 'price_offer:choose how you\'d get it'],
+    ['a way it doesn\'t have', ['OFA', LA, 200, { key: 'free' }], /^delivery_pick/], ['no address to send it to', ['OFA', LA, 200, { key: 'ship:0' }], /^ship_to:/],
+    ['a listing that isn\'t there', ['OFA', 1, 200], /^price_offer:that listing doesn't take offers/]]) {
+    r = await make(...args);
+    ok(`offers: refused in words: ${what}`, want instanceof RegExp ? want.test(r.error || '') : r.error === want, JSON.stringify(r));
+  }
+  r = await make('OFA', LA, 250, { key: 'ship:0', to: TO }); m = r.rows?.[0]?.m;
+  ok('offers: one goes: $250 and the courier on top, with the seller for 24 hours', m?.offer?.amount === 250 && m.offer.status === 'open' && m.offer.n === 1 && m.offer.shipping === 15
+    && m.offer.delivery?.label === 'Courier Australia-wide' && m.can === false && m.left === 6
+    && Math.abs(new Date(m.offer.ends_at) - Date.now() - 24 * 3600e3) < 120e3, JSON.stringify(r));
+  ok('offers: the address isn\'t in what either of them is shown', !JSON.stringify(m).includes('Sample Street') && !JSON.stringify(await forSeller(LA)).includes('Sample Street'));
+  q = await c.query(`select count(*)::int n from watchlist where user_id = $1 and lot_id = $2`, [U.OFA, LA]);
+  ok('offers: it\'s on the buyer\'s watchlist', q.rows[0].n === 1);
+  let n = await told('OFS', 'An offer of%');
+  ok('offers: the seller\'s told who, how much, how they\'d get it and until when', n?.title === 'An offer of $250 on your Holden VN bonnet' && n.kind === 'seller' && n.link === '/sell/dashboard?tab=active'
+    && n.body.startsWith('Ava150, with no feedback yet, offers you $250. They\'d have it sent: Courier Australia-wide, $15 on top. Accept it, decline it or send a counter-offer from My listings by ')
+    && n.body.endsWith('Brisbane time: after that it runs out. If you accept it, it\'s sold to them at that price.'), JSON.stringify(n));
+  q = await c.query(`select expires_at from outbox where dedupe_key like 'price-offer:%' and user_id = $1 and channel = 'email' order by id desc limit 1`, [U.OFS]);
+  ok('offers: and its email isn\'t sent once the offer\'s run out', q.rows[0]?.expires_at && Math.abs(new Date(q.rows[0].expires_at) - new Date(m.offer.ends_at)) < 1000, JSON.stringify(q.rows));
+  r = await make('OFA', LA, 260);
+  ok('offers: one at a time', r.error === 'price_offer:the seller has your offer already. Take it back first if you\'d like to change it', JSON.stringify(r));
+
+  // between the two of them
+  r = await as('OFB', `select * from price_offers`); ok('offers: nobody reads the offers themselves', /permission denied/.test(r.error || ''), JSON.stringify(r));
+  ok('offers: another buyer sees nothing of it', (await mine('OFB', LA))?.offer === null);
+  ok('offers: nor does a member who asks as the seller', (await forSeller(LA, 'OFB')) === null);
+  let s = await forSeller(LA);
+  ok('offers: the seller sees it with the member\'s name and feedback, never who they are', s?.on === true && s.can === true && s.open?.length === 1 && s.open[0].from === 'Ava150' && s.open[0].feedback?.total === 0
+    && s.max === 399 && s.earlier.length === 0 && !JSON.stringify(s).includes(U.OFA) && !/Offering|0491570302|ava\.150/.test(JSON.stringify(s)), JSON.stringify(s));
+  r = await as('OFA', `select account_deletion_blockers('${U.OFA}') b`);
+  q = await c.query(`select account_deletion_blockers($1) b`, [U.OFA]);
+  ok('offers: an account with one waiting isn\'t deleted yet', JSON.stringify(q.rows[0].b).includes('You have an offer on a listing, or a counter-offer to answer. Take it back or answer it first.'), JSON.stringify(q.rows));
+  r = await as('OFA', `select price_offers_waiting() w`);
+  ok('offers: the buyer\'s watchlist has what\'s waiting', r.rows?.[0]?.w?.length === 1 && Number(r.rows[0].w[0].lot_id) === LA && r.rows[0].w[0].amount === 250, JSON.stringify(r));
+
+  // declining, a counter-offer, another offer, and taking each back
+  const o1 = s.open[0].id;
+  r = await answer(o1, 'decline', 'null', 'OFB'); ok('offers: only its seller answers it', r.error === 'price_offer:we couldn\'t find that offer', JSON.stringify(r));
+  r = await answer(o1, 'maybe'); ok('offers: and only as they can', /^price_offer:that didn't work/.test(r.error || ''), JSON.stringify(r));
+  r = await answer(o1, 'decline'); s = r.rows?.[0]?.p;
+  ok('offers: declined, and in what\'s been answered', s?.open?.length === 0 && s.earlier?.[0]?.status === 'declined' && s.earlier[0].counter === null, JSON.stringify(r));
+  n = await told('OFA', 'Your offer on the Holden VN bonnet%');
+  ok('offers: the buyer\'s told, and how many are left', n?.title === 'Your offer on the Holden VN bonnet wasn\'t accepted' && n.kind === 'account' && n.link === `/lot/${LA}`
+    && n.body === 'The seller declined your offer of $250. You can make another offer while it\'s still listed (6 left).', JSON.stringify(n));
+  r = await answer(o1, 'accept'); ok('offers: declined is declined', r.error === 'price_offer:you\'ve declined that offer already', JSON.stringify(r));
+  q = await c.query(`select ship_to, decided_at from price_offers where id = $1`, [o1]);
+  ok('offers: and the address goes', q.rows[0].ship_to === null && !!q.rows[0].decided_at, JSON.stringify(q.rows));
+
+  await make('OFA', LA, 260); s = await forSeller(LA); const o2 = s.open[0].id;
+  r = await answer(o2, 'counter', 260); ok('offers: a counter-offer is more than the offer', r.error === 'price_offer:a counter-offer is more than their offer of $260', JSON.stringify(r));
+  r = await answer(o2, 'counter', 400); ok('offers: and less than the Buy Now price', r.error === 'price_offer:a counter-offer is less than your Buy Now price of $400', JSON.stringify(r));
+  r = await answer(o2, 'counter', 'null'); ok('offers: in whole dollars', r.error === 'price_offer:give your counter-offer in whole dollars', JSON.stringify(r));
+  r = await answer(o2, 'counter', 320); s = r.rows?.[0]?.p;
+  ok('offers: a counter-offer goes back, one an offer', s?.open?.[0]?.status === 'countered' && s.open[0].counter === 320 && !!s.open[0].counter_ends_at, JSON.stringify(r));
+  n = await told('OFA', 'A counter-offer on the%');
+  ok('offers: the buyer\'s told, with what they can do and until when', n?.title === 'A counter-offer on the Holden VN bonnet: $320'
+    && n.body.startsWith('You offered $260, and the seller would take $320. Accept it, decline it or make another offer on the listing by ')
+    && n.body.endsWith('after that it runs out. If you accept it, you\'re buying it at that price.'), JSON.stringify(n));
+  r = await answer(o2, 'accept'); ok('offers: the seller waits for the answer', /^price_offer:you've sent a counter-offer/.test(r.error || ''), JSON.stringify(r));
+  m = await mine('OFA', LA); ok('offers: the buyer can answer it or offer again', m?.offer?.status === 'countered' && m.can === true && m.left === 5, JSON.stringify(m));
+  r = await as('OFA', `select price_offer_reply(${LA}, 'withdraw')`);
+  ok('offers: their own offer is past taking back', r.error === 'price_offer:the seller has sent you a counter-offer: accept it or decline it', JSON.stringify(r));
+  r = await make('OFA', LA, 280); m = r.rows?.[0]?.m;
+  ok('offers: another offer answers the counter-offer', m?.offer?.n === 3 && m.offer.status === 'open', JSON.stringify(r));
+  n = await told('OFS', 'An offer of $280%');
+  ok('offers: and the seller\'s told it came after theirs', n?.body.includes('offers you $280, after your counter-offer of $320. They\'d pick it up. Accept it'), JSON.stringify(n));
+  q = await c.query(`select status from price_offers where id = $1`, [o2]); ok('offers: the counter-offer is declined by it', q.rows[0].status === 'declined', JSON.stringify(q.rows));
+  r = await as('OFA', `select price_offer_reply(${LA}, 'withdraw') m`);
+  ok('offers: taken back before it\'s answered', r.rows?.[0]?.m?.offer?.status === 'withdrawn' && r.rows[0].m.can === true && r.rows[0].m.left === 4, JSON.stringify(r));
+  n = await told('OFS', '%has been taken back');
+  ok('offers: the seller\'s told so', n?.title === 'An offer on your Holden VN bonnet has been taken back' && n.body === 'Ava150 took back their offer of $280. There\'s nothing you need to do.', JSON.stringify(n));
+  await make('OFA', LA, 285); s = await forSeller(LA); const o4 = s.open[0].id; await answer(o4, 'counter', 330);
+  r = await answer(o4, 'take_back');
+  ok('offers: a counter-offer can be taken back too, until it\'s answered', r.rows?.[0]?.p?.open?.length === 0, JSON.stringify(r));
+  n = await told('OFA', 'The seller took back%');
+  ok('offers: and the buyer hears', n?.title === 'The seller took back their counter-offer on the Holden VN bonnet' && n.body === 'It was $330. You can make another offer while it\'s still listed (3 left).', JSON.stringify(n));
+  r = await as('OFA', `select price_offer_reply(${LA}, 'accept')`);
+  ok('offers: so it can\'t be accepted', r.error === 'price_offer:the seller has taken that counter-offer back', JSON.stringify(r));
+
+  // time runs out: nobody can answer it, and the clock says so
+  await make('OFA', LA, 286); s = await forSeller(LA); const o5 = s.open[0].id;
+  await c.query(`update price_offers set ends_at = now() - interval '1 minute' where id = $1`, [o5]);
+  ok('offers: one that\'s run out isn\'t open to the seller any more', (await forSeller(LA)).open.length === 0);
+  r = await answer(o5, 'accept'); ok('offers: nor can it be accepted', r.error === 'price_offer:that offer has run out', JSON.stringify(r));
+  await make('OFB', LA, 200); s = await forSeller(LA); const oB = s.open[0].id; await answer(oB, 'counter', 350);
+  await c.query(`update price_offers set counter_ends_at = now() - interval '1 minute' where id = $1`, [oB]);
+  r = await as('service', `select price_offers_sweep() n`); ok('offers: the clock ends them', r.rows?.[0]?.n === 2, JSON.stringify(r));
+  n = await told('OFA', 'Your offer on the Holden VN bonnet has run out');
+  ok('offers: the buyer whose offer wasn\'t answered is told', n?.body === 'The seller didn\'t answer your offer of $286 in time. You can make another offer while it\'s still listed (2 left).', JSON.stringify(n));
+  n = await told('OFS', 'Your counter-offer on your Holden VN bonnet has run out');
+  ok('offers: and the seller whose counter-offer wasn\'t', n?.body === 'Ben150 didn\'t answer it in time. It was $350.', JSON.stringify(n));
+  r = await as('service', `select price_offers_sweep() n`); ok('offers: once each', r.rows?.[0]?.n === 0, JSON.stringify(r));
+
+  // seven a buyer on a listing
+  for (const amount of [287, 288]) { await make('OFA', LA, amount); s = await forSeller(LA); await answer(s.open[0].id, 'decline'); }
+  n = await told('OFA', 'Your offer on the Holden VN bonnet wasn%'); ok('offers: the seventh declined says so', n?.body === 'The seller declined your offer of $288. You\'ve made 7 offers on it, which is the most.', JSON.stringify(n));
+  m = await mine('OFA', LA); ok('offers: seven is the most', m?.can === false && m.left === 0 && m.used === 7, JSON.stringify(m));
+  r = await make('OFA', LA, 290); ok('offers: an eighth is refused', r.error === 'price_offer:you\'ve made 7 offers on this listing, which is the most', JSON.stringify(r));
+
+  // bidding meets the reserve: no more offers, and the ones waiting close
+  await make('OFB', LA, 210);
+  r = await as('OFC', `select place_bid(${LA}, 300)`); ok('offers: a bid meets the reserve', (await lot(LA)).reserve_met === true, JSON.stringify(r));
+  m = await mine('OFB', LA); ok('offers: so offers close', m?.offer?.status === 'closed' && m.offer.why === 'reserve' && m.can === false && m.problem === 'bidding has met the reserve, so it isn\'t taking offers any more', JSON.stringify(m));
+  n = await told('OFB', 'Your offer on the Holden VN bonnet has closed');
+  ok('offers: and their buyers are told', n?.body === 'You offered $210. Bidding has met the reserve, so the listing isn\'t taking offers any more. You can still bid on it.', JSON.stringify(n));
+  r = await make('OFB', LA, 310); ok('offers: none after it', r.error === 'price_offer:bidding has met the reserve, so it isn\'t taking offers any more', JSON.stringify(r));
+
+  // an auction without a reserve: an offer has to beat the bidding, and accepting one closes it
+  const LN = await put({ title: 'Holden VN tail light', start: 10 });
+  await as('OFC', `select place_bid(${LN}, 50)`);
+  const BID = Number((await lot(LN)).current_bid);
+  r = await make('OFA', LN, BID); ok('offers: without a reserve, more than the bidding', r.error === `price_offer:bidding is at $${BID}, so offer more than that`, JSON.stringify(r));
+  r = await make('OFA', LN, 20); ok('offers: and one over it goes', r.rows?.[0]?.m?.offer?.status === 'open' && r.rows[0].m.max === null, JSON.stringify(r));
+  r = await as('OFB', `select place_bid(${LN}, 40)`); if (r.error) ok('offers: another bid', false, r.error);
+  m = await mine('OFA', LN); ok('offers: until a bid reaches it', m?.offer?.status === 'closed' && m.offer.why === 'bid' && m.can === true, JSON.stringify([m, (await lot(LN)).current_bid]));
+  n = await told('OFA', 'Your offer on the Holden VN tail light has closed'); ok('offers: which its buyer hears', n?.body === 'You offered $20. Bidding has reached it. Offer more, or bid on it.', JSON.stringify(n));
+  await make('OFA', LN, 120, { key: 'ship:0', to: TO }); await make('OFX', LN, 100);
+  s = await forSeller(LN); const win = s.open.find((x) => x.from === 'Ava150');
+  ok('offers: two to choose from', s.open.length === 2 && win.amount === 120, JSON.stringify(s));
+  r = await answer(win.id, 'accept'); const INV = r.rows?.[0]?.p?.invoice_id;
+  let L = await lot(LN);
+  ok('offers: accepted: it\'s sold to them, and the auction\'s closed', L.status === 'sold' && L.winner_id === U.OFA && L.sold_via === 'offer' && L.notified_status === 'sold' && new Date(L.ends_at) <= new Date(), JSON.stringify([r, L.status]));
+  ok('offers: the listing never says for how much', L.sold_price === null && !JSON.stringify(L).includes('120'), JSON.stringify(L.sold_price));
+  q = await c.query(`select * from invoices where id = $1`, [INV]); const I = q.rows[0];
+  ok('offers: a sale like any other: the price is the offer, paid to the seller, sent where they said', I?.buyer_id === U.OFA && Number(I.price) === 120 && I.pay_method === 'direct' && I.sold_via === 'offer'
+    && I.delivery?.label === 'Courier Australia-wide' && Number(I.shipping) === 15 && I.ship_to?.line1 === '5 Sample Street', JSON.stringify(I));
+  m = await mine('OFA', LN); ok('offers: the buyer\'s listing links to their purchase', m?.offer?.status === 'accepted' && m.offer.invoice_id === INV && m.can === false, JSON.stringify(m));
+  n = await told('OFS', 'Sold: your Holden VN tail light%');
+  ok('offers: the seller\'s told it\'s sold and what happens now', n?.title === 'Sold: your Holden VN tail light for $120' && n.body.startsWith('You accepted an offer. The buyer pays you the $135 directly ($120 plus $15 shipping), into the account in your seller dashboard')
+    && n.link === '/sell/dashboard?tab=sold', JSON.stringify(n));
+  n = await told('OFC', 'The Holden VN tail light has sold');
+  ok('offers: bidders are told how it sold, never for how much', n?.body === 'The seller was taking offers and accepted one, so the auction has closed and your bid is no longer on it. Thanks for bidding.', JSON.stringify(n));
+  n = await told('OFX', 'Your offer on the Holden VN tail light has closed'); ok('offers: and so are the other offers', n?.body === 'You offered $100. It\'s sold.', JSON.stringify(n));
+  q = await c.query(`select count(*)::int n from notifications where user_id = $1 and title like 'Your offer on the Holden VN tail light%' and body like '%sold%'`, [U.OFA]);
+  ok('offers: not the buyer whose it was', q.rows[0].n === 0);
+  r = await as('OFS', `select seller_lot_sale(${LN}) s`); ok('offers: the seller has the sale and its buyer', Number(r.rows?.[0]?.s?.price) === 120 && r.rows[0].s.buyer?.name === 'Ava Offering' && r.rows[0].s.arrange === false, JSON.stringify(r));
+  q = await c.query(`select lot_sold_for(l) p, dealer_price_of(l) d, (select price from market_sold(now() - interval '1 hour', now() + interval '1 hour') x where x.lot_id = l.id) mk from lots l where l.id = $1`, [LN]).catch((e) => ({ rows: [{ e: e.message }] }));
+  ok('offers: our own figures know the price, and nothing else shows it', Number(q.rows[0].p) === 120 && q.rows[0].d === null, JSON.stringify(q.rows));
+  r = await as('OFS', `select my_listings_report() x`);
+  ok('offers: the seller\'s own spreadsheet has it', JSON.stringify(r.rows || r.error).includes('Holden VN tail light') && /Holden VN tail light[^\]]*"120"/.test(JSON.stringify(r.rows)), JSON.stringify(r.rows || r.error).slice(0, 900));
+
+  // Buy Now only, five the same: how many, and what's left
+  const LB = await put({ title: 'NGK spark plug BKR6E', method: 'buynow', buy: 40, qty: 5 });
+  r = await make('OFA', LB, 40); ok('offers: Buy Now only: less than its price each', r.error === 'price_offer:offer less than the Buy Now price of $40, or buy it now', JSON.stringify(r));
+  r = await make('OFA', LB, 30, { qty: 6 }); ok('offers: as many as there are', r.error === 'price_offer:choose how many, from 1 to 5', JSON.stringify(r));
+  await make('OFA', LB, 30, { qty: 2, key: 'ship:0', to: TO });
+  n = await told('OFS', 'An offer of $60%'); ok('offers: the seller\'s told what it comes to', n?.title === 'An offer of $60 for 2 ($30 each) on your NGK spark plug BKR6E' && n.body.includes('Courier Australia-wide, $30 on top.'), JSON.stringify(n));
+  s = await forSeller(LB); r = await answer(s.open[0].id, 'accept'); q = await c.query(`select * from invoices where id = $1`, [r.rows?.[0]?.p?.invoice_id]); L = await lot(LB);
+  ok('offers: two sold at the offer each, and it\'s still listed', L.status === 'live' && L.quantity_sold === 2 && Number(q.rows[0]?.price) === 60 && q.rows[0].quantity === 2 && Number(q.rows[0].unit_price) === 30 && Number(q.rows[0].shipping) === 30, JSON.stringify([r, q.rows]));
+  n = await told('OFS', 'Sold: 2 ×%'); ok('offers: and the seller\'s told how many are left', n?.title === 'Sold: 2 × NGK spark plug BKR6E for $60' && n.body.endsWith('It\'s still listed, with 3 left.') && n.link === '/sell/dashboard?tab=active', JSON.stringify(n));
+  await make('OFB', LB, 35, { qty: 3 }); r = await as('OFC', `select buy_now(${LB}, 1, 'pickup', null) x`);
+  m = await mine('OFB', LB); ok('offers: one for more than are left closes', m?.offer?.why === 'quantity' && m.stock === 2, JSON.stringify([r, m]));
+  await make('OFB', LB, 35, { qty: 1 }); r = await as('OFB', `select buy_now(${LB}, 1, 'pickup', null) x`);
+  m = await mine('OFB', LB); q = await c.query(`select count(*)::int n from notifications where user_id = $1 and title = 'Your offer on the NGK spark plug BKR6E has closed'`, [U.OFB]);
+  ok('offers: buying it another way closes your own, without telling you', m?.offer?.why === 'bought' && q.rows[0].n === 1, JSON.stringify([r, m, q.rows]));
+  await make('OFX', LB, 30); await c.query(`update lots set buy_now_price = 30 where id = $1`, [LB]);
+  m = await mine('OFX', LB); ok('offers: and so does its price coming down to it', m?.offer?.why === 'price' && m.max === 29, JSON.stringify(m));
+  await make('OFX', LB, 25); s = await forSeller(LB); r = await answer(s.open[0].id, 'accept'); L = await lot(LB);
+  ok('offers: the last one closes the listing', L.status === 'sold' && L.sold_via === 'offer' && L.winner_id === U.OFX && L.quantity_sold === 5, JSON.stringify(r));
+  n = await told('OFS', 'Sold: your NGK%'); ok('offers: and says so', n?.body.endsWith('That was the last one, so the listing has closed.') && n.link === '/sell/dashboard?tab=sold', JSON.stringify(n));
+
+  // an asking price: up to it, and the two of them arrange the rest
+  const LC = await put({ title: '2008 Holden Commodore SV6', car: true, method: 'classified', asking: 12000 });
+  r = await make('OFA', LC, 12001); ok('offers: an asking price is the most', r.error === 'price_offer:offer the asking price of $12,000 or less', JSON.stringify(r));
+  r = await make('OFA', LC, 11000); s = await forSeller(LC);
+  r = await answer(s.open[0].id, 'counter', 12001); ok('offers: for the seller too', r.error === 'price_offer:a counter-offer is your asking price of $12,000 or less', JSON.stringify(r));
+  await answer(s.open[0].id, 'counter', 11500);
+  r = await as('OFA', `select price_offer_reply(${LC}, 'accept') m`); const CAR = r.rows?.[0]?.m?.invoice_id; L = await lot(LC);
+  ok('offers: the buyer accepts the counter-offer: sold at it', L.status === 'sold' && L.sold_price === null && L.winner_id === U.OFA && !!CAR, JSON.stringify([r, L.status]));
+  q = await c.query(`select price, delivery, due_at from invoices where id = $1`, [CAR]); ok('offers: the price is the counter-offer', Number(q.rows[0].price) === 11500 && q.rows[0].delivery?.kind === 'pickup', JSON.stringify(q.rows));
+  n = await told('OFS', 'Sold: your 2008%');
+  ok('offers: the seller\'s told to arrange it with them', n?.body === 'Your counter-offer was accepted. The buyer pays you the $11,500 directly, the way you agree with them. Their name and number are in your seller dashboard: get in touch to arrange it. '
+    + 'They\'ll pick it up from you. Confirm there when you have the money, and hand it over or send it only once you do: never on a screenshot, an email or a call saying it\'s been paid.', JSON.stringify(n));
+  q = await c.query(`select count(*)::int n from notifications where user_id = $1 and title like 'Your listing has ended%2008%'`, [U.OFS]); ok('offers: not that it ended', q.rows[0].n === 0);
+  await c.query(`insert into seller_bank (user_id, account_name, bsb, account_number) values ($1, 'Sam Offering', '062000', '12345678') on conflict do nothing`, [U.OFS]).catch(() => null);
+  r = await as('OFA', `select sale_contacts('${CAR}') s`); const SC = r.rows?.[0]?.s;
+  ok('offers: the buyer gets the seller\'s name and number, and no account to pay into', SC?.arrange === true && SC.pay === null && SC.seller?.mobile === '0491570301', JSON.stringify(r));
+  await c.query(`update invoices set status = 'deposit_paid' where id = $1`, [CAR]);   // as the clock leaves it
+  await as('OFA', `select buyer_says_paid('${CAR}')`); n = await told('OFS', 'The buyer says they%2008%');
+  ok('offers: saying it\'s paid says so in the seller\'s words', /^They say they've paid you the \$11,500 \(reference TB-\d+\)\. Once you have the money \(not just a screenshot or an email\), confirm it in your seller dashboard, and hand it over or send it\.$/.test(n?.body || ''), JSON.stringify(n));
+  await as('OFS', `select seller_confirm_paid('${CAR}')`); n = await told('OFA', '%2008 Holden Commodore SV6%');
+  ok('offers: and confirming it tells the buyer to arrange the pick-up', n?.body.includes('Arrange a time and a place to pick it up with the seller if you haven\'t yet, and bring your licence.'), JSON.stringify(n));
+  // only what's true of a sale between the two of them (migration 151): never the agent model's money held by us, collection or release code
+  q = await c.query(`select title, body from notifications where created_at >= (select balance_paid_at from invoices where id = $1) - interval '1 second' and (title like '%2008 Holden Commodore SV6%' or body like '%2008 Holden Commodore SV6%')
+    and (title || body) ~* 'release code|paid us|we pay you|storage|Admin → Collections|Book a time'`, [CAR]);
+  ok('marketplace sale: paid says nothing of the agent model\'s', q.rows.length === 0, JSON.stringify(q.rows));
+  q = await c.query(`select (select count(*)::int from ownership_transfers where invoice_id = $1) t, (select collect_by from invoices where id = $1) c`, [CAR]);
+  ok('marketplace sale: and no transfer or collection is started for it', q.rows[0].t === 0 && q.rows[0].c === null, JSON.stringify(q.rows));
+  const LX = await put({ title: 'Holden VN badge', pay: ['cash'] }); q = await c.query(`select sale_arranged(l) a, sale_arranged(b) b from lots l, lots b where l.id = $1 and b.id = $2`, [LX, LB]);
+  ok('offers: cash only is arranged between them too, a bank transfer isn\'t', q.rows[0].a === true && q.rows[0].b === false, JSON.stringify(q.rows));
+
+  // the seller changes a key fact: an offer was on something else
+  await make('OFB', LX, 5); await c.query(`update lots set title = 'Holden VN boot badge' where id = $1`, [LX]);
+  m = await mine('OFB', LX); n = await told('OFB', 'Your offer on the Holden VN boot badge has closed');
+  ok('offers: a listing that changes closes the offers on it, and says to look again', m?.offer?.why === 'changed' && n?.link === `/lot/${LX}#changes` && n.body === 'You offered $5. The seller has changed the listing. See what\'s different, and offer again if you still want it.', JSON.stringify([m, n]));
+
+  // the switch: off stops new ones, and those sent run their time
+  await make('OFB', LX, 6);
+  r = await as('OFB', `select price_offers_switch(${LX}, false)`); ok('offers: only its seller turns them off', r.error === 'price_offer:we couldn\'t find that listing in your account', JSON.stringify(r));
+  r = await as('OFS', `select price_offers_switch(${LX}, false) p`); ok('offers: off: what\'s waiting stays', r.rows?.[0]?.p?.on === false && r.rows[0].p.open.length === 1, JSON.stringify(r));
+  r = await make('OFA', LX, 7); ok('offers: and no new ones', r.error === 'price_offer:the seller isn\'t taking offers on it', JSON.stringify(r));
+  ok('offers: a buyer who never made one isn\'t shown it', (await mine('OFA', LX)) === null);
+  m = await mine('OFB', LX); ok('offers: one who did still is', m?.offer?.status === 'open' && m.can === false, JSON.stringify(m));
+  await as('OFS', `select price_offers_switch(${LX}, true)`);
+
+  // accounts that close, and a seller who becomes a business
+  await make('OFX', LX, 8);
+  await c.query(`update profiles set suspended = true, suspended_at = now() where id = $1`, [U.OFX]);
+  q = await c.query(`select status, why from price_offers where lot_id = $1 and buyer_id = $2 order by n desc limit 1`, [LX, U.OFX]);
+  ok('offers: a closed account\'s offers close', q.rows[0].status === 'closed' && q.rows[0].why === 'account', JSON.stringify(q.rows));
+  r = await as('OFQ', `select set_member_name('Quin150')`);
+  const LQ = await put({ title: 'Toyota Hilux tray', seller: 'OFQ' });
+  await make('OFB', LQ, 30);
+  r = await as('OFQ', `select profile_business('{"company":"Quin Trays Pty Ltd","abn":"53004085616","gst":false,"switch":true}'::jsonb)`);
+  m = await mine('OFB', LQ);
+  ok('offers: a seller who becomes a business stops taking them', m?.offer?.why === 'seller' && (await lot(LQ)).takes_offers === false && m.can === false, JSON.stringify([r, m]));
+  const LS = await put({ title: 'Holden VN mirror' }); await make('OFB', LS, 12);
+  await c.query(`update profiles set suspended = true, suspended_at = now() where id = $1`, [U.OFS]);
+  m = await mine('OFB', LS); n = await told('OFB', 'Your offer on the Holden VN mirror has closed');
+  ok('offers: and so does one whose account is closed', m?.offer?.why === 'off' && n?.body === 'You offered $12. The listing isn\'t taking offers any more.', JSON.stringify([m, n]));
+  await c.query(`update profiles set suspended = false, suspended_at = null where id = $1`, [U.OFS]);
+
+  // our team sees who; nobody else asks
+  r = await as('ADM', `select admin_price_offers(${LN}) a`);
+  ok('offers: staff see each offer and who made it', r.rows?.[0]?.a?.length >= 3 && r.rows[0].a.some((x) => x.buyer?.email === 'ava.150@x.example' && x.status === 'accepted' && x.invoice_id === INV), JSON.stringify(r).slice(0, 700));
+  r = await as('OFS', `select admin_price_offers(${LN}) a`); ok('offers: a member doesn\'t', /not_admin/.test(r.error || ''), JSON.stringify(r));
+
+  // the listing comes down: what's waiting closes, a relist keeps the seller's choice, and the record goes after 90 days
+  await make('OFB', LS, 13); await as('OFS', `select seller_end_listing(${LS}, 'not_selling')`);
+  m = await mine('OFB', LS); ok('offers: taken down closes them', m?.offer?.why === 'listing', JSON.stringify(m));
+  r = await as('service', `select relist_core(${LS}) id`); ok('offers: a relist takes offers as its listing did', (await lot(r.rows?.[0]?.id))?.takes_offers === true, JSON.stringify(r));
+  await c.query(`update price_offers set decided_at = now() - interval '91 days' where lot_id = any($1::bigint[])`, [[LS, LX]]);
+  await as('service', `select price_offers_prune()`);
+  q = await c.query(`select lot_id, count(*)::int n from price_offers where lot_id = any($1::bigint[]) group by lot_id`, [[LS, LX]]);
+  ok('offers: kept 90 days after they\'re over, and while it\'s listed (seven is seven)', q.rows.length === 1 && Number(q.rows[0].lot_id) === LX, JSON.stringify(q.rows));
+
+  // a listing's Fixed Price Offer is read by its own seller, whatever row it's asked with
+  r = await as('OFB', `select fixed_offer_brief(jsonb_populate_record(l, jsonb_build_object('seller_id', '${U.OFB}'))) b from lots l where l.id = ${LS}`);
+  ok('offers: a Fixed Price Offer\'s brief is only its seller\'s, even asked with a made-up row', r.rows?.[0]?.b === null, JSON.stringify(r));
+}
+
+// ---------- the steps bidding goes up by (migration 151): Trade Me's, in whole dollars; the agent model's its own ----------
+{
+  const steps = async () => (await c.query(`select string_agg(x || ':' || bid_increment(x), ' ' order by x) s from unnest(array[0, 19, 199, 200, 999, 1000, 4999, 5000, 24999, 25000, 90000]::numeric[]) x`)).rows[0].s;
+  let s = await steps();
+  ok('bid steps: $1 to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then $100', s === '0:1 19:1 199:1 200:5 999:5 1000:10 4999:10 5000:50 24999:50 25000:100 90000:100', s);
+  const was = (await c.query(`select value v from settings where key = 'selling'`)).rows[0].v;
+  await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
+  s = await steps();
+  ok('bid steps: the agent model keeps $100, $250 and $500', s === '0:100 19:100 199:100 200:100 999:100 1000:100 4999:100 5000:250 24999:500 25000:500 90000:500', s);
+  await c.query(`update settings set value = $1 where key = 'selling'`, [was]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
