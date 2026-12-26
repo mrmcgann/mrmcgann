@@ -126,8 +126,8 @@ export class DeliveryDraft {
   template: `
     @let c = choice();
     @if (c && c.kind !== 'pickup') {
-      <div class="tot" style="font-weight:600"><span>{{ w.price }}</span><span>{{ money(price()) }}</span></div>
-      <div class="tot" style="font-weight:600" data-testid="buy-shipping"><span>{{ w.shipping }}</span><span>{{ cell() }}</span></div>
+      <div class="part"><span>{{ w.price }}</span><span>{{ money(price()) }}</span></div>
+      <div class="part" data-testid="buy-shipping"><span>{{ w.shipping }}</span><span>{{ cell() }}</span></div>
     }
     <div class="tot" data-testid="buy-total"><span>{{ label() }}</span><span>{{ money(price() + (ship() ?? 0)) }}</span></div>
   `,

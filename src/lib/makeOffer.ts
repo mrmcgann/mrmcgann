@@ -30,6 +30,9 @@ export const MAKE_OFFER = {
   tooLow: "Bidding is at {bid}, so offer {min} or more.",
   tooHigh: "Offer {max} or less.",
   pay: "You'd pay the seller",
+  /** under the total for an asking price: there's no account to pay into, so the two of them agree it (saleArranged());
+   *  anything else says how as Buy Now does */
+  arrange: "No buyer fees. You and the seller agree how you'll pay and when you'll get it. Their name and number are on your purchase page.",
   rules: "The seller has 24 hours to answer, or until the listing closes if that's sooner. You can take your offer back until they do. You can make up to {most} offers on a listing.",
   /** the tick, with a link to the Terms in the middle */
   ack: ["I've read the listing. If the seller accepts my offer, I've bought it at this price under the ", "Terms", "."],

@@ -110,6 +110,7 @@ const LOOK_EVERY = 30_000;
         @if (choices().length) { <tb-delivery-pick [choices]="choices()" [quantity]="quantity()" [combine]="me()?.combine" [(key)]="ship.key" [(address)]="ship.address" /> }
         <div class="allin" style="border:0;padding:0" data-testid="offer-total">
           <tb-delivery-total [price]="quantity() * (typed() ?? 0)" [choice]="ship.chosen()" [quantity]="quantity()" [pay]="w.pay" />
+          <div class="hint" style="margin:0" data-testid="offer-note">{{ payNote() }}</div>
         </div>
         <p class="hint" style="margin:0">{{ rules }}</p>
         <p class="hint" style="margin:0">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
@@ -129,7 +130,7 @@ const LOOK_EVERY = 30_000;
         <p class="muted">{{ acceptLead() }}</p>
         <div class="allin" style="border:0;padding:0" data-testid="counter-total">
           <tb-delivery-total [price]="(o.counter ?? 0) * o.quantity" [choice]="chosen()" [quantity]="o.quantity" [pay]="w.pay" />
-          <div class="hint" style="margin:0">{{ buyNow.note(ways()) }}</div>
+          <div class="hint" style="margin:0" data-testid="counter-note">{{ payNote() }}</div>
         </div>
         <p class="hint" style="margin:0">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
         @if (msg(); as m) { @if (!m.ok) { <div class="notice bad" role="alert">{{ m.text }}</div> } }
@@ -159,7 +160,6 @@ export class OfferBox {
 
   readonly w = MAKE_OFFER;
   readonly b = BUY_ONLY;
-  readonly buyNow = BUY_NOW;
   readonly rules = fillOffer(MAKE_OFFER.rules, { most: OFFER_LIMITS.most });
   readonly takeBackAsk = fillOffer(MAKE_OFFER.takeBackAsk, { most: OFFER_LIMITS.most });
 
@@ -172,7 +172,8 @@ export class OfferBox {
   readonly hint = computed(() => offerHint(this.range().min, this.range().max));
   /** how many can be offered for: what's left of a Buy Now only listing */
   readonly stock = computed(() => (this.lot().method === 'buynow' ? Math.max(leftOf(this.lot()), 1) : 1));
-  readonly ways = computed(() => paymentLines(this.lot()));
+  /** how they'd pay: into the seller's account, or (an asking price) the way the two of them agree */
+  readonly payNote = computed(() => (this.lot().method === 'classified' ? this.w.arrange : BUY_NOW.note(paymentLines(this.lot()))));
   readonly rights = computed(() => consumerRights('market', this.lot().seller_type));
   private readonly counter = computed(() => { const o = this.offer(); return o?.counter ? offerMoney(o.counter, o.quantity) : ''; });
   readonly acceptLabel = computed(() => fillOffer(this.w.accept, { counter: this.counter() }));

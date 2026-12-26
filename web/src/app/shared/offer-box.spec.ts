@@ -65,7 +65,8 @@ describe('Make an offer (migration 150)', () => {
     tick('offer-ack');
     await settle();
     expect(q('offer-send-btn')!.textContent).toBe('Send offer of $250');
-    expect(q('offer-total')!.textContent).toBe('Total to pay the seller$250');
+    expect(q('offer-total')!.textContent).toContain('Total to pay the seller$250');
+    expect(q('offer-note')!.textContent).toContain('Pay the seller directly: bank transfer.');
     q('offer-send-btn')!.click();
     await settle();
     expect(sent).toEqual([{ lotId: 901, op: 'make', amount: 250, quantity: 1, delivery: 'pickup' }]);
@@ -160,6 +161,13 @@ describe('Make an offer (migration 150)', () => {
     q('make-offer-again')!.click();
     await settle();
     expect(q('offer-replaces')!.textContent).toBe("Sending this says no to the seller's counter-offer of $320.");
+  });
+
+  it('an asking price: the two agree how it\'s paid, never an account to pay into', async () => {
+    const { q, settle } = open({ lot: lot({ method: 'classified', asking_price: 12000, category: 'cars', buy_now_price: null, has_reserve: false }), me: me(side({ max: 12000 })) });
+    q('make-offer-btn')!.click();
+    await settle();
+    expect(q('offer-note')!.textContent).toBe("No buyer fees. You and the seller agree how you'll pay and when you'll get it. Their name and number are on your purchase page.");
   });
 
   it('how it ended, with another while there are some left; and the purchase once it\'s accepted', () => {

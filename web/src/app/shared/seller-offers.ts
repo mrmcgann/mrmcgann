@@ -25,7 +25,7 @@ type Step = 'accept' | 'decline' | 'counter' | 'back';
     .row.apart{justify-content:space-between;gap:4px 12px}
     .one{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;background:#FFFFFF}
     .btn{height:44px;font-size:15px}
-    .step{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+    .so-ask{display:flex;flex-direction:column;gap:10px;padding-top:4px}
   `,
   template: `
     @let v = view();
@@ -46,7 +46,7 @@ type Step = 'accept' | 'decline' | 'counter' | 'back';
           @if (step()?.id === o.id) {
             @switch (step()!.do) {
               @case ('counter') {
-                <form class="step" novalidate (submit)="counter($event, o)">
+                <form class="so-ask" novalidate (submit)="counter($event, o)">
                   <label class="field"><span>{{ o.quantity > 1 ? w.counterLabelEach : w.counterLabel }}</span>
                     <span class="moneyin" style="height:48px;font-size:18px;max-width:240px"><span class="muted">$</span><input inputmode="numeric" autocomplete="off" style="font-size:18px" [value]="amount()" (input)="amount.set($any($event.target).value)" [attr.data-testid]="'counter-amount-' + o.id" /></span>
                     <span class="hint">{{ hint(o) }}</span>
@@ -58,7 +58,7 @@ type Step = 'accept' | 'decline' | 'counter' | 'back';
                 </form>
               }
               @default {
-                <div class="step" [attr.data-testid]="'offer-ask-' + o.id">
+                <div class="so-ask" [attr.data-testid]="'offer-ask-' + o.id">
                   <span>{{ ask(o) }}</span>
                   <span class="row">
                     <button type="button" class="btn" [class.btn-blue]="step()!.do === 'accept'" [class.btn-dark]="step()!.do !== 'accept'" [disabled]="busy()" (click)="yes(o)" [attr.data-testid]="'offer-yes-' + o.id">{{ yesLabel() }}</button>
