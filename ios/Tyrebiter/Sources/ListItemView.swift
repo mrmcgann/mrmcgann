@@ -852,9 +852,7 @@ struct PhotosStep<Nav: View>: View {
 
     private func thumb(_ p: ListingPhoto, cover: Bool) -> some View {
         ZStack(alignment: .topTrailing) {
-            AsyncImage(url: URL(string: p.url.hasPrefix("/") ? app.web(p.url).absoluteString : p.url)) { phase in
-                if let image = phase.image { image.resizable().scaledToFill() } else { Palette.panel }
-            }
+            RemotePhoto(url: p.url.hasPrefix("/") ? app.web(p.url).absoluteString : p.url, placeholder: Palette.panel)
             .frame(minWidth: 100, maxWidth: .infinity, minHeight: 100, maxHeight: 100)
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

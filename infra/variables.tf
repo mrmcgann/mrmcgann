@@ -64,9 +64,15 @@ variable "read_pool_nodes" {
 }
 
 variable "fastly_shield" {
-  description = "The Fastly POP that shields Cloud Run (the one nearest Sydney; see Fastly's list of shield POPs). Empty: no shield."
+  description = "The Fastly POP that shields Cloud Run and the photo bucket, so each is asked once whichever POP a visitor reaches (sydney-au: Sydney, beside australia-southeast1; see Fastly's list of shield locations). Empty: no shield, which the Image Optimizer can't run without."
   type        = string
-  default     = ""
+  default     = "sydney-au"
+}
+
+variable "fastly_image_optimizer" {
+  description = "Fastly's Image Optimizer: listing photos and stores' pictures made at the width each page, app or email asks for (src/lib/photoSizes.ts), the way Trade Me serves its photos. A paid add-on: Fastly adds it to the account. Needs fastly_shield. False serves every photo as it was uploaded."
+  type        = bool
+  default     = true
 }
 
 variable "stripe_publishable_key" {

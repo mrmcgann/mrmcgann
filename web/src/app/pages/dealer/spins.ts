@@ -15,6 +15,7 @@ import type { BlurSource } from './spin-blur';
 import { SpinBlurPanel, type BlurSaved } from './spin-blur-panel';
 import { SpinMaker } from './spin-maker';
 import { SpinSpotsEditor } from './spin-spots';
+import { Photo } from '../../shared/photo';
 
 /** A spin being blurred: its listing, its own pictures, its size and which way it turns. */
 interface Blurring { listing: SpinListing; sources: BlurSource[]; width: number; height: number; reverse: boolean; fromMaker: boolean }
@@ -32,7 +33,7 @@ interface Blurring { listing: SpinListing; sources: BlurSource[]; width: number;
  */
 @Component({
   selector: 'tb-dealer-spins',
-  imports: [RouterLink, InsideView, InsideMaker, SpinBlurPanel, SpinView, SpinMaker, SpinSpotsEditor],
+  imports: [RouterLink, InsideView, InsideMaker, SpinBlurPanel, SpinView, SpinMaker, SpinSpotsEditor, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -97,7 +98,7 @@ interface Blurring { listing: SpinListing; sources: BlurSource[]; width: number;
             @for (l of p.listings; track l.id) {
               <li class="dl-item sp-item" [attr.data-testid]="'sp-row-' + l.id">
                 <a class="dl-cell" [routerLink]="['/lot', l.id]">
-                  @if (l.cover_url) { <img [src]="l.cover_url" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
+                  @if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="auto, 72px" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
                   <span class="dl-cell-t"><b>{{ l.title }}</b>
                     @if (l.stock_ref) { <span class="muted">{{ w.stock(l.stock_ref) }}</span> }
                     @if (l.status !== 'live') { <span class="sp-chip">{{ l.status === 'draft' ? w.draft : w.scheduled }}</span> }

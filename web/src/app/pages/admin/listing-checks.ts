@@ -8,6 +8,7 @@ import { Site } from '../../core/site';
 import { staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
+import { Photo } from '../../shared/photo';
 
 /** admin_screen_checks() (migration 98). */
 interface Checks { listing: (ScreenCheck & { cleared_by: string | null }) | null; history: ScreenCheck[]; questions: ScreenCheck[] }
@@ -20,7 +21,7 @@ interface Checks { listing: (ScreenCheck & { cleared_by: string | null }) | null
  */
 @Component({
   selector: 'tb-listing-checks',
-  imports: [RouterLink, StaffAction, StaffState],
+  imports: [RouterLink, StaffAction, StaffState, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -35,7 +36,7 @@ interface Checks { listing: (ScreenCheck & { cleared_by: string | null }) | null
             @if (l.status === 'done') { <span class="muted" style="font-size:14px" data-testid="check-seen">{{ w.photosSeen(l.photo_ids.length, photos().length) }}</span> }
             @if (pointed(l); as shown) { @if (shown.length) {
               <span style="font-size:14px;font-weight:700">{{ w.photosShown }}</span>
-              <div class="pill-row" data-testid="check-photos">@for (p of shown; track p.id) { <img [src]="site.photo(p.path)" alt="" style="width:132px;height:99px;object-fit:cover;border-radius:8px;outline:3px solid var(--urgent)" /> }</div>
+              <div class="pill-row" data-testid="check-photos">@for (p of shown; track p.id) { <img [tbPhoto]="site.photo(p.path)" photoSizes="132px" alt="" style="width:132px;height:99px;object-fit:cover;border-radius:8px;outline:3px solid var(--urgent)" /> }</div>
             } }
             @if (l.cleared_at) { <span data-testid="check-cleared">{{ w.cleared(l.cleared_by || w.someone, when(l.cleared_at), l.cleared_note) }}</span> }
             <span class="pill-row">

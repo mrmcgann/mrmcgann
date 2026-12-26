@@ -148,8 +148,6 @@ extension Words {
 
     public static func bidOutbid(_ bid: Double) -> String { "Another bidder's maximum is higher. The current bid is now \(money(bid)). Try a higher maximum." }
     public static func bidMinimum(_ min: Double) -> String { "Enter \(money(min)) or more." }
-    /// Under the price: what winning means (the seller is paid directly).
-    public static func winAt(_ price: Double) -> String { "Win at \(money(price)) and you pay the seller" }
 
     /// How the buyer pays, after "No buyer fees." (the bid words' `noFees`).
     public static func payWays(_ ways: [String], gstInc: Bool, noFees: String) -> String {

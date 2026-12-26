@@ -205,9 +205,7 @@ struct ListingBody: View {
             } else {
                 TabView {
                     ForEach(photos.indices, id: \.self) { index in
-                        AsyncImage(url: photos[index]) { phase in
-                            if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
-                        }
+                        RemotePhoto(url: photos[index].absoluteString)
                         .accessibilityLabel("Photo \(index + 1) of \(photos.count)")
                         // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88),
                         // and its YouTube video after it (migration 124)

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { DomSanitizer } from '@angular/platform-browser';
 import { VIDEO_WORDS, youtubeEmbed, youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { SPOT_KINDS, SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
+import { Photo } from './photo';
 
 /**
  * A hotspot's card (migration 144), opened from its dot or the list under a 360° spin or a listing's inside: its kind
@@ -11,6 +12,7 @@ import { SPOT_KINDS, SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
  */
 @Component({
   selector: 'tb-spot-card',
+  imports: [Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .sc{position:relative;box-sizing:border-box;padding:14px 46px 12px 14px;border-radius:14px;background:#FFFFFF;color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.25);
@@ -36,7 +38,7 @@ import { SPOT_KINDS, SPOT_WORDS, type ListingSpot } from '@/lib/spinSpots';
       <span class="sc-kind" [class.damage]="s.kind === 'damage'">{{ kinds[s.kind].name }}</span>
       <b>{{ s.label }}</b>
       @if (s.note) { <p>{{ s.note }}</p> }
-      @if (s.photo) { <img [src]="s.photo" [alt]="w.photo(s.label)" loading="lazy" data-testid="spot-card-photo" /> }
+      @if (s.photo) { <img [tbPhoto]="s.photo" photoSizes="auto, (max-width: 480px) calc(100vw - 96px), 380px" [alt]="w.photo(s.label)" loading="lazy" data-testid="spot-card-photo" /> }
       @if (videoId(); as v) {
         <div class="sc-vid" data-testid="spot-card-video">
           @if (playing() && embedUrl(); as src) {

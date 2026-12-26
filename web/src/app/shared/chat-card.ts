@@ -7,6 +7,7 @@ import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 import { Session } from '../core/session';
 import { ChatThread } from './chat-thread';
+import { Photo } from './photo';
 
 /**
  * "Chat with {store}" on a live listing of a business that has live chat on (migration 137), the way Trade Me Motors'
@@ -17,7 +18,7 @@ import { ChatThread } from './chat-thread';
  */
 @Component({
   selector: 'tb-chat-card',
-  imports: [RouterLink, ChatThread],
+  imports: [RouterLink, ChatThread, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .cc{display:flex;flex-direction:column;gap:12px;scroll-margin-top:96px}
@@ -35,7 +36,7 @@ import { ChatThread } from './chat-thread';
     <section class="soft cc" id="chat" [attr.aria-label]="title()" data-testid="lot-chat">
       @if (!opened()) {
         <div class="cc-head">
-          @if (store().logo_url; as logo) { <img class="cc-logo" [src]="logo" alt="" width="44" height="44" loading="lazy" /> }
+          @if (store().logo_url; as logo) { <img class="cc-logo" [tbPhoto]="logo" photoSizes="auto, 44px" alt="" width="44" height="44" loading="lazy" /> }
           @else { <span class="cc-initial" [style.background]="store().colour || null" aria-hidden="true">{{ letter() }}</span> }
           <span class="cc-who">
             <b>{{ title() }}</b>

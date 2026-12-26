@@ -13,6 +13,7 @@ import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
 import { routeOf } from '../shared/links';
 import { NotFoundBody } from './not-found';
+import { Photo } from '../shared/photo';
 
 /** A dealer as the directory lists it (GET /api/dealers: dealer_directory() with each logo's address). */
 interface Dealer { slug: string; name: string; logo_url: string | null; colour: string; street: string | null; suburb: string | null; state: string | null;
@@ -38,7 +39,7 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
  */
 @Component({
   selector: 'tb-dealers-page',
-  imports: [RouterLink, NotFoundBody],
+  imports: [RouterLink, NotFoundBody, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown(); as s) {
@@ -84,7 +85,7 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
                 @for (x of d.dealers; track x.slug) {
                   <li class="dd-row" [attr.data-testid]="'dd-' + x.slug">
                     <span class="dd-logo" [style.background]="x.colour" [style.color]="ink(x.colour)" aria-hidden="true">
-                      @if (x.logo_url) { <img [src]="x.logo_url" alt="" width="56" height="56" loading="lazy" /> } @else { {{ x.name.charAt(0) }} }
+                      @if (x.logo_url) { <img [tbPhoto]="x.logo_url" photoSizes="auto, 56px" alt="" width="56" height="56" loading="lazy" /> } @else { {{ x.name.charAt(0) }} }
                     </span>
                     <span class="dd-main">
                       <a class="dd-name" [routerLink]="['/stores', x.slug]">{{ x.name }}</a>

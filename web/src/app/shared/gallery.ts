@@ -5,6 +5,7 @@ import { INSIDE_VIEW } from '@/lib/insides';
 import { VIDEO_WORDS, youtubeEmbed, youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { CarArt } from './car-art';
 import { InsideView } from './inside-view';
+import { Photo } from './photo';
 import { SpinView } from './spin-view';
 
 export type GalleryPhoto = { url: string; angle?: string | null; credit?: string | null; credit_url?: string | null };
@@ -26,7 +27,7 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
  */
 @Component({
   selector: 'tb-gallery',
-  imports: [CarArt, InsideView, SpinView],
+  imports: [CarArt, InsideView, Photo, SpinView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .mosaic .spin-tag{bottom:auto;top:12px;left:12px}
@@ -66,7 +67,7 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
               @if (p.video) {
                 <span class="vid-tile"><span class="vid-play" aria-hidden="true">▶</span><span>{{ vw.tag }}</span></span>
               } @else {
-                <img [src]="p.url" [alt]="k === 0 ? title() : label(k)" [attr.loading]="k === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="k === 0 ? 'high' : 'auto'" />
+                <img [tbPhoto]="p.url" [photoSizes]="tileSizes(k)" [alt]="k === 0 ? title() : label(k)" [attr.loading]="k === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="k === 0 ? 'high' : 'auto'" />
               }
               @if (p.spin) { <span class="spin-tag">{{ tag }}</span> }
               @if (k === 4 && items().length > 5) { <span class="more">+{{ items().length - 5 }}</span> }
@@ -114,7 +115,7 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
                   [style.width]="'min(100%, calc((100dvh - ' + (s.spots?.length ? 240 : 190) + 'px) * ' + s.width + ' / ' + s.height + '))'" />
               }
             } @else {
-              <img [src]="items()[i()]?.url" [alt]="label(i())" />
+              <img [tbPhoto]="items()[i()]?.url" [alt]="label(i())" />
             }
           </div>
           @if (items().length > 1) {
@@ -122,7 +123,7 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
             <button class="lb-arrow r" (click)="go(1)" aria-label="Next">›</button>
             <div class="lb-strip" role="group" aria-label="All photos">
               @for (p of items(); track $index; let k = $index) {
-                <button [class.on]="k === i()" [class.spin]="p.spin" [attr.aria-pressed]="k === i()" [attr.aria-label]="label(k)" (click)="i.set(k)">@if (p.video) {<span class="vid-thumb" aria-hidden="true">▶</span>} @else {<img [src]="p.url" alt="" loading="lazy" />}@if (p.spin) {<span aria-hidden="true">{{ tag }}</span>}</button>
+                <button [class.on]="k === i()" [class.spin]="p.spin" [attr.aria-pressed]="k === i()" [attr.aria-label]="label(k)" (click)="i.set(k)">@if (p.video) {<span class="vid-thumb" aria-hidden="true">▶</span>} @else {<img [tbPhoto]="p.url" photoSizes="auto, 72px" alt="" loading="lazy" />}@if (p.spin) {<span aria-hidden="true">{{ tag }}</span>}</button>
               }
             </div>
           }
@@ -165,6 +166,16 @@ export class Gallery {
   /** the player's address, made once from the checked id (a new one each time would load it again) */
   readonly embedUrl = computed(() => { const v = this.videoId(); return v ? this.sanitizer.bypassSecurityTrustResourceUrl(youtubeEmbed(v)) : null; });
   readonly tiles = computed(() => this.items().slice(0, 5));
+
+  /** How wide a tile's photo is drawn (it fills its tile, so a tile taller than the photo needs a wider photo), for the
+   *  size the browser downloads (photo.ts): the first beside the rest on a computer, every tile in four columns under
+   *  the first on a phone (the first across it, the rest square). */
+  tileSizes(k: number): string {
+    const n = this.tiles().length;
+    if (k === 0) return `(max-width: 760px) 100vw, ${n === 1 ? 'min(1320px, 100vw)' : n === 2 ? 'min(880px, 61vw)' : 'min(820px, 56vw)'}`;
+    const drawn = n === 2 ? 'min(800px, 56vw)' : n === 3 ? 'min(440px, 31vw)' : n === 4 && k === 1 ? 'min(660px, 46vw)' : 'min(400px, 28vw)';
+    return `auto, (max-width: 760px) 34vw, ${drawn}`;
+  }
   readonly credits = computed(() => {
     const seen = new Map<string, string | null>();
     for (const p of this.photos()) if (p.credit && !seen.has(p.credit)) seen.set(p.credit, p.credit_url || null);

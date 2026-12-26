@@ -74,18 +74,22 @@ public static partial class OutboxWords
     }
 
     // a card: the photo (or a "No photo" box in its place, so the cards line up) beside the title and its line, each a link
-    // to the listing, its mark (Sponsored) above the title
+    // to the listing, its mark (Sponsored) above the title; the photo at twice the size it's shown (Photos.Sized), never
+    // the one uploaded
     private static string CardHtml(Business b, MailCard c)
     {
         var href = Esc(b.SiteUrl + c.Href);
         var pic = c.Img is null
             ? $"<a href=\"{href}\" style=\"display:block;width:120px;height:90px;border-radius:10px;background:#F5F5F7;color:#6E6E73;font-size:12px;line-height:90px;text-align:center;text-decoration:none\">No photo</a>"
-            : $"<a href=\"{href}\"><img src=\"{Esc(c.Img)}\" width=\"120\" height=\"90\" alt=\"\" style=\"display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7\"></a>";
+            : $"<a href=\"{href}\"><img src=\"{Esc(Photos.Sized(c.Img, CardPhotoPixels)!)}\" width=\"120\" height=\"90\" alt=\"\" style=\"display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7\"></a>";
         var img = $"<td width=\"120\" valign=\"top\" style=\"width:120px;padding:0 14px 0 0\">{pic}</td>";
         var line = c.Line.Length == 0 ? "" : $"<div style=\"font-size:14px;line-height:1.45;color:#6E6E73;margin-top:4px\">{Esc(c.Line)}</div>";
         var tag = string.IsNullOrEmpty(c.Tag) ? "" : $"<div style=\"font-size:12px;font-weight:700;line-height:1.3;color:#6E6E73;margin:0 0 2px\">{Esc(c.Tag)}</div>";
         return $"<tr><td style=\"padding:0 0 16px\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>{img}<td valign=\"top\">{tag}<a href=\"{href}\" style=\"font-size:16px;font-weight:700;line-height:1.3;color:#1D1D1F;text-decoration:none\">{Esc(c.Title)}</a>{line}</td></tr></table></td></tr>";
     }
+
+    /// <summary>How wide a card's photo is asked for: twice the 120 pixels it's shown at (a sharp photo on any phone).</summary>
+    private const int CardPhotoPixels = 240;
 
     private static string Esc(string s) => s.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal)
         .Replace(">", "&gt;", StringComparison.Ordinal).Replace("\"", "&quot;", StringComparison.Ordinal);

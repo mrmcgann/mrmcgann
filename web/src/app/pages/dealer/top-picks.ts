@@ -5,6 +5,7 @@ import { TOP_PICKS_MAX, TOP_PICKS_PAGE, TOP_PICKS_SHOWN, topPickMatches, topPick
 import { money } from '@/lib/format';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
+import { Photo } from '../../shared/photo';
 
 /**
  * Top picks (/dealer/top-picks; migration 108, the "Top picks" on a Trade Me Motors dealer's Micro-Site): up to 10 of
@@ -15,7 +16,7 @@ import { errorText } from '../../core/errors';
  */
 @Component({
   selector: 'tb-dealer-top-picks-page',
-  imports: [RouterLink],
+  imports: [RouterLink, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -48,7 +49,7 @@ import { errorText } from '../../core/errors';
               <li class="dl-item tp-item" [attr.data-testid]="'tp-pick-' + l.id">
                 <span class="tp-n" aria-hidden="true">{{ i + 1 }}</span>
                 <a class="dl-cell" [routerLink]="['/lot', l.id]">
-                  @if (l.cover_url) { <img [src]="l.cover_url" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
+                  @if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="auto, 72px" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
                   <span class="dl-cell-t"><b>{{ l.title }}</b><span class="muted">{{ line(l) }}</span></span>
                 </a>
                 <span class="tp-acts">
@@ -78,7 +79,7 @@ import { errorText } from '../../core/errors';
               @for (l of shown(); track l.id) {
                 <li class="dl-item tp-item" [attr.data-testid]="'tp-row-' + l.id">
                   <a class="dl-cell" [routerLink]="['/lot', l.id]">
-                    @if (l.cover_url) { <img [src]="l.cover_url" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
+                    @if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="auto, 72px" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
                     <span class="dl-cell-t"><b>{{ l.title }}</b><span class="muted">{{ line(l) }}</span></span>
                   </a>
                   @if (isPicked(l.id)) {

@@ -37,6 +37,7 @@ import { CompareTick } from '../shared/compare';
 import { DealerBox } from '../shared/dealer-box';
 import { StorePromos } from '../shared/store-promos';
 import { ChatCard } from '../shared/chat-card';
+import { Photo } from '../shared/photo';
 
 const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -71,7 +72,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -161,7 +162,7 @@ function details(lot: Lot): [string, string][] {
                 } @else if (s.store; as st) {
                   <a [routerLink]="['/stores', st.slug]" class="stat-row" data-testid="seller-store"
                      style="border-radius:22px;padding:10px 16px;flex-wrap:wrap;justify-content:center;gap:12px" [style.background]="st.colour" [style.color]="textOn(st.colour)">
-                    @if (st.logo_url || (st.logo_path ? site.storeImage(st.logo_path) : ''); as logo) { <img [src]="logo" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover;background:#FFFFFF" /> }
+                    @if (st.logo_url || (st.logo_path ? site.storeImage(st.logo_path) : ''); as logo) { <img [tbPhoto]="logo" photoSizes="32px" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover;background:#FFFFFF" /> }
                     <span>Sold by <b>{{ st.name }}</b></span>
                     <span>{{ summary(s.summary) }}</span>
                     @if (st.licence) { <span>{{ st.licence }}</span> }

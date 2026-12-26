@@ -15,6 +15,11 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    then `gcloud storage buckets update gs://PROJECT-terraform --versioning`.
 3. **Apply**: with a Fastly API token in `FASTLY_API_KEY`,
    `terraform init -backend-config="bucket=PROJECT-terraform"` then `terraform plan` and `terraform apply`.
+   Fastly shields everything from Sydney (`fastly_shield`, "sydney-au") and resizes photos with its Image Optimizer
+   (`fastly_image_optimizer`; docs/legal-basis.md section 99), the way Trade Me serves its photos: ask Fastly to add the
+   Image Optimizer to the account first (it's a paid add-on), or set `fastly_image_optimizer = false` to serve every photo
+   as it was uploaded. Try it once the site's live: a listing photo's address with `?width=320` added comes back 320 pixels
+   wide (as WebP in a browser), and with `?width=321` as it was uploaded.
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
@@ -223,7 +228,9 @@ month; its two rules are within the first five), and its bucket and CDN a few ce
 GitHub Actions, which is free for a public repository; its texts are Twilio's usual price, only when the site's down.
 The on-call number is Twilio's monthly price for an Australian mobile number, and each reply Twilio's price for a text
 received. The spin blur is Cloud Vision's price for object localization (the first 1,000 pictures a month free, then
-US$2.25 a thousand), up to 24 pictures a spin, and at most 600 spins a day across the site (`BLUR_LIMITS`).
+US$2.25 a thousand), up to 24 pictures a spin, and at most 600 spins a day across the site (`BLUR_LIMITS`). Fastly's Image
+Optimizer is billed per photo request it handles (only a listing photo or a store's picture asked for at a width; each is
+made once at the shield and kept), on Fastly's quote with the WAF and DDoS protection.
 
 ## Checks
 

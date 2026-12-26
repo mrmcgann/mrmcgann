@@ -131,9 +131,7 @@ struct MyListingThumb: View {
             Palette.backdrop(listing.backdrop)
             // the API may give the photo's path on the website ("/lot-photos/…")
             if let cover = listing.coverUrl, let url = URL(string: cover.hasPrefix("/") ? app.web(cover).absoluteString : cover) {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
-                }
+                RemotePhoto(url: url.absoluteString)
             } else {
                 CarArt(type: listing.vehicleType ?? app.shared.category(listing.category)?.silhouette).padding(8)
             }

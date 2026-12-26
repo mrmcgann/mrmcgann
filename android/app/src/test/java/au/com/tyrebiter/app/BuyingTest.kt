@@ -72,7 +72,6 @@ class BuyingTest {
             assertEquals(c.str("help"), BuyLines.bidHelp(n))
             assertEquals(c.str("minimum"), BuyLines.bidMinimum(n))
             assertEquals(c.str("outbid"), BuyLines.bidOutbid(n))
-            assertEquals(c.str("winAt"), BuyLines.winAt(n))
             assertEquals(c.str("leading"), BuyLines.bidLeading(n, n * 2))
             assertEquals(c.str("leadingExtended"), BuyLines.bidLeading(n, n + 1, extended))
             assertEquals(c.str("confirmTitle"), BuyLines.confirmTitle(n))

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { CATEGORIES } from '@/lib/vehicles';
+import { CATEGORIES } from '@/lib/categories';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
 import type { Facets, Suggestion } from '@/lib/search';
 import { PHOTO_BUTTON } from '@/lib/photoButton';

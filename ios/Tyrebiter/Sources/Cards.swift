@@ -10,14 +10,9 @@ struct Stage: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Palette.backdrop(lot.backdrop)
-            if let cover = lot.coverUrl, let url = URL(string: cover) {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Color.clear
-                    }
-                }
+            if let cover = lot.coverUrl, URL(string: cover) != nil {
+                // at the size it's drawn (RemotePhoto), never as it was uploaded
+                RemotePhoto(url: cover)
             } else {
                 GeometryReader { geo in
                     CarArt(type: lot.vehicleType ?? app.shared.category(lot.category)?.silhouette)
@@ -150,10 +145,8 @@ struct StoreTag: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if let logo = store.logoURL, let url = URL(string: logo) {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFit() } else { Color.clear }
-                }
+            if let logo = store.logoURL, URL(string: logo) != nil {
+                RemotePhoto(url: logo, fit: true)
                 .frame(width: 28, height: 28)
                 .background(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))

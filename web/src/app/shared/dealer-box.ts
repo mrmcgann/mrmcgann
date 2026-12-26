@@ -5,6 +5,7 @@ import { textOn } from '@/lib/stores';
 import { LOT_WORDS, todayLine } from '@/lib/buyWords';
 import { SERVICE_WORDS, type DealerServiceKey } from '@/lib/dealerServices';
 import { DealerServices } from './dealer-services';
+import { Photo } from './photo';
 
 /**
  * Trade Me's "about the dealer" section on a dealer's Premium Listing Page (migration 85): with an Enhanced, Premium or
@@ -16,7 +17,7 @@ import { DealerServices } from './dealer-services';
  */
 @Component({
   selector: 'tb-dealer-box',
-  imports: [RouterLink, DealerServices],
+  imports: [RouterLink, DealerServices, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -24,7 +25,7 @@ import { DealerServices } from './dealer-services';
     <div class="ldb" data-testid="lot-dealer">
       @if (st.banner_url) { <div class="ldb-banner" [style.background-image]="'url(&quot;' + st.banner_url + '&quot;)'" data-testid="dealer-banner"></div> }
       <div class="ldb-head" [style.background]="st.colour" [style.color]="ink()">
-        @if (st.logo_url) { <img class="ldb-logo" [src]="st.logo_url" [alt]="st.name + ' logo'" width="64" height="64" /> }
+        @if (st.logo_url) { <img class="ldb-logo" [tbPhoto]="st.logo_url" photoSizes="64px" [alt]="st.name + ' logo'" width="64" height="64" /> }
         <span class="ldb-name">
           <b>{{ st.name }}</b>
           @if (st.tagline) { <span>{{ st.tagline }}</span> }

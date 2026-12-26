@@ -8,14 +8,19 @@ import au.com.tyrebiter.app.data.Reach
 import au.com.tyrebiter.app.data.ReachLines
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.PhotoSizes
 import au.com.tyrebiter.app.push.AndroidAlerts
 import au.com.tyrebiter.app.push.Push
 import au.com.tyrebiter.app.ui.MemberSession
+import au.com.tyrebiter.app.ui.SizedPhotoMapper
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /** The app's one API client and member's session, kept while the app runs (the phone turning doesn't sign anyone out). */
-class TyrebiterApplication : Application() {
+class TyrebiterApplication : Application(), SingletonImageLoader.Factory {
     /** The shared lists and words the app ships with. */
     val shared by lazy { assets.open("shared.json").bufferedReader().use { TyrebiterApi.json.decodeFromString(Shared.serializer(), it.readText()) } }
     /** Where this phone keeps the status page's address (what the API last said). */
@@ -39,4 +44,9 @@ class TyrebiterApplication : Application() {
         super.onCreate()
         Push.start(this)
     }
+
+    /** The app's image loader: each listing photo and store's picture asked for at the size it's drawn (SizedPhotoMapper),
+     *  the way Trade Me serves its photos, never as it was uploaded. */
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context).components { add(SizedPhotoMapper(shared.photos ?: PhotoSizes())) }.build()
 }

@@ -9,8 +9,8 @@ import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { MARKET_RESERVE_NOTE } from '@/lib/marketplace';
 import { consumerRights } from '@/lib/listing';
 import {
-  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid, bidUntilClose, payWays,
-  referredLine, soldLine, winAt, type WatchOfferView,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, OFFER, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid, bidUntilClose,
+  payWays, referredLine, soldLine, type WatchOfferView,
 } from '@/lib/buyWords';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
@@ -82,7 +82,8 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
         @if (v.status !== 'sold') { <div><div class="k">Bids</div><div class="v" data-testid="bid-count">{{ v.bid_count || 0 }}</div></div> }
       </div>
       <div class="timeline">
-        <span>{{ v.bid_count }} {{ v.bid_count === 1 ? 'bid' : 'bids' }}</span>
+        <!-- how many bids is beside the price until it sells, so it's said here only once it has -->
+        @if (v.status === 'sold') { <span>{{ v.bid_count }} {{ v.bid_count === 1 ? 'bid' : 'bids' }}</span> }
         @if (!ended() && v.ends_at) {
           <span class="closes" data-testid="bid-closes">{{ closes() }}</span>
           <tb-countdown style="color:var(--urgent);font-weight:800" [endsAt]="endsAdjusted()" [words]="true" data-testid="bid-left" />
@@ -120,7 +121,7 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
           <span class="hint">{{ untilClose() }}</span>
         </form>
         <div class="allin" data-testid="market-pay">
-          <div class="tot"><span>{{ winAt(previewPrice()) }}</span><span>{{ money(previewPrice()) }}</span></div>
+          <div class="tot"><span>{{ payLabel }}</span><span>{{ money(previewPrice()) }}</span></div>
           <div class="hint" style="margin:0">{{ ways() }}</div>
           <div class="hint" style="margin:0">{{ delivery() }}</div>
         </div>
@@ -260,7 +261,8 @@ export class BidPanel {
   readonly seePurchase = SEE_PURCHASE;
   readonly money = money;
   readonly digits = digits;
-  readonly winAt = winAt;
+  /** what winning at the maximum costs, worded as the confirming step words it (the amount said once, beside it) */
+  readonly payLabel = CONFIRM_BID.pay;
   readonly soldLine = soldLine;
   readonly referredLine = referredLine;
 

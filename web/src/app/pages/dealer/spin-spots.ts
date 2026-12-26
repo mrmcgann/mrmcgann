@@ -7,6 +7,7 @@ import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { InsideView } from '../../shared/inside-view';
 import { SpinView, type SpinTap } from '../../shared/spin-view';
+import { Photo } from '../../shared/photo';
 
 /** A listing's hotspots as the API gives them to change (dealer_spin_spots(), with the pictures' addresses). */
 interface SpotsPage {
@@ -33,7 +34,7 @@ interface Draft {
  */
 @Component({
   selector: 'tb-spin-spots',
-  imports: [InsideView, SpinView],
+  imports: [InsideView, SpinView, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -130,7 +131,7 @@ interface Draft {
                   <label><input type="radio" name="ss-photo" [checked]="!d.photo" (change)="set({ photo: null })" data-testid="ss-photo-none" /><span class="ss-none">{{ w.noPhoto }}</span><span>{{ w.noPhoto }}</span></label>
                   @for (ph of p.photos; track ph.id; let n = $index) {
                     <label><input type="radio" name="ss-photo" [checked]="d.photo === ph.id" (change)="set({ photo: ph.id })" [attr.data-testid]="'ss-photo-' + n" />
-                      @if (ph.url) { <img [src]="ph.url" alt="" loading="lazy" /> } @else { <span class="ss-none"></span> }
+                      @if (ph.url) { <img [tbPhoto]="ph.url" photoSizes="auto, 160px" alt="" loading="lazy" /> } @else { <span class="ss-none"></span> }
                       <span>{{ ph.angle || w.photoNumber(n + 1) }}</span></label>
                   }
                 </div>

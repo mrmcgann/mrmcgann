@@ -454,6 +454,8 @@ data class Shared(
     val words: SharedWords = SharedWords(),
     /** Trade Me Motors' six home tiles, in its order (HOME_TILES): Discover's row, then "All categories". */
     val homeTiles: List<String> = emptyList(),
+    /** Photos at the size they're shown (src/lib/photoSizes.ts): the widths and which addresses; none, every photo as it is. */
+    val photos: PhotoSizes? = null,
 ) {
     fun category(key: String?): Category? = categories.firstOrNull { it.key == key }
 

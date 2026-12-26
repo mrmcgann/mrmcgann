@@ -107,7 +107,7 @@ import {
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   WATCH_OFFER, watchOfferLines,
-  bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
+  bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine,
   BUY_ONLY, availableLine, boughtLine, saleWhat, soldCountLine,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
@@ -139,6 +139,7 @@ import {
   leastTopUp, minWithdrawal, topUpFee, topUpFeeLine, withdrawLine, withdrawalPayout,
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
+import { PHOTO_RESIZABLE, PHOTO_WIDTHS, photoPixels, sizedPhoto } from '../../src/lib/photoSizes.ts';
 import { ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
 
 // what a seller can pick about it, by group, with the categories each is for (null: every category), as the API and the
@@ -210,6 +211,9 @@ const apps = {
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
   // Trade Me Motors' six home tiles, in its order: Discover's row, then "All categories"
   homeTiles: HOME_TILES,
+  // photos at the size they're shown (src/lib/photoSizes.ts, Fastly's Image Optimizer): the widths a listing photo or a
+  // store's picture comes in, and which addresses can be asked for one (case-insensitive: app.json's sizedPhoto cases)
+  photos: { widths: [...PHOTO_WIDTHS], resizable: PHOTO_RESIZABLE.source },
   words: {
     pickup: PICKUP_LINE, pay: PAY_LABEL, authFree: AUTH_FREE, featured: FEATURED_LABEL,
     // the header's words (src/lib/marketplace.ts), Trade Me's: the apps log in, sign up and log out in them too
@@ -617,6 +621,18 @@ const appCases = {
   // Pick-up near me (migration 125): a coordinate as the apps send it, two decimal places, halves away from zero
   nearMeRound: [-27.4576, 153.035, -27.465, 153.0349, 0.004, -0.004, 0.015, -33.8688, 151.2093, 131.0369, -25.3444, 0, 12.345, -12.345, 89.999, -180]
     .map((x) => ({ x, out: nearMeRound(x) })),
+  // photos at the size they're shown (photoSizes.ts): the width that covers a space (cropped to fill it), and the address
+  // asked for (only our media route's listing photos and stores' pictures; never a spin's or the inside's)
+  photoPixels: [[390, 293], [300, 300], [0, 600], [1080, 0], [-1, -1], [0, 120], [176, 132], [72, 52]].map(([width, height]) => ({ width, height, out: photoPixels(width, height) })),
+  sizedPhoto: [['https://tyrebiter.com.au/media/lot-photos/10716/f4a0.jpg', 600], ['https://tyrebiter.com.au/media/lot-photos/10716/f4a0.jpg', 160],
+    ['https://tyrebiter.com.au/media/lot-photos/10716/f4a0.jpg', 161], ['https://tyrebiter.com.au/media/lot-photos/10716/f4a0.jpg', 5000],
+    ['https://tyrebiter.com.au/media/lot-photos/10716/f4a0.jpg', 0], ['https://tyrebiter.com.au/media/store-images/2/logo.PNG', 112],
+    ['https://tyrebiter.com.au/media/lot-photos/10716/f4a0.webp', 900], ['/media/lot-photos/1/a.jpeg', 300],
+    ['https://tyrebiter.com.au/media/lot-photos/spins/7c4e/00.jpg', 600], ['https://tyrebiter.com.au/media/lot-photos/insides/7c4e/large.jpg', 600],
+    ['https://tyrebiter.com.au/media/ad-banners/x.jpg', 600], ['https://tyrebiter.com.au/media/lot-photos/1/a.jpg?width=320', 600],
+    ['https://tyrebiter.com.au/media/lot-photos/1/a.gif', 600], ['http://127.0.0.1:54321/storage/v1/object/public/lot-photos/10716/f4a0.jpg', 600],
+    ['https://photos.example/lot-photos/1/a.jpg', 600], ['https://tyrebiter.com.au/media/lot-photos/1/a b.jpg', 600]]
+    .map(([url, pixels]) => ({ url, pixels, out: sizedPhoto(url, pixels) })),
   // a listing's video (migration 124): the links a seller pastes, read as the website reads them, and its page on YouTube
   youtubeId: ['dQw4w9WgXcQ', 'v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ?si=abc', 'youtube.com/watch?v=dQw4w9WgXcQ&t=42s', 'https://www.youtube.com/shorts/dQw4w9WgXcQ',
     'https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'HTTPS://WWW.YOUTUBE.COM/watch?v=dQw4w9WgXcQ',
@@ -894,7 +910,7 @@ const appCases = {
   nextBid: [[0, 0, 0], [0, 0, 500], [0, 0, 0.4], [400, 1, 0], [4900, 3, 100], [4999, 2, 0], [5000, 4, 0], [19750, 8, 0], [19999, 8, 0], [20000, 9, 0],
     [125000, 40, 0], [0, 0, 1500], [900, 0, 500]].map(([current_bid, bid_count, start_price]) => ({ current_bid, bid_count, start_price, out: nextBid({ current_bid, bid_count, start_price }) })),
   bidLines: [100, 5100, 20500, 1234567].map((n) => ({
-    n, help: bidHelp(n), minimum: bidMinimum(n), outbid: bidOutbid(n), winAt: winAt(n), leading: bidLeading(n, n * 2), leadingExtended: bidLeading(n, n + 1, true),
+    n, help: bidHelp(n), minimum: bidMinimum(n), outbid: bidOutbid(n), leading: bidLeading(n, n * 2), leadingExtended: bidLeading(n, n + 1, true),
     confirmTitle: CONFIRM_BID.title(n), confirmLead: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n), place: CONFIRM_BID.place(n),
     buyTitle: BUY_NOW.title(n), sold: soldLine(false, n), soldMine: soldLine(true, n), offerLast: OFFER.last(n, 'pending'), offerLastDeclined: OFFER.last(n, 'declined'),
     offerAsk: OFFER.ask(n), quickHint: quickBidHint(n, n + 250),
@@ -1440,6 +1456,9 @@ const out = {
   // member and the site can blur, and what the API says
   spinBlur: { limits: { pictures: BLUR_LIMITS.pictures, side: BLUR_LIMITS.side, pictureBytes: BLUR_LIMITS.pictureBytes, totalBytes: BLUR_LIMITS.totalBytes,
     score: BLUR_LIMITS.score, hour: BLUR_LIMITS.hour, day: BLUR_LIMITS.day, site: BLUR_LIMITS.site }, words: BLUR_WORDS },
+  // photos at the size they're shown (src/lib/photoSizes.ts; Words/Photos.cs): the widths, and which addresses can be
+  // asked for one (case-insensitive), for the email cards' photos
+  photos: { widths: [...PHOTO_WIDTHS], resizable: PHOTO_RESIZABLE.source },
   // a listing's video (src/lib/listingVideo.ts; Words/ListingVideo.cs, migration 124): the links a seller pastes (run with
   // JavaScript's meaning), and what the API says before the database does
   video: { rx: { ...VIDEO_RX }, hosts: [...VIDEO_HOSTS], shortHosts: [...VIDEO_SHORT_HOSTS],

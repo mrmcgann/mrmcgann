@@ -1,6 +1,7 @@
 // What a queued message says when it's sent (src/lib/outbox.ts sends it): an email's text and HTML with its opt-out
 // link and headers, and a text message's words. Pure (the business's details and the link signer are passed in), so
 // the API's sender is held to it word for word by exported cases (api/tools/export-words.mjs).
+import { sizedPhoto } from "./photoSizes.ts";
 
 export interface Business { siteUrl: string; legalName: string; abn: string; address: string; phone: string }
 
@@ -69,11 +70,12 @@ const firstAndRest = (body: string): [string, string] => {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 // A card: the photo (or a "No photo" box in its place, so the cards line up) beside the title and its line, each a link
-// to the listing, its mark (Sponsored) above the title.
+// to the listing, its mark (Sponsored) above the title. The photo is asked for at twice the 120 pixels it's shown at
+// (photoSizes.ts), never as it was uploaded.
 const cardHtml = (b: Business, c: MailCard) => {
   const href = esc(b.siteUrl + c.href);
   const pic = c.img
-    ? `<a href="${href}"><img src="${esc(c.img)}" width="120" height="90" alt="" style="display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7"></a>`
+    ? `<a href="${href}"><img src="${esc(sizedPhoto(c.img, 240))}" width="120" height="90" alt="" style="display:block;width:120px;height:90px;object-fit:cover;border:0;border-radius:10px;background:#F5F5F7"></a>`
     : `<a href="${href}" style="display:block;width:120px;height:90px;border-radius:10px;background:#F5F5F7;color:#6E6E73;font-size:12px;line-height:90px;text-align:center;text-decoration:none">No photo</a>`;
   const img = `<td width="120" valign="top" style="width:120px;padding:0 14px 0 0">${pic}</td>`;
   const tag = c.tag ? `<div style="font-size:12px;font-weight:700;line-height:1.3;color:#6E6E73;margin:0 0 2px">${esc(c.tag)}</div>` : "";

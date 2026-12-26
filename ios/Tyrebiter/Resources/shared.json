@@ -268,6 +268,18 @@
     "trucks",
     "car-parts"
   ],
+  "photos": {
+    "widths": [
+      160,
+      320,
+      480,
+      640,
+      960,
+      1280,
+      1920
+    ],
+    "resizable": "^(?:https?:\\/\\/[^/?#\\s]+)?\\/media\\/(?:lot-photos|store-images)\\/(?!(?:spins|insides)\\/)[^?#\\s]+\\.(?:jpe?g|png|webp)$"
+  },
   "words": {
     "pickup": {
       "allowed": "Pick-up available",

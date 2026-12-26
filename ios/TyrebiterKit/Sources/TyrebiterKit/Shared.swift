@@ -544,8 +544,10 @@ public struct Shared: Decodable, Sendable {
     public var words: SharedWords
     /// Trade Me Motors' six home tiles, in its order (HOME_TILES): Discover's row, then "All categories".
     public var homeTiles: [String] = []
+    /// Photos at the size they're shown (src/lib/photoSizes.ts): the widths and which addresses; none, every photo as it is.
+    public var photos: PhotoSizes?
 
-    enum CodingKeys: String, CodingKey { case categories, zones, words, homeTiles }
+    enum CodingKeys: String, CodingKey { case categories, zones, words, homeTiles, photos }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -553,6 +555,7 @@ public struct Shared: Decodable, Sendable {
         zones = try c.decode([String: Zone].self, forKey: .zones)
         words = try c.decode(SharedWords.self, forKey: .words)
         homeTiles = (try? c.decodeIfPresent([String].self, forKey: .homeTiles)) ?? []
+        photos = try? c.decodeIfPresent(PhotoSizes.self, forKey: .photos)
     }
 
     /// The home tiles' categories, in their order.

@@ -126,6 +126,7 @@ public sealed class WordsTests
                 "describeProblem" => Describe.Problem(ListItem.Form.From(input!["form"]), input["tags"]!.AsArray(), (string)input["notes"]!),
                 "describeClean" => Describe.Clean(input),
                 "describeDraftProblem" => Describe.DraftProblem((string)input!["text"]!, (bool)input["business"]!),
+                "sizedPhoto" => Photos.Sized((string?)input!["url"], (double)input["pixels"]!),
                 "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"],
                     input["cards"] is JsonNode cards ? OutboxWords.MailCards(new JsonObject { ["cards"] = cards.DeepClone() }) : null),
                 "suggestEmailLine" => SuggestEmailWords.Line(input!.AsObject()),

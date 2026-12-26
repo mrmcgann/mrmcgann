@@ -30,6 +30,7 @@ import { referralTarget, listingEstimate } from '../../src/lib/finance.ts';
 import { cleanCode, isCode, landingPath } from '../../src/lib/creators.ts';
 import { consentText } from '../../src/lib/partners.ts';
 import { mailCards, mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
+import { sizedPhoto } from '../../src/lib/photoSizes.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote } from '../../src/lib/paper.ts';
@@ -586,6 +587,10 @@ const cardSets = [
   [{ href: '/lot/1', title: 'A', tag: '  Sponsored  ' }, { href: '/lot/2', title: 'B', tag: 'Two words' }, { href: '/lot/3', title: 'C', tag: 'Sponsored!' },
     { href: '/lot/4', title: 'D', tag: 'A'.repeat(31) }, { href: '/lot/5', title: 'E', tag: 7 }, { href: '/lot/6', title: 'F', tag: '' },
     { href: '/lot/7', title: 'G', tag: '<script>' }, { href: '/lot/8', title: 'H', tag: 'Two  spaces' }, { href: '/lot/9', title: 'I', tag: 'Caf\u00e9' }],
+  // a card's photo at twice the size it's shown (photoSizes.ts): only our media route's listing photos and stores' pictures
+  [{ href: '/lot/1', title: 'A', img: 'https://tyrebiter.com.au/media/lot-photos/12/f4a0.jpg' }, { href: '/lot/2', title: 'B', img: 'https://tyrebiter.com.au/media/store-images/3/logo.png' },
+    { href: '/lot/3', title: 'C', img: 'https://tyrebiter.com.au/media/lot-photos/spins/7c4e/00.jpg' }, { href: '/lot/4', title: 'D', img: 'https://tyrebiter.com.au/media/ad-banners/x.jpg' },
+    { href: '/lot/5', title: 'E', img: 'https://photos.example/storage/lot-photos/12/f4a0.jpg' }],
 ];
 const htmlCases = bodies.flatMap((body, i) => [
   { b: business, title: i % 2 ? 'You won the <Hilux> & "more"' : 'Plain title', body, link: i % 3 ? 'https://tyrebiter.com.au/lot/1?a=1&b="2"' : undefined, label: i % 4 ? undefined : 'View <it>', footer: i % 5 ? undefined : '<a href="x">Manage</a>' },
@@ -1067,6 +1072,14 @@ const cases = [
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
   ...dobCases,
   ...htmlCases.map((c) => ({ fn: 'mailHtml', input: c, expect: mailHtmlFor(c.b, c.title, c.body, c.link, c.label, c.footer) })),
+  // photos at the size they're shown (photoSizes.ts; Photos.cs): only our media route's listing photos and stores' pictures,
+  // at the smallest width that covers the space; anything else as it is
+  ...[['https://tyrebiter.com.au/media/lot-photos/12/f4a0.jpg', 240], ['https://tyrebiter.com.au/media/lot-photos/12/f4a0.JPEG', 1], ['https://tyrebiter.com.au/media/store-images/3/logo.png', 9999],
+    ['/media/lot-photos/12/f4a0.webp', 641], ['https://tyrebiter.com.au/media/lot-photos/12/f4a0.jpg', 0], ['https://tyrebiter.com.au/media/lot-photos/12/f4a0.jpg', -5],
+    ['https://tyrebiter.com.au/media/lot-photos/spins/7c4e/00.jpg', 240], ['https://tyrebiter.com.au/media/lot-photos/insides/7c4e/small.jpg', 240],
+    ['https://tyrebiter.com.au/media/ad-banners/x.jpg', 240], ['https://tyrebiter.com.au/media/lot-photos/12/f4a0.jpg?width=320', 240],
+    ['https://tyrebiter.com.au/media/lot-photos/12/f4a0.gif', 240], ['https://photos.example/storage/lot-photos/12/f4a0.jpg', 240], ['', 240]]
+    .map(([url, pixels]) => ({ fn: 'sizedPhoto', input: { url, pixels }, expect: sizedPhoto(url, pixels) })),
   // an email's cards after its first paragraph (Listings you might like by email, migration 135)
   ...cardSets.flatMap((cards) => [suggestEmailBody(), 'One paragraph only', 'First\nline two\n\nRest <here>\n\nmore'].map((body) => {
     const c = { b: business, title: 'Listings you might like: Ranger and 5 more', body, link: 'https://tyrebiter.com.au/', label: 'See more you might like', footer: '<a href="m">Manage</a>', cards };

@@ -10,6 +10,7 @@ import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { SellerQuestions, type SellerQuestion } from '../../shared/seller-parts';
 import { DealerData } from './data';
+import { Photo } from '../../shared/photo';
 
 const leadOf = (m: ParamMap) => { const n = Number(m.get('lead')); return Number.isInteger(n) && n > 0 ? n : null; };
 const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'emails');
@@ -23,7 +24,7 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
  */
 @Component({
   selector: 'tb-dealer-inbox',
-  imports: [RouterLink, SellerQuestions],
+  imports: [RouterLink, SellerQuestions, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -149,7 +150,7 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
               </header>
               @if (l.listing; as g) {
                 <a class="ib-listing" [routerLink]="['/lot', g.id]" data-testid="inbox-listing">
-                  @if (g.cover_url) { <img [src]="g.cover_url" alt="" width="96" height="72" loading="lazy" /> }
+                  @if (g.cover_url) { <img [tbPhoto]="g.cover_url" photoSizes="auto, 96px" alt="" width="96" height="72" loading="lazy" /> }
                   <span><b>{{ g.title }}</b><span class="muted">{{ listingLine(g) }}</span><span class="blue">{{ w.openListing }}</span></span>
                 </a>
               } @else {

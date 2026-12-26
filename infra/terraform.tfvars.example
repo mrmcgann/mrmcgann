@@ -2,7 +2,8 @@
 project_id = "tyrebiter-prod"
 # region   = "australia-southeast1"
 # domain   = "tyrebiter.com.au"
-# fastly_shield = ""   # the Fastly POP nearest Sydney, from Fastly's list of shield locations
+# fastly_shield = "sydney-au"   # the Fastly POP nearest Sydney (the default), from Fastly's list of shield locations
+# fastly_image_optimizer = true  # photos at the size they're shown (a paid Fastly add-on); false serves them as uploaded
 # supabase_url = "https://abcdefghijklmnopqrst.supabase.co"   # members sign in through it until phase 4; its secret key goes into supabase-secret-key
 # stripe_publishable_key = "pk_live_..."   # Stripe's publishable key (public); empty keeps card payments off in the apps
 # stripe_apple_pay_merchant = "merchant.au.com.tyrebiter.app"   # Apple Pay in the iPhone app (README step 17)

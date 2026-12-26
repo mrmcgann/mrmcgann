@@ -158,8 +158,6 @@ export const bidLeading = (bid: number, max: number, extended = false) =>
   `You're the highest bidder at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended ? ` ${BID_WORDS.extended}` : ""}`;
 export const bidOutbid = (bid: number) => `Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum.`;
 export const bidMinimum = (min: number) => `Enter ${money(min)} or more.`;
-/** Under the price: what winning means, in the marketplace (the seller is paid directly). */
-export const winAt = (price: number) => `Win at ${money(price)} and you pay the seller`;
 /** The ways a listing takes payment in a sentence: in lower case, but PayID, a name. */
 const waysWords = (ways: string[]) => ways.map((w) => (w === "PayID" ? w : w.toLowerCase())).join(", ");
 export const payWays = (ways: string[], gstInc: boolean) =>

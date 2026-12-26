@@ -86,7 +86,9 @@ describe('LotCard', () => {
     // inside the card's link, the logo beside the name (so it says nothing more to a screen reader)
     expect(row()?.closest('a.meta')).not.toBeNull();
     expect(row()?.textContent?.trim()).toBe('Westside Trucks');
-    expect(row()?.querySelector('img')?.getAttribute('src')).toBe('/media/store-images/w/logo.png');
+    // at the size it's drawn (twice its 28 pixels, from the widths the edge keeps: photoSizes.ts)
+    expect(row()?.querySelector('img')?.getAttribute('src')).toBe('/media/store-images/w/logo.png?width=160');
+    expect(row()?.querySelector('img')?.getAttribute('sizes')).toBe('auto, 28px');
     expect(row()?.querySelector('img')?.getAttribute('alt')).toBe('');
     f.componentRef.setInput('wide', false);
     await f.whenStable();

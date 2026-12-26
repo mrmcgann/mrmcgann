@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { money } from '@/lib/format';
-import { CAT, navMenus } from '@/lib/vehicles';
+import { CAT, navMenus } from '@/lib/categories';
 import { DISCOVER_ORDER, HEADER_WORDS, MARKET_CATEGORIES } from '@/lib/marketplace';
-import type { CategoryKey } from '@/lib/vehicles';
+import type { CategoryKey } from '@/lib/categories';
 import { Logo } from '../shared/logo';
 import { SearchBox } from '../shared/search-box';
 import { routeOf } from '../shared/links';

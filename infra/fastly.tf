@@ -5,6 +5,44 @@
 locals {
   web_host = trimprefix(google_cloud_run_v2_service.web.uri, "https://")
   api_host = trimprefix(google_cloud_run_v2_service.api.uri, "https://")
+
+  # The widths a photo can be asked for (src/lib/photoSizes.ts PHOTO_WIDTHS, held together by tests/unit/photosizes.test.mjs)
+  photo_widths = [160, 320, 480, 640, 960, 1280, 1920]
+
+  # /media/ is the photo bucket. With the Image Optimizer (as Trade Me serves its photos), a listing's photo or a store's
+  # picture asked for at one of those widths is made at that width at the shield and kept at the edge; never a 360°
+  # spin's pictures or the inside (drawn at their own size), nor an advert. Any other query is dropped, so each address is
+  # one picture in the cache and nobody can fill it with sizes of their own. Runs at the edge and again at the shield, so
+  # it does the same both times; and nobody can switch the optimizer on for anything else by sending its header.
+  media_recv   = var.fastly_image_optimizer ? local.media_resize : local.media_plain
+  media_resize = <<-VCL
+    if (req.url.path ~ "^/media/(?:lot-photos|store-images)/(?!(?:spins|insides)/)[^?#]+\.(?i:jpe?g|png|webp)\z"
+        && req.url.qs ~ "(?:^|&)width=(${join("|", local.photo_widths)})(?:&|\z)") {
+      set req.url = req.url.path + "?width=" + re.group.1;
+      set req.http.X-Fastly-Imageopto-Api = "fastly";
+    } else {
+      unset req.http.X-Fastly-Imageopto-Api;
+      if (req.url.path ~ "^/media/") {
+        set req.url = req.url.path;
+      }
+    }
+  VCL
+  # without the optimizer: every photo as it was uploaded
+  media_plain = <<-VCL
+    unset req.http.X-Fastly-Imageopto-Api;
+    if (req.url.path ~ "^/media/") {
+      set req.url = req.url.path;
+    }
+  VCL
+
+  # /media/<path> is <path> in the photo bucket, without any query (no ?generation= or other Cloud Storage options): only
+  # on the request to Cloud Storage itself, never on the hop to the shield POP, which must see the address as the visitor
+  # sent it (Fastly's advice for a bucket addressed by its path)
+  media_origin = <<-VCL
+    if (req.backend.is_origin && req.url.path ~ "^/media/") {
+      set bereq.url = regsub(req.url.path, "^/media/", "/${google_storage_bucket.media.name}/");
+    }
+  VCL
 }
 
 # The web application firewall's rules and thresholds live in this workspace (blocking, not just logging).
@@ -51,6 +89,14 @@ resource "fastly_service_vcl" "site" {
     type      = "REQUEST"
     priority  = 1
     statement = "req.url.path !~ \"^/media/\""
+  }
+
+  # the first Fastly POP a visitor reaches: only there is client.ip the visitor (at the shield it's the edge POP's)
+  condition {
+    name      = "from-visitor"
+    type      = "REQUEST"
+    priority  = 1
+    statement = "req.url.path !~ \"^/media/\" && fastly.ff.visits_this_service == 0"
   }
 
   backend {
@@ -112,18 +158,6 @@ resource "fastly_service_vcl" "site" {
     window         = 5
   }
 
-  # /media/<path> is <path> in the photo bucket, without any query (no ?generation= or other Cloud Storage options)
-  header {
-    name              = "media-path"
-    action            = "regex"
-    type              = "request"
-    destination       = "url"
-    source            = "req.url.path"
-    regex             = "^/media/"
-    substitution      = "/${google_storage_bucket.media.name}/"
-    request_condition = "to-media"
-  }
-
   # the proof a request came through Fastly (the services refuse the rest: secrets.tf)
   header {
     name              = "edge-secret"
@@ -134,25 +168,26 @@ resource "fastly_service_vcl" "site" {
     request_condition = "to-services"
   }
 
-  # the visitor's own address, set here so nobody can send their own: the services count their limits by it
+  # the visitor's own address, set where they reach Fastly so nobody can send their own (and kept on the hop to the shield):
+  # the services count their limits by it
   header {
     name              = "client-ip"
     action            = "set"
     type              = "request"
     destination       = "http.Fastly-Client-IP"
     source            = "client.ip"
-    request_condition = "to-services"
+    request_condition = "from-visitor"
   }
 
-  # where the visitor is, roughly (country, and state in Australia), for Insights' visits by state; set here so nobody
-  # can send their own (Fastly's ** and *** for an address it can't place are read by the API as not known)
+  # where the visitor is, roughly (country, and state in Australia), for Insights' visits by state; set where they reach
+  # Fastly so nobody can send their own (Fastly's ** and *** for an address it can't place are read by the API as not known)
   header {
     name              = "geo-country"
     action            = "set"
     type              = "request"
     destination       = "http.X-Geo-Country"
     source            = "client.geo.country_code"
-    request_condition = "to-services"
+    request_condition = "from-visitor"
   }
 
   header {
@@ -161,7 +196,7 @@ resource "fastly_service_vcl" "site" {
     type              = "request"
     destination       = "http.X-Geo-Region"
     source            = "client.geo.region"
-    request_condition = "to-services"
+    request_condition = "from-visitor"
   }
 
   header {
@@ -176,6 +211,25 @@ resource "fastly_service_vcl" "site" {
   request_setting {
     name      = "https"
     force_ssl = true
+  }
+
+  # photos: what may be resized, and the bucket's own address on the request to Cloud Storage (locals above)
+  snippet {
+    name    = "media"
+    type    = "recv"
+    content = local.media_recv
+  }
+
+  snippet {
+    name    = "media-origin-miss"
+    type    = "miss"
+    content = local.media_origin
+  }
+
+  snippet {
+    name    = "media-origin-pass"
+    type    = "pass"
+    content = local.media_origin
   }
 
   snippet {
@@ -198,6 +252,7 @@ resource "fastly_service_vcl" "site" {
 
   product_enablement {
     brotli_compression = true
+    image_optimizer    = var.fastly_image_optimizer
 
     ngwaf {
       enabled      = true
@@ -211,7 +266,29 @@ resource "fastly_service_vcl" "site" {
     }
   }
 
+  # each photo made at the width asked for (never bigger than it was taken), as WebP for a browser or phone that takes it,
+  # else as a JPEG of the same quality; nothing turned into a video
+  dynamic "image_optimizer_default_settings" {
+    for_each = var.fastly_image_optimizer ? [1] : []
+    content {
+      resize_filter = "lanczos3"
+      webp          = true
+      webp_quality  = 85
+      jpeg_type     = "auto"
+      jpeg_quality  = 85
+      upscale       = false
+      allow_video   = false
+    }
+  }
+
   force_destroy = false
+
+  lifecycle {
+    precondition {
+      condition     = !var.fastly_image_optimizer || var.fastly_shield != ""
+      error_message = "The Image Optimizer resizes photos at the shield POP: set fastly_shield (sydney-au, nearest the bucket and Cloud Run), or set fastly_image_optimizer = false."
+    }
+  }
 }
 
 # certificates for both addresses, renewed by Fastly (the DNS records to add are in the outputs)

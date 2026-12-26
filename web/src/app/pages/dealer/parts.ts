@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { STOCK_PAGE, dealerChange, ratingTips, ratingWords, stockStatus, type StockRow } from '@/lib/dealerWords';
 import { marketCell } from '@/lib/marketInsights';
 import { Spark } from '../../shared/charts';
+import { Photo } from '../../shared/photo';
 
 /**
  * A number of the period's in a tile (the staff Insights' tiles): what it is, how many, and against the same number
@@ -42,11 +43,11 @@ export class DealerTile {
 /** A listing in a list: its photo, its title (to its page), its number and status, and whether the package covers it. */
 @Component({
   selector: 'tb-stock-cell',
-  imports: [RouterLink],
+  imports: [RouterLink, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="dl-cell" [routerLink]="['/lot', row().id]">
-      @if (row().cover_url) { <img [src]="row().cover_url" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
+      @if (row().cover_url) { <img [tbPhoto]="row().cover_url" photoSizes="auto, 72px" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
       <span class="dl-cell-t">
         <b>{{ row().title }}</b>
         <span class="muted">Listing {{ row().id }}, @if (row().stock_ref) {{{ stockRef(row().stock_ref!) }}, }{{ status() }}@if (row().covered) {<span class="dl-badge">{{ covered }}</span>}</span>

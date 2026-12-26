@@ -25,6 +25,7 @@ import { BidConfirm } from '../../shared/bid-confirm';
 import { RemindPicker } from '../../shared/remind-picker';
 import { WatchNote } from '../../shared/watch-note';
 import { AdSlot } from '../../shared/ad-slot';
+import { Photo } from '../../shared/photo';
 
 /** A listing on the watchlist, with the member's side of it (GET /api/watchlist). */
 export type WatchItem = CardLot & {
@@ -51,7 +52,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
  */
 @Component({
   selector: 'tb-watchlist-page',
-  imports: [RouterLink, NgTemplateOutlet, AccountNav, CarArt, Countdown, Modal, BidConfirm, RemindPicker, WatchNote, AdSlot],
+  imports: [RouterLink, NgTemplateOutlet, AccountNav, CarArt, Countdown, Modal, BidConfirm, RemindPicker, WatchNote, AdSlot, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -102,7 +103,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
             @if (next(); as n) {
               <article class="wl-next" data-testid="wl-next" [attr.aria-label]="'Closing next: ' + n.title">
                 <a [routerLink]="['/lot', n.id]" [class]="'stage bg-' + n.backdrop" [attr.aria-label]="n.title" tabindex="-1">
-                  @if (n.cover_url) { <img class="lotimg" [src]="n.cover_url" alt="" /> } @else { <tb-car-art [type]="n.vehicle_type" /> }
+                  @if (n.cover_url) { <img class="lotimg" [tbPhoto]="n.cover_url" photoSizes="(max-width: 900px) calc(100vw - 60px), 640px" alt="" /> } @else { <tb-car-art [type]="n.vehicle_type" /> }
                 </a>
                 <div class="wl-next-body">
                   <span class="muted" style="font-weight:700">Closing next</span>
@@ -126,7 +127,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                 @for (i of rest(); track i.id) {
                   <article class="wl-row" [attr.data-testid]="'wl-row-' + i.id">
                     <a [routerLink]="['/lot', i.id]" [class]="'stage bg-' + i.backdrop" [attr.aria-label]="i.title" tabindex="-1">
-                      @if (i.cover_url) { <img class="lotimg" [src]="i.cover_url" alt="" loading="lazy" /> } @else { <tb-car-art [type]="i.vehicle_type" /> }
+                      @if (i.cover_url) { <img class="lotimg" [tbPhoto]="i.cover_url" photoSizes="auto, (max-width: 600px) 260px, 176px" alt="" loading="lazy" /> } @else { <tb-car-art [type]="i.vehicle_type" /> }
                     </a>
                     <div class="wl-main">
                       <span class="muted" style="font-size:13px;font-weight:600">Listing #{{ i.id }}@if (place(i)) {, {{ place(i) }}}</span>
@@ -174,7 +175,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                   @let s = status(i);
                   <article class="wl-fin" [attr.data-testid]="'wl-fin-' + i.id">
                     <a [routerLink]="['/lot', i.id]" [class]="'stage bg-' + i.backdrop" [attr.aria-label]="i.title" tabindex="-1">
-                      @if (i.cover_url) { <img class="lotimg" [src]="i.cover_url" alt="" loading="lazy" /> } @else { <tb-car-art [type]="i.vehicle_type" /> }
+                      @if (i.cover_url) { <img class="lotimg" [tbPhoto]="i.cover_url" photoSizes="auto, 120px" alt="" loading="lazy" /> } @else { <tb-car-art [type]="i.vehicle_type" /> }
                     </a>
                     <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
                       <a [routerLink]="['/lot', i.id]" class="wl-title" style="font-size:18px">{{ i.title }}</a>
@@ -316,7 +317,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
             <thead><tr><th scope="col"><span class="hide">Listing</span></th>
               @for (i of comparing(); track i.id) {
                 <th scope="col">
-                  <a [routerLink]="['/lot', i.id]" [class]="'stage bg-' + i.backdrop" [attr.aria-label]="i.title">@if (i.cover_url) { <img class="lotimg" [src]="i.cover_url" alt="" /> } @else { <tb-car-art [type]="i.vehicle_type" /> }</a>
+                  <a [routerLink]="['/lot', i.id]" [class]="'stage bg-' + i.backdrop" [attr.aria-label]="i.title">@if (i.cover_url) { <img class="lotimg" [tbPhoto]="i.cover_url" photoSizes="200px" alt="" /> } @else { <tb-car-art [type]="i.vehicle_type" /> }</a>
                   <a [routerLink]="['/lot', i.id]" class="blue" style="font-weight:800">{{ i.title }}</a>
                 </th>
               }

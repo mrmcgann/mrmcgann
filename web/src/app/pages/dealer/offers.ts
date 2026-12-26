@@ -10,6 +10,7 @@ import { teamDay } from '@/lib/teamWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { DealerData } from './data';
+import { Photo } from '../../shared/photo';
 
 /** What the API says an offer would be (POST /api/dealer/offers with dry): the email, and to how many. */
 interface OfferCheck { dry: true; watchers: number; title: string; body: string; what: string }
@@ -28,7 +29,7 @@ interface OfferSent { ok: true; sent: number }
  */
 @Component({
   selector: 'tb-dealer-offers',
-  imports: [RouterLink],
+  imports: [RouterLink, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -82,7 +83,7 @@ interface OfferSent { ok: true; sent: number }
           @for (l of p.listings; track l.id) {
             <li class="dl-item wo-item" [attr.data-testid]="'wo-row-' + l.id">
               <a class="dl-cell" [routerLink]="['/lot', l.id]">
-                @if (l.cover_url) { <img [src]="l.cover_url" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
+                @if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="auto, 72px" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
                 <span class="dl-cell-t"><b>{{ l.title }}</b><span class="muted">{{ w.listing(l.id, money(l.asking_price), l.stock_ref) }}</span></span>
               </a>
               <span class="wo-state">

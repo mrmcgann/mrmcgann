@@ -16,6 +16,7 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { AccountNav } from '../../shared/account-nav';
 import { DealerPackage, type DealerFacts } from '../../shared/dealer-package';
+import { Photo } from '../../shared/photo';
 
 /** The member's own store (GET /api/account/store). */
 interface Mine {
@@ -45,7 +46,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
  */
 @Component({
   selector: 'tb-your-store',
-  imports: [RouterLink, AccountNav, DealerPackage],
+  imports: [RouterLink, AccountNav, DealerPackage, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -86,7 +87,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                 <div class="ystore-preview" [attr.aria-label]="w.preview">
                   <div class="ystore-banner" [style.background]="banner()"></div>
                   <div class="ystore-head" [style.background]="f.colour || '#1D1D1F'" [style.color]="ink()">
-                    @if (f.logo_path) { <img [src]="site.storeImage(f.logo_path)" alt="" width="56" height="56" /> } @else { <span class="ystore-nologo"></span> }
+                    @if (f.logo_path) { <img [tbPhoto]="site.storeImage(f.logo_path)" photoSizes="56px" alt="" width="56" height="56" /> } @else { <span class="ystore-nologo"></span> }
                     <span style="display:flex;flex-direction:column;min-width:0"><b style="font-size:22px">{{ f.name || w.previewName }}</b><span style="opacity:.85">{{ f.tagline || w.previewTagline }}</span></span>
                   </div>
                 </div>
@@ -121,7 +122,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <span class="hint" style="margin:0">{{ w.promosHint }}</span>
                   @for (pr of promos(); track pr.path; let i = $index) {
                     <div class="soft ystore-promo" style="gap:10px;padding:16px">
-                      <img [src]="pr.url || site.storeImage(pr.path)" alt="" />
+                      <img [tbPhoto]="pr.url || site.storeImage(pr.path)" photoSizes="(max-width: 640px) 100vw, 560px" alt="" />
                       <label class="field"><span>{{ w.promoAlt }}</span>
                         <input class="input" [value]="pr.alt" [attr.maxlength]="altMax" (input)="setPromo(i, { alt: $any($event.target).value })" [attr.data-testid]="'store-promo-alt-' + i" />
                         <span class="hint">{{ w.promoAltHint }}</span></label>

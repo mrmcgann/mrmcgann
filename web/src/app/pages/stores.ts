@@ -6,6 +6,7 @@ import { STORES_PAGE, storePlace } from '@/lib/pageWords';
 import { textOn } from '@/lib/stores';
 import { Api } from '../core/api';
 import { pageMeta } from '../core/meta';
+import { Photo } from '../shared/photo';
 
 /** A store as the list shows it (GET /api/stores). */
 interface StoreCard { slug: string; name: string; tagline: string | null; logo_url: string | null; colour: string; suburb: string | null; state: string | null; licence: string | null }
@@ -13,7 +14,7 @@ interface StoreCard { slug: string; name: string; tagline: string | null; logo_u
 /** Every store on show (the first website's /stores), newest first: each in its own colours, linking to its page. */
 @Component({
   selector: 'tb-stores-page',
-  imports: [RouterLink],
+  imports: [RouterLink, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="padding-block:clamp(40px,6vw,72px);display:flex;flex-direction:column;gap:28px">
@@ -26,7 +27,7 @@ interface StoreCard { slug: string; name: string; tagline: string | null; logo_u
         <div class="grid" data-testid="stores">
           @for (s of list; track s.slug) {
             <a [routerLink]="['/stores', s.slug]" class="soft store-card" [style.background]="s.colour" [style.color]="ink(s.colour)" [attr.data-testid]="'store-' + s.slug">
-              @if (s.logo_url) { <img [src]="s.logo_url" alt="" width="64" height="64" class="store-logo" /> }
+              @if (s.logo_url) { <img [tbPhoto]="s.logo_url" photoSizes="64px" alt="" width="64" height="64" class="store-logo" /> }
               <b style="font-size:22px">{{ s.name }}</b>
               @if (s.tagline) { <span style="opacity:.9">{{ s.tagline }}</span> }
               <span style="opacity:.8;font-size:14px">{{ place(s) }}</span>

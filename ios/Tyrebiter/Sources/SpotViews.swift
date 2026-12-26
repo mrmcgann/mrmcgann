@@ -56,10 +56,8 @@ struct SpotCard: View {
             if let note = spot.note {
                 Text(note).font(Txt.jakarta("Medium", 14, .subheadline)).foregroundStyle(Palette.ink2)
             }
-            if let photo = spot.photo, let url = URL(string: photo) {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() } else { Palette.panel2 }
-                }
+            if let photo = spot.photo, URL(string: photo) != nil {
+                RemotePhoto(url: photo, placeholder: Palette.panel2)
                 .frame(maxWidth: .infinity, maxHeight: 160)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityLabel(words?.word("photo", ["label": spot.label]) ?? spot.label)

@@ -18,6 +18,7 @@ import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
 import { StorePromos } from '../shared/store-promos';
 import { DealerServices } from '../shared/dealer-services';
+import { Photo } from '../shared/photo';
 
 /** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses, what it has live,
  *  its top picks (migration 108) as cards in its own order, and its other locations (migration 109). */
@@ -35,7 +36,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
  */
 @Component({
   selector: 'tb-store-page',
-  imports: [RouterLink, LotCard, StorePromos, DealerServices],
+  imports: [RouterLink, LotCard, StorePromos, DealerServices, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (missing()) {
@@ -48,7 +49,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
         <div class="store-banner" [style.background]="banner()"></div>
         <div class="wrap" style="display:flex;flex-direction:column;gap:24px;margin-top:-72px">
           <div class="soft store-head" [style.background]="s.colour" [style.color]="ink()" data-testid="store-head">
-            @if (s.logo_url) { <img [src]="s.logo_url" [alt]="s.name + ' logo'" width="96" height="96" class="store-logo" /> }
+            @if (s.logo_url) { <img [tbPhoto]="s.logo_url" photoSizes="96px" [alt]="s.name + ' logo'" width="96" height="96" class="store-logo" /> }
             <span style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 280px">
               <h1 class="d2" [style.color]="ink()" style="word-break:break-word">{{ s.name }}</h1>
               @if (s.tagline) { <span style="font-size:19px;font-weight:600">{{ s.tagline }}</span> }
@@ -116,7 +117,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               <div class="store-locs">
                 @for (o of p.locations; track o.slug) {
                   <a [routerLink]="['/stores', o.slug]" class="soft store-loc" [style.background]="o.colour" [style.color]="inkOn(o.colour)" [attr.data-testid]="'store-location-' + o.slug">
-                    @if (o.logo_url) { <img [src]="o.logo_url" alt="" width="56" height="56" class="store-loc-logo" loading="lazy" /> }
+                    @if (o.logo_url) { <img [tbPhoto]="o.logo_url" photoSizes="auto, 56px" alt="" width="56" height="56" class="store-loc-logo" loading="lazy" /> }
                     <span style="display:flex;flex-direction:column;gap:4px;min-width:0">
                       <b style="font-size:19px;overflow-wrap:anywhere">{{ o.name }}</b>
                       <span style="opacity:.85;font-size:14px">{{ locLine(o) }}</span>

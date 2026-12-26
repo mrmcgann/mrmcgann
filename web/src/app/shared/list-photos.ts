@@ -8,6 +8,7 @@ import { VIDEO_WORDS, videoOpen, youtubeId, youtubeWatch } from '@/lib/listingVi
 import { Api } from '../core/api';
 import { Site } from '../core/site';
 import { errorText } from '../core/errors';
+import { Photo } from './photo';
 
 export type ListPhoto = { id: string; path: string; sort: number };
 
@@ -20,6 +21,7 @@ export type ListPhoto = { id: string; path: string; sort: number };
  */
 @Component({
   selector: 'tb-list-photos',
+  imports: [Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -29,7 +31,7 @@ export type ListPhoto = { id: string; path: string; sort: number };
       <div class="li-photos" data-testid="li-photos">
         @for (ph of photos(); track ph.id; let i = $index; let last = $last) {
           <figure class="li-photo">
-            <img [src]="site.photo(ph.path)" [alt]="'Photo ' + (i + 1)" />
+            <img [tbPhoto]="site.photo(ph.path)" photoSizes="(max-width: 640px) 50vw, 240px" [alt]="'Photo ' + (i + 1)" />
             @if (i === 0) { <span class="li-cover">{{ w.cover }}</span> }
             <span class="li-photo-acts">
               <button type="button" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Move earlier">‹</button>

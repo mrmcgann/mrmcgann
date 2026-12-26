@@ -23,6 +23,7 @@ import { ListingCorrect } from './listing-correct';
 import { ListingGive } from './listing-give';
 import { ListingChecks } from './listing-checks';
 import { FeeRefunds, type FeeRefundsData } from '../../shared/fee-refunds';
+import { Photo } from '../../shared/photo';
 
 type Person = { first_name: string | null; last_name: string | null };
 type Plan = { package?: string; extras?: string[] };
@@ -66,7 +67,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
  */
 @Component({
   selector: 'tb-admin-listing',
-  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, FeeRefunds],
+  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, FeeRefunds, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
@@ -97,7 +98,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           <div><span>{{ w.listed }}</span><b>{{ d.lot['published_at'] ? when(str(d.lot['published_at'])) : w.notYet }}</b></div>
         </div>
         @if (d.photos.length) {
-          <div class="pill-row">@for (p of d.photos.slice(0, 12); track p.id) { <img [src]="photo(p.path)" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:8px" /> }</div>
+          <div class="pill-row">@for (p of d.photos.slice(0, 12); track p.id) { <img [tbPhoto]="photo(p.path)" photoSizes="96px" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:8px" /> }</div>
         }
         @if (videoId(str(d.lot['youtube'])); as v) {
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center" data-testid="admin-listing-video">

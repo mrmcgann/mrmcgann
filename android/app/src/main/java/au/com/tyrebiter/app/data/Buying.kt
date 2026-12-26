@@ -476,7 +476,6 @@ object BuyLines {
         "You're the highest bidder at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended?.let { " $it" } ?: ""}"
     fun bidOutbid(bid: Double) = "Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum."
     fun bidMinimum(min: Double) = "Enter ${money(min)} or more."
-    fun winAt(price: Double) = "Win at ${money(price)} and you pay the seller"
 
     /** How the buyer pays, after "No buyer fees." (the bid words' `noFees`). */
     fun payWays(ways: List<String>, gstInc: Boolean, noFees: String) =

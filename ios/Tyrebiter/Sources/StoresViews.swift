@@ -5,7 +5,7 @@ import TyrebiterKit
 private func storeFill(_ hex: String?) -> Color { Words.rgb(hex).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink }
 private func storeInk(_ hex: String?) -> Color { Words.textOn(hex) == "#FFFFFF" ? .white : Palette.ink }
 
-/// A picture from the web, or its colour while it loads (or when there isn't one).
+/// A store's picture at the size it's drawn (RemotePhoto), or its colour while it loads (or when there isn't one).
 private struct Picture: View {
     let url: String?
     var colour: Color = Palette.panel
@@ -13,10 +13,8 @@ private struct Picture: View {
     var body: some View {
         ZStack {
             colour
-            if let url, let address = URL(string: url) {
-                AsyncImage(url: address) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
-                }
+            if let url, URL(string: url) != nil {
+                RemotePhoto(url: url)
             }
         }
         .clipped()

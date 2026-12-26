@@ -9,6 +9,7 @@ import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { CarArt } from '../shared/car-art';
 import { Comparing } from '../shared/compare';
+import { Photo } from '../shared/photo';
 
 /**
  * Compare (the first website's /compare, the marketplace's rows: src/lib/compareRows.ts): up to four listings side by
@@ -18,7 +19,7 @@ import { Comparing } from '../shared/compare';
  */
 @Component({
   selector: 'tb-compare-page',
-  imports: [RouterLink, CarArt],
+  imports: [RouterLink, CarArt, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (lots(); as list) {
@@ -36,7 +37,7 @@ import { Comparing } from '../shared/compare';
               <thead><tr><th scope="col"><span class="sr-only">Listing</span></th>
                 @for (l of list; track l.id) {
                   <th scope="col">
-                    <a [routerLink]="['/lot', l.id]" [class]="'cmp-ph stage bg-' + l.backdrop" [attr.aria-label]="l.title">@if (l.cover_url) { <img [src]="l.cover_url" alt="" /> } @else { <tb-car-art [type]="l.vehicle_type" /> }</a>
+                    <a [routerLink]="['/lot', l.id]" [class]="'cmp-ph stage bg-' + l.backdrop" [attr.aria-label]="l.title">@if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="300px" alt="" /> } @else { <tb-car-art [type]="l.vehicle_type" /> }</a>
                     <a [routerLink]="['/lot', l.id]" class="cmp-t">{{ l.title }}</a>
                     <a class="linkbtn" style="font-size:14px" [routerLink]="without(l.id).path" [queryParams]="without(l.id).query" (click)="forget(l.id)" [attr.data-testid]="'compare-remove-' + l.id">{{ w.remove }}</a>
                   </th>

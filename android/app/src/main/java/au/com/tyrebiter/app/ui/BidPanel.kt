@@ -389,7 +389,8 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("${v.bidCount} ${if (v.bidCount == 1) "bid" else "bids"}", style = T.small)
+            // how many bids is beside the price until it sells, so it's said here only once it has
+            if (v.status == "sold") Text("${v.bidCount} ${if (v.bidCount == 1) "bid" else "bids"}", style = T.small)
             if (!model.ended && v.endsAt != null) {
                 Text(Words.closesLine(v.endsAt, shared.zone(lot.state)), style = T.strong)
                 Text(rememberCountdownTo(model.box.endsAt), style = T.strong.copy(color = C.urgent))
@@ -433,7 +434,8 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             HorizontalDivider(color = C.line)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(BuyLines.winAt(model.previewPrice), style = T.strong, modifier = Modifier.weight(1f))
+                    // what winning at the maximum costs, worded as the confirming step words it (the amount said once, beside it)
+                    Text(buy.confirm["pay"], style = T.strong, modifier = Modifier.weight(1f))
                     Text(Words.money(model.previewPrice), style = T.price)
                 }
                 Text(BuyLines.payWays(payList, listing.trade.gstStatus == "inc", buy.bid["noFees"]), style = T.small)

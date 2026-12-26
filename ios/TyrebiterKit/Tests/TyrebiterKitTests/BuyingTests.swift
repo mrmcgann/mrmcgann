@@ -33,7 +33,6 @@ struct BuyingTests {
             #expect(Words.bidHelp(n) == c["help"]?.string)
             #expect(Words.bidMinimum(n) == c["minimum"]?.string)
             #expect(Words.bidOutbid(n) == c["outbid"]?.string)
-            #expect(Words.winAt(n) == c["winAt"]?.string)
             #expect(Words.bidLeading(n, max: n * 2) == c["leading"]?.string)
             #expect(Words.bidLeading(n, max: n + 1, extended: extended) == c["leadingExtended"]?.string)
             #expect(Words.confirmTitle(n) == c["confirmTitle"]?.string)

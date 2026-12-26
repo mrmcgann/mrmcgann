@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CAT, type CategoryKey } from '@/lib/vehicles';
+import { CAT, type CategoryKey } from '@/lib/categories';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
 import { Site } from '../core/site';
 import { routeOf } from '../shared/links';

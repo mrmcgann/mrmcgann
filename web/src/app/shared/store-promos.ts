@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { STORE_PAGE } from '@/lib/pageWords';
 import { STORE_PROMO_SECONDS, storePromoHref, type StorePromo } from '@/lib/stores';
 import { Site } from '../core/site';
+import { Photo } from './photo';
 
 /**
  * A store's banners (migration 66; Trade Me Stores' carousel of up to five; the first website's StorePromos): one at a
@@ -11,6 +12,7 @@ import { Site } from '../core/site';
  */
 @Component({
   selector: 'tb-store-promos',
+  imports: [Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -21,9 +23,9 @@ import { Site } from '../core/site';
           @for (p of promos(); track p.path; let i = $index) {
             <div class="store-promo" role="group" aria-roledescription="slide" [attr.aria-label]="w.bannerOf(i + 1, n)" [hidden]="i !== shown()">
               @if (href(p); as to) {
-                <a [href]="to" (click)="pick($event, p)"><img [src]="p.url || site.storeImage(p.path)" [alt]="p.alt" [attr.loading]="i ? 'lazy' : 'eager'" /></a>
+                <a [href]="to" (click)="pick($event, p)"><img [tbPhoto]="p.url || site.storeImage(p.path)" photoSizes="(max-width: 1440px) 100vw, 1320px" [alt]="p.alt" [attr.loading]="i ? 'lazy' : 'eager'" /></a>
               } @else {
-                <img [src]="p.url || site.storeImage(p.path)" [alt]="p.alt" [attr.loading]="i ? 'lazy' : 'eager'" />
+                <img [tbPhoto]="p.url || site.storeImage(p.path)" photoSizes="(max-width: 1440px) 100vw, 1320px" [alt]="p.alt" [attr.loading]="i ? 'lazy' : 'eager'" />
               }
             </div>
           }

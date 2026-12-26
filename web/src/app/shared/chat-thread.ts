@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_WORDS, DEALER_CHAT_PAGE, chatEndedLine, chatFrom, chatLength, chatProblem, chatWhen, fillChat, type ChatDoc, type ChatMessage } from '@/lib/chatWords';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
+import { Photo } from './photo';
 
 /** The business, before there's a chat to say it (a listing's: chat_open()'s store). */
 export interface ChatStore { name: string; online: boolean; greeting: string | null; logo_url?: string | null; colour?: string | null }
@@ -23,7 +24,7 @@ type Asking = 'share' | 'end' | 'report' | 'block';
  */
 @Component({
   selector: 'tb-chat-thread',
-  imports: [RouterLink],
+  imports: [RouterLink, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block;min-width:0' },
   styles: `
@@ -64,7 +65,7 @@ type Asking = 'share' | 'end' | 'report' | 'block';
     <div class="ct" [attr.data-testid]="'chat-' + side()">
       @if (side() === 'buyer') {
         <div class="ct-head">
-          @if (storeView().logo_url; as logo) { <img class="ct-logo" [src]="logo" alt="" width="44" height="44" /> }
+          @if (storeView().logo_url; as logo) { <img class="ct-logo" [tbPhoto]="logo" photoSizes="44px" alt="" width="44" height="44" /> }
           @else { <span class="ct-initial" [style.background]="storeView().colour || null" aria-hidden="true">{{ storeInitial() }}</span> }
           <span class="ct-who">
             <b>{{ fill(w.title, { store: storeView().name }) }}</b>

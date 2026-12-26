@@ -15,6 +15,7 @@ import { DeliverTo } from '../core/deliver-to';
 import { CarArt } from './car-art';
 import { Countdown } from './countdown';
 import { CompareTick } from './compare';
+import { Photo } from './photo';
 
 /** A fact's icon on a search result's card (cardFacts()): our own simple line drawings, in the text's colour. */
 @Component({
@@ -58,7 +59,7 @@ export class FactIcon {
  */
 @Component({
   selector: 'tb-lot-card',
-  imports: [RouterLink, NgTemplateOutlet, CarArt, Countdown, CompareTick, FactIcon],
+  imports: [RouterLink, NgTemplateOutlet, CarArt, Countdown, CompareTick, FactIcon, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -69,7 +70,7 @@ export class FactIcon {
           <a [routerLink]="['/lot', l.id]" [class]="'stage rc-main bg-' + l.backdrop" [attr.aria-label]="l.title"><ng-container *ngTemplateOutlet="photo" /></a>
           @if (big()) {
             <a class="rc-more" [routerLink]="['/lot', l.id]" tabindex="-1" aria-hidden="true">
-              @for (src of more(); track src) { <span [class]="'stage bg-' + l.backdrop"><img class="lotimg" [src]="src" alt="" loading="lazy" /></span> }
+              @for (src of more(); track src) { <span [class]="'stage bg-' + l.backdrop"><img class="lotimg" [tbPhoto]="src" [photoSizes]="moreSizes" alt="" loading="lazy" /></span> }
             </a>
           }
         </div>
@@ -103,7 +104,7 @@ export class FactIcon {
     }
 
     <ng-template #photo>
-      @if (cover(); as src) { <img class="lotimg" [src]="src" alt="" loading="lazy" /> } @else { <tb-car-art [type]="lot().vehicle_type" /> }
+      @if (cover(); as src) { <img class="lotimg" [tbPhoto]="src" [photoSizes]="coverSizes()" alt="" loading="lazy" /> } @else { <tb-car-art [type]="lot().vehicle_type" /> }
       @if (listed(); as text) {
         <span class="time" data-testid="card-listed">{{ text }}</span>
       } @else if (label(); as text) {
@@ -121,7 +122,7 @@ export class FactIcon {
          "appears under your vehicles on the search cards" (the logo beside the name, so it says nothing more) -->
     <ng-template #brandRow>
       @if (store(); as st) {
-        <span class="card-store" data-testid="card-store">@if (st.logo_url) {<img [src]="st.logo_url" alt="" loading="lazy" width="28" height="28" />}<span>{{ st.name }}</span></span>
+        <span class="card-store" data-testid="card-store">@if (st.logo_url) {<img [tbPhoto]="st.logo_url" photoSizes="auto, 28px" alt="" loading="lazy" width="28" height="28" />}<span>{{ st.name }}</span></span>
       }
     </ng-template>
     <ng-template #prices>
@@ -175,6 +176,12 @@ export class LotCard {
   readonly onSale = ON_SALE;
   readonly look = computed(() => (this.lot().status === 'live' ? cardLook(this.lot()) : { featured: false, highlighted: false, subtitle: false }));
   readonly cover = computed(() => this.lot().cover_url || this.site.photo(this.lot().cover_path));
+  /** how wide the cover's drawn (the photo fits inside its box), for the size the browser downloads (photo.ts): a grid's
+   *  card, a search result's (the photo beside the details, on a phone 42% of it) or a Premium result's larger photo */
+  readonly coverSizes = computed(() => (!this.wide() ? 'auto, (max-width: 640px) calc(100vw - 32px), 340px'
+    : this.big() ? 'auto, (max-width: 640px) calc(100vw - 32px), 680px' : 'auto, (max-width: 640px) 42vw, 300px'));
+  /** a Premium result's next two photos, beside the cover (under it, side by side, on a phone) */
+  readonly moreSizes = 'auto, (max-width: 640px) 50vw, 340px';
   readonly label = computed(() => {
     const l = this.lot();
     if (l.status === 'live') return null;

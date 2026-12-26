@@ -250,7 +250,8 @@ struct BidPanel: View {
     private var timeline: some View {
         let v = model.box.live
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(v.bidCount) \(v.bidCount == 1 ? "bid" : "bids")").font(Txt.small).foregroundStyle(Palette.muted)
+            // how many bids is beside the price until it sells, so it's said here only once it has
+            if v.status == "sold" { Text("\(v.bidCount) \(v.bidCount == 1 ? "bid" : "bids")").font(Txt.small).foregroundStyle(Palette.muted) }
             if !model.ended, v.endsAt != nil {
                 Text(Words.closesLine(v.endsAt, zone: app.shared.zone(lot.state))).font(Txt.strong).foregroundStyle(Palette.ink)
                 CountdownTo(end: model.box.endsAt).font(Txt.strong).foregroundStyle(Palette.urgent)
@@ -303,7 +304,8 @@ struct BidPanel: View {
         Text(Words.bidUntilClose(hasReserve: lot.hasReserve)).font(Txt.small).foregroundStyle(Palette.muted)
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(Words.winAt(model.previewPrice)).font(Txt.strong)
+                // what winning at the maximum costs, worded as the confirming step words it (the amount said once, beside it)
+                Text(buy?.confirm["pay"] ?? "").font(Txt.strong)
                 Spacer()
                 Text(Words.money(model.previewPrice)).font(Txt.price)
             }

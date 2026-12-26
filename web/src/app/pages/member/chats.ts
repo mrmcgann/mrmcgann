@@ -8,6 +8,7 @@ import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { AccountNav } from '../../shared/account-nav';
 import { ChatThread } from '../../shared/chat-thread';
+import { Photo } from '../../shared/photo';
 
 /** GET /api/chats (my_chats()): how many of the businesses' answers they haven't read, and their chats, latest first. */
 interface MyChats { unread: number; chats: ChatLine[] }
@@ -20,7 +21,7 @@ interface MyChats { unread: number; chats: ChatLine[] }
  */
 @Component({
   selector: 'tb-chats',
-  imports: [RouterLink, AccountNav, ChatThread],
+  imports: [RouterLink, AccountNav, ChatThread, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .mc{display:flex;flex-direction:column;gap:22px;min-width:0}
@@ -69,7 +70,7 @@ interface MyChats { unread: number; chats: ChatLine[] }
                   @for (c of data()!.chats; track c.id) {
                     <li><a class="mc-row" [routerLink]="['/account/chats', c.id]" [class.on]="c.id === chatId()" [class.unread]="c.unread > 0"
                         [attr.aria-current]="c.id === chatId() ? 'true' : null" [attr.data-testid]="'chats-row-' + c.id">
-                      @if (c.store?.logo_url; as logo) { <img class="mc-logo" [src]="logo" alt="" width="44" height="44" loading="lazy" /> }
+                      @if (c.store?.logo_url; as logo) { <img class="mc-logo" [tbPhoto]="logo" photoSizes="auto, 44px" alt="" width="44" height="44" loading="lazy" /> }
                       @else { <span class="mc-initial" [style.background]="c.store?.colour || null" aria-hidden="true">{{ letter(c) }}</span> }
                       <span class="mc-top"><b>{{ c.store?.name }}</b><span class="mc-title">{{ c.title }}</span></span>
                       <span class="mc-side">
