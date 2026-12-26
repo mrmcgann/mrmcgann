@@ -1173,11 +1173,12 @@ the Expo app's.
 
 Found and fixed on the way (migration 151): a marketplace seller confirming they'd been paid also set off the agent
 model's messages (that we'd been paid, a release code, storage), and bidding went up by a truck auction's $100 steps; it
-goes up by Trade Me's steps now, in whole dollars. Two differences in bidding noted for Rory: Trade Me extends an auction
-by two minutes for a bid in its last two (ours: ten and ten), and places an auto-bid's full maximum while it's at or
-below the reserve (ours places the least needed).
+goes up by Trade Me's steps now, in whole dollars. Two rules of bidding still differ: Trade Me extends an auction by two
+minutes for a bid in its last two (ours: ten and ten), and places an auto-bid's full maximum while it's at or below the
+reserve (ours places the least needed).
 
-Next: build 3 of the comparison, saved searches that show how many are new; then its order (category from the title, dark
+Next: build 3 of the comparison: those two rules matched to Trade Me's (unless Rory keeps ours), and saved searches that
+show how many are new; then its order (category from the title, dark
 mode, tablet and Chromebook layouts, the apps catching up, background checks), with the availability calendar for the ad
 spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in the apps, sampling
 listings Claude passed, waiting times) after it.

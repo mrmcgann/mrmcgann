@@ -2675,7 +2675,8 @@ site hasn't launched):
 
 Still different from Trade Me's bidding, found on the way and not changed here: a bid in the last two minutes extends a
 Trade Me auction by two minutes (ours: the last 10 minutes, by 10), and Trade Me places an auto-bid's full maximum when
-it's at or below the reserve (ours places the least needed). Both are in the comparison for Rory to choose.
+it's at or below the reserve (ours places the least needed). Matching both is in the comparison's next build, unless Rory
+keeps ours.
 
 Sources:
 - Trade Me Help, "Make an Offer" (who can offer it, 24 hours, up to seven, one counter-offer, private): https://help.trademe.co.nz/hc/en-us/articles/360048790832
