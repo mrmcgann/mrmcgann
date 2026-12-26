@@ -13,7 +13,14 @@
 // plays muted when it's on screen (the sound and pausing are the person's), with the banner in its place whenever the
 // video can't play; bought by the thousand views. And the rail beside search results takes Trade Me's 160 x 600
 // skyscraper as well as its half page, so it shows on narrower desktop screens too.
+// Deal Booster (migration 149; register section 98), the way Trade Me's is: a business's own ads (a campaign our team
+// books for a business with its store on show), on the home page and in search results, aimed by the page as any
+// campaign there is, and by its audience: the postcodes it's for (a member's own, or a search's near one), and the members
+// who looked at the business's listings or listings like them. Which Deal Boosters a member is in is asked for only by
+// their own browser or app (AdAudience), and only while they keep ads based on what they look at on.
 // Pure: the server, the browser and the tests share it, and the app can when it gets ads.
+
+import { money } from "./format.ts";
 
 export type AdSpot = "home" | "search" | "rail" | "lot" | "watch" | "native" | "large";
 export type AdSize = "970x250" | "728x90" | "640x360" | "300x250" | "300x600" | "160x600" | "702x367" | "200x200";
@@ -47,6 +54,13 @@ export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [Ad
   large: { label: "Large banner or video in search results", where: "The first ad place among the listings in search results and on category pages, on screens wide enough for it (desktops and tablets): a 640 \u00d7 360 banner, or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever the video can\u2019t play.", boxes: [["640x360", 0]] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
+/** A Deal Booster's limits (booster_limits(), migration 149): the least it costs before GST, the least a month (a month
+ *  being 365.25 / 12 days), how many postcodes, and how many days of looks count. Trade Me's NZ$1,500 and NZ$500 at 0.82. */
+export const BOOSTER_LIMITS = { least: 1230, monthly: 410, month: 30.4375, postcodes: 200, lookDays: 30 };
+/** Where a Deal Booster runs (booster_spots()): the home page (the apps' Discover), between search results, the large
+ *  place in them, and a native ad among them. */
+export const BOOSTER_SPOTS: AdSpot[] = ["home", "search", "large", "native"];
+
 export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && Object.hasOwn(AD_SPOTS, x);
 export const isSize = (x: unknown): x is AdSize => typeof x === "string" && Object.hasOwn(AD_SIZES, x);
 
@@ -151,7 +165,8 @@ export const ADVERTISE_PAGE = {
   buys: [
     ["By the day.", "The spot to yourself: every time it’s shown that day, it’s your banner."],
     ["By the week.", "The same, a whole week at a time."],
-    ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. Never at the person: nothing about who’s looking chooses an ad. A native ad, and a large banner or video, among the listings are always bought this way, as Trade Me sells its own."],
+    ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. A native ad, and a large banner or video, among the listings are always bought this way, as Trade Me sells its own."],
+    ["A Deal Booster, for businesses on Tyrebiter.", `With your store on show: your ads on the home page and in search results, by the thousand views, aimed at the postcodes you choose (where members live, or where people are searching near) and at the members who looked at your listings, or listings like them, in the last 30 days, as well as by the page. From ${money(BOOSTER_LIMITS.least)} + GST, and at least ${money(BOOSTER_LIMITS.monthly)} + GST a month. Members can turn off ads based on what they look at, and you never learn who saw yours.`],
   ] as [string, string][],
   buysNote: "Up to three banners (or native ads, or videos) in each booking, taking turns, on the website and in our apps alike (your totals count both). We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
   needTitle: "What we need.",
@@ -225,12 +240,14 @@ export function cleanAdSettings(raw: unknown): { value: AdSettings } | { error: 
  *  (which has its spots to itself, as it always did). */
 export type AdBuy = "day" | "week" | "views";
 /** What a campaign bought by the thousand views is aimed at: categories, states and a price range in whole dollars (each
- *  empty or null for any). */
-export type AdAim = { cats: string[]; states: string[]; min: number | null; max: number | null };
+ *  empty or null for any); and a Deal Booster's audience (migration 149): `who` while it has one, with the postcodes it's
+ *  for (none when it goes only to the members who looked at its business's listings or ones like them). */
+export type AdAim = { cats: string[]; states: string[]; min: number | null; max: number | null; who?: boolean; pcs?: string[] };
 export type Banner = {
   id: number; kind: "paid" | "ours"; alt: string; spots: AdSpot[]; images: Partial<Record<AdSize, string>>;
   external: boolean; starts_at: string; ends_at: string | null;
-  buy?: AdBuy; weight?: number; aim?: AdAim;
+  /** a campaign banner's campaign (migration 149): how a member's own audience names it */
+  buy?: AdBuy; weight?: number; aim?: AdAim; campaign?: number;
   /** a native ad's words (migration 120) */
   native?: NativeCopy | null;
   /** a large banner's video (migration 146): what the API read from it, and its address (the API's) */
@@ -343,14 +360,22 @@ export function nativeProblem(n: NativeCopy | null): string | null {
 /** What a native ad says, for its reports and screen readers: "Its headline: its line" (the database's alt for it). */
 export const nativeAlt = (n: NativeCopy) => `${n.headline}: ${n.body}`;
 
-/** The page a spot is on, as an ad can be aimed at it: the category and state being searched or listed, and the price
- *  range (a search's, or a listing's own price as both ends). Nothing about the person looking. */
-export type AdContext = { cat?: string | null; state?: string | null; min?: number | null; max?: number | null };
+/** The page a spot is on, as an ad can be aimed at it: the category and state being searched or listed, the price range
+ *  (a search's, or a listing's own price as both ends), and the postcode a search is near (a Deal Booster's postcodes).
+ *  Nothing about the person looking: that's their own audience (AdAudience), asked for only by their own browser or app. */
+export type AdContext = { cat?: string | null; state?: string | null; min?: number | null; max?: number | null; pc?: string | null };
 
-/** A search's page (its filters), as an ad can be aimed at it: the category, the state and the price range searched. */
-export function searchContext(f: { cat?: string; state?: string; min?: string; max?: string }): AdContext {
+/** The postcode a search near a place is near: "Toowoomba, QLD 4350" or "4350" (search.ts' cleanNear()) is 4350. */
+export function nearPostcode(near: string | null | undefined): string | null {
+  const m = /(?:^|[^0-9])([0-9]{4})$/.exec(String(near ?? "").trim());
+  return m ? m[1] : null;
+}
+
+/** A search's page (its filters), as an ad can be aimed at it: the category, the state, the price range searched and the
+ *  postcode it's near. */
+export function searchContext(f: { cat?: string; state?: string; min?: string; max?: string; near?: string }): AdContext {
   const n = (v?: string) => { const x = v ? Number(v) : NaN; return Number.isFinite(x) && x >= 0 ? x : null; };
-  return { cat: f.cat || null, state: f.state || null, min: n(f.min), max: n(f.max) };
+  return { cat: f.cat || null, state: f.state || null, min: n(f.min), max: n(f.max), pc: nearPostcode(f.near) };
 }
 /** A listing's page, as an ad can be aimed at it: its category and state, and its price now (the bid, else the price
  *  it starts at: an asking price, or a Buy Now only price) as both ends of the range. */
@@ -397,15 +422,43 @@ export function aimedAt(aim: AdAim | null | undefined, ctx: AdContext = {}): boo
   return true;
 }
 
+/** A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Deal Boosters they're in, by
+ *  why: where they live (their account's postcode), or what they looked at (the business's listings or ones like them).
+ *  Asked for only by their own browser or app while they're logged in, never kept, and empty while they have "Show me
+ *  ads based on what I look at" off (`on` false). */
+export type AdAudience = { on: boolean; place: number[]; looked: number[] };
+export const NO_AUDIENCE: AdAudience = { on: false, place: [], looked: [] };
+/** An answer from /api/ads/mine as it's kept (anything else is no audience). */
+export function audienceOf(raw: unknown): AdAudience {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is number => typeof x === "number" && Number.isSafeInteger(x) && x > 0) : []);
+  return { on: o.on === true, place: ids(o.place), looked: ids(o.looked) };
+}
+
+/** Why a Deal Booster with an audience is shown to this person on this page: the page searches near one of its postcodes
+ *  ("near", what's on the page, first), they live in one ("place"), or they looked at its business's listings or ones like
+ *  them ("looked"); null when it isn't theirs to see. Any other ad needs no reason (its aim is the page's). */
+export type AdChosen = "near" | "place" | "looked";
+export function adChosen(b: Pick<Banner, "aim" | "campaign">, ctx: AdContext = {}, mine: AdAudience | null = null): AdChosen | null {
+  if (!b.aim?.who || typeof b.campaign !== "number") return null;
+  if (ctx.pc && (Array.isArray(b.aim.pcs) ? b.aim.pcs : []).includes(ctx.pc)) return "near";
+  if (mine?.place.includes(b.campaign)) return "place";
+  if (mine?.looked.includes(b.campaign)) return "looked";
+  return null;
+}
+/** Whether a banner is for this person on this page: every ad is, but a Deal Booster with an audience only for its own. */
+export const inAudience = (b: Pick<Banner, "aim" | "campaign">, ctx: AdContext = {}, mine: AdAudience | null = null) => !b.aim?.who || adChosen(b, ctx, mine) !== null;
+
 /** The banners a spot can show: those bought by the day or week (the spot is theirs alone), else those bought by the
- *  thousand views that are aimed at this page and still have views to show, else ours. */
-export function candidates(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}): Banner[] {
+ *  thousand views that are aimed at this page (and, a Deal Booster with an audience, at this person) and still have views
+ *  to show, else ours. */
+export function candidates(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}, mine: AdAudience | null = null): Banner[] {
   if (!s.spots[spot]) return [];
   const here = banners.filter((b) => b.spots.includes(spot) && sizesFor([spot]).every((size) => !!b.images[size]) && (spot !== "native" || !!b.native)
     && (now === null || running(b, now)));
   const owned = here.filter((b) => b.kind === "paid" && b.buy !== "views");
   if (owned.length) return owned;
-  const shared = here.filter((b) => b.kind === "paid" && b.buy === "views" && (b.weight ?? 0) > 0 && aimedAt(b.aim, ctx));
+  const shared = here.filter((b) => b.kind === "paid" && b.buy === "views" && (b.weight ?? 0) > 0 && aimedAt(b.aim, ctx) && inAudience(b, ctx, mine));
   return shared.length ? shared : here.filter((b) => b.kind === "ours");
 }
 
@@ -425,9 +478,9 @@ export type AdPick = { show: "banner"; banner: Banner } | { show: "ask" } | null
 
 /** What a spot shows: a banner (the n-th of those it can show, so two spots on a page can differ; by weight when they're
  *  shared by views), else the "Ad space" card where staff have chosen it (never among the listings), else nothing. */
-export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, n = 0, ctx: AdContext = {}): AdPick {
+export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, n = 0, ctx: AdContext = {}, mine: AdAudience | null = null): AdPick {
   if (!s.spots[spot]) return null;
-  const c = candidates(spot, s, banners, now, ctx);
+  const c = candidates(spot, s, banners, now, ctx, mine);
   if (c.length) return { show: "banner", banner: c[0].buy === "views" ? weighted(c, n) : c[((n % c.length) + c.length) % c.length] };
   return s.placeholder[spot] && spot !== "native" && spot !== "large" ? { show: "ask" } : null;
 }
@@ -436,11 +489,11 @@ export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], n
  *  the large banner or video when one can show there (a paid one bought by the thousand views and aimed at the page,
  *  else one of ours), unless the spot between results is booked to one advertiser by the day or week, which keeps its
  *  place; and one of ours only where no paid banner would show between the results either. */
-export function inSearchLarge(s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}): boolean {
+export function inSearchLarge(s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}, mine: AdAudience | null = null): boolean {
   if (!s.spots.large) return false;
-  const large = candidates("large", s, banners, now, ctx);
+  const large = candidates("large", s, banners, now, ctx, mine);
   if (!large.length) return false;
-  const search = candidates("search", s, banners, now, ctx);
+  const search = candidates("search", s, banners, now, ctx, mine);
   if (search.some((b) => b.kind === "paid" && b.buy !== "views")) return false;
   return large[0].kind === "paid" || !search.some((b) => b.kind === "paid");
 }

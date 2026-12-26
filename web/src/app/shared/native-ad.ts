@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { AD_LABEL, NATIVE_LOGO, NATIVE_SIZE, adFor, adFreePath, adHref, adSeenBody, type AdContext, type Banner, type NativeCopy } from '@/lib/ads';
+import { AD_LABEL, NATIVE_LOGO, NATIVE_SIZE, adChosen, adFor, adFreePath, adHref, adSeenBody, type AdContext, type Banner, type NativeCopy } from '@/lib/ads';
 import { AD_OPTIONS } from '@/lib/adOptions';
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
@@ -77,7 +77,7 @@ const optedOut = () => {
         }
       </aside>
       @if (about() && picked(); as b) {
-        <tb-ad-about [banner]="b" spot="native" (closed)="shut()" />
+        <tb-ad-about [banner]="b" spot="native" [chosen]="chosen(b)" (closed)="shut()" />
       }
     }
     <ng-template #card let-s>
@@ -96,6 +96,8 @@ const optedOut = () => {
 export class NativeAd {
   /** what the page is about (the search, the category page), as a campaign can be aimed at it; nothing about the person */
   readonly ctx = input<AdContext | null>(null);
+  /** why a business's Deal Booster is this person's (migration 149), for its options */
+  readonly chosen = (b: Banner) => adChosen(b, this.ctx() ?? {}, this.ads.mine());
   /** which of the ads it can show, so two native spots on one page can differ */
   readonly n = input(0);
   /** staff's preview: drawn as it will look, never counted or linked */
@@ -118,7 +120,7 @@ export class NativeAd {
   readonly picked = computed<Banner | null>(() => {
     const d = this.ads.data();
     if (this.preview() || !d || adFreePath(this.path)) return null;
-    const pick = adFor('native', d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {});
+    const pick = adFor('native', d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {}, this.ads.mine());
     return pick && pick.show === 'banner' && pick.banner.native ? pick.banner : null;
   });
 

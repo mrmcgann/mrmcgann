@@ -338,7 +338,7 @@ $$;
 create or replace function public.ad_campaign_doc(c ad_campaigns) returns jsonb
 language sql stable security definer set search_path = public as $$
   select to_jsonb(c) || jsonb_build_object(
-    'store', (select jsonb_build_object('id', s.id, 'name', s.name, 'slug', s.slug) from stores s where s.id = c.store_id),
+    'store', (select jsonb_build_object('id', s.id, 'name', s.name, 'slug', s.slug, 'live', store_live(s)) from stores s where s.id = c.store_id),
     'ref', ad_campaign_ref(c.id),
     'price', ad_campaign_price(c.buy, c.rate, c.starts_on, c.ends_on, c.views),
     'banners', (select count(*) from ad_banners b where b.campaign_id = c.id),

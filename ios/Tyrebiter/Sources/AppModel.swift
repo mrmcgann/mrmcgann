@@ -76,6 +76,20 @@ final class AppModel {
         if let fresh = try? await api.ads() { ads = fresh }
     }
 
+    /// The Deal Boosters this member is in (GET /api/ads/mine; migration 149): asked once someone's signed in and a running
+    /// ad has an audience, kept only in memory, and asked again (`again`) after they change "Show me ads based on what I
+    /// look at". Nobody signed in: none.
+    var adsMine: AdAudience?
+    private var mineAsked = false
+
+    func loadAdsMine(signedIn: Bool, again: Bool = false) async {
+        guard signedIn else { adsMine = nil; mineAsked = false; return }
+        guard ads?.banners.contains(where: { $0.aim?.who == true }) == true else { return }
+        if mineAsked && !again { return }
+        mineAsked = true
+        if let mine = try? await api.adsMine() { adsMine = mine }
+    }
+
     /// A tap on an ad, counted on its way (POST /api/ads/click): where it goes, or nothing for an ad that isn't running any
     /// more. Only an https address is followed.
     func adTarget(_ banner: AdBanner, spot: String, size: String?, ctx: AdContext) async -> URL? {

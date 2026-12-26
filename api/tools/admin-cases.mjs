@@ -212,6 +212,10 @@ const campaigns = [
     priceMin: ' 10,000 ', priceMax: '0x10', note: car.repeat(400) },
   { campaignId: '12', views: Infinity, rate: 'abc', priceMin: '$', priceMax: '-5', note: ' kept ' },
   { campaignId: -1, views: true, rate: [25], priceMin: { a: 1 }, priceMax: '  ' },
+  // a Deal Booster (migration 149): its business, postcodes as a list or typed, and remarketing only when it's true
+  { name: 'Boost', store: 68, postcodes: '4350, 4352;4355\n 4356\t', remarket: true },
+  { name: 'Boost', store: '68', postcodes: ['4350', 4352, null, ' 4355 '], remarket: 'true' },
+  { store: 0, postcodes: ',, ;', remarket: 1 }, { store: -4, postcodes: null }, { store: 1.5, postcodes: 4350, remarket: false }, { store: true, postcodes: [] }, { store: 'x', postcodes: {} },
 ];
 
 export function adminCases() {

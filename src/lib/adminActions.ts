@@ -359,11 +359,16 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 /** A campaign as staff sent it (ad-campaign-save), tidied for admin_ad_campaign_save, which checks every part of it. */
 export function campaignInput(raw: unknown) {
   const b = body(raw);
-  const id = Number(b.campaignId);
+  const id = Number(b.campaignId), store = Number(b.store);
   return {
     id: Number.isSafeInteger(id) && id > 0 ? id : null, name: text(b.name, 120), advertiser: text(b.advertiser, 120), contact: text(b.contact, 120) || null,
     spot: String(b.spot || ""), buy: String(b.buy || ""), starts_on: String(b.starts || ""), ends_on: String(b.ends || ""), views: amount(b.views), rate: amount(b.rate),
     categories: strings(b.categories), states: strings(b.states), price_min: amount(b.priceMin), price_max: amount(b.priceMax), note: text(b.note, 1000) || null,
+    // a Deal Booster (migration 149): its business, its postcodes (a list, or typed with spaces, commas or semicolons
+    // between them) and whether it goes to the members who looked at the business's listings
+    store: Number.isSafeInteger(store) && store > 0 ? store : null,
+    postcodes: typeof b.postcodes === "string" ? b.postcodes.split(/[ \t\r\n,;]+/).filter((x) => x.length > 0) : strings(b.postcodes),
+    remarket: b.remarket === true,
   };
 }
 

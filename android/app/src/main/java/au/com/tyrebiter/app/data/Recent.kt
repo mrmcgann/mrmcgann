@@ -19,6 +19,8 @@ data class RecentlyViewed(
     val suggest: Boolean = true,
     /** Whether they come by email each week too (migration 135): off until the member turns it on. */
     @SerialName("suggest_email") val suggestEmail: Boolean = false,
+    /** "Show me ads based on what I look at" (migration 149): on until they turn it off. */
+    val ads: Boolean = true,
     /** How many are kept (the newest), and for how many days. */
     val max: Int = 50,
     val days: Int = 90,
@@ -73,3 +75,10 @@ suspend fun TyrebiterApi.suggestListings(on: Boolean): RecentlyViewed =
  */
 suspend fun TyrebiterApi.suggestEmails(on: Boolean): RecentlyViewed =
     decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "suggest-email"); put("on", on) }))
+
+/**
+ * "Show me ads based on what I look at" (migration 149): off, no business's Deal Booster is shown to them for where they
+ * live or what they looked at.
+ */
+suspend fun TyrebiterApi.adsPersonal(on: Boolean): RecentlyViewed =
+    decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "ads"); put("on", on) }))

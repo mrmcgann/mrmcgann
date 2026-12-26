@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { AD_LABEL, LARGE_SIZE, VIDEO_AD, adFor, adFreePath, adHref, adSeenBody, adVideoBody, inSearchLarge, videoMarks, type AdContext, type AdVideoEvent, type Banner } from '@/lib/ads';
+import { AD_LABEL, LARGE_SIZE, VIDEO_AD, adChosen, adFor, adFreePath, adHref, adSeenBody, adVideoBody, inSearchLarge, videoMarks, type AdContext, type AdVideoEvent, type Banner } from '@/lib/ads';
 import { AD_OPTIONS } from '@/lib/adOptions';
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
@@ -128,7 +128,7 @@ const send = (body: string) => {
         <div class="ad-first-else"><tb-ad-slot spot="search" [ctx]="ctx()" /></div>
       </div>
       @if (about()) {
-        <tb-ad-about [banner]="b" spot="large" (closed)="shut()" />
+        <tb-ad-about [banner]="b" spot="large" [chosen]="chosen(b)" (closed)="shut()" />
       }
     } @else {
       <tb-ad-slot spot="search" [only]="only()" [ctx]="ctx()" />
@@ -138,6 +138,8 @@ const send = (body: string) => {
 export class LargeAd {
   /** what the page is about (the search, the category page), as a campaign can be aimed at it; nothing about the person */
   readonly ctx = input<AdContext | null>(null);
+  /** why a business's Deal Booster is this person's (migration 149), for its options */
+  readonly chosen = (b: Banner) => adChosen(b, this.ctx() ?? {}, this.ads.mine());
   /** only on this kind of screen (a category grid's place after the 6th card is "wide") */
   readonly only = input<'wide' | null>(null);
   private readonly ads = inject(Ads);
@@ -176,8 +178,8 @@ export class LargeAd {
     const d = this.ads.data();
     if (!d || adFreePath(this.path)) return null;
     const now = this.live() ? Date.now() : null, ctx = this.ctx() ?? {};
-    if (!inSearchLarge(d.settings, d.banners, now, ctx)) return null;
-    const p = adFor('large', d.settings, d.banners, now, this.roll(), ctx);
+    if (!inSearchLarge(d.settings, d.banners, now, ctx, this.ads.mine())) return null;
+    const p = adFor('large', d.settings, d.banners, now, this.roll(), ctx, this.ads.mine());
     return p && p.show === 'banner' ? p.banner : null;
   });
   readonly label = computed(() => { const b = this.pick(); return b ? AD_LABEL[b.kind] : ''; });

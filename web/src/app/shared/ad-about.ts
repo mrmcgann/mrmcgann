@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AD_OPTIONS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy } from '@/lib/adOptions';
-import type { AdSpot, Banner } from '@/lib/ads';
+import type { AdChosen, AdSpot, Banner } from '@/lib/ads';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 import { Modal } from './modal';
@@ -11,13 +12,14 @@ let made = 0;
 /**
  * An ad's options on the website, as the apps have them (migration 121; register section 69): "About this ad", opened
  * from the button beside every banner and native ad. Why it's there (adWhy(): one of ours, a spot a business booked by
- * the day or the week, views shared with other ads, or what a campaign was aimed at; never anything about the person
- * looking), and reporting it, logged in or not: POST /api/ads/report (ad_complain(), at most 10 an hour from one
- * network), which our team sees in the queue (the kind "adcomplaint") and deals with from Admin, Ads.
+ * the day or the week, views shared with other ads, or what a campaign was aimed at; and for a business's Deal Booster,
+ * migration 149, why it's this person's, `chosen`), what advertisers never learn, the way to turn off ads based on what
+ * they look at (Recently viewed), and reporting it, logged in or not: POST /api/ads/report (ad_complain(), at most 10 an
+ * hour from one network), which our team sees in the queue (the kind "adcomplaint") and deals with from Admin, Ads.
  */
 @Component({
   selector: 'tb-ad-about',
-  imports: [Modal],
+  imports: [Modal, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -33,6 +35,7 @@ let made = 0;
         <h3 class="ab-h">{{ w.whyTitle }}</h3>
         <p data-testid="ad-about-why">{{ why() }}</p>
         <p class="muted" data-testid="ad-about-never">{{ w.never }}</p>
+        <p class="muted" data-testid="ad-about-personal">{{ w.personal }} <a routerLink="/account/recently-viewed" fragment="ads" (click)="closed.emit()" data-testid="ad-about-switch">{{ w.personalLink }}</a></p>
       </div>
       <h3 class="ab-h">{{ w.report }}</h3>
       @if (sent()) {
@@ -64,6 +67,8 @@ let made = 0;
 export class AdAbout {
   readonly banner = input.required<Banner>();
   readonly spot = input.required<AdSpot>();
+  /** why a business's Deal Booster is this person's (adChosen()), when it is one */
+  readonly chosen = input<AdChosen | null>(null);
   readonly closed = output<void>();
   private readonly api = inject(Api);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
@@ -73,7 +78,7 @@ export class AdAbout {
   readonly max = AD_REPORT_NOTE_MAX;
   /** what describes the dialog: why the ad's there, read out with its title */
   readonly id = `ad-about-${++made}`;
-  readonly why = computed(() => adWhy(this.banner()));
+  readonly why = computed(() => adWhy(this.banner(), this.chosen()));
   readonly reason = signal<string | null>(null);
   readonly note = signal('');
   readonly busy = signal(false);

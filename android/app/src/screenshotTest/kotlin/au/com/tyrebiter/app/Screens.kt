@@ -253,7 +253,7 @@ fun NativeAdPreview() = Frame(Tab.Discover) {
             FeedAd(FeedAdSlot(7, "native", 0), native, AdLines.searchContext(mapOf("cat" to "cars")), shared, nav)
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(shared.words.ads["title"], style = T.h)
-                AdOptions(native, "native", shared.words.ads)
+                AdOptions(native, "native", shared.words.ads, switch = {})
             }
         }
     }

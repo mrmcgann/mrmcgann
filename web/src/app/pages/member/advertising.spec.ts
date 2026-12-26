@@ -121,4 +121,13 @@ describe('Advertising (migration 119)', () => {
     r = await open('/?c=99', (path) => (path === '/api/account/advertising' ? [] : new HttpErrorResponse({ status: 404 })));
     expect(r.q('adv-gone')!.textContent).toBe(ADVERTISING_PAGE.notFound);
   });
+  it("a Deal Booster: who it's for, never who saw it (migration 149)", async () => {
+    const boost = { ...report, booster: { postcodes: ['4350', '4352'], remarket: true } };
+    const r = await open('/?c=12', (path) => (path === '/api/account/advertising' ? [campaign()] : boost));
+    expect(r.q('adv-audience')!.textContent).toBe('Deal Booster: People in or searching near 4350 and 4352, and members who looked at your listings, or listings like them, in the last 30 days');
+    expect(r.q('adv-booster-note')!.textContent).toBe(ADVERTISING_PAGE.boosterNote);
+    TestBed.resetTestingModule();
+    const plain = await open('/?c=12', (path) => (path === '/api/account/advertising' ? [campaign()] : { ...report, booster: null }));
+    expect(plain.q('adv-audience')).toBeNull();
+  });
 });

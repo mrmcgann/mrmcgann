@@ -102,9 +102,52 @@ describe('Ads: campaigns (migration 118)', () => {
     await r.settle();
     expect(r.posted).toEqual([{ path: '/api/admin/ad-campaign-save', body: {
       campaignId: null, name: 'Caravans, summer', advertiser: 'Coast Caravans', contact: '', spot: 'search', buy: 'views', starts: today, ends: day(9),
-      views: 20000, rate: 18.5, categories: ['caravans'], states: [], priceMin: null, priceMax: null, note: '' } }]);
+      views: 20000, rate: 18.5, categories: ['caravans'], states: [], priceMin: null, priceMax: null, note: '', store: null, postcodes: [], remarket: false } }]);
     expect(r.q('ads-notice')!.textContent).toBe(ADS_PAGE.campaignForm.booked);
     expect(campaignDays(today, day(9))).toBe(10);
+  });
+
+  it("books a Deal Booster for a business with its store on show, from its row on Admin → Stores: its postcodes, remarketing and least (migration 149)", async () => {
+    const stores = [{ id: 68, name: 'Boost Motors', slug: 'boost-motors' }, { id: 70, name: 'Coast Caravans', slug: 'coast' }];
+    const r = await open('/?c=new&store=68', { '/api/admin/ad-campaign-save': { ok: true, id: 16 } }, { stores });
+    const pick = r.q('campaign-store') as HTMLSelectElement;
+    expect(pick.value).toBe('68');
+    expect(r.q('campaign-store-hint')!.textContent).toContain('$1,230 before GST and $410 a month');
+    expect((r.q('campaign-advertiser') as HTMLInputElement).placeholder).toBe(ADS_PAGE.campaignForm.advertiserFromStore);
+    // only the home page and search results, by the thousand views
+    expect([...(r.q('campaign-spot') as HTMLSelectElement).options].filter((o) => !o.disabled).map((o) => o.value)).toEqual(['home', 'search', 'native', 'large']);
+    expect((r.q('campaign-buy-day') as HTMLButtonElement).disabled).toBe(true);
+    r.set('campaign-name', 'Boost summer');
+    r.set('campaign-ends', day(29));
+    r.set('campaign-views', '90000');
+    r.set('campaign-rate', '13');
+    (r.q('campaign-postcodes') as HTMLTextAreaElement).value = '4350, 4352';
+    r.q('campaign-postcodes')!.dispatchEvent(new Event('input'));
+    (r.q('campaign-remarket') as HTMLInputElement).click();
+    await r.settle();
+    expect(r.q('campaign-least')!.textContent).toBe('At least $1,230.00 before GST for these dates.');
+    r.q('campaign-save')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([]);
+    expect(r.q('campaign-said')!.textContent).toBe('A Deal Booster is at least $1,230 before GST, and at least $410 a month before GST.');
+    r.set('campaign-views', '100000');
+    r.q('campaign-save')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/ad-campaign-save', body: {
+      campaignId: null, name: 'Boost summer', advertiser: '', contact: '', spot: 'search', buy: 'views', starts: today, ends: day(29),
+      views: 100000, rate: 13, categories: [], states: [], priceMin: null, priceMax: null, note: '', store: 68, postcodes: ['4350', '4352'], remarket: true } }]);
+    // none: an ordinary campaign again, with no audience
+    TestBed.resetTestingModule();
+    const r2 = await open('/?c=new', {}, { stores });
+    expect((r2.q('campaign-store') as HTMLSelectElement).value).toBe('');
+    expect(r2.q('campaign-audience')).toBeNull();
+  });
+
+  it("a Deal Booster's campaign page: its business and who it's for, and when its store is off show", async () => {
+    const r = await open('/?c=12', {}, { view: { ...view, store_id: 68, store: { id: 68, name: 'Boost Motors', slug: 'boost-motors', live: false }, postcodes: ['4350', '4352'], remarket: true } });
+    expect(r.q('campaign-store')!.textContent).toBe('Boost Motors');
+    expect(r.q('campaign-audience')!.textContent).toBe("People in or searching near 4350 and 4352, and members who looked at the business's listings, or listings like them, in the last 30 days");
+    expect(r.q('campaign-store-off')!.textContent).toBe(ADS_PAGE.campaign.storeOff);
   });
 
   it('a campaign by the day on the home page is never aimed', async () => {

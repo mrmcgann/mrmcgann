@@ -75,7 +75,7 @@ export default async function Advertise() {
       </section>
 
       <section>
-        <div className="adv-book">
+        <div className="adv-book" id="book">
           <span className="ad-ask-tape" aria-hidden="true" />
           <div style={{ display: "flex", flexDirection: "column", gap: 16, position: "relative", zIndex: 1 }}>
             <h2 className="d2">{W.book} <span className="serif">{W.bookSerif}</span></h2>

@@ -17,7 +17,7 @@ import { AdReportsPanel } from './ad-reports';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
-interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<string, { views: number; clicks: number }>; campaigns: CampaignRow[] }
+interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<string, { views: number; clicks: number }>; campaigns: CampaignRow[]; stores?: { id: number; name: string; slug: string }[] }
 
 /**
  * Ads (/admin/ads = GET /api/admin/ads; migrations 43 and 118): which spots are on and show the "Ad space" card (settings
@@ -70,10 +70,10 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
 
       <!-- a campaign: booking one, one of them, or changing it (one form each, so opening another starts from that one) -->
       @if (campaignAsked() === 'new') {
-        <tb-ad-campaign-form (saved)="booked($event)" (closed)="closeCampaign()" />
+        <tb-ad-campaign-form [stores]="d.stores ?? []" [storeAsked]="storeAsked()" (saved)="booked($event)" (closed)="closeCampaign()" />
       } @else if (campaignId(); as cid) {
         @if (changing(); as ch) {
-          @for (x of [ch]; track x.id) { <tb-ad-campaign-form [campaign]="x" (saved)="changed()" (closed)="changing.set(null)" /> }
+          @for (x of [ch]; track x.id) { <tb-ad-campaign-form [campaign]="x" [stores]="d.stores ?? []" (saved)="changed()" (closed)="changing.set(null)" /> }
         } @else {
           <tb-ad-campaign [id]="cid" (changed)="after($event)" (edit)="changing.set($event)" />
         }
@@ -92,7 +92,7 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
               <tbody>
                 @for (x of d.campaigns; track x.id) {
                   <tr [attr.data-testid]="'campaign-' + x.id">
-                    <td style="min-width:200px"><b>{{ ref(x) }}: {{ x.advertiser }}</b><br /><span class="muted">{{ x.name }}</span></td>
+                    <td style="min-width:200px"><b>{{ ref(x) }}: {{ x.advertiser }}</b>@if (x.store_id) { <span class="status-pill" style="background:var(--sky);margin-left:6px" [attr.data-testid]="'campaign-booster-' + x.id">{{ c.booster }}</span> }<br /><span class="muted">{{ x.name }}</span></td>
                     <td style="min-width:200px">{{ bought(x) }}@if (x.buy === 'views') {<br /><span class="muted">{{ aim(x) }}</span>}</td>
                     <td style="white-space:nowrap">{{ w.dates(campaignDay(x.starts_on), campaignDay(x.ends_on)) }}</td>
                     <td><span class="status-pill" [style.background]="campaignPill(x)" [attr.data-testid]="'campaign-status-' + x.id">{{ state(x).label }}</span></td>
@@ -176,6 +176,8 @@ export class AdminAdsPage {
   /** a campaign: "new" to book one, or its id (?c=) */
   readonly campaignAsked = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('c'))), { initialValue: null });
   readonly campaignId = computed(() => { const n = Number(this.campaignAsked()); return Number.isSafeInteger(n) && n > 0 ? n : null; });
+  /** a new Deal Booster's business, from its row on Admin → Stores (?c=new&store=<id>; migration 149) */
+  readonly storeAsked = toSignal(this.route.queryParamMap.pipe(map((q) => { const n = Number(q.get('store')); return Number.isSafeInteger(n) && n > 0 ? n : null; })), { initialValue: null });
   /** an ad's reports (?r=<id>, from the queue) */
   readonly reportsFor = toSignal(this.route.queryParamMap.pipe(map((q) => { const n = Number(q.get('r')); return Number.isSafeInteger(n) && n > 0 ? n : null; })), { initialValue: null });
   /** the campaign a new banner goes in (?bc=<id>, from its campaign's page) */

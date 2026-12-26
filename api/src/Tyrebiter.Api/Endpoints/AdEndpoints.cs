@@ -20,6 +20,10 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - POST /api/ads/report { id, s, reason, note?, app? }: anyone reporting an ad (Apple's App Review Guideline 2.5.18),
 ///    in the apps or on the website, logged in or not: ad_complain(), at most 10 an hour from one network. Our team sees it
 ///    in the queue (the kind "adcomplaint") and says it looks fine or takes it down.
+///  - GET /api/ads/mine (migration 149; register section 98): the Deal Boosters a logged-in member is in, by why
+///    (ad_audience_mine(): { on, place, looked }: where they live, or what they looked at), for their own browser's or
+///    app's spots to pick from beside /api/ads (which is the same for everyone). Never kept anywhere, never told to a
+///    business, and empty while they have "Show me ads based on what I look at" off.
 /// </summary>
 public static class AdEndpoints
 {
@@ -27,6 +31,22 @@ public static class AdEndpoints
     {
         app.MapPost("/api/ads/click", Click);
         app.MapPost("/api/ads/report", Report);
+        app.MapGet("/api/ads/mine", Mine).RequireRateLimiting("member");
+    }
+
+    /// <summary>GET: the Deal Boosters this member is in, as their own browser or app asks; never at the edge.</summary>
+    internal static async Task<IResult> Mine(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to see ads based on what you look at.");
+        try
+        {
+            return Edge.Json(await db.ScalarAsync(who, "select ad_audience_mine()::text", [], ctx.RequestAborted) ?? """{"on":false,"place":[],"looked":[]}""");
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
     }
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Ads");

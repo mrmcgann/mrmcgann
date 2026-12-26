@@ -40,7 +40,8 @@ final class RecentModel {
 /// Recently viewed (migration 122), the way Trade Me's app has it in My Trade Me: the listings the member looked at while
 /// logged in (on the website or in an app), newest first, with Trade Me's switch, "Remember my recent listings", and
 /// clearing them all. Turning it off forgets them, so both are asked on the screen first. Below it, the switch for
-/// Listings you might like (migration 134), which changes at once: nothing's kept for them either way.
+/// Listings you might like (migration 134), which changes at once: nothing's kept for them either way; and (migration 149)
+/// the switch for ads based on what they look at.
 struct RecentlyViewedView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -56,6 +57,7 @@ struct RecentlyViewedView: View {
                     remember(kept)
                     if model.asking == .off { ask(w?.word("offAsk"), yes: w?.word("offYes"), no: w?.word("offNo")) { await change { try await app.api.rememberViewed(false) } } }
                     suggest(kept)
+                    personalAds(kept)
                     if let error = model.error { NoticeBox(text: error) }
                     if kept.remember { list(kept) }
                 } else if model.failed {
@@ -122,6 +124,29 @@ struct RecentlyViewedView: View {
                 .disabled(model.busy)
                 Text(s?["emailHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }
+        }
+        .padding(18)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+    }
+
+    /// "Show me ads based on what I look at" (migration 149): on until they turn it off, either way at once, and the ads in
+    /// the app ask which are theirs again.
+    private func personalAds(_ kept: RecentlyViewed) -> some View {
+        let s = app.words.ads?.switch
+        return VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(
+                get: { kept.ads },
+                set: { on in
+                    Task {
+                        await change { try await app.api.adsPersonal(on) }
+                        await app.loadAdsMine(signedIn: member.signedIn, again: true)
+                    }
+                })) {
+                Text(s?["title"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            }
+            .tint(Palette.blue)
+            .disabled(model.busy)
+            Text((kept.ads ? s?["hint"] : s?["off"]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }
         .padding(18)
         .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))

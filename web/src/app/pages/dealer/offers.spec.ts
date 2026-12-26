@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of, throwError, type Observable } from 'rxjs';
 import { OFFERS_PAGE, type DealerOffers } from '@/lib/dealerWords';
-import { PROMOTIONS_PAGE } from '@/lib/promotions';
+import { DEAL_BOOSTER_PAGE, PROMOTIONS_PAGE, type DealerBooster } from '@/lib/promotions';
 import { Api } from '../../core/api';
 import { DealerData } from './data';
 import { DealerOffersPage } from './offers';
@@ -176,5 +176,24 @@ describe('watchlist offers', () => {
     (q('wo-failed')!.querySelector('button') as HTMLButtonElement).click();
     await settle();
     expect(q('wo-row-10835')).not.toBeNull();
+  });
+  it("shows a Deal Booster: what it is and its price, those booked for it with how far along each is, and booking one with us (migration 149)", async () => {
+    const booster = { least: 1230, monthly: 410 };
+    const boosters = [
+      { id: 41, ref: 'AD-00041', spot: 'search', status: 'booked', starts_on: '2026-12-20', ends_on: '2027-01-18', views: 100000, shown: 12340, postcodes: 2, remarket: true },
+      { id: 30, ref: 'AD-00030', spot: 'home', status: 'cancelled', starts_on: '2026-11-01', ends_on: '2026-11-30', views: 95000, shown: 300, postcodes: 0, remarket: true },
+    ] as DealerBooster[];
+    let r = open(() => of(page({ promotions: { on: false, plan: 'store', levels: ['premium', 'ultimate'], days: 30, first: 0, discover: 0, booster, boosters } })), () => of({}));
+    await r.settle();
+    expect(r.q('wo-booster')!.textContent).toContain(DEAL_BOOSTER_PAGE.lede('$1,230', '$410'));
+    expect(r.q('wo-booster-41')!.textContent).toContain('AD-00041 · 20 December 2026 to 18 January 2027');
+    expect(r.q('wo-booster-41')!.textContent).toContain('12,340 of 100,000 views · 2 postcodes, and members who looked at your listings, or listings like them');
+    expect(r.q('wo-booster-30')!.textContent).toContain('Cancelled');
+    expect(r.q('wo-booster')!.textContent).toContain(DEAL_BOOSTER_PAGE.reportNote);
+    expect(r.q('wo-booster-book')!.getAttribute('href')).toBe('/advertise#book');
+    TestBed.resetTestingModule();
+    r = open(() => of(page({ promotions: { on: true, plan: 'premium', levels: ['premium', 'ultimate'], days: 30, first: 0, discover: 0, booster, boosters: [] } })), () => of({}));
+    await r.settle();
+    expect(r.q('wo-booster-none')!.textContent).toBe(DEAL_BOOSTER_PAGE.none);
   });
 });

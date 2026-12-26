@@ -7495,7 +7495,12 @@
         "owned": "A business booked this spot with us, so everyone who opens this page sees their ad.",
         "shared": "A business booked views in this spot with us. Their ad takes turns with others here.",
         "aimed": "A business chose to show it on searches and listings for {what}.",
-        "never": "Nothing about you chooses the ads you see: not your account, where you are, or what you've looked at before. Only what's on the page does.",
+        "near": "It's shown to people searching near postcodes the business chose, and you're searching near one of them.",
+        "place": "It's shown to members in postcodes the business chose, and the postcode on your account is one of them.",
+        "looked": "It's shown to members who looked at the business's listings, or listings like them, in the last 30 days, and you did.",
+        "never": "Advertisers never learn who you are, where you live or what you've looked at.",
+        "personal": "Most ads are chosen only by what's on the page. A business's Deal Booster can also be shown to members in its postcodes, or who looked at its listings or ones like them.",
+        "personalLink": "Ads based on what you look at",
         "report": "Report this ad",
         "reportLede": "Tell us what's wrong with it. Our team looks at every report, usually within a business day.",
         "reasonsTitle": "What's wrong with it?",
@@ -7683,6 +7688,11 @@
           "NT": "Northern Territory",
           "ACT": "Australian Capital Territory"
         }
+      },
+      "switch": {
+        "title": "Show me ads based on what I look at",
+        "hint": "A business that books a Deal Booster with us can show its ads to members in the postcodes it chooses, or who looked at its listings, or listings like them, in the last 30 days. Which are for you is worked out only when your own browser or app asks, and the business never learns who saw its ads.",
+        "off": "Off: we won't show you ads for where you live or what you've looked at."
       }
     },
     "recent": {

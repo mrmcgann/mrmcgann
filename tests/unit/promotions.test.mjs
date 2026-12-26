@@ -186,7 +186,7 @@ ok("Help: why a member got one, how to stop them; the weekly email's first place
   && !/none closes within 12 hours, and nobody can pay to be in it/.test(help) && /What promotions come with Premium and Ultimate\?/.test(help));
 ok('Privacy: a section of its own, what we collect, who sees what, decisions, how long, and marketing', /\["Emails about a business","When you watch a live listing/.test(privacy)
   && /how many times you've come back to each/.test(privacy) && /Fixed Price Offers and the emails about it to members who watch or keep looking at its listings\) give the business's name and ABN/.test(privacy)
-  && /and who gets an email about a business \(see Emails about a business\)/.test(privacy) && /Who got an email about a business is kept for 90 days/.test(privacy)
+  && /who gets an email about a business \(see Emails about a business\)/.test(privacy) && /Who got an email about a business is kept for 90 days/.test(privacy)
   && /We only send our own marketing if you opt in/.test(privacy) && /The first in an email can be from a business that pays to be shown first/.test(privacy));
 
 console.log(`promotions: ${pass} passed, ${fail} failed`);

@@ -230,10 +230,21 @@ open in the app (`AdSpots.ours`), anything else in the phone's browser. Every ad
 wrong, a note, `POST /api/ads/report`), logged in or not. Screenshots "Search results, ads" and "Native ad, about this
 ad"; `AdsTest` reads the API's own answer (`tests/fixtures/api/ads.json`).
 
+A business's Deal Booster (migration 149; `docs/legal-basis.md` section 98) runs on Discover and in search results,
+shown only to its audience (`AdLines.chosen`, `inAudience`): a search near one of its postcodes (`AdContext.pc`, from
+the search's `near`), or a member whose own audience has it. `AdSpots.loadMine()` (from `LoadAds`) asks `GET
+/api/ads/mine` as the member, once they're signed in and a running ad has an audience (`aim.who`), and keeps it only in
+memory; "About this ad" says why it's theirs (`AdLines.why(…, chosen)`) and links to Recently viewed, where "Show me ads
+based on what I look at" (`RecentlyViewed.ads`, `adsPersonal()`) turns it off, and the ads ask again. Screenshot
+"Recently viewed".
+
 In the Play Console, App content: answer Ads "Yes, my app contains ads", and in Data safety declare App activity, App
 interactions (an ad seen or tapped, with the page's category, state and the ad's size: not linked to the person, never
 shared, for analytics and advertising) and Other user-generated content (a report about an ad, with the member's
-account when they're logged in, for app functionality). The app has no advertising ID (its manifest removes the permission, should a library ever ask for it).
+account when they're logged in, for app functionality). For the Deal Booster add Advertising or marketing as a purpose
+of App interactions (the listings a member looked at) and Personal info, Address (the postcode on their account),
+collected, never shared: Tyrebiter picks the ad itself and nothing about the person reaches the business. The app has
+no advertising ID (its manifest removes the permission, should a library ever ask for it).
 
 ## Links
 

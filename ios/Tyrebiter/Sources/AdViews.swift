@@ -93,7 +93,7 @@ struct AdSpotView: View {
 
     var body: some View {
         if let words = app.shared.words.ads, let data = app.ads,
-           let banner = AdLines.pick(spot, data: data, words: words, now: app.now(), n: roll, ctx: ctx) {
+           let banner = AdLines.pick(spot, data: data, words: words, now: app.now(), n: roll, ctx: ctx, mine: app.adsMine) {
             BannerAd(banner: banner, spot: spot, ctx: ctx, words: words).padding(.horizontal, inset)
         }
     }
@@ -144,7 +144,7 @@ struct BannerAd: View {
                 Color.clear.onChange(of: geo.size.width, initial: true) { _, w in width = w }
             }
         }
-        .sheet(isPresented: $options) { AdOptionsSheet(banner: banner, spot: spot, words: words) }
+        .sheet(isPresented: $options) { AdOptionsSheet(banner: banner, spot: spot, words: words, chosen: AdLines.chosen(banner, ctx: ctx, mine: app.adsMine)) }
     }
 }
 
@@ -198,7 +198,7 @@ struct NativeAdCard: View {
             .accessibilityAction(named: words["button"]) { options = true }
             .overlay(alignment: .topTrailing) { AdOptionsButton(words: words) { options = true }.padding(6) }
             .modifier(AdSeen(banner: banner, spot: "native", size: words.native.picture, ctx: ctx))
-            .sheet(isPresented: $options) { AdOptionsSheet(banner: banner, spot: "native", words: words) }
+            .sheet(isPresented: $options) { AdOptionsSheet(banner: banner, spot: "native", words: words, chosen: AdLines.chosen(banner, ctx: ctx, mine: app.adsMine)) }
         }
     }
 
@@ -209,14 +209,18 @@ struct NativeAdCard: View {
     }
 }
 
-/// "About this ad": why it's there (what it was aimed at, and that nothing about the person chose it), without leaving
-/// the app, and reporting it, logged in or not (Apple's App Review Guideline 2.5.18). A report goes to our team's queue.
+/// "About this ad": why it's there (what it was aimed at, and for a business's Deal Booster why it's theirs), what
+/// advertisers never learn and the way to turn off ads based on what they look at (Recently viewed), without leaving the
+/// app, and reporting it, logged in or not (Apple's App Review Guideline 2.5.18). A report goes to our team's queue.
 struct AdOptionsSheet: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
     @Environment(\.dismiss) private var dismiss
     let banner: AdBanner
     let spot: String
     let words: AdWords
+    /// why a Deal Booster is this person's (AdLines.chosen), when it is one
+    var chosen: String? = nil
     @State private var reason: String?
     @State private var note = ""
     @State private var busy = false
@@ -228,8 +232,17 @@ struct AdOptionsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(words["whyTitle"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                    Text(AdLines.why(banner, words: words)).font(Txt.body).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(AdLines.why(banner, chosen: chosen, words: words)).font(Txt.body).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
                     Text(words["never"]).font(Txt.muted).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    Text(words["personal"]).font(Txt.muted).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        dismiss()
+                        nav.go(.recentlyViewed)
+                    } label: {
+                        Text(words["personalLink"] + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isLink)
                     Divider().padding(.vertical, 6)
                     Text(words["report"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if sent {

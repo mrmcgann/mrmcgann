@@ -34,7 +34,8 @@ ok('why: aimed, in words', O.adWhy(aim({ cats: ['cars'], states: ['QLD', 'NSW'],
   && O.adAimWhat({ cats: [], states: ['qld', 'VIC'], min: null, max: null }) === 'anything in Queensland or Victoria'
   && O.adAimWhat({ cats: ['boats', 'caravans', 'cars'], states: [], min: 20000, max: null }) === 'Boats & marine, Caravans & motorhomes and Cars, priced from $20,000'
   && O.adAimWhat({ cats: ['nope'], states: ['ZZ'], min: null, max: 5000 }) === 'nope in ZZ, priced up to $5,000', O.adAimWhat({ cats: ['boats', 'caravans', 'cars'], states: [], min: 20000, max: null }));
-ok('why: never about the person', /Nothing about you chooses/.test(O.AD_OPTIONS.never) && !/\byou(r)? (searched|viewed|bought)\b/i.test(text(O.AD_OPTIONS)));
+// (since migration 149 a business's Deal Booster can be the person's, and says why: dealbooster.test.mjs)
+ok('why: advertisers never learn who; never what someone searched, viewed or bought', /never learn who you are/.test(O.AD_OPTIONS.never) && !/\byou(r)? (searched|viewed|bought)\b/i.test(text(O.AD_OPTIONS)));
 
 // reporting one: the reasons and the note's limit are the database's
 const reasons = /select array\[([^\]]*)\]/.exec(m121)?.[1]?.replace(/[\s']/g, '') || '';
@@ -77,14 +78,14 @@ ok('the website: each banner and native ad opens About this ad',
   && /<\/a>\s*<button #more type="button" class="nat-more"/.test(webNative)
   && /@if \(about\(\) && picked\(\); as b\) \{\s*<tb-ad-about/.test(webNative)
   && /if \(this\.preview\(\) \|\| !d/.test(webNative));
-ok("the website's About this ad: adWhy, the reasons and the limit, sent to /api/ads/report", /adWhy\(this\.banner\(\)\)/.test(webAbout)
+ok("the website's About this ad: adWhy, the reasons and the limit, sent to /api/ads/report", /adWhy\(this\.banner\(\), this\.chosen\(\)\)/.test(webAbout)
   && /AD_REPORT_REASONS/.test(webAbout) && /\[attr\.maxlength\]="max"/.test(webAbout) && /'\/api\/ads\/report', \{ id: this\.banner\(\)\.id, s: this\.spot\(\), reason/.test(webAbout));
 
 // the legal copy and the advertise page say so
 const help = MARKET_HELP.flatMap(([, , qs]) => qs);
 const why = help.find(([q]) => q === 'Why am I seeing an ad, and how do I report one?')?.[1] ?? '';
 ok('Help: why an ad is there, and reporting one from its button, on the website and in the apps', /Every ad has a button with three dots beside it, About this ad/.test(why)
-  && !/Contact us/.test(why) && /Nothing about you chooses it/.test(why), why);
+  && !/Contact us/.test(why) && /Advertisers never learn who you are/.test(why) && /Show me ads based on what I look at/.test(why), why);
 const ads = MARKET_PRIVACY.find(([h]) => h === 'Advertising')?.[1] ?? '', keep = MARKET_PRIVACY.find(([h]) => h === 'How long we keep it')?.[1] ?? '';
 ok('Privacy: the apps count the same way, what a report keeps, and for how long', /Our apps show the same ads, chosen and counted the same way/.test(ads)
   && /anyone can report an ad/.test(ads) && /A report about an ad is deleted a year after our team has dealt with it/.test(keep)

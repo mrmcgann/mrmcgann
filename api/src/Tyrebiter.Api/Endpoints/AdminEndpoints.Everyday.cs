@@ -660,7 +660,8 @@ public static partial class AdminEndpoints
     /// <summary>
     /// GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details and, for a large
     /// banner's video, what was read from it (`video_facts`: migration 146), each one's views and clicks over 30 days
-    /// (Brisbane), and every campaign (admin_ad_campaigns(), as the admin: migration 118).
+    /// (Brisbane), every campaign (admin_ad_campaigns(), as the admin: migration 118), and the stores on show (migration
+    /// 149: the businesses a Deal Booster can be booked for, A to Z).
     /// </summary>
     internal static async Task<IResult> AdsPage(HttpContext ctx, Db db)
     {
@@ -673,7 +674,9 @@ public static partial class AdminEndpoints
                     'video_facts', (select jsonb_build_object('seconds', v.seconds, 'width', v.width, 'height', v.height, 'kbps', v.kbps, 'audio', v.audio) from ad_videos v where v.path = b.video))
                   order by b.created_at desc, b.id desc) from (select * from ad_banners order by created_at desc, id desc limit 500) b), '[]'),
               'totals', coalesce((select jsonb_object_agg(t.banner_id, jsonb_build_object('views', t.views, 'clicks', t.clicks)) from (
-                  select banner_id, sum(views) views, sum(clicks) clicks from ad_stats where day >= (now() at time zone 'Australia/Brisbane')::date - 30 group by banner_id) t), '{}'))::text
+                  select banner_id, sum(views) views, sum(clicks) clicks from ad_stats where day >= (now() at time zone 'Australia/Brisbane')::date - 30 group by banner_id) t), '{}'),
+              'stores', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'slug', s.slug) order by lower(s.name), s.id)
+                  from (select * from stores x where store_live(x) order by lower(x.name), x.id limit 2000) s), '[]'))::text
             """, [], ctx.RequestAborted) ?? "{}") as JsonObject ?? [];
         page["campaigns"] = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_ad_campaigns()::text", [], ctx.RequestAborted) ?? "[]");
         return Edge.Json(page.ToJsonString());

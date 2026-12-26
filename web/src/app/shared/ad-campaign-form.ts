@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { firstValueFrom } from 'rxjs';
 import { AD_SPOTS, AD_SPOT_KEYS, type AdSpot } from '@/lib/ads';
 import {
-  AD_BUYS, AD_BUY_KEYS, AIM_CATEGORIES, AIM_SPOTS, AIM_STATES, VIEWS_ONLY_SPOTS, brisbaneToday, campaignGst, campaignPrice, campaignProblem, categoryLabel, dayOf, isBuy,
-  type CampaignFields, type CampaignRow,
+  AD_BUYS, AD_BUY_KEYS, AIM_CATEGORIES, AIM_SPOTS, AIM_STATES, BOOSTER_LIMITS, BOOSTER_SPOTS, VIEWS_ONLY_SPOTS, boosterLeast, brisbaneToday, campaignGst, campaignPrice,
+  campaignProblem, categoryLabel, dayOf, isBuy, postcodesOf, type CampaignFields, type CampaignRow,
 } from '@/lib/adCampaigns';
 import { money } from '@/lib/format';
 import { ADS_PAGE } from '@/lib/staffWords';
@@ -17,6 +17,9 @@ import { errorText } from '../core/errors';
  * agreed before GST and, for one bought by the thousand views in a spot that can be aimed, the categories, states and
  * price range it's aimed at. Checked here first in the database's own words (campaignProblem()), then by the server
  * (ad-campaign-save), which checks it all again and keeps a spot to one advertiser on each day.
+ * A Deal Booster (migration 149): booked for a business with its store on show (chosen here, or from its row on Admin →
+ * Stores: ?store=), by the thousand views on the home page or in search results, at its least price, and aimed at its
+ * audience too: postcodes, and the members who looked at the business's listings or ones like them.
  */
 @Component({
   selector: 'tb-ad-campaign-form',
@@ -25,19 +28,26 @@ import { errorText } from '../core/errors';
   template: `
     <div class="admin-card" id="campaign" style="display:flex;flex-direction:column;gap:16px" data-testid="campaign-form">
       <h2 style="font-size:22px;font-weight:800">{{ campaign() ? w.edit(campaign()!.ref) : w.add }}</h2>
+      <label class="field"><span>{{ w.store }}</span>
+        <select class="input" (change)="setStore($any($event.target).value)" [disabled]="locked()" data-testid="campaign-store">
+          <option value="" [selected]="f().store === null">{{ w.storeNone }}</option>
+          @for (x of storeList(); track x.id) { <option [value]="x.id" [selected]="f().store === x.id">{{ x.name }}</option> }
+        </select>
+        @if (f().store !== null) { <small class="hint" data-testid="campaign-store-hint">{{ storeHint }}</small> }
+      </label>
       <div class="grid2">
-        <label class="field"><span>{{ w.advertiser }}</span><input class="input" maxlength="120" [value]="f().advertiser" (input)="set('advertiser', $any($event.target).value)" [placeholder]="w.advertiserPlaceholder" data-testid="campaign-advertiser" /></label>
+        <label class="field"><span>{{ w.advertiser }}</span><input class="input" maxlength="120" [value]="f().advertiser" (input)="set('advertiser', $any($event.target).value)" [placeholder]="f().store !== null ? w.advertiserFromStore : w.advertiserPlaceholder" data-testid="campaign-advertiser" /></label>
         <label class="field"><span>{{ w.name }}</span><input class="input" maxlength="120" [value]="f().name" (input)="set('name', $any($event.target).value)" [placeholder]="w.namePlaceholder" data-testid="campaign-name" /></label>
-        <label class="field"><span>{{ w.contact }}</span><input class="input" type="email" maxlength="120" [value]="f().contact" (input)="set('contact', $any($event.target).value)" [placeholder]="w.contactPlaceholder" data-testid="campaign-contact" /></label>
+        <label class="field"><span>{{ w.contact }}</span><input class="input" type="email" maxlength="120" [value]="f().contact" (input)="set('contact', $any($event.target).value)" [placeholder]="f().store !== null ? w.contactFromStore : w.contactPlaceholder" data-testid="campaign-contact" /></label>
         <label class="field"><span>{{ w.spot }}</span>
           <select class="input" [value]="f().spot" (change)="setSpot($any($event.target).value)" [disabled]="locked()" data-testid="campaign-spot">
-            @for (s of spotKeys; track s) { <option [value]="s" [selected]="f().spot === s">{{ spots[s].label }}</option> }
+            @for (s of spotKeys; track s) { <option [value]="s" [selected]="f().spot === s" [disabled]="f().store !== null && !boosterSpots.includes(s)">{{ spots[s].label }}</option> }
           </select>
         </label>
       </div>
       <div class="field"><span>{{ w.buy }}</span>
         <div class="segfull" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" [attr.aria-label]="w.buy">
-          @for (k of buyKeys; track k) { <button type="button" [class]="f().buy === k ? 'on' : ''" [disabled]="locked() || (viewsOnly() && k !== 'views')" (click)="setBuy(k)" [attr.data-testid]="'campaign-buy-' + k">{{ buys[k].label }}</button> }
+          @for (k of buyKeys; track k) { <button type="button" [class]="f().buy === k ? 'on' : ''" [disabled]="locked() || ((viewsOnly() || f().store !== null) && k !== 'views')" (click)="setBuy(k)" [attr.data-testid]="'campaign-buy-' + k">{{ buys[k].label }}</button> }
         </div>
         @if (viewsOnly()) { <p class="hint" style="margin:0" [attr.data-testid]="f().spot === 'large' ? 'campaign-large-buy' : 'campaign-native-buy'">{{ f().spot === 'large' ? w.largeBuy : w.nativeBuy }}</p> }
         @if (buyHint(); as h) { <p class="hint" style="margin:0">{{ h }}</p> }
@@ -74,9 +84,20 @@ import { errorText } from '../core/errors';
             <p class="hint" style="margin:0" data-testid="campaign-aim-off">{{ w.aimOff }}</p>
           }
         </div>
+        @if (f().store !== null) {
+          <div class="field" data-testid="campaign-audience"><span>{{ w.audience }}</span>
+            <p class="hint" style="margin:0">{{ w.audienceNote }}</p>
+            <label class="field"><span>{{ w.postcodes }}</span>
+              <textarea class="input" rows="2" [value]="pcText()" (input)="setPostcodes($any($event.target).value)" data-testid="campaign-postcodes"></textarea>
+              <small class="hint">{{ w.postcodesHint }}</small>
+            </label>
+            <label class="checkrow" style="font-weight:500"><input type="checkbox" [checked]="f().remarket" (change)="set('remarket', $any($event.target).checked)" data-testid="campaign-remarket" />{{ w.remarket }}</label>
+          </div>
+        }
       }
       <label class="field"><span>{{ w.note }}</span><input class="input" maxlength="1000" [value]="f().note" (input)="set('note', $any($event.target).value)" data-testid="campaign-note" /></label>
       @if (total(); as t) { <p style="margin:0;font-weight:700" data-testid="campaign-total">{{ t }}</p> }
+      @if (least(); as l) { <p class="hint" style="margin:0" data-testid="campaign-least">{{ l }}</p> }
       <span class="pill-row" style="align-items:center">
         <button type="button" class="btn btn-dark" style="height:46px" [disabled]="busy()" (click)="save()" data-testid="campaign-save">{{ busy() ? w.saving : w.save }}</button>
         <button type="button" class="linkbtn" (click)="closed.emit()" data-testid="campaign-cancel">{{ w.cancel }}</button>
@@ -98,6 +119,19 @@ export class AdCampaignForm implements OnInit {
   readonly catLabel = categoryLabel;
   /** the campaign being changed, or null to book one */
   readonly campaign = input<CampaignRow | null>(null);
+  /** the stores on show (GET /api/admin/ads' stores): the businesses a Deal Booster can be for */
+  readonly stores = input<{ id: number; name: string; slug: string }[]>([]);
+  /** a new Deal Booster's business, from its row on Admin → Stores (?store=) */
+  readonly storeAsked = input<number | null>(null);
+  readonly boosterSpots = BOOSTER_SPOTS;
+  readonly storeHint = ADS_PAGE.campaignForm.storeHint(money(BOOSTER_LIMITS.least), money(BOOSTER_LIMITS.monthly));
+  /** the postcodes as typed (a campaign's, at first) */
+  readonly pcText = signal('');
+  /** the stores to choose from, with the campaign's own business even when its store isn't on show now */
+  readonly storeList = computed(() => {
+    const list = this.stores(), c = this.campaign();
+    return c?.store && !list.some((x) => x.id === c.store!.id) ? [c.store, ...list] : list;
+  });
   /** saved: its id, so the page can open it */
   readonly saved = output<number>();
   readonly closed = output<void>();
@@ -119,20 +153,49 @@ export class AdCampaignForm implements OnInit {
     const gst = campaignGst(ex);
     return this.w.total(money(ex, true), money(gst, true), money(ex + gst, true));
   });
+  /** a Deal Booster's least for its dates (boosterLeast()) */
+  readonly least = computed(() => {
+    const f = this.f();
+    if (f.store === null || !dayOf(f.starts_on) || !dayOf(f.ends_on) || f.ends_on < f.starts_on) return null;
+    return this.w.least(money(boosterLeast(f.starts_on, f.ends_on), true));
+  });
 
   ngOnInit(): void {
     const c = this.campaign();
-    if (!c) return;
+    if (!c) {
+      const asked = this.storeAsked();
+      if (asked && this.stores().some((x) => x.id === asked)) this.setStore(String(asked));
+      return;
+    }
     this.f.set({
       id: c.id, name: c.name, advertiser: c.advertiser, contact: c.contact ?? '', spot: c.spot, buy: c.buy, starts_on: c.starts_on, ends_on: c.ends_on,
       views: c.views, rate: Number(c.rate), categories: [...(c.categories ?? [])], states: [...(c.states ?? [])], price_min: c.price_min, price_max: c.price_max, note: c.note ?? '',
+      store: c.store_id ?? null, postcodes: [...(c.postcodes ?? [])], remarket: c.remarket === true,
     });
+    this.pcText.set((c.postcodes ?? []).join(', '));
   }
 
   private blank(): CampaignFields {
     const today = brisbaneToday();
     return { id: null, name: '', advertiser: '', contact: '', spot: 'search', buy: 'views', starts_on: today, ends_on: today, views: null, rate: null,
-      categories: [], states: [], price_min: null, price_max: null, note: '' };
+      categories: [], states: [], price_min: null, price_max: null, note: '', store: null, postcodes: [], remarket: false };
+  }
+
+  /** A Deal Booster's business, or none: one is by the thousand views, on the home page or in search results; none has no
+   *  audience. */
+  setStore(v: string): void {
+    const n = Number(v);
+    const store = v && Number.isSafeInteger(n) && n > 0 ? n : null;
+    this.f.update((x) => store === null
+      ? { ...x, store, postcodes: [], remarket: false }
+      : this.unaim({ ...x, store, buy: 'views', spot: BOOSTER_SPOTS.includes(x.spot as AdSpot) ? x.spot : 'search' }));
+    if (store === null) this.pcText.set('');
+  }
+
+  /** The postcodes as typed: kept as typed, read as the API reads them. */
+  setPostcodes(t: string): void {
+    this.pcText.set(t);
+    this.set('postcodes', postcodesOf(t));
   }
 
   set<K extends keyof CampaignFields>(k: K, v: CampaignFields[K]): void { this.f.update((x) => ({ ...x, [k]: v })); }
@@ -167,6 +230,7 @@ export class AdCampaignForm implements OnInit {
       const d = await firstValueFrom(this.api.post<{ id?: number }>('/api/admin/ad-campaign-save', {
         campaignId: f.id, name: f.name, advertiser: f.advertiser, contact: f.contact, spot: f.spot, buy: f.buy, starts: f.starts_on, ends: f.ends_on,
         views: f.buy === 'views' ? f.views : null, rate: f.rate, categories: f.categories, states: f.states, priceMin: f.price_min, priceMax: f.price_max, note: f.note,
+        store: f.store ?? null, postcodes: f.store !== null ? f.postcodes ?? [] : [], remarket: f.store !== null && f.remarket === true,
       }));
       this.said.set({ ok: true, text: f.id ? this.w.saved : this.w.booked });
       this.saved.emit(Number(d?.id ?? f.id));

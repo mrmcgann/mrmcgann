@@ -337,6 +337,7 @@ public static partial class AdminActions
     {
         var b = raw as JsonObject ?? [];
         var id = Js.Id(Js.Number(b["campaignId"]));
+        var store = Js.Id(Js.Number(b["store"]));
         string? Or(string s) => s.Length > 0 ? s : null;
         string Str(string key) => Js.Truthy(b[key]) ? Js.String(b[key]) : "";
         return new JsonObject
@@ -345,8 +346,18 @@ public static partial class AdminActions
             ["spot"] = Str("spot"), ["buy"] = Str("buy"), ["starts_on"] = Str("starts"), ["ends_on"] = Str("ends"), ["views"] = Amount(b["views"]), ["rate"] = Amount(b["rate"]),
             ["categories"] = StringList(b["categories"]), ["states"] = StringList(b["states"]), ["price_min"] = Amount(b["priceMin"]), ["price_max"] = Amount(b["priceMax"]),
             ["note"] = Or(Text(b["note"], 1000)),
+            // a Deal Booster (migration 149): its business, its postcodes (a list, or typed with spaces, commas or
+            // semicolons between them) and whether it goes to the members who looked at the business's listings
+            ["store"] = store is > 0 ? store : null,
+            ["postcodes"] = b["postcodes"] is JsonValue pv && pv.GetValueKind() == JsonValueKind.String
+                ? new JsonArray([.. PostcodeSplit().Split(pv.GetValue<string>()).Where((x) => x.Length > 0).Select((x) => (JsonNode)x)])
+                : StringList(b["postcodes"]),
+            ["remarket"] = b["remarket"] is JsonValue rv && rv.GetValueKind() == JsonValueKind.True,
         };
     }
+
+    [GeneratedRegex("[ \\t\\r\\n,;]+")]
+    private static partial Regex PostcodeSplit();
 
     /// <summary>
     /// adImageProblem(): what's wrong with a banner image: the size it's for and its weight (before it's read), then its

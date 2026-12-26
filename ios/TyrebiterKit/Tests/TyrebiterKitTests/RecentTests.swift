@@ -36,10 +36,14 @@ struct RecentTests {
         _ = try await api.recentlyViewed(open: true, limit: 4)
         _ = try await api.clearRecentlyViewed()
         _ = try await api.rememberViewed(false)
+        // migration 149: the switch for ads based on what they look at
+        let read = try await api.adsPersonal(false)
         let sent = fake.requests
-        #expect(sent.map(\.path) == ["/api/recently-viewed", "/api/recently-viewed?open=1&limit=4", "/api/recently-viewed", "/api/recently-viewed"])
+        #expect(sent.map(\.path) == ["/api/recently-viewed", "/api/recently-viewed?open=1&limit=4", "/api/recently-viewed", "/api/recently-viewed", "/api/recently-viewed"])
         #expect(sent[2].method == "POST" && sent[2].json?["op"] == "clear")
         #expect(sent[3].json?["op"] == "remember" && sent[3].json?["on"] == .bool(false))
+        #expect(sent[4].json?["op"] == "ads" && sent[4].json?["on"] == .bool(false) && read.ads)
+        #expect(try JSONDecoder().decode(RecentlyViewed.self, from: Data(#"{"remember":true,"ads":false,"max":50,"days":90,"items":[]}"#.utf8)).ads == false)
         #expect(Route.fromLink("/account/recently-viewed") == .recentlyViewed)
         #expect(Route.recentlyViewed.home == .account)
     }

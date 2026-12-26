@@ -57,7 +57,7 @@ async function page(bundle: LotBundle) {
           get: (path: string) => of(path === '/api/ads' ? { settings: { spots: { lot: true }, placeholder: { lot: true } }, banners: [] } : { state: null }),
         },
       },
-      { provide: Session, useValue: { hasCookie: () => false, me: signal(null), profile: signal(null), load: () => Promise.resolve({}) } },
+      { provide: Session, useValue: { hasCookie: () => false, signedIn: signal(false), me: signal(null), profile: signal(null), load: () => Promise.resolve({}) } },
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '10716' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
     ],
   });

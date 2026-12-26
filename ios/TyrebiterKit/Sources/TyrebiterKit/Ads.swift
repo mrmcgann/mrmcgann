@@ -5,7 +5,8 @@ import Foundation
 /// search results). Each ad carries its options ("About this ad": why it's there, and reporting it), as Apple's App
 /// Review Guideline 2.5.18 asks. The words are shared.json's words.ads (src/lib/adOptions.ts and ads.ts); the rules are
 /// the website's (adFor(), feedAdSlots(), adWhy(), boxFor(), searchContext(), listingContext(), adSeenBody()), held to
-/// its answers by app.json.
+/// its answers by app.json. A business's Deal Booster (migration 149) is shown only to its audience: a search near one of
+/// its postcodes, or a member whose own audience (GET /api/ads/mine) has it, who are told why it's theirs.
 public struct AdWords: Decodable, Sendable, Hashable {
     /// The small words above each ad: "Advertisement", or "From Tyrebiter" for ours.
     public var label: [String: String]
@@ -27,6 +28,8 @@ public struct AdWords: Decodable, Sendable, Hashable {
     public var defaults: Defaults
     /// The categories' and states' names, for "Why you're seeing it".
     public var names: Names
+    /// The switch on Recently viewed (migration 149, ADS_SWITCH): its title, hint and what it says when it's off.
+    public var `switch`: [String: String]
 
     public struct Reason: Decodable, Sendable, Hashable {
         public var key: String
@@ -67,21 +70,25 @@ public struct AdWords: Decodable, Sendable, Hashable {
 }
 
 /// What a campaign bought by the thousand views is aimed at: categories, states and a price range (each empty or none
-/// for any).
+/// for any); and a Deal Booster's audience (migration 149): `who` while it has one, with the postcodes it's for.
 public struct AdAim: Decodable, Sendable, Hashable {
     public var cats: [String]
     public var states: [String]
     public var min: Double?
     public var max: Double?
+    public var who: Bool
+    public var pcs: [String]
 
-    public init(cats: [String] = [], states: [String] = [], min: Double? = nil, max: Double? = nil) {
+    public init(cats: [String] = [], states: [String] = [], min: Double? = nil, max: Double? = nil, who: Bool = false, pcs: [String] = []) {
         self.cats = cats
         self.states = states
         self.min = min
         self.max = max
+        self.who = who
+        self.pcs = pcs
     }
 
-    enum CodingKeys: String, CodingKey { case cats, states, min, max }
+    enum CodingKeys: String, CodingKey { case cats, states, min, max, who, pcs }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -92,6 +99,8 @@ public struct AdAim: Decodable, Sendable, Hashable {
         states = strings(.states)
         min = number(.min)
         max = number(.max)
+        who = (try? c.decodeIfPresent(Bool.self, forKey: .who)) ?? false
+        pcs = strings(.pcs)
     }
 }
 
@@ -126,9 +135,11 @@ public struct AdBanner: Decodable, Sendable, Hashable, Identifiable {
     public var aim: AdAim?
     /// A native ad's words.
     public var native: NativeCopy?
+    /// A campaign banner's campaign (migration 149): how a member's own audience names it.
+    public var campaign: Int64?
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, alt, spots, images, urls, external, buy, weight, aim, native
+        case id, kind, alt, spots, images, urls, external, buy, weight, aim, native, campaign
         case startsAt = "starts_at", endsAt = "ends_at"
     }
 
@@ -147,6 +158,38 @@ public struct AdBanner: Decodable, Sendable, Hashable, Identifiable {
         weight = try? c.decodeIfPresent(Double.self, forKey: .weight)
         aim = try? c.decodeIfPresent(AdAim.self, forKey: .aim)
         native = try? c.decodeIfPresent(NativeCopy.self, forKey: .native)
+        campaign = try? c.decodeIfPresent(Int64.self, forKey: .campaign)
+    }
+}
+
+/// A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Deal Boosters they're in, by why
+/// (where they live, or what they looked at). Asked for only while they're logged in, kept only in memory, and empty while
+/// "Show me ads based on what I look at" is off.
+public struct AdAudience: Decodable, Sendable, Hashable {
+    public var on: Bool
+    public var place: [Int64]
+    public var looked: [Int64]
+
+    public init(on: Bool = false, place: [Int64] = [], looked: [Int64] = []) {
+        self.on = on
+        self.place = place
+        self.looked = looked
+    }
+
+    enum CodingKeys: String, CodingKey { case on, place, looked }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        // only whole, positive numbers (audienceOf())
+        func ids(_ k: CodingKeys) -> [Int64] {
+            (((try? c.decodeIfPresent([JSON].self, forKey: k)) ?? nil) ?? []).compactMap { j in
+                guard let n = j.number, n.isFinite, n > 0, n == n.rounded(), n <= 9_007_199_254_740_991 else { return nil }
+                return Int64(n)
+            }
+        }
+        on = (try? c.decodeIfPresent(Bool.self, forKey: .on)) == true
+        place = ids(.place)
+        looked = ids(.looked)
     }
 }
 
@@ -186,18 +229,21 @@ public struct AdsData: Decodable, Sendable, Hashable {
     }
 }
 
-/// What a page is about, as an ad can be aimed at it (the website's AdContext): never anything about the person.
+/// What a page is about, as an ad can be aimed at it (the website's AdContext), with the postcode a search is near (a
+/// Deal Booster's): never anything about the person (that's their own AdAudience).
 public struct AdContext: Sendable, Hashable {
     public var cat: String?
     public var state: String?
     public var min: Double?
     public var max: Double?
+    public var pc: String?
 
-    public init(cat: String? = nil, state: String? = nil, min: Double? = nil, max: Double? = nil) {
+    public init(cat: String? = nil, state: String? = nil, min: Double? = nil, max: Double? = nil, pc: String? = nil) {
         self.cat = cat
         self.state = state
         self.min = min
         self.max = max
+        self.pc = pc
     }
 
     /// A page about nothing in particular (the home screen, the watchlist).
@@ -246,9 +292,25 @@ public enum AdLines {
         (words.boxes[spot] ?? []).map(\.size) + (words.also[spot] ?? [])
     }
 
+    /// adChosen(): why a Deal Booster with an audience is this person's: "near" (the page searches near one of its
+    /// postcodes), "place" (they live in one) or "looked" (they looked at its business's listings or ones like them); none
+    /// when it isn't theirs to see, or it has no audience.
+    public static func chosen(_ b: AdBanner, ctx: AdContext, mine: AdAudience?) -> String? {
+        guard let aim = b.aim, aim.who, let campaign = b.campaign else { return nil }
+        if let pc = ctx.pc, !pc.isEmpty, aim.pcs.contains(pc) { return "near" }
+        if mine?.place.contains(campaign) == true { return "place" }
+        if mine?.looked.contains(campaign) == true { return "looked" }
+        return nil
+    }
+
+    /// inAudience(): every ad is for this person but a Deal Booster with an audience, which is only for its own.
+    public static func inAudience(_ b: AdBanner, ctx: AdContext, mine: AdAudience?) -> Bool {
+        !(b.aim?.who ?? false) || chosen(b, ctx: ctx, mine: mine) != nil
+    }
+
     /// candidates(): those bought by the day or week (the spot is theirs alone), else those bought by the thousand views
-    /// aimed at this page with views to show, else ours.
-    public static func candidates(_ spot: String, data: AdsData, words: AdWords, now: Date?, ctx: AdContext) -> [AdBanner] {
+    /// aimed at this page (and, a Deal Booster with an audience, at this person) with views to show, else ours.
+    public static func candidates(_ spot: String, data: AdsData, words: AdWords, now: Date?, ctx: AdContext, mine: AdAudience? = nil) -> [AdBanner] {
         guard data.on(spot, words: words) else { return [] }
         let need = sizes(spot, words: words)
         let here = data.banners.filter { b in
@@ -257,7 +319,7 @@ public enum AdLines {
         }
         let owned = here.filter { $0.kind == "paid" && $0.buy != "views" }
         if !owned.isEmpty { return owned }
-        let shared = here.filter { $0.kind == "paid" && $0.buy == "views" && ($0.weight ?? 0) > 0 && aimedAt($0.aim, ctx) }
+        let shared = here.filter { $0.kind == "paid" && $0.buy == "views" && ($0.weight ?? 0) > 0 && aimedAt($0.aim, ctx) && inAudience($0, ctx: ctx, mine: mine) }
         return shared.isEmpty ? here.filter { $0.kind == "ours" } : shared
     }
 
@@ -275,8 +337,8 @@ public enum AdLines {
 
     /// adFor(): the banner a spot shows (the n-th of those it can show; by weight when they're shared by views), or none:
     /// the apps never show the "Ad space" card.
-    public static func pick(_ spot: String, data: AdsData, words: AdWords, now: Date?, n: Int, ctx: AdContext) -> AdBanner? {
-        let c = candidates(spot, data: data, words: words, now: now, ctx: ctx)
+    public static func pick(_ spot: String, data: AdsData, words: AdWords, now: Date?, n: Int, ctx: AdContext, mine: AdAudience? = nil) -> AdBanner? {
+        let c = candidates(spot, data: data, words: words, now: now, ctx: ctx, mine: mine)
         guard let first = c.first else { return nil }
         if first.buy == "views" { return weighted(c, n: n) }
         return c[((n % c.count) + c.count) % c.count]
@@ -328,25 +390,39 @@ public enum AdLines {
     }
 
     /// adWhy(): why an ad is there: one of ours; a spot a business booked by the day or the week (or before campaigns);
-    /// views shared with other ads; or what its campaign was aimed at.
-    public static func why(kind: String, buy: String?, aim: AdAim?, words: AdWords) -> String {
+    /// views shared with other ads, or what its campaign was aimed at; and for a Deal Booster, why it's this person's
+    /// (`chosen`: "near", "place" or "looked").
+    public static func why(kind: String, buy: String?, aim: AdAim?, chosen: String? = nil, words: AdWords) -> String {
         if kind == "ours" { return words["ours"] }
         if buy == "views" {
-            if let what = aimWhat(aim, words: words) { return words["aimed"].replacingOccurrences(of: "{what}", with: what) }
-            return words["shared"]
+            let base = aimWhat(aim, words: words).map { words["aimed"].replacingOccurrences(of: "{what}", with: $0) } ?? words["shared"]
+            if let chosen, ["near", "place", "looked"].contains(chosen) { return "\(base) \(words[chosen])" }
+            return base
         }
         return words["owned"]
     }
 
-    public static func why(_ b: AdBanner, words: AdWords) -> String { why(kind: b.kind, buy: b.buy, aim: b.aim, words: words) }
+    public static func why(_ b: AdBanner, chosen: String? = nil, words: AdWords) -> String { why(kind: b.kind, buy: b.buy, aim: b.aim, chosen: chosen, words: words) }
 
-    /// searchContext(): a search's page, by its filters: the category, the state and the price range searched.
+    /// nearPostcode(): the postcode a search near a place is near ("Toowoomba, QLD 4350" or "4350" is 4350).
+    public static func nearPostcode(_ near: String?) -> String? {
+        let t = (near ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let digits = t.suffix(4)
+        guard digits.count == 4, digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        let before = t.dropLast(4)
+        if let last = before.last, last.isASCII, last.isNumber { return nil }
+        return String(digits)
+    }
+
+    /// searchContext(): a search's page, by its filters: the category, the state, the price range searched and the
+    /// postcode it's near.
     public static func searchContext(_ f: [String: String]) -> AdContext {
         func n(_ v: String?) -> Double? {
             guard let v, !v.isEmpty, let x = Double(v.trimmingCharacters(in: .whitespaces)), x.isFinite, x >= 0 else { return nil }
             return x
         }
-        return AdContext(cat: f["cat"].flatMap { $0.isEmpty ? nil : $0 }, state: f["state"].flatMap { $0.isEmpty ? nil : $0 }, min: n(f["min"]), max: n(f["max"]))
+        return AdContext(cat: f["cat"].flatMap { $0.isEmpty ? nil : $0 }, state: f["state"].flatMap { $0.isEmpty ? nil : $0 }, min: n(f["min"]), max: n(f["max"]),
+                         pc: nearPostcode(f["near"]))
     }
 
     /// listingContext(): a listing's page: its category and state, and its price now (the bid, else the price it starts
@@ -372,6 +448,9 @@ public enum AdLines {
 extension TyrebiterAPI {
     /// GET /api/ads: the spots' settings and the banners running now (the same for everyone, a minute at the edge).
     public func ads() async throws -> AdsData { try decode(AdsData.self, try await get("/api/ads")) }
+
+    /// GET /api/ads/mine (migration 149): the Deal Boosters this member is in, by why; only while they're logged in.
+    public func adsMine() async throws -> AdAudience { try decode(AdAudience.self, try await call("GET", "/api/ads/mine")) }
 
     /// POST /api/ads/seen: a view counted, saying it's the app; nothing comes back, and a failure is let go.
     public func adSeen(_ body: JSON) async {

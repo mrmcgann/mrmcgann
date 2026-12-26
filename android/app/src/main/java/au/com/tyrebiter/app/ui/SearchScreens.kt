@@ -330,11 +330,12 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
             // and the 10th, a native ad after the 7th; on whole rows on a tablet), each only when there's one to show
             val cols = maxOf(1, ((maxWidth.value + 18f) / (300f + 18f)).toInt())
             val ctx = AdLines.searchContext(view.filters)
-            val ads = LocalAds.current?.data
+            val spots = LocalAds.current
+            val ads = spots?.data
             val now = LocalNow.current
             val roll = rememberSaveable { kotlin.random.Random.nextInt(1000) }
             val feed = if (ads == null || view.state !is Load.Ready) emptyList() else AdLines.feedSlots(view.lots.size, cols).mapNotNull { slot ->
-                AdLines.pick(slot.spot, ads, shared.words.ads, now(), slot.n + roll, ctx)?.let { slot to it }
+                AdLines.pick(slot.spot, ads, shared.words.ads, now(), slot.n + roll, ctx, spots?.mine)?.let { slot to it }
             }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 300.dp),

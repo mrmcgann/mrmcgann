@@ -199,7 +199,7 @@ ok('copies: the old ad_count and admin_ad_save are dropped, so nothing calls the
 const large = read('web/src/app/shared/large-ad.ts');
 const feed = read('web/src/app/shared/feed-ad.ts');
 ok('website: the first ad place is the large one, where inSearchLarge() says', /<tb-large-ad \[ctx\]="ctx\(\)" \/>/.test(feed) && /<tb-large-ad only="wide" \[ctx\]="ctx\(\)" \/>/.test(feed)
-  && large.includes('inSearchLarge(d.settings, d.banners, now, ctx)'));
+  && large.includes('inSearchLarge(d.settings, d.banners, now, ctx, this.ads.mine())'));
 const tag = /<video #player[^>]*>/.exec(large)?.[0] ?? '';
 ok('website: it plays muted and inline, loads only when near, never loops', /^<video #player class="vid" muted playsinline preload="none"/.test(tag) && !/\bloop\b/.test(tag)
   && tag.includes('[attr.src]="near() ? v : null"') && large.includes("rootMargin: '300px 0px'"), tag);

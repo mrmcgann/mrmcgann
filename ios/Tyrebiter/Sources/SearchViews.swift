@@ -211,7 +211,7 @@ struct ResultsView: View {
                 Color.clear.onChange(of: geo.size.width, initial: true) { _, w in width = w }
             }
         }
-        .task { await app.loadAds() }
+        .task(id: member.signedIn) { await app.loadAds(); await app.loadAdsMine(signedIn: member.signedIn) }
         .background(Palette.bg)
         .navigationTitle(model.heading ?? title)
         .navigationBarTitleDisplayMode(.inline)
@@ -247,7 +247,7 @@ struct ResultsView: View {
         if let words = app.shared.words.ads, let data = app.ads {
             let ctx = AdLines.searchContext(model.filters)
             for slot in AdLines.feedSlots(count: count, cols: cols) {
-                if let banner = AdLines.pick(slot.spot, data: data, words: words, now: app.now(), n: slot.n + adRoll, ctx: ctx) { ads.append((slot, banner)) }
+                if let banner = AdLines.pick(slot.spot, data: data, words: words, now: app.now(), n: slot.n + adRoll, ctx: ctx, mine: app.adsMine) { ads.append((slot, banner)) }
             }
         }
         var out: [Piece] = []

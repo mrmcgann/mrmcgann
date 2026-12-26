@@ -86,7 +86,7 @@ struct DiscoverView: View {
         .background(Palette.bg)
         .refreshable { await model.load(app.api) }
         .task { if model.home == nil { await model.load(app.api) } }
-        .task { await app.loadAds() }
+        .task(id: member.signedIn) { await app.loadAds(); await app.loadAdsMine(signedIn: member.signedIn) }
         .task(id: member.state) {
             await again.load(app.api, signedIn: member.signedIn, limit: app.words.recent?.limits.home ?? 4)
             await suggested.load(app.api, signedIn: member.signedIn, limit: app.words.suggest?.limits.home ?? 8)

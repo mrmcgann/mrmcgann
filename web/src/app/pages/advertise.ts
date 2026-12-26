@@ -71,7 +71,7 @@ import { CarArt } from '../shared/car-art';
       </section>
 
       <section>
-        <div class="adv-book" data-testid="adv-book">
+        <div class="adv-book" id="book" data-testid="adv-book">
           <span class="ad-ask-tape" aria-hidden="true"></span>
           <div style="display:flex;flex-direction:column;gap:16px;position:relative;z-index:1">
             <h2 class="d2">{{ w.book }} <span class="serif">{{ w.bookSerif }}</span></h2>

@@ -189,12 +189,22 @@ what's wrong, a note, `POST /api/ads/report`), logged in or not, as Apple's App 
 are shared.json's `words.ads`, the rules the website's (`src/lib/adOptions.ts`, `ads.ts`), held by app.json's cases and
 the kit's `AdsTests` (`tests/fixtures/api/ads.json`).
 
+A business's Deal Booster (migration 149; `docs/legal-basis.md` section 98) runs on Discover and in search results,
+shown only to its audience (`AdLines.chosen`, `inAudience`): a search near one of its postcodes (`AdContext.pc`, from
+the search's `near`), or a member whose own audience has it. `AppModel.loadAdsMine()` asks `GET /api/ads/mine` as the
+member, once they're signed in and a running ad has an audience (`aim.who`), and keeps it only in memory; "About this
+ad" says why it's theirs (`AdLines.why(_:chosen:words:)`) and links to Recently viewed, where "Show me ads based on
+what I look at" (`RecentlyViewed.ads`, `adsPersonal(_:)`) turns it off, and the ads ask again.
+
 In App Store Connect's App Privacy, declare Usage Data, Advertising Data (an ad seen or tapped, with the page's
 category, state and the ad's size: not linked to the person, not used for tracking), and User Content, Other User
 Content (a report about an ad, with the member's account when they're logged in: linked to them, for app
 functionality), and Financial Info, Payment Info (a saved card's brand, last four digits and expiry: linked to them, for
-app functionality; Stripe, not Tyrebiter, keeps the card). The app never asks to track (no App Tracking Transparency
-prompt): it has no advertising identifier.
+app functionality; Stripe, not Tyrebiter, keeps the card). For the Deal Booster add Third-Party Advertising as a purpose
+of Usage Data, Product Interaction (the listings a member looked at) and Contact Info, Physical Address (the postcode on
+their account), linked to them, not used for tracking: Tyrebiter picks the ad itself and nothing about the person
+reaches the business or anyone else, so it isn't tracking in Apple's sense and needs no App Tracking Transparency
+prompt. The app never asks to track: it has no advertising identifier.
 
 ## Links
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, adHref, adSeenBody, boxFor, type AdContext, type AdSpot } from '@/lib/ads';
+import { AD_ASK, AD_LABEL, AD_SIZES, adChosen, adFor, adFreePath, adHref, adSeenBody, boxFor, type AdContext, type AdSpot } from '@/lib/ads';
 import { AD_OPTIONS } from '@/lib/adOptions';
 import { Ads } from '../core/ads';
 import { Site } from '../core/site';
@@ -86,7 +86,7 @@ const optedOut = () => {
         </div>
       </aside>
       @if (about() && p.show === 'banner') {
-        <tb-ad-about [banner]="p.banner" [spot]="spot()" (closed)="shut()" />
+        <tb-ad-about [banner]="p.banner" [spot]="spot()" [chosen]="chosen()" (closed)="shut()" />
       }
     }
   `,
@@ -121,8 +121,10 @@ export class AdSlot {
   readonly pick = computed(() => {
     const d = this.ads.data();
     if (!d || adFreePath(this.path) || !this.fits()) return null;
-    return adFor(this.spot(), d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {});
+    return adFor(this.spot(), d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {}, this.ads.mine());
   });
+  /** why a business's Deal Booster is this person's (migration 149), for its options */
+  readonly chosen = computed(() => { const p = this.pick(); return p && p.show === 'banner' ? adChosen(p.banner, this.ctx() ?? {}, this.ads.mine()) : null; });
   readonly label = computed(() => { const p = this.pick(); return !p ? '' : p.show === 'ask' ? AD_LABEL.ask : AD_LABEL[p.banner.kind]; });
   readonly shape = computed(() => `${SHAPE[this.spot()]}${this.only() ? ` ad-only-${this.only()}` : ''}${this.extra() ? ` ${this.extra()}` : ''}`);
   /** the size it's shown at, once the space is known */

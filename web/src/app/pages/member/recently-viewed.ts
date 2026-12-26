@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { ADS_SWITCH } from '@/lib/adOptions';
 import { RECENT_PAGE, recentCountLine, recentKeepLine } from '@/lib/recentWords';
 import { SUGGEST_SWITCH } from '@/lib/suggestWords';
+import { Ads } from '../../core/ads';
 import { Api, type CardLot } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { Session } from '../../core/session';
@@ -12,13 +14,14 @@ import { LotCard } from '../../shared/lot-card';
 
 /**
  * What GET and POST /api/recently-viewed answer (migration 122): the switch, the limits and the listings as cards,
- * (migration 134) the switch for Listings you might like, which are made from them, and (migration 135) whether they
- * come by email each week.
+ * (migration 134) the switch for Listings you might like, which are made from them, (migration 135) whether they come
+ * by email each week, and (migration 149) the switch for ads based on what they look at.
  */
 export interface RecentlyViewed {
   remember: boolean;
   suggest?: boolean;
   suggest_email?: boolean;
+  ads?: boolean;
   max: number;
   days: number;
   items: (CardLot & { viewed_at: string })[];
@@ -31,6 +34,8 @@ export interface RecentlyViewed {
  * Below it (#suggest, migration 134), the switch for Listings you might like: off, none are worked out, and nothing's
  * kept for them either way, so it changes at once. While it's on, the tick for them by email each week (migration 135:
  * the Spam Act's express consent, the same as the 'suggestions' row of the alert settings; unticked until they tick it).
+ * And (#ads, migration 149) "Show me ads based on what I look at": off, no business's Deal Booster is shown to them for
+ * where they live or what they looked at (APP 7's simple way out), changed at once, and this browser's ads ask again.
  */
 @Component({
   selector: 'tb-recently-viewed',
@@ -81,6 +86,10 @@ export interface RecentlyViewed {
                 </div>
               }
             </div>
+            <div class="rv-switch" id="ads" data-testid="recent-ads-box">
+              <label class="rf-switch"><span>{{ a.title }}</span><input type="checkbox" role="switch" [checked]="d.ads !== false" [disabled]="busy()" (change)="personalAds($event)" data-testid="recent-ads" /></label>
+              <p class="muted">{{ d.ads !== false ? a.hint : a.off }}</p>
+            </div>
             @if (error(); as e) { <p class="errmsg" role="alert" style="margin:0" data-testid="recent-error">{{ e }}</p> }
             <div role="status" class="sr-only">{{ said() }}</div>
             @if (d.remember) {
@@ -115,6 +124,9 @@ export class RecentlyViewedPage {
   readonly session = inject(Session);
   readonly w = RECENT_PAGE;
   readonly s = SUGGEST_SWITCH;
+  readonly a = ADS_SWITCH;
+  /** the ads on this browser's pages, asked for only once the switch changes (the page itself shows none) */
+  private readonly injector = inject(Injector);
   private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
   readonly countLine = recentCountLine;
   readonly data = signal<RecentlyViewed | null>(null);
@@ -173,6 +185,12 @@ export class RecentlyViewedPage {
   /** The tick for them by email each week: only ever on when they tick it (the API records how they said yes or no). */
   suggestEmail(e: Event): Promise<void> {
     return this.send({ op: 'suggest-email', on: (e.target as HTMLInputElement).checked }, '');
+  }
+
+  /** Ads based on what they look at: either way at once, and the ads on this browser's pages ask which are theirs again. */
+  async personalAds(e: Event): Promise<void> {
+    await this.send({ op: 'ads', on: (e.target as HTMLInputElement).checked }, '');
+    void this.injector.get(Ads).loadMine(true);
   }
 
   private async send(body: Record<string, unknown>, said: string): Promise<void> {

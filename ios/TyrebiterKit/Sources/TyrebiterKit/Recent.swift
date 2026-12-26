@@ -11,18 +11,21 @@ public struct RecentlyViewed: Decodable, Sendable, Equatable {
     public var suggest: Bool
     /// Whether they come by email each week too (migration 135): off until the member turns it on.
     public var suggestEmail: Bool
+    /// "Show me ads based on what I look at" (migration 149): on until they turn it off.
+    public var ads: Bool
     /// How many are kept (the newest), and for how many days.
     public var max: Int
     public var days: Int
     /// The listings, newest look first, as cards (closed ones too, as their cards say).
     public var items: [CardLot]
 
-    enum CodingKeys: String, CodingKey { case remember, suggest, suggestEmail = "suggest_email", max, days, items }
+    enum CodingKeys: String, CodingKey { case remember, suggest, suggestEmail = "suggest_email", ads, max, days, items }
 
-    public init(remember: Bool, suggest: Bool = true, suggestEmail: Bool = false, max: Int, days: Int, items: [CardLot]) {
+    public init(remember: Bool, suggest: Bool = true, suggestEmail: Bool = false, ads: Bool = true, max: Int, days: Int, items: [CardLot]) {
         self.remember = remember
         self.suggest = suggest
         self.suggestEmail = suggestEmail
+        self.ads = ads
         self.max = max
         self.days = days
         self.items = items
@@ -33,6 +36,7 @@ public struct RecentlyViewed: Decodable, Sendable, Equatable {
         remember = c.or(.remember, true)
         suggest = c.or(.suggest, true)
         suggestEmail = c.or(.suggestEmail, false)
+        ads = c.or(.ads, true)
         max = c.or(.max, 50)
         days = c.or(.days, 90)
         items = c.or(.items, [])
@@ -93,5 +97,11 @@ extension TyrebiterAPI {
     /// (the API records that it was said in the iPhone app).
     public func suggestEmails(_ on: Bool) async throws -> RecentlyViewed {
         try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "suggest-email", "on": .bool(on)]))
+    }
+
+    /// "Show me ads based on what I look at" (migration 149): off, no business's Deal Booster is shown to them for where
+    /// they live or what they looked at.
+    public func adsPersonal(_ on: Bool) async throws -> RecentlyViewed {
+        try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "ads", "on": .bool(on)]))
     }
 }

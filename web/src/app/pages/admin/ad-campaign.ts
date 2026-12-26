@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { audienceLine } from '@/lib/adOptions';
 import { ADVERTISING_PAGE, aimLine, boughtLine, campaignState, clickRate, deliveryLine, pageCategory, pageState, priceLine, reportRows, sizeName, videoReport, type CampaignRow, type ReportPart, type VideoTotals } from '@/lib/adCampaigns';
 import { ADS_PAGE, staffDay } from '@/lib/staffWords';
 import { Api } from '../../core/api';
@@ -53,6 +54,10 @@ export interface CampaignView extends CampaignRow {
         </span>
         <dl class="facts" style="margin:0">
           <dt>{{ w.facts.name }}</dt><dd>{{ c.name }}</dd>
+          @if (c.store; as st) {
+            <dt>{{ w.facts.store }}</dt><dd><a class="blue" [routerLink]="['/stores', st.slug]" data-testid="campaign-store">{{ st.name }}</a></dd>
+            <dt>{{ w.facts.audience }}</dt><dd data-testid="campaign-audience">{{ audience(c) }}</dd>
+          }
           <dt>{{ w.facts.bought }}</dt><dd data-testid="campaign-bought">{{ bought(c) }}</dd>
           <dt>{{ w.facts.dates }}</dt><dd>{{ day(c.starts_on) }} to {{ day(c.ends_on) }}</dd>
           @if (c.buy === 'views') { <dt>{{ w.facts.aim }}</dt><dd data-testid="campaign-aimed">{{ aim(c) }}</dd> }
@@ -64,6 +69,7 @@ export interface CampaignView extends CampaignRow {
         </dl>
         <p style="margin:0"><b>{{ w.soFar }}:</b> <span data-testid="campaign-delivery">{{ delivery(c) }}</span>@if (state().tone === 'run') {<span class="muted"> · {{ w.today(c.today) }}</span>}</p>
         @if (c.taken) { <p class="notice" style="margin:0" data-testid="campaign-taken">{{ w.taken(c.taken) }}</p> }
+        @if (c.store && c.store.live === false && c.status !== 'cancelled') { <p class="notice" style="margin:0;background:var(--sun)" data-testid="campaign-store-off">{{ w.storeOff }}</p> }
         @if (c.status === 'cancelled') { <p class="notice bad" style="margin:0" data-testid="campaign-cancelled">{{ w.cancelledLine(c.cancelled_why || '') }}</p> }
         @if (c.behind_since && !c.behind_noted_at) { <p class="notice" style="margin:0;background:var(--sun)" data-testid="campaign-behind">{{ w.behindLine(day(c.behind_since)) }}</p> }
         @if (c.behind_noted_at) { <p class="muted" style="margin:0" data-testid="campaign-behind-noted">{{ w.notedLine('behind', c.behind_by || 'Staff', day(c.behind_noted_at), c.behind_note || '') }}</p> }
@@ -164,6 +170,8 @@ export class AdCampaignPanel {
   readonly day = (d: string) => staffDay(d.length === 10 ? `${d}T00:00:00+10:00` : d);
   readonly bought = boughtLine;
   readonly aim = aimLine;
+  /** a Deal Booster's audience, as staff read it */
+  readonly audience = (c: CampaignRow) => audienceLine({ postcodes: c.postcodes ?? [], remarket: c.remarket ?? false });
   readonly price = priceLine;
   readonly delivery = deliveryLine;
   readonly rate = clickRate;

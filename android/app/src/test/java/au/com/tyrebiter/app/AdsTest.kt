@@ -1,18 +1,22 @@
 package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.AdAim
+import au.com.tyrebiter.app.data.AdAudience
 import au.com.tyrebiter.app.data.AdBanner
 import au.com.tyrebiter.app.data.AdContext
 import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.AdWords
 import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.FeedAdSlot
+import au.com.tyrebiter.app.data.MemoryTokenStore
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Tokens
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.adClick
 import au.com.tyrebiter.app.data.adSeen
 import au.com.tyrebiter.app.data.ads
+import au.com.tyrebiter.app.data.adsMine
 import au.com.tyrebiter.app.data.reportAd
 import au.com.tyrebiter.app.ui.AdSpots
 import kotlinx.coroutines.runBlocking
@@ -55,8 +59,10 @@ class AdsTest {
     private val words: AdWords get() = shared.words.ads
     private fun context(e: JsonElement?): AdContext {
         val o = e as? JsonObject ?: return AdContext()
-        return AdContext(o["cat"].str(), o["state"].str(), o["min"].num(), o["max"].num())
+        return AdContext(o["cat"].str(), o["state"].str(), o["min"].num(), o["max"].num(), o["pc"].str())
     }
+    /** A member's own audience as a case gives it (none: nobody's). */
+    private fun mine(e: JsonElement?): AdAudience? = if (e == null || e is JsonNull) null else AdAudience.from(e)
     /** Number(v), as JavaScript reads a price that may be a string. */
     private fun js(e: JsonElement?): Double? = when {
         e == null || e is JsonNull -> null
@@ -72,9 +78,27 @@ class AdsTest {
         for (c in list("adFor")) {
             val data = AdsData(spots[c["set"].num()!!.toInt()], banners[c["list"].num()!!.toInt()])
             val now = c["now"].num()?.let { Instant.ofEpochMilli(it.toLong()) }
-            val got = AdLines.pick(c["spot"].str() ?: "", data, words, now, c["n"].num()!!.toInt(), context(c["ctx"]))
+            val got = AdLines.pick(c["spot"].str() ?: "", data, words, now, c["n"].num()!!.toInt(), context(c["ctx"]), mine(c["mine"]))
             assertEquals("$c", c["out"].num()?.toLong(), got?.id)
         }
+    }
+
+    /** A business's Deal Booster (migration 149): shown only to its audience, and why it's theirs, held to the website's. */
+    @Test fun aDealBoostersAudienceIsTheWebsites() {
+        val lists = cases.getValue("adLists").jsonObject.getValue("banners").jsonArray
+        assertEquals(3, lists.size)
+        val boost = lists[2].jsonArray.mapNotNull { AdBanner.from(it) }
+        val first = boost.first { it.id == 41L }
+        assertEquals(AdAim(who = true, pcs = listOf("4350", "4352")), first.aim)
+        assertEquals(41L, first.campaign)
+        assertTrue(list("adChosen").size >= 40)
+        for (c in list("adChosen")) {
+            val b = boost.first { it.id == c["id"].num()!!.toLong() }
+            assertEquals("$c", c["out"].str(), AdLines.chosen(b, context(c["ctx"]), mine(c["mine"])))
+        }
+        // a member's own audience as /api/ads/mine gives it: anything else is none
+        assertEquals(AdAudience(true, listOf(41L), listOf(42L)), AdAudience.parse("""{"on":true,"place":[41,"x",-1,2.5],"looked":[42]}"""))
+        assertEquals(AdAudience(), AdAudience.parse("""{"on":"true"}"""))
     }
 
     @Test fun theRestOfTheRulesAreTheWebsites() {
@@ -83,10 +107,10 @@ class AdsTest {
             val want = (c["out"] as JsonArray).map { val o = it.jsonObject; FeedAdSlot(o["after"].num()!!.toInt(), o["spot"].str()!!, o["n"].num()!!.toInt()) }
             assertEquals("$c", want, AdLines.feedSlots(c["count"].num()!!.toInt(), c["cols"].num()!!.toInt()))
         }
-        assertEquals(12, list("adWhy").size)
+        assertEquals(60, list("adWhy").size)
         for (c in list("adWhy")) {
             val b = c.getValue("b").jsonObject
-            assertEquals("$c", c["out"].str(), AdLines.why(b["kind"].str() ?: "", b["buy"].str(), AdAim.from(b["aim"]), words))
+            assertEquals("$c", c["out"].str(), AdLines.why(b["kind"].str() ?: "", b["buy"].str(), AdAim.from(b["aim"]), words, c["chosen"].str()))
         }
         for (c in list("boxFor")) assertEquals("$c", c["out"].str(), AdLines.box(c["spot"].str() ?: "", c["width"].num()!!, words))
         for (c in list("searchContext")) {
@@ -118,6 +142,10 @@ class AdsTest {
         assertEquals(listOf("300x250", "728x90"), w.boxes["search"]?.map { it.size })
         assertEquals(true, w.defaults.spots["native"])
         assertEquals("Queensland", w.names.states["QLD"])
+        // migration 149: why a Deal Booster is theirs, what advertisers never learn, and the switch on Recently viewed
+        assertTrue(w["looked"].contains("looked at the business's listings") && w["never"].contains("never learn who you are") && w["personalLink"].isNotEmpty())
+        assertEquals("Show me ads based on what I look at", w.switch["title"])
+        assertTrue(!w.switch["off"].isNullOrEmpty())
     }
 
     @Test fun theApisOwnAnswerReads() {
@@ -181,6 +209,34 @@ class AdsTest {
         spots.load(Instant.parse("2026-12-23T02:00:00Z"))
         assertEquals(4, spots.data?.banners?.size)
         assertEquals("https://tyrebiter.com.au/sell", spots.target(body))
+        // no ad with an audience: the member's own isn't asked for
+        spots.loadMine(signedIn = true)
+        assertTrue(net.asked.none { it.first == "/api/ads/mine" })
+    }
+
+    /** A member's own audience (migration 149): asked as the member, once there's an ad for one, and gone once they're signed out. */
+    @Test fun theMembersOwnAudienceIsAskedAsThem() = runBlocking {
+        val boost = cases.getValue("adLists").jsonObject.getValue("banners").jsonArray[2].toString()
+        val fake = FakeApi { r ->
+            when {
+                r.path == "/api/ads" -> 200 to """{"settings":{"spots":{}},"banners":$boost}"""
+                r.path == "/api/ads/mine" && r.token == "a1" -> 200 to """{"on":true,"place":[41],"looked":[]}"""
+                else -> 401 to """{"error":"Log in"}"""
+            }
+        }
+        val api = fake.api(MemoryTokenStore(Tokens("a1", "r1")))
+        assertEquals(AdAudience(true, listOf(41L), emptyList()), api.adsMine())
+        val spots = AdSpots(api, "https://tyrebiter.com.au")
+        spots.load(Instant.parse("2026-12-23T02:00:00Z"))
+        spots.loadMine(signedIn = true)
+        spots.loadMine(signedIn = true)
+        assertEquals(listOf(41L), spots.mine?.place)
+        // asked once, unless it's asked again (the switch changed)
+        assertEquals(2, fake.requests.count { it.path == "/api/ads/mine" })
+        spots.loadMine(signedIn = true, again = true)
+        assertEquals(3, fake.requests.count { it.path == "/api/ads/mine" })
+        spots.loadMine(signedIn = false)
+        assertNull(spots.mine)
     }
 
     @Test fun aTapOnOurOwnPageOpensInTheApp() {

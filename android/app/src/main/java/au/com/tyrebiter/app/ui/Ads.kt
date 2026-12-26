@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import au.com.tyrebiter.app.data.AdAudience
 import au.com.tyrebiter.app.data.AdBanner
 import au.com.tyrebiter.app.data.AdContext
 import au.com.tyrebiter.app.data.AdLines
@@ -58,6 +59,7 @@ import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.adClick
 import au.com.tyrebiter.app.data.adSeen
 import au.com.tyrebiter.app.data.ads
+import au.com.tyrebiter.app.data.adsMine
 import au.com.tyrebiter.app.data.reportAd
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
@@ -71,19 +73,25 @@ import kotlin.random.Random
 
 // Ads in the app (migration 121; register section 69): the website's ad spots where they fit on a phone, as Trade Me runs
 // ads in its own app (its media kit: a 300x250 in search, listings, the watchlist and the home screen, and its native ads
-// in search results). What a spot shows is the website's pick (AdLines.pick = adFor()), aimed only at what the page is
-// about. Each ad says it's an ad and carries its options ("About this ad": why it's there, and reporting it). A view is
+// in search results). What a spot shows is the website's pick (AdLines.pick = adFor()), aimed at what the page is about,
+// and a business's Deal Booster (migration 149) only at its own audience. Each ad says it's an ad and carries its options
+// ("About this ad": why it's there, the way to turn off ads based on what you look at, and reporting it). A view is
 // counted once half of it has been on screen for a second, and a tap is counted on its way: our own pages open in the
 // app, anything else in the phone's browser.
 
 /**
  * What the ad spots pick from (GET /api/ads): loaded when a screen with a spot shows, at most once a minute (the edge keeps
- * it a minute too). Without an API (the screenshots) it only shows what it was given, and asks for nothing.
+ * it a minute too); and the Deal Boosters the member's in (GET /api/ads/mine, migration 149), asked once they're signed in
+ * and a running ad has an audience, kept only in memory. Without an API (the screenshots) it only shows what it was
+ * given, and asks for nothing.
  */
-class AdSpots(private val api: TyrebiterApi?, private val siteUrl: String, data: AdsData? = null) {
+class AdSpots(private val api: TyrebiterApi?, private val siteUrl: String, data: AdsData? = null, mine: AdAudience? = null) {
     var data by mutableStateOf(data)
         private set
+    var mine by mutableStateOf(mine)
+        private set
     private var at: Instant? = null
+    private var mineAsked = false
 
     suspend fun load(now: Instant) {
         val api = api ?: return
@@ -91,6 +99,24 @@ class AdSpots(private val api: TyrebiterApi?, private val siteUrl: String, data:
         at = now
         try {
             data = api.ads()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+        }
+    }
+
+    /** The member's own audience, asked again (`again`) after they change "Show me ads based on what I look at"; none once they're signed out. */
+    suspend fun loadMine(signedIn: Boolean, again: Boolean = false) {
+        val api = api ?: return
+        if (!signedIn) {
+            mine = null
+            mineAsked = false
+            return
+        }
+        if (data?.banners?.any { it.aim?.who == true } != true) return
+        if (mineAsked && !again) return
+        mineAsked = true
+        try {
+            mine = api.adsMine()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
         }
@@ -127,12 +153,16 @@ class AdSpots(private val api: TyrebiterApi?, private val siteUrl: String, data:
 /** The ad spots (none in the screenshots unless one gives its own). */
 val LocalAds = staticCompositionLocalOf<AdSpots?> { null }
 
-/** Loads what the spots pick from when a screen with one shows. */
+/** Loads what the spots pick from when a screen with one shows, and the member's own audience once there's an ad for one. */
 @Composable
 fun LoadAds() {
     val ads = LocalAds.current ?: return
     val now = LocalNow.current
-    LaunchedEffect(ads) { ads.load(now()) }
+    val signedIn = LocalMember.current.signedIn
+    LaunchedEffect(ads, ads.data, signedIn) {
+        ads.load(now())
+        ads.loadMine(signedIn)
+    }
 }
 
 /** The banner a spot shows, or none (each screen's own roll, so it doesn't always show the same one). */
@@ -142,7 +172,7 @@ fun rememberAdPick(spot: String, shared: Shared, ctx: AdContext = AdContext.NONE
     val data = ads.data ?: return null
     val now = LocalNow.current
     val roll = rememberSaveable { Random.nextInt(1000) }
-    return AdLines.pick(spot, data, shared.words.ads, now(), n + roll, ctx)
+    return AdLines.pick(spot, data, shared.words.ads, now(), n + roll, ctx, ads.mine)
 }
 
 /** One of the spots on its own (the home screen's, a listing's, the watchlist's): the banner it picks, or nothing at all. */
@@ -243,7 +273,7 @@ fun BannerAd(banner: AdBanner, spot: String, ctx: AdContext, words: AdWords, nav
             }
         }
     }
-    if (options) AdOptionsDialog(banner, spot, words) { options = false }
+    if (options) AdOptionsDialog(banner, spot, words, AdLines.chosen(banner, ctx, LocalAds.current?.mine), nav) { options = false }
 }
 
 /**
@@ -290,21 +320,27 @@ fun NativeAd(banner: AdBanner, ctx: AdContext, words: AdWords, nav: Nav, modifie
         }
         Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { AdOptionsButton(words) { options = true } }
     }
-    if (options) AdOptionsDialog(banner, "native", words) { options = false }
+    if (options) AdOptionsDialog(banner, "native", words, AdLines.chosen(banner, ctx, LocalAds.current?.mine), nav) { options = false }
 }
 
 /**
- * "About this ad": why it's there (what it was aimed at, and that nothing about the person chose it), without leaving
- * the app, and reporting it, logged in or not. A report goes to our team's queue.
+ * "About this ad": why it's there (what it was aimed at, and for a business's Deal Booster why it's theirs), what
+ * advertisers never learn and the way to turn off ads based on what they look at (Recently viewed), without leaving the
+ * app, and reporting it, logged in or not. A report goes to our team's queue.
  */
 @Composable
-fun AdOptionsDialog(banner: AdBanner, spot: String, words: AdWords, close: () -> Unit) {
-    SheetDialog(words["title"], close) { AdOptions(banner, spot, words) }
+fun AdOptionsDialog(banner: AdBanner, spot: String, words: AdWords, chosen: String?, nav: Nav, close: () -> Unit) {
+    SheetDialog(words["title"], close) {
+        AdOptions(banner, spot, words, chosen) {
+            close()
+            nav.go(Route.RecentlyViewed)
+        }
+    }
 }
 
-/** What "About this ad" says and asks (the screenshots draw it on its own). */
+/** What "About this ad" says and asks (the screenshots draw it on its own); `chosen` is why a Deal Booster is theirs. */
 @Composable
-fun AdOptions(banner: AdBanner, spot: String, words: AdWords) {
+fun AdOptions(banner: AdBanner, spot: String, words: AdWords, chosen: String? = null, switch: (() -> Unit)? = null) {
     val ads = LocalAds.current
     val scope = rememberCoroutineScope()
     var reason by remember { mutableStateOf<String?>(null) }
@@ -339,8 +375,15 @@ fun AdOptions(banner: AdBanner, spot: String, words: AdWords) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(words["whyTitle"], style = T.title, modifier = Modifier.semantics { heading() })
-        Text(AdLines.why(banner, words), style = T.body)
+        Text(AdLines.why(banner, words, chosen), style = T.body)
         Text(words["never"], style = T.muted)
+        Text(words["personal"], style = T.muted)
+        if (switch != null) {
+            Text(
+                "${words["personalLink"]} ›", style = T.label.copy(color = C.blue),
+                modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = switch).padding(vertical = 10.dp),
+            )
+        }
         HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 6.dp))
         Text(words["report"], style = T.title, modifier = Modifier.semantics { heading() })
         if (sent) {

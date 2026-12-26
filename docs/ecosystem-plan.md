@@ -1130,6 +1130,21 @@ and the unsubscribe link. The business sees how many of each went out on its Off
 (section 14), seller terms (section 11), Help and Privacy say so, version 27 December 2026. Migration 148, register
 section 97. Not yet: Deal Booster (part 21), and the first website's and the Expo app's Offers page.
 
-Next: Deal Booster, a business's own ads in search and on the home page, aimed by place, price and what members looked
-at (Rory chose Trade Me's prices in Australian dollars, and remarketing that members can turn off).
+## Stage 6, part 21: Deal Booster (built)
+
+Rory (27 December 2026 in Auckland; his choices, "Trade Me's prices in AUD" and remarketing "Yes, like Trade Me"): the
+rest of row 56. Trade Me's Deal Booster: a business's own ads, for a business whose store is on show, on the home page
+and in search results (the search spot, the large spot or a native ad), bought by the thousand views from $1,230 + GST
+and at least $410 + GST a month (Trade Me's at A$0.82 to the dollar), booked by our team (Admin → Ads, or "Book a Deal
+Booster" on Admin → Stores). It's aimed at pages as every campaign is (categories, states, price range), and to an
+audience: someone searching near one of its postcodes, a member whose account's postcode is one of them, or a member who
+looked at the business's listings, or listings of the same category, make and model, in the last 30 days. A member's own
+audience is worked out only when their own browser or app asks; every ad's "About this ad" says why it's theirs and
+links to "Show me ads based on what I look at" on Recently viewed, on the website and in both apps; the business never
+learns who saw it. Its Deal Boosters are on its Offers page, and its report is every advertiser's. Terms (sections 5,
+11 and 14), Help and Privacy say so. Migration 149, register section 98. Not yet: booking and paying online, and the
+first website's and the Expo app's.
+
+Next: an availability calendar for the ad spots, then customer analytics (repeat visits and groups), month-end, and the
+smaller additions (Book a Courier, shipping templates in the apps, sampling listings Claude passed, waiting times).
 

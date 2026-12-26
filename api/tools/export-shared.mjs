@@ -54,12 +54,12 @@ import { API_ACKS, API_FIELDS, API_LIMITS, API_WORDS, apiCatalogue } from '../..
 import { ACCOUNT_INVOICE, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '../../src/lib/billing.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
-import { AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy, feedAdSlots } from '../../src/lib/adOptions.ts';
+import { ADS_SWITCH, AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy, feedAdSlots } from '../../src/lib/adOptions.ts';
 import { LOOK_AGAIN, RECENT_LIMITS, RECENT_PAGE } from '../../src/lib/recentWords.ts';
 import { SUGGEST_LIMITS, SUGGEST_SWITCH, SUGGESTIONS } from '../../src/lib/suggestWords.ts';
 import { SUGGEST_EMAIL, SUGGEST_EMAIL_LIMITS } from '../../src/lib/suggestEmails.ts';
 import { DISCOVER_EMAIL, PROMOTION_LEVELS, PROMOTION_LIMITS } from '../../src/lib/promotions.ts';
-import { adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
+import { adChosen, adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
 import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { AD_VIDEO_CHECK_KEYS, AD_VIDEO_ERRORS, AD_VIDEO_EVENTS, AD_VIDEO_PATH, LARGE_SIZE, VIDEO_LIMITS } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
@@ -441,6 +441,9 @@ const apps = {
       native: { picture: NATIVE_SIZE, logo: NATIVE_LOGO }, defaults: { spots: AD_DEFAULTS.spots },
       // what "Why you're seeing it" names: every category and state (adAimWhat())
       names: { cats: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])), states: STATE_NAMES },
+      // migration 149: the switch for ads based on what they look at (Recently viewed), which a business's Deal Booster
+      // follows (its options say why it's theirs: AD_OPTIONS' near, place and looked)
+      switch: ADS_SWITCH,
     },
     // Recently viewed (migration 122; recentWords.ts; register section 70): the page's words (`keep` with its blanks {max}
     // and {days}, the API's own numbers filling them), the home row's and how many it shows
@@ -505,8 +508,19 @@ const AD_BANNERS = [
   adBanner({ id: 11, kind: 'paid', spots: ['watch'], images: adImgs('300x250') }),
 ];
 const AD_OWNED = [...AD_BANNERS, adBanner({ id: 3, kind: 'paid', spots: ['search', 'home'], images: adImgs(...adSeven), buy: 'day' })];
+// migration 149: a business's Deal Boosters (each with its campaign and audience: postcodes, or the members who looked at
+// its listings), beside the rest, for what a member's own audience and a search near a postcode show
+const noAim = { max: null, min: null, cats: [], states: [] };
+const AD_BOOST = [...AD_BANNERS,
+  adBanner({ id: 41, kind: 'paid', spots: ['home', 'search'], images: adImgs(...adSeven), buy: 'views', weight: 9, campaign: 41, aim: { ...noAim, who: true, pcs: ['4350', '4352'] } }),
+  adBanner({ id: 42, kind: 'paid', spots: ['search'], images: adImgs('300x250', '728x90'), buy: 'views', weight: 9, campaign: 42, aim: { ...noAim, cats: ['cars'], who: true, pcs: [] } }),
+  adBanner({ id: 43, kind: 'paid', spots: ['native'], images: adImgs('702x367', '200x200'), buy: 'views', weight: 9, campaign: 43, aim: { ...noAim, who: true, pcs: ['4000'] },
+    native: { cta: 'See the range', body: 'Utes ready to drive away this week.', name: 'Boost Motors', headline: 'Utes in Toowoomba' } }),
+];
 const AD_CONTEXTS = [{}, { cat: 'cars', state: 'QLD', min: 20000, max: 30000 }, { cat: 'cars', state: 'qld' }, { cat: 'boats', state: 'NSW', min: null, max: 8000 },
-  { cat: 'cars', state: 'NSW', min: 60000, max: null }, { cat: 'trucks' }];
+  { cat: 'cars', state: 'NSW', min: 60000, max: null }, { cat: 'trucks' }, { cat: 'cars', state: 'QLD', pc: '4350' }, { pc: '4000' }];
+// a member's own audience (/api/ads/mine): none, where they live (41), what they looked at (42 and 43), or off
+const AD_MINE = [null, { on: true, place: [41], looked: [] }, { on: true, place: [], looked: [42, 43] }, { on: false, place: [], looked: [] }];
 const AD_SETTINGS = [AD_DEFAULTS, { ...AD_DEFAULTS, spots: { ...AD_DEFAULTS.spots, search: false, native: false } }];
 
 // the website's sums and sentences the apps write their own way (Words.swift, Words.kt), as cases both apps' tests
@@ -795,12 +809,17 @@ const appCases = {
   // space" card), by spot, page, time and turn, from each list of banners; where the ads go among results (feedAdSlots());
   // why one's there (adWhy()); the size a spot shows in a space (boxFor()); what a search's or a listing's page is about
   // (searchContext(), listingContext()); and a view's body (adSeenBody())
-  adLists: { banners: [AD_BANNERS, AD_OWNED], settings: AD_SETTINGS.map((x) => ({ spots: x.spots })), now: AD_NOW },
-  adFor: [AD_BANNERS, AD_OWNED].flatMap((banners, list) => AD_SETTINGS.flatMap((settings, set) => ['home', 'search', 'lot', 'watch', 'native'].flatMap((spot) =>
-    AD_CONTEXTS.flatMap((ctx) => [0, 1, 2, 7].flatMap((n) => [AD_NOW, null].map((now) => {
-      const pick = adFor(spot, settings, banners, now, n, ctx);
-      return { list, set, spot, ctx, n, now, out: pick?.show === 'banner' ? pick.banner.id : null };
-    })))))),
+  adLists: { banners: [AD_BANNERS, AD_OWNED, AD_BOOST], settings: AD_SETTINGS.map((x) => ({ spots: x.spots })), now: AD_NOW },
+  adFor: [AD_BANNERS, AD_OWNED, AD_BOOST].flatMap((banners, list) => AD_SETTINGS.flatMap((settings, set) => ['home', 'search', 'lot', 'watch', 'native'].flatMap((spot) =>
+    // (a Deal Booster's list, by each member's own audience, at fewer turns and only now: the turns and times are the other
+    // lists' to show)
+    AD_CONTEXTS.flatMap((ctx) => (list === 2 ? AD_MINE : [null]).flatMap((mine) => (list === 2 ? [0, 1, 7] : [0, 1, 2, 7]).flatMap((n) => (list === 2 ? [AD_NOW] : [AD_NOW, null]).map((now) => {
+      const pick = adFor(spot, settings, banners, now, n, ctx, mine);
+      return { list, set, spot, ctx, ...(list === 2 ? { mine } : {}), n, now, out: pick?.show === 'banner' ? pick.banner.id : null };
+    }))))))),
+  // migration 149: why a Deal Booster is this person's (adChosen()): the page's postcode first, then where they live,
+  // then what they looked at
+  adChosen: AD_BOOST.filter((b) => b.campaign || b.kind === 'paid').flatMap((b) => AD_CONTEXTS.flatMap((ctx) => AD_MINE.map((mine) => ({ id: b.id, ctx, mine, out: adChosen(b, ctx, mine) })))),
   feedAdSlots: [0, 3, 4, 5, 7, 8, 10, 11, 12, 13, 18, 19, 24, 25, 40].flatMap((count) => [1, 2, 3, 4, 5, 12].map((cols) => ({ count, cols, out: feedAdSlots(count, cols) }))),
   adWhy: [
     { kind: 'ours' }, { kind: 'ours', buy: 'views', aim: { cats: ['cars'], states: [], min: null, max: null } }, { kind: 'paid' }, { kind: 'paid', buy: 'day' }, { kind: 'paid', buy: 'week' },
@@ -810,9 +829,10 @@ const appCases = {
     { kind: 'paid', buy: 'views', aim: { cats: [], states: ['QLD', 'NSW', 'vic'], min: 1500, max: null } },
     { kind: 'paid', buy: 'views', aim: { cats: ['car-parts', 'moon'], states: ['XX'], min: null, max: 999 } },
     { kind: 'paid', buy: 'views', aim: { cats: ['motorbikes', 'boats'], states: ['WA'], min: 0, max: 0 } },
-  ].map((b) => ({ b, out: adWhy(b) })),
+  ].flatMap((b) => [null, 'near', 'place', 'looked', 'moon'].map((chosen) => ({ b, chosen, out: adWhy(b, chosen) }))),
   boxFor: AD_SPOT_KEYS.flatMap((spot) => [0, 300, 727, 728, 969, 970, 1400].map((width) => ({ spot, width, out: boxFor(spot, width) }))),
-  searchContext: [{ cat: 'cars', state: 'QLD', min: '10000', max: '30000' }, { cat: 'boats', min: 'x', max: '-1' }, {}, { state: 'nsw', max: '2500.5' }, { cat: '', state: '', min: '', max: '0' }]
+  searchContext: [{ cat: 'cars', state: 'QLD', min: '10000', max: '30000' }, { cat: 'boats', min: 'x', max: '-1' }, {}, { state: 'nsw', max: '2500.5' }, { cat: '', state: '', min: '', max: '0' },
+    { cat: 'cars', near: 'Toowoomba, QLD 4350' }, { near: '4350' }, { near: ' 4000 ' }, { near: 'Toowoomba' }, { near: '43500' }, { near: 'Mount Isa, QLD 4825', within: '50' }]
     .map((f) => ({ f, out: searchContext(f) })),
   listingContext: [{ category: 'cars', state: 'VIC', current_bid: 12500, start_price: 9000 }, { category: 'boats', state: 'QLD', current_bid: 0, start_price: 30000 },
     { category: 'car-parts', state: 'WA', current_bid: null, start_price: null }, { category: null, state: null, current_bid: '4000', start_price: 1 }, {}]

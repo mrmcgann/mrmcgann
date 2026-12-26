@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AD_OPTIONS, adWhy } from '@/lib/adOptions';
+import { Session } from '../core/session';
 import { AdSlot } from './ad-slot';
 
 const banner = { id: 7, kind: 'paid', alt: 'Tyre sale', spots: ['lot'], images: { '300x250': 'b/7-300.png', '728x90': 'b/7-728.png' }, external: true, starts_at: '2026-01-01T00:00:00Z', ends_at: null };
@@ -144,5 +145,44 @@ describe('AdSlot', () => {
     TestBed.resetTestingModule();
     el = await slot('lot', { settings: { spots: { lot: false } }, banners: [banner] });
     expect(el.querySelector('aside')).toBeNull();
+  });
+  it("a business's Deal Booster shows only to its audience: a search near one of its postcodes, or a member's own, who are told why (migration 149)", async () => {
+    const boost = { ...banner, id: 41, spots: ['search'], buy: 'views', weight: 900, campaign: 41, aim: { cats: [], states: [], min: null, max: null, who: true, pcs: ['4350'] } };
+    const between = { ...ours, spots: ['search'] };
+    const answer = { settings: { spots: { search: true }, placeholder: { search: false } }, banners: [between, boost] };
+    // nobody's audience: only the page's own ads
+    let el = await slot('search', answer, { cat: 'cars' });
+    expect(el.querySelector('[data-testid="ad-search"]')?.getAttribute('href')).toBe('/go/ad/8?s=search&c=cars');
+    TestBed.resetTestingModule();
+    // a search near one of its postcodes, whoever is looking
+    el = await slot('search', answer, { cat: 'cars', pc: '4350' });
+    expect(el.querySelector('[data-testid="ad-search"]')?.getAttribute('href')).toBe('/go/ad/41?s=search&c=cars');
+    TestBed.resetTestingModule();
+    // a member in it: their own browser asks, once, only while they're logged in
+    document.cookie = 'tb_in=1; path=/';
+    try {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+      TestBed.inject(Session).signedIn.set(true);
+      const f = TestBed.createComponent(AdSlot);
+      f.componentRef.setInput('spot', 'search');
+      f.componentRef.setInput('ctx', { cat: 'cars' });
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne((r) => r.url.endsWith('/api/ads')).flush(answer);
+      await f.whenStable();
+      http.expectOne((r) => r.url.endsWith('/api/ads/mine')).flush({ on: true, place: [], looked: [41] });
+      await f.whenStable();
+      f.detectChanges();
+      el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="ad-search"]')?.getAttribute('href')).toBe('/go/ad/41?s=search&c=cars');
+      // its options say why it's theirs, what advertisers never learn, and where to turn it off
+      (el.querySelector('[data-testid="ad-about-search"]') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(text(el, 'ad-about-why')).toBe(`${AD_OPTIONS.shared} ${AD_OPTIONS.looked}`);
+      expect(text(el, 'ad-about-never')).toBe(AD_OPTIONS.never);
+      expect(el.querySelector('[data-testid="ad-about-switch"]')?.getAttribute('href')).toBe('/account/recently-viewed#ads');
+      http.verify();
+    } finally {
+      document.cookie = 'tb_in=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    }
   });
 });

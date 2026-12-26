@@ -92,3 +92,28 @@ export const PROMOTIONS_PAGE = {
   discoverHow: "When a member watches one of your listings, or looks at it more than three times, we email them about your business: your other listings and a link to your store page, signed with your business's name and ABN. At most one about you every 30 days each, and they can turn them off.",
   off: "These come with a Premium or Ultimate dealer package.",
 } as const;
+
+/** A business's Deal Booster on its Offers page (migration 149; register section 98): what one is, booking it with our
+ *  team (Trade Me's are booked through its account managers), and the ones booked for it in the last year, from
+ *  dealer_promotions()' `boosters`. Any business with its store on show can have one: no package needed. */
+export type DealerBooster = { id: number; ref: string; spot: string; status: "booked" | "paused" | "cancelled"; starts_on: string; ends_on: string;
+  views: number | null; shown: number; postcodes: number; remarket: boolean };
+export const DEAL_BOOSTER_PAGE = {
+  title: "Deal Booster",
+  lede: (least: string, monthly: string) =>
+    `Your own ads on our home page and in search results, shown to people in the postcodes you choose and to members who looked at your listings, or listings like them, in the last 30 days. From ${least} + GST, and at least ${monthly} + GST a month. Our team books it with you.`,
+  book: "Ask us about one",
+  none: "None booked yet.",
+  /** who one's for, in a few words: "2 postcodes, and members who looked at your listings" */
+  audience: (postcodes: number, remarket: boolean) => {
+    const pcs = postcodes === 1 ? "1 postcode" : `${postcodes.toLocaleString("en-AU")} postcodes`;
+    const looked = "members who looked at your listings, or listings like them";
+    if (postcodes && remarket) return `${pcs}, and ${looked}`;
+    if (postcodes) return pcs;
+    return remarket ? looked[0].toUpperCase() + looked.slice(1) : "Everyone on the pages it's aimed at";
+  },
+  views: (shown: number, views: number | null) =>
+    views ? `${shown.toLocaleString("en-AU")} of ${views.toLocaleString("en-AU")} views` : `${shown.toLocaleString("en-AU")} views`,
+  reportNote: "Each one's report goes to the email it was booked with (yours, unless you asked us otherwise): log in with that email to see it under Advertising in My Tyrebiter. We never know or say who saw your ads.",
+  report: "See your advertising",
+} as const;

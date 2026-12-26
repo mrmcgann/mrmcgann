@@ -39,6 +39,8 @@ import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.clearRecentlyViewed
 import au.com.tyrebiter.app.data.recentlyViewed
 import au.com.tyrebiter.app.data.rememberViewed
+import au.com.tyrebiter.app.data.AdWords
+import au.com.tyrebiter.app.data.adsPersonal
 import au.com.tyrebiter.app.data.suggestEmails
 import au.com.tyrebiter.app.data.suggestListings
 import au.com.tyrebiter.app.data.suggestions
@@ -52,11 +54,13 @@ enum class RecentAsk { Off, Clear }
  * Recently viewed (migration 122), the way Trade Me's app has it in My Trade Me: the listings the member looked at while
  * logged in (on the website or in an app), newest first, with Trade Me's switch, "Remember my recent listings", and
  * clearing them all. Turning it off forgets them, so both are asked on the screen first. Below it, the switch for
- * Listings you might like (migration 134), which changes at once: nothing's kept for them either way.
+ * Listings you might like (migration 134), which changes at once: nothing's kept for them either way; and (migration 149)
+ * the switch for ads based on what they look at.
  */
 @Composable
 fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
     val member = LocalMember.current
+    val ads = LocalAds.current
     val scope = rememberCoroutineScope()
     var kept by remember { mutableStateOf<RecentlyViewed?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -113,6 +117,11 @@ fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
                 clear = { change { member.api.clearRecentlyViewed() } },
                 setSuggest = { on -> change { member.api.suggestListings(on) } },
                 setSuggestEmail = { on -> change { member.api.suggestEmails(on) } },
+                setAds = { on ->
+                    change {
+                        member.api.adsPersonal(on).also { ads?.loadMine(member.signedIn, again = true) }
+                    }
+                },
             )
         }
     }
@@ -123,7 +132,7 @@ fun RecentlyViewedScreen(shared: Shared, nav: Nav) {
 fun RecentlyViewedContent(
     kept: RecentlyViewed?, failed: Boolean, busy: Boolean, error: String?, asking: RecentAsk?, shared: Shared, nav: Nav,
     retry: () -> Unit, setRemember: (Boolean) -> Unit, ask: (RecentAsk?) -> Unit, turnOff: () -> Unit, clear: () -> Unit,
-    setSuggest: (Boolean) -> Unit = {}, setSuggestEmail: (Boolean) -> Unit = {},
+    setSuggest: (Boolean) -> Unit = {}, setSuggestEmail: (Boolean) -> Unit = {}, setAds: (Boolean) -> Unit = {},
 ) {
     val w = shared.words.recent
     Column(
@@ -136,6 +145,7 @@ fun RecentlyViewedContent(
                 RememberBox(kept, w, busy, setRemember)
                 if (asking == RecentAsk.Off) AskBox(w.word("offAsk"), w.word("offYes"), w.word("offNo"), busy, turnOff) { ask(null) }
                 SuggestBox(kept, shared.words.suggest, busy, setSuggest, setSuggestEmail)
+                AdsBox(kept, shared.words.ads, busy, setAds)
                 if (error != null) Notice(error)
                 if (kept.remember) {
                     if (kept.items.isEmpty()) {
@@ -200,6 +210,24 @@ private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, set
             }
             Text(w.toggle["emailHint"].orEmpty(), style = T.small.copy(color = C.muted))
         }
+    }
+}
+
+/**
+ * "Show me ads based on what I look at" (migration 149): on until they turn it off, either way at once; off, no business's
+ * Deal Booster is shown to them for where they live or what they looked at.
+ */
+@Composable
+private fun AdsBox(kept: RecentlyViewed, w: AdWords, busy: Boolean, setAds: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = kept.ads, enabled = !busy, role = Role.Switch, onValueChange = setAds),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(w.switch["title"].orEmpty(), style = T.strong, modifier = Modifier.weight(1f))
+            Switch(checked = kept.ads, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+        }
+        Text((if (kept.ads) w.switch["hint"] else w.switch["off"]).orEmpty(), style = T.small.copy(color = C.muted))
     }
 }
 

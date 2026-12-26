@@ -3,14 +3,15 @@
 // screen; its native ads fit every Trade Me platform, the app among them): the home spot on Discover, the search spot and
 // a native ad among search results, the listing spot under a listing's questions (never on a dealer's branded listing)
 // and the watchlist spot under the watchlist. What a spot shows is picked as the website picks it (adFor() in ads.ts):
-// aimed only at what the page is about, never at the person looking.
+// aimed at what the page is about, and a business's Deal Booster (migration 149) also at its audience: the postcodes it's
+// for and the members who looked at its listings or ones like them, only while the member keeps ADS_SWITCH on.
 // Apple's App Review Guideline 2.5.18 asks two things of an app with ads: that people can see what an ad was aimed at
 // without leaving the app, and that they can report one that's inappropriate or not suitable for their age. So each ad
 // has its options ("About this ad": why it's there, and reporting it), on the website too (its button beside each banner
 // and native ad, web/src/app/shared/ad-about.ts), and a report goes to our team's queue (ad_complain(), the queue's kind
 // "adcomplaint"), where our team says it looks fine or takes it down.
 // Pure: the API, the website and the tests share it, and both apps hold their own copies to it by app.json's cases.
-import type { AdAim, AdBuy } from "./ads.ts";
+import type { AdAim, AdBuy, AdChosen } from "./ads.ts";
 import { money } from "./format.ts";
 import { CATEGORIES, STATE_NAMES } from "./vehicles.ts";
 
@@ -26,8 +27,9 @@ export const AD_REPORT_KEYS = AD_REPORT_REASONS.map(([k]) => k);
 /** The most a report's note can say (the database's own limit). */
 export const AD_REPORT_NOTE_MAX = 500;
 
-/** Each ad's options, in the apps and on the website: why it's there (what it was aimed at, and that nothing about the person chose it), and
- *  reporting it. `aimed` has its blank, {what}, filled by adAimWhat(). */
+/** Each ad's options, in the apps and on the website: why it's there (what it was aimed at, and why it's this person's, for
+ *  a Deal Booster), what advertisers never learn, and reporting it. `aimed` has its blank, {what}, filled by adAimWhat();
+ *  `near`, `place` and `looked` say why a Deal Booster is the person's (adChosen() in ads.ts). */
 export const AD_OPTIONS = {
   /** the button on each ad, as a screen reader says it */
   button: "About this ad",
@@ -37,7 +39,13 @@ export const AD_OPTIONS = {
   owned: "A business booked this spot with us, so everyone who opens this page sees their ad.",
   shared: "A business booked views in this spot with us. Their ad takes turns with others here.",
   aimed: "A business chose to show it on searches and listings for {what}.",
-  never: "Nothing about you chooses the ads you see: not your account, where you are, or what you've looked at before. Only what's on the page does.",
+  near: "It's shown to people searching near postcodes the business chose, and you're searching near one of them.",
+  place: "It's shown to members in postcodes the business chose, and the postcode on your account is one of them.",
+  looked: "It's shown to members who looked at the business's listings, or listings like them, in the last 30 days, and you did.",
+  never: "Advertisers never learn who you are, where you live or what you've looked at.",
+  /** after `never`: what else can choose an ad, and the way to turn it off (ADS_SWITCH, on Recently viewed) */
+  personal: "Most ads are chosen only by what's on the page. A business's Deal Booster can also be shown to members in its postcodes, or who looked at its listings or ones like them.",
+  personalLink: "Ads based on what you look at",
   report: "Report this ad",
   reportLede: "Tell us what's wrong with it. Our team looks at every report, usually within a business day.",
   reasonsTitle: "What's wrong with it?",
@@ -77,15 +85,46 @@ export function adAimWhat(aim: AdAim | null | undefined): string | null {
   return what;
 }
 
-/** Why an ad is there, in a sentence: one of ours; a spot a business booked by the day or the week (or before
- *  campaigns), seen by everyone on the page; views shared with other ads; or what a campaign was aimed at. */
-export function adWhy(b: { kind: string; buy?: AdBuy | null; aim?: AdAim | null }): string {
+/** Why an ad is there: one of ours; a spot a business booked by the day or the week (or before campaigns), seen by
+ *  everyone on the page; views shared with other ads, or what a campaign was aimed at; and for a Deal Booster with an
+ *  audience, why it's this person's (`chosen`: adChosen() in ads.ts). */
+export function adWhy(b: { kind: string; buy?: AdBuy | null; aim?: AdAim | null }, chosen: AdChosen | null = null): string {
   if (b.kind === "ours") return AD_OPTIONS.ours;
   if (b.buy === "views") {
     const what = adAimWhat(b.aim);
-    return what ? AD_OPTIONS.aimed.replace("{what}", what) : AD_OPTIONS.shared;
+    const base = what ? AD_OPTIONS.aimed.replace("{what}", what) : AD_OPTIONS.shared;
+    return chosen === "near" || chosen === "place" || chosen === "looked" ? `${base} ${AD_OPTIONS[chosen]}` : base;
   }
   return AD_OPTIONS.owned;
+}
+
+/** The switch on Recently viewed (profiles.ads_personal, migration 149; on until it's turned off): APP 7's simple way out
+ *  of ads aimed at what a member looks at. Off, no Deal Booster is shown for where they live or what they looked at (one
+ *  for a postcode they search near still can be: that's the page). */
+export const ADS_SWITCH = {
+  title: "Show me ads based on what I look at",
+  hint: "A business that books a Deal Booster with us can show its ads to members in the postcodes it chooses, or who looked at its listings, or listings like them, in the last 30 days. Which are for you is worked out only when your own browser or app asks, and the business never learns who saw its ads.",
+  off: "Off: we won't show you ads for where you live or what you've looked at.",
+};
+
+/** The postcodes a Deal Booster is for, in words: "4350, 4352 and 4355", the first `most` and how many more. */
+export function postcodesLine(pcs: readonly string[] | null | undefined, most = 8): string {
+  const xs = Array.isArray(pcs) ? pcs.filter((x) => typeof x === "string") : [];
+  if (xs.length <= most) return list(xs, "and");
+  const more = xs.length - most;
+  return `${xs.slice(0, most).join(", ")} and ${more} more`;
+}
+
+/** Who a Deal Booster goes to, in words: "Members in 4350 and 4352, and members who looked at your listings or listings
+ *  like them in the last 30 days" (`whose` "your" for the business, "the business's" for staff); "Everyone the page shows
+ *  it to" without an audience. */
+export function audienceLine(c: { postcodes?: readonly string[] | null; remarket?: boolean | null }, whose: "your" | "the business's" = "the business's"): string {
+  const pcs = Array.isArray(c.postcodes) ? c.postcodes : [];
+  const looked = `members who looked at ${whose} listings, or listings like them, in the last 30 days`;
+  if (pcs.length && c.remarket) return `People in or searching near ${postcodesLine(pcs)}, and ${looked}`;
+  if (pcs.length) return `People in or searching near ${postcodesLine(pcs)}`;
+  if (c.remarket) return looked[0].toUpperCase() + looked.slice(1);
+  return "Everyone on the pages it's aimed at";
 }
 
 /** An ad among a list of results: after how many listings, which spot, and which of its banners (n). */

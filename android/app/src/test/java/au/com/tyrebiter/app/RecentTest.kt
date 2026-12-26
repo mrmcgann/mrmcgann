@@ -5,6 +5,7 @@ import au.com.tyrebiter.app.data.RecentlyViewed
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Tokens
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.adsPersonal
 import au.com.tyrebiter.app.data.clearRecentlyViewed
 import au.com.tyrebiter.app.data.recentlyViewed
 import au.com.tyrebiter.app.data.rememberViewed
@@ -59,9 +60,14 @@ class RecentTest {
         api.recentlyViewed(open = true, limit = 4)
         api.clearRecentlyViewed()
         api.rememberViewed(false)
-        assertEquals(listOf("/api/recently-viewed", "/api/recently-viewed?open=1&limit=4", "/api/recently-viewed", "/api/recently-viewed"), fake.requests.map { it.path })
+        // migration 149: the switch for ads based on what they look at
+        val read = api.adsPersonal(false)
+        assertEquals(listOf("/api/recently-viewed", "/api/recently-viewed?open=1&limit=4", "/api/recently-viewed", "/api/recently-viewed", "/api/recently-viewed"), fake.requests.map { it.path })
         assertEquals("POST" to "clear", fake.requests[2].method to fake.requests[2].str("op"))
         assertEquals("remember" to "false", fake.requests[3].str("op") to fake.requests[3].str("on"))
+        assertEquals("ads" to "false", fake.requests[4].str("op") to fake.requests[4].str("on"))
+        assertTrue(read.ads)
+        assertFalse(TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), """{"remember":true,"ads":false,"items":[]}""").ads)
         assertEquals(Route.RecentlyViewed, Route.fromLink("/account/recently-viewed"))
         assertEquals(Tab.Account, Route.RecentlyViewed.home)
         assertEquals(Route.RecentlyViewed, Route.from(Route.RecentlyViewed.key))

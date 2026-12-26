@@ -4,7 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { OFFERS_PAGE, OFFER_LIMITS, offerWhat, type DealerOffer, type DealerOffers, type OfferListing } from '@/lib/dealerWords';
 import { enquiryDay, enquiryWhen } from '@/lib/enquiries';
 import { money } from '@/lib/format';
-import { PROMOTIONS_PAGE } from '@/lib/promotions';
+import { campaignState, reportDay } from '@/lib/adCampaigns';
+import { DEAL_BOOSTER_PAGE, PROMOTIONS_PAGE, type DealerBooster } from '@/lib/promotions';
 import { teamDay } from '@/lib/teamWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
@@ -182,6 +183,22 @@ interface OfferSent { ok: true; sent: number }
             </div>
           </div>
         </div>
+        @if (pr.booster; as bl) {
+          <div class="admin-card dl-card wo-card" role="region" aria-labelledby="wo-booster-h" data-testid="wo-booster">
+            <h3 id="wo-booster-h">{{ bw.title }}</h3>
+            <p class="muted" style="margin:0">{{ bw.lede(money(bl.least), money(bl.monthly)) }}</p>
+            @for (b of pr.boosters ?? []; track b.id) {
+              <div class="wo-promo" [attr.data-testid]="'wo-booster-' + b.id">
+                <b>{{ b.ref }} · {{ boosterDay(b.starts_on) }} to {{ boosterDay(b.ends_on) }} · {{ boosterState(b) }}</b>
+                <p>{{ bw.views(b.shown, b.views) }} · {{ bw.audience(b.postcodes, b.remarket) }}</p>
+              </div>
+            } @empty {
+              <p style="margin:0" data-testid="wo-booster-none">{{ bw.none }}</p>
+            }
+            @if (pr.boosters?.length) { <p class="muted" style="margin:0">{{ bw.reportNote }} <a class="blue" routerLink="/account/advertising">{{ bw.report }}</a></p> }
+            <span><a class="btn btn-soft" routerLink="/advertise" fragment="book" data-testid="wo-booster-book">{{ bw.book }}</a></span>
+          </div>
+        }
       }
     }
   `,
@@ -191,6 +208,10 @@ export class DealerOffersPage {
   readonly data = inject(DealerData);
   readonly w = OFFERS_PAGE;
   readonly pw = PROMOTIONS_PAGE;
+  readonly bw = DEAL_BOOSTER_PAGE;
+  readonly boosterDay = reportDay;
+  /** where a Deal Booster's up to, as staff and its report say it */
+  readonly boosterState = (b: DealerBooster) => campaignState({ status: b.status, buy: 'views', starts_on: b.starts_on, ends_on: b.ends_on, views: b.views, shown: b.shown }).label;
   readonly limits = OFFER_LIMITS;
   readonly money = money;
   readonly dayChoices = Array.from({ length: OFFER_LIMITS.daysMax - OFFER_LIMITS.daysMin + 1 }, (_, i) => OFFER_LIMITS.daysMin + i);

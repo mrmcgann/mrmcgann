@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, effect, 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom, map } from 'rxjs';
+import { audienceLine } from '@/lib/adOptions';
 import { AD_SPOTS, isSpot, type AdSize } from '@/lib/ads';
 import {
   ADVERTISING_PAGE, AD_BUYS, aimLine, campaignState, clickRate, deliveryLine, myCampaignNote, pageCategory, pageState, priceLine, reportDay,
@@ -77,8 +78,10 @@ const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '160x600', '970x250', '
                 <dt>{{ w.facts.bought }}</dt><dd>{{ buy(c) }}</dd>
                 <dt>{{ w.facts.dates }}</dt><dd>{{ w.dates(c.starts_on, c.ends_on) }}</dd>
                 @if (c.buy === 'views') { <dt>{{ w.facts.aim }}</dt><dd data-testid="adv-aim">{{ aim(c) }}</dd> }
+                @if (c.booster; as b) { <dt>{{ w.facts.audience }}</dt><dd data-testid="adv-audience">{{ w.booster }}: {{ audience(b) }}</dd> }
                 <dt>{{ w.facts.price }}</dt><dd data-testid="adv-price">{{ price(c) }}</dd>
               </dl>
+              @if (c.booster) { <p class="muted" style="margin:0;max-width:72ch" data-testid="adv-booster-note">{{ w.boosterNote }}</p> }
               <div class="adv-tiles" data-testid="adv-tiles">
                 @if (c.buy === 'views') { <div class="adv-tile"><span class="muted">{{ w.tiles.booked }}</span><b>{{ count(c.views) }}</b></div> }
                 @else { <div class="adv-tile"><span class="muted">{{ w.tiles.days }}</span><b>{{ c.days.length }}</b></div> }
@@ -211,6 +214,8 @@ export class AdvertisingPage {
   readonly video = computed(() => videoReport(this.one()?.video));
   readonly hasVideo = computed(() => (this.one()?.creatives ?? []).some((b) => !!b.video));
   readonly aim = aimLine;
+  /** a Deal Booster's audience, as the business reads it (migration 149) */
+  readonly audience = (b: { postcodes: string[]; remarket: boolean }) => audienceLine(b, 'your');
   readonly price = priceLine;
   readonly delivery = deliveryLine;
   readonly rate = clickRate;
