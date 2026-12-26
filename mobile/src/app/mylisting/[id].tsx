@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from "@/lib/marketplace";
 import { ARRANGE_WORDS } from "@/lib/shipping";
 import { EDIT_WORDS, editState } from "@/lib/listItem";
+import { SOLD_BY_OFFER } from "@/lib/buyWords";
 import { MY_WORDS } from "@/lib/sellWords";
 import { renewDays, renewWindowDays } from "@/lib/listingPlans";
 import { countdown, dateLong, dateTime, money } from "@/lib/format";
@@ -112,7 +113,7 @@ export default function MyListing() {
         </View>
       ) : lot.status !== "draft" ? (
         <View style={s.facts}>
-          <Fact k={lot.status === "sold" ? "Sold for" : lot.bid_count ? "Current bid" : "Starting price"} v={money(lot.status === "sold" ? lot.sold_price : lot.bid_count ? lot.current_bid : lot.start_price)} />
+          <Fact k={lot.status === "sold" ? (lot.sold_price ? "Sold for" : SOLD_BY_OFFER.title) : lot.bid_count ? "Current bid" : "Starting price"} v={lot.status === "sold" && !lot.sold_price ? SOLD_BY_OFFER.card : money(lot.status === "sold" ? lot.sold_price : lot.bid_count ? lot.current_bid : lot.start_price)} />
           <Fact k="Bids" v={String(lot.bid_count)} />
           <Fact k="Watching" v={String(watchers)} />
           <Fact k={lot.status === "live" ? "Closes in" : "Reserve"} v={lot.status === "live" ? countdown(left) : lot.has_reserve ? (lot.reserve_met ? "Met" : "Not met") : "None"} />

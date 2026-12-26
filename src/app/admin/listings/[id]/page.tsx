@@ -9,7 +9,7 @@ import { whenLabel } from "@/lib/viewings";
 import { formFromRow } from "@/lib/listItem";
 import { listingStatus, saleState } from "@/lib/adminActions";
 import { FAILED_SALE_REASONS } from "@/lib/marketplace";
-import { LISTING_PAGE as w } from "@/lib/staffWords";
+import { LISTINGS_PAGE, LISTING_PAGE as w } from "@/lib/staffWords";
 import { ListingCorrect } from "./ListingCorrect";
 
 type Person = { first_name: string | null; last_name: string | null };
@@ -71,7 +71,7 @@ export default async function AdminListing({ params }: { params: Promise<{ id: s
           <div><span>{w.start}</span><b>{money(n("start_price"))}</b></div>
           <div><span>{w.reserve}</span><b>{d.private.reserve_price != null ? money(d.private.reserve_price) : w.none}</b></div>
           {n("buy_now_price") ? <div><span>{w.buyNow}</span><b>{money(n("buy_now_price"))}</b></div> : null}
-          <div><span>{l.status === "sold" ? w.soldFor : w.currentBid}</span><b>{money(l.status === "sold" ? n("sold_price") : n("current_bid"))} {w.bids(Number(l.bid_count ?? 0))}</b></div>
+          <div><span>{l.status === "sold" ? w.soldFor : w.currentBid}</span><b>{l.status === "sold" && !n("sold_price") ? LISTINGS_PAGE.soldByOffer : money(l.status === "sold" ? n("sold_price") : n("current_bid"))} {w.bids(Number(l.bid_count ?? 0))}</b></div>
           <div><span>{open ? w.closes : w.closed}</span><b>{l.ends_at ? whenLabel(String(l.ends_at), l.state) : w.notSet}</b></div>
           <div><span>{w.package}</span><b>{String(l.package || "basic")}{Array.isArray(l.extras) && l.extras.length ? ` + ${(l.extras as string[]).join(", ")}` : ""}</b></div>
           <div><span>{w.listed}</span><b>{l.published_at ? dateTime(String(l.published_at)) : w.notYet}</b></div>

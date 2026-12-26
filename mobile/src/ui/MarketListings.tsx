@@ -12,6 +12,7 @@ import { Button, Empty, Field, Loading, Notice, Pill, Screen, Soft, T, Tag } fro
 import { CarArt, Icon } from "./art";
 import { listPath } from "./MarketDiscover";
 import { C, backdrop } from "./theme";
+import { SOLD_BY_OFFER } from "@/lib/buyWords";
 import { MY_STATUS_ASKING, MY_WORDS } from "@/lib/sellWords";
 
 export type MyLot = {
@@ -140,7 +141,7 @@ function ListingRow({ l }: { l: MyLot }) {
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <T v="strong" numberOfLines={2}>{l.title}</T>
-        <T v="small">{[l.status === "draft" ? null : `${asking ? MY_WORDS.asking : l.status === "sold" ? "Sold for" : l.bid_count ? "Current bid" : "Starting price"} ${money(price)}`,
+        <T v="small">{[l.status === "draft" ? null : !asking && l.status === "sold" && !l.sold_price ? SOLD_BY_OFFER.card : `${asking ? MY_WORDS.asking : l.status === "sold" ? "Sold for" : l.bid_count ? "Current bid" : "Starting price"} ${money(price)}`,
           l.status === "live" && !asking ? `${l.bid_count} bid${l.bid_count === 1 ? "" : "s"}` : null, left > 0 ? `closes in ${countdown(left)}` : null].filter(Boolean).join(" · ") || "Pick up where you left off"}</T>
         <Tag label={label} color={colour} />
       </View>

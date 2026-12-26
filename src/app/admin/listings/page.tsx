@@ -34,7 +34,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
                 <td><b>#{l.id}</b> {l.title}<br /><span className="muted">{CAT[l.category]?.label || l.category}{l.suburb ? ` · ${l.suburb} ${l.state || ""}` : ""}{l.package && l.package !== "basic" ? ` · ${l.package}` : ""}</span></td>
                 <td>{l.seller_name || w.noMemberName}<br /><span className="muted">{l.seller_email || ""}</span></td>
                 <td>{listingStatus(l.status, l.withdrawn_at)}{l.reports_open > 0 && <><br /><span className="status-pill" style={{ background: "var(--coral)" }}>{w.reports(l.reports_open)}</span></>}</td>
-                <td>{l.status === "sold" ? w.sold(money(l.sold_price)) : l.bid_count ? w.bids(money(l.current_bid), l.bid_count) : w.starts(money(l.start_price))}
+                <td>{l.status === "sold" ? (l.sold_price ? w.sold(money(l.sold_price)) : w.soldByOffer) : l.bid_count ? w.bids(money(l.current_bid), l.bid_count) : w.starts(money(l.start_price))}
                   <br /><span className="muted">{l.has_reserve ? (l.reserve_met ? w.reserveMet : w.reserveNotMet) : w.noReserve}{l.buy_now_price ? ` · ${w.buyNow(money(l.buy_now_price))}` : ""}</span></td>
                 <td>{dateTime(l.ends_at)}</td>
                 <td><Link className="blue" href={`/admin/listings/${l.id}`} style={{ fontWeight: 700 }}>{w.open}</Link> · <Link className="blue" href={`/lot/${l.id}`}>{w.view}</Link></td>

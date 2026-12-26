@@ -30,6 +30,7 @@ import { planPickerProps } from "@/lib/listingPlanProps";
 import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from "@/lib/listingPlans";
 import { isMarketplace, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
 import { EDIT_WORDS, editState } from "@/lib/listItem";
+import { SOLD_BY_OFFER } from "@/lib/buyWords";
 
 export const metadata: Metadata = { title: "Your seller dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -162,7 +163,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               </div>
             ) : (
             <div className="facts">
-              <div className="fact"><span className="k">{l.status === "sold" ? "Sold for" : l.bid_count || !market ? "Current bid" : "Starting price"}</span><span className="v">{money(l.status === "sold" ? l.sold_price : l.bid_count || !market ? l.current_bid : l.start_price)}</span></div>
+              <div className="fact"><span className="k">{l.status === "sold" ? (market && !l.sold_price ? SOLD_BY_OFFER.title : "Sold for") : l.bid_count || !market ? "Current bid" : "Starting price"}</span><span className="v">{market && l.status === "sold" && !l.sold_price ? SOLD_BY_OFFER.card : money(l.status === "sold" ? l.sold_price : l.bid_count || !market ? l.current_bid : l.start_price)}</span></div>
               <div className="fact"><span className="k">Bids</span><span className="v">{l.bid_count}</span></div>
               <div className="fact"><span className="k">Watching</span><span className="v">{watchers}</span></div>
               <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
