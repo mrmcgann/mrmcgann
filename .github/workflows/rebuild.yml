@@ -6,17 +6,24 @@ on:
   push:
     branches: [main]
   pull_request:
+  # by hand, when GitHub's short of Macs and gives up on the iPhone app's check: Actions > Rebuild > Run workflow
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Only the iPhone app's check, on this one of GitHub's Macs ("macos-15-intel" is slower, and usually there)
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: rebuild-${{ github.ref }}
+  group: rebuild-${{ github.ref }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 jobs:
   shared:
     name: Shared lists and drawings are up to date
+    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,6 +46,7 @@ jobs:
 
   api:
     name: API (C#/.NET)
+    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -91,6 +99,7 @@ jobs:
 
   web:
     name: Website (Angular)
+    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -116,6 +125,7 @@ jobs:
 
   android:
     name: Android app (Kotlin)
+    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -140,6 +150,7 @@ jobs:
 
   ios-kit:
     name: iPhone app's shared code (Swift, on Linux)
+    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: swift:6.4.3-noble
@@ -150,10 +161,14 @@ jobs:
 
   ios:
     name: iPhone app (Swift/SwiftUI)
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      # an Intel one opens an older Xcode unless it's told
+      - name: The newest Xcode here
+        if: ${{ inputs.mac }}
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)"
       - name: The Xcode project, from project.yml
         working-directory: ios
         run: |
@@ -170,6 +185,7 @@ jobs:
 
   infra:
     name: Infrastructure (Terraform)
+    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
