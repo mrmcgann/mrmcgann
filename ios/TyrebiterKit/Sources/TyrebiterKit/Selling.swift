@@ -81,6 +81,8 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var states: [String]
     public var kinds: [String: [Choice<String>]]
     public var ones: [String: String]
+    /// A kind with a picture of its own among the suggested categories (KIND_ART: a ute for a ute, not a car).
+    public var kindArt: [String: String]
     public var fields: [String: [ListField]]
     public var acks: [SellerAck]
     public var blank: [String: JSON]
@@ -104,7 +106,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var priceTest: WordSet
 
     enum CodingKeys: String, CodingKey {
-        case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, fields, acks, blank
+        case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, kindArt, fields, acks, blank
         case packages, extras, runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
         case shipModes, shipPers, shipMax, priceTest
     }
@@ -126,6 +128,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
         states = c.or(.states, ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"])
         kinds = c.or(.kinds, [:])
         ones = c.or(.ones, [:])
+        kindArt = c.or(.kindArt, [:])
         fields = c.or(.fields, [:])
         acks = c.or(.acks, [])
         blank = c.or(.blank, [:])

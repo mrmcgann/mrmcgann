@@ -142,10 +142,10 @@ const writeHelp = help['Can Tyrebiter write my description for me?'] ?? '';
 const priceHelp = help['How do I choose a price?'] ?? '';
 ok('Help: write it for me, checked by the seller, its limit, and Privacy', writeHelp.includes('press Write it for me') && writeHelp.includes('Claude, an AI made by Anthropic')
   && writeHelp.includes('what your listing says is up to you') && writeHelp.includes(`Up to ${DESCRIBE_LIMITS.hour} an hour`)
-  && writeHelp.includes('see Writing your description in our Privacy policy') && !/[<>]/.test(writeHelp), writeHelp);
+  && writeHelp.includes('see Writing your listing in our Privacy policy') && !/[<>]/.test(writeHelp), writeHelp);
 ok('Help: the price guide, from 5 listings in 12 months, never a valuation', priceHelp.includes(`at least ${PRICE_GUIDE_LIMITS.least} to go on`)
   && PRICE_GUIDE_LIMITS.days === 365 && priceHelp.includes('in the last 12 months') && priceHelp.endsWith(PRICE_GUIDE.note), priceHelp);
-const writing = privacy['Writing your description'] ?? '';
+const writing = privacy['Writing your listing'] ?? '';
 ok("Privacy: what's sent to Anthropic, where, and that nothing's kept", writing.includes('Claude, an AI made by Anthropic, a company in the United States, where it may be processed')
   && writing.includes('not your name, your account, where the item is or what it costs') && writing.includes("We don't keep what's sent or what it writes, unless you use it")
   && writing.includes('generally deletes it within 30 days') && writing.includes(`only from ${PRICE_GUIDE_LIMITS.least} listings or more`), writing);

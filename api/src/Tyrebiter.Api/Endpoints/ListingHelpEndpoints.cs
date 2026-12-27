@@ -25,6 +25,9 @@ public sealed class DescribeOptions
 /// 3,000 a day (each is a call to Claude). Off without Claude's key, or with the settings' describe.on false (none: on).
 /// POST /api/listings/price-guide { id, form }: the reference site's price suggestions and Motors price guide: price_guide() (migration
 /// 143) for the form's details, with the searches to look at similar listings for sale and closed; 120 an hour.
+/// POST /api/listings/category { title } (register section 105): the categories a listing's title could go in, the
+/// likeliest first, with its year, make and model (Reader.ReadTitle), asked as the seller types it. They choose one, or
+/// pick from the whole list; the title is read and never kept, and it's rules, not Claude.
 /// </summary>
 public static class ListingHelpEndpoints
 {
@@ -32,6 +35,8 @@ public static class ListingHelpEndpoints
     {
         app.MapPost("/api/listings/describe", Write).RequireRateLimiting("member");
         app.MapPost("/api/listings/price-guide", Guide).RequireRateLimiting("member");
+        // (asked as they type, so it never uses up what saving their listing is allowed)
+        app.MapPost("/api/listings/category", (Delegate)Category).RequireRateLimiting("poll");
     }
 
     // a model that won't be made to call the tool (it answers 400 about tool_choice) is asked leaving it to choose, from
@@ -174,5 +179,18 @@ public static class ListingHelpEndpoints
         }
         guide.Remove("words");
         return Edge.Json(guide.ToJsonString());
+    }
+
+    internal static async Task<IResult> Category(HttpContext ctx)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is null) return Members.SignInFirst();
+        var read = Reader.ReadTitle(b["title"] is { } title ? Js.String(title) : "");
+        return Edge.Json(new JsonObject
+        {
+            ["ideas"] = new JsonArray([.. read.Ideas.Select((x) => (JsonNode?)new JsonObject { ["category"] = x.Category, ["kind"] = x.Kind })]),
+            ["year"] = read.Year, ["make"] = read.Make, ["model"] = read.Model,
+        }.ToJsonString());
     }
 }

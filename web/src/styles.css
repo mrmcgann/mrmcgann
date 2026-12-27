@@ -868,7 +868,7 @@ main.page:focus{outline:none}
 .sf-types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 10px}
 .sf-type{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:8px;text-align:center;cursor:pointer;color:var(--ink)}
 .sf-type .stage{display:block;aspect-ratio:1.35;border-radius:20px;outline:3px solid transparent;outline-offset:3px;transition:outline-color .15s ease,transform .2s ease}
-.sf-type .stage .car{width:84%;bottom:18%}
+.sf-type .stage .car,.ti-idea .stage .car{width:84%;bottom:18%}
 .sf-type:hover .stage{transform:translateY(-2px)}
 .sf-type.on .stage{outline-color:var(--ink)}
 .sf-type:focus-visible{outline:none}

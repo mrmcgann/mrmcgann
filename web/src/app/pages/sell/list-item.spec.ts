@@ -250,3 +250,157 @@ describe('Start a listing: letting buyers make an offer (migration 150)', () => 
     expect(q('li-takes-offers')).toBeNull();
   });
 });
+
+describe('List an item: a category from its title (register section 105)', () => {
+  const SAYS: Record<string, unknown> = {
+    '2018 Toyota HiLux SR5': { ideas: [{ category: 'cars', kind: 'ute' }], year: '2018', make: 'Toyota', model: 'HiLux' },
+    '2018 Toyota HiLux canopy': { ideas: [{ category: 'car-parts', kind: 'exterior' }, { category: 'cars', kind: 'ute' }], year: '2018', make: 'Toyota', model: 'HiLux' },
+    '2015 Ford Ranger': { ideas: [{ category: 'cars', kind: 'ute' }], year: '2015', make: 'Ford', model: 'Ranger' },
+    'Float for two horses': { ideas: [{ category: 'horse-floats', kind: '' }], year: '', make: '', model: '' },
+    'Honda generator': { ideas: [], year: '', make: '', model: '' },
+  };
+  const read = (path: string, body: Record<string, unknown>) => (path === '/api/listings/category' ? SAYS[body['title'] as string] ?? { ideas: [], year: '', make: '', model: '' } : undefined);
+  const start = async (answer: (path: string, body: Record<string, unknown>) => unknown = read) => {
+    const at = await open(null, { fresh: true, step: 'category', answer });
+    const box = () => at.q('li-title-first') as HTMLInputElement;
+    /** typed, and read at once (Enter) */
+    const title = async (t: string) => {
+      box().value = t;
+      box().dispatchEvent(new Event('input'));
+      await at.settle();
+      box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await at.settle();
+    };
+    const asked = () => at.sent.filter((_, i) => at.paths[i] === '/api/listings/category').map((x) => x['title']);
+    const saved = () => at.sent.filter((_, i) => at.paths[i] === '/api/listings').map((x) => x['form'] as ListingForm);
+    return { ...at, box, title, asked, saved };
+  };
+
+  it('offers what the title could be, and picks nothing for them', async () => {
+    const { q, title, asked } = await start();
+    expect(q('li-title-first')).not.toBeNull();
+    expect(q('li-cat-cars')).not.toBeNull();
+    await title('2018 Toyota HiLux canopy');
+    expect(asked()).toEqual(['2018 Toyota HiLux canopy']);
+    // both things it could be, the likeliest first, each with its kind
+    expect([...q('li-idea-car-parts')!.parentElement!.querySelectorAll('button')].map((b) => b.textContent!.trim().replace(/\s+/g, ' ')))
+      .toEqual(['Car parts & accessories Body & exterior', 'Cars Ute']);
+    expect(q('li-idea-car-parts')!.getAttribute('aria-pressed')).toBe('false');
+    expect(q('li-cat-car-parts')!.getAttribute('aria-pressed')).toBe('false');
+    expect((q('li-next') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('one they pick sets its category and kind, folds the list away, and fills in what the title says', async () => {
+    const { q, title, settle, saved } = await start();
+    await title('2018 Toyota HiLux SR5');
+    q('li-idea-cars')!.click();
+    await settle();
+    expect(q('li-idea-cars')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q('li-kind-ute')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q('li-cat-cars')).toBeNull();
+    q('li-next')!.click();
+    await settle();
+    expect(saved()[0]).toMatchObject({ title: '2018 Toyota HiLux SR5', category: 'cars', kind: 'ute', year: '2018', make: 'Toyota', model: 'HiLux' });
+    expect(q('li-from-title')!.textContent).toBe('We\'ve filled in what your title says. Check it\'s right.');
+    expect((q('li-title') as HTMLInputElement).value).toBe('2018 Toyota HiLux SR5');
+    expect((q('li-make') as HTMLInputElement).value).toBe('Toyota');
+    // a title from the details is never offered in place of one that already says them
+    expect(q('li-title-use')).toBeNull();
+  });
+
+  it('the list opens again, a kind can be theirs, and one from the list stays open', async () => {
+    const { q, title, settle } = await start();
+    await title('Float for two horses');
+    q('li-idea-horse-floats')!.click();
+    await settle();
+    // the title didn't say which kind: they do
+    expect((q('li-next') as HTMLButtonElement).disabled).toBe(true);
+    q('li-kind-two-horse')!.click();
+    await settle();
+    expect((q('li-next') as HTMLButtonElement).disabled).toBe(false);
+    q('li-cat-other')!.click();
+    await settle();
+    expect(q('li-cat-horse-floats')!.getAttribute('aria-pressed')).toBe('true');
+    q('li-cat-trailers')!.click();
+    await settle();
+    expect(q('li-cat-trailers')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q('li-idea-horse-floats')!.getAttribute('aria-pressed')).toBe('false');
+    expect(q('li-cat-other')).toBeNull();
+  });
+
+  it('another title later changes what was filled in, never what they typed', async () => {
+    const { q, title, settle, saved } = await start();
+    await title('2018 Toyota HiLux SR5');
+    q('li-idea-cars')!.click();
+    await settle();
+    q('li-next')!.click();
+    await settle();
+    const year = q('li-year') as HTMLInputElement;
+    year.value = '2017';
+    year.dispatchEvent(new Event('input'));
+    await settle();
+    (([...(q('li-next')!.parentElement!.querySelectorAll('button'))].find((b) => b.textContent!.trim() === 'Back'))!).click();
+    await settle();
+    // back a step: what it said is still there
+    expect(q('li-idea-cars')!.getAttribute('aria-pressed')).toBe('true');
+    await title('2015 Ford Ranger');
+    q('li-next')!.click();
+    await settle();
+    expect(saved().at(-1)).toMatchObject({ year: '2017', make: 'Ford', model: 'Ranger' });
+  });
+
+  it('Next straight after typing reads the title first', async () => {
+    const { q, box, settle, asked, saved } = await start();
+    q('li-cat-cars')!.click();
+    await settle();
+    q('li-kind-ute')!.click();
+    await settle();
+    box().value = '2015 Ford Ranger';
+    box().dispatchEvent(new Event('input'));
+    await settle();
+    expect(asked()).toEqual([]);
+    q('li-next')!.click();
+    await settle();
+    expect(asked()).toEqual(['2015 Ford Ranger']);
+    expect(saved()[0]).toMatchObject({ category: 'cars', year: '2015', make: 'Ford', model: 'Ranger' });
+  });
+
+  it('says so when a title says nothing, and the list works when it can\'t answer', async () => {
+    const first = await start();
+    await first.title('Honda generator');
+    expect(first.q('li-ideas-none')!.textContent).toBe('That title doesn\'t tell us where it goes. Choose a category below.');
+    expect(first.q('li-cat-cars')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const down = await start((path) => { if (path === '/api/listings/category') throw new Error('down'); return undefined; });
+    await down.title('2018 Toyota HiLux SR5');
+    expect(down.q('li-idea-cars')).toBeNull();
+    expect(down.q('li-ideas-none')).toBeNull();
+    down.q('li-cat-cars')!.click();
+    await down.settle();
+    down.q('li-kind-ute')!.click();
+    await down.settle();
+    down.q('li-next')!.click();
+    await down.settle();
+    expect(down.saved()[0]).toMatchObject({ title: '2018 Toyota HiLux SR5', category: 'cars', kind: 'ute', make: '' });
+    expect(down.q('li-from-title')).toBeNull();
+  });
+
+  it('a draft opened on this step has them for the title it has, with its category still open in the list', async () => {
+    const { q, sent } = await open(null, { step: 'category', form: { ...FORM, title: '2018 Toyota HiLux SR5', category: 'cars', kind: 'ute' }, answer: read });
+    expect(sent.map((x) => x['title'])).toEqual(['2018 Toyota HiLux SR5']);
+    expect(q('li-idea-cars')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q('li-cat-cars')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q('li-cat-other')).toBeNull();
+  });
+
+  it('a short title is never asked about, and clearing it takes the suggestions away', async () => {
+    const { q, title, asked } = await start();
+    await title('Hi');
+    expect(asked()).toEqual([]);
+    await title('2018 Toyota HiLux SR5');
+    expect(q('li-idea-cars')).not.toBeNull();
+    await title('');
+    expect(q('li-idea-cars')).toBeNull();
+    expect(q('li-ideas-none')).toBeNull();
+  });
+});

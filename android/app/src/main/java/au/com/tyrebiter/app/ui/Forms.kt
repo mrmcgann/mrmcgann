@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -167,18 +169,29 @@ fun <V> ChipRow(
     pick: (V) -> Unit,
 ) {
     Row(modifier.horizontalScroll(rememberScrollState()).alpha(if (enabled) 1f else 0.6f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        choices.forEach { (value, label) ->
-            val on = value == selected
-            Box(
-                Modifier.heightIn(min = 40.dp).background(if (on) colour else C.panel, RoundedCornerShape(50))
-                    .clickable(enabled = enabled, role = Role.Button) { pick(value) }
-                    .semantics { this.selected = on }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, style = T.label.copy(color = if (on) onColour else C.ink))
-            }
-        }
+        choices.forEach { (value, label) -> ChoiceChip(label, value == selected, colour, onColour, enabled) { pick(value) } }
+    }
+}
+
+/** The same choices on as many lines as they need, so every one is in sight (what kind of car it is). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <V> ChipWrap(choices: List<Pair<V, String>>, selected: V, pick: (V) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { (value, label) -> ChoiceChip(label, value == selected, C.ink, Color.White, true) { pick(value) } }
+    }
+}
+
+@Composable
+private fun ChoiceChip(label: String, on: Boolean, colour: Color, onColour: Color, enabled: Boolean, pick: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = 40.dp).background(if (on) colour else C.panel, RoundedCornerShape(50))
+            .clickable(enabled = enabled, role = Role.Button, onClick = pick)
+            .semantics { this.selected = on }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = T.label.copy(color = if (on) onColour else C.ink))
     }
 }
 

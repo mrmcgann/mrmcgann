@@ -37,7 +37,7 @@ public sealed class WordsTests
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
-                or "suggestEmailCards" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "suggestEmailCards" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" or "readTitle" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -116,6 +116,8 @@ public sealed class WordsTests
                     ? new JsonObject { ["f"] = FiltersJson(found.F), ["wider"] = new JsonArray([.. found.Wider.Select((w) => (JsonNode?)FiltersJson(w))]) }
                     : null),
                 "photoWords" => Search.PhotoSearch.Words(input),
+                // a category from a listing's title (register section 105)
+                "readTitle" => Canon(TitleJson(Search.Reader.ReadTitle((string?)input!["title"], (int)input["year"]!))),
                 // help writing a listing (register section 92): what's sent, what's picked, why it can't ask yet, and Claude's
                 // answer tidied and checked as List an item checks a description
                 "describeFacts" => Canon(new JsonArray([.. Describe.Facts(ListItem.Form.From(input)).Select((x) => (JsonNode?)new JsonArray(x.Label, x.Value))])),
@@ -448,6 +450,12 @@ public sealed class WordsTests
         ["f"] = new JsonObject(r.F.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
         ["parts"] = new JsonArray([.. r.Parts.Select((x) => (JsonNode?)x)]),
         ["rest"] = r.Rest,
+    };
+
+    private static JsonObject TitleJson(Search.Reader.TitleReading r) => new()
+    {
+        ["ideas"] = new JsonArray([.. r.Ideas.Select((x) => (JsonNode?)new JsonObject { ["category"] = x.Category, ["kind"] = x.Kind })]),
+        ["year"] = r.Year, ["make"] = r.Make, ["model"] = r.Model,
     };
 
     private static PaperBusiness PaperBusinessOf(JsonNode b) =>

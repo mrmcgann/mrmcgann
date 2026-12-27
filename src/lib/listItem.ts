@@ -116,6 +116,46 @@ export function suggestTitle(f: Pick<ListingForm, "category" | "year" | "make" |
   return [f.year, f.make, f.model, f.variant].map((x) => String(x || "").trim()).filter(Boolean).join(" ").slice(0, 80);
 }
 
+/**
+ * The title from the details, to use in place of theirs: only while theirs leaves some of it out ("2018 Toyota HiLux" is
+ * never offered in place of "Toyota HiLux SR5 2018").
+ */
+export function offerTitle(f: Pick<ListingForm, "category" | "year" | "make" | "model" | "variant" | "kind" | "title">): string {
+  const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const offer = suggestTitle(f), has = new Set(words(f.title));
+  return words(offer).some((w) => !has.has(w)) ? offer : "";
+}
+
+/** The details a listing's title can say (register section 105). */
+export const TITLE_FILLS = ["year", "make", "model"] as const;
+export type TitleFill = Partial<Record<(typeof TITLE_FILLS)[number], string>>;
+
+/**
+ * The form with what its title says (its year, make and model: readTitle() in titleCategory.ts, from POST
+ * /api/listings/category) in the details its category asks for. What the seller typed always stays, and so does one they
+ * cleared: only an empty detail, or one filled from an earlier title (`before`), changes. `filled` is what's there from
+ * the title now.
+ */
+export function fillFromTitle(f: ListingForm, says: TitleFill, before: TitleFill = {}): { form: ListingForm; filled: TitleFill } {
+  const asks = detailFields(f.category), form = { ...f }, filled: TitleFill = {};
+  for (const k of TITLE_FILLS) {
+    const now = f[k].trim(), was = before[k] || "", said = says[k] || "";
+    if (now && now !== was) continue;
+    if (!asks.includes(k)) { if (now) form[k] = ""; continue; }
+    // taken out by the seller, and the title still says it
+    if (!now && was && said === was) { filled[k] = was; continue; }
+    form[k] = said;
+    if (said) filled[k] = said;
+  }
+  return { form, filled };
+}
+
+/** Whether any of what the title filled in is still there, for the line that says so. */
+export const filledIn = (f: ListingForm, filled: TitleFill) => TITLE_FILLS.some((k) => !!filled[k] && f[k] === filled[k]);
+
+/** A suggested category's picture when its kind has one of its own: a ute for a ute, not a car. */
+export const KIND_ART: Record<string, "ute" | "van"> = { ute: "ute", van: "van" };
+
 /** Shipping options, tidied: up to ten (the reference site's; migration 90), each with a label and a price (0 is free). */
 export function cleanShipping(list: unknown): ShipOption[] {
   if (!Array.isArray(list)) return [];

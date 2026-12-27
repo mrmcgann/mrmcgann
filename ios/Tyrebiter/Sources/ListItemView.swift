@@ -3,8 +3,8 @@ import SwiftUI
 import TyrebiterKit
 import UIKit
 
-/// List an item, the reference site's way, in the app (migration 52; phase 3, part 3): a category and its kind, the details,
-/// photos, the price (an auction, an asking price (migration 64) or, for parts, Buy Now only with a quantity (migration
+/// List an item, the reference site's way, in the app (migration 52; phase 3, part 3): what it is (its title, with the
+/// categories it could go in: register section 105) and its kind, the details, photos, the price (an auction, an asking price (migration 64) or, for parts, Buy Now only with a quantity (migration
 /// 89)), pick-up and payment, then the seller's promises and
 /// how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft as it's done and the
 /// API checks it in the website's words, so a draft can be finished here or on the website. And (migration 57) a change to
@@ -43,6 +43,12 @@ struct ListItemView: View {
     /// A change into a higher price band: what it costs, asked before it comes off the balance.
     @State private var fee: Fee?
     @State private var saved: String?
+    /// What its title says (register section 105): the categories offered for it, and its year, make and model.
+    @State private var says: TitleSays?
+    /// The whole list of categories, folded away once one of those is picked.
+    @State private var listOpen = true
+    /// The details filled in from the title, so another title can change them (never what they typed).
+    @State private var filled: [String: String] = [:]
 
     struct Finished: Equatable {
         var live: Bool
@@ -154,38 +160,130 @@ struct ListItemView: View {
 
     // MARK: the steps
 
+    /// Its title first, and up to three categories it could go in (register section 105): they choose one, or pick from the
+    /// whole list. Nothing's picked for them: a category can't change once it's live.
     private var categoryStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(w?.list["category"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 10)], spacing: 10) {
-                ForEach(app.shared.categories) { c in
-                    Button {
-                        if form.category != c.key { form.set("kind", "") }
-                        form.set("category", c.key)
-                        // a way of selling it doesn't have (Buy Now only is parts': migration 89) goes back to an auction
-                        if w?.saleKinds(parts: c.parts).contains(where: { $0.key == form.text("sale") }) == false { form.set("sale", "auction") }
-                        problem = nil
-                    } label: {
-                        CategoryTile(category: c, live: nil)
-                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(form.category == c.key ? Palette.ink : .clear, lineWidth: 3))
+            FieldBox(label: w?.list["title"] ?? "", text: text("title"), hint: w?.list["whatHint"], placeholder: w?.list["whatExample"] ?? "")
+                .submitLabel(.done)
+                .accessibilityIdentifier("list-title")
+            ideas
+            if !folded {
+                Text(w?.list["orChoose"] ?? "").font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 10)], spacing: 10) {
+                    ForEach(app.shared.categories) { c in
+                        Button {
+                            listOpen = true
+                            choose(c)
+                        } label: {
+                            CategoryTile(category: c, live: nil)
+                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(form.category == c.key ? Palette.ink : .clear, lineWidth: 3))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(form.category == c.key ? .isSelected : [])
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(form.category == c.key ? .isSelected : [])
                 }
             }
             if let kinds = w?.kinds[form.category], !kinds.isEmpty {
                 Text(Words.listKind(w?.ones[form.category] ?? "item")).font(Txt.label).foregroundStyle(Palette.ink)
-                ChipRow(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: form.text("kind")) { form.set("kind", $0) }
+                ChipWrap(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: form.text("kind")) { form.set("kind", $0) }
             }
-            stepNav(next: w?.list["next"] ?? "") { await save(then: "details") }
+            if folded {
+                Button(w?.list["chooseOther"] ?? "") { listOpen = true }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            stepNav(next: w?.list["next"] ?? "") { await saveCategory() }
         }
+        .task(id: form.text("title")) {
+            // a moment's pause while they type, then what the title says: only the latest title's answer is shown
+            let title = typedTitle
+            guard title.utf16.count >= TitleSays.least else { says = nil; return }
+            guard says?.title != title else { return }
+            try? await Task.sleep(for: TitleSays.wait)
+            if !Task.isCancelled { await read(title) }
+        }
+        .onChange(of: says) { _, now in
+            // the suggestions come while they're in the title box: VoiceOver says them
+            guard let now else { return }
+            let labels = now.ideas.compactMap { app.shared.category($0.category)?.label }
+            var said = ""
+            if !labels.isEmpty {
+                said = (w?.list["ideas"] ?? "") + ": " + labels.joined(separator: ", ")
+            } else if form.category.isEmpty {
+                said = w?.list["ideasNone"] ?? ""
+            }
+            if !said.isEmpty { UIAccessibility.post(notification: .announcement, argument: said) }
+        }
+    }
+
+    /// The categories its title could go in, the likeliest first, or that it doesn't say.
+    @ViewBuilder
+    private var ideas: some View {
+        if let says, !says.ideas.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(w?.list["ideas"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
+                ForEach(says.ideas) { x in
+                    if let c = app.shared.category(x.category) {
+                        Button {
+                            choose(c)
+                            if !x.kind.isEmpty { form.set("kind", x.kind) }
+                            listOpen = false
+                        } label: {
+                            IdeaRow(category: c, art: w?.kindArt[x.kind] ?? c.silhouette, kind: w?.kinds[c.key]?.first { $0.value == x.kind }?.label, on: form.category == c.key)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(form.category == c.key ? .isSelected : [])
+                        .accessibilityIdentifier("idea-\(c.key)")
+                    }
+                }
+            }
+            .padding(.top, 4)
+        } else if says != nil, form.category.isEmpty {
+            Text(w?.list["ideasNone"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+        }
+    }
+
+    /// Whether the list of categories is folded away: they picked one of the title's, and it's still among them.
+    private var folded: Bool { !listOpen && (says?.ideas.contains { $0.category == form.category } ?? false) }
+
+    private var typedTitle: String { form.text("title").trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func choose(_ c: TyrebiterKit.Category) {
+        if form.category != c.key { form.set("kind", "") }
+        form.set("category", c.key)
+        // a way of selling it doesn't have (Buy Now only is parts': migration 89) goes back to an auction
+        if w?.saleKinds(parts: c.parts).contains(where: { $0.key == form.text("sale") }) == false { form.set("sale", "auction") }
+        problem = nil
+    }
+
+    /// What the title says; an answer that doesn't come changes nothing (the list of categories is right there).
+    private func read(_ title: String) async {
+        guard let got = try? await app.api.titleCategory(title), !Task.isCancelled else { return }
+        says = got
+    }
+
+    /// Step one saved: the year, make and model its title says go in the details it leaves empty (read first, if Next was
+    /// tapped straight after typing).
+    private func saveCategory() async {
+        busy = true
+        let title = typedTitle
+        if title.utf16.count >= TitleSays.least, says?.title != title { await read(title) }
+        if let says, says.title == title {
+            filled = form.fill(from: says, before: filled, asks: Set((w?.fields[form.category] ?? []).map(\.key)))
+        }
+        await save(then: "details")
     }
 
     private var detailsStep: some View {
         let fields = w?.fields[form.category] ?? []
         let suggestion = Words.suggestTitle(year: form.text("year"), make: form.text("make"), model: form.text("model"), variant: form.text("variant"), parts: parts)
+        // the title from the details, while theirs leaves some of it out
+        let offered = Words.offerTitle(form.text("title"), year: form.text("year"), make: form.text("make"), model: form.text("model"), variant: form.text("variant"), parts: parts)
         return VStack(alignment: .leading, spacing: 16) {
             Text(w?.list["details"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if !editing, form.filledIn(filled) {
+                Text(w?.list["fromTitle"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+            }
             if editing, let kinds = w?.kinds[form.category], !kinds.isEmpty {
                 // its category stays once it's live; its kind can change until it's been live a week
                 VStack(alignment: .leading, spacing: 8) {
@@ -204,8 +302,8 @@ struct ListItemView: View {
             VStack(alignment: .leading, spacing: 6) {
                 FieldBox(label: w?.list["title"] ?? "", text: text("title"), hint: w?.list["titleHint"],
                          placeholder: Words.listTitleExample(parts: parts, suggestion: suggestion))
-                if !suggestion.isEmpty, suggestion != form.text("title") {
-                    Button(Words.listTakeTitle(suggestion)) { form.set("title", suggestion) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                if !offered.isEmpty {
+                    Button(Words.listTakeTitle(offered)) { form.set("title", offered) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 }
             }
             LongText(label: w?.list["description"] ?? "", hint: w?.list["descriptionHint"] ?? "", text: text("description"))
@@ -617,6 +715,9 @@ struct ListItemView: View {
         confirmed = false
         finished = nil
         problem = nil
+        says = nil
+        listOpen = true
+        filled = [:]
         step = "category"
     }
 
@@ -645,6 +746,35 @@ struct ListItemView: View {
             if label { list[i].label = v } else { list[i].cost = v }
             form.shipping = list
         })
+    }
+}
+
+/// A category the title could go in (register section 105): its picture (a ute's own for a ute), its name and its kind.
+private struct IdeaRow: View {
+    let category: TyrebiterKit.Category
+    let art: String
+    let kind: String?
+    let on: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            CarArt(type: art)
+                .padding(.horizontal, 8)
+                .frame(width: 104, height: 70)
+                .background(Palette.backdrop(category.backdrop), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(category.label).font(Txt.strong).foregroundStyle(Palette.ink)
+                if let kind { Text(kind).font(Txt.muted).foregroundStyle(Palette.muted) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(on ? Palette.ink : .clear, lineWidth: 3))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

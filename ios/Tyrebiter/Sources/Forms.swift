@@ -116,20 +116,46 @@ struct ChipRow<Value: Hashable>: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(choices.indices, id: \.self) { i in
-                    let on = choices[i].value == selected
-                    Button { pick(choices[i].value) } label: {
-                        Text(choices[i].label)
-                            .font(Txt.label)
-                            .foregroundStyle(on ? onColour : Palette.ink)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 40)
-                            .background(on ? colour : Palette.panel, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    ChoiceChip(label: choices[i].label, on: choices[i].value == selected, colour: colour, onColour: onColour) { pick(choices[i].value) }
                 }
             }
         }
+    }
+}
+
+/// The same choices on as many lines as they need, so every one is in sight (what kind of car it is).
+struct ChipWrap<Value: Hashable>: View {
+    let choices: [(value: Value, label: String)]
+    let selected: Value
+    let pick: (Value) -> Void
+
+    var body: some View {
+        FlowLayout(spacing: 8) {
+            ForEach(choices.indices, id: \.self) { i in
+                ChoiceChip(label: choices[i].label, on: choices[i].value == selected) { pick(choices[i].value) }
+            }
+        }
+    }
+}
+
+private struct ChoiceChip: View {
+    let label: String
+    let on: Bool
+    var colour: Color = Palette.ink
+    var onColour: Color = .white
+    let pick: () -> Void
+
+    var body: some View {
+        Button(action: pick) {
+            Text(label)
+                .font(Txt.label)
+                .foregroundStyle(on ? onColour : Palette.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 40)
+                .background(on ? colour : Palette.panel, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

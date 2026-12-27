@@ -127,3 +127,8 @@ Toowoomba (the ids stand-ins, the mobiles from the range kept for fiction, the m
   an offer (`sold_via` "offer", no `sold_price`: what they sold for is only in `sale`)
 - `purchase-arranged.json`: `GET /api/purchases/{id}` for the asking price's buyer: the two of them arrange how it's paid
   (`contacts.arrange`, and no account to pay into)
+
+Start a listing's first step (register section 105), saved from the API:
+
+- `listing-category.json`: `POST /api/listings/category` for the title "2018 Toyota HiLux canopy": the two categories it
+  could go in, the likeliest first, and the year, make and model it says

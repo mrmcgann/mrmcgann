@@ -1635,6 +1635,13 @@
     "sell": {
       "list": {
         "category": "What are you selling?",
+        "whatHint": "The one buyers see in search. Type it and we'll suggest a category.",
+        "whatExample": "2018 Toyota HiLux SR5",
+        "ideas": "Suggested categories",
+        "ideasNone": "That title doesn't tell us where it goes. Choose a category below.",
+        "orChoose": "Or choose a category",
+        "chooseOther": "Choose a different category",
+        "fromTitle": "We've filled in what your title says. Check it's right.",
         "categoryStays": "The category can't change once it's live.",
         "details": "Tell buyers about it.",
         "condition": "Condition",
@@ -2398,6 +2405,10 @@
         "trailers": "trailer",
         "trucks": "truck",
         "wrecked-cars": "car"
+      },
+      "kindArt": {
+        "ute": "ute",
+        "van": "van"
       },
       "fields": {
         "cars": [

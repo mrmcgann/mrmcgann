@@ -72,6 +72,15 @@ export const LIST_PAGE = {
 };
 export const LIST_WORDS = {
   category: "What are you selling?",
+  // its title first, and a category from it, the way the reference site's app does it (register section 105): the seller
+  // always chooses, since a category can't change once it's live
+  whatHint: "The one buyers see in search. Type it and we'll suggest a category.",
+  whatExample: "2018 Toyota HiLux SR5",
+  ideas: "Suggested categories",
+  ideasNone: "That title doesn't tell us where it goes. Choose a category below.",
+  orChoose: "Or choose a category",
+  chooseOther: "Choose a different category",
+  fromTitle: "We've filled in what your title says. Check it's right.",
   kind: (one: string) => `What kind of ${one}?`,
   kindLive: (label: string, one: string) => `${label}: what kind of ${one}?`,
   categoryStays: "The category can't change once it's live.",

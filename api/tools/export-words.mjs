@@ -12,6 +12,7 @@ import { buyerBoughtDirectLine, buyerWonDirectLine } from '../../src/lib/shippin
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
 import { photoSearch, photoWords } from '../../src/lib/photoSearch.ts';
+import { readTitle } from '../../src/lib/titleCategory.ts';
 import { describeAsk, describeClean, describeDraftProblem, describeFacts, describeProblem, describeTagLabels } from '../../src/lib/describe.ts';
 import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
@@ -758,6 +759,15 @@ const reads = ['', '   ', 'hilux', 'Toyota HiLux', 'hilux under 30k in qld diese
   'chief', 'indian chief', 'indian', 'scout', 'can am', 'sea doo', 'seadoo spark', 'yamaha waverunner', 'write off hilux', 'hilux write off qld',
   'great wall', 'haval h6', 'ram 1500', 'man tgx', 'international', 'international prostar', 'toyota landcruiser prado 150 series'];
 
+// a category from a listing's title (readTitle() in src/lib/titleCategory.ts; Search/TitleReader.cs, register section 105):
+// every title in tests/fixtures/words/titles.json, one as it's typed letter by letter, and odd typing
+const titleList = JSON.parse(fs.readFileSync(new URL('../../tests/fixtures/words/titles.json', import.meta.url), 'utf8')).titles.map(([title]) => title);
+const typed = '2018 Toyota HiLux canopy';
+const titles = [...titleList, ...Array.from({ length: typed.length }, (_, i) => typed.slice(0, i + 1)), '', '   ', ',', ' - ', 'with', 'with canopy', 'for', 'for sale', 'to suit', 'suits HiLux', 'and', '&', 'and trailer', 'HiLux and',
+  'w/ canopy', '2018', '1899 Benz', '1900 Benz', '2099 HiLux', 'x'.repeat(200), `${'very '.repeat(30)}HiLux`, 'HiLux' + ch(0x2014) + 'canopy', 'HILUX\tSR5\nUTE', ch(0xa0) + 'hilux' + ch(0x3000), 'T' + ch(0xe9) + 'n' + ch(0xe9) + 'r' + ch(0xe9) + ' 700',
+  ch(0xd83d, 0xde97) + ' Corolla hatch', ch(0x130) + 'suzu NPR', ch(0x65e5, 0x672c) + ' truck', '4 doors', 'door', 'seats', '2 seats', 'seat 2', "Commodore's bonnet", 'HiLux/Ranger wheels', 'HiLux / Ranger wheels', 'bonnet - HiLux - white',
+  'fit HiLux', 'to fit HiLux', 'suitable for HiLux', 'canopy suitable for HiLux', 'parts', 'wrecking', 'for parts', 'damaged', 'turbo', 'replica', '4x4', '4wd', 'cruiser', 'centre console', 'log books', 'diesel', 'auto', 'rego', '84,000km'];
+
 // the search bar's suggestions as someone types (suggest() in src/lib/search.ts; Search/Suggest.cs): every few letters
 // of makes, models, kinds, categories and states, listing numbers, whole lines the reader understands, and odd typing,
 // without live counts and with counts of every size (none, one, the 31 where the bonus stops growing, and more)
@@ -1144,6 +1154,7 @@ const cases = [
   ...noises.map(([f, source]) => ({ fn: 'isNoise', input: { ...f, source }, expect: String(isNoise(f, source)) })),
   ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
   ...reads.map((input) => ({ fn: 'parseQuery', input, expect: parseQuery(input) })),
+  ...titles.map((title) => ({ fn: 'readTitle', input: { title, year: 2026 }, expect: readTitle(title, 2026) })),
   ...suggestions.map((input) => ({ fn: 'suggest', input, expect: suggest(input.text, input.counts ? someCounts : null, input.limit) })),
   ...weeks.map((input) => ({ fn: 'weekTag', input, expect: weekTag(new Date(input)) })),
   ...closings.flatMap((when) => closeStates.map((state) => ({ fn: 'closeLabel', input: { when, state }, expect: closeLabel(when, state) }))),

@@ -73,6 +73,7 @@ import au.com.tyrebiter.app.data.StoreCard
 import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Spots
+import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.ui.AdOptions
 import au.com.tyrebiter.app.ui.ConfirmBidForm
@@ -517,6 +518,24 @@ fun VideoPreview() = Frame(Tab.Discover, members, me()) {
     // first page, with its tag and play button; pressed, it opens on YouTube
     val listing = TyrebiterApi.parseListing(fixture("lot-video.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList(), spin = null)) }
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
+/** The first step (register section 105): her title typed, the two things it could be, and the ute picked with the list folded away. */
+@PreviewTest
+@Preview(name = "List an item, a category from the title", widthDp = 412, heightDp = 1100, showBackground = true)
+@Composable
+fun TitleIdeasPreview() = Frame(Tab.Account, members, me()) {
+    val session = LocalMember.current
+    val words = shared.words.sell
+    val model = remember {
+        ListItemModel(session, words).apply {
+            loaded = true
+            form = ListingForm(words.blank).with("title", "2018 Toyota HiLux canopy")
+            says = TyrebiterApi.json.decodeFromString(TitleSays.serializer(), fixture("listing-category.json")).copy(title = typedTitle)
+            pickIdea(says!!.ideas.last(), parts = false)
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
 }
 
 @PreviewTest

@@ -82,6 +82,43 @@ public sealed class ListingHelpApiTests(ApiFactory api)
             ["form"] = form, ["tags"] = new JsonArray([.. tags.Select((t) => (JsonNode?)t)]), ["notes"] = notes,
         });
 
+    private static string Ideas(JsonObject read) => string.Join(" | ", read["ideas"]!.AsArray().Select((x) => $"{(string?)x!["category"]}:{(string?)x["kind"]}"));
+
+    [Fact]
+    public async Task ATitleSaysWhichCategoriesItCouldGoInAndNothingIsKept()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        // no Claude: it's rules
+        using var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IClaudeChat>(new DescribeChat())));
+        var who = await PersonAsync($"title-{tag}@example.com");
+        using var me = Signed(host, who, $"title-{tag}@example.com");
+        async Task<JsonObject> Read(JsonNode? title)
+        {
+            var res = await me.PostAsJsonAsync(At("/api/listings/category"), new JsonObject { ["title"] = title });
+            var got = await Json(res);
+            Assert.True(res.StatusCode == HttpStatusCode.OK, got.ToJsonString());
+            Assert.True(res.Headers.CacheControl is { Private: true, NoStore: true });
+            return got;
+        }
+
+        // what it is, with its year, make and model for the next step; a title that could be two things offers both, the
+        // likeliest first
+        var car = await Read("2018 Toyota HiLux SR5 dual cab");
+        Assert.Equal("cars:ute", Ideas(car));
+        Assert.Equal(("2018", "Toyota", "HiLux"), ((string?)car["year"], (string?)car["make"], (string?)car["model"]));
+        Assert.Equal("car-parts:exterior | cars:ute", Ideas(await Read("2018 Toyota HiLux canopy")));
+        Assert.Equal("cars:ute", Ideas(await Read("2018 Toyota HiLux SR5 with canopy and tow bar")));
+        Assert.Equal("caravans:camper", Ideas(await Read("Jayco Swan camper trailer")));
+
+        // one that says nothing, says something nobody lists here, or isn't words: no ideas, and the seller picks
+        foreach (var none in new JsonNode?[] { "Honda generator", "asdf", "", null, 2018, "  " }) Assert.Equal("", Ideas(await Read(none)));
+
+        // signed in only; and asking never makes a listing
+        using var stranger = host.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.PostAsJsonAsync(At("/api/listings/category"), new JsonObject { ["title"] = "HiLux" })).StatusCode);
+        Assert.Equal(0L, await api.Database.RunAsync("select count(*) from lots where seller_id = $1", who));
+    }
+
     [Fact]
     public async Task ClaudeWritesADescriptionFromWhatTheSellerPicksAndNeverWhereItIsOrItsPrice()
     {

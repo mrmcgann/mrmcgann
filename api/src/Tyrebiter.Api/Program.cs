@@ -380,7 +380,8 @@ builder.Services.AddRateLimiter((o) =>
         ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         (_) => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
     // A chat that's open asks what's new every few seconds (live chat, migration 137): reads of it are kept to 300 a minute
-    // a member (several chats open at once, with the dealer dashboard's list)
+    // a member (several chats open at once, with the dealer dashboard's list). So are the categories for a listing's title,
+    // asked as it's typed (register section 105)
     o.AddPolicy("poll", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         (_) => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
@@ -424,8 +425,8 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 // A change the API made (a bid, a listing saved or paid for, a sale) reaches the search engine in a moment rather than at
-// the clock's next minute (SearchIndexer.Kick; nothing happens without an engine). Visits, errors, sign-in and the clock
-// change no listing.
+// the clock's next minute (SearchIndexer.Kick; nothing happens without an engine). Visits, errors, sign-in, the clock and
+// a category for a title change no listing.
 var indexer = app.Services.GetRequiredService<SearchIndexer>();
 app.Use(async (ctx, next) =>
 {
@@ -433,7 +434,8 @@ app.Use(async (ctx, next) =>
     var p = ctx.Request.Path;
     if (indexer.Enabled && !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method)
         && ctx.Response.StatusCode < 400 && p.StartsWithSegments("/api")
-        && !(p.StartsWithSegments("/api/t") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/ads/seen") || p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/cron")))
+        && !(p.StartsWithSegments("/api/t") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/ads/seen") || p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/cron")
+            || p.StartsWithSegments("/api/listings/category")))
         indexer.Kick();
 });
 

@@ -1,0 +1,15 @@
+{
+ "ideas": [
+  {
+   "category": "car-parts",
+   "kind": "exterior"
+  },
+  {
+   "category": "cars",
+   "kind": "ute"
+  }
+ ],
+ "year": "2018",
+ "make": "Toyota",
+ "model": "HiLux"
+}

@@ -56,9 +56,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -69,6 +71,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.ApiFailure
+import au.com.tyrebiter.app.data.CategoryIdea
 import au.com.tyrebiter.app.data.ListField
 import au.com.tyrebiter.app.data.ListingConfirm
 import au.com.tyrebiter.app.data.ListingForm
@@ -79,20 +82,26 @@ import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
 import au.com.tyrebiter.app.data.SellerBank
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.VideoWords
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.addListingPhoto
 import au.com.tyrebiter.app.data.classifiedDays
 import au.com.tyrebiter.app.data.confirmListing
+import au.com.tyrebiter.app.data.filledFrom
+import au.com.tyrebiter.app.data.filledIn
 import au.com.tyrebiter.app.data.listingDraft
+import au.com.tyrebiter.app.data.offerTitle
 import au.com.tyrebiter.app.data.orderListingPhotos
 import au.com.tyrebiter.app.data.removeListingPhoto
 import au.com.tyrebiter.app.data.saveEdit
 import au.com.tyrebiter.app.data.saveListing
 import au.com.tyrebiter.app.data.setVideo
+import au.com.tyrebiter.app.data.titleCategory
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -100,8 +109,8 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-// List an item, the reference site's way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: a category and
-// its kind, the details, photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the
+// List an item, the reference site's way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: what it is
+// (its title, with the categories it could go in: register section 105) and its kind, the details, photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the
 // seller's promises and how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft
 // as it's done and the API checks it in the website's words, so a draft can be finished here or on the website. And
 // (migration 57) a change to their live listing until the first bid: every part in one place, saved together, what stays
@@ -166,6 +175,16 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     var closes by mutableStateOf<String?>(null)
     var fee by mutableStateOf<EditFee?>(null)
     var saved by mutableStateOf<String?>(null)
+    /**
+     * What its title says (register section 105): the categories offered for it, and its year, make and model; whether the
+     * whole list of categories is open (folded away once one of those is picked); and the details filled in from the
+     * title, so another title can change them (never what they typed).
+     */
+    var says by mutableStateOf<TitleSays?>(null)
+    var listOpen by mutableStateOf(true)
+    var filled by mutableStateOf<Map<String, String>>(emptyMap())
+    val folded: Boolean get() = !listOpen && says?.ideas.orEmpty().any { it.category == form.category }
+    val typedTitle: String get() = form.text("title").trim()
 
     val editing: Boolean get() = editState == "open"
     fun isLocked(key: String): Boolean = editing && key in locks
@@ -249,6 +268,9 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         closes = null
         fee = null
         saved = null
+        says = null
+        listOpen = true
+        filled = emptyMap()
         fillAddress(profile)
     }
 
@@ -285,6 +307,56 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         problem = null
     }
 
+    /** One from the whole list, which stays open. */
+    fun pickListed(key: String, parts: Boolean) {
+        listOpen = true
+        pickCategory(key, parts)
+    }
+
+    /** One its title could go in: its kind with it when the title says, and the list folds away. */
+    fun pickIdea(idea: CategoryIdea, parts: Boolean) {
+        pickCategory(idea.category, parts)
+        if (idea.kind.isNotEmpty()) form = form.with("kind", idea.kind)
+        listOpen = false
+    }
+
+    /** What the title says, a moment after they stop typing it (cancelled as they type more, so only the latest shows). */
+    suspend fun titleTyped() {
+        val title = typedTitle
+        if (title.length < TitleSays.LEAST) {
+            says = null
+            return
+        }
+        if (says?.title == title) return
+        delay(TitleSays.WAIT_MS)
+        readTitle(title)
+    }
+
+    /** An answer that doesn't come changes nothing: the list of categories is right there. */
+    private suspend fun readTitle(title: String) {
+        try {
+            says = api.titleCategory(title)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            return
+        }
+    }
+
+    /**
+     * Step one saved: the year, make and model its title says go in the details it leaves empty (read first, if Next was
+     * tapped straight after typing).
+     */
+    fun saveCategory() = save("details", first = {
+        val title = typedTitle
+        if (title.length >= TitleSays.LEAST && says?.title != title) readTitle(title)
+        says?.takeIf { it.title == title }?.let {
+            val (now, from) = form.filledFrom(it, filled, w.fields[form.category].orEmpty().map { f -> f.key }.toSet())
+            form = now
+            filled = from
+        }
+    })
+
     /** Back a step (from the first, out of List an item). */
     fun back(out: () -> Unit) {
         problem = null
@@ -297,13 +369,17 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         step = next
     }
 
-    /** Saves the step (a new draft the first time), checked by the API; then on to [next] (none: they'll finish later). */
-    fun save(next: String?, then: () -> Unit = {}) {
+    /**
+     * Saves the step (a new draft the first time), after anything to do [first], checked by the API; then on to [next]
+     * (none: they'll finish later).
+     */
+    fun save(next: String?, first: suspend () -> Unit = {}, then: () -> Unit = {}) {
         if (busy) return
         busy = true
         problem = null
         viewModelScope.launch {
             try {
+                first()
                 id = api.saveListing(id, step, form)
                 if (next != null) step = next
                 then()
@@ -505,6 +581,8 @@ fun ListItemScreen(route: Route.ListItem, shared: Shared, nav: Nav) {
     // back on screen (from topping up, say): how it's shown is read again, with the balance as it is now
     val plan = model.plan
     LaunchedEffect(plan) { plan?.load() }
+    // what its title says, as they type it on the first step (register section 105)
+    LaunchedEffect(model.typedTitle, model.step, model.loaded) { if (model.loaded && model.step == "category" && !model.editing) model.titleTyped() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
         model.addPhotos(uris) { redrawn(app, it) }
     }
@@ -607,26 +685,78 @@ private fun StepNav(model: ListItemModel, next: String, nav: Nav, onNext: () -> 
     }
 }
 
+/**
+ * The categories its title could go in, the likeliest first (register section 105): one tapped sets its category, and its
+ * kind when the title says; or that the title doesn't say. TalkBack says them as they come.
+ */
+@Composable
+private fun Ideas(model: ListItemModel, shared: Shared) {
+    val w = model.w
+    val says = model.says ?: return
+    val ideas = says.ideas.mapNotNull { x -> shared.category(x.category)?.let { x to it } }
+    if (ideas.isEmpty()) {
+        if (model.form.category.isEmpty()) Text(w.list["ideasNone"], style = T.small, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        return
+    }
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            w.list["ideas"], style = T.label,
+            modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = "${w.list["ideas"]}: ${ideas.joinToString { it.second.label }}"
+            },
+        )
+        ideas.forEach { (x, c) ->
+            val on = model.form.category == c.key
+            val shape = RoundedCornerShape(22.dp)
+            Row(
+                Modifier.fillMaxWidth().clip(shape).background(C.panel).border(3.dp, if (on) C.ink else Color.Transparent, shape)
+                    .selectable(selected = on, role = Role.Button) { model.pickIdea(x, c.parts) }.testTag("idea-${c.key}").padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // a ute's own picture for a ute, not a car's
+                Box(Modifier.size(104.dp, 70.dp).clip(RoundedCornerShape(16.dp)).background(backdrop(c.backdrop)).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                    CarArt(w.kindArt[x.kind] ?: c.silhouette, Modifier.fillMaxWidth())
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(c.label, style = T.strong)
+                    w.kinds[c.key].orEmpty().firstOrNull { it.id == x.kind }?.let { Text(it.label, style = T.muted) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Its title first, and up to three categories it could go in (register section 105): they choose one, or pick from the
+ * whole list. Nothing's picked for them: a category can't change once it's live.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val w = model.w
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         StepHead(w.list["category"])
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            shared.categories.forEach { c ->
-                val on = model.form.category == c.key
-                Box(Modifier.border(3.dp, if (on) C.ink else Color.Transparent, RoundedCornerShape(22.dp)).semantics { selected = on }) {
-                    CategoryTile(c.short, c.backdrop, c.silhouette, null) { model.pickCategory(c.key, c.parts) }
+        Field(w.list["title"], model.form.text("title"), { model.form = model.form.with("title", it) }, Modifier.testTag("list-title"), hint = w.list["whatHint"], placeholder = w.list["whatExample"])
+        Ideas(model, shared)
+        if (!model.folded) {
+            Text(w.list["orChoose"], style = T.label, modifier = Modifier.padding(top = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                shared.categories.forEach { c ->
+                    val on = model.form.category == c.key
+                    Box(Modifier.border(3.dp, if (on) C.ink else Color.Transparent, RoundedCornerShape(22.dp)).semantics { selected = on }) {
+                        CategoryTile(c.short, c.backdrop, c.silhouette, null) { model.pickListed(c.key, c.parts) }
+                    }
                 }
             }
         }
         val kinds = w.kinds[model.form.category].orEmpty()
         if (kinds.isNotEmpty()) {
             Text(SellLines.kind(w.ones[model.form.category] ?: "item"), style = T.label)
-            ChipRow(kinds.map { it.id to it.label }, model.form.text("kind")) { model.form = model.form.with("kind", it) }
+            ChipWrap(kinds.map { it.id to it.label }, model.form.text("kind")) { model.form = model.form.with("kind", it) }
         }
-        StepNav(model, w.list["next"], nav) { model.save("details") }
+        if (model.folded) TextLink(w.list["chooseOther"], { model.listOpen = true })
+        StepNav(model, w.list["next"], nav) { model.saveCategory() }
     }
 }
 
@@ -636,9 +766,12 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val form = model.form
     val parts = model.parts(shared)
     val suggestion = SellLines.suggestTitle(form.text("year"), form.text("make"), form.text("model"), form.text("variant"), parts)
+    // the title from the details, while theirs leaves some of it out
+    val offered = SellLines.offerTitle(form.text("title"), form.text("year"), form.text("make"), form.text("model"), form.text("variant"), parts)
     fun set(key: String) = { v: String -> model.form = model.form.with(key, v) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StepHead(w.list["details"])
+        if (!model.editing && form.filledIn(model.filled)) Text(w.list["fromTitle"], style = T.muted)
         val kinds = w.kinds[form.category].orEmpty()
         if (model.editing && kinds.isNotEmpty()) {
             // its category stays once it's live; its kind can change until it's been live a week
@@ -655,7 +788,7 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Field(w.list["title"], form.text("title"), set("title"), hint = w.list["titleHint"], placeholder = SellLines.titleExample(parts, suggestion))
-            if (suggestion.isNotEmpty() && suggestion != form.text("title")) TextLink(SellLines.takeTitle(suggestion), { model.form = model.form.with("title", suggestion) })
+            if (offered.isNotEmpty()) TextLink(SellLines.takeTitle(offered), { model.form = model.form.with("title", offered) })
         }
         LongField(w.list["description"], form.text("description"), set("description"), hint = w.list["descriptionHint"])
         // "Write it for me" (register section 92): Claude writes one from what's picked, for the seller to check

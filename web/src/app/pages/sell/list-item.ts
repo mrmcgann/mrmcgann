@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -7,8 +7,8 @@ import { FUELS, TRANSMISSIONS } from '@/lib/sellForm';
 import { DISCOVER_ORDER, MARKET_SELLER_ACKS } from '@/lib/marketplace';
 import {
   BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem,
-  saleKindsFor,
-  isPartsCategory, listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption,
+  fillFromTitle, filledIn, saleKindsFor,
+  isPartsCategory, listingProblem, offerTitle, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption, type TitleFill,
 } from '@/lib/listItem';
 import { moneyAuto } from '@/lib/format';
 import { SHIP_MAX, destOnly } from '@/lib/shipping';
@@ -29,6 +29,8 @@ import { PlanPicker } from '../../shared/plan-picker';
 import { DescribeBox } from '../../shared/describe-box';
 import type { GuideUse } from '@/lib/priceGuide';
 import { PriceGuideBox } from '../../shared/price-guide';
+import { TitleIdeas, type TitleSays } from '../../shared/title-ideas';
+import type { CategoryIdea } from '@/lib/titleCategory';
 
 type Step = (typeof LIST_STEPS)[number][0];
 type Key = keyof ListingForm;
@@ -54,14 +56,15 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
   ? [...new Set([...modelsFor(make, 'cars'), ...modelsFor(make, 'utes'), ...modelsFor(make, 'vans')])] : modelsFor(make, c as Parameters<typeof modelsFor>[1]));
 
 /**
- * List an item, the reference site's way (migration 52; the first website's /sell/new): a category, the details, photos, the
- * price and how long it runs, pick-up and payment, the seller terms, then how it's shown and paying to list. And (migration
+ * List an item, the reference site's way (migration 52; the first website's /sell/new): what it is (its title, with the
+ * categories it could go in: register section 105), the details, photos, the price and how long it runs, pick-up and
+ * payment, the seller terms, then how it's shown and paying to list. And (migration
  * 57) a change to their live listing until the first bid: every part in one place, saved together. Every save goes
  * through the API, which keeps the rules (listItem.ts, word for word in C#).
  */
 @Component({
   selector: 'tb-list-item-page',
-  imports: [RouterLink, NgTemplateOutlet, CarArt, ListPhotos, PlanPicker, DescribeBox, PriceGuideBox],
+  imports: [RouterLink, NgTemplateOutlet, CarArt, ListPhotos, PlanPicker, DescribeBox, PriceGuideBox, TitleIdeas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(32px,5vw,64px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -150,14 +153,20 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
         @case ('category') {
           <div class="li-sec">
             <h2 class="d3">{{ w.category }}</h2>
-            <div class="sf-types li-cats" role="group" aria-label="Category">
-              @for (c of categories; track c.key) {
-                <button type="button" [attr.aria-pressed]="f().category === c.key" class="sf-type" [class.on]="f().category === c.key" (click)="pickCategory(c.key)" [attr.data-testid]="'li-cat-' + c.key">
-                  <span [class]="'stage bg-' + c.backdrop"><tb-car-art [type]="c.silhouette" /></span>
-                  <span class="sf-type-l">{{ c.label }}</span>
-                </button>
-              }
-            </div>
+            <!-- its title first, and up to three categories it could go in (register section 105): they choose -->
+            <tb-title-ideas [title]="f().title" [category]="f().category" [(says)]="titleSays" (typed)="set('title', $event)" (picked)="pickIdea($event)" />
+            @if (!folded()) {
+              <div class="field"><span id="li-cats">{{ w.orChoose }}</span>
+                <div class="sf-types li-cats" role="group" aria-labelledby="li-cats">
+                  @for (c of categories; track c.key) {
+                    <button type="button" [attr.aria-pressed]="f().category === c.key" class="sf-type" [class.on]="f().category === c.key" (click)="pickListed(c.key)" [attr.data-testid]="'li-cat-' + c.key">
+                      <span [class]="'stage bg-' + c.backdrop"><tb-car-art [type]="c.silhouette" /></span>
+                      <span class="sf-type-l">{{ c.label }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
             @if (cat(); as c) {
               <div class="field"><span>{{ w.kind(c.one) }}</span>
                 <div class="chips" role="group" aria-label="Kind">
@@ -165,11 +174,13 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                 </div>
               </div>
             }
+            @if (folded()) { <button type="button" class="linkbtn" style="align-self:flex-start" (click)="showList()" data-testid="li-cat-other">{{ w.chooseOther }}</button> }
           </div>
         }
         @case ('details') {
           <div class="li-sec">
             <h2 class="d3">{{ w.details }}</h2>
+            @if (fromTitle()) { <p class="muted" style="margin:0" data-testid="li-from-title">{{ w.fromTitle }}</p> }
             @if (editing() && cat(); as c) {
               <div class="field"><span>{{ w.kindLive(c.label, c.one) }}</span>
                 <div class="chips" role="group" aria-label="Kind">
@@ -246,7 +257,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
 
             <label class="field"><span>{{ w.title }}</span>
               <input class="input" [value]="f().title" maxlength="80" (input)="set('title', $any($event.target).value)" [placeholder]="w.titleExample(parts(), suggestion())" data-testid="li-title" />
-              <span class="hint">{{ w.titleHint }}@if (suggestion() && suggestion() !== f().title) { <button type="button" class="linkbtn" (click)="set('title', suggestion())" data-testid="li-title-use">{{ w.takeTitle(suggestion()) }}</button>}</span>
+              <span class="hint">{{ w.titleHint }}@if (offered(); as t) { <button type="button" class="linkbtn" (click)="set('title', t)" data-testid="li-title-use">{{ w.takeTitle(t) }}</button>}</span>
             </label>
             <label class="field"><span>{{ w.description }}</span>
               <textarea class="input" [value]="f().description" maxlength="6000" (input)="set('description', $any($event.target).value)" style="min-height:180px" data-testid="li-description"></textarea>
@@ -485,6 +496,8 @@ export class ListItemPage {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly el = inject(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly w = LIST_WORDS;
   readonly ow = SELL_OFFERS;
@@ -527,6 +540,14 @@ export class ListItemPage {
   /** the form as it was saved last (a live listing's edit is checked against it) */
   private readonly before = signal<ListingForm | null>(null);
   readonly step = signal<Step>('category');
+  /** what its title says (register section 105), and whether the list of categories is folded away under a suggestion */
+  readonly titleSays = signal<TitleSays | null>(null);
+  private readonly titleBox = viewChild(TitleIdeas);
+  private readonly list = signal(true);
+  readonly folded = computed(() => !this.list() && (this.titleSays()?.ideas ?? []).some((x) => x.category === this.f().category));
+  /** the details filled in from the title, so another title can change them (never what they typed) */
+  private readonly filled = signal<TitleFill>({});
+  readonly fromTitle = computed(() => !this.editing() && filledIn(this.f(), this.filled()));
   readonly photos = signal<ListPhoto[]>([]);
   readonly mediaMax = signal(10);
   /** its YouTube video, and whether this seller has a store on show (migration 124) */
@@ -560,6 +581,8 @@ export class ListItemPage {
   readonly parts = computed(() => isPartsCategory(this.f().category));
   readonly fields = computed(() => detailFields(this.f().category));
   readonly suggestion = computed(() => suggestTitle(this.f()));
+  /** the title from the details, while theirs leaves some of it out */
+  readonly offered = computed(() => offerTitle(this.f()));
   readonly makes = computed(() => (this.f().category ? makesOf(this.f().category) : []));
   readonly models = computed(() => (this.f().make ? modelsOf(this.f().make, this.f().category) : []));
   readonly closes = computed(() => closeLabel(closeAt(new Date(), Number(this.f().run_days), Number(this.f().end_hour), this.f().state), this.f().state || null));
@@ -664,6 +687,22 @@ export class ListItemPage {
   lockHint(k: Key) { return editLockHint(k); }
   digits(s: string) { return s.replace(/[^0-9]/g, ''); }
   label(k: Step) { return LIST_STEPS.find(([x]) => x === k)?.[1] || ''; }
+  /** a category its title could go in: its kind with it when the title says, and the list folds away */
+  pickIdea(x: CategoryIdea) {
+    this.pickCategory(x.category);
+    if (x.kind) this.set('kind', x.kind);
+    this.list.set(false);
+  }
+  /** one from the list, which stays where it is */
+  pickListed(key: string) {
+    this.list.set(true);
+    this.pickCategory(key);
+  }
+  /** the list again, with the keyboard on the one that's chosen */
+  showList() {
+    this.list.set(true);
+    afterNextRender(() => (this.el.nativeElement as HTMLElement).querySelector<HTMLElement>('.li-cats [aria-pressed="true"]')?.focus(), { injector: this.injector });
+  }
   pickCategory(key: string) {
     // a way of selling the new category doesn't have (Buy Now only is parts': migration 89) goes back to an auction
     this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '', sale: saleKindsFor(key).includes(x.sale) ? x.sale : 'auction' }));
@@ -701,6 +740,13 @@ export class ListItemPage {
     this.busy.set(true);
     this.err.set('');
     try {
+      // the year, make and model its title says, in the details it leaves empty
+      const says = step === 'category' ? await this.titleBox()?.current() : null;
+      if (says) {
+        const { form, filled } = fillFromTitle(this.f(), says, this.filled());
+        this.f.set(form);
+        this.filled.set(filled);
+      }
       const d = await firstValueFrom(this.api.post<{ id: number }>('/api/listings', { op: 'save', id: this.id(), step, form: this.f(), shipTemplate: this.tpl() }));
       this.id.set(d.id);
       // the last step: their address and account as kept, and whether it's confirmed already

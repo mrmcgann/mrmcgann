@@ -1204,8 +1204,8 @@ app's.
 Also from this part: coming back to either app after being away asks again what's on Discover and the watchlist (it used
 to show what was there when they left).
 
-Next: bids beside auto-bids (part 26, below), then the comparison's order: build 4 (the category from the title), dark mode, tablet and Chromebook layouts, the apps
-catching up, background checks; with the availability calendar for the ad spots, customer analytics, month-end and the
+Next: bids beside auto-bids (part 26, below), the category from the title (part 28), then the comparison's order: dark
+mode, tablet and Chromebook layouts, the apps catching up, background checks; with the availability calendar for the ad spots, customer analytics, month-end and the
 smaller additions (Book a Courier, shipping templates in the apps, sampling listings Claude passed, waiting times) after
 it.
 
@@ -1232,3 +1232,24 @@ they say what each rule is based on: `docs/`, `CLAUDE.md`, and the comments of t
 edited. `tests/unit/names.test.mjs` reads every file and fails if it comes back. Register section 104. For Rory: the
 repository is public, so those records and the code's history can be read by anyone until he makes it private; and
 Autobiller and Deal Booster are names Trade Me uses too.
+
+## Stage 6, part 28: a category from the title (built)
+
+Rory (27 December 2026 in Auckland, "And then build 4"): the comparison's fourth build. Trade Me's app asks for a listing's
+title first and suggests a category from it; ours made the seller find one of thirteen before anything else. Now Start a
+listing opens with the title, on the website and in both apps, and offers up to three categories for it as it's typed, the
+likeliest first, each with its picture and kind ("Cars, Ute"). The seller chooses one, or any from the whole list under
+them. Nothing is chosen for them, because a category can't change once the listing's live. The year, make and model in the
+title are filled in on the next step, only where they're empty, and the step says so.
+
+It's rules, not AI: the search bar's own words, with lists of what people call things in a title. So "HiLux tail lights" is
+a car part, "2018 HiLux SR5 with canopy and tow bar" is a ute, "2018 HiLux canopy" offers both, and "Honda generator" says
+it doesn't tell us and leaves the list. More than 500 titles, each answer read through by hand, hold the rules on the
+website's side and the API's. The title isn't kept unless the step is saved. No migration; register section 105. Not yet:
+the first website and the Expo app.
+
+Found on the way: the details step offered "2018 Toyota HiLux" in place of a title that already said more than that. It
+only offers one now when theirs leaves something out.
+
+For Rory: Trade Me Motors also has places for boat parts and accessories, and for motorbike parts and gear. Ours don't, so
+an outboard on its own goes in Boats & marine and a helmet in Car parts & accessories.

@@ -74,6 +74,8 @@ data class SellWords(
     val states: List<String> = listOf("QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"),
     val kinds: Map<String, List<Choice>> = emptyMap(),
     val ones: Map<String, String> = emptyMap(),
+    /** A kind with a picture of its own among the suggested categories (KIND_ART: a ute for a ute, not a car). */
+    val kindArt: Map<String, String> = emptyMap(),
     val fields: Map<String, List<ListField>> = emptyMap(),
     val acks: List<SellerAck> = emptyList(),
     val blank: JsonObject = JsonObject(emptyMap()),

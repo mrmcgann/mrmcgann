@@ -137,11 +137,11 @@ export const READER_RX = {
   oneDigit: /^\d$/,
 };
 
-type Action = Partial<SearchFilters> & { _make?: string; _model?: string; _rank?: number; _keep?: boolean };
-interface Phrase { words: string[]; act: Action }
+export type Action = Partial<SearchFilters> & { _make?: string; _model?: string; _rank?: number; _keep?: boolean };
+export interface Phrase { words: string[]; act: Action }
 
 const money = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
-const norm = (s: string) => s.toLowerCase()
+export const norm = (s: string) => s.toLowerCase()
   .replace(READER_RX.quotes, "")
   .replace(READER_RX.thousands, "$1")
   .replace(READER_RX.joined, (m, d, c) => (d ? m : `${c} `))
@@ -249,7 +249,8 @@ export const MODEL_NICKNAMES: [string, string, string, string?][] = [
 ];
 
 let PHRASES: Phrase[] | null = null;
-function phrases(): Phrase[] {
+/** Every word and phrase the reader knows, longest first (a listing's title is read with them too: titleCategory.ts). */
+export function readerPhrases(): Phrase[] {
   if (PHRASES) return PHRASES;
   const list: Phrase[] = [];
   const add = (text: string, act: Action) => { const w = norm(text).split(" ").filter(Boolean); if (w.length) list.push({ words: w, act }); };
@@ -330,7 +331,7 @@ export function parseQuery(input: string): Parsed {
   // words and phrases (longest first)
   const tokens = s.trim().split(" ").filter(Boolean);
   const used = new Array(tokens.length).fill(false);
-  const list = phrases();
+  const list = readerPhrases();
   let make: string | undefined, model: string | undefined, kindFound = false;
   const pending: { i: number; len: number; act: Action }[] = [];
   for (let i = 0; i < tokens.length; i++) {

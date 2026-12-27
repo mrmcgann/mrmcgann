@@ -117,7 +117,7 @@ import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REM
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
 import { ARRANGE_WORDS, CANCEL_WORDS, CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cancelLine, cancelledLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, refundLine, saleArranged, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
-import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
+import { KIND_ART, QUANTITY_MAX, SALE_KINDS, detailFields, fillFromTitle, filledIn, offerTitle, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
 import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } from '../../src/lib/sellWords.ts';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
@@ -135,6 +135,7 @@ import { SAVED_SEARCHES, SAVED_SEARCH_LIMITS, isNew, newCount, newLine, savedFir
 import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
 import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
 import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/photoSearch.ts';
+import * as TITLES from '../../src/lib/titleCategory.ts';
 import { DESCRIBE_AGAIN, DESCRIBE_ASK, DESCRIBE_FACTS, DESCRIBE_GROUPS, DESCRIBE_LIMITS, DESCRIBE_SAID, DESCRIBE_SENT, DESCRIBE_TOOL, DESCRIBE_WORDS, describeSystem, describeTagsFor, describeTool } from '../../src/lib/describe.ts';
 import { PRICE_GUIDE, PRICE_GUIDE_LIMITS, priceGuideView } from '../../src/lib/priceGuide.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
@@ -345,6 +346,8 @@ const apps = {
       pickups: PICKUP.map(([key, label]) => ({ key, label })), payMethods: PAY_METHODS.map(([key, label]) => ({ key, label })), states: LIST_STATES,
       kinds: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].kinds.map(([key, label]) => ({ key, label }))])),
       ones: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].one])),
+      // a category suggested from the title (register section 105): a kind with a picture of its own
+      kindArt: KIND_ART,
       fields: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, appFields(c)])),
       acks: MARKET_SELLER_ACKS.map(([key, text]) => ({ key, text })), blank: BLANK_LISTING,
       packages: PACKAGE_KEYS.map((k) => ({ key: k, name: PACKAGES[k].name, does: PACKAGES[k].does, includes: INCLUDED[k] })),
@@ -1427,6 +1430,26 @@ const appCases = {
       { category: 'car-parts', year: '', make: 'Toyota', model: 'HiLux', variant: '', kind: '' },
       { category: 'trucks', year: '2019', make: 'Isuzu', model: 'NPR 300 Crew Cab Tipper Long Wheelbase with the lot', variant: 'Premium Auto Tray Body', kind: '' },
     ].map((form) => ({ form, out: suggestTitle(form) })),
+    // the title from the details, only while theirs leaves some of it out; and what a title says, in the details it
+    // leaves empty (never over what the seller typed: register section 105)
+    offerTitle: [['2018 Toyota HiLux SR5', '2018', 'Toyota', 'HiLux', ''], ['toyota hilux, 2018 sr5!', '2018', 'Toyota', 'HiLux', 'SR5'], ['HiLux', '2018', 'Toyota', 'HiLux', ''], ['', '', 'Toyota', '', ''], ['', '', '', '', ''],
+      ['Yamaha T7 2021', '2021', 'Yamaha', 'T\u00e9n\u00e9r\u00e9 700', '']]
+      .flatMap(([title, year, make, model, variant]) => ['cars', 'car-parts'].map((category) => ({ category, title, year, make, model, variant, kind: '' })))
+      .map((form) => ({ form, out: offerTitle(form) })),
+    fillFromTitle: [
+      [{ category: 'cars' }, { year: '2018', make: 'Toyota', model: 'HiLux' }, {}],
+      [{ category: 'cars', year: '2017', model: ' ' }, { year: '2018', make: 'Toyota', model: 'HiLux' }, {}],
+      [{ category: 'car-parts' }, { year: '2018', make: 'Toyota', model: 'HiLux' }, {}],
+      [{ category: 'cars', year: '2018', make: 'Toyota', model: 'HiLux' }, { year: '2015', make: 'Ford', model: '' }, { year: '2018', make: 'Toyota', model: 'HiLux' }],
+      [{ category: 'cars', year: '2018', make: 'Toyota', model: '' }, { year: '2018', make: 'Toyota', model: 'HiLux' }, { year: '2018', make: 'Toyota', model: 'HiLux' }],
+      [{ category: 'cars', year: '2018', make: 'Toyota', model: '' }, { year: '2018', make: 'Toyota', model: 'Kluger' }, { year: '2018', make: 'Toyota', model: 'HiLux' }],
+      [{ category: 'car-parts', year: '2018', make: 'Toyota', model: 'HiLux' }, { year: '2018', make: 'Toyota', model: 'HiLux' }, { year: '2018', make: 'Toyota', model: 'HiLux' }],
+      [{ category: 'boats', make: 'Quintrex' }, { year: '', make: '', model: '' }, {}],
+      [{ category: '' }, { year: '2018', make: 'Toyota', model: 'HiLux' }, {}],
+    ].map(([form, says, before]) => {
+      const { form: out, filled } = fillFromTitle({ ...BLANK_LISTING, ...form }, says, before);
+      return { form, says, before, out: { year: out.year, make: out.make, model: out.model }, filled, shown: filledIn(out, filled) };
+    }),
     hourLabel: Array.from({ length: 24 }, (_, h) => ({ h, out: hourLabel(h) })),
     closeAt: [
       [NOW, 7, 19, 'QLD'], [NOW, 7, 19, 'NSW'], [NOW, 7, 19, 'WA'], [NOW, 14, 20, 'SA'], [NOW, 10, 9, 'NT'], [NOW, 21, 21, 'TAS'], [NOW, 3, 12, 'ACT'],
@@ -1679,6 +1702,15 @@ const out = {
     nicknames: MODEL_NICKNAMES, stateWords: STATE_WORDS, makes: MAKES, makeAliases: MAKE_ALIASES,
     // what the search bar suggests as people type (suggest()): every category with its kinds, and every state's name
     categories: CATEGORIES.map((c) => ({ key: c.key, label: c.label, short: c.short, kinds: c.kinds })), stateNames: STATE_NAMES, sold: MARKET_CATEGORIES,
+  },
+  // a category from a listing's title (readTitle() in src/lib/titleCategory.ts; Search/TitleReader.cs, register section 105):
+  // its patterns as written, what the words in a title name, and the kind each model usually is
+  titles: {
+    limits: TITLES.TITLE_LIMITS, rx: Object.fromEntries(Object.entries(TITLES.TITLE_RX).map(([k, re]) => [k, rx(re)])),
+    codes: Object.fromEntries(Object.entries(TITLES.TITLE_CODES).map(([make, list]) => [make, list.map(([re, category, kind]) => ({ code: rx(re), category, kind: kind ?? '' }))])),
+    words: TITLES.TITLE_WORDS, weak: TITLES.TITLE_WEAK, faint: TITLES.TITLE_FAINT, extras: TITLES.TITLE_EXTRAS, truckKinds: TITLES.TITLE_TRUCK_KINDS, describes: TITLES.TITLE_DESCRIBES,
+    loose: TITLES.TITLE_LOOSE, consoles: TITLES.TITLE_CONSOLES, features: TITLES.TITLE_FEATURES, whole: TITLES.TITLE_WHOLE, wreck: TITLES.TITLE_WRECK, elsewhere: TITLES.TITLE_ELSEWHERE,
+    makes: TITLES.TITLE_MAKES, models: TITLES.TITLE_MODELS, kinds: TITLES.MODEL_KINDS,
   },
   // what the sitemap lists (src/lib/sitemap.ts; the API's /api/sitemap): sold listings for this many days
   sitemap: { soldDays: SOLD_WINDOW_DAYS },
