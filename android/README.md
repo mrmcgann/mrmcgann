@@ -10,7 +10,7 @@ the first (Expo) app.
   `tests/fixtures/words/app.json`, which the iPhone app's tests read too).
 - `app/src/main/java/au/com/tyrebiter/app/ui/`: the screens. `push/`: alerts through Firebase Cloud Messaging.
 - `app/src/main/assets/shared.json`, the drawables `art_*`/`ic_*` and the colours (`ui/Looks.kt`, `res/values*/looks.xml`)
-  are generated (`node --experimental-strip-types api/tools/export-shared.mjs`,
+  and the widths it's laid out by (`ui/Layouts.kt`) are generated (`node --experimental-strip-types api/tools/export-shared.mjs`,
   `node --experimental-strip-types scripts/export-native-art.mjs`): never edit them by hand.
 
 ## Light and dark
@@ -38,6 +38,34 @@ that can wrap (it can measure them a hair wider than they're drawn, and lose the
 The screenshots draw the main screens in both looks ("…, at night" in `Screens.kt`), and
 `tests/unit/applooks.test.mjs` holds every pair of words and what's behind them to WCAG's contrast, and every box to those
 rules.
+
+## On a tablet, a Chromebook, a folding phone, or a phone on its side
+
+The app lays itself out by its window (`AppWindow` in `ui/Window.kt`, read as `LocalAppWindow.current`), never by the device
+or which way it's held: a Chromebook's window can be dragged to any shape, and Android 17 gives every app any shape on a big
+screen. The widths, and how far each screen's words and boxes spread, are `src/lib/appLayout.ts` (`ui/Layouts.kt`), the
+iPhone app's too. A new screen goes in its list: the compiler asks for it (`Route.spread`).
+`tests/unit/applayout.test.mjs` holds the two apps together.
+
+- From 600 dp the tabs go down the side (`AppFrame`), with their names beside them from 1,440. From 840, measured on what the
+  screen gets (`pane`), `two` says there's room for two columns: a listing's photos and its price (`TwoColumns`, from 600 in
+  a window that's wider than it's tall), the filters beside the results, My Tyrebiter's menu beside its pages
+  (`LocalMenuBeside`).
+- `Shape.gutter` is the page's margin, and grows until the page is as wide as it should be (`Pane`), so a screen that keeps
+  its own content that far in is right in any window and still scrolls from anywhere across it. A list's margin is its
+  `contentPadding`.
+- Boxes go in a `CardGrid`, or a `LazyVerticalGrid` with as many columns as `across()` says: one under the other on a phone,
+  as many across as fit in a wide window. A row that goes on past the edge of the page is a `Shelf` (or `Sideways`): swiped
+  on a phone, with arrows in a wide window, because a mouse can't swipe. A row of chips wraps.
+- The same parts, laid out another way, never an `if` between two copies of them: a message half written has to stay written
+  when the tablet's turned (`movableContentOf`, in `TwoColumns`). The activity isn't started again as its window changes
+  (`configChanges`).
+- With a keyboard: Ctrl and F searches, N starts a listing, R loads what's on screen again (`OnRefresh`), and 1 to 4 are the
+  tabs (`ui/Keys.kt`; the iPhone app's are the same, with Command). In a chat Enter sends, and Shift and Enter starts a new
+  line.
+
+The screenshots draw the main screens on a tablet either way up, a Chromebook, a folding phone and a phone on its side
+("…, on a tablet" in `Screens.kt`).
 
 ## Checks
 

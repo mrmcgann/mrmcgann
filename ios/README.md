@@ -39,13 +39,37 @@ to know when building a screen:
 `tests/unit/applooks.test.mjs` holds every pair of words and what's behind them to WCAG's contrast, and every box to those
 rules.
 
+## On an iPad, a folding iPhone, or an iPhone on its side
+
+The app lays itself out by its window, measured in `RootView` and handed down as `\.appWindow` (`AppWindow` in
+`Window.swift`), never by the device, its size class or which way it's held: an iPad's window can be a phone's size, and an
+open folding iPhone has a small tablet's room. The widths, and how far each screen's words and boxes spread, are
+`src/lib/appLayout.ts` (`Generated/Layouts.swift`), the Android app's too. A new screen goes in its list: the compiler asks
+for it (`Route.spread`). `tests/unit/applayout.test.mjs` holds the two apps together.
+
+- From 600 points the tabs go down the side (`SideMenu`), with their names beside them from 1,440. From 840, measured on
+  what the screen gets (`window.pane`), `window.two` says there's room for two columns: a listing's photos and its price
+  (`TwoColumns`, from 600 in a window that's wider than it's tall), the filters beside the results, My Tyrebiter's menu
+  beside its pages (`AccountMenu`; `\.menuBeside`).
+- A page's margin is in its safe area (`RootView.page`), so a screen goes on using `Metrics.gutter` and still scrolls from
+  anywhere across the window. What runs right across the page takes it back off: `-window.margin(.full)`.
+- Boxes go in a `CardGrid`: one under the other on a phone, as many across as fit in a wide window. A row that goes on past
+  the edge of the page is a `Shelf`: swiped on a phone, with arrows in a wide window, because a mouse can't swipe. A row of
+  chips wraps (`ChipRow`, `FlowLayout`). A photo's shape is a `PhotoBox`.
+- The same views, laid out another way, never an `if` between two copies of them: a message half written has to stay written
+  when the iPad's turned. That's why `TwoColumns`, `CardGrid` and `PhotoBox` are SwiftUI `Layout`s.
+- With a keyboard: Command and F searches, N starts a listing, R loads what's on screen again (use `.refreshing`, never
+  `.refreshable`), 1 to 4 are the tabs and [ goes back (`Keys.swift`; the Android app's are the same, with Ctrl). In a chat
+  Return sends, and Shift and Return starts a new line.
+
 ## Seeing it
 
 `Pictures/` is a second app, never shipped, made from the app's own sources: it opens the main screens (`ScreenPicture.all`)
 on the API's saved answers (`tests/fixtures/api`) with a fixed clock, and photographs each down its length, by day and at
-night. On a Mac, `Pictures/draw.sh out` draws them all into `out` on an iPhone 17's simulator (`DEVICE` for another). Without
-one, GitHub's draws them: run the workflow "iPhone pictures" (or push to a branch called `ios-pictures`) and fetch its
-`iphone-pictures`. It runs only when it's asked, because a Mac's minutes cost ten times a Linux machine's in a private
+night. On a Mac, `Pictures/draw.sh out` draws them all into `out` on an iPhone 17's simulator. `DEVICE` is another
+("iPad Pro 13-inch (M5)"), `TURNED=1` puts it on its side, `SIZE=834x1194` draws in a window that size, and
+`ONLY="Listing|Discover"` draws just those. Without a Mac, GitHub's draws them: run the workflow "iPhone pictures", which asks
+for the same things (or push to a branch called `ios-pictures`), and fetch its `iphone-pictures`. It runs only when it's asked, because a Mac's minutes cost ten times a Linux machine's in a private
 repository. Look at them after changing a screen: compiling never says that a word is cut off or a box can't be seen. A
 screen that's new goes in the list.
 

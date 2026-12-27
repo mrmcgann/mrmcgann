@@ -23,6 +23,9 @@ on:
       looks:
         description: Which looks
         default: light dark
+      mac:
+        description: Which of GitHub's Macs (its Apple-silicon ones can be short; "macos-15-intel" is an Intel one)
+        default: macos-latest
   push:
     branches: [ios-pictures]
 
@@ -31,13 +34,13 @@ permissions:
 
 # one of each at a time: a phone, an iPad and a window's size can be drawn side by side
 concurrency:
-  group: ios-pictures-${{ github.ref }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}
+  group: ios-pictures-${{ github.ref }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 jobs:
   draw:
     name: Draw the iPhone app's screens
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

@@ -2880,3 +2880,29 @@ Sources:
 - Australian Human Rights Commission, "Guidelines on equal access to digital goods and services", chapter 3: https://humanrights.gov.au/resource-hub/by-resource-type/guidelines-and-standards/guides-and-standards-disability-rights/chapter-3-standards-and-guidelines-digital-accessibility
 - Disability Discrimination Act 1992 (Cth), s 24: https://www.legislation.gov.au/C2004A04426/latest/text
 - W3C, Web Content Accessibility Guidelines 2.2: https://www.w3.org/TR/WCAG22/
+
+## 109. The apps on tablets, Chromebooks, folding phones and phones on their side (28 December 2026)
+
+Rory (28 December 2026 in Auckland): "Okay build 6 now please", the comparison's sixth build. Trade Me's apps run on tablets,
+iPads and Chromebooks. Ours ran there too, but as a phone's screen stretched wide, and the iPhone app was held upright. Both
+now lay themselves out by the window they're in. A phone held upright looks as it did.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Either way up, and at any size. An app that only works one way up shuts out someone whose phone or tablet is fixed to a wheelchair or a stand. The iPhone app was held upright until now; neither app is held any way now. | `ios/project.yml`; `AndroidManifest.xml`; `tests/unit/applayout.test.mjs` | Disability Discrimination Act 1992 (Cth) s 24; AHRC, "Guidelines on equal access to digital goods and services" (2025), chapter 3 (WCAG 2.2, Level AA); W3C, WCAG 2.2, 1.3.4 (Orientation) |
+| What a finger does, a mouse or a keyboard can do. A row that's swiped along has arrows in a wide window, photos have arrows and take the arrow keys, and a list that's pulled down to load it again takes Ctrl or Command and R. | `Shelf`, `PhotoViewer`, `ui/Keys.kt`, `Keys.swift` | W3C, WCAG 2.2, 2.1.1 (Keyboard) and 2.5.7 (Dragging Movements) |
+| What people have to be told is in the same words, in the same order, in every window: the price and what it means, who's paid and how, the reserve, the scam warning, the comparison rate beside a finance rate, what a buyer's agreeing to. In a wide window a listing's price and its box to bid or buy stay in sight beside the rest of the page, so nothing about the price is further from the button than it was. | `TwoColumns`; the same screens drawn at each size (`Screens.kt`, `ios/Pictures`) | Australian Consumer Law ss 18, 29, 48; National Credit Code Part 10 (comparison rates) |
+
+The two stores ask for it too. An app built for Android 17 is given any shape on a big screen, whatever it asks for; Apple
+asks that an iPhone app runs on an iPad whenever it can.
+
+The terms, Help and Privacy are unchanged: nothing new is collected. A few words said "phone" where it could be a tablet or a
+Chromebook, and now fit either: turning alerts on ("on this device"), the note beside Pick-up near me, and Discover's words
+about selling.
+
+Sources:
+- W3C, Web Content Accessibility Guidelines 2.2: https://www.w3.org/TR/WCAG22/ and Understanding 1.3.4: https://www.w3.org/WAI/WCAG22/Understanding/orientation
+- Australian Human Rights Commission, "Guidelines on equal access to digital goods and services", chapter 3: https://humanrights.gov.au/resource-hub/by-resource-type/guidelines-and-standards/guides-and-standards-disability-rights/chapter-3-standards-and-guidelines-digital-accessibility
+- Android Developers, "Restrictions on orientation and resizability are ignored": https://developer.android.com/about/versions/17/changes/ff-restrictions-ignored
+- Apple, App Review Guidelines, 2.4.1: https://developer.apple.com/app-store/review/guidelines/
+- Disability Discrimination Act 1992 (Cth), s 24: https://www.legislation.gov.au/C2004A04426/latest/text

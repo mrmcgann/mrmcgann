@@ -1204,8 +1204,8 @@ app's.
 Also from this part: coming back to either app after being away asks again what's on Discover and the watchlist (it used
 to show what was there when they left).
 
-Next: bids beside auto-bids (part 26, below), the category from the title (part 28), dark mode (part 31), then the
-comparison's order: tablet and Chromebook layouts, the apps catching up, background checks; with the availability calendar
+Next: bids beside auto-bids (part 26, below), the category from the title (part 28), dark mode (part 31), tablet and
+Chromebook layouts (part 32), then the comparison's order: the apps catching up, background checks; with the availability calendar
 for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in the apps,
 sampling listings Claude passed, waiting times) after it.
 
@@ -1298,4 +1298,26 @@ both boxes were ticked), which are grey with quiet words now, as on the website.
 well: a bid says its day as well as its time, a mobile is written with its spaces, the watchlist's reminder choices say what
 they're for, and a Buy Now only listing no longer says "If you win".
 
-Next: the comparison's sixth build, tablet and Chromebook layouts.
+## Stage 6, part 32: tablets, Chromebooks, folding phones and phones on their side (built)
+
+Rory (28 December 2026 in Auckland, "Okay build 6 now please"): the comparison's sixth build. On a tablet both apps were a
+phone's screen stretched wide. Now each lays itself out by the size of its window, whatever it's on: the four tabs go down the
+side, a listing's photos sit beside its price and bidding (which stay in sight as the page goes by), the filters stay beside
+the results, My Tyrebiter's menu stays beside its pages, and listings go as many across as fit. Words and boxes stop at a
+width that can be read. An iPhone can be turned on its side, which it couldn't before; a folding phone opened out is a small
+tablet; and a window on a Chromebook or an iPad can be dragged to any shape without losing what's half typed. A phone held
+upright looks as it did.
+
+Also from this part: a listing's photos open over the whole screen, to be pinched or double-tapped closer (neither app could
+do that before); rows that are swiped have arrows for a mouse; and a keyboard searches, starts a listing, loads the page again
+and changes tabs with the same keys in both apps. One list of widths (`src/lib/appLayout.ts`) is written into both apps, and a
+check fails if a screen is ever laid out by the kind of device instead. No migration; register section 109.
+
+Not yet: tried on a real tablet, iPad, Chromebook or folding phone (that's with the testing before launch), and two windows of
+the app at once on an iPad.
+
+Found and fixed on the way: two of the code's own checks (the apps' looks, and the parts categories) had never been run by
+GitHub, only here, because each new one had to be added to a list by hand. Every check in the folder is run now.
+
+Next: the comparison's seventh build, the apps catching up with the website (shipping templates, paying fees by saved card or
+on a monthly invoice, dispute reports).
