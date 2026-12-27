@@ -301,7 +301,7 @@ struct ListItemView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 FieldBox(label: w?.list["title"] ?? "", text: text("title"), hint: w?.list["titleHint"],
-                         placeholder: Words.listTitleExample(parts: parts, suggestion: suggestion))
+                         placeholder: Words.listTitleExample(w?.titleExamples[form.category], suggestion: suggestion))
                 if !offered.isEmpty {
                     Button(Words.listTakeTitle(offered)) { form.set("title", offered) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 }

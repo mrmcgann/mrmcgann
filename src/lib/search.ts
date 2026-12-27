@@ -2,7 +2,7 @@
 // ("hilux under 30k in qld diesel"), typeahead suggestions and labels.
 // Used in the browser (search bar, filters) and on the server (search API),
 // and mirrored by public.lots_matching() in the database.
-import { CATEGORIES, CAT, MAKES, MAKE_ALIASES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, makesFor, modelsFor, type CategoryKey } from "./vehicles.ts";
+import { CATEGORIES, CAT, GOES_WITH, MAKES, MAKE_ALIASES, OWN_BRAND, PARTS_CATEGORIES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, makesFor, modelsFor, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { NEAR_SORT, NEAR_WITHIN, cleanDistrict, cleanNear, nearLine } from "./places.ts";
 
@@ -198,6 +198,25 @@ export const KIND_WORDS: [string, CategoryKey, string?][] = [
   ["car parts", "car-parts"], ["parts", "car-parts"], ["accessories", "car-parts", "accessories"], ["rims", "car-parts", "wheels-tyres"], ["mag wheels", "car-parts", "wheels-tyres"],
   ["mags", "car-parts", "wheels-tyres"], ["tyres", "car-parts", "wheels-tyres"], ["bull bar", "car-parts", "exterior"], ["bullbar", "car-parts", "exterior"], ["roof racks", "car-parts", "towing"],
   ["roof rack", "car-parts", "towing"], ["light bar", "car-parts", "lighting"], ["headlights", "car-parts", "lighting"],
+  ["motorbike parts", "motorbike-parts"], ["motorcycle parts", "motorbike-parts"], ["bike parts", "motorbike-parts"], ["dirt bike parts", "motorbike-parts"], ["motorbike accessories", "motorbike-parts"],
+  ["motorcycle accessories", "motorbike-parts"], ["motorbike tyres", "motorbike-parts", "wheels-tyres"], ["motorcycle tyres", "motorbike-parts", "wheels-tyres"], ["panniers", "motorbike-parts", "luggage"],
+  ["saddlebags", "motorbike-parts", "luggage"], ["saddle bags", "motorbike-parts", "luggage"], ["fairings", "motorbike-parts", "fairings"], ["fairing", "motorbike-parts", "fairings"],
+  ["handlebars", "motorbike-parts", "handlebars"], ["sprockets", "motorbike-parts", "chains"], ["chain and sprocket kit", "motorbike-parts", "chains"],
+  ["motorbike gear", "motorbike-gear"], ["motorcycle gear", "motorbike-gear"], ["riding gear", "motorbike-gear"], ["motorbike clothing", "motorbike-gear"], ["motorcycle clothing", "motorbike-gear"],
+  ["helmet", "motorbike-gear", "helmets"], ["helmets", "motorbike-gear", "helmets"], ["motorbike helmet", "motorbike-gear", "helmets"], ["motorbike helmets", "motorbike-gear", "helmets"],
+  ["motorcycle helmet", "motorbike-gear", "helmets"], ["motorcycle helmets", "motorbike-gear", "helmets"], ["full face helmet", "motorbike-gear", "helmets"],
+  ["motorbike jacket", "motorbike-gear", "jackets"], ["motorbike jackets", "motorbike-gear", "jackets"], ["motorcycle jacket", "motorbike-gear", "jackets"],
+  ["motorcycle jackets", "motorbike-gear", "jackets"], ["riding jacket", "motorbike-gear", "jackets"], ["motorbike pants", "motorbike-gear", "pants"], ["motorcycle pants", "motorbike-gear", "pants"],
+  ["riding pants", "motorbike-gear", "pants"], ["riding jeans", "motorbike-gear", "pants"], ["kevlar jeans", "motorbike-gear", "pants"], ["motorbike boots", "motorbike-gear", "boots"],
+  ["motorcycle boots", "motorbike-gear", "boots"], ["riding boots", "motorbike-gear", "boots"], ["mx boots", "motorbike-gear", "boots"], ["motorbike gloves", "motorbike-gear", "gloves"],
+  ["motorcycle gloves", "motorbike-gear", "gloves"], ["riding gloves", "motorbike-gear", "gloves"], ["goggles", "motorbike-gear", "goggles"],
+  ["boat parts", "boat-parts"], ["marine parts", "boat-parts"], ["boat accessories", "boat-parts"], ["marine accessories", "boat-parts"], ["outboard", "boat-parts", "outboards"],
+  ["outboards", "boat-parts", "outboards"], ["outboard motor", "boat-parts", "outboards"], ["outboard motors", "boat-parts", "outboards"], ["boat motor", "boat-parts", "outboards"],
+  ["boat motors", "boat-parts", "outboards"], ["trolling motor", "boat-parts", "outboards"], ["fish finder", "boat-parts", "fish-finders"], ["fish finders", "boat-parts", "fish-finders"],
+  ["fishfinder", "boat-parts", "fish-finders"], ["propeller", "boat-parts", "propellers"], ["propellers", "boat-parts", "propellers"], ["boat propeller", "boat-parts", "propellers"],
+  ["life jacket", "boat-parts", "safety"], ["life jackets", "boat-parts", "safety"], ["jet ski parts", "boat-parts", "jet-ski"], ["bimini", "boat-parts", "seats-covers"],
+  ["boat cover", "boat-parts", "seats-covers"], ["boat covers", "boat-parts", "seats-covers"], ["boat seats", "boat-parts", "seats-covers"], ["anchor", "boat-parts", "anchors"],
+  ["anchors", "boat-parts", "anchors"], ["anchor winch", "boat-parts", "winches"],
   ["car stereo", "car-stereos"], ["car stereos", "car-stereos"], ["stereo", "car-stereos"], ["head unit", "car-stereos", "head-unit"], ["carplay", "car-stereos", "head-unit"],
   ["subwoofer", "car-stereos", "subwoofers"], ["sub woofer", "car-stereos", "subwoofers"], ["amplifier", "car-stereos", "amplifiers"], ["car speakers", "car-stereos", "speakers"],
   // "write off", "repairable" and "salvage" stay the write-off filter (wo), so they find write-offs in every category
@@ -247,6 +266,12 @@ export const MODEL_NICKNAMES: [string, string, string, string?][] = [
   ["mazda 2", "Mazda", "Mazda2"], ["mazda 3", "Mazda", "Mazda3"], ["mazda 6", "Mazda", "Mazda6"], ["mazda2", "Mazda", "Mazda2"], ["mazda3", "Mazda", "Mazda3"], ["mazda6", "Mazda", "Mazda6"],
   ["gs", "BMW", "R 1250 GS"], ["fatboy", "Harley-Davidson", "Fat Boy"], ["tenere", "Yamaha", "Ténéré 700"], ["t7", "Yamaha", "Ténéré 700"],
 ];
+
+/** Where a motorbike's and a boat's parts are, with the kinds a car's part has there too. */
+export const PARTS_FOR: Record<string, { cat: string; kinds: Record<string, string> }> = {
+  motorbikes: { cat: "motorbike-parts", kinds: { "wheels-tyres": "wheels-tyres", exterior: "fairings", lighting: "lights" } },
+  boats: { cat: "boat-parts", kinds: { lighting: "lights" } },
+};
 
 let PHRASES: Phrase[] | null = null;
 /** Every word and phrase the reader knows, longest first (a listing's title is read with them too: titleCategory.ts). */
@@ -389,6 +414,9 @@ export function parseQuery(input: string): Parsed {
   // utes and vans are kinds of car on the marketplace (the reference site lists a HiLux under Cars)
   // (not with the write-off filter: a written-off HiLux may be listed in Cars or in Wrecked cars)
   if (!f.cat && make && f.wo !== "writeoff") { const c = categoryOf(make, model); if (c) f.cat = c === "utes" || c === "vans" ? "cars" : c; }
+  // a part for a motorbike or a boat is in its own category ("Harley parts", "MT-07 tyres"), its kind there when it has one
+  const theirs = f.cat === "car-parts" && make ? PARTS_FOR[categoryOf(make, model) ?? ""] : undefined;
+  if (theirs) { f.cat = theirs.cat; if (f.type) { const kind = theirs.kinds[f.type]; if (kind) f.type = kind; else delete f.type; } }
   if (!f.cat && catHint) f.cat = catHint;
   if (f.type && !f.cat) delete f.type;
 
@@ -503,6 +531,10 @@ export const FILTER_WORDS = {
   category: "Category", everything: "Everything", anyType: (one: string) => `Any ${one} type`,
   type: "Type", bodyStyle: "Body style", style: "Style",
   makeModel: "Make", anyMake: "Any make", anyModel: "Any model",
+  /** parts and gear: what a car's or motorbike's part suits, or a helmet's, an outboard's or a stereo's own brand (migration 155) */
+  suitsMake: "Suits make", brand: "Brand", anyBrand: "Any brand",
+  /** beside Refine, for a category with more kinds than the row shows */
+  allTypes: (n: number) => `All ${n} types`,
   price: "Price", noMin: "No min", noMax: "No max",
   year: "Year", from: "From", to: "To",
   kms: "Odometer", anyKms: "Any", hours: "Engine hours", anyHours: "Any hours",
@@ -542,7 +574,7 @@ export type FilterGroup = "category" | "state" | "type" | "make" | "cc" | "year"
 export const NO_TRANS_CATEGORIES = ["boats", "aircraft", "caravans", "trailers", "horse-floats"];
 /** Categories whose listings are sent more than picked up: Refine has their Shipping (the reference site's Free shipping filter), and so
  *  does a search across every category. */
-export const SHIP_FILTER_CATEGORIES = ["car-parts", "car-stereos"];
+export const SHIP_FILTER_CATEGORIES: string[] = [...PARTS_CATEGORIES];
 /** Categories with no write-off history (it's a road vehicle's record). */
 export const NO_WRITE_OFF_CATEGORIES = ["boats", "aircraft"];
 export function filterGroups(cat?: string | null): FilterGroup[] {
@@ -551,8 +583,9 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
   const extras: string[] = c?.extras || [];
   const vehicle = usage !== "none";
   const car = !c || cat === "cars";
+  const parts = PARTS_CATEGORIES.includes(cat as CategoryKey);
   const g: (FilterGroup | false)[] = [
-    "category", "state", !car && "type", vehicle && "make", extras.includes("cc") && "cc", vehicle && "year",
+    "category", "state", !car && "type", (vehicle || parts) && "make", extras.includes("cc") && "cc", vehicle && "year",
     !car && extras.includes("length") && "length", !car && extras.includes("berths") && "berths", "price", car && !!c && "type",
     vehicle && !NO_FUEL_CATEGORIES.includes(cat || "") && "fuel", usage === "km" && "kms", (usage === "hours" || extras.includes("hours")) && "hours",
     vehicle && !NO_TRANS_CATEGORIES.includes(cat || "") && "trans", extras.includes("lic") && "lic", vehicle && (!c || extras.includes("drive")) && "drive",
@@ -580,14 +613,26 @@ export function groupValue(g: FilterGroup, f: SearchFilters): string {
   const parts = describeParts(chosen);
   return parts.length ? parts.join(", ") : RANGES.includes(g) ? FILTER_WORDS.any : FILTER_WORDS.all;
 }
-const GROUP_TITLES: Record<Exclude<FilterGroup, "type">, keyof typeof FILTER_WORDS> = {
-  category: "category", state: "location", make: "makeModel", cc: "engineSize", year: "year", length: "length", berths: "sleeps", price: "price",
+const GROUP_TITLES: Record<Exclude<FilterGroup, "type" | "make">, keyof typeof FILTER_WORDS> = {
+  category: "category", state: "location", cc: "engineSize", year: "year", length: "length", berths: "sleeps", price: "price",
   kms: "kms", hours: "hours", fuel: "fuel", trans: "trans", lic: "licence", drive: "drive", seller: "seller", how: "listingType", rego: "rego",
   wo: "writeOff", shipping: "shipping", auction: "auction",
 };
 /** A group's name in Refine and on its chip. */
 export const groupTitle = (g: FilterGroup, cat?: string | null): string =>
-  g === "type" ? filterTypeTitle(cat) : String(FILTER_WORDS[GROUP_TITLES[g]]);
+  g === "type" ? filterTypeTitle(cat) : g === "make" ? filterMakeTitle(cat) : String(FILTER_WORDS[GROUP_TITLES[g]]);
+/** The most kinds shown beside Refine: a category with more (a motorbike part's 24) has a chip that opens the rest. */
+export const QUICK_KINDS = 10;
+/** The kinds beside Refine, in the category's own order: all of them, or for a category with a lot of them those with the
+ *  most listed (then its first), the one chosen always there; and how many there are when some are left out. */
+export function quickKinds(f: SearchFilters, counts: Record<string, number> | null | undefined): { kinds: [string, string][]; all: number | null } {
+  const c = f.cat && f.cat !== "cheap" && f.cat !== "cars" ? CAT[f.cat as CategoryKey] : undefined;
+  if (!c) return { kinds: [], all: null };
+  if (c.kinds.length <= QUICK_KINDS + 2) return { kinds: c.kinds, all: null };
+  const rank = (k: string) => (k === f.type ? Infinity : counts?.[k] || 0);
+  const top = [...c.kinds].sort((a, b) => rank(b[0]) - rank(a[0])).slice(0, QUICK_KINDS).map(([k]) => k);
+  return { kinds: c.kinds.filter(([k]) => top.includes(k)), all: c.kinds.length };
+}
 /** The filters the reference site puts beside Refine as chips ("Make: All", "Year: Any"), for each kind of category. */
 export function quickGroups(cat?: string | null): FilterGroup[] {
   const shown = filterGroups(cat);
@@ -596,13 +641,25 @@ export function quickGroups(cat?: string | null): FilterGroup[] {
     : c === "motorbikes" ? ["category", "state", "make", "cc", "year", "price"]
     : ["trucks", "buses"].includes(c) ? ["category", "state", "year", "price"]
     : ["boats", "caravans", "trailers"].includes(c) ? ["category", "state", "length", "price"]
-    : ["car-parts", "car-stereos"].includes(c) ? ["category", "state", "price"]
+    : SHIP_FILTER_CATEGORIES.includes(c) ? ["category", "state", "make", "price"]
     : ["category", "state"];
   return want.filter((g) => shown.includes(g));
 }
 /** What the type group is called: a car's "Body style", a motorbike's "Style", anything else's "Type" (the reference site's words). */
 export const filterTypeTitle = (cat?: string | null): string =>
   cat === "cars" ? FILTER_WORDS.bodyStyle : cat === "motorbikes" ? FILTER_WORDS.style : FILTER_WORDS.type;
+/** What the make group is called: a part's "Suits make", a helmet's or an outboard's "Brand", anything else's "Make". */
+export const filterMakeTitle = (cat?: string | null): string =>
+  OWN_BRAND.includes(cat as CategoryKey) ? FILTER_WORDS.brand : PARTS_CATEGORIES.includes(cat as CategoryKey) ? FILTER_WORDS.suitsMake : FILTER_WORDS.makeModel;
+export const filterAnyMake = (cat?: string | null): string => (OWN_BRAND.includes(cat as CategoryKey) ? FILTER_WORDS.anyBrand : FILTER_WORDS.anyMake);
+/** What goes with the category being searched ("Also see"), each a search of its own: a motorbike's parts keep its make and
+ *  model, since that's what a part suits; a helmet's or an outboard's brand is its own, so those start fresh. */
+export function alsoSee(f: SearchFilters): { label: string; f: SearchFilters }[] {
+  const own = (c?: string) => OWN_BRAND.includes(c as CategoryKey);
+  return (GOES_WITH[f.cat as CategoryKey] ?? []).map((cat) => ({
+    label: CAT[cat].label, f: { cat, ...(f.make && !own(f.cat) && !own(cat) ? { make: f.make, ...(f.model ? { model: f.model } : {}) } : {}) },
+  }));
+}
 const byCount = (counts: Record<string, number> | null | undefined) =>
   Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 /** The makes to pick from: those with listings first (most first, then A to Z), then the rest of the category's A to Z;

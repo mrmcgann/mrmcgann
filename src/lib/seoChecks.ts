@@ -1,6 +1,6 @@
 // The SEO checks, pure (no server imports): the audit runs them, and the unit tests check them.
 import { createSign } from "node:crypto";
-import { CAT } from "./vehicles.ts";
+import { CAT, PARTS_CATEGORIES } from "./vehicles.ts";
 
 /** The first n characters, never half of one (an emoji is two): text with half a character can't be saved. */
 const cut = (s: string, n: number) => { const t = s.slice(0, n); return /[\ud800-\udbff]$/.test(t) ? t.slice(0, -1) : t; };
@@ -11,7 +11,7 @@ export type AuditLot = { id: number; title: string; category: string; year: numb
   take_len: number; subtitle: string | null; cover_path: string | null; photos: number; videos: number; suburb: string | null; state: string | null };
 
 /** What a live listing lacks. In the marketplace (market) the listing is its seller's: staff never change it, so each fix
- *  says what the seller can do from My listings; parts and stereos have no year to give (List an item doesn't ask), and
+ *  says what the seller can do from My listings; parts and gear have no year to give (List an item doesn't ask), and
  *  there's no video to add (sellers list photos). The agent model's fixes are done in the staff's vehicle editor. */
 export function lotIssues(l: AuditLot, market = false): Issue[] {
   const out: Issue[] = [];
@@ -19,7 +19,7 @@ export function lotIssues(l: AuditLot, market = false): Issue[] {
   const add = (kind: string, severity: Issue["severity"], message: string, fix: string) => out.push({ key: `${kind}:${t}`, kind, target: t, lot_id: l.id, severity, message, fix });
   if (!l.cover_path) add("lot_no_photo", "act", "No main photo. It shows as a blank card in search results and Google Images.", market ? "The seller can add photos from My listings." : "Add photos in the vehicle editor.");
   else if (l.photos < 8) add("lot_few_photos", "watch", `Only ${l.photos} photo${l.photos === 1 ? "" : "s"}. Listings with 8 or more get more clicks and more bids.`, market ? "The seller can add more from My listings: every side, close-ups and any damage." : "Add photos of every side, the interior, the dash and any damage.");
-  const parts = market && (l.category === "car-parts" || l.category === "car-stereos");
+  const parts = market && (PARTS_CATEGORIES as string[]).includes(l.category || "");
   if (!parts && (!l.year || !l.make || !l.model)) add("lot_missing_facts", "watch", `Missing ${[!l.year && "year", !l.make && "make", !l.model && "model"].filter(Boolean).join(", ")}. Search engines can't match it to searches like "${l.make || "Toyota"} ${l.model || "HiLux"}".`, market ? "The seller can fill in the year, make and model from My listings, until the first bid." : "Fill in year, make and model.");
   if (l.take_len < 200) add("lot_short_description", "watch", `Description is ${l.take_len ? `only ${l.take_len} characters` : "empty"}. Pages with a real description rank better and convert better.`, market ? "The seller can add 2 to 4 sentences from My listings, until the first bid: history, condition, what it's good for." : "Write 2 to 4 sentences: history, condition, what it's good for.");
   const usage = l.category ? CAT[l.category]?.usage : null;

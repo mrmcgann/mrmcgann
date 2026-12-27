@@ -7,12 +7,23 @@ public struct Category: Decodable, Sendable, Hashable, Identifiable {
     public var short: String
     public var backdrop: String
     public var silhouette: String
-    /// Car parts and stereos: listed free, sold with a success fee, described by condition and kind.
+    /// Parts and gear (car, motorbike and boat parts, motorbike helmets and clothing, car stereos): listed free, sold with
+    /// a success fee, described by condition and type, then `rows` (migration 155).
     public var parts: Bool
     public var kinds: [String: String]
+    /// Parts and gear: what a part suits ("Suits": its make and model), or its own brand, model or size.
+    public var rows: [PartRow]
     public var id: String { key }
 
-    enum CodingKeys: String, CodingKey { case key, label, short, backdrop, silhouette, parts, kinds }
+    /// One of those rows: its label and which of the listing's own columns it's made of.
+    public struct PartRow: Decodable, Sendable, Hashable {
+        public var label: String
+        public var of: [String]
+
+        public init(label: String, of: [String]) { self.label = label; self.of = of }
+    }
+
+    enum CodingKeys: String, CodingKey { case key, label, short, backdrop, silhouette, parts, kinds, rows }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -23,6 +34,7 @@ public struct Category: Decodable, Sendable, Hashable, Identifiable {
         silhouette = try c.decode(String.self, forKey: .silhouette)
         parts = try c.decodeIfPresent(Bool.self, forKey: .parts) ?? false
         kinds = try c.decodeIfPresent([String: String].self, forKey: .kinds) ?? [:]
+        rows = try c.decodeIfPresent([PartRow].self, forKey: .rows) ?? []
     }
 }
 

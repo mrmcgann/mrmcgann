@@ -164,7 +164,7 @@ const xml = sitemapXml([...sm, { url: 'https://t.au/x?a=1&b=<2>', changeFrequenc
 ok('sitemap: valid XML, escaped, a bad time left out', xml.startsWith('<?xml') && xml.includes('&amp;b=&lt;2&gt;') && xml.includes('<lastmod>2026-12-17T15:00:00.000Z</lastmod>') && !xml.includes('bad') && xml.includes('<image:loc>'));
 ok('sitemap: never members\' or staff pages', !MARKET_PAGES.some((p) => ROBOTS_DISALLOW.some((d) => p.startsWith(d)) || /^\/(admin|account|members)/.test(p)));
 ok('robots: the same rules on both websites', robotsTxt('https://t.au').includes('Disallow: /admin\n') && robotsTxt('https://t.au').endsWith('Sitemap: https://t.au/sitemap.xml\n') && read('src/app/robots.ts').includes('ROBOTS_DISALLOW'));
-ok('category pages: the marketplace\'s words, never the agent model\'s', MARKET_CATEGORIES.length === 13 && !/PPSR|estimate|consultant|premium|paid us/i.test(MARKET_FOR_SALE_NOTE + MARKET_SOLD_NOTE + marketForSaleLede(2, 'car', 'cars', 'Australia') + marketForSaleDescription('Cars', 'Australia'))
+ok('category pages: the marketplace\'s words, never the agent model\'s', MARKET_CATEGORIES.length === 16 && !/PPSR|estimate|consultant|premium|paid us/i.test(MARKET_FOR_SALE_NOTE + MARKET_SOLD_NOTE + marketForSaleLede(2, 'car', 'cars', 'Australia') + marketForSaleDescription('Cars', 'Australia'))
   && marketForSaleLede(1, 'car', 'cars', 'Queensland') === '1 car for sale on Tyrebiter in Queensland right now.' && marketForSaleLede(49, 'car', 'cars', 'Australia').startsWith('49+ cars'));
 
 // ---- a free promotion (migration 83): the plan staff choose, what they're told, and the plan in the database's words ----

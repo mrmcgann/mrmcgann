@@ -124,7 +124,7 @@ public sealed class PublicApiTests(ApiFactory api)
         Assert.True((bool)config["marketplace"]!);
         Assert.Equal("own", (string?)config["auctionFormat"]);
         Assert.False((bool)config["liveOnly"]!);
-        Assert.Equal(13, config["sell"]!["categories"]!.AsArray().Count);
+        Assert.Equal(16, config["sell"]!["categories"]!.AsArray().Count);
         Assert.Equal(8, config["sell"]!["states"]!.AsArray().Count);
         Assert.Equal("direct", (string?)config["fees"]!["pay_mode"]);
         Assert.Equal(10, (int)config["balance"]!["minTopup"]!);

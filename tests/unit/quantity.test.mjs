@@ -27,7 +27,7 @@ for (const qty of ['0', '1001', '2.5', '', 'lots']) {
   ok(`price: how many (${JSON.stringify(qty)})`, stepProblem('price', { ...part, quantity: qty }) === "Say how many you've got, from 1 to 1,000.", stepProblem('price', { ...part, quantity: qty }));
 }
 ok('price: 1,000 is fine', stepProblem('price', { ...part, quantity: '1,000' }) === null);
-ok('price: not for a car', stepProblem('price', { ...part, category: 'cars', kind: 'ute' }) === 'Buy Now only is for parts and accessories. Choose an auction or an asking price.');
+ok('price: not for a car', stepProblem('price', { ...part, category: 'cars', kind: 'ute' }) === 'Buy Now only is for parts and gear. Choose an auction or an asking price.');
 
 // the row it becomes, and back
 const row = listingRow(part);

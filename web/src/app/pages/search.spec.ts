@@ -86,6 +86,19 @@ describe('SearchPage', () => {
     expect(el.querySelector('[data-testid="view-results"]')?.textContent?.trim()).toBe('View 3 results');
   });
 
+  it('links what goes with it: a motorbike to its parts and clothing, keeping what they suit (migration 155)', async () => {
+    const bikes = { cat: 'motorbikes', make: 'Yamaha' };
+    const { el } = await page(false, bikes, { ...answer, filters: bikes, heading: 'Yamaha for sale', chips: [['make', 'Yamaha']] });
+    const also = el.querySelector('[data-testid="also-see"]') as HTMLElement;
+    expect(also.querySelector('span')?.textContent).toBe('Also see');
+    expect(Array.from(also.querySelectorAll('a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
+      ['Motorbike parts & accessories', '/auctions?cat=motorbike-parts&make=Yamaha'], ['Motorbike helmets & clothing', '/auctions?cat=motorbike-gear']]);
+    // nothing goes with a caravan
+    TestBed.resetTestingModule();
+    const vans = { cat: 'caravans' };
+    expect((await page(false, vans, { ...answer, filters: vans, heading: 'Caravans & motorhomes for sale', chips: [] })).el.querySelector('[data-testid="also-see"]')).toBeNull();
+  });
+
   it('saves the search for a member, and says so', async () => {
     const { f, http, el } = await page(true);
     const save = el.querySelector('[data-testid="save-search"]') as HTMLButtonElement;

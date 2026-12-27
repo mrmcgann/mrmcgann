@@ -108,6 +108,16 @@ object Words {
         return parts.filterNot { it.isNullOrBlank() }.joinToString(" · ")
     }
 
+    /** The details of a part or gear (partFacts()): new or used, its type, then what it suits or its own brand, model and size. */
+    fun partFacts(lot: au.com.tyrebiter.app.data.CardLot, variant: String?, category: Category): List<Pair<String, String>> {
+        val own = mapOf("make" to lot.make, "model" to lot.model, "variant" to variant)
+        return listOf(
+            "Condition" to when (lot.condition) { "new" -> "New"; "used" -> "Used"; else -> null },
+            "Type" to category.kinds[lot.kind],
+        ).plus(category.rows.map { r -> r.label to r.of.mapNotNull { own[it]?.ifEmpty { null } }.joinToString(" ") })
+            .mapNotNull { (k, v) -> v?.takeIf { it.isNotEmpty() }?.let { k to it } }
+    }
+
     /** The card's line under the title, as the website's market card: parts by condition and kind, the rest by specLine. */
     fun cardSpec(lot: au.com.tyrebiter.app.data.CardLot, shared: au.com.tyrebiter.app.data.Shared): String? {
         val parts = if (shared.category(lot.category)?.parts == true) {

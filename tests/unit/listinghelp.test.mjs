@@ -37,7 +37,7 @@ ok('describe: a car\'s seller picks its condition, history and what it\'s good f
   keysOf('cars').join());
 ok("describe: a part's, its own (tested, genuine, boxed, easy to fit), never a car's", keysOf('car-parts').join() === 'excellent,good,wear,work,repair,tested,genuine,boxed,fit'
   && keysOf('car-stereos').join() === 'excellent,good,wear,work,repair,tested,boxed,fit', JSON.stringify([keysOf('car-parts'), keysOf('car-stereos')]));
-ok("describe: a boat's and an aircraft's (no tyres)", keysOf('boats').join() === 'excellent,good,wear,work,repair,owner,service,serviced,covered,fishing,trailer,project'
+ok("describe: a boat's and an aircraft's (no tyres)", keysOf('boats').join() === 'excellent,good,wear,work,repair,owner,service,serviced,covered,freshwater,fishing,trailer,project'
   && keysOf('aircraft').join() === 'excellent,good,wear,work,repair,owner,service,serviced,covered', JSON.stringify([keysOf('boats'), keysOf('aircraft')]));
 ok('describe: every marketplace category has something to pick, and nothing for one not sold here', MARKET_CATEGORIES.every((c) => keysOf(c).length >= 8)
   && describeTagsFor('utes').length === 0 && describeTagsFor('nope').length === 0, MARKET_CATEGORIES.map((c) => [c, keysOf(c).length]));

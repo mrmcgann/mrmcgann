@@ -4,10 +4,10 @@
 // only this and never the makes list.
 // Plain TypeScript with no imports, so tests can run it directly.
 
-export type CategoryKey = "aircraft" | "boats" | "buses" | "car-parts" | "car-stereos" | "caravans" | "cars" | "horse-floats" | "motorbikes"
-  | "specialist-cars" | "trailers" | "trucks" | "wrecked-cars" | "utes" | "vans" | "machinery";
+export type CategoryKey = "aircraft" | "boat-parts" | "boats" | "buses" | "car-parts" | "car-stereos" | "caravans" | "cars" | "horse-floats"
+  | "motorbike-gear" | "motorbike-parts" | "motorbikes" | "specialist-cars" | "trailers" | "trucks" | "wrecked-cars" | "utes" | "vans" | "machinery";
 export type VehicleType = "car" | "ute" | "truck" | "van" | "bus" | "bike" | "caravan" | "boat" | "trailer" | "tractor"
-  | "plane" | "float" | "part" | "stereo" | "classic" | "wreck";
+  | "plane" | "float" | "part" | "stereo" | "classic" | "wreck" | "sprocket" | "helmet" | "propeller";
 export type Usage = "km" | "hours" | "none";
 
 export interface Category {
@@ -48,6 +48,20 @@ export const CATEGORIES: Category[] = [
   { key: "car-parts", label: "Car parts & accessories", short: "Car parts", one: "part", silhouette: "part", backdrop: "lilac", usage: "none", extras: [],
     kinds: [["wheels-tyres", "Wheels & tyres"], ["engine", "Engine & drivetrain"], ["exterior", "Body & exterior"], ["lighting", "Lights"], ["interior", "Interior"],
       ["performance", "Performance"], ["towing", "Towing & racks"], ["accessories", "Accessories"], ["tools", "Tools & car care"], ["other", "Other parts"]] },
+  // the reference site keeps these three under Motorbikes and Boats & marine (its "Parts for sale", "Helmets, clothing &
+  // footwear" and "Parts & accessories"); here they're categories of their own, with its lists in fewer kinds (migration 155)
+  { key: "motorbike-parts", label: "Motorbike parts & accessories", short: "Motorbike parts", one: "motorbike part", silhouette: "sprocket", backdrop: "coral", usage: "none", extras: [],
+    kinds: [["wheels-tyres", "Wheels & tyres"], ["brakes", "Brakes"], ["engine", "Engines & engine parts"], ["clutch-gearbox", "Clutch & gearbox"], ["chains", "Chains & sprockets"], ["exhausts", "Exhausts"],
+      ["fairings", "Fairings & bodywork"], ["handlebars", "Handlebars & levers"], ["mirrors", "Mirrors"], ["seats", "Seats"], ["suspension", "Suspension"], ["frames", "Frames & foot pegs"], ["fuel-cooling", "Fuel tanks & radiators"],
+      ["electrics", "Electrics & batteries"], ["lights", "Lights"], ["gauges", "Gauges & clocks"], ["luggage", "Luggage & panniers"], ["locks", "Locks & alarms"], ["performance", "Performance"],
+      ["oils-filters", "Oils & filters"], ["stands-tools", "Stands, ramps & tools"], ["manuals-decals", "Manuals & decals"], ["wrecking", "Wrecking bikes"], ["other", "Other parts"]] },
+  { key: "motorbike-gear", label: "Motorbike helmets & clothing", short: "Motorbike gear", one: "item", silhouette: "helmet", backdrop: "sun", usage: "none", extras: [],
+    kinds: [["helmets", "Helmets"], ["jackets", "Jackets"], ["pants", "Pants"], ["suits", "Jacket & pant sets"], ["gloves", "Gloves"], ["boots", "Boots"], ["goggles", "Goggles"], ["armour", "Armour"],
+      ["jerseys", "Jerseys & shirts"], ["kids", "Kids' gear"], ["other", "Other gear"]] },
+  { key: "boat-parts", label: "Boat parts & accessories", short: "Boat parts", one: "boat part", silhouette: "propeller", backdrop: "blueberry", usage: "none", extras: [],
+    kinds: [["outboards", "Outboards"], ["engine", "Engine parts"], ["propellers", "Propellers"], ["fish-finders", "Fish finders"], ["navigation", "Navigation & GPS"], ["radios", "Radios & electronics"],
+      ["anchors", "Anchors & rope"], ["fenders", "Buoys & fenders"], ["deck", "Deck hardware & fittings"], ["winches", "Winches"], ["sails", "Sails & rigging"], ["seats-covers", "Seats & covers"], ["lights", "Lights"],
+      ["pumps-tanks", "Pumps & tanks"], ["safety", "Safety gear"], ["jet-ski", "Jet ski parts"], ["trailer", "Boat trailer parts"], ["paint", "Paint, glue & resin"], ["other", "Other parts"]] },
   { key: "car-stereos", label: "Car stereos", short: "Car stereos", one: "stereo", silhouette: "stereo", backdrop: "grape", usage: "none", extras: [],
     kinds: [["head-unit", "Head units"], ["speakers", "Speakers"], ["amplifiers", "Amplifiers"], ["subwoofers", "Subwoofers"], ["navigation", "GPS & navigation"], ["other", "Other"]] },
   { key: "horse-floats", label: "Horse floats", short: "Horse floats", one: "horse float", silhouette: "float", backdrop: "mint", usage: "none", extras: ["gvm"],
@@ -70,8 +84,26 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
   { key: "light", label: "Cars & bikes", cats: ["cars", "specialist-cars", "wrecked-cars", "utes", "vans", "motorbikes"] },
   { key: "heavy", label: "Trucks & trailers", cats: ["trucks", "trailers", "horse-floats", "buses", "machinery"] },
   { key: "leisure", label: "Caravans, boats & aircraft", cats: ["caravans", "boats", "aircraft"] },
-  { key: "parts", label: "Parts & stereos", cats: ["car-parts", "car-stereos"] },
+  { key: "parts", label: "Parts & gear", cats: ["car-parts", "motorbike-parts", "motorbike-gear", "boat-parts", "car-stereos"] },
 ];
+
+/** Parts and gear (parts_categories() in the database): free to list with a success fee when it sells, described by its
+ *  condition and kind, sold by auction or Buy Now only (never with an asking price), and sent as often as it's picked up. */
+export const PARTS_CATEGORIES: CategoryKey[] = ["car-parts", "motorbike-parts", "motorbike-gear", "boat-parts", "car-stereos"];
+
+/** What goes with a category, the way the reference site lists a motorbike's parts and gear under Motorbikes: its search
+ *  offers these beside its own listings, and they offer it back. */
+export const GOES_WITH: Partial<Record<CategoryKey, CategoryKey[]>> = {
+  cars: ["car-parts", "car-stereos"], "car-parts": ["car-stereos", "cars"], "car-stereos": ["car-parts", "cars"],
+  "specialist-cars": ["car-parts"], "wrecked-cars": ["car-parts"], trucks: ["car-parts"],
+  motorbikes: ["motorbike-parts", "motorbike-gear"], "motorbike-parts": ["motorbike-gear", "motorbikes"], "motorbike-gear": ["motorbike-parts", "motorbikes"],
+  boats: ["boat-parts"], "boat-parts": ["boats"],
+};
+/** Parts and gear whose make is its own brand (a Shoei helmet, a Yamaha outboard, a Pioneer head unit), not what it suits (a
+ *  bull bar for a HiLux). */
+export const OWN_BRAND: CategoryKey[] = ["motorbike-gear", "boat-parts", "car-stereos"];
+/** The words before what goes with a category. */
+export const GOES_WITH_LEAD = "Also see";
 
 /** The categories of a group, in the order they're listed. */
 export const groupCats = (g: CategoryGroup): Category[] => g.cats.map((k) => CAT[k]).filter(Boolean);

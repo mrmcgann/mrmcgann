@@ -7,7 +7,7 @@ import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS, LISTING_TYPES, VEHIC
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
   FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, filterGroups, filterMakes,
-  filterDistricts, filterModels, filterYears,
+  alsoSee, filterAnyMake, filterDistricts, filterMakeTitle, filterModels, filterYears,
 } from '../../src/lib/search.ts';
 import { DISTRICTS } from '../../src/lib/districts.ts';
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
@@ -28,13 +28,13 @@ import { SELLER_TYPE } from '../../src/lib/listing.ts';
 import { DRIVES } from '../../src/lib/vehicles.ts';
 import { NEAR_DEFAULT, NEAR_ME, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, nearMeRound, placeLine } from '../../src/lib/places.ts';
 import { VIDEO_HOSTS, VIDEO_RX, VIDEO_SHORT_HOSTS, VIDEO_WORDS, youtubeId, youtubeWatch } from '../../src/lib/listingVideo.ts';
-import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
-import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
+import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES, PARTS_FOR } from '../../src/lib/search.ts';
+import { CAT, CATEGORIES, GOES_WITH, GOES_WITH_LEAD, PARTS_CATEGORIES, PARTS_SUIT, PART_BRANDS, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
 import { MAKES, MAKE_ALIASES, STATE_WORDS } from '../../src/lib/vehicles.ts';
 import { ALL_CATEGORIES, DISCOVER_ORDER, HEADER_WORDS, HOME_TILES, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
-import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle } from '../../src/lib/listItem.ts';
+import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle, ownBrand, partFacts, partRows } from '../../src/lib/listItem.ts';
 import { LISTING_WORDS, LONG_WORD, RIGHTS_EXCLUDED, RIGHTS_LAWFUL, RIGHTS_SPLIT, STORE_WORDS_WHERE, SUBTITLE_MARKS, WORD_MAX } from '../../src/lib/listingWords.ts';
 import { MARKET_SELLER_ACKS } from '../../src/lib/marketplace.ts';
 import { MARKET_TERMS_VERSION, MARKET_API_TERMS_VERSION, LEGAL_DOCS, legalDoc } from '../../src/content/marketplace.ts';
@@ -119,7 +119,7 @@ import { ARRANGE_WORDS, CANCEL_WORDS, CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHI
 import { nextBid } from '../../src/lib/live.ts';
 import { KIND_ART, QUANTITY_MAX, SALE_KINDS, detailFields, fillFromTitle, filledIn, offerTitle, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
-import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } from '../../src/lib/sellWords.ts';
+import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS, TITLE_EXAMPLES, partAsks } from '../../src/lib/sellWords.ts';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
@@ -191,8 +191,7 @@ function appFields(category) {
   if (isPartsCategory(category)) {
     return [
       { key: 'condition', label: W.condition, input: 'choice', choices: W.conditions.map(([value, label]) => ({ value, label })) },
-      { key: 'make', label: W.suitsMake, input: 'text', placeholder: 'Toyota' },
-      { key: 'model', label: W.suitsModel, input: 'text', placeholder: 'HiLux' },
+      ...partAsks(category).map(([key, label, placeholder]) => ({ key, label, input: 'text', placeholder })),
     ];
   }
   const choices = (list) => list.map(([value, label]) => ({ value, label }));
@@ -214,6 +213,8 @@ const apps = {
   categories: DISCOVER_ORDER.map((k) => ({
     key: k, label: CAT[k].label, short: CAT[k].short, backdrop: CAT[k].backdrop, silhouette: CAT[k].silhouette,
     parts: isPartsCategory(k), kinds: Object.fromEntries(CAT[k].kinds),
+    // parts and gear: the rows of its details beside its condition and type ("Suits", or its own brand, model or size)
+    ...(isPartsCategory(k) ? { rows: partRows(k) } : {}),
   })),
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
   // the reference site's six home tiles, in its order: Discover's row, then "All categories"
@@ -346,8 +347,9 @@ const apps = {
       pickups: PICKUP.map(([key, label]) => ({ key, label })), payMethods: PAY_METHODS.map(([key, label]) => ({ key, label })), states: LIST_STATES,
       kinds: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].kinds.map(([key, label]) => ({ key, label }))])),
       ones: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].one])),
-      // a category suggested from the title (register section 105): a kind with a picture of its own
-      kindArt: KIND_ART,
+      // a category suggested from the title (register section 105): a kind with a picture of its own; and an example title
+      // for parts and gear (titleExample())
+      kindArt: KIND_ART, titleExamples: TITLE_EXAMPLES,
       fields: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, appFields(c)])),
       acks: MARKET_SELLER_ACKS.map(([key, text]) => ({ key, text })), blank: BLANK_LISTING,
       packages: PACKAGE_KEYS.map((k) => ({ key: k, name: PACKAGES[k].name, does: PACKAGES[k].does, includes: INCLUDED[k] })),
@@ -391,6 +393,11 @@ const apps = {
       categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, { usage: c.usage, extras: c.extras, one: c.one }])),
       // in order (a make's models without a category run through its categories in turn)
       makes: Object.entries(MAKES).map(([make, byCat]) => ({ make, cats: Object.entries(byCat).map(([cat, models]) => ({ cat, models })) })),
+      // parts and gear (migration 155): what a part suits, by the categories whose makes and models it can, or gear's and
+      // boat parts' own brands (makesFor(), modelsFor(), filterMakeTitle())
+      parts: Object.fromEntries(PARTS_CATEGORIES.map((c) => [c, { brands: PART_BRANDS[c] ?? [], suits: PARTS_SUIT[c] ?? [] }])),
+      // what goes with a category ("Also see": a motorbike's parts and gear; alsoSee(), held by app.json's cases)
+      also: GOES_WITH_LEAD, goesWith: Object.fromEntries(Object.entries(GOES_WITH).map(([k, list]) => [k, list.map((c) => ({ key: c, label: CAT[c].label }))])),
       words: statics(FILTER_WORDS), save: SAVE_SEARCH,
       // near a suburb or postcode (migration 123; places.ts): the distances, the one used when none is chosen, "Nearest
       // first", and the words (each line with its blank: {pc}, {km}); nearLine(), placeLine() and distanceLine() are held
@@ -644,7 +651,17 @@ const bannerInputs = [
 const appCases = {
   now: NOW,
   filterGroups: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: filterGroups(cat) })),
+  // parts and gear (migration 155): what the make group is called, and the searches that go with a category
+  filterMakeTitle: [null, '', 'cheap', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: filterMakeTitle(cat), any: filterAnyMake(cat) })),
+  alsoSee: [{}, { q: 'exhaust' }, { cat: 'cheap' }, ...DISCOVER_ORDER.map((cat) => ({ cat })), { cat: 'motorbikes', make: 'Yamaha', model: 'MT-07', state: 'QLD', max: '9000' }, { cat: 'motorbike-parts', make: 'Yamaha', type: 'exhausts' },
+    { cat: 'motorbike-gear', make: 'Shoei', type: 'helmets' }, { cat: 'boats', make: 'Quintrex', type: 'tinny' }, { cat: 'boat-parts', make: 'Yamaha' }, { cat: 'cars', make: 'Toyota', model: 'HiLux' }, { cat: 'car-stereos', make: 'Toyota' }]
+    .map((f) => ({ f, out: alsoSee(f) })),
   sortsFor: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].flatMap((cat) => [false, true].map((near) => ({ cat, near, out: sortsFor(cat, near).map(([k]) => k) }))),
+  // the details of parts and gear (migration 155): condition, type, then what it suits or its own brand, model and size
+  partFacts: [{ category: 'motorbike-gear', kind: 'helmets', condition: 'new', make: 'Shoei', model: '', variant: 'Large' }, { category: 'motorbike-gear', kind: 'kids', condition: 'used', variant: '10 to 12' },
+    { category: 'boat-parts', kind: 'outboards', condition: 'used', make: 'Yamaha', model: 'F90', variant: 'long shaft' }, { category: 'car-parts', kind: 'exterior', condition: 'used', make: 'Toyota', model: 'HiLux' },
+    { category: 'motorbike-parts', kind: 'exhausts', condition: 'new', make: 'Yamaha', model: null }, { category: 'motorbike-parts', kind: 'other', condition: null, model: 'MT-07' }, { category: 'car-stereos', kind: null, condition: 'refurbished' }]
+    .map((lot) => ({ lot, out: partFacts(lot).filter(([, v]) => v) })),
   // near a place (migration 123): the search's place in words, a suggestion's line, and how far each card is
   nearLine: [['Toowoomba, QLD 4350', null], ['4350', '100'], ['Fortitude Valley, QLD 4006', '10'], ['2620', '75']].map(([near, within]) => ({ near, within, out: nearLine(near, within) })),
   placeLine: [{ name: 'Toowoomba', state: 'QLD', postcode: '4350', label: 'Toowoomba, QLD 4350' }, { name: null, state: 'QLD', postcode: '4350', label: '4350' }]
@@ -1423,7 +1440,7 @@ const appCases = {
     closesLive: ['Saturday 26 December at 7pm Melbourne time'].map((when) => ({ when, out: LIST_WORDS.closesLive(when) })),
     saved: [[null, null], ['$20', null], [null, 'Monday 28 December at 7pm Brisbane time'], ['$9.50', 'Monday 28 December at 7pm Brisbane time']].map(([paid, closes]) => ({ paid, closes, out: LIST_WORDS.saved(paid, closes) })),
     payAndSave: [20, 9.5].map((due) => ({ due, out: LIST_WORDS.payAndSave(due) })),
-    titleExample: [[true, null], [false, null], [false, '2019 Isuzu NPR 300']].map(([parts, suggestion]) => ({ parts, suggestion, out: LIST_WORDS.titleExample(parts, suggestion) })),
+    titleExample: [...DISCOVER_ORDER, ''].flatMap((category) => [null, '2019 Isuzu NPR 300'].map((suggestion) => ({ category, suggestion, out: LIST_WORDS.titleExample(category, suggestion) }))),
     suggestTitle: [
       { category: 'cars', year: '2018', make: 'Toyota', model: 'HiLux', variant: 'SR5', kind: 'ute' },
       { category: 'cars', year: '', make: ' Toyota ', model: '', variant: '  ', kind: '' },
@@ -1547,7 +1564,9 @@ const out = {
   // List an item (src/lib/listItem.ts; ListItem.cs): each category's words and fields, the blank form, the steps
   listItem: {
     categories: Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, { one: c.one, usage: c.usage, extras: c.extras, silhouette: c.silhouette, backdrop: c.backdrop,
-      kinds: c.kinds.map(([kind]) => kind), road: isRoadVehicle(k) }])),
+      kinds: c.kinds.map(([kind]) => kind), road: isRoadVehicle(k),
+      // parts and gear: the details asked besides new or used, and whether its make is its own brand
+      parts: isPartsCategory(k) ? partRows(k).flatMap((r) => r.of) : null, ownBrand: isPartsCategory(k) && ownBrand(k) }])),
     blank: BLANK_LISTING, steps: LIST_STEPS.map(([k]) => k), states: LIST_STATES, payMethods: PAY_METHODS.map(([k]) => k), pickups: PICKUP.map(([k]) => k),
     sellerAcks: MARKET_SELLER_ACKS.map(([k]) => k), termsVersion: MARKET_TERMS_VERSION,
     // what a seller writes, checked the way the reference site checks it (src/lib/listingWords.ts; migration 112): the subtitle's
@@ -1699,7 +1718,7 @@ const out = {
   reader: {
     rx: Object.fromEntries(Object.entries(READER_RX).map(([k, re]) => [k, rx(re)])),
     kindWords: KIND_WORDS, flagWords: FLAG_WORDS, stop: [...STOP], genericModels: [...GENERIC_MODELS], genericMakes: [...GENERIC_MAKES],
-    nicknames: MODEL_NICKNAMES, stateWords: STATE_WORDS, makes: MAKES, makeAliases: MAKE_ALIASES,
+    nicknames: MODEL_NICKNAMES, stateWords: STATE_WORDS, makes: MAKES, makeAliases: MAKE_ALIASES, partsFor: PARTS_FOR,
     // what the search bar suggests as people type (suggest()): every category with its kinds, and every state's name
     categories: CATEGORIES.map((c) => ({ key: c.key, label: c.label, short: c.short, kinds: c.kinds })), stateNames: STATE_NAMES, sold: MARKET_CATEGORIES,
   },
@@ -1711,6 +1730,9 @@ const out = {
     words: TITLES.TITLE_WORDS, weak: TITLES.TITLE_WEAK, faint: TITLES.TITLE_FAINT, extras: TITLES.TITLE_EXTRAS, truckKinds: TITLES.TITLE_TRUCK_KINDS, describes: TITLES.TITLE_DESCRIBES,
     loose: TITLES.TITLE_LOOSE, consoles: TITLES.TITLE_CONSOLES, features: TITLES.TITLE_FEATURES, whole: TITLES.TITLE_WHOLE, wreck: TITLES.TITLE_WRECK, elsewhere: TITLES.TITLE_ELSEWHERE,
     makes: TITLES.TITLE_MAKES, models: TITLES.TITLE_MODELS, kinds: TITLES.MODEL_KINDS,
+    // a part goes with what it's for: a boat's motors, the kinds a part has in another category, and gear's and boat
+    // parts' own brands (src/lib/vehicles.ts)
+    motors: TITLES.TITLE_MOTORS, partKinds: TITLES.TITLE_PART_KINDS, brands: PART_BRANDS, partsCategories: PARTS_CATEGORIES,
   },
   // what the sitemap lists (src/lib/sitemap.ts; the API's /api/sitemap): sold listings for this many days
   sitemap: { soldDays: SOLD_WINDOW_DAYS },

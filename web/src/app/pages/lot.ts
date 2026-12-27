@@ -8,12 +8,12 @@ import { km } from '@/lib/format';
 import { CAT, LICENCES, cardFacts, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
 import { WRITE_OFF, consumerRights, isElectrified } from '@/lib/listing';
 import { closesLine } from '@/lib/listingPlans';
-import { deliveryLines, isPartsCategory, paymentLines } from '@/lib/listItem';
+import { deliveryLines, isPartsCategory, partFacts, paymentLines } from '@/lib/listItem';
 import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, seeAllLine, watchedLine } from '@/lib/buyWords';
+import { ASKING_WORDS, BID_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, seeAllLine, watchedLine } from '@/lib/buyWords';
 import { storePromoHref, textOn, type StorePromo } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { listingContext } from '@/lib/ads';
@@ -45,8 +45,7 @@ const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 
 /** The details table, by what it is (the reference site shows the same few facts for each kind). */
 function details(lot: Lot): [string, string][] {
   const rows: [string, unknown][] = isPartsCategory(lot.category)
-    ? [['Condition', lot.condition === 'new' ? 'New' : lot.condition === 'used' ? 'Used' : null], ['Type', kindLabel(lot.category, lot.kind)],
-       ['Suits', [lot.make, lot.model].filter(Boolean).join(' ') || null], ['Listing', `#${lot.id}`]]
+    ? [...partFacts(lot), ['Listing', `#${lot.id}`]]
     : [
       ['Year', lot.year], ['Make', lot.make], ['Model', [lot.model, lot.variant].filter(Boolean).join(' ') || null],
       [lot.category === 'cars' ? 'Body style' : 'Type', kindLabel(lot.category, lot.kind) || CAT[lot.category as CategoryKey]?.label],
@@ -82,7 +81,7 @@ function details(lot: Lot): [string, string][] {
         <span class="n">{{ lot.title }}</span>
         <span style="display:flex;gap:18px;align-items:center;font-size:14px;flex-shrink:0">
           <span class="muted hide-sm">#{{ lot.id }}</span>
-          <a class="pill" href="#bid" style="background:var(--blue);color:#FFFFFF;height:34px">{{ lot.status !== 'live' ? 'Details' : asking() ? askingWords.contactSeller : 'Place bid' }}</a>
+          <a class="pill" href="#bid" style="background:var(--blue);color:#FFFFFF;height:34px">{{ lot.status !== 'live' ? 'Details' : asking() ? askingWords.contactSeller : lot.method === 'buynow' ? bidWords.buyNow : bidWords.placeBid }}</a>
         </span>
       </div></div>
       <div class="wrap mlot">
@@ -284,6 +283,7 @@ export class LotPage {
   readonly noQuestionsAsking = QUESTION.noneAsking;
   readonly lotWords = LOT_WORDS;
   readonly askingWords = ASKING_WORDS;
+  readonly bidWords = BID_WORDS;
   /** No buyer fees, and the GST line for a GST-registered seller. */
   payLine(gst: string | null | undefined, asking = false) {
     const fees = asking ? LOT_WORDS.noFeesAsking : LOT_WORDS.noFees;

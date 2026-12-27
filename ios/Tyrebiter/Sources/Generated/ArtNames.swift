@@ -2,7 +2,7 @@
 
 /// The silhouette for a kind of listing (the website's tb-car-art), or the car when the kind has none.
 enum ArtNames {
-    static let all: Set<String> = ["bike", "boat", "bus", "car", "caravan", "classic", "float", "part", "plane", "stereo", "tractor", "trailer", "truck", "ute", "van", "wreck"]
+    static let all: Set<String> = ["bike", "boat", "bus", "car", "caravan", "classic", "float", "helmet", "part", "plane", "propeller", "sprocket", "stereo", "tractor", "trailer", "truck", "ute", "van", "wreck"]
 
     static func asset(for type: String?) -> String {
         guard let type, all.contains(type) else { return "art-car" }

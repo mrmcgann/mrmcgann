@@ -30,6 +30,10 @@ data class FilterOption(val value: String, val label: String) {
 @Serializable
 data class CategoryRule(val usage: String = "km", val extras: List<String> = emptyList(), val one: String = "")
 
+/** A parts category's makes (migration 155): the categories whose makes and models it suits, or its own brands. */
+@Serializable
+data class PartsMakes(val brands: List<String> = emptyList(), val suits: List<String> = emptyList())
+
 /** A make's models, category by category, in order. */
 @Serializable
 data class MakeModels(val make: String = "", val cats: List<CatModels> = emptyList()) {
@@ -82,6 +86,11 @@ data class SearchWords(
     val chipTakes: Map<String, List<String>> = emptyMap(),
     val categories: Map<String, CategoryRule> = emptyMap(),
     val makes: List<MakeModels> = emptyList(),
+    /** Parts and gear (migration 155): what a part suits, or its own brands. */
+    val parts: Map<String, PartsMakes> = emptyMap(),
+    /** What goes with a category ("Also see"), and the words before it. */
+    val also: String = "",
+    val goesWith: Map<String, List<Choice>> = emptyMap(),
     val words: Map<String, String> = emptyMap(),
     val save: Map<String, String> = emptyMap(),
     /** Near a suburb or postcode (migration 123): the distances, "Nearest first" and the words. */
@@ -101,12 +110,13 @@ data class SearchWords(
         val usage = c?.usage ?: "km"
         val extras = c?.extras ?: emptyList()
         val vehicle = usage != "none"
+        val part = cat in parts
         val car = c == null || cat == "cars"
         val key = cat ?: ""
         return buildList {
             add("category"); add("state")
             if (!car) add("type")
-            if (vehicle) add("make")
+            if (vehicle || part) add("make")
             if ("cc" in extras) add("cc")
             if (vehicle) add("year")
             if (!car && "length" in extras) add("length")
@@ -130,6 +140,28 @@ data class SearchWords(
     /** What the type group is called: a car's "Body style", a motorbike's "Style", anything else's "Type" (filterTypeTitle()). */
     fun typeTitle(cat: String?): String = when (cat) { "cars" -> this["bodyStyle"]; "motorbikes" -> this["style"]; else -> this["type"] }
 
+    /** What the make group is called: a part's "Suits make", a helmet's or an outboard's "Brand", else "Make" (filterMakeTitle()). */
+    fun makeTitle(cat: String?): String = this[if (ownBrand(cat)) "brand" else if (cat in parts) "suitsMake" else "makeModel"]
+
+    /** "Any make", or "Any brand" (filterAnyMake()). */
+    fun anyMake(cat: String?): String = this[if (ownBrand(cat)) "anyBrand" else "anyMake"]
+
+    /** Whether its make is its own brand (a Shoei helmet, a Yamaha outboard), not what it suits. */
+    fun ownBrand(cat: String?): Boolean = parts[cat]?.brands?.isNotEmpty() == true
+
+    /** What goes with the category being searched (alsoSee()), each a search of its own: a motorbike's parts keep its make and
+     *  model, since that's what a part suits; a helmet's or an outboard's brand is its own, so those start fresh. */
+    fun alsoSee(f: Map<String, String>): List<Pair<String, Map<String, String>>> = goesWith[f["cat"]].orEmpty().map { c ->
+        val make = f["make"].orEmpty().takeIf { it.isNotEmpty() && !ownBrand(f["cat"]) && !ownBrand(c.id) }
+        c.label to buildMap {
+            put("cat", c.id)
+            if (make != null) {
+                put("make", make)
+                f["model"]?.takeIf { it.isNotEmpty() }?.let { put("model", it) }
+            }
+        }
+    }
+
     /** The orders a category offers: every one for vehicles, none of a vehicle's own for parts and what's towed; "Nearest
      *  first" only while the search is near a place (sortsFor()). */
     fun sorts(cat: String?, near: Boolean = false): List<Choice> {
@@ -145,12 +177,16 @@ data class SearchWords(
     fun kms(cat: String?): List<FilterOption> = if ((cat ?: "") in bigKmCategories) bigKms else kms
 
     /** makesFor(): every make, or those the category has. */
-    fun makesFor(cat: String?): List<String> = makes.filter { m -> cat == null || cat == "cheap" || m.cats.any { it.cat == cat } }.map { it.make }
+    fun makesFor(cat: String?): List<String> {
+        parts[cat]?.let { p -> return p.brands.ifEmpty { p.suits.flatMap { makesFor(it) }.distinct() } }
+        return makes.filter { m -> cat == null || cat == "cheap" || m.cats.any { it.cat == cat } }.map { it.make }
+    }
 
-    /** modelsFor(): a make's models in a category, or all of them in turn. */
+    /** modelsFor(): a make's models in a category, or all of them in turn; what a part suits, and none for gear and boat parts. */
     fun modelsFor(make: String?, cat: String?): List<String> {
         if (make.isNullOrEmpty()) return emptyList()
         val m = makes.firstOrNull { it.make.lowercase() == make.lowercase() } ?: return emptyList()
+        parts[cat]?.let { p -> return p.suits.flatMap { c -> m.cats.firstOrNull { it.cat == c }?.models.orEmpty() }.distinct() }
         if (cat != null && cat != "cheap") m.cats.firstOrNull { it.cat == cat }?.let { return it.models }
         return m.cats.flatMap { it.models }
     }

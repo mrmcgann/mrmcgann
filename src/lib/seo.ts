@@ -1,7 +1,7 @@
 // Search engine copy and structured data (schema.org JSON-LD), built only from the listing's own facts.
 // Pure: used by the pages, the sitemap, the SEO audit and the unit tests. Never invent facts, counts or
 // prices: Google shows these, and the ACCC holds us to them like any other ad.
-import { CAT, STATE_NAMES, canonicalMake, modelsFor } from "./vehicles.ts";
+import { CAT, PARTS_CATEGORIES, STATE_NAMES, canonicalMake, modelsFor } from "./vehicles.ts";
 import { CHECK_KEYS } from "./listing.ts";
 import type { Lot } from "./types";
 
@@ -71,7 +71,7 @@ export function lotSeoDescription(l: SeoLot, allIn: number | null, market = fals
 
 const FUEL: Record<string, string> = { petrol: "Gasoline", diesel: "Diesel", electric: "Electric", hybrid: "Hybrid", lpg: "LPG" };
 const schemaType = (cat: string | null | undefined) => (["cars", "utes", "vans", "specialist-cars", "wrecked-cars"].includes(String(cat)) ? "Car"
-  : cat === "motorbikes" ? "Motorcycle" : cat === "buses" ? "BusOrCoach" : cat === "car-parts" || cat === "car-stereos" ? "Product" : "Vehicle");
+  : cat === "motorbikes" ? "Motorcycle" : cat === "buses" ? "BusOrCoach" : (PARTS_CATEGORIES as string[]).includes(String(cat)) ? "Product" : "Vehicle");
 
 /** schema.org Vehicle/Car. An Offer only where there's a fixed price someone can actually pay: Buy Now, at its
  *  all-in amount, or (the marketplace) an asking price. Auctions (the price changes with every bid) and sold vehicles
@@ -162,7 +162,7 @@ export const HOME_WORDS = {
   sell: "Sell it yourself.",
   /** with the cheapest listing ("$9"), once the prices are known */
   sellLine: (from: string | null) =>
-    `List in a few minutes from your phone, by auction or with an asking price.${from ? ` Vehicles from ${from} to list, parts and stereos free` : " Parts and stereos are free to list"} (a small success fee when they sell). Buyers pay you directly.`,
+    `List in a few minutes from your phone, by auction or with an asking price.${from ? ` Vehicles from ${from} to list, parts and gear free` : " Parts and gear are free to list"} (a small success fee when they sell). Buyers pay you directly.`,
   list: "Start a listing",
   fees: "See the fees",
 };

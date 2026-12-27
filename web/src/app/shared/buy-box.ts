@@ -19,7 +19,7 @@ import type { DeliveryChoice } from '@/lib/shipping';
 type Live = { status: string; ends_at: string | null; quantity: number; quantity_sold: number; rev?: number };
 
 /**
- * A Buy Now only listing's box (migration 89; the reference site's multiple-quantity listings, for parts and accessories): its
+ * A Buy Now only listing's box (migration 89; the reference site's multiple-quantity listings, for parts and gear): its
  * price each, how many are left, how many the member wants (as many as are left), and Buy Now, reviewed before it's
  * bought. Each purchase is a sale of its own, paid to the seller directly; what's left stays current from the edge's
  * copy of the listing, and it closes once they've all sold. The rules are the database's (buy_now()); the words both

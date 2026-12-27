@@ -93,7 +93,7 @@ public static partial class ListingsEndpoints
               'bank', (select jsonb_build_object('name', account_name, 'bsb', bsb, 'account', account_number, 'payid', coalesce(payid, ''))
                          from seller_bank where seller_id = $2),
               'media_max', lot_media_max($1),
-              -- a listing's video (migration 124): a car part's is a business's with a store on show
+              -- a listing's video (migration 124): parts and gear have one from a business with a store on show
               'video_store', exists (select 1 from stores st where st.owner_id = $2 and store_live(st)))::text
             """, [id, who.UserId!.Value, site.Value.PhotoBase]) ?? "{}")!;
         var priv = extra["priv"] as JsonObject;
@@ -112,7 +112,7 @@ public static partial class ListingsEndpoints
             // the account their buyers pay into, from their last listing (they check it on the last step), and how many
             // photos this one can have (lot_media_max: 10, or 20 on Standard and Premium)
             ["bank"] = extra["bank"]?.DeepClone(), ["mediaMax"] = Js.Truthy(extra["media_max"]) ? extra["media_max"]!.DeepClone() : 10,
-            // its YouTube video (migration 124), and whether this seller can add one to a car part or car stereo
+            // its YouTube video (migration 124), and whether this seller can add one to parts and gear
             ["video"] = lot["youtube"]?.DeepClone(), ["videoStore"] = Js.Truthy(extra["video_store"]),
             ["edit"] = state is null ? null : new JsonObject
             {
@@ -446,7 +446,7 @@ public static partial class ListingsEndpoints
     /// POST { lotId, video }: the listing's video (migration 124), the YouTube link the seller pasted, read as the website
     /// reads it (<see cref="ListingVideo.YouTubeId"/>); "" takes it off. YouTube is asked first whether it plays on other
     /// sites (a slow or down YouTube never stops it); the rest is the database's (listing_video_set(): theirs and open, room
-    /// beside its photos, a car part's from a business with a store).
+    /// beside its photos, for parts and gear from a business with a store).
     /// </summary>
     internal static async Task<IResult> SetVideo(HttpContext ctx, Db db, Limits limits, IVideoCheck videos)
     {

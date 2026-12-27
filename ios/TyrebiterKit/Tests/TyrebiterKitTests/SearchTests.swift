@@ -38,10 +38,39 @@ struct SearchTests {
         #expect(update.button == "Update Tyrebiter")
     }
 
+    @Test func partsAndGearShowTheirOwnDetails() throws {
+        let shared = try Fixture.shared()
+        #expect(Self.list("partFacts").count >= 7)
+        for c in Self.list("partFacts") {
+            guard case var .object(lot) = c["lot"] else { continue }
+            lot["id"] = .number(1); lot["title"] = .string("A part"); lot["status"] = .string("live")
+            let card = try JSONDecoder().decode(CardLot.self, from: try JSONEncoder().encode(JSON.object(lot)))
+            let rows = Words.partFacts(card, variant: lot["variant"]?.string, try #require(shared.category(card.category)))
+            var want: [[String]] = []
+            if case let .array(a) = c["out"] { want = a.map { Self.strings($0) } }
+            #expect(rows.map { [$0.0, $0.1] } == want, "\(c)")
+        }
+    }
+
     @Test func eachCategoryShowsTheWebsitesFilters() throws {
         let search = try Self.words()
         #expect(Self.list("filterGroups").count >= 15)
         for c in Self.list("filterGroups") { #expect(search.groups(c["cat"]?.string) == Self.strings(c["out"]), "\(c)") }
+        // parts and gear (migration 155): the make group's name, and the searches that go with a category
+        #expect(Self.list("filterMakeTitle").count >= 20)
+        for c in Self.list("filterMakeTitle") {
+            #expect(search.makeTitle(c["cat"]?.string) == c["out"]?.string, "\(c)")
+            #expect(search.anyMake(c["cat"]?.string) == c["any"]?.string, "\(c)")
+        }
+        #expect(search.also == "Also see")
+        #expect(Self.list("alsoSee").count >= 20)
+        for c in Self.list("alsoSee") {
+            let out = search.alsoSee(Self.filters(c["f"]))
+            var want: [JSON] = []
+            if case let .array(a) = c["out"] { want = a }
+            #expect(out.map(\.label) == want.map { $0["label"]?.string ?? "" }, "\(c)")
+            #expect(out.map(\.filters) == want.map { Self.filters($0["f"]) }, "\(c)")
+        }
         // the orders each category offers (sortsFor()): no vehicle's year or kilometres for parts and what's towed
         #expect(Self.list("sortsFor").count >= 15)
         for c in Self.list("sortsFor") { #expect(search.sorts(c["cat"]?.string, near: c["near"]?.bool ?? false).map(\.value) == Self.strings(c["out"]), "\(c)") }

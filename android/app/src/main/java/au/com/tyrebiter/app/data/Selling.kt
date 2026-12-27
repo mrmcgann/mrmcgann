@@ -76,6 +76,8 @@ data class SellWords(
     val ones: Map<String, String> = emptyMap(),
     /** A kind with a picture of its own among the suggested categories (KIND_ART: a ute for a ute, not a car). */
     val kindArt: Map<String, String> = emptyMap(),
+    /** An example title for parts and gear, category by category (migration 155). */
+    val titleExamples: Map<String, String> = emptyMap(),
     val fields: Map<String, List<ListField>> = emptyMap(),
     val acks: List<SellerAck> = emptyList(),
     val blank: JsonObject = JsonObject(emptyMap()),
@@ -278,7 +280,7 @@ object SellLines {
 
     fun photosLine(max: Int, one: String, parts: Boolean) =
         "Up to $max. The first one is the cover in search. Good light, the whole $one, then close-ups of anything a buyer should see" +
-            (if (parts) ", including part numbers" else ", including any damage, the dash and the tyres") + "."
+            (if (parts) ", including any labels and part numbers" else ", including any damage, the dash and the tyres") + "."
 
     fun photosMost(max: Int) = "That's the most this listing can have ($max)."
     fun adding(n: Int) = "Adding $n…"
@@ -303,7 +305,7 @@ object SellLines {
         "Saved: your listing shows the changes now.${if (paid != null) " $paid came off your balance; the tax invoice is in My listings." else ""}${if (closes != null) " It now closes $closes." else ""}"
     fun payAndSave(due: Double) = "Pay ${MemberWords.moneyAuto(due)} and save"
     fun takeTitle(t: String) = "Use “$t”"
-    fun titleExample(parts: Boolean, suggestion: String?) = if (parts) "Steel bull bar to suit HiLux N80" else suggestion?.takeIf { it.isNotEmpty() } ?: "2018 Toyota HiLux SR5"
+    fun titleExample(example: String?, suggestion: String?) = example ?: suggestion?.takeIf { it.isNotEmpty() } ?: "2018 Toyota HiLux SR5"
 
     /** A title from the details, the way the reference site titles a vehicle ("2018 Toyota HiLux SR5"); none for parts. */
     fun suggestTitle(year: String, make: String, model: String, variant: String, parts: Boolean): String {

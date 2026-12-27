@@ -91,7 +91,7 @@ describe('SearchBox', () => {
     await wait(0);
     f.detectChanges();
     const cats = [...el.querySelectorAll('.sb-cat')];
-    expect(cats.length).toBe(13);
+    expect(cats.length).toBe(16);
     expect(cats.find((c) => c.getAttribute('href') === '/auctions?cat=cars')?.textContent).toContain('21 live');
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     f.detectChanges();

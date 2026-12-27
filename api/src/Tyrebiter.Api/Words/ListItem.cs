@@ -14,7 +14,7 @@ namespace Tyrebiter.Api.Wording;
 /// </summary>
 public static partial class ListItem
 {
-    private sealed record Category(string One, string Usage, string[] Extras, string Silhouette, string Backdrop, string[] Kinds, bool Road);
+    private sealed record Category(string One, string Usage, string[] Extras, string Silhouette, string Backdrop, string[] Kinds, bool Road, string[]? Parts, bool OwnBrand);
 
     private sealed record Lists(Dictionary<string, Category> Categories, JsonObject Blank, string[] Steps, string[] States, string[] PayMethods, string[] Pickups,
         string[] SellerAcks, string TermsVersion, int SubtitleMax, int WordMax, Dictionary<string, string> ListingWords, ListingPatterns ListingRx,
@@ -130,15 +130,19 @@ public static partial class ListItem
     /// <summary>QUANTITY_MAX: the most of one thing a Buy Now only listing holds (migration 89, the reference site's 1,000).</summary>
     public const int QuantityMax = 1000;
 
-    public static bool IsParts(string c) => c is "car-parts" or "car-stereos";
+    /// <summary>isPartsCategory(): parts and gear, listed free and described by their condition and kind.</summary>
+    public static bool IsParts(string c) => Shared.Categories.TryGetValue(c, out var cat) && cat.Parts is not null;
+
+    /// <summary>ownBrand(): whether its make is its own brand (a Yamaha outboard), not what it suits (a bull bar for a HiLux).</summary>
+    public static bool OwnBrand(string c) => Shared.Categories.TryGetValue(c, out var cat) && cat.OwnBrand;
 
     private static bool IsRoad(string c) => Shared.Categories.TryGetValue(c, out var cat) && cat.Road;
 
     /// <summary>detailFields(): what the details step asks for, by category.</summary>
     public static List<string> DetailFields(string category)
     {
-        if (IsParts(category)) return ["condition", "make", "model"];
         if (!Shared.Categories.TryGetValue(category, out var c)) return [];
+        if (c.Parts is { } asks) return ["condition", .. asks];
         var f = new List<string> { "make", "model", "variant", "year" };
         if (c.Usage == "km") f.Add("odometer");
         if (c.Usage == "hours" || c.Extras.Contains("hours")) f.Add("hours");
@@ -240,10 +244,10 @@ public static partial class ListItem
             }
             case "price":
             {
-                // Buy Now only, with a quantity (migration 89): parts and accessories, its price and how many
+                // Buy Now only, with a quantity (migration 89): parts and gear, its price and how many
                 if (IsText(f["sale"], "buynow"))
                 {
-                    if (!IsParts(category)) return "Buy Now only is for parts and accessories. Choose an auction or an asking price.";
+                    if (!IsParts(category)) return "Buy Now only is for parts and gear. Choose an auction or an asking price.";
                     var price = Whole(f.S("buy_now"));
                     var qty = Whole(f.S("quantity"));
                     if (price is null || price < 1) return "Set the Buy Now price.";
@@ -259,7 +263,7 @@ public static partial class ListItem
                 // an asking price (migration 64): that and nothing else; never for parts
                 if (IsText(f["sale"], "classified"))
                 {
-                    if (category.Length == 0 || IsParts(category)) return "Parts and accessories sell by auction (or Buy Now), not with an asking price.";
+                    if (category.Length == 0 || IsParts(category)) return "Parts and gear sell by auction (or Buy Now), not with an asking price.";
                     var asking = Whole(f.S("asking_price"));
                     if (asking is null || asking < 1) return "Set the asking price.";
                     if (asking > 10_000_000) return "Check the asking price.";
@@ -341,7 +345,7 @@ public static partial class ListItem
             ["vehicle_type"] = c?.Silhouette ?? "car", ["backdrop"] = c?.Backdrop ?? "sun",
             ["title"] = Js.Trim(f.S("title")), ["subtitle"] = OrNull(Js.Trim(f.S("subtitle"))), ["take"] = Js.Trim(f.S("description")),
             ["condition"] = parts && Js.Truthy(f["condition"]) ? f["condition"]!.DeepClone() : null,
-            ["make"] = OrNull(Js.Trim(f.S("make"))), ["model"] = OrNull(Js.Trim(f.S("model"))), ["variant"] = parts ? null : OrNull(Js.Trim(f.S("variant"))),
+            ["make"] = OrNull(Js.Trim(f.S("make"))), ["model"] = OrNull(Js.Trim(f.S("model"))), ["variant"] = DetailFields(category).Contains("variant") ? OrNull(Js.Trim(f.S("variant"))) : null,
             ["year"] = parts ? null : Number(Whole(f.S("year"))), ["odometer"] = parts ? null : Number(Whole(f.S("odometer"))), ["hours"] = parts ? null : Number(Whole(f.S("hours"))),
             ["transmission"] = Js.Truthy(f["transmission"]) ? f["transmission"]!.DeepClone() : null, ["fuel"] = Js.Truthy(f["fuel"]) ? f["fuel"]!.DeepClone() : null,
             ["colour"] = OrNull(Js.Trim(f.S("colour"))),

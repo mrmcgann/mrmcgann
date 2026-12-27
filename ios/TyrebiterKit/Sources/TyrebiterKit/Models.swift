@@ -423,13 +423,15 @@ public struct ListingFacts: Decodable, Sendable, Hashable {
     public var colour: String?
     public var body: String?
     public var engine: String?
+    /// A vehicle's variant, or the size of motorbike gear (migration 155).
+    public var variant: String?
     public var pickup: String?
     public var payMethods: [String]
     public var payNote: String?
     /// How many people have looked at it (one a visitor a day), for "Seller located in … · 40 views".
     public var views: Int
 
-    enum CodingKeys: String, CodingKey { case take, colour, body, engine, pickup, payMethods = "pay_methods", payNote = "pay_note", views }
+    enum CodingKeys: String, CodingKey { case take, colour, body, engine, variant, pickup, payMethods = "pay_methods", payNote = "pay_note", views }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -437,6 +439,7 @@ public struct ListingFacts: Decodable, Sendable, Hashable {
         colour = try c.decodeIfPresent(String.self, forKey: .colour)
         body = try c.decodeIfPresent(String.self, forKey: .body)
         engine = try c.decodeIfPresent(String.self, forKey: .engine)
+        variant = try c.decodeIfPresent(String.self, forKey: .variant)
         pickup = try c.decodeIfPresent(String.self, forKey: .pickup)
         payMethods = try c.decodeIfPresent([String].self, forKey: .payMethods) ?? []
         payNote = try c.decodeIfPresent(String.self, forKey: .payNote)

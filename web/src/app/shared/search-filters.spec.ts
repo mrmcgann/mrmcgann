@@ -65,12 +65,28 @@ describe('SearchFilterPanel', () => {
     expect(on.el.querySelector('tb-near-place')).not.toBeNull();
   });
 
-  it("shows a part's filters in the reference site's order: no make, year or kilometres", async () => {
+  it("shows a part's filters in the reference site's order: what it suits, but no year or kilometres", async () => {
     const { el, groups } = await panel({ cat: 'car-parts' });
-    expect(groups).toEqual(['Category', 'Location', 'Type', 'Price', 'Seller type', 'Listing type']);
+    expect(groups).toEqual(['Category', 'Location', 'Type', 'Suits make', 'Price', 'Seller type', 'Listing type']);
     // each folded group says what's chosen there, the reference site's "All" or "Any" when nothing is
-    expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'Any', 'All', 'All']);
+    expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'All', 'Any', 'All', 'All']);
     expect(Array.from(el.querySelectorAll('.rf-switches .rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met', 'Free shipping']);
+  });
+
+  it('a motorbike part suits a make and model; a helmet has a brand of its own (migration 155)', async () => {
+    const part = await panel({ cat: 'motorbike-parts', make: 'Yamaha' }, { total: 2, makes: { Yamaha: 2 } });
+    const make = part.el.querySelector('[data-testid="filter-make"]') as HTMLSelectElement;
+    expect(make.value).toBe('Yamaha');
+    expect(Array.from(make.options).map((o) => o.textContent?.trim())[0]).toBe('Any make');
+    expect(Array.from((part.el.querySelector('select[aria-label="Model"]') as HTMLSelectElement).options).some((o) => o.textContent?.includes('MT-07'))).toBe(true);
+    TestBed.resetTestingModule();
+    const gear = await panel({ cat: 'motorbike-gear' }, { total: 1, makes: { Shoei: 1 } });
+    expect(gear.groups.slice(0, 4)).toEqual(['Category', 'Location', 'Type', 'Brand']);
+    const brand = gear.el.querySelector('[data-testid="filter-make"]') as HTMLSelectElement;
+    expect(Array.from(brand.options).map((o) => o.textContent?.trim())[0]).toBe('Any brand');
+    expect(Array.from(brand.options).some((o) => o.textContent?.startsWith('Shoei'))).toBe(true);
+    // a helmet's brand has no models to choose from
+    expect(gear.el.querySelector('select[aria-label="Model"]')).toBeNull();
   });
 
   it("Location has the reference site's Pick-up available, for every category (migration 125)", async () => {

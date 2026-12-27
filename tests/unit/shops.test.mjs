@@ -145,7 +145,7 @@ ok('seller terms s 11: your online shop', store?.[1] === '11. Stores (for busine
   && ['Shopify or WooCommerce', 'reads your products and their stock, and adds orders, nothing else', 'Buy Now only', 'for a day',
     "buyer's name, email, mobile", 'so you don\'t sell it twice', 'without their say-so', 'disconnect it any time'].every((w) => shopPara.includes(w)), shopPara);
 ok('seller terms: the page\'s agree link goes to section 11', read('web/src/app/pages/dealer/shop.ts').includes('fragment="s-store"'));
-ok('Help: can I connect my online shop?', /\["Can I connect my online shop\?","Yes, if your business sells car parts or car stereos in its own online shop on Shopify or WooCommerce/.test(flat('help')));
+ok('Help: can I connect my online shop?', /\["Can I connect my online shop\?","Yes, if your business sells parts and gear \(car, motorbike and boat parts, motorbike helmets and clothing, or car stereos\) in its own online shop on Shopify or WooCommerce/.test(flat('help')));
 const privacy = flat('privacy');
 ok('Privacy: what we collect, who sees what, how long we keep it', privacy.includes('If your business connects its online shop: the shop')
   && privacy.includes('When you buy from a business that has connected its own online shop, we send your name, email, mobile')

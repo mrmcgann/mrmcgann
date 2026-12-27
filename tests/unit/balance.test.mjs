@@ -1,4 +1,4 @@
-// Tyrebiter the reference site's way (migration 50): the balance, authentication, parts prices and the 13 categories hold
+// Tyrebiter the reference site's way (migration 50): the balance, authentication, parts prices and the categories (migration 155's) hold
 // together between the database and the website.
 import fs from 'fs';
 import { balanceRules, topUpFee, withdrawalPayout, minWithdrawal, balanceError, authenticateLine, topUpFeeLine, withdrawLine, BALANCE_PAYS,
@@ -12,6 +12,7 @@ import { certNeeded } from '../../src/lib/transfer.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m50 = fs.readFileSync(new URL('../../supabase/migrations/20261211000050_balance_authentication.sql', import.meta.url), 'utf8');
+const m155 = fs.readFileSync(new URL('../../supabase/migrations/20261231000155_parts_and_gear.sql', import.meta.url), 'utf8');
 
 // the settings the migration stores are the website's defaults
 const sqlBalance = m50.match(/'balance', jsonb_build_object\(([\s\S]*?)\)\)/)?.[1] || '';
@@ -38,17 +39,17 @@ ok('parts: the migration\'s prices are the website\'s', /'basic', 0, 'standard',
   && /'success_rate', 0\.099, 'success_cap', 409/.test(sqlParts), sqlParts);
 ok('parts: car parts and stereos are the parts band', isParts('car-parts') && isParts('car-stereos') && !isParts('cars') && lotBand('car-parts', 50000) === PARTS_BAND && lotBand('cars', 25000) === 2);
 ok('parts: free Basic, $3.24 Premium, a $0.45 subtitle', packagePrice('basic', PARTS_BAND) === 0 && packagePrice('premium', PARTS_BAND) === 3.24
-  && extraPrice('subtitle', null, PARTS_BAND) === 0.45 && planPrice({ package: 'standard', extras: ['feature'] }, PARTS_BAND) === 3.64 && bandLabel(PARTS_BAND) === 'Parts and accessories');
+  && extraPrice('subtitle', null, PARTS_BAND) === 0.45 && planPrice({ package: 'standard', extras: ['feature'] }, PARTS_BAND) === 3.64 && bandLabel(PARTS_BAND) === 'Parts and gear');
 ok('vehicles: prices unchanged ($49 Basic over $20,000, $5 subtitle)', packagePrice('basic', 2) === 49 && extraPrice('subtitle') === 5);
 
-// the 13 categories, in the reference site's order
-const sqlCats = m50.match(/then array\[([^\]]+)\]\n    else coalesce\(\(select array\(select jsonb_array_elements_text\(value->'categories'\)\)/)?.[1]?.replace(/'/g, '').split(',') || [];
-ok('categories: the website and the database list the same 13, in the same order', MARKET_CATEGORIES.join() === sqlCats.join() && sqlCats.length === 13, JSON.stringify([MARKET_CATEGORIES, sqlCats]));
+// the reference site's 13 categories, with motorbike parts, motorbike gear and boat parts of their own (migration 155), A to Z
+const sqlCats = m155.match(/then array\[([^\]]+)\]\n    else coalesce\(\(select array\(select jsonb_array_elements_text\(value->'categories'\)\)/)?.[1]?.replace(/'/g, '').split(',') || [];
+ok('categories: the website and the database list the same 16, in the same order', MARKET_CATEGORIES.join() === sqlCats.map((c) => c.trim()).join() && sqlCats.length === 16, JSON.stringify([MARKET_CATEGORIES, sqlCats]));
 ok('categories: each has a name, a picture and its kinds', MARKET_CATEGORIES.every((k) => CAT[k] && CAT[k].label && CAT[k].silhouette && CAT[k].kinds.length >= 3));
-ok("categories: the names on the reference site", ['Aircraft', 'Boats & marine', 'Buses', 'Car parts & accessories', 'Car stereos', 'Caravans & motorhomes', 'Cars', 'Horse floats', 'Motorbikes',
-  'Specialist cars', 'Trailers', 'Trucks', 'Wrecked cars'].join() === MARKET_CATEGORIES.map((k) => CAT[k].label).join(), MARKET_CATEGORIES.map((k) => CAT[k].label).join());
+ok("categories: the names on the reference site, and our three", ['Aircraft', 'Boat parts & accessories', 'Boats & marine', 'Buses', 'Car parts & accessories', 'Car stereos', 'Caravans & motorhomes', 'Cars', 'Horse floats',
+  'Motorbike helmets & clothing', 'Motorbike parts & accessories', 'Motorbikes', 'Specialist cars', 'Trailers', 'Trucks', 'Wrecked cars'].join() === MARKET_CATEGORIES.map((k) => CAT[k].label).join(), MARKET_CATEGORIES.map((k) => CAT[k].label).join());
 ok('categories: utes and vans are kinds of car', CAT.cars.kinds.some(([k]) => k === 'ute') && CAT.cars.kinds.some(([k]) => k === 'van'));
-const sqlTypes = m50.match(/lots_vehicle_type_check\n  check \(vehicle_type in \(([^)]+)\)\)/)?.[1]?.replace(/'/g, '').split(',') || [];
+const sqlTypes = m155.match(/lots_vehicle_type_check\n  check \(vehicle_type in \(([^)]+)\)\)/)?.[1]?.replace(/['\s]/g, '').split(',') || [];
 ok('categories: every picture is a vehicle type the database accepts', CATEGORIES.every((c) => sqlTypes.includes(c.silhouette)), JSON.stringify(sqlTypes));
 const p1 = parseQuery('dual cab ute under 30k'), p2 = parseQuery('horse float'), p3 = parseQuery('cessna plane'), p4 = parseQuery('carplay head unit'), p5 = parseQuery('hj kingswood classic');
 ok('search: "ute" is a car of the ute kind', p1.f.cat === 'cars' && p1.f.type === 'ute', JSON.stringify(p1.f));

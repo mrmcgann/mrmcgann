@@ -141,7 +141,7 @@ public sealed class ListingVideoApiTests(ApiFactory api)
 
         // a car part's is a business's with a store
         r = await Post(mine, "/api/listings/video", new { lotId = part, video = Id });
-        Assert.Equal("Only a business with a store can add a video to a car part or car stereo listing.", (string?)(await Json(r))["error"]);
+        Assert.Equal("Only a business with a store can add a video to parts and gear.", (string?)(await Json(r))["error"]);
 
         // taken off by the seller
         r = await Post(mine, "/api/listings/video", new { lotId = draft, video = "" });

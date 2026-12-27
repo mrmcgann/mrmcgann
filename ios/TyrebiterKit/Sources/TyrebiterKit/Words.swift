@@ -152,6 +152,15 @@ public enum Words {
         return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    /// The details of a part or gear (partFacts()): new or used, its type, then what it suits or its own brand, model and size.
+    public static func partFacts(_ lot: CardLot, variant: String?, _ category: Category) -> [(String, String)] {
+        let condition: String? = lot.condition == "new" ? "New" : lot.condition == "used" ? "Used" : nil
+        let own: [String: String?] = ["make": lot.make, "model": lot.model, "variant": variant]
+        var rows: [(String, String?)] = [("Condition", condition), ("Type", lot.kind.flatMap { category.kinds[$0] })]
+        rows += category.rows.map { r in (r.label, r.of.compactMap { own[$0] ?? nil }.filter { !$0.isEmpty }.joined(separator: " ")) }
+        return rows.compactMap { row in row.1.flatMap { $0.isEmpty ? nil : (row.0, $0) } }
+    }
+
     /// The card's line under the title, as the website's market card: parts by condition and kind, the rest by specLine.
     public static func cardSpec(_ lot: CardLot, _ shared: Shared) -> String? {
         let parts: [String?]

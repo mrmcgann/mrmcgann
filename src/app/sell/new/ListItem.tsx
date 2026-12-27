@@ -1,9 +1,9 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CarArt } from "@/components/CarArt";
-import { CAT, CATEGORIES, makesFor, modelsFor } from "@/lib/vehicles";
+import { CAT, CATEGORIES, makesFor, modelsFor, partMakes, partModels } from "@/lib/vehicles";
 import { FUELS, TRANSMISSIONS } from "@/lib/sellForm";
 import { MARKET_CATEGORIES, MARKET_SELLER_ACKS } from "@/lib/marketplace";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@/lib/listItem";
 import { moneyAuto } from "@/lib/format";
 import { SHIP_MAX } from "@/lib/shipping";
-import { LIST_WORDS as W } from "@/lib/sellWords";
+import { LIST_WORDS as W, partAsks } from "@/lib/sellWords";
 import { RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
 import { cleanPhoto } from "@/lib/photoPrep";
 import { photoUrl } from "@/lib/photos";
@@ -35,8 +35,8 @@ type Locks = readonly (keyof ListingForm)[];
 const EDIT_STEPS: Step[] = ["details", "photos", "price", "delivery"];
 
 const carsLike = (c: string) => ["cars", "specialist-cars", "wrecked-cars"].includes(c);
-const makesOf = (c: string) => (carsLike(c) ? [...new Set([...makesFor("cars"), ...makesFor("utes"), ...makesFor("vans")])].sort() : isPartsCategory(c) ? makesFor("cars") : makesFor(c));
-const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c) ? [...new Set([...modelsFor(make, "cars"), ...modelsFor(make, "utes"), ...modelsFor(make, "vans")])] : modelsFor(make, c));
+const makesOf = (c: string) => (carsLike(c) ? [...new Set([...makesFor("cars"), ...makesFor("utes"), ...makesFor("vans")])].sort() : isPartsCategory(c) ? partMakes(c) : makesFor(c));
+const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(make, c) : carsLike(c) ? [...new Set([...modelsFor(make, "cars"), ...modelsFor(make, "utes"), ...modelsFor(make, "vans")])] : modelsFor(make, c));
 
 // List an item, the reference site's way (migration 52): a category, the details, photos, the price and how long it runs,
 // pick-up and payment, then the seller terms, and (on the page, once confirmed) how it's shown and paying to list.
@@ -242,8 +242,9 @@ function Details({ f, set, locks = [], editing = false }: { f: ListingForm; set:
       )}
       {parts && (
         <div className="li-grid">
-          {input("make", W.suitsMake, { list: "li-makes", autoComplete: "off", placeholder: "Toyota" })}
-          {input("model", W.suitsModel, { list: "li-models", autoComplete: "off", placeholder: "HiLux" })}
+          {partAsks(f.category).map(([k, label, example]) => (
+            <Fragment key={k}>{input(k, label, { list: k === "make" ? "li-makes" : k === "model" ? "li-models" : undefined, autoComplete: "off", placeholder: example })}</Fragment>
+          ))}
         </div>
       )}
       <datalist id="li-makes">{makes.map((x) => <option key={x} value={x} />)}</datalist>
@@ -265,7 +266,7 @@ function Details({ f, set, locks = [], editing = false }: { f: ListingForm; set:
       )}
 
       <Field label={W.title} hint={<>{W.titleHint}{suggestion && suggestion !== f.title && <> <button type="button" className="linkbtn" onClick={() => set("title", suggestion)}>{W.takeTitle(suggestion)}</button></>}</>}>
-        <input className="input" value={f.title} maxLength={80} onChange={(e) => set("title", e.target.value)} placeholder={W.titleExample(parts, suggestion)} data-testid="li-title" />
+        <input className="input" value={f.title} maxLength={80} onChange={(e) => set("title", e.target.value)} placeholder={W.titleExample(f.category, suggestion)} data-testid="li-title" />
       </Field>
       <Field label={W.description} hint={W.descriptionHint}>
         <textarea className="input" value={f.description} maxLength={6000} onChange={(e) => set("description", e.target.value)} style={{ minHeight: 180 }} data-testid="li-description" />

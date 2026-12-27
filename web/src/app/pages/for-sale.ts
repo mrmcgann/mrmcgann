@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, RESPONSE_INIT, computed, inject } f
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
-import { CAT, STATE_NAMES, type CategoryKey } from '@/lib/vehicles';
+import { CAT, GOES_WITH, GOES_WITH_LEAD, STATE_NAMES, type CategoryKey } from '@/lib/vehicles';
 import { MARKET_FOR_SALE, MARKET_FOR_SALE_NOTE, MARKET_SOLD_NOTE, forSaleTitle, marketForSaleDescription, marketForSaleLede } from '@/lib/marketplace';
 import { searchHref } from '@/lib/search';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/seo';
@@ -62,6 +62,13 @@ interface Page { cat: CategoryKey; state: string | null; live: SearchResult | nu
               <p class="hint" style="margin:0">{{ soldNote }}</p>
             </section>
           }
+          @if (goesWith().length) {
+            <!-- what goes with it: a motorbike's parts and gear, a boat's parts (migration 155) -->
+            <section class="fsale-sec" data-testid="forsale-also">
+              <h2 class="d3" style="font-size:30px">{{ alsoLead }}.</h2>
+              <div class="pill-row">@for (k of goesWith(); track k.key) { <a class="pill pill-soft" [routerLink]="['/for-sale', k.key]">{{ k.label }}</a> }</div>
+            </section>
+          }
           @if (!p.state && states().length) {
             <section class="fsale-sec" data-testid="forsale-states">
               <h2 class="d3" style="font-size:30px">{{ words.byState }}</h2>
@@ -110,6 +117,8 @@ export class ForSalePage {
 
   readonly valid = computed(() => { const p = this.page(); return !!p && !!CAT[p.cat] && (p.state === null || !!STATE_NAMES[p.state]); });
   readonly category = computed(() => (this.page() ? CAT[this.page()!.cat] : null));
+  readonly alsoLead = GOES_WITH_LEAD;
+  readonly goesWith = computed(() => (GOES_WITH[this.page()?.cat as CategoryKey] ?? []).map((k) => CAT[k]));
   readonly where = computed(() => (this.page()?.state ? STATE_NAMES[this.page()!.state!] : 'Australia'));
   readonly title = computed(() => forSaleTitle(this.category()?.label || '', this.page()?.state ? this.where() : null));
   readonly live = computed(() => (this.page()?.live?.lots || []).slice(0, 24));

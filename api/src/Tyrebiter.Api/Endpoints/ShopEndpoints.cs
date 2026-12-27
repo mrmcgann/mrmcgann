@@ -84,9 +84,9 @@ public static class ShopEndpoints
         }
     }
 
-    /// <summary>A category and kind the marketplace has: a car part's or car stereo's.</summary>
+    /// <summary>A category and kind the marketplace has for parts and gear.</summary>
     private static bool KindOk(string? category, string? kind) =>
-        category is "car-parts" or "car-stereos" && kind is { Length: > 0 } k && Stock.Kind(category, k) == k;
+        category is not null && ListItem.IsParts(category) && kind is { Length: > 0 } k && Stock.Kind(category, k) == k;
 
     /// <summary>POST { op }.</summary>
     internal static async Task<IResult> Act(HttpContext ctx, Db db, ShopSync shops, ShopVault vault, IShopWeb web, Limits limits)

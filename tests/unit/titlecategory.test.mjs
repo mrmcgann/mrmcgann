@@ -5,10 +5,10 @@
 import fs from 'fs';
 import {
   MODEL_KINDS, TITLE_CODES, TITLE_CONSOLES, TITLE_DESCRIBES, TITLE_ELSEWHERE, TITLE_EXTRAS, TITLE_FAINT, TITLE_FEATURES, TITLE_LIMITS, TITLE_LOOSE, TITLE_MAKES, TITLE_MODELS,
-  TITLE_TRUCK_KINDS, TITLE_WEAK, TITLE_WHOLE, TITLE_WORDS, TITLE_WRECK, readTitle,
+  TITLE_MOTORS, TITLE_PART_KINDS, TITLE_TRUCK_KINDS, TITLE_WEAK, TITLE_WHOLE, TITLE_WORDS, TITLE_WRECK, readTitle,
 } from '../../src/lib/titleCategory.ts';
 import { BLANK_LISTING, KIND_ART, detailFields, fillFromTitle, filledIn, offerTitle } from '../../src/lib/listItem.ts';
-import { CAT, MAKES, categoryOf } from '../../src/lib/vehicles.ts';
+import { CAT, MAKES, PARTS_CATEGORIES, PART_BRANDS, categoryOf } from '../../src/lib/vehicles.ts';
 import { MARKET_CATEGORIES } from '../../src/lib/marketplace.ts';
 import { norm, readerPhrases } from '../../src/lib/search.ts';
 import { LIST_WORDS } from '../../src/lib/sellWords.ts';
@@ -58,14 +58,25 @@ const took = slow.map((t) => { const from = performance.now(); readTitle(t, YEAR
 ok('never slow, whatever is typed', took.every((ms) => ms < 250), JSON.stringify(took.map(Math.round)));
 
 // ---- the lists name only what there is
+// (parts and gear, migration 155: a boat's motors are boat parts, each kind a part has in another category is one it has, and
+// each brand is written as we write it)
+ok('a boat\'s motors are its outboards', TITLE_MOTORS.length > 3 && TITLE_MOTORS.every((w) => Object.values(TITLE_WORDS['boat-parts']).flat().includes(w)), TITLE_MOTORS.join());
+ok('the kinds a part has elsewhere are kinds there are', Object.entries(TITLE_PART_KINDS).every(([to, from]) => PARTS_CATEGORIES.includes(to)
+  && Object.entries(from).every(([c, kinds]) => PARTS_CATEGORIES.includes(c) && Object.entries(kinds).every(([a, b]) => kindOf(c, a) && kindOf(to, b)))));
+ok('each brand once, A to Z', Object.values(PART_BRANDS).every((list) => new Set(list).size === list.length && JSON.stringify(list) === JSON.stringify([...list].sort((a, b) => a.localeCompare(b, 'en')))),
+  JSON.stringify(Object.values(PART_BRANDS).map((list) => list.filter((b, i) => i && list[i - 1].localeCompare(b, 'en') > 0))));
 ok('its words are for categories sold here, and kinds they have', Object.entries(TITLE_WORDS).every(([c, kinds]) => MARKET_CATEGORIES.includes(c) && Object.keys(kinds).every((k) => kindOf(c, k))),
   JSON.stringify(Object.entries(TITLE_WORDS).flatMap(([c, kinds]) => Object.keys(kinds).filter((k) => !kindOf(c, k)).map((k) => `${c}:${k}`))));
 const words = Object.values(TITLE_WORDS).flatMap((kinds) => Object.values(kinds).flat());
-const twice = words.filter((w, i) => words.indexOf(w) !== i);
-ok('each word is one thing', twice.length === 0, twice.join(', '));
+// (a part's words can be a car's, a motorbike's and a boat's, each with its own kind: "exhaust", "seat")
+const twiceIn = (list) => list.filter((w, i) => list.indexOf(w) !== i);
+const ofParts = Object.keys(TITLE_WORDS).filter((c) => PARTS_CATEGORIES.includes(c)), rest = Object.keys(TITLE_WORDS).filter((c) => !PARTS_CATEGORIES.includes(c));
+const flat = (c) => Object.values(TITLE_WORDS[c]).flat();
+const twice = [...twiceIn([...rest.flatMap(flat), ...new Set(ofParts.flatMap(flat))]), ...ofParts.flatMap((c) => twiceIn(flat(c)))];
+ok('each word is one thing (a part\'s, one kind in each category it can go in)', twice.length === 0, twice.join(', '));
 const every = [...words, ...TITLE_ELSEWHERE, ...TITLE_FEATURES, ...TITLE_WHOLE, ...Object.values(TITLE_WRECK).flat()];
 ok('each is written as a title is read (small letters, no punctuation)', every.every((w) => w === norm(w) && w.length > 0), every.filter((w) => w !== norm(w)).join(', '));
-const parts = new Set([...Object.values(TITLE_WORDS['car-parts']).flat(), ...Object.values(TITLE_WORDS['car-stereos']).flat()]);
+const parts = new Set(ofParts.flatMap(flat));
 const nouns = new Set([...words, ...readerPhrases().map((p) => p.words.join(' '))]);
 ok('the weak ones, and what people add to a vehicle, are parts', [...TITLE_WEAK, ...TITLE_EXTRAS].every((w) => parts.has(w)), [...TITLE_WEAK, ...TITLE_EXTRAS].filter((w) => !parts.has(w)).join(', '));
 ok('the faint, loose and describing ones, and a boat\'s console, are words it knows', [...TITLE_FAINT, ...TITLE_LOOSE, ...TITLE_DESCRIBES, ...TITLE_CONSOLES, ...Object.keys(TITLE_TRUCK_KINDS)].every((w) => nouns.has(w)),

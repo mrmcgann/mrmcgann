@@ -430,6 +430,23 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                 }
                             }
                         }
+                        // what goes with the category (migration 155): a motorbike's parts and gear, a boat's parts, a car's parts
+                        // and stereos
+                        val also = words.alsoSee(f)
+                        if (also.isNotEmpty()) {
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(words.also, style = T.label.copy(color = C.muted))
+                                also.forEach { (label, to) ->
+                                    Text(
+                                        label, style = T.label.copy(color = C.blue),
+                                        modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Results(SearchQuery.write(to, words.keys), label)) }.padding(vertical = 8.dp),
+                                    )
+                                }
+                            }
+                        }
                         view.saveError?.let { Notice(it, Modifier.padding(horizontal = Shape.gutter)) }
                         // the results of a photo search say so, with another try
                         note?.let { PhotoNoteBox(it, shared.words.photo, act.photo ?: {}, Modifier.padding(horizontal = Shape.gutter)) }
@@ -553,12 +570,13 @@ private fun FilterGroup(
             }
         }
         "how" -> FilterSection(words["listingType"]) { FilterChips(f, change, words["any"], words.listingTypes, "how", null) }
-        "make" -> FilterSection(words["makeModel"]) {
-            SelectBox("Make", listOf(FilterOption("", words["anyMake"])) + words.makes(f, facets).map { m -> FilterOption(m, m + n(facets?.let { it.makes[m] ?: 0 })) }, f["make"] ?: "") {
+        // a make, what a part suits, or a helmet's or an outboard's own brand (which has no list of models: migration 155)
+        "make" -> FilterSection(words.makeTitle(f["cat"])) {
+            SelectBox(words.makeTitle(f["cat"]), listOf(FilterOption("", words.anyMake(f["cat"]))) + words.makes(f, facets).map { m -> FilterOption(m, m + n(facets?.let { it.makes[m] ?: 0 })) }, f["make"] ?: "") {
                 change(mapOf("make" to it, "model" to ""))
             }
             val make = f["make"]
-            if (!make.isNullOrEmpty()) {
+            if (!make.isNullOrEmpty() && words.models(f, facets).isNotEmpty()) {
                 SelectBox("Model", listOf(FilterOption("", words["anyModel"])) + words.models(f, facets).map { m -> FilterOption(m, m + n(facets?.models?.get("$make|$m"))) }, f["model"] ?: "") {
                     change(mapOf("model" to it))
                 }

@@ -157,10 +157,17 @@ data class Category(
     val short: String,
     val backdrop: String,
     val silhouette: String,
-    /** Car parts and stereos: listed free, sold with a success fee, described by condition and kind. */
+    /** Parts and gear (car, motorbike and boat parts, motorbike helmets and clothing, car stereos): listed free, sold with a
+     *  success fee, described by condition and type, then [rows] (migration 155). */
     val parts: Boolean = false,
     val kinds: Map<String, String> = emptyMap(),
+    /** Parts and gear: what a part suits ("Suits": its make and model), or its own brand, model or size. */
+    val rows: List<PartRow> = emptyList(),
 )
+
+/** One of those rows: its label and which of the listing's own columns it's made of. */
+@Serializable
+data class PartRow(val label: String = "", val of: List<String> = emptyList())
 
 @Serializable
 data class Zone(val tz: String, val name: String)
@@ -592,6 +599,8 @@ data class ListingFacts(
     val colour: String? = null,
     val body: String? = null,
     val engine: String? = null,
+    /** A vehicle's variant, or the size of motorbike gear (migration 155). */
+    val variant: String? = null,
     val pickup: String? = null,
     @SerialName("pay_methods") val payMethods: List<String> = emptyList(),
     @SerialName("pay_note") val payNote: String? = null,

@@ -109,6 +109,12 @@ public sealed class ListingHelpApiTests(ApiFactory api)
         Assert.Equal("car-parts:exterior | cars:ute", Ideas(await Read("2018 Toyota HiLux canopy")));
         Assert.Equal("cars:ute", Ideas(await Read("2018 Toyota HiLux SR5 with canopy and tow bar")));
         Assert.Equal("caravans:camper", Ideas(await Read("Jayco Swan camper trailer")));
+        // parts and gear each have their own place (migration 155), and what a part suits comes with it
+        var exhaust = await Read("Akrapovic exhaust to suit Yamaha MT-07");
+        Assert.Equal("motorbike-parts:exhausts", Ideas(exhaust));
+        Assert.Equal(("Yamaha", "MT-07"), ((string?)exhaust["make"], (string?)exhaust["model"]));
+        Assert.Equal("motorbike-gear:helmets", Ideas(await Read("Shoei NXR2 full face helmet, size L")));
+        Assert.Equal("boat-parts:outboards", Ideas(await Read("Yamaha F90 outboard, long shaft")));
 
         // one that says nothing, says something nobody lists here, or isn't words: no ideas, and the seller picks
         foreach (var none in new JsonNode?[] { "Honda generator", "asdf", "", null, 2018, "  " }) Assert.Equal("", Ideas(await Read(none)));

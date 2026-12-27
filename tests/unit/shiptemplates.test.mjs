@@ -93,7 +93,7 @@ ok('combined: the database refuses it with nothing to send it with', m92.include
 
 // a stock file names one: its own column, or by name in its shipping (the reference site's bulk listing tool)
 const col = STOCK_COLUMNS.find((c) => c.key === 'ship_template');
-ok('stock: a Shipping template column, for car parts and car stereos', col?.head === 'Shipping template' && col.what.startsWith('For a car part or car stereo')
+ok('stock: a Shipping template column, for parts and gear', col?.head === 'Shipping template' && col.what.startsWith('For parts and gear')
   && STOCK_COLUMNS.find((c) => c.key === 'shipping')?.what.includes('the name of one of your shipping templates') && STOCK_WORDS.badShipping.includes('the name of one of your shipping templates'));
 ok('stock: a name it hasn\'t got, in words', STOCK_WORDS.noTemplate.replace('{name}', 'Pallet') === "There's no shipping template called Pallet. Check its name on your Shipping templates page.");
 

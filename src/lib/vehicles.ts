@@ -1,15 +1,16 @@
 // Everything Tyrebiter can list: the categories the reference site sells (migration 50, Rory 11 December 2026): Aircraft,
 // Boats & marine, Buses, Car parts & accessories, Car stereos, Caravans & motorhomes, Cars (utes and vans are kinds of
-// car), Horse floats, Motorbikes, Specialist cars, Trailers, Trucks and Wrecked cars. Utes, vans and machinery stay for
-// the agent model and old listings.
+// car), Horse floats, Motorbikes, Specialist cars, Trailers, Trucks and Wrecked cars; and, as categories of their own,
+// what it keeps under Motorbikes and Boats: Motorbike parts, Motorbike gear and Boat parts (migration 155, 27 December
+// 2026). Utes, vans and machinery stay for the agent model and old listings.
 // Shared by the browser (search bar, filters) and the server (search API).
 // Plain TypeScript with relative imports only, so tests can run it directly.
 import { distanceLine } from "./places.ts";
-import { CAT, CATEGORIES } from "./categories.ts";
+import { CAT, CATEGORIES, PARTS_CATEGORIES } from "./categories.ts";
 import type { CategoryKey, VehicleType } from "./categories.ts";
 
 // the categories, their groups and the menus live in categories.ts (the website's first download takes only them)
-export { CAT, CATEGORIES, CATEGORY_GROUPS, groupCats, navMenus } from "./categories.ts";
+export { CAT, CATEGORIES, CATEGORY_GROUPS, GOES_WITH, GOES_WITH_LEAD, OWN_BRAND, PARTS_CATEGORIES, groupCats, navMenus } from "./categories.ts";
 export type { Category, CategoryGroup, CategoryKey, NavMenu, Usage, VehicleType } from "./categories.ts";
 
 /** Truck specifications: the words for the listing and the choices in the editor (migration 37). */
@@ -279,13 +280,34 @@ export function licenceCheckLine(licenceClass?: string | null): string {
 }
 
 /** Every make that sells in a category (or all makes), in popularity order. */
-export function makesFor(cat?: string | null) {
+export function makesFor(cat?: string | null): string[] {
+  if (PARTS_CATEGORIES.includes(cat as CategoryKey)) return partMakes(cat!);
   return Object.keys(MAKES).filter((m) => !cat || cat === "cheap" || MAKES[m][cat as CategoryKey]);
 }
+/** The brands offered as someone lists motorbike gear, a boat part or a car stereo (they can type any other). */
+export const PART_BRANDS: Partial<Record<CategoryKey, string[]>> = {
+  "motorbike-gear": ["100%", "AGV", "Airoh", "Alpinestars", "Arai", "Bell", "BMW", "Dainese", "Draggin", "DriRider", "Fly Racing", "Forma", "Fox", "Furygan", "Gaerne", "Harley-Davidson", "HJC", "Ixon",
+    "Klim", "Leatt", "LS2", "Macna", "MotoDry", "Nolan", "O'Neal", "Rev'It!", "Richa", "Rjays", "RST", "Schuberth", "Scorpion", "Scott", "Shark", "Shoei", "Sidi", "TCX", "Thor", "Troy Lee Designs"],
+  "boat-parts": ["Evinrude", "Fusion", "Garmin", "GME", "Honda", "Humminbird", "Icom", "Jabsco", "Johnson", "Lewmar", "Lowrance", "Mariner", "Mercruiser", "Mercury", "Minn Kota", "Muir", "Parsun", "Raymarine", "Ronstan",
+    "Rule", "Sea-Doo", "Simrad", "Solas", "Suzuki", "Tohatsu", "Volvo Penta", "Yamaha"],
+  "car-stereos": ["Alpine", "Audison", "Axis", "Blaupunkt", "Clarion", "Focal", "Garmin", "Hertz", "Infinity", "JBL", "JL Audio", "JVC", "Kenwood", "Kicker", "MTX", "Navman", "Pioneer", "Rockford Fosgate",
+    "Sony", "TomTom", "Uniden"],
+};
+/** What a part suits (utes and vans have makes and models of their own). */
+export const PARTS_SUIT: Partial<Record<CategoryKey, CategoryKey[]>> = {
+  "car-parts": ["cars", "utes", "vans"], "motorbike-parts": ["motorbikes"],
+};
+/** The makes offered for parts and gear: the ones a car's or motorbike's part can suit, or its own brand. */
+export const partMakes = (cat: string): string[] =>
+  PART_BRANDS[cat as CategoryKey] ?? [...new Set((PARTS_SUIT[cat as CategoryKey] ?? []).flatMap((c) => makesFor(c)))];
+/** The models offered for a part, once its make is chosen (gear, a boat part or a stereo has its own, typed). */
+export const partModels = (make: string, cat: string): string[] =>
+  PART_BRANDS[cat as CategoryKey] ? [] : [...new Set((PARTS_SUIT[cat as CategoryKey] ?? []).flatMap((c) => (MAKES[make]?.[c] ? modelsFor(make, c) : [])))];
 /** Models for a make, optionally limited to one category. */
-export function modelsFor(make?: string | null, cat?: string | null) {
+export function modelsFor(make?: string | null, cat?: string | null): string[] {
   if (!make) return [];
   const key = Object.keys(MAKES).find((m) => m.toLowerCase() === make.toLowerCase());
+  if (PARTS_CATEGORIES.includes(cat as CategoryKey)) return partModels(key ?? make, cat!);
   if (!key) return [];
   const byCat = MAKES[key];
   if (cat && cat !== "cheap" && byCat[cat as CategoryKey]) return byCat[cat as CategoryKey]!;

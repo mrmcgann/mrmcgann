@@ -70,7 +70,7 @@ export const PARTNER_ERRORS: [code: string, status: number, what: string][] = [
   ["bad_request", 400, "Something in the request isn't right: `error` says what."],
   ["not_found", 404, "No listing with that stock number, or no such lead or question."],
   ["problem", 422, "The listing (or answer) can't go as it is: `error` says why, in the words List an item uses."],
-  ["full", 409, "No room left in the business's dealer package for another listing (a car part or car stereo needs none)."],
+  ["full", 409, "No room left in the business's dealer package for another listing (parts and gear need none)."],
   ["running", 409, "A stock file is being brought in for the business: try again in a minute."],
   ["rate_limited", 429, "Too many calls this minute (or token requests this hour): wait for `Retry-After`."],
 ];
@@ -89,7 +89,7 @@ const PARTNER_PHOTOS = `A list of its photos' web addresses (https://), in order
 /** A listing's video (migration 126): as a stock file's, but sent empty to take it off. */
 const PARTNER_VIDEO = "Its YouTube video: the link from YouTube's Share button, or the video's key (the 11 characters after v= in its address). It's one of its photos and videos, so when there isn't room beside them it takes the place of the last photo. Leave it out to keep the video it has, or send it empty to take off one your software put on (one added on Tyrebiter stays).";
 
-/** What the API reads a listing's fields as: its fields, the categories it lists (car parts and car stereos too, Buy Now
+/** What the API reads a listing's fields as: its fields, the categories it lists (parts and gear too, Buy Now
  *  only: migration 91) and their kinds, the fuels, transmissions and states, by the words dealer software uses. GET
  *  /api/partner/v1/metadata. */
 export function partnerMetadata() {
@@ -168,7 +168,7 @@ export const SOFTWARE_PAGE = {
     `Switched off by Tyrebiter on ${day}: ${String(why ?? "").trim().replace(/[.!? ]+$/, "")}. Once that's sorted, connect your software again, with a new secret.`,
   contact: "Contact us",
   max: `You can connect up to ${PARTNER_LIMITS.connections} pieces of software. Switch one off to connect another.`,
-  stockNote: "Listing your stock through the API needs your store on show and your stock settings finished, as stock uploads do. Car parts and car stereos list free; anything else comes with a dealer package.",
+  stockNote: "Listing your stock through the API needs your store on show and your stock settings finished, as stock uploads do. Parts and gear (car, motorbike and boat parts, motorbike helmets and clothing, and car stereos) list free; anything else comes with a dealer package.",
   stockLink: "Your stock settings",
   oneWay: "Use one way to keep your stock up to date: a feed that takes down what's missing from it takes down what your software listed through the API too.",
   docs: "For your software provider: our Dealer software API page",
@@ -221,7 +221,7 @@ export const DEVELOPER_PAGE = {
   connect: [
     "The business opens Software on its dealer dashboard, names your software, chooses what it can do (its stock, its leads or both) and gives you the client ID and secret we show it. We show the secret once.",
     "Each business connects your software itself, and can switch it off at any time. Keep its secret on your servers, never in an app or a web page.",
-    "Listing stock needs the business's store on show (approved by our team and paid for), and its stock settings finished first (where its stock is, GST, and its declarations for every listing its software or files make). Car parts and car stereos list free; anything else comes with a dealer package. GET /api/partner/v1/account says whether it can list now, and if not, why.",
+    "Listing stock needs the business's store on show (approved by our team and paid for), and its stock settings finished first (where its stock is, GST, and its declarations for every listing its software or files make). Parts and gear (car, motorbike and boat parts, motorbike helmets and clothing, and car stereos) list free; anything else comes with a dealer package. GET /api/partner/v1/account says whether it can list now, and if not, why.",
   ],
   tokenTitle: "Getting a token",
   token: [
@@ -245,7 +245,7 @@ export const DEVELOPER_PAGE = {
   stock: [
     "PUT /api/partner/v1/stock/{stock_number} lists it, or changes its listing: the body is a JSON object of its fields, by these keys. Values are text, numbers, or true or false; the words dealer software uses are read as a stock file's are (GET /api/partner/v1/metadata lists them).",
     "A new listing is an asking price, checked by List an item's own rules: what's wrong comes back as 422 with why. One with photos waits for them (we fetch each from its address), then goes live. Fields you leave out stay as they are; leave photos out to keep the photos it has, and video out to keep its video.",
-    "A car part or car stereo is Buy Now only: its price is for one, with how many you've got (quantity 0 takes it down), its condition, pick-up and shipping. Once some have sold, only its quantity changes: how many are left.",
+    "Parts and gear are Buy Now only: the price is for one, with how many you've got (quantity 0 takes the listing down), its condition, pick-up and shipping. Once some have sold, only its quantity changes: how many are left.",
     "The answer says what happened (result: added, changed or unchanged; pending, with 202, when we're still finishing it: ask for the listing again in a moment) and the listing as it is now, with a note when only part of it changed.",
   ],
   field: "Field",

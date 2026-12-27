@@ -787,7 +787,7 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
             Field(w.list["regoExpiry"], form.text("rego_expiry"), set("rego_expiry"), placeholder = "YYYY-MM-DD")
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Field(w.list["title"], form.text("title"), set("title"), hint = w.list["titleHint"], placeholder = SellLines.titleExample(parts, suggestion))
+            Field(w.list["title"], form.text("title"), set("title"), hint = w.list["titleHint"], placeholder = SellLines.titleExample(w.titleExamples[form.category], suggestion))
             if (offered.isNotEmpty()) TextLink(SellLines.takeTitle(offered), { model.form = model.form.with("title", offered) })
         }
         LongField(w.list["description"], form.text("description"), set("description"), hint = w.list["descriptionHint"])

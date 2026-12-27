@@ -11,8 +11,11 @@ fun artResource(type: String?): Int = when (type) {
     "caravan" -> R.drawable.art_caravan
     "classic" -> R.drawable.art_classic
     "float" -> R.drawable.art_float
+    "helmet" -> R.drawable.art_helmet
     "part" -> R.drawable.art_part
     "plane" -> R.drawable.art_plane
+    "propeller" -> R.drawable.art_propeller
+    "sprocket" -> R.drawable.art_sprocket
     "stereo" -> R.drawable.art_stereo
     "tractor" -> R.drawable.art_tractor
     "trailer" -> R.drawable.art_trailer

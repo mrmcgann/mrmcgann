@@ -24,7 +24,8 @@ public static partial class Reader
 
     private sealed record Lists(
         Dictionary<string, Regex> Rx, HashSet<string> Stop, HashSet<string> GenericModels, HashSet<string> GenericMakes,
-        Dictionary<string, (string Cat, string[] Models)[]> Makes, List<Phrase> Phrases);
+        Dictionary<string, (string Cat, string[] Models)[]> Makes, List<Phrase> Phrases,
+        Dictionary<string, (string Cat, Dictionary<string, string> Kinds)> PartsFor);
 
     private static readonly Lists L = Load();
 
@@ -38,7 +39,10 @@ public static partial class Reader
         static string[] Strings(JsonNode? a) => [.. a!.AsArray().Select((x) => (string)x!)];
         var makes = r["makes"]!.AsObject().Select((kv) => (Make: kv.Key, Cats: kv.Value!.AsObject().Select((c) => (c.Key, Strings(c.Value))).ToArray())).ToList();
         var lists = new Lists(rx, [.. Strings(r["stop"])], [.. Strings(r["genericModels"])], [.. Strings(r["genericMakes"])],
-            makes.ToDictionary((m) => m.Make, (m) => m.Cats, StringComparer.Ordinal), []);
+            makes.ToDictionary((m) => m.Make, (m) => m.Cats, StringComparer.Ordinal), [],
+            // where a motorbike's and a boat's parts are (PARTS_FOR)
+            r["partsFor"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => ((string)kv.Value!["cat"]!,
+                kv.Value!["kinds"]!.AsObject().ToDictionary((k) => k.Key, (k) => (string)k.Value!, StringComparer.Ordinal)), StringComparer.Ordinal));
 
         // phrases(): every word and phrase the reader knows, longest first; among equal lengths, the states, kinds and
         // options before any make, and popular makes first
@@ -320,6 +324,17 @@ public static partial class Reader
         // listed in Cars or in Wrecked cars)
         if (!Has("cat") && make is not null && (f.TryGetValue("wo", out var wo) ? wo : null) != "writeoff" && CategoryOf(make, model) is { } c)
             f["cat"] = c is "utes" or "vans" ? "cars" : c;
+        // a part for a motorbike or a boat is in its own category ("Harley parts", "MT-07 tyres"), its kind there when it
+        // has one
+        if (f.TryGetValue("cat", out var parts) && parts == "car-parts" && make is not null && L.PartsFor.TryGetValue(CategoryOf(make, model) ?? "", out var theirs))
+        {
+            f["cat"] = theirs.Cat;
+            if (f.TryGetValue("type", out var type))
+            {
+                if (theirs.Kinds.TryGetValue(type, out var there)) f["type"] = there;
+                else f.Remove("type");
+            }
+        }
         if (!Has("cat") && catHint is not null) f["cat"] = catHint;
         if (Has("type") && !Has("cat")) f.Remove("type");
 

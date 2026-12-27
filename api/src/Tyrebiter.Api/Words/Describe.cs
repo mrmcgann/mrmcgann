@@ -87,6 +87,7 @@ public static partial class Describe
         var category = f.S("category");
         if (!Shared.Categories.TryGetValue(category, out var c)) return [];
         var parts = ListItem.IsParts(category);
+        var own = ListItem.OwnBrand(category);
         var F = Shared.Facts;
         var list = new List<(string, string)>();
         void Add(string label, string? v)
@@ -102,9 +103,9 @@ public static partial class Describe
             switch (k)
             {
                 case "condition": Add(F["condition"], f.S("condition") switch { "new" => "New", "used" => "Used", _ => "" }); break;
-                case "make": Add(parts ? F["suitsMake"] : F["make"], f.S("make")); break;
-                case "model": Add(parts ? F["suitsModel"] : F["model"], f.S("model")); break;
-                case "variant": Add(F["variant"], f.S("variant")); break;
+                case "make": Add(own ? F["brand"] : parts ? F["suitsMake"] : F["make"], f.S("make")); break;
+                case "model": Add(parts && !own ? F["suitsModel"] : F["model"], f.S("model")); break;
+                case "variant": Add(parts ? F["size"] : F["variant"], f.S("variant")); break;
                 case "year":
                     var y = ListItem.Whole(f.S("year"));
                     Add(F["year"], y is { } yy && yy >= 1900 ? Js.NumberToString(yy) : "");

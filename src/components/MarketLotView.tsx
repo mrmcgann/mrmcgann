@@ -16,7 +16,7 @@ import { lotCrumbs } from "@/lib/seo";
 import { env } from "@/lib/env";
 import { WRITE_OFF, consumerRights, isElectrified } from "@/lib/listing";
 import { closeLabel } from "@/lib/listingPlans";
-import { deliveryLines, isPartsCategory, paymentLines } from "@/lib/listItem";
+import { deliveryLines, isPartsCategory, partFacts, paymentLines } from "@/lib/listItem";
 import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo } from "@/lib/buyWords";
 import { FINANCE_BOX, listingEstimate } from "@/lib/finance";
 import { AdSlot } from "@/components/ads/AdSlot";
@@ -28,8 +28,7 @@ const shortDate = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: 
 /** The details table, by what it is (the reference site shows the same few facts for each kind). */
 function details(lot: Lot): [string, unknown][] {
   if (isPartsCategory(lot.category)) {
-    return [["Condition", lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null], ["Type", kindLabel(lot.category, lot.kind)],
-      ["Suits", [lot.make, lot.model].filter(Boolean).join(" ") || null], ["Listing", `#${lot.id}`]];
+    return [...partFacts(lot), ["Listing", `#${lot.id}`]];
   }
   const rego = lot.registration === "registered" ? `Registered${lot.rego_state ? ` (${lot.rego_state})` : ""}${lot.rego_expiry ? `, until ${shortDate(lot.rego_expiry)}` : ""}`
     : lot.registration === "unregistered" ? "Unregistered" : null;

@@ -157,7 +157,7 @@ export class LotCard {
 
   readonly parts = computed(() => isParts(this.lot().category));
   private readonly deliverTo = inject(DeliverTo);
-  /** a car part's or stereo's shipping, for where the buyer's delivering to (the reference site shows it on its Marketplace's cards) */
+  /** what parts and gear cost to ship, for where the buyer's delivering to (the reference site shows it on its Marketplace's cards) */
   readonly ship = computed(() => (this.parts() ? cardShipping(this.lot(), this.deliverTo.state()) : null));
   /** the next two photos, for a live Premium listing's larger card (the API sends them only for those) */
   readonly more = computed(() => (this.lot().more || []).filter((x): x is string => !!x).slice(0, 2));
@@ -201,7 +201,7 @@ export class LotCard {
   });
   readonly spec = computed(() => {
     const l = this.lot();
-    // car parts and stereos (isParts, not List an item's rules, so the cards don't carry them into every page)
+    // parts and gear (isParts, not List an item's rules, so the cards don't carry them into every page)
     if (isParts(l.category)) return [l.condition === 'new' ? 'New' : l.condition === 'used' ? 'Used' : null, kindLabel(l.category, l.kind)].filter(Boolean).join(' · ');
     return [specLine(l) || [l.year, l.make].filter(Boolean).join(' '), l.registration === 'unregistered' ? 'Unregistered' : null].filter(Boolean).join(' · ');
   });

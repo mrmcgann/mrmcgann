@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, HostListener, Injector, afterNextRe
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
-import { CAT, type CategoryKey } from '@/lib/vehicles';
-import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, countedSearch, groupTitle, groupValue, quickGroups, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
+import { CAT, GOES_WITH_LEAD, type CategoryKey } from '@/lib/vehicles';
+import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, alsoSee, countedSearch, groupTitle, groupValue, quickGroups, quickKinds, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
 import { MARKET_PAGE_META } from '@/lib/seo';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -49,8 +49,11 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
         @for (g of quick(); track g) {
           <button type="button" class="rf-chip" [class.on]="panel() === g" [class.set]="isSet(g)" [attr.aria-expanded]="panel() === g" (click)="toggle(g)">{{ chipText(g) }}</button>
         }
-        @for (k of kinds(); track k[0]) {
+        @for (k of kinds().kinds; track k[0]) {
           <a class="rf-kind" routerLink="/auctions" [queryParams]="withType(k[0])" [class.on]="filters().type === k[0]">{{ k[1] }}@if (facets()?.types; as t) {<small>({{ count(t[k[0]] || 0) }})</small>}</a>
+        }
+        @if (kinds().all; as n) {
+          <button type="button" class="rf-chip" [class.on]="panel() === 'type'" [attr.aria-expanded]="panel() === 'type'" (click)="toggle('type')" data-testid="all-types">{{ w.allTypes(n) }}</button>
         }
       </div>
       @if (panel(); as p) {
@@ -70,6 +73,10 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
         </div>
       }
       </div>
+      @if (also().length) {
+        <!-- what goes with it: a motorbike's parts and gear, a boat's parts, a car's parts and stereos (migration 155) -->
+        <p class="srch-also" data-testid="also-see"><span>{{ alsoLead }}</span>@for (a of also(); track a.label) { <a routerLink="/auctions" [queryParams]="a.f">{{ a.label }}</a> }</p>
+      }
       @if (photo(); as p) {
         <div class="pn" data-testid="photo-note">
           @if (p.thumb) { <img [src]="p.thumb" alt="" class="pn-thumb" /> }
@@ -134,6 +141,9 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
     .pn-thumb{width:56px;height:56px;object-fit:cover;border-radius:14px;flex-shrink:0}
     .pn-words{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px;font-size:15px;line-height:1.45}
     .pn .btn{background:#FFFFFF}
+    .srch-also{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 20px;font-size:15px;font-weight:700}
+    .srch-also span{color:var(--muted)}
+    .srch-also a{color:var(--blue)}
   `,
 })
 export class SearchPage {
@@ -216,14 +226,14 @@ export class SearchPage {
   readonly sorts = computed(() => sortsFor(this.filters().cat, !!this.filters().near));
   /** the filters beside Refine as chips, and the category's kinds with their counts */
   readonly quick = computed(() => quickGroups(this.filters().cat));
-  readonly kinds = computed<[string, string][]>(() => {
-    const c = this.filters().cat;
-    return c && c !== 'cheap' && c !== 'cars' && CAT[c as CategoryKey] ? CAT[c as CategoryKey].kinds : [];
-  });
+  readonly kinds = computed(() => quickKinds(this.filters(), this.facets()?.types));
   /** how many filters are chosen (beside Refine), never the category, the order or what's shown */
   readonly setCount = computed(() => Object.keys(this.filters()).filter((k) => !['cat', 'sort', 'view', 'q'].includes(k)).length);
   /** the search box's hint: "Search within Cars" on a category, as the reference site's */
   readonly within = computed(() => { const c = this.filters().cat; return c && c !== 'cheap' && CAT[c as CategoryKey] ? this.w.searchWithin(CAT[c as CategoryKey].label) : ''; });
+  /** the categories that go with this one, with the make and model a part suits */
+  readonly alsoLead = GOES_WITH_LEAD;
+  readonly also = computed(() => alsoSee(this.filters()));
   readonly saveText = computed(() => saveLabel(this.filters()));
   readonly countLine = computed(() => {
     const t = this.facets()?.total;

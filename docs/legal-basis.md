@@ -2795,3 +2795,34 @@ Sources:
 - Trade Me developer site, API index (category suggestions; what can change on a live listing): https://developer.trademe.co.nz/api-reference/api-index
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (the Australian Consumer Law), ss 18 and 29: https://www.legislation.gov.au/C2004A00109/latest/text
 - OAIC, Australian Privacy Principles (APPs 3 and 5): https://www.oaic.gov.au/privacy/australian-privacy-principles
+
+## 106. Parts and gear: places for motorbike parts, motorbike clothing and boat parts (27 December 2026)
+
+Rory (27 December 2026 in Auckland): "Yes seperate catergories like Trademe". Trade Me keeps motorbike parts, motorbike
+helmets, clothing and footwear, and boat parts and accessories apart from the machines they're for. Ours had places for car
+parts and car stereos only, so an outboard went in Boats & marine and a helmet in Car parts. Now there are sixteen
+categories, five of them what we call parts and gear: Car parts & accessories (for trucks, caravans and trailers too),
+Motorbike parts & accessories, Motorbike helmets & clothing, Boat parts & accessories (outboards too), and Car stereos.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| All five follow the rules car parts already had: free to list, 9.9% of the price up to $409 when one sells, by auction or Buy Now only (never an asking price), with a quantity and shipping. An outboard is boat parts, so it pays the success fee and not a boat's listing fee. The terms and seller terms say once what parts and gear are, and use those words from then on. | Migration 155 (`parts_categories()`, `selling_categories()`); `PARTS_CATEGORIES` (`src/lib/categories.ts`); terms ss 1, 3 and 5; seller terms ss 1, 4 and 5; `tests/unit/partsgear.test.mjs` | Trade Me Motors, its parts categories under Motorbikes and Boats & marine; our own fees (section 27) |
+| A car or motorbike part's make and model are what it suits, and a listing says "Suits". Everywhere else in parts and gear they're its own brand, and it says "Brand". An exhaust for a Yamaha was not made by Yamaha, and a listing mustn't suggest it was. | `OWN_BRAND`, `partFacts()` (`src/lib/listItem.ts`), the kits' `partFacts` | Australian Consumer Law ss 18, 29(1)(a) |
+| Motorbike helmets can be sold, new or used. The national mandatory standard for them was revoked on 27 November 2015. What a rider may wear is each state's and territory's road rules, which go by the label inside (AS/NZS 1698, or UN ECE 22.05 or 22.06). So Help asks the seller to show the label, say its age, and say if it's been dropped or in a crash, and not to sell one that's been in a crash as fit to ride in. | Help "Can I sell a motorbike helmet?" | ACCC Product Safety, "Motorcycle helmets"; Australian Road Rules r 270; Australian Consumer Law ss 18, 29(1)(a) |
+| Jacks, trolley jacks, support stands, portable ramps and recovery straps have national safety standards a business must meet to sell them. A seller says what they list is legal to sell and isn't banned or recalled, and a business says what it sells meets any national safety standard for it. | Seller terms s 2 | Australian Consumer Law ss 106, 118; ACCC Product Safety, "Search mandatory standards" |
+| A listing's page never says a part is safe or fits: the seller says what it suits, and answers questions about it. | Seller terms s 3; terms s 4 | Australian Consumer Law ss 18, 29 |
+| "Also see" on a search or a category's page links the things that go together (motorbikes, their parts, their gear). Nobody pays for it, and it isn't a recommendation of a listing. | `GOES_WITH`, `alsoSee()` | Our own choice |
+
+The terms keep their version (27 December 2026: the site hasn't launched).
+
+Sources:
+- Trade Me Motors, "Motorbike parts for sale": https://www.trademe.co.nz/a/motors/motorbikes/parts-for-sale
+- Trade Me Motors, "Helmets, clothing & footwear": https://www.trademe.co.nz/a/motors/motorbikes/helmets-clothing-footwear
+- Trade Me Motors, "Boat parts & accessories": https://www.trademe.co.nz/a/motors/boats-marine/parts-accessories
+- ACCC Product Safety, motorcycle helmets (the standard's revocation): https://www.productsafety.gov.au/node/1143
+- ACCC Product Safety, portable ramps for vehicles: https://www.productsafety.gov.au/business/search-mandatory-standards/portable-ramps-for-vehicles-mandatory-standard
+- ACCC Product Safety, vehicle jacks: https://www.productsafety.gov.au/business/search-mandatory-standards/vehicle-jacks-mandatory-standard
+- ACCC Product Safety, trolley jacks: https://www.productsafety.gov.au/business/search-mandatory-standards/trolley-jacks-mandatory-standard
+- ACCC Product Safety, vehicle support stands: https://www.productsafety.gov.au/business/search-mandatory-standards/vehicle-support-stands-mandatory-standard
+- ACCC Product Safety, "Drive and ride safely" (recovery straps): https://www.productsafety.gov.au/consumers/drive-and-ride-safely
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (the Australian Consumer Law), ss 18, 29, 106 and 118: https://www.legislation.gov.au/C2004A00109/latest/text

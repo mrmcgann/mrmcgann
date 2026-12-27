@@ -6,12 +6,16 @@ import { LATE_BID_MINUTES, money } from "./format.ts";
 
 export type SellingSettings = { model?: string; listing_fee?: number | string; private_limit?: number | string } | null | undefined;
 
-// the reference site's categories, A to Z (word for word with selling_categories() in the marketplace, migration 50)
-export const MARKET_CATEGORIES = ["aircraft", "boats", "buses", "car-parts", "car-stereos", "caravans", "cars", "horse-floats", "motorbikes", "specialist-cars", "trailers", "trucks", "wrecked-cars"];
+// the reference site's categories, A to Z, with its motorbike parts, motorbike gear and boat parts as categories of their
+// own (word for word with selling_categories() in the marketplace, migration 155)
+export const MARKET_CATEGORIES = ["aircraft", "boat-parts", "boats", "buses", "car-parts", "car-stereos", "caravans", "cars", "horse-floats", "motorbike-gear", "motorbike-parts", "motorbikes",
+  "specialist-cars", "trailers", "trucks", "wrecked-cars"];
 export const MARKET_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
 /** The categories in the reference site's own order, as its "All categories" lists them (Cars, Motorbikes, Boats & marine,
- *  Car parts & accessories, then the rest A to Z): every list of them on the website and in both apps. */
-export const DISCOVER_ORDER = ["cars", "motorbikes", "boats", "car-parts", "aircraft", "buses", "car-stereos", "caravans", "horse-floats", "specialist-cars", "trailers", "trucks", "wrecked-cars"];
+ *  Car parts & accessories, then the rest A to Z), with the motorbike and boat parts beside the car's: every list of them on
+ *  the website and in both apps. */
+export const DISCOVER_ORDER = ["cars", "motorbikes", "boats", "car-parts", "motorbike-parts", "motorbike-gear", "boat-parts", "aircraft", "buses", "car-stereos", "caravans", "horse-floats", "specialist-cars",
+  "trailers", "trucks", "wrecked-cars"];
 /** the reference site's six home tiles, in its order, then "All categories" (the home page and the apps' Discover). */
 export const HOME_TILES = ["cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"];
 export const ALL_CATEGORIES = "All categories";
@@ -62,7 +66,7 @@ export const listingFeeLine = (fee: number) =>
 
 /** Beside the bid box on a marketplace listing (web and app): buying safely, the reference site's way. */
 export const MARKET_SAFE_LINE =
-  "Ask the seller anything before you bid, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.";
+  "Ask the seller anything before you bid or buy, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.";
 
 /** Below the reserve, beside the reserve sign (web and app). */
 export const MARKET_RESERVE_NOTE =

@@ -13,7 +13,8 @@ struct SellingTests {
     }
     static func int(_ j: JSON?) -> Int? { j.flatMap { $0.isNull ? nil : Int($0.jsNumber) } }
 
-    @Test func theStepsSentences() {
+    @Test func theStepsSentences() throws {
+        let sell = try #require(try Fixture.shared().words.sell)
         #expect(Self.list("kind").count >= 10)
         for c in Self.list("kind") { #expect(Words.listKind(c["one"]?.string ?? "") == c["out"]?.string) }
         for c in Self.list("photosLine") {
@@ -28,7 +29,7 @@ struct SellingTests {
         for c in Self.list("takeTitle") { #expect(Words.listTakeTitle(c["t"]?.string ?? "") == c["out"]?.string) }
         for c in Self.list("closesLine") { #expect(Words.listClosesLine(c["when"]?.string ?? "") == c["out"]?.string) }
         for c in Self.list("titleExample") {
-            #expect(Words.listTitleExample(parts: c["parts"]?.bool ?? false, suggestion: c["suggestion"]?.string) == c["out"]?.string)
+            #expect(Words.listTitleExample(sell.titleExamples[c["category"]?.string ?? ""], suggestion: c["suggestion"]?.string) == c["out"]?.string)
         }
         // a live listing, changed until the first bid
         #expect(Self.list("saved").count == 4)

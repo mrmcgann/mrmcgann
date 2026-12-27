@@ -4,7 +4,7 @@ import { STATE_NAMES } from '@/lib/afterAuction';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
 import { ALL_CATEGORIES, FINDER_WORDS, HOME_TILES, HOME_TILE_NAMES } from '@/lib/marketplace';
 import {
-  FILTER_PRICES, FILTER_STATES, FILTER_WORDS, filterGroups, filterMakes, filterModels, filterYears, groupTitle, searchHref, toQueryString,
+  FILTER_PRICES, FILTER_STATES, FILTER_WORDS, filterAnyMake, filterGroups, filterMakes, filterModels, filterYears, groupTitle, searchHref, toQueryString,
   type Facets, type SearchFilters,
 } from '@/lib/search';
 import { Api } from '../core/api';
@@ -29,9 +29,9 @@ import { Api } from '../core/api';
       <form id="hf-form" class="hf-form" aria-labelledby="hf-h" action="/auctions" method="get" (submit)="go($event)">
         @if (cat()) { <input type="hidden" name="cat" [value]="cat()" /> }
         @if (has('make')) {
-          <label class="hf-field"><span>{{ w.makeModel }}</span>
+          <label class="hf-field"><span>{{ makeTitle() }}</span>
             <select class="input" name="make" [value]="f().make || ''" (change)="set({ make: val($event), model: '' })" data-testid="finder-make">
-              <option value="">{{ w.anyMake }}</option>
+              <option value="">{{ anyMake() }}</option>
               @for (m of makes(); track m) { <option [value]="m">{{ m }}</option> }
             </select>
           </label>
@@ -90,6 +90,9 @@ export class HomeFinder {
   readonly groups = computed(() => filterGroups(this.cat() || null));
   readonly kinds = computed(() => (this.cat() && this.groups().includes('type') ? CAT[this.cat() as CategoryKey]?.kinds || [] : []));
   readonly typeTitle = computed(() => groupTitle('type', this.cat() || null));
+  /** a make, or what a car part suits */
+  readonly makeTitle = computed(() => groupTitle('make', this.cat() || null));
+  readonly anyMake = computed(() => filterAnyMake(this.cat() || null));
   readonly facets = signal<Facets | null>(null);
   readonly total = computed(() => this.facets()?.total ?? null);
   readonly makes = computed(() => filterMakes(this.f(), this.facets()));

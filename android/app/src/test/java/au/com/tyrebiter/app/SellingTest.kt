@@ -64,7 +64,7 @@ class SellingTest {
         for (c in list("days")) assertEquals(c.str("out"), SellLines.days(c.int("d")!!, c.int("usual")!!))
         for (c in list("takeTitle")) assertEquals(c.str("out"), SellLines.takeTitle(c.str("t")!!))
         for (c in list("closesLine")) assertEquals(c.str("out"), SellLines.closesLine(c.str("when")!!))
-        for (c in list("titleExample")) assertEquals(c.str("out"), SellLines.titleExample(c.bool("parts"), c.str("suggestion")))
+        for (c in list("titleExample")) assertEquals(c.str("out"), SellLines.titleExample(words.titleExamples[c.str("category")], c.str("suggestion")))
         // a live listing, changed until the first bid
         assertEquals(4, list("saved").size)
         for (c in list("kindLive")) assertEquals(c.str("out"), SellLines.kindLive(c.str("label")!!, c.str("one")!!))

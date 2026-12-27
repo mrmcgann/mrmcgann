@@ -54,11 +54,11 @@ describe('HomeFinder', () => {
     expect(go).toHaveBeenCalledWith('/auctions?cat=cars&make=Toyota&state=VIC');
   });
 
-  it("asks each category for its own things: a part has no make or year, and All categories no kind", async () => {
+  it("asks each category for its own things: what a part suits but no year, and All categories no kind", async () => {
     const { q, tab } = await finder();
     await tab('car-parts');
     expect(q('.hf-h')!.textContent).toBe('Find your next part');
-    expect(q('[data-testid="finder-make"]')).toBeNull();
+    expect(q('[data-testid="finder-make"]')!.closest('label')!.querySelector('span')!.textContent).toBe('Suits make');
     expect(q('[data-testid="finder-type"]')).not.toBeNull();
     expect(q('[name="ymin"]')).toBeNull();
     await tab('all');

@@ -173,7 +173,7 @@ public sealed class BusinessApiTests(ApiFactory api)
 
         // the catalogue needs no token; everything else does
         var catalogue = await Json(await anon.GetAsync(At("/api/v1/catalogue")));
-        Assert.Equal(13, catalogue["categories"]!.AsArray().Count);
+        Assert.Equal(16, catalogue["categories"]!.AsArray().Count);
         res = await anon.GetAsync(At("/api/v1/me"));
         Assert.Equal((HttpStatusCode.Unauthorized, "invalid_token"), (res.StatusCode, (string?)(await Json(res))["code"]));
         var ada1 = App(access);

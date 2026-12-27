@@ -9,6 +9,19 @@ public struct FilterOption: Sendable, Hashable, Identifiable {
     public init(value: String, label: String) { self.value = value; self.label = label }
 }
 
+/// A parts category's makes (migration 155): the categories whose makes and models it suits, or its own brands.
+public struct PartsMakes: Decodable, Sendable, Hashable {
+    public var brands: [String]
+    public var suits: [String]
+}
+
+/// A category that goes with the one being searched ("Also see"), and its search (alsoSee()).
+public struct AlsoSee: Sendable, Hashable, Identifiable {
+    public var label: String
+    public var filters: [String: String]
+    public var id: String { label }
+}
+
 /// The search's choices and words (Resources/shared.json "words.search", from src/lib/search.ts): the orders, every
 /// filter's choices, what each category shows, every make's models, and the words. The website's filter panel is drawn
 /// from the same lists, and the rules below are its own (filterGroups(), filterMakes(), filterModels()), held to it by
@@ -66,6 +79,11 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     public var chipTakes: [String: [String]]
     public var categories: [String: Rule]
     public var makes: [Make]
+    /// Parts and gear (migration 155): what a part suits, or its own brands.
+    public var parts: [String: PartsMakes]
+    /// What goes with a category ("Also see"), and the words before it.
+    public var also: String
+    public var goesWith: [String: [Choice<String>]]
     public var words: [String: String]
     public var save: [String: String]
     /// Near a suburb or postcode (migration 123): the distances, "Nearest first" and the words.
@@ -76,7 +94,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     enum CodingKeys: String, CodingKey {
         case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
         case licences, writeOffs, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
-        case words, save, near, districts
+        case parts, also, goesWith, words, save, near, districts
     }
 
     public init(from decoder: Decoder) throws {
@@ -117,6 +135,9 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         chipTakes = c.or(.chipTakes, [:])
         categories = c.or(.categories, [:])
         makes = c.or(.makes, [])
+        parts = c.or(.parts, [:])
+        also = c.or(.also, "")
+        goesWith = c.or(.goesWith, [:])
         words = c.or(.words, [:])
         save = c.or(.save, [:])
         near = try? c.decodeIfPresent(NearWords.self, forKey: .near)
@@ -140,9 +161,10 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         let vehicle = usage != "none"
         let car = c == nil || cat == "cars"
         let key = cat ?? ""
+        let part = parts[key] != nil
         var g = ["category", "state"]
         if !car { g.append("type") }
-        if vehicle { g.append("make") }
+        if vehicle || part { g.append("make") }
         if extras.contains("cc") { g.append("cc") }
         if vehicle { g.append("year") }
         if !car && extras.contains("length") { g.append("length") }
@@ -168,6 +190,30 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         cat == "cars" ? self["bodyStyle"] : cat == "motorbikes" ? self["style"] : self["type"]
     }
 
+    /// What the make group is called: a part's "Suits make", a helmet's or an outboard's "Brand", else "Make" (filterMakeTitle()).
+    public func makeTitle(_ cat: String?) -> String {
+        self[ownBrand(cat) ? "brand" : parts[cat ?? ""] != nil ? "suitsMake" : "makeModel"]
+    }
+
+    /// "Any make", or "Any brand" (filterAnyMake()).
+    public func anyMake(_ cat: String?) -> String { self[ownBrand(cat) ? "anyBrand" : "anyMake"] }
+
+    /// Whether its make is its own brand (a Shoei helmet, a Yamaha outboard), not what it suits.
+    public func ownBrand(_ cat: String?) -> Bool { parts[cat ?? ""]?.brands.isEmpty == false }
+
+    /// What goes with the category being searched (alsoSee()), each a search of its own: a motorbike's parts keep its make and
+    /// model, since that's what a part suits; a helmet's or an outboard's brand is its own, so those start fresh.
+    public func alsoSee(_ f: [String: String]) -> [AlsoSee] {
+        (goesWith[f["cat"] ?? ""] ?? []).map { c in
+            var to = ["cat": c.value]
+            if let make = f["make"], !make.isEmpty, !ownBrand(f["cat"]), !ownBrand(c.value) {
+                to["make"] = make
+                if let model = f["model"], !model.isEmpty { to["model"] = model }
+            }
+            return AlsoSee(label: c.label, filters: to)
+        }
+    }
+
     /// the reference site's words for saving: "Save this category" while only a category (and its order) is chosen, else "Save this
     /// search" (saveLabel()).
     public func saveLabel(_ f: [String: String]) -> String {
@@ -186,12 +232,20 @@ public struct SearchWords: Decodable, Sendable, Hashable {
 
     /// makesFor(): every make, or those the category has.
     public func makesFor(_ cat: String?) -> [String] {
-        makes.filter { m in cat == nil || cat == "cheap" || m.cats.contains { $0.cat == cat } }.map(\.make)
+        if let p = parts[cat ?? ""] {
+            var seen = Set<String>()
+            return p.brands.isEmpty ? p.suits.flatMap { makesFor($0) }.filter { seen.insert($0).inserted } : p.brands
+        }
+        return makes.filter { m in cat == nil || cat == "cheap" || m.cats.contains { $0.cat == cat } }.map(\.make)
     }
 
-    /// modelsFor(): a make's models in a category, or all of them in turn.
+    /// modelsFor(): a make's models in a category, or all of them in turn; what a part suits, and none for gear and boat parts.
     public func modelsFor(_ make: String?, _ cat: String?) -> [String] {
         guard let make, !make.isEmpty, let m = makes.first(where: { $0.make.lowercased() == make.lowercased() }) else { return [] }
+        if let p = parts[cat ?? ""] {
+            var seen = Set<String>()
+            return p.suits.flatMap { c in m.cats.first { $0.cat == c }?.models ?? [] }.filter { seen.insert($0).inserted }
+        }
         if let cat, cat != "cheap", let own = m.cats.first(where: { $0.cat == cat }) { return own.models }
         return m.cats.flatMap(\.models)
     }

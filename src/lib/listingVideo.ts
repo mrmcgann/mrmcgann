@@ -1,7 +1,7 @@
 // A listing's video, the reference site's way (migration 124; register section 72). The reference site takes a YouTube video's link, never
 // the video itself (it can't be uploaded there): any seller on a car listing (in the listing's Photos & video), and for
-// everything else only its top sellers and stores, so here a car part or car
-// stereo's video is a business's with a store. One a listing, and it counts as one of its photos and videos (the seller
+// everything else only its top sellers and stores, so here a part's or gear's
+// video is a business's with a store. One a listing, and it counts as one of its photos and videos (the seller
 // terms' "up to 10 photos and videos"). It plays on the listing from YouTube, in its privacy-enhanced player, only once
 // a buyer presses Play; the apps open it in YouTube. Pure: the website, the API (shared.json "video", the patterns run
 // with JavaScript's meaning) and both apps (shared.json words.video). tests/unit/video.test.mjs; app.json's and the
@@ -68,7 +68,7 @@ export const youtubeWatch = (id: string) => `https://www.youtube.com/watch?v=${i
  *  straight away (they've just asked it to), and only the same channel's videos at the end. */
 export const youtubeEmbed = (id: string) => `${VIDEO_ORIGIN}/embed/${id}?autoplay=1&rel=0&playsinline=1`;
 
-/** Who can add one (the reference site's rule): any seller of a vehicle; a car part or car stereo only a business with a store on
+/** Who can add one (the reference site's rule): any seller of a vehicle; parts and gear only a business with a store on
  *  show. The database's lot_youtube_rules() says the same. */
 export const videoOpen = (parts: boolean, store: boolean) => !parts || store;
 
@@ -88,7 +88,7 @@ export const VIDEO_WORDS = {
   removed: "The video's off the listing.",
   open: "Watch it on YouTube",
   noRoom: (max: number) => `A listing can have ${max} photos and videos in all: remove a photo to add a video.`,
-  parts: "A video can go on a car part or car stereo listing from a business with a store.",
+  parts: "A business with a store can add a video to parts and gear.",
   notYouTube: "That isn't a YouTube link. In YouTube, press Share, then Copy, and paste it here.",
   cantPlay: "We can't play that video: it's private or deleted, or it doesn't allow playing on other sites. In YouTube Studio, make it Public or Unlisted, with Allow embedding on.",
   // the listing

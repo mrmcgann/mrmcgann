@@ -346,6 +346,7 @@ struct ResultsView: View {
             if !model.chips.isEmpty || canSave {
                 chipsRow
             }
+            alsoRow
             if let error = model.saveError { NoticeBox(text: error).padding(.horizontal, Metrics.gutter) }
             if let note = photoNote { PhotoNoteBox(note: note) { photo = true } }
             if let seen = model.saved { SavedNoteBox(seen: seen) }
@@ -398,6 +399,25 @@ struct ResultsView: View {
                 .background(Palette.panel, in: Capsule())
         }
         .accessibilityLabel(words?["sort"] ?? "Order")
+    }
+
+    /// What goes with the category (migration 155): a motorbike's parts and gear, a boat's parts, a car's parts and stereos.
+    @ViewBuilder
+    private var alsoRow: some View {
+        if let words, case let also = words.alsoSee(model.filters), !also.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 16) {
+                    Text(words.also).font(Txt.label).foregroundStyle(Palette.muted)
+                    ForEach(also) { a in
+                        NavigationLink(value: Route.results(query: SearchQuery.write(a.filters, keys: keys), title: a.label)) {
+                            Text(a.label).font(Txt.label).foregroundStyle(Palette.blue).frame(minHeight: 36)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, Metrics.gutter)
+            }
+        }
     }
 
     /// The filters chosen, each with its ×, and saving the search.
@@ -538,11 +558,12 @@ struct FilterSheet: View {
         case "how":
             section(words["listingType"]) { chips(words.listingTypes, "how", f, counts: nil) }
         case "make":
-            section(words["makeModel"]) {
-                SelectBox(label: "Make", options: [FilterOption(value: "", label: words["anyMake"])]
+            // a make, what a part suits, or a helmet's or an outboard's own brand (which has no list of models: migration 155)
+            section(words.makeTitle(f["cat"])) {
+                SelectBox(label: words.makeTitle(f["cat"]), options: [FilterOption(value: "", label: words.anyMake(f["cat"]))]
                     + words.makes(f, facets).map { m in FilterOption(value: m, label: m + n(facets.map { $0.makes[m] ?? 0 })) },
                     selected: f["make"] ?? "") { set(["make": $0, "model": ""]) }
-                if let make = f["make"], !make.isEmpty {
+                if let make = f["make"], !make.isEmpty, !words.models(f, facets).isEmpty {
                     SelectBox(label: "Model", options: [FilterOption(value: "", label: words["anyModel"])]
                         + words.models(f, facets).map { m in FilterOption(value: m, label: m + n(facets?.models[make + "|" + m])) },
                         selected: f["model"] ?? "") { set(["model": $0]) }

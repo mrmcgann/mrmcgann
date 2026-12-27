@@ -7,10 +7,10 @@
 // they are, where it is or what it costs), checks what comes back as List an item checks a description, and keeps
 // nothing. These are its rules and words: the API runs the same (Words/Describe.cs), held to these by exported cases,
 // and the website and both apps read the words. Pure.
-import { CAT } from "./vehicles.ts";
+import { CAT, PARTS_CATEGORIES } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { TRANSMISSIONS } from "./sellForm.ts";
-import { detailFields, hasContact, isPartsCategory, type ListingForm } from "./listItem.ts";
+import { detailFields, hasContact, isPartsCategory, ownBrand, type ListingForm } from "./listItem.ts";
 import { excludesRights } from "./listingWords.ts";
 
 /**
@@ -29,7 +29,9 @@ export interface DescribeTag { key: string; label: string; cats?: readonly strin
 /** A group of them; a group with `one` takes one at most (its condition). */
 export interface DescribeGroup { key: string; label: string; one?: boolean; tags: DescribeTag[] }
 
-const PARTS = ["car-parts", "car-stereos"] as const;
+const PARTS: string[] = [...PARTS_CATEGORIES];
+// gear is worn, not fitted or run
+const FITTED = PARTS.filter((c) => c !== "motorbike-gear");
 const NOT_PARTS = MARKET_CATEGORIES.filter((c) => !isPartsCategory(c));
 const ENGINES = NOT_PARTS.filter((c) => c !== "trailers" && c !== "horse-floats");
 const TYRES = NOT_PARTS.filter((c) => c !== "aircraft" && c !== "boats");
@@ -50,8 +52,11 @@ export const DESCRIBE_GROUPS: DescribeGroup[] = [
     { key: "tyres", label: "New tyres", cats: TYRES },
     { key: "covered", label: "Kept under cover", cats: NOT_PARTS },
     { key: "smoke", label: "Non-smoker", cats: ["buses", "caravans", "cars", "specialist-cars", "trucks"] },
-    { key: "tested", label: "Tested and working", cats: PARTS },
-    { key: "genuine", label: "Genuine part", cats: ["car-parts"] },
+    { key: "tested", label: "Tested and working", cats: FITTED },
+    { key: "genuine", label: "Genuine part", cats: ["boat-parts", "car-parts", "motorbike-parts"] },
+    { key: "freshwater", label: "Fresh water use only", cats: ["boat-parts", "boats"] },
+    { key: "uncrashed", label: "Never been in a crash", cats: ["motorbike-gear"] },
+    { key: "labels", label: "Safety labels still on it", cats: ["motorbike-gear"] },
     { key: "boxed", label: "In its original box", cats: PARTS },
   ] },
   { key: "use", label: "What it's good for", tags: [
@@ -65,7 +70,7 @@ export const DESCRIBE_GROUPS: DescribeGroup[] = [
     { key: "fishing", label: "Ready to fish", cats: ["boats"] },
     { key: "trailer", label: "Comes with its trailer", cats: ["boats"] },
     { key: "project", label: "A good project", cats: ["boats", "cars", "motorbikes", "specialist-cars", "wrecked-cars"] },
-    { key: "fit", label: "Easy to fit", cats: PARTS },
+    { key: "fit", label: "Easy to fit", cats: FITTED },
   ] },
 ];
 
@@ -91,7 +96,7 @@ export function describeTagLabels(category: string, keys: readonly unknown[]): s
 
 /** What each of the listing's details is called when it's sent. */
 export const DESCRIBE_FACTS: Record<string, string> = {
-  category: "Category", kind: "Kind", condition: "Condition", make: "Make", model: "Model", suitsMake: "Suits make", suitsModel: "Suits model",
+  category: "Category", kind: "Kind", condition: "Condition", make: "Make", model: "Model", suitsMake: "Suits make", suitsModel: "Suits model", brand: "Brand", size: "Size",
   variant: "Variant", year: "Year", odometer: "Odometer", hours: "Hours", transmission: "Gearbox", fuel: "Fuel", engine_cc: "Engine size",
   gvm_kg: "GVM", berths: "Berths", length_m: "Length", colour: "Colour", lams: "Learner approved (LAMS)", registration: "Registration",
   title: "Title", subtitle: "Subtitle",
@@ -108,7 +113,7 @@ const grouped = (n: number) => n.toLocaleString("en-AU");
 export function describeFacts(f: ListingForm): [string, string][] {
   const c = CAT[f.category];
   if (!c || !MARKET_CATEGORIES.includes(f.category as (typeof MARKET_CATEGORIES)[number])) return [];
-  const parts = isPartsCategory(f.category);
+  const parts = isPartsCategory(f.category), own = parts && ownBrand(f.category);
   const out: [string, string][] = [];
   const add = (label: string, v: unknown) => {
     const s = String(v ?? "").replace(/\s+/g, " ").trim();
@@ -119,9 +124,9 @@ export function describeFacts(f: ListingForm): [string, string][] {
   add(F.kind, c.kinds.find(([k]) => k === f.kind)?.[1]);
   for (const k of detailFields(f.category)) {
     if (k === "condition") add(F.condition, f.condition === "new" ? "New" : f.condition === "used" ? "Used" : "");
-    else if (k === "make") add(parts ? F.suitsMake : F.make, f.make);
-    else if (k === "model") add(parts ? F.suitsModel : F.model, f.model);
-    else if (k === "variant") add(F.variant, f.variant);
+    else if (k === "make") add(own ? F.brand : parts ? F.suitsMake : F.make, f.make);
+    else if (k === "model") add(parts && !own ? F.suitsModel : F.model, f.model);
+    else if (k === "variant") add(parts ? F.size : F.variant, f.variant);
     else if (k === "year") { const y = whole(f.year); add(F.year, y != null && y >= 1900 ? String(y) : ""); }
     else if (k === "odometer") { const n = whole(f.odometer); add(F.odometer, n != null ? `${grouped(n)} km` : ""); }
     else if (k === "hours") { const n = whole(f.hours); add(F.hours, n != null ? `${grouped(n)} hours` : ""); }
@@ -153,7 +158,7 @@ export const DESCRIBE_TOOL = "write_description";
 
 /** What Claude is told (the API sends it as the system prompt). */
 export const DESCRIBE_PROMPT = [
-  "You write the description for a listing on Tyrebiter, an Australian online marketplace where people sell vehicles, boats, aircraft, caravans, trailers, horse floats, car parts and car stereos. You're given the listing's details, what the seller says about it, and maybe the seller's notes and what they've written so far. Write the description buyers will read, and call write_description once with it.",
+  "You write the description for a listing on Tyrebiter, an Australian online marketplace where people sell vehicles, boats, aircraft, caravans, trailers, horse floats, parts for cars, motorbikes and boats, motorbike helmets and clothing, and car stereos. You're given the listing's details, what the seller says about it, and maybe the seller's notes and what they've written so far. Write the description buyers will read, and call write_description once with it.",
   "Rules:\n"
     + "- Use only what you're given. Never add a feature, extra, part of its history or condition, number, date, place, price or promise that isn't there, and never guess what's likely. Leave out what you aren't told.\n"
     + "- Keep each fact as it's given: good condition stays good, never excellent.\n"

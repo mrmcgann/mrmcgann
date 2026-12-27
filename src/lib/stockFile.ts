@@ -1,7 +1,7 @@
 // Stock uploads and dealer feeds (migration 77; register section 31), the way the reference site's dealer tool takes a dealer's
 // stock: from a spreadsheet, or straight from the dealer's own software. Each row is a listing with an asking price,
-// matched by the dealer's stock number; a car part or car stereo is a Buy Now only listing with how many there are and
-// its shipping (migration 91; register section 45), the way the reference site's bulk listing tool takes a seller's products. This is the file's layout (its columns and the names each goes by in dealer
+// matched by the dealer's stock number; parts and gear are listed Buy Now only, with how many there are and
+// their shipping (migration 91; register section 45), the way the reference site's bulk listing tool takes a seller's products. This is the file's layout (its columns and the names each goes by in dealer
 // software's exports), the words each cell is read from, the declarations a business accepts once for every listing
 // its file makes, and what the upload page and the API say. The API reads files with these (shared.json "stock",
 // Words/Stock.cs): never retype them. Pure: no Next, Node or Angular imports.
@@ -23,10 +23,10 @@ export const STOCK_COLUMNS: StockColumn[] = [
     what: "Your own number for it, up to 40 characters. It's how we match each row to its listing, so keep it the same while it's for sale." },
   { key: "category", head: "Category", example: "Cars",
     names: ["listing category", "item category", "vehicle category"],
-    what: "Cars, Motorbikes, Boats & marine, Caravans & motorhomes, Trucks and so on. Without it, each row is a car." },
+    what: "Cars, Motorbikes, Boats & marine, Car parts & accessories, Motorbike gear, Boat parts, Trucks and so on. Without it, each row is a car." },
   { key: "kind", head: "Body style", need: true, example: "Ute",
     names: ["kind", "body type", "body", "body shape", "style", "type", "part type", "item type", "product type"],
-    what: "For a car, its body style (Sedan, Hatchback, Wagon, SUV, Ute, Van and so on); for a motorbike, its style; for a car part or car stereo, its type (Wheels & tyres, Engine & drivetrain, Head units and so on); for anything else, its type." },
+    what: "For a car, its body style (Sedan, Hatchback, Wagon, SUV, Ute, Van and so on); for a motorbike, its style; for parts and gear, their type (Wheels & tyres, Exhausts, Helmets, Outboards, Head units and so on); for anything else, its type." },
   { key: "title", head: "Title", example: "",
     names: ["listing title", "heading", "headline"],
     what: `Up to 80 characters, each word up to ${WORD_MAX}. Leave it empty and the title is the year, make, model and variant.` },
@@ -36,12 +36,12 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "description", head: "Description", need: true, example: "One owner, full service history, new tyres. Tow bar and canopy.",
     names: ["comments", "dealer comments", "seller comments", "listing description", "details", "features and comments"],
     what: "What it is, its condition and anything a buyer should know, up to 6,000 characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter. And nothing saying buyers can't get a refund, repair or replacement, or that it's sold as is: their rights under the Australian Consumer Law apply whatever a listing says." },
-  { key: "make", head: "Make", need: true, example: "Toyota", names: ["manufacturer", "brand"], what: "Toyota, Yamaha, Jayco and so on. For a car part or car stereo, the make it fits, if it's for one." },
-  { key: "model", head: "Model", example: "HiLux", names: ["model name"], what: "HiLux, MT-07, Journey and so on. For a car part or car stereo, the model it fits, if it's for one." },
-  { key: "variant", head: "Variant", example: "SR5", names: ["badge", "trim", "grade", "model variant", "series"], what: "The badge or trim." },
-  { key: "year", head: "Year", need: true, example: "2019", names: ["build year", "year built", "year of manufacture", "model year", "build date"], what: "The year it was built (not for a car part or car stereo)." },
+  { key: "make", head: "Make", need: true, example: "Toyota", names: ["manufacturer", "brand"], what: "Toyota, Yamaha, Jayco and so on. For a car or motorbike part, the make it fits, if it's for one; for a boat part, motorbike gear or a car stereo, its brand." },
+  { key: "model", head: "Model", example: "HiLux", names: ["model name"], what: "HiLux, MT-07, Journey and so on. For a car or motorbike part, the model it fits, if it's for one." },
+  { key: "variant", head: "Variant", example: "SR5", names: ["badge", "trim", "grade", "model variant", "series", "size", "clothing size", "helmet size"], what: "The badge or trim. For motorbike gear, its size." },
+  { key: "year", head: "Year", need: true, example: "2019", names: ["build year", "year built", "year of manufacture", "model year", "build date"], what: "The year it was built (not for parts and gear)." },
   { key: "condition", head: "Condition", example: "", names: ["item condition", "new or used", "new used", "is new"],
-    what: "For a car part or car stereo: New or Used." },
+    what: "For parts and gear: New or Used." },
   { key: "odometer", head: "Kilometres", example: "84500", names: ["odometer", "kms", "km", "kilometers", "odometer km", "mileage", "odo"], what: "Its odometer reading, in kilometres." },
   { key: "hours", head: "Hours", example: "", names: ["engine hours", "hours used", "hour meter"], what: "For a boat, aircraft or machine: its hours." },
   { key: "transmission", head: "Transmission", example: "Automatic", names: ["gearbox", "trans", "transmission type"], what: "Automatic or Manual." },
@@ -60,22 +60,22 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "postcode", head: "Postcode", example: "4009", names: ["post code", "postal code", "zip"], what: "Where it is, 4 digits." },
   { key: "asking_price", head: "Price", need: true, example: "52990",
     names: ["drive away price", "driveaway price", "drive away", "asking price", "buy now price", "buy now", "price", "sale price", "retail price", "advertised price", "list price"],
-    what: "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it. For a car part or car stereo, its Buy Now price for one (its shipping is shown beside it)." },
+    what: "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it. For parts and gear, the Buy Now price for one (shipping is shown beside it)." },
   { key: "quantity", head: "Quantity", example: "",
     names: ["qty", "quantity available", "available quantity", "qty available", "stock level", "stock on hand", "soh", "stock amount", "stock qty", "units", "units available"],
-    what: "For a car part or car stereo: how many identical ones you have for sale now, up to 1,000 (one, if it's empty). 0 takes its listing down." },
+    what: "For parts and gear: how many identical ones you have for sale now, up to 1,000 (one, if it's empty). 0 takes the listing down." },
   { key: "near_offer", head: "Or near offer", example: "No", names: ["near offer", "ono", "or nearest offer", "negotiable"], what: "Yes to say you'll take a fair offer near the price." },
   { key: "pickup", head: "Pick-up", example: "", names: ["pickup", "pick up", "pickup allowed", "delivery pickup allowed", "collection", "click and collect", "local pickup"],
-    what: "For a car part or car stereo: Yes if buyers can pick it up, No if they can't, or Only if they must." },
+    what: "For parts and gear: Yes if buyers can pick it up, No if they can't, or Only if they must." },
   { key: "shipping", head: "Shipping", example: "",
     names: ["shipping options", "shipping costs", "shipping cost", "shipping price", "delivery price", "delivery options", "delivery", "postage", "freight"],
-    what: "For a car part or car stereo: each shipping cost and what it is, with a semicolon between them, up to 10 (15=Courier Australia-wide; 8=Brisbane metro). Free for free shipping Australia-wide, None for pick-up only, the name of one of your shipping templates, or leave it empty for shipping you arrange after the sale." },
+    what: "For parts and gear: each shipping cost and what it is, with a semicolon between them, up to 10 (15=Courier Australia-wide; 8=Brisbane metro). Free for free shipping Australia-wide, None for pick-up only, the name of one of your shipping templates, or leave it empty for shipping you arrange after the sale." },
   { key: "ship_per", head: "Shipping per item", example: "",
     names: ["ship per item", "postage per item", "shipping per quantity", "is shipping price per quantity sold", "shipping price per item"],
-    what: "For a car part or car stereo with several the same: Yes to charge each shipping cost for each item bought, No to charge it once for the order." },
+    what: "For parts and gear with several the same: Yes to charge each shipping cost for each item bought, No to charge it once for the order." },
   { key: "ship_template", head: "Shipping template", example: "",
     names: ["shipping template name", "delivery template", "shipping policy", "shipping profile", "postage template", "freight template"],
-    what: "For a car part or car stereo: the name of one of your shipping templates. It takes that template's pick-up and shipping, whatever else it says about them." },
+    what: "For parts and gear: the name of one of your shipping templates. It takes that template's pick-up and shipping, whatever else it says about them." },
   { key: "status", head: "Status", example: "For sale", names: ["listing status", "stock status", "availability"], what: "Leave it empty, or Sold (we mark its listing sold), or Withdrawn (we take it down)." },
   { key: "photos", head: "Photos", example: "https://example.com/u4521-1.jpg; https://example.com/u4521-2.jpg",
     names: ["photo", "images", "image", "pictures", "picture", "photo urls", "photo url", "image urls", "image url", "photo links", "image links"],
@@ -111,6 +111,12 @@ export const STOCK_VALUES = {
     rv: "caravans", truck: "trucks", trailer: "trailers", bus: "buses", plane: "aircraft", aeroplane: "aircraft", helicopter: "aircraft:helicopter",
     "horse float": "horse-floats", float: "horse-floats", classic: "specialist-cars:classic", "classic car": "specialist-cars:classic",
     wrecked: "wrecked-cars", "repairable write off": "wrecked-cars:repairable",
+    "motorbike part": "motorbike-parts", "motorcycle parts": "motorbike-parts", "motorcycle part": "motorbike-parts", "bike parts": "motorbike-parts", "motorcycle parts and accessories": "motorbike-parts",
+    "motorbike accessories": "motorbike-parts", "motorcycle accessories": "motorbike-parts",
+    "motorcycle gear": "motorbike-gear", "riding gear": "motorbike-gear", "motorbike clothing": "motorbike-gear", "motorcycle clothing": "motorbike-gear", "motorcycle apparel": "motorbike-gear",
+    "motorbike helmets": "motorbike-gear:helmets", "motorcycle helmets": "motorbike-gear:helmets", helmets: "motorbike-gear:helmets", helmet: "motorbike-gear:helmets",
+    "marine parts": "boat-parts", "marine accessories": "boat-parts", "boat accessories": "boat-parts", "boating accessories": "boat-parts", outboard: "boat-parts:outboards", outboards: "boat-parts:outboards",
+    "outboard motors": "boat-parts:outboards", "outboard motor": "boat-parts:outboards", "jet ski parts": "boat-parts:jet-ski", "fish finders": "boat-parts:fish-finders",
     parts: "car-parts", "car part": "car-parts", "auto parts": "car-parts", "spare parts": "car-parts", "car accessories": "car-parts", accessories: "car-parts",
     "parts and accessories": "car-parts", wheels: "car-parts:wheels-tyres", tyres: "car-parts:wheels-tyres", "wheels and tyres": "car-parts:wheels-tyres",
     "car audio": "car-stereos", "car stereo": "car-stereos", stereo: "car-stereos", "head unit": "car-stereos:head-unit", speakers: "car-stereos:speakers",
@@ -137,6 +143,22 @@ export const STOCK_VALUES = {
     trailers: { "box": "box", "car carrier": "car", "car trailer": "car", "plant": "plant", "tipper": "tipping", "flat top": "flat-top", "semi trailer": "semi", "horse": "horse", "boat": "boat" },
     "car-parts": { wheels: "wheels-tyres", tyres: "wheels-tyres", rims: "wheels-tyres", engine: "engine", drivetrain: "engine", transmission: "engine", body: "exterior", "body panels": "exterior",
       panels: "exterior", lights: "lighting", headlights: "lighting", seats: "interior", "floor mats": "interior", towbar: "towing", "tow bar": "towing", "roof racks": "towing", tools: "tools", "car care": "tools" },
+    "motorbike-parts": { wheels: "wheels-tyres", tyres: "wheels-tyres", wheel: "wheels-tyres", tyre: "wheels-tyres", brake: "brakes", "brake pads": "brakes", engine: "engine", engines: "engine", "engine parts": "engine",
+      clutch: "clutch-gearbox", gearbox: "clutch-gearbox", transmission: "clutch-gearbox", chain: "chains", sprocket: "chains", sprockets: "chains", drivetrain: "chains", drive: "chains", exhaust: "exhausts", muffler: "exhausts",
+      mufflers: "exhausts", fairing: "fairings", bodywork: "fairings", body: "fairings", plastics: "fairings", handlebar: "handlebars", bars: "handlebars", levers: "handlebars", controls: "handlebars", mirror: "mirrors",
+      seat: "seats", shocks: "suspension", forks: "suspension", frame: "frames", "foot pegs": "frames", "fuel tank": "fuel-cooling", radiator: "fuel-cooling", radiators: "fuel-cooling", electrical: "electrics",
+      battery: "electrics", batteries: "electrics", lighting: "lights", light: "lights", gauge: "gauges", instruments: "gauges", panniers: "luggage", "top box": "luggage", "saddle bags": "luggage", security: "locks", alarm: "locks",
+      oil: "oils-filters", filters: "oils-filters", lubricants: "oils-filters", stands: "stands-tools", tools: "stands-tools", ramps: "stands-tools", manuals: "manuals-decals", decals: "manuals-decals", stickers: "manuals-decals",
+      wrecking: "wrecking", accessories: "other", parts: "other" },
+    "motorbike-gear": { helmet: "helmets", "full face helmet": "helmets", jacket: "jackets", trousers: "pants", jeans: "pants", "riding jeans": "pants", leathers: "suits", suit: "suits", "race suit": "suits", glove: "gloves",
+      boot: "boots", footwear: "boots", goggle: "goggles", eyewear: "goggles", armor: "armour", protection: "armour", "body armour": "armour", jersey: "jerseys", shirts: "jerseys", tops: "jerseys", kids: "kids", youth: "kids",
+      children: "kids", accessories: "other", clothing: "other" },
+    "boat-parts": { outboard: "outboards", "outboard motor": "outboards", "outboard motors": "outboards", motor: "outboards", motors: "outboards", engines: "engine", propeller: "propellers", prop: "propellers", props: "propellers",
+      "fish finder": "fish-finders", fishfinder: "fish-finders", fishfinders: "fish-finders", sounder: "fish-finders", sounders: "fish-finders", gps: "navigation", chartplotter: "navigation", chartplotters: "navigation", radio: "radios",
+      electronics: "radios", electrical: "radios", anchor: "anchors", rope: "anchors", ropes: "anchors", chain: "anchors", fender: "fenders", buoy: "fenders", buoys: "fenders", hardware: "deck", fittings: "deck", winch: "winches",
+      sail: "sails", rigging: "sails", seat: "seats-covers", seats: "seats-covers", seating: "seats-covers", cover: "seats-covers", covers: "seats-covers", bimini: "seats-covers", lighting: "lights", light: "lights", pump: "pumps-tanks",
+      pumps: "pumps-tanks", "bilge pump": "pumps-tanks", "fuel tank": "pumps-tanks", tanks: "pumps-tanks", "life jackets": "safety", "life jacket": "safety", lifejackets: "safety", "safety equipment": "safety", "jet ski": "jet-ski",
+      jetski: "jet-ski", pwc: "jet-ski", "trailer parts": "trailer", paints: "paint", antifoul: "paint", accessories: "other", parts: "other" },
     "car-stereos": { "head unit": "head-unit", stereo: "head-unit", "car stereo": "head-unit", speaker: "speakers", amp: "amplifiers", amplifier: "amplifiers", sub: "subwoofers", subwoofer: "subwoofers",
       gps: "navigation", "sat nav": "navigation" },
   } as Record<string, Record<string, string>>,
@@ -151,7 +173,7 @@ export const STOCK_VALUES = {
     auto: ["automatic", "auto", "cvt", "dct", "dual clutch", "sports automatic", "sports auto", "tiptronic", "semi automatic", "automated manual", "constantly variable", "continuous variable", "auto transmission"],
     manual: ["manual", "man", "manual transmission", "stick"],
   } as Record<string, string[]>,
-  /** a car part's or car stereo's condition: new or used (the reference site's is_new: Yes or No) */
+  /** parts' and gear's condition: new or used (the reference site's is_new: Yes or No) */
   conditions: {
     new: ["new", "brand new", "new in box", "new old stock", "nos", "unused", "sealed"],
     used: ["used", "second hand", "secondhand", "pre owned", "preowned", "refurbished", "reconditioned", "recon", "ex demo", "demo", "good used"],
@@ -169,7 +191,8 @@ export const STOCK_VALUES = {
 /** A listing's categories' own words, for the API's reader: each category's key, name, short name and one, with its
  *  kinds' keys and names. */
 export const STOCK_CATEGORY_WORDS = CATEGORIES.filter((c) => MARKET_CATEGORIES.includes(c.key))
-  .map((c) => ({ key: c.key, names: [c.key, c.label, c.short, c.one], kinds: c.kinds }));
+  // (not "item", which is what one piece of gear is called in a sentence)
+  .map((c) => ({ key: c.key, names: [c.key, c.label, c.short, c.one].filter((n) => n !== "item"), kinds: c.kinds }));
 
 /** What a business declares once for every listing its file makes (each listing's seller_agreements row keeps them,
  *  version and all), in place of a private seller's: it lists its own stock, as a licensed dealer, and its prices are
@@ -192,14 +215,14 @@ export const STOCK_WORDS = {
   notCsv: "Save it as a CSV file (in Excel: File, Save as, CSV) and choose that.",
   noHead: "The first row needs each column's name: Stock number, Make, Price and so on. Start from our template.",
   noRefColumn: "Add a Stock number column: it's how we match each row to its listing.",
-  noPriceColumn: "Add a Price column: each listing has an asking price (for a car part or car stereo, its Buy Now price).",
+  noPriceColumn: "Add a Price column: each listing has an asking price (for parts and gear, the Buy Now price).",
   // a row
   noRef: "Add its stock number.",
   longRef: "Its stock number is up to 40 characters.",
   // stock numbers like SHOP-123 are an online shop's products' own (migration 139)
   shopRef: "Stock numbers like SHOP-123 are kept for your online shop's products. Give this one another.",
   sameRef: "It has the same stock number as row {row}.",
-  noCategory: "Check its category: Cars, Motorbikes, Boats & marine, Caravans & motorhomes, Trucks and so on.",
+  noCategory: "Check its category: Cars, Motorbikes, Boats & marine, Car parts & accessories, Motorbike gear, Boat parts, Trucks and so on.",
   noKind: "Add its body style (Sedan, Hatchback, SUV, Ute and so on), or for anything but a car, its type.",
   ended: {
     sold: "You marked it sold on {day}, so it isn't listed again. To list it again, give it a new stock number.",
@@ -208,8 +231,8 @@ export const STOCK_WORDS = {
   },
   full: "Waiting for room in your dealer package.",
   gone: "Its listing has closed, so it wasn't changed.",
-  // car parts and car stereos (migration 91)
-  needPackage: "Listing anything but car parts and car stereos from a file comes with a dealer package. Choose one on Your store.",
+  // parts and gear (migration 91)
+  needPackage: "Listing anything but parts and gear from a file comes with a dealer package. Choose one on Your store.",
   badShipping: "Check its shipping: each cost and what it is, with a semicolon between them (15=Courier Australia-wide; 8=Brisbane metro), up to 10. Or Free, or None, or the name of one of your shipping templates, or leave it empty for shipping you arrange after the sale.",
   // shipping templates (migration 92)
   noTemplate: "There's no shipping template called {name}. Check its name on your Shipping templates page.",
@@ -277,8 +300,8 @@ export const STOCK_SOURCES: Record<string, string> = { upload: "Uploaded", push:
 /** The dealer dashboard's Stock upload page (the new website's /dealer/upload). */
 export const STOCK_UPLOAD_PAGE = {
   title: "Stock upload",
-  lede: "Load your stock from a spreadsheet, or straight from your dealer software. Each row is a listing, matched by its stock number: with an asking price, or for car parts and car stereos, Buy Now only with how many you've got and their shipping. Send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone.",
-  noPackage: "Your store lists car parts and car stereos from a file, free (a success fee when each sells). Anything else from a file comes with a dealer package.",
+  lede: "Load your stock from a spreadsheet, or straight from your dealer software. Each row is a listing, matched by its stock number: with an asking price, or for parts and gear, Buy Now only with how many you've got and their shipping. Send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone.",
+  noPackage: "Your store lists parts and gear from a file, free (a success fee when each sells): car, motorbike and boat parts, motorbike helmets and clothing, and car stereos. Anything else from a file comes with a dealer package.",
   noPackageLink: "Choose a package on Your store",
   notLive: "Stock uploads start once your store is on show: approved by our team and paid for.",
   storeLink: "Go to Your store",

@@ -72,7 +72,137 @@
         "accessories": "Accessories",
         "tools": "Tools & car care",
         "other": "Other parts"
-      }
+      },
+      "rows": [
+        {
+          "label": "Suits",
+          "of": [
+            "make",
+            "model"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "motorbike-parts",
+      "label": "Motorbike parts & accessories",
+      "short": "Motorbike parts",
+      "backdrop": "coral",
+      "silhouette": "sprocket",
+      "parts": true,
+      "kinds": {
+        "wheels-tyres": "Wheels & tyres",
+        "brakes": "Brakes",
+        "engine": "Engines & engine parts",
+        "clutch-gearbox": "Clutch & gearbox",
+        "chains": "Chains & sprockets",
+        "exhausts": "Exhausts",
+        "fairings": "Fairings & bodywork",
+        "handlebars": "Handlebars & levers",
+        "mirrors": "Mirrors",
+        "seats": "Seats",
+        "suspension": "Suspension",
+        "frames": "Frames & foot pegs",
+        "fuel-cooling": "Fuel tanks & radiators",
+        "electrics": "Electrics & batteries",
+        "lights": "Lights",
+        "gauges": "Gauges & clocks",
+        "luggage": "Luggage & panniers",
+        "locks": "Locks & alarms",
+        "performance": "Performance",
+        "oils-filters": "Oils & filters",
+        "stands-tools": "Stands, ramps & tools",
+        "manuals-decals": "Manuals & decals",
+        "wrecking": "Wrecking bikes",
+        "other": "Other parts"
+      },
+      "rows": [
+        {
+          "label": "Suits",
+          "of": [
+            "make",
+            "model"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "motorbike-gear",
+      "label": "Motorbike helmets & clothing",
+      "short": "Motorbike gear",
+      "backdrop": "sun",
+      "silhouette": "helmet",
+      "parts": true,
+      "kinds": {
+        "helmets": "Helmets",
+        "jackets": "Jackets",
+        "pants": "Pants",
+        "suits": "Jacket & pant sets",
+        "gloves": "Gloves",
+        "boots": "Boots",
+        "goggles": "Goggles",
+        "armour": "Armour",
+        "jerseys": "Jerseys & shirts",
+        "kids": "Kids' gear",
+        "other": "Other gear"
+      },
+      "rows": [
+        {
+          "label": "Brand",
+          "of": [
+            "make"
+          ]
+        },
+        {
+          "label": "Size",
+          "of": [
+            "variant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "boat-parts",
+      "label": "Boat parts & accessories",
+      "short": "Boat parts",
+      "backdrop": "blueberry",
+      "silhouette": "propeller",
+      "parts": true,
+      "kinds": {
+        "outboards": "Outboards",
+        "engine": "Engine parts",
+        "propellers": "Propellers",
+        "fish-finders": "Fish finders",
+        "navigation": "Navigation & GPS",
+        "radios": "Radios & electronics",
+        "anchors": "Anchors & rope",
+        "fenders": "Buoys & fenders",
+        "deck": "Deck hardware & fittings",
+        "winches": "Winches",
+        "sails": "Sails & rigging",
+        "seats-covers": "Seats & covers",
+        "lights": "Lights",
+        "pumps-tanks": "Pumps & tanks",
+        "safety": "Safety gear",
+        "jet-ski": "Jet ski parts",
+        "trailer": "Boat trailer parts",
+        "paint": "Paint, glue & resin",
+        "other": "Other parts"
+      },
+      "rows": [
+        {
+          "label": "Brand",
+          "of": [
+            "make"
+          ]
+        },
+        {
+          "label": "Model",
+          "of": [
+            "model"
+          ]
+        }
+      ]
     },
     {
       "key": "aircraft",
@@ -115,7 +245,21 @@
         "subwoofers": "Subwoofers",
         "navigation": "GPS & navigation",
         "other": "Other"
-      }
+      },
+      "rows": [
+        {
+          "label": "Brand",
+          "of": [
+            "make"
+          ]
+        },
+        {
+          "label": "Model",
+          "of": [
+            "model"
+          ]
+        }
+      ]
     },
     {
       "key": "caravans",
@@ -655,7 +799,7 @@
         "added": "Your video's on the listing. It plays from YouTube.",
         "removed": "The video's off the listing.",
         "open": "Watch it on YouTube",
-        "parts": "A video can go on a car part or car stereo listing from a business with a store.",
+        "parts": "A business with a store can add a video to parts and gear.",
         "notYouTube": "That isn't a YouTube link. In YouTube, press Share, then Copy, and paste it here.",
         "cantPlay": "We can't play that video: it's private or deleted, or it doesn't allow playing on other sites. In YouTube Studio, make it Public or Unlisted, with Allow embedding on.",
         "tag": "Video",
@@ -1580,7 +1724,7 @@
       "onSale": "On sale",
       "seePurchase": "See your purchase",
       "reserveNote": "If bidding doesn't reach the reserve, the highest bid goes to the seller to accept or decline, and it stays binding until they decide.",
-      "safe": "Ask the seller anything before you bid, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.",
+      "safe": "Ask the seller anything before you bid or buy, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.",
       "paySteps": [
         "Pay the seller the total by bank transfer (or PayID) into the account shown here, quoting the reference.",
         "Tap \"I've paid the seller\" so they know to check their account.",
@@ -1672,6 +1816,9 @@
         "lams": "LAMS approved?",
         "suitsMake": "Suits make (optional)",
         "suitsModel": "Suits model (optional)",
+        "brand": "Brand (optional)",
+        "ownModel": "Model (optional)",
+        "size": "Size (optional)",
         "registration": "Registration",
         "registered": "Registered",
         "unregistered": "Unregistered",
@@ -1696,7 +1843,7 @@
         "priceLive": "Your price.",
         "saleHow": "How do you want to sell it?",
         "saleStays": "How it's sold can't change once it's live.",
-        "partsAuction": "Parts and accessories sell by auction (add Buy Now if you like).",
+        "partsAuction": "Parts and gear sell by auction (add Buy Now if you like).",
         "asking": "Asking price",
         "askingHint": "What you'd like for it. Buyers ring or email you to agree the price.",
         "nearOffer": "Or near offer: I'm open to offers",
@@ -2128,6 +2275,228 @@
             "label": "Other parts"
           }
         ],
+        "motorbike-parts": [
+          {
+            "key": "wheels-tyres",
+            "label": "Wheels & tyres"
+          },
+          {
+            "key": "brakes",
+            "label": "Brakes"
+          },
+          {
+            "key": "engine",
+            "label": "Engines & engine parts"
+          },
+          {
+            "key": "clutch-gearbox",
+            "label": "Clutch & gearbox"
+          },
+          {
+            "key": "chains",
+            "label": "Chains & sprockets"
+          },
+          {
+            "key": "exhausts",
+            "label": "Exhausts"
+          },
+          {
+            "key": "fairings",
+            "label": "Fairings & bodywork"
+          },
+          {
+            "key": "handlebars",
+            "label": "Handlebars & levers"
+          },
+          {
+            "key": "mirrors",
+            "label": "Mirrors"
+          },
+          {
+            "key": "seats",
+            "label": "Seats"
+          },
+          {
+            "key": "suspension",
+            "label": "Suspension"
+          },
+          {
+            "key": "frames",
+            "label": "Frames & foot pegs"
+          },
+          {
+            "key": "fuel-cooling",
+            "label": "Fuel tanks & radiators"
+          },
+          {
+            "key": "electrics",
+            "label": "Electrics & batteries"
+          },
+          {
+            "key": "lights",
+            "label": "Lights"
+          },
+          {
+            "key": "gauges",
+            "label": "Gauges & clocks"
+          },
+          {
+            "key": "luggage",
+            "label": "Luggage & panniers"
+          },
+          {
+            "key": "locks",
+            "label": "Locks & alarms"
+          },
+          {
+            "key": "performance",
+            "label": "Performance"
+          },
+          {
+            "key": "oils-filters",
+            "label": "Oils & filters"
+          },
+          {
+            "key": "stands-tools",
+            "label": "Stands, ramps & tools"
+          },
+          {
+            "key": "manuals-decals",
+            "label": "Manuals & decals"
+          },
+          {
+            "key": "wrecking",
+            "label": "Wrecking bikes"
+          },
+          {
+            "key": "other",
+            "label": "Other parts"
+          }
+        ],
+        "motorbike-gear": [
+          {
+            "key": "helmets",
+            "label": "Helmets"
+          },
+          {
+            "key": "jackets",
+            "label": "Jackets"
+          },
+          {
+            "key": "pants",
+            "label": "Pants"
+          },
+          {
+            "key": "suits",
+            "label": "Jacket & pant sets"
+          },
+          {
+            "key": "gloves",
+            "label": "Gloves"
+          },
+          {
+            "key": "boots",
+            "label": "Boots"
+          },
+          {
+            "key": "goggles",
+            "label": "Goggles"
+          },
+          {
+            "key": "armour",
+            "label": "Armour"
+          },
+          {
+            "key": "jerseys",
+            "label": "Jerseys & shirts"
+          },
+          {
+            "key": "kids",
+            "label": "Kids' gear"
+          },
+          {
+            "key": "other",
+            "label": "Other gear"
+          }
+        ],
+        "boat-parts": [
+          {
+            "key": "outboards",
+            "label": "Outboards"
+          },
+          {
+            "key": "engine",
+            "label": "Engine parts"
+          },
+          {
+            "key": "propellers",
+            "label": "Propellers"
+          },
+          {
+            "key": "fish-finders",
+            "label": "Fish finders"
+          },
+          {
+            "key": "navigation",
+            "label": "Navigation & GPS"
+          },
+          {
+            "key": "radios",
+            "label": "Radios & electronics"
+          },
+          {
+            "key": "anchors",
+            "label": "Anchors & rope"
+          },
+          {
+            "key": "fenders",
+            "label": "Buoys & fenders"
+          },
+          {
+            "key": "deck",
+            "label": "Deck hardware & fittings"
+          },
+          {
+            "key": "winches",
+            "label": "Winches"
+          },
+          {
+            "key": "sails",
+            "label": "Sails & rigging"
+          },
+          {
+            "key": "seats-covers",
+            "label": "Seats & covers"
+          },
+          {
+            "key": "lights",
+            "label": "Lights"
+          },
+          {
+            "key": "pumps-tanks",
+            "label": "Pumps & tanks"
+          },
+          {
+            "key": "safety",
+            "label": "Safety gear"
+          },
+          {
+            "key": "jet-ski",
+            "label": "Jet ski parts"
+          },
+          {
+            "key": "trailer",
+            "label": "Boat trailer parts"
+          },
+          {
+            "key": "paint",
+            "label": "Paint, glue & resin"
+          },
+          {
+            "key": "other",
+            "label": "Other parts"
+          }
+        ],
         "aircraft": [
           {
             "key": "aeroplane",
@@ -2396,6 +2765,9 @@
         "motorbikes": "motorbike",
         "boats": "boat",
         "car-parts": "part",
+        "motorbike-parts": "motorbike part",
+        "motorbike-gear": "item",
+        "boat-parts": "boat part",
         "aircraft": "aircraft",
         "buses": "bus",
         "car-stereos": "stereo",
@@ -2409,6 +2781,13 @@
       "kindArt": {
         "ute": "ute",
         "van": "van"
+      },
+      "titleExamples": {
+        "car-parts": "Steel bull bar to suit HiLux N80",
+        "car-stereos": "Pioneer head unit with CarPlay",
+        "motorbike-parts": "Akrapovic exhaust to suit Yamaha MT-07",
+        "motorbike-gear": "Shoei NXR2 full face helmet, size L",
+        "boat-parts": "Yamaha F90 outboard, long shaft"
       },
       "fields": {
         "cars": [
@@ -2656,6 +3035,93 @@
             "placeholder": "HiLux"
           }
         ],
+        "motorbike-parts": [
+          {
+            "key": "condition",
+            "label": "Condition",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
+            "key": "make",
+            "label": "Suits make (optional)",
+            "input": "text",
+            "placeholder": "Yamaha"
+          },
+          {
+            "key": "model",
+            "label": "Suits model (optional)",
+            "input": "text",
+            "placeholder": "MT-07"
+          }
+        ],
+        "motorbike-gear": [
+          {
+            "key": "condition",
+            "label": "Condition",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
+            "key": "make",
+            "label": "Brand (optional)",
+            "input": "text",
+            "placeholder": "Shoei"
+          },
+          {
+            "key": "variant",
+            "label": "Size (optional)",
+            "input": "text",
+            "placeholder": "Large"
+          }
+        ],
+        "boat-parts": [
+          {
+            "key": "condition",
+            "label": "Condition",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
+            "key": "make",
+            "label": "Brand (optional)",
+            "input": "text",
+            "placeholder": "Yamaha"
+          },
+          {
+            "key": "model",
+            "label": "Model (optional)",
+            "input": "text",
+            "placeholder": "F90"
+          }
+        ],
         "aircraft": [
           {
             "key": "make",
@@ -2809,15 +3275,15 @@
           },
           {
             "key": "make",
-            "label": "Suits make (optional)",
+            "label": "Brand (optional)",
             "input": "text",
-            "placeholder": "Toyota"
+            "placeholder": "Pioneer"
           },
           {
             "key": "model",
-            "label": "Suits model (optional)",
+            "label": "Model (optional)",
             "input": "text",
-            "placeholder": "HiLux"
+            "placeholder": "DMH-Z5350BT"
           }
         ],
         "caravans": [
@@ -4413,6 +4879,9 @@
       ],
       "shipFilter": [
         "car-parts",
+        "motorbike-parts",
+        "motorbike-gear",
+        "boat-parts",
         "car-stereos"
       ],
       "categoryClears": [
@@ -4538,6 +5007,21 @@
           "usage": "none",
           "extras": [],
           "one": "part"
+        },
+        "motorbike-parts": {
+          "usage": "none",
+          "extras": [],
+          "one": "motorbike part"
+        },
+        "motorbike-gear": {
+          "usage": "none",
+          "extras": [],
+          "one": "item"
+        },
+        "boat-parts": {
+          "usage": "none",
+          "extras": [],
+          "one": "boat part"
         },
         "car-stereos": {
           "usage": "none",
@@ -6509,6 +6993,216 @@
           ]
         }
       ],
+      "parts": {
+        "car-parts": {
+          "brands": [],
+          "suits": [
+            "cars",
+            "utes",
+            "vans"
+          ]
+        },
+        "motorbike-parts": {
+          "brands": [],
+          "suits": [
+            "motorbikes"
+          ]
+        },
+        "motorbike-gear": {
+          "brands": [
+            "100%",
+            "AGV",
+            "Airoh",
+            "Alpinestars",
+            "Arai",
+            "Bell",
+            "BMW",
+            "Dainese",
+            "Draggin",
+            "DriRider",
+            "Fly Racing",
+            "Forma",
+            "Fox",
+            "Furygan",
+            "Gaerne",
+            "Harley-Davidson",
+            "HJC",
+            "Ixon",
+            "Klim",
+            "Leatt",
+            "LS2",
+            "Macna",
+            "MotoDry",
+            "Nolan",
+            "O'Neal",
+            "Rev'It!",
+            "Richa",
+            "Rjays",
+            "RST",
+            "Schuberth",
+            "Scorpion",
+            "Scott",
+            "Shark",
+            "Shoei",
+            "Sidi",
+            "TCX",
+            "Thor",
+            "Troy Lee Designs"
+          ],
+          "suits": []
+        },
+        "boat-parts": {
+          "brands": [
+            "Evinrude",
+            "Fusion",
+            "Garmin",
+            "GME",
+            "Honda",
+            "Humminbird",
+            "Icom",
+            "Jabsco",
+            "Johnson",
+            "Lewmar",
+            "Lowrance",
+            "Mariner",
+            "Mercruiser",
+            "Mercury",
+            "Minn Kota",
+            "Muir",
+            "Parsun",
+            "Raymarine",
+            "Ronstan",
+            "Rule",
+            "Sea-Doo",
+            "Simrad",
+            "Solas",
+            "Suzuki",
+            "Tohatsu",
+            "Volvo Penta",
+            "Yamaha"
+          ],
+          "suits": []
+        },
+        "car-stereos": {
+          "brands": [
+            "Alpine",
+            "Audison",
+            "Axis",
+            "Blaupunkt",
+            "Clarion",
+            "Focal",
+            "Garmin",
+            "Hertz",
+            "Infinity",
+            "JBL",
+            "JL Audio",
+            "JVC",
+            "Kenwood",
+            "Kicker",
+            "MTX",
+            "Navman",
+            "Pioneer",
+            "Rockford Fosgate",
+            "Sony",
+            "TomTom",
+            "Uniden"
+          ],
+          "suits": []
+        }
+      },
+      "also": "Also see",
+      "goesWith": {
+        "cars": [
+          {
+            "key": "car-parts",
+            "label": "Car parts & accessories"
+          },
+          {
+            "key": "car-stereos",
+            "label": "Car stereos"
+          }
+        ],
+        "car-parts": [
+          {
+            "key": "car-stereos",
+            "label": "Car stereos"
+          },
+          {
+            "key": "cars",
+            "label": "Cars"
+          }
+        ],
+        "car-stereos": [
+          {
+            "key": "car-parts",
+            "label": "Car parts & accessories"
+          },
+          {
+            "key": "cars",
+            "label": "Cars"
+          }
+        ],
+        "specialist-cars": [
+          {
+            "key": "car-parts",
+            "label": "Car parts & accessories"
+          }
+        ],
+        "wrecked-cars": [
+          {
+            "key": "car-parts",
+            "label": "Car parts & accessories"
+          }
+        ],
+        "trucks": [
+          {
+            "key": "car-parts",
+            "label": "Car parts & accessories"
+          }
+        ],
+        "motorbikes": [
+          {
+            "key": "motorbike-parts",
+            "label": "Motorbike parts & accessories"
+          },
+          {
+            "key": "motorbike-gear",
+            "label": "Motorbike helmets & clothing"
+          }
+        ],
+        "motorbike-parts": [
+          {
+            "key": "motorbike-gear",
+            "label": "Motorbike helmets & clothing"
+          },
+          {
+            "key": "motorbikes",
+            "label": "Motorbikes"
+          }
+        ],
+        "motorbike-gear": [
+          {
+            "key": "motorbike-parts",
+            "label": "Motorbike parts & accessories"
+          },
+          {
+            "key": "motorbikes",
+            "label": "Motorbikes"
+          }
+        ],
+        "boats": [
+          {
+            "key": "boat-parts",
+            "label": "Boat parts & accessories"
+          }
+        ],
+        "boat-parts": [
+          {
+            "key": "boats",
+            "label": "Boats & marine"
+          }
+        ]
+      },
       "words": {
         "title": "Refine",
         "refineSearch": "Refine search",
@@ -6520,6 +7214,9 @@
         "makeModel": "Make",
         "anyMake": "Any make",
         "anyModel": "Any model",
+        "suitsMake": "Suits make",
+        "brand": "Brand",
+        "anyBrand": "Any brand",
         "price": "Price",
         "noMin": "No min",
         "noMax": "No max",
@@ -7412,6 +8109,9 @@
         "boats": "Boats & marine",
         "aircraft": "Aircraft",
         "car-parts": "Car parts & accessories",
+        "motorbike-parts": "Motorbike parts & accessories",
+        "motorbike-gear": "Motorbike helmets & clothing",
+        "boat-parts": "Boat parts & accessories",
         "car-stereos": "Car stereos",
         "horse-floats": "Horse floats",
         "specialist-cars": "Specialist cars",
@@ -7461,8 +8161,8 @@
             ]
           ],
           "lede": {
-            "plain": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells).",
-            "version": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells). {version}."
+            "plain": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and gear, a success fee when one sells).",
+            "version": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and gear, a success fee when one sells). {version}."
           },
           "notice": null
         },
@@ -7923,6 +8623,9 @@
           "boats": "Boats & marine",
           "aircraft": "Aircraft",
           "car-parts": "Car parts & accessories",
+          "motorbike-parts": "Motorbike parts & accessories",
+          "motorbike-gear": "Motorbike helmets & clothing",
+          "boat-parts": "Boat parts & accessories",
           "car-stereos": "Car stereos",
           "horse-floats": "Horse floats",
           "specialist-cars": "Specialist cars",
@@ -8438,6 +9141,8 @@
                 "label": "Tested and working",
                 "cats": [
                   "car-parts",
+                  "motorbike-parts",
+                  "boat-parts",
                   "car-stereos"
                 ]
               },
@@ -8445,7 +9150,31 @@
                 "key": "genuine",
                 "label": "Genuine part",
                 "cats": [
-                  "car-parts"
+                  "boat-parts",
+                  "car-parts",
+                  "motorbike-parts"
+                ]
+              },
+              {
+                "key": "freshwater",
+                "label": "Fresh water use only",
+                "cats": [
+                  "boat-parts",
+                  "boats"
+                ]
+              },
+              {
+                "key": "uncrashed",
+                "label": "Never been in a crash",
+                "cats": [
+                  "motorbike-gear"
+                ]
+              },
+              {
+                "key": "labels",
+                "label": "Safety labels still on it",
+                "cats": [
+                  "motorbike-gear"
                 ]
               },
               {
@@ -8453,6 +9182,9 @@
                 "label": "In its original box",
                 "cats": [
                   "car-parts",
+                  "motorbike-parts",
+                  "motorbike-gear",
+                  "boat-parts",
                   "car-stereos"
                 ]
               }
@@ -8551,6 +9283,8 @@
                 "label": "Easy to fit",
                 "cats": [
                   "car-parts",
+                  "motorbike-parts",
+                  "boat-parts",
                   "car-stereos"
                 ]
               }

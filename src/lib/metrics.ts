@@ -92,7 +92,7 @@ export const MARKET_KPIS: Kpi[] = [
   mk("revenue", { hint: "Listing fees and promotions, success fees, stores, and top-up and cash-out fees, ex GST, less refunds." }),
   mk("take_rate", { hint: "Revenue as a share of sales value." }),
   { key: "listing_fees", label: "Listing fees and promotions", group: "Money", fmt: "money", good: "up", hint: "Ex GST, less refunds.", calc: (g) => g("listing_fees") },
-  { key: "success_fees", label: "Success fees", group: "Money", fmt: "money", good: "up", hint: "On parts and stereos that sold: ex GST, less refunds.", calc: (g) => g("success_fees") },
+  { key: "success_fees", label: "Success fees", group: "Money", fmt: "money", good: "up", hint: "On parts and gear that sold: ex GST, less refunds.", calc: (g) => g("success_fees") },
   { key: "store_fees", label: "Store fees", group: "Money", fmt: "money", good: "up", hint: "Monthly payments and setups, ex GST.", calc: (g) => g("store_fees") },
   { key: "balance_fees", label: "Top-up and cash-out fees", group: "Money", fmt: "money", good: "up", hint: "Ex GST.", calc: (g) => g("balance_fees") },
   mk("visitors"), mk("views"), mk("signups"), mk("signup_rate"),

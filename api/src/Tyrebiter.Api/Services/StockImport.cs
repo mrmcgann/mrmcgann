@@ -87,7 +87,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
                 else skipped++;
                 continue;
             }
-            // a car part or car stereo with none left comes down, as the reference site's stock level of 0 (a file can list it again)
+            // parts or gear with none left come down, as the reference site's stock level of 0 (a file can list it again)
             var parts = ListItem.IsParts(form.S("category"));
             if (parts && key.Length > 0 && r.Cells.TryGetValue("quantity", out var qty) && Stock.Quantity(qty) == 0)
             {
@@ -172,7 +172,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
                 Problem(Stock.Words($"ended.{Js.String(e["by"])}", ("day", Day(e["at"]))));
                 continue;
             }
-            // anything but a car part or car stereo is listed from a file with a dealer package (migration 77): said first
+            // anything but parts and gear is listed from a file with a dealer package (migration 77): said first
             if (!parts && form.S("category").Length > 0 && !Js.Truthy(store["package"])) problem = Stock.Words("needPackage");
             if (problem is not null)
             {
@@ -208,7 +208,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
         var used = Whole(store["used"]);
         var freed = downs.Count((d) => open.Values.Any((l) => Js.Number(l["id"]) == Js.Number(d["lot"]) && Js.Truthy(l["dealer_tier"])));
         var room = Math.Max(0, limit - used + freed);
-        // car parts and car stereos list free, so they never wait for room (migration 91)
+        // parts and gear list free, so they never wait for room (migration 91)
         var fits = new List<JsonObject>();
         var waits = new List<JsonObject>();
         foreach (var a in adds)
@@ -269,7 +269,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
         if (what is not null) a["what"] = new JsonArray(what.Select((w) => (JsonNode?)w).ToArray());
         // how many are left on a Buy Now only listing that has sold some
         if (left is { } l) a["left"] = l;
-        // a car part or car stereo: free to list, so it never waits for room in a package
+        // parts and gear: free to list, so they never wait for room in a package
         if (parts) a["parts"] = true;
         // the shipping template it goes on (migration 92)
         if (template is { } t) a["template"] = t;

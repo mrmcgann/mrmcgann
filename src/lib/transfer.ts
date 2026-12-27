@@ -7,6 +7,7 @@
 // registration belongs to the state's marine authority, on its own form, its own clock and its own fee
 // (VESSEL_RULES). Machinery is normally neither — nothing is registered, so the certificate of sale is the whole
 // record of ownership, which is the path the unregistered branch already takes.
+import { PARTS_CATEGORIES } from "./categories.ts";
 
 export type StateRules = {
   authority: string;
@@ -248,8 +249,8 @@ export function certNeeded(state: string | null | undefined, year: number | null
   const heavyType = c === "trucks" || c === "buses";
   // A boat has no roadworthy or safety certificate to give: it isn't a road vehicle, and its transfer runs through
   // the marine authority (VESSEL_RULES). Machinery isn't registered, so there's nothing to certify either; nor are
-  // aircraft (CASA's register), parts or stereos.
-  if (["boats", "machinery", "aircraft", "car-parts", "car-stereos"].includes(c)) return null;
+  // aircraft (CASA's register), parts or gear.
+  if (["boats", "machinery", "aircraft", ...PARTS_CATEGORIES].includes(c)) return null;
   if (st === "QLD" && (light || (towed && (gvm ?? 750) >= 750 && (gvm ?? 750) <= 4500) || (heavyType && (gvm ?? 4500) <= 4500))) return "safety certificate";
   if (st === "QLD" && (heavyType || (towed && (gvm ?? 0) > 4500))) return "certificate of inspection";
   if (st === "NSW") return "inspection report";

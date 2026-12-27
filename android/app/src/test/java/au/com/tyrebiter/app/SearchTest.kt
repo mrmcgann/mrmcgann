@@ -1,12 +1,14 @@
 package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.AppConfig
+import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Facets
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SearchQuery
 import au.com.tyrebiter.app.data.SearchWords
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.Words
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -53,9 +55,31 @@ class SearchTest {
         assertEquals("Update Tyrebiter", shared.words.update.button)
     }
 
+    @Test fun partsAndGearShowTheirOwnDetails() {
+        assertTrue(list("partFacts").size >= 7)
+        for (c in list("partFacts")) {
+            val lot = c["lot"]!!.jsonObject
+            val card = CardLot(1, "A part", "live", lot.str("category"), kind = lot.str("kind"), condition = lot.str("condition"), make = lot.str("make"), model = lot.str("model"))
+            val want = c["out"]!!.jsonArray.map { r -> r.jsonArray.map { it.jsonPrimitive.content }.let { it[0] to it[1] } }
+            assertEquals("details $c", want, Words.partFacts(card, lot.str("variant"), shared.category(card.category)!!))
+        }
+    }
+
     @Test fun eachCategoryShowsTheWebsitesFilters() {
         assertTrue(list("filterGroups").size >= 15)
         for (c in list("filterGroups")) assertEquals("groups ${c.str("cat")}", c.strings("out"), search.groups(c.str("cat")))
+        // parts and gear (migration 155): the make group's name, and the searches that go with a category
+        assertTrue(list("filterMakeTitle").size >= 20)
+        for (c in list("filterMakeTitle")) {
+            assertEquals("make title $c", c.str("out"), search.makeTitle(c.str("cat")))
+            assertEquals("any make $c", c.str("any"), search.anyMake(c.str("cat")))
+        }
+        assertEquals("Also see", search.also)
+        assertTrue(list("alsoSee").size >= 20)
+        for (c in list("alsoSee")) {
+            val want = c["out"]!!.jsonArray.map { it.jsonObject.str("label") to it.jsonObject.filters("f") }
+            assertEquals("also see $c", want, search.alsoSee(c.filters("f")))
+        }
         // the orders each category offers (sortsFor()), and "Save this category" while only a category is chosen
         assertTrue(list("sortsFor").size >= 15)
         for (c in list("sortsFor")) {

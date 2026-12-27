@@ -40,7 +40,7 @@ export const LEGAL_PAGES: Record<LegalPageName, LegalPage> = {
     description: "What you agree to when you list on Tyrebiter: what you’re selling, your listing, the fees, selling it, getting paid and handing it over.",
     eyebrow: "Selling on Tyrebiter",
     heading: "Seller terms.",
-    lede: (version) => `What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells).${version ? ` ${version}.` : ""}`,
+    lede: (version) => `What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and gear, a success fee when one sells).${version ? ` ${version}.` : ""}`,
     notice: null,
     links: [["Start a listing", "/sell/new"], ["Marketplace terms", "/terms"]],
   },

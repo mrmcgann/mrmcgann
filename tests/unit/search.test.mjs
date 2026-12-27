@@ -2,7 +2,7 @@
 import { parseQuery, suggest, cleanFilters, describe, toQueryString } from '../../src/lib/search.ts';
 import { searchHeading, searchChips, filterGroups, filterMakes, filterModels, filterCount, filterYears, chipTakes, CATEGORY_CLEARS, FILTER_WORDS, FILTER_KMS, FILTER_BIG_KMS, BIG_KM_CATEGORIES, sortsFor, saveLabel, filterTypeTitle, SORTS, VEHICLE_SORTS } from '../../src/lib/search.ts';
 import { versionOlder, UPDATE_WORDS, STORE_FALLBACK } from '../../src/lib/appConfig.ts';
-import { specLine, cardFacts, CATEGORIES, CATEGORY_GROUPS, CAT, groupCats } from '../../src/lib/vehicles.ts';
+import { specLine, cardFacts, CATEGORIES, CATEGORY_GROUPS, CAT, PARTS_CATEGORIES, groupCats } from '../../src/lib/vehicles.ts';
 
 let pass = 0, fail = 0;
 const sortObj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sortObj(o[k])])) : o);
@@ -98,7 +98,7 @@ function s(q, want, n = 4) {
 }
 s('hil', ['Toyota HiLux']);
 s('toyota h', ['Toyota HiLux', 'Toyota HiAce']);
-s('moto', ['Motorbikes', 'Motorhome']);
+s('moto', ['Motorbikes', 'Motorbike helmets & clothing', 'Motorbike parts & accessories']);
 s('jet', ['Jet ski']);
 s('hilux under 30k', ['Toyota HiLux · Under $30,000']);
 s('10432', ['Go to listing #10432'], 2);
@@ -171,7 +171,8 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(JSON.stringify(chipTakes('make')) === JSON.stringify(['make', 'model']) && JSON.stringify(chipTakes('max')) === JSON.stringify(['max']), 'a make chip takes its model with it');
   ok(['type', 'km', 'hrs', 'lams', 'lic'].every((k) => CATEGORY_CLEARS.includes(k)) && !CATEGORY_CLEARS.includes('make') && !CATEGORY_CLEARS.includes('state'), 'changing the category clears only what some categories have');
   const parts = filterGroups('car-parts');
-  ok(!parts.includes('make') && !parts.includes('year') && !parts.includes('kms') && parts.includes('price') && parts.includes('auction'), 'parts have no make, year or kilometres');
+  ok(!parts.includes('year') && !parts.includes('kms') && parts.includes('price') && parts.includes('auction'), 'parts have no year or kilometres');
+  ok(PARTS_CATEGORIES.every((c) => filterGroups(c).includes('make')), 'parts and gear: what they suit, or their own brand (migration 155)');
   ok(filterGroups('trucks').includes('lic') && !filterGroups('trucks').includes('cc') && filterGroups('motorbikes').includes('cc'), 'trucks ask the licence, bikes the engine size');
   ok(filterGroups('boats').includes('hours') && !filterGroups('boats').includes('kms'), 'boats count engine hours');
   ok(!filterGroups('buses').includes('drive') && filterGroups(null).includes('drive'), 'drive only where the category has it');
@@ -198,7 +199,7 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(FILTER_WORDS.count(1) === 'Showing 1 result' && FILTER_WORDS.count(74105) === 'Showing 74,105 results', 'the count, in the reference site\'s words');
   // Refine: the reference site's order for each kind of category, and the orders only a vehicle has
   ok(JSON.stringify(filterGroups('cars').slice(0, 6)) === JSON.stringify(['category', 'state', 'make', 'year', 'price', 'type']), "a car's Refine starts as the reference site's");
-  ok(filterGroups('car-parts').every((g) => !['make', 'year', 'kms', 'trans', 'fuel', 'rego', 'wo'].includes(g)) && filterGroups('car-parts').includes('how'), 'a part has no vehicle filters, but a listing type');
+  ok(filterGroups('car-parts').every((g) => !['year', 'kms', 'trans', 'fuel', 'rego', 'wo'].includes(g)) && filterGroups('car-parts').includes('how'), 'a part has no vehicle filters, but a listing type');
   ok(!filterGroups('boats').includes('trans') && !filterGroups('boats').includes('wo') && filterGroups('boats').includes('hours'), 'a boat has hours, no gearbox and no write-off history');
   ok(sortsFor('car-parts').every(([k]) => !VEHICLE_SORTS.includes(k)) && sortsFor('cars').length === SORTS.length - 1 && sortsFor('cars', true).length === SORTS.length, 'a part is never sorted by year or kilometres (and Nearest first only near a place)');
   ok(saveLabel({ cat: 'cars' }) === 'Save this category' && saveLabel({ cat: 'cars', sort: 'price' }) === 'Save this category' && saveLabel({ cat: 'cars', make: 'Ford' }) === 'Save this search' && saveLabel({ q: 'tinny' }) === 'Save this search', 'Save this category, or this search');

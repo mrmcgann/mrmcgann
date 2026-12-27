@@ -152,7 +152,7 @@ ok('rights: a private owner gives title, possession and no hidden debts; a busin
   && rightsLine('market', 'business') === 'Business seller · the consumer guarantees apply');
 const M = marketplaceSettings(S);
 ok('settings: the marketplace means no buyer fees, the buyer pays the seller, every state and kind, not live only', M.fees.premium_rate === 0 && M.fees.admin_fee === 0 && M.fees.pay_mode === 'direct'
-  && M.selling.states.length === 8 && M.selling.categories.length === 13 && M.auction.live_only === false && M.selling.unregistered_only === false);
+  && M.selling.states.length === 8 && M.selling.categories.length === 16 && M.auction.live_only === false && M.selling.unregistered_only === false);
 ok('settings: the agent model untouched when it is on', marketplaceSettings({ ...S, selling: { model: 'agent' } }).fees.premium_rate === 0.135);
 ok('listing: a marketplace listing is known by its locked fees', isMarketLot({ fees: { pay_mode: 'direct' } }) && !isMarketLot({ fees: { pay_mode: 'hold' } }) && !isMarketLot(null));
 ok('fees: the label says no buyer fees when there are none', premiumLabel({ premium_rate: 0, premium_rate_high: 0, premium_tier: 0, transport: 0 }) === 'No buyer fees'
@@ -221,8 +221,8 @@ const LP = await import('../../src/lib/listingPlans.ts');
   ok('closes: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 23rd, 31st', [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map((d) => LP.closesLine(`2026-12-${String(d).padStart(2, '0')}T02:00:00Z`, 'QLD').split(' ')[2]).join(' ')
     === '1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 31st');
   // one category order (the reference site's own), its six home tiles and the home page's "Find your next car"
-  ok('categories: one order, every category once, Cars first', DISCOVER_ORDER.length === 13 && new Set(DISCOVER_ORDER).size === 13 && DISCOVER_ORDER.every((c) => ALL_CATS.includes(c))
-    && DISCOVER_ORDER.slice(0, 4).join() === 'cars,motorbikes,boats,car-parts' && JSON.stringify(DISCOVER_ORDER.slice(4)) === JSON.stringify([...DISCOVER_ORDER.slice(4)].sort()));
+  ok('categories: one order, every category once, Cars first', DISCOVER_ORDER.length === 16 && new Set(DISCOVER_ORDER).size === 16 && DISCOVER_ORDER.every((c) => ALL_CATS.includes(c))
+    && DISCOVER_ORDER.slice(0, 7).join() === 'cars,motorbikes,boats,car-parts,motorbike-parts,motorbike-gear,boat-parts' && JSON.stringify(DISCOVER_ORDER.slice(7)) === JSON.stringify([...DISCOVER_ORDER.slice(7)].sort()));
   ok('home tiles: the reference site\'s six, each named, then All categories', HOME_TILES.join() === 'cars,motorbikes,caravans,boats,trucks,car-parts'
     && HOME_TILES.every((k) => DISCOVER_ORDER.includes(k) && HOME_TILE_NAMES[k]) && HOME_TILE_NAMES.boats === 'Boats' && ALL_CATEGORIES === 'All categories');
   ok('finder: "Find your next car", and never "vehicle" for everything', FINDER_WORDS.heading('car') === 'Find your next car' && FINDER_WORDS.heading(null) === 'Find anything with tyres'

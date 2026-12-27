@@ -841,7 +841,7 @@ export const SETTINGS_PAGE = {
   listingNote: (days: number) => `Paid once to list, by package and by what it's worth (the reserve, or the Buy Now price). Nothing comes off the price when it sells. A listing that doesn't sell can be relisted free within ${days} days.`,
   worth: "Worth",
   extras: (list: string) => `Extras one by one: ${list}.`,
-  parts: "Car parts and stereos",
+  parts: "Parts and gear",
   partsLine: (rate: number, cap: number) => `Free to list. A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells (for a business, of the price and the shipping), at most $${cap.toLocaleString("en-AU")}, taken from the seller's balance.`,
   partsPromote: (mid: string, top: string, from: string) => `Promotions: ${mid}, ${top}; extras from ${from}.`,
   balance: "The balance",

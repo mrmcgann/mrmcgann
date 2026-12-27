@@ -84,7 +84,7 @@ const ask = { ...ute, sale: 'classified', asking_price: '$27,500', near_offer: t
 ok('asking price: the ways to sell (Buy Now only is parts\' own: migration 89), and parts never have an asking price', SALE_KINDS.map(([k]) => k).join() === 'auction,classified,buynow' && canAsk('cars') && canAsk('boats') && !canAsk('car-parts') && !canAsk('car-stereos') && !canAsk(''));
 ok('asking price: a whole listing passes on its asking price alone', listingProblem(ask) === null && stepProblem('price', ask) === null, JSON.stringify(listingProblem(ask)));
 ok('asking price: it needs one, a sensible one, and never on parts', stepProblem('price', { ...ask, asking_price: '' }) === 'Set the asking price.' && stepProblem('price', { ...ask, asking_price: '0' }) === 'Set the asking price.'
-  && stepProblem('price', { ...ask, asking_price: '10000001' }) === 'Check the asking price.' && /Parts and accessories sell by auction/.test(stepProblem('price', { ...part, sale: 'classified', asking_price: '300' })));
+  && stepProblem('price', { ...ask, asking_price: '10000001' }) === 'Check the asking price.' && /Parts and gear sell by auction/.test(stepProblem('price', { ...part, sale: 'classified', asking_price: '300' })));
 const arow = listingRow(ask);
 ok('asking price: the row: how it is sold, the price (search reads it as the starting price), nothing an auction has, and the number shown',
   arow.method === 'classified' && arow.asking_price === 27500 && arow.near_offer === true && arow.show_phone === true && arow.start_price === 27500 && arow.buy_now_price === null

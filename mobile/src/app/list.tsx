@@ -11,7 +11,7 @@ import {
   listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod,
 } from "@/lib/listItem";
 import { END_HOUR_CHIPS, RUN_DAY_CHIPS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
-import { LIST_DONE, LIST_GATE, LIST_PHOTOS, LIST_WORDS as W } from "@/lib/sellWords";
+import { LIST_DONE, LIST_GATE, LIST_PHOTOS, LIST_WORDS as W, partAsks } from "@/lib/sellWords";
 import { phoneShown } from "@/lib/buyWords";
 import { SHIP_MAX } from "@/lib/shipping";
 import { moneyAuto } from "@/lib/format";
@@ -394,8 +394,7 @@ function Details({ f, set, nav, locks = [], editing = false }: { f: ListingForm;
         <View style={{ gap: 8 }}>
           <T v="label">Condition</T>
           <Chips>{(["new", "used"] as const).map((k) => <Chip key={k} label={k === "new" ? "New" : "Used"} on={f.condition === k} onPress={() => set("condition", k)} testID={`li-cond-${k}`} />)}</Chips>
-          {input("make", "Suits make (optional)", { placeholder: "Toyota" })}
-          {input("model", "Suits model (optional)", { placeholder: "HiLux" })}
+          {partAsks(f.category).map(([k, label, example]) => <View key={k}>{input(k, label, { placeholder: example })}</View>)}
         </View>
       ) : (
         <View style={{ gap: 12 }}>
@@ -438,7 +437,7 @@ function Details({ f, set, nav, locks = [], editing = false }: { f: ListingForm;
           ) : null}
         </View>
       )}
-      <Field testID="li-title" label="Title" value={f.title} onChangeText={(v) => set("title", v)} maxLength={80} placeholder={parts ? "Steel bull bar to suit HiLux N80" : suggestion || "2018 Toyota HiLux SR5"} hint="What buyers see in search. 5 to 80 characters." />
+      <Field testID="li-title" label="Title" value={f.title} onChangeText={(v) => set("title", v)} maxLength={80} placeholder={W.titleExample(f.category, suggestion)} hint="What buyers see in search. 5 to 80 characters." />
       {suggestion && suggestion !== f.title ? <Text accessibilityRole="button" onPress={() => set("title", suggestion)} style={[s.link, { marginTop: -8 }]}>{`Use “${suggestion}”`}</Text> : null}
       <Field testID="li-description" label="Description" value={f.description} onChangeText={(v) => set("description", v)} maxLength={6000} multiline inputStyle={{ height: 180 }}
         hint="Its condition, what's included, any faults or damage, service history. Be honest: buyers can ask questions, and what you say has to be true. Leave out phone numbers, emails and websites." />

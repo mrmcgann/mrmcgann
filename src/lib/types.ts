@@ -9,7 +9,7 @@ export interface Lot {
   title: string;
   short_title: string | null;
   subtitle: string | null;
-  // pick-up, shipping and payment, the reference site's way (migration 52); new or used for parts and stereos
+  // pick-up, shipping and payment, the reference site's way (migration 52); new or used for parts and gear
   pickup?: "allowed" | "must" | "none";
   /** each shipping cost, and where it delivers to when its template says (migration 94: "AU" or one state) */
   shipping?: { label: string; cost: number; to?: string }[];

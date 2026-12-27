@@ -99,7 +99,7 @@ const paths = ['/account/balance', '  /account/balance?x=1#top  ', '/sell/new?st
 // the apps' settings (/api/app/config) from sample settings: the marketplace as it runs, the agent model, nothing set,
 // and odd values (the way JavaScript reads them)
 const weekly = { open_day: 1, close_day: 4, open_time: '11:00', close_time: '20:00', auctioneer: '', gap_seconds: 0, weeks_ahead: 4 };
-const sellingNow = { model: 'platform', parts: { extras: { feature: 2.83, subtitle: 0.45, highlight: 0.81 }, packages: { basic: 0, premium: 3.24, standard: 0.81 }, categories: ['car-parts', 'car-stereos'], success_cap: 409, success_rate: 0.099 },
+const sellingNow = { model: 'platform', parts: { extras: { feature: 2.83, subtitle: 0.45, highlight: 0.81 }, packages: { basic: 0, premium: 3.24, standard: 0.81 }, categories: ['car-parts', 'motorbike-parts', 'motorbike-gear', 'boat-parts', 'car-stereos'], success_cap: 409, success_rate: 0.099 },
   extras: { feature: 29, subtitle: 5, highlight: 9 }, states: ['QLD'], mechanic: true, packages: { basic: [19, 39, 49], premium: [69, 109, 149], standard: [39, 69, 89] }, viewings: true, categories: ['trucks'],
   collection: 'seller', listing_fee: 49, store_price: 71.5, store_setup: 359.7, mechanic_fee: 495, package_bands: [5000, 20000], private_limit: 3, require_checks: false, free_relist_days: 90, unregistered_only: true };
 const settingsNow = {
@@ -151,7 +151,10 @@ const boat = { ...car, category: 'boats', kind: 'tinny', title: 'Quintrex 420 Ho
   length_m: '4.2', transmission: '', fuel: '', registration: '' };
 const bike = { ...car, category: 'motorbikes', kind: 'road', title: 'Honda CBR500R', make: 'Honda', model: 'CBR500R', variant: '', engine_cc: '471', lams: 'yes', transmission: '', fuel: '' };
 const registered = { ...car, registration: 'registered', rego_plate: ' abc123xyz999 ', rego_expiry: '2027-05-01' };
-const forms = [car, part, boat, bike, registered,
+const helmet = { ...part, category: 'motorbike-gear', kind: 'helmets', title: 'Shoei NXR2 full face helmet', make: 'Shoei', model: '', variant: 'Large', condition: 'new' };
+const outboard = { ...part, category: 'boat-parts', kind: 'outboards', title: 'Yamaha F90 outboard, long shaft', make: 'Yamaha', model: 'F90', start_price: '6000', buy_now: '' };
+const exhaust = { ...part, category: 'motorbike-parts', kind: 'exhausts', title: 'Akrapovic slip-on exhaust', make: 'Yamaha', model: 'MT-07' };
+const forms = [car, part, boat, bike, registered, helmet, outboard, exhaust, { ...helmet, variant: 'X'.repeat(80) }, { ...outboard, condition: '' }, { ...exhaust, kind: 'helmets' },
   { ...part, kind: 'bull-bar' }, { ...car, category: '' }, { ...car, category: 'spaceships' }, { ...car, category: 'utes', kind: 'dual-cab' }, { ...car, kind: '' }, { ...car, kind: 'tinny' },
   { ...car, title: 'Ute' }, { ...car, title: 'Call 0412345678 now please' }, { ...car, subtitle: 'email me@example.com' }, { ...car, subtitle: 'a'.repeat(71) },
   { ...car, description: 'Too short.' }, { ...car, description: 'x'.repeat(6001) }, { ...car, description: 'Great car, see www.example.com for more photos.' },
@@ -945,6 +948,10 @@ const photoAnswers = [
   { found: true, category: 'car-parts', search: 'tow bar' },
   { found: true, category: 'car-parts', kind: 'wheels-tyres', search: 'Ford Ranger alloy wheels' },
   { found: true, category: 'car-stereos', kind: 'head-unit', search: 'Pioneer head unit' },
+  { found: true, category: 'motorbike-gear', kind: 'helmets', search: 'Shoei helmet' },
+  { found: true, category: 'motorbike-parts', kind: 'exhausts', search: 'Yamaha MT-07 exhaust' },
+  { found: true, category: 'boat-parts', kind: 'outboards', search: 'Yamaha outboard' },
+  { found: true, category: 'boat-parts', kind: 'propellers', search: '' },
   { found: true, category: 'aircraft', kind: 'aeroplane', search: 'Cessna 172' },
   { found: true, category: 'trucks', kind: 'prime-mover', search: 'Kenworth T909' },
   { found: true, category: 'trucks', kind: 'tipper', search: 'Isuzu NPS tipper' },
@@ -971,6 +978,10 @@ const describeForms = [
     postcode: '4106', asking_price: '42000', description: 'Selling my ute.\r\n\r\n\r\nIt <b>runs</b> well.' },
   { category: 'car-parts', kind: 'engine', title: 'Bosch alternator', condition: 'used', make: 'Toyota', model: 'HiLux' },
   { category: 'car-stereos', kind: 'nope', title: 'Pioneer head unit', condition: 'new' },
+  { category: 'car-stereos', kind: 'head-unit', title: 'Pioneer DMH head unit', condition: 'used', make: 'Pioneer', model: 'DMH-Z5350BT' },
+  { category: 'motorbike-gear', kind: 'helmets', title: 'Shoei NXR2 helmet', condition: 'used', make: 'Shoei', variant: 'Large' },
+  { category: 'boat-parts', kind: 'outboards', title: 'Yamaha F90 outboard', condition: 'used', make: 'Yamaha', model: 'F90' },
+  { category: 'motorbike-parts', kind: 'exhausts', title: 'Akrapovic exhaust', condition: 'new', make: 'Yamaha', model: 'MT-07' },
   { category: 'boats', kind: 'tinnie', title: 'Quintrex 420', make: 'Quintrex', model: '420', year: '2015', hours: '1234.6', length_m: '4.2', colour: '  Silver \n blue ' },
   { category: 'motorbikes', kind: 'road', title: 'Yamaha MT-07', make: 'Yamaha', model: 'MT-07', year: '1899', odometer: '12,345 km', engine_cc: '689', lams: 'yes' },
   { category: 'trucks', kind: 'prime', title: 'Kenworth T909', make: 'Kenworth', model: 'T909', year: 2016, odometer: 1234567, transmission: 'Nope', gvm_kg: '26000',

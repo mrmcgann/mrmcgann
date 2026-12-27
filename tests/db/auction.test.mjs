@@ -3234,9 +3234,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
   const M0 = r.rows?.[0] || {};
-  ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and the 13 categories the reference site sells, $49 to list (whatever the agent settings say)',
+  ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and the 16 categories, three of them parts and gear since migration 155, $49 to list (whatever the agent settings say)',
     M0.p === true && M0.lo === false && M0.u === false && M0.s?.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT'
-    && M0.c?.join() === 'aircraft,boats,buses,car-parts,car-stereos,caravans,cars,horse-floats,motorbikes,specialist-cars,trailers,trucks,wrecked-cars' && M0.f === 49, JSON.stringify(r.rows || r.error));
+    && M0.c?.join() === 'aircraft,boat-parts,boats,buses,car-parts,car-stereos,caravans,cars,horse-floats,motorbike-gear,motorbike-parts,motorbikes,specialist-cars,trailers,trucks,wrecked-cars' && M0.f === 49, JSON.stringify(r.rows || r.error));
   r = await as('anon', `select pay_mode() pm`); ok('marketplace: the buyer pays the seller directly', r.rows?.[0]?.pm === 'direct', JSON.stringify(r.rows || r.error));
   r = await as('service', `select price_breakdown(30000) b`);
   ok('marketplace: no buyer fees: the price is what the buyer pays', Number(r.rows?.[0]?.b?.premium) === 0 && Number(r.rows[0].b.admin_fee) === 0 && Number(r.rows[0].b.total) === 30000, JSON.stringify(r.rows));
@@ -4265,7 +4265,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     const KP = await mkt(U.T3, { title: 'Roof racks, pair', start: 1 });
     await c.query(`update lots set method = 'classified', asking_price = 150 where id = ${KP}`);
     await as('T3', `select pay_listing_from_balance(${KP}, '{"package":"basic"}')`);
-    r = await live(KP); ok('parts: sold by auction or Buy Now, not with an asking price', r.error?.includes('parts and accessories are sold by auction'), r.error);
+    r = await live(KP); ok('parts: sold by auction or Buy Now, not with an asking price', r.error?.includes('parts and gear are sold by auction'), r.error);
     await c.query(`delete from watchlist where lot_id in (${KA}, ${KB}, ${KR})`); await c.query(`update lots set status = 'cancelled' where id in (${KB}, ${KP})`);
   }
 
@@ -8083,7 +8083,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from lots where id = ${r.rows?.[0]?.id ?? 0}`);
   r = await as('service', `update lots set quantity = 1001 where id = ${Q1}`); ok('quantity: 1,000 at most', !!r.error && r.error.includes('lots_quantity_check'), r.error);
   await draft(QV, { title: '2016 Toyota HiLux SR', cat: 'cars', qty: 1 });
-  r = await publish(QV); ok('quantity: Buy Now only is for parts and accessories', !!r.error && r.error.includes('Buy Now only is for parts'), r.error);
+  r = await publish(QV); ok('quantity: Buy Now only is for parts and gear', !!r.error && r.error.includes('Buy Now only is for parts'), r.error);
   r = await publish(Q1); ok('quantity: a parts listing goes live Buy Now only', r.rows?.[0]?.status === 'live' && !!r.rows[0].ends_at, r.error);
   r = await as('service', `update lots set method = 'auction' where id = ${Q1}`); ok('quantity: how it\'s sold stays once it\'s listed', !!r.error && r.error.includes('method_locked'), r.error);
 
@@ -11478,7 +11478,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await set('B', 12403, V); ok("video: never on a listing that's closed", r.error?.includes("listing_video:a video can only go on a listing that's still open"), r.error);
 
   // a car part or car stereo's is a business's with a store on show (the reference site's Marketplace: Top Sellers and Stores)
-  r = await set('B', 12402, V); ok("video: a car part's needs a store", r.error?.includes('listing_video:only a business with a store can add a video to a car part or car stereo listing'), r.error);
+  r = await set('B', 12402, V); ok("video: a car part's needs a store", r.error?.includes('listing_video:only a business with a store can add a video to parts and gear'), r.error);
   r = await set('VS', 12405, V); ok("video: a store's car part", r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
   await set('B', 12400, V);
   await c.query(`update lots set category = 'car-parts' where id = 12400`);
@@ -13429,8 +13429,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const T1 = Number(r.rows?.[0]?.s?.id || 0);
   const SET = { category: 'car-parts', kind: 'engine', condition: 'new', template: T1, auto: false, round: 'nearest', adjust: 0, map: { Audio: { category: 'car-stereos', kind: 'head-unit' } } };
   for (const [what, p, words] of [
-    ['a category of parts', { ...SET, category: 'cars' }, 'online_shop:choose a category: car parts or car stereos'],
-    ['a kind', { ...SET, kind: 'Engine Parts!' }, 'online_shop:choose what kind of part they are'],
+    ['a category of parts', { ...SET, category: 'cars' }, 'online_shop:choose a category for your parts and gear'],
+    ['a kind', { ...SET, kind: 'Engine Parts!' }, 'online_shop:choose what kind of parts or gear they are'],
     ['new or used', { ...SET, condition: 'mint' }, "online_shop:say whether they're new or used"],
     ['one of its own templates', { ...SET, template: 999999 }, 'online_shop:choose one of your shipping templates'],
     ['a whole percentage', { ...SET, adjust: 10.5 }, 'online_shop:change prices by a whole percentage from -50 to 100'],
@@ -13473,7 +13473,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   for (const [what, p, words] of [['a title of 5 to 80', { title: 'Pads' }, 'online_shop:the title is 5 to 80 characters'],
     ['a description of 20 or more', { body: 'Too short' }, 'online_shop:the description is 20 to 6,000 characters'],
     ['a price in whole dollars', { price: 59.5 }, 'online_shop:set the price in whole dollars, from $1'],
-    ['a category with its kind', { category: 'car-parts', kind: '' }, 'online_shop:choose its category and what kind of part it is']]) {
+    ['a category with its kind', { category: 'car-parts', kind: '' }, 'online_shop:choose its category and its type']]) {
     r = await as('SK', `select dealer_shop_item(${ITEM['103']}, $1::jsonb)`, [JSON.stringify(p)]); ok(`online shop: its own words for Tyrebiter need ${what}`, !!r.error && r.error.includes(words), r.error);
   }
   ({ r, x } = await one('SK', `select dealer_shop_item(${ITEM['103']}, $1::jsonb) x`, [JSON.stringify({ body: 'Pioneer head unit with Apple CarPlay, brand new in its box.', price: 279 })]));
@@ -16294,6 +16294,77 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('plain bids: one way to bid each, members only', !q.anon && q.member && q.n === 2, JSON.stringify(q));
 }
 
+// ---------- parts and gear (migration 155): motorbike parts, motorbike helmets and clothing, and boat parts, each listed, searched and sold as car parts are ----------
+{
+  const PG5 = ['car-parts', 'motorbike-parts', 'motorbike-gear', 'boat-parts', 'car-stereos'], NEW3 = ['motorbike-parts', 'motorbike-gear', 'boat-parts'];
+  Object.assign(U, { PGS: 'a1550000-0000-4000-8000-000000000001', PGB: 'a1550000-0000-4000-8000-000000000002' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'gia.155@x.example'), ($2, 'ben.155@x.example')`, [U.PGS, U.PGB]);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['PGS', 'Gia', '0491570341'], ['PGB', 'Ben', '0491570342']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Gear', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`select setval('lot_number_seq', greatest((select max(id) from lots), (select last_value from lot_number_seq)) + 100)`);
+  let r = await as('PGS', `select topup_start(1000, 'card') t`), q;
+  await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_gear_155')`);
+
+  q = await c.query(`select parts_categories() p, selling_categories() s, (select value->'parts'->'categories' from settings where key = 'selling') kept`);
+  ok('parts and gear: five of them, all sold here, and the settings say so', JSON.stringify(q.rows[0].p) === JSON.stringify(PG5) && PG5.every((x) => q.rows[0].s.includes(x)) && JSON.stringify(q.rows[0].kept) === JSON.stringify(PG5)
+    && q.rows[0].s.length === 16 && JSON.stringify(q.rows[0].s) === JSON.stringify([...q.rows[0].s].sort()), JSON.stringify(q.rows[0]));
+  q = await c.query(`select k, screen_category_name(k) n, roadworthy_needed('QLD', 2001, k, null) a, roadworthy_needed('NSW', 2001, k, null) b from unnest($1::text[]) k`, [NEW3]);
+  ok('parts and gear: each has its name for the checks and reports, and nothing to inspect', q.rows.map((x) => x.n).join('|') === 'Motorbike parts & accessories|Motorbike helmets & clothing|Boat parts & accessories'
+    && q.rows.every((x) => x.a === null && x.b === null), JSON.stringify(q.rows));
+  q = await c.query(`select name, phrase from catalogue_products where code like 'parts.%'`);
+  ok('parts and gear: the catalogue calls them that', q.rows.length === 7 && q.rows.every((x) => /parts and gear$/.test(x.name) && /parts and gear$/.test(x.phrase)), JSON.stringify(q.rows));
+
+  const put = async (o) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, vehicle_type, kind, make, model, variant, state, suburb, postcode, start_price, method, asking_price, seller_id, buy_now_price, quantity, condition, run_days, end_hour,
+        pickup, shipping, has_reserve, reserve_met, takes_offers, pay_methods, take)
+      values ($1, 'draft', $2, $3, $4, $5, $6, $7, $8, 'QLD', 'Hendra', '4011', $9::numeric, $10::text, case when $10::text = 'classified' then $9::numeric::int end, $11, case when $10::text = 'buynow' then $9::numeric end, $12, 'used', 7, 19, 'allowed', '[]', false, true, false, '{bank}', 'Tidy, taken off and kept dry in the shed.')`,
+    [id, o.title, o.cat, o.vt, o.kind, o.make ?? null, o.model ?? null, o.size ?? null, o.price, o.method ?? 'auction', U.PGS, o.n ?? 1]);
+    await c.query(`insert into lot_private (lot_id, seller_address, reserve_price) values ($1, '9 Sample Road, Hendra QLD 4011', null)`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Gia Gear', '{}', '{}')`, [id, U.PGS]);
+    return id;
+  };
+  const live = async (id) => { const p = await as('PGS', `select pay_listing_from_balance(${id}, '{"package":"basic"}') r`); if (p.error) return p;
+    return as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status`); };
+  const bal = async () => Number((await c.query(`select balance_of($1)::float b`, [U.PGS])).rows[0].b);
+  const before = await bal();
+  const EX = await put({ title: 'Akrapovic exhaust to suit Yamaha MT-07', cat: 'motorbike-parts', vt: 'sprocket', kind: 'exhausts', make: 'Yamaha', model: 'MT-07', price: 320 });
+  const HE = await put({ title: 'Shoei NXR2 full face helmet, size L', cat: 'motorbike-gear', vt: 'helmet', kind: 'helmets', make: 'Shoei', size: 'Large', price: 450, method: 'buynow', n: 2 });
+  const OB = await put({ title: 'Yamaha F90 outboard, long shaft', cat: 'boat-parts', vt: 'propeller', kind: 'outboards', make: 'Yamaha', model: 'F90', price: 6000, method: 'buynow' });
+  for (const [id, what] of [[EX, 'an exhaust by auction'], [HE, 'two helmets, Buy Now only'], [OB, 'an outboard, Buy Now only']]) { r = await live(id); ok(`parts and gear: ${what} goes live`, r.rows?.[0]?.status === 'live', r.error || JSON.stringify(r.rows)); }
+  ok('parts and gear: free to list, as car parts are', before === await bal(), `${before} ${await bal()}`);
+  r = await live(await put({ title: 'Outboard with an asking price', cat: 'boat-parts', vt: 'propeller', kind: 'outboards', price: 900, method: 'classified' }));
+  ok('parts and gear: never an asking price', !!r.error && /parts and gear are sold by auction or Buy Now, not with an asking price/.test(r.error), r.error);
+  r = await as('service', `insert into lots (id, status, title, category) values (nextval('lot_number_seq'), 'draft', 'A plane part', 'aircraft-parts')`);
+  ok('parts and gear: only in a category there is', /lots_category_check/.test(r.error || ''), r.error);
+  r = await as('PGS', `select listing_video_set(${HE}, 'dQw4w9WgXcQ') r`);
+  ok("parts and gear: a video needs a store, as a car part's does", /only a business with a store can add a video to parts and gear/.test(r.error || ''), r.error);
+
+  // found by its category, its type, what it suits or its own brand, and counted
+  const find = async (f) => (await as('anon', `select (search_lots('${JSON.stringify(f)}'::jsonb, 50, 0)).id::int id`)).rows?.map((x) => x.id) ?? [];
+  ok('parts and gear: a motorbike part by what it suits', (await find({ cat: 'motorbike-parts', make: 'Yamaha', model: 'MT-07' })).includes(EX) && !(await find({ cat: 'motorbike-parts', make: 'Honda' })).includes(EX));
+  ok('parts and gear: a helmet by its brand and type, an outboard by its own', (await find({ cat: 'motorbike-gear', type: 'helmets', make: 'Shoei' })).includes(HE) && (await find({ cat: 'boat-parts', type: 'outboards', make: 'Yamaha' })).includes(OB)
+    && !(await find({ cat: 'car-parts' })).some((x) => [EX, HE, OB].includes(x)));
+  r = await as('anon', `select lot_facets('{"cat":"motorbike-gear"}'::jsonb) f`);
+  ok('parts and gear: counted by category, type and brand', r.rows?.[0]?.f?.cats?.['motorbike-gear'] >= 1 && r.rows[0].f.types?.helmets >= 1 && r.rows[0].f.makes?.Shoei >= 1, JSON.stringify(r.rows?.[0]?.f || r.error).slice(0, 400));
+
+  // sold: the success fee, 9.9% and never more than $409; one of two helmets leaves the other listed
+  let was = await bal();
+  r = await as('PGB', `select buy_now(${HE}, 1, 'pickup', null) r`); q = await c.query(`select status, quantity_sold n from lots where id = $1`, [HE]);
+  ok('parts and gear: one of two helmets bought, 9.9% of it our fee', !r.error && q.rows[0].status === 'live' && Number(q.rows[0].n) === 1 && Math.abs(was - await bal() - 44.55) < 0.005, r.error || JSON.stringify([q.rows, was, await bal()]));
+  was = await bal();
+  r = await as('PGB', `select buy_now(${OB}, 1, 'pickup', null) r`); q = await c.query(`select status from lots where id = $1`, [OB]);
+  ok('parts and gear: an outboard sold, our fee at its most', !r.error && q.rows[0].status === 'sold' && Math.abs(was - await bal() - 409) < 0.005, r.error || JSON.stringify([q.rows, was, await bal()]));
+
+  // an online shop's products, in any of them
+  r = await as('service', `select shop_settings_clean($1::jsonb, $2) s`, [JSON.stringify({ category: 'boat-parts', kind: 'propellers', map: { Helmets: { category: 'motorbike-gear', kind: 'helmets' } } }), U.PGS]);
+  ok("parts and gear: an online shop's products can be any of them", r.rows?.[0]?.s?.category === 'boat-parts' && r.rows[0].s.map?.Helmets?.category === 'motorbike-gear', r.error || JSON.stringify(r.rows));
+  r = await as('service', `select shop_settings_clean('{"category":"boats","kind":"tinny"}'::jsonb, '${U.PGS}') s`);
+  ok('parts and gear: and nothing else', /online_shop:choose a category for your parts and gear/.test(r.error || ''), r.error);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
@@ -16328,7 +16399,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     JSON.stringify(lots.map((x) => [x.id, x.category, x.state])));
   q = await sc.query(`select selling_states() s, selling_categories() c, mechanic_on() m, mechanic_fee()::int f, platform_mode() p, pay_mode() pm, listing_fee_amount()::int lf, live_only() lo, unregistered_only() u`);
   ok('seed: the marketplace as it launches: every state and kind of vehicle, buyers pay the seller, a $49 listing fee, our mobile mechanic on at $495',
-    q.rows[0].p === true && q.rows[0].s.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT' && q.rows[0].c.length === 13 && q.rows[0].pm === 'direct' && q.rows[0].lf === 49
+    q.rows[0].p === true && q.rows[0].s.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT' && q.rows[0].c.length === 16 && q.rows[0].pm === 'direct' && q.rows[0].lf === 49
     && q.rows[0].lo === false && q.rows[0].u === false && q.rows[0].m === true && q.rows[0].f === 495, JSON.stringify(q.rows));
   ok('seed: collected from the seller: no depot, no tow, viewing by appointment, the address on file', lots.every((x) => x.collect_from === 'seller' && x.depot_id === null
     && Number(x.transport_fee || 0) === 0 && Number(x.tow) === 0 && x.in_person_viewing === true && !!x.seller_address), JSON.stringify(lots.map((x) => [x.id, x.collect_from, x.depot_id, x.transport_fee, x.tow, x.in_person_viewing])));

@@ -7,6 +7,7 @@
 //
 // Never a number of extra views: each package and extra says what it does, not how many more people will see it.
 
+import { PARTS_CATEGORIES } from "./categories.ts";
 import { money, moneyAuto } from "./format.ts";
 import { LISTING_WORDS, SUBTITLE_MAX, hasLongWord, hasSubtitleMarks } from "./listingWords.ts";
 
@@ -49,16 +50,16 @@ const DEFAULT_CLASSIFIED_PRICES: Record<PackageKey, number[]> = { basic: [9, 29,
 /** Is this band an asking price's (4 to 6)? */
 export const isClassifiedBand = (band: number) => band >= CLASSIFIED_BAND && band <= CLASSIFIED_BAND + 2;
 const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29 };
-// Car parts and car stereos (migration 50): free to list, promotions at the reference site's general-item prices in Australian
+// Parts and gear (migrations 50 and 155): free to list, promotions at the reference site's general-item prices in Australian
 // dollars (Gallery NZ$0.99, Feature Combo NZ$3.95, Subtitle NZ$0.55, Feature NZ$3.45 at about A$0.82 each)
 export const PARTS_BAND = 3;
-const DEFAULT_PARTS_CATEGORIES = ["car-parts", "car-stereos"];
+const DEFAULT_PARTS_CATEGORIES: readonly string[] = PARTS_CATEGORIES;
 const DEFAULT_PARTS_PRICES: Record<PackageKey, number> = { basic: 0, standard: 0.81, premium: 3.24 };
 const DEFAULT_PARTS_EXTRAS: Record<ExtraKey, number> = { subtitle: 0.45, highlight: 0.81, feature: 2.83 };
 type PartsSettings = { categories?: unknown; packages?: Record<string, unknown>; extras?: Record<string, unknown> } | undefined;
 const partsOf = (s?: SellingPrices) => (s?.parts && typeof s.parts === "object" ? (s.parts as PartsSettings) : undefined);
 
-/** Car parts and car stereos are priced as parts (parts_categories()). */
+/** Parts and gear are priced as parts (parts_categories()). */
 export function isParts(category: string | null | undefined, s?: SellingPrices): boolean {
   const c = partsOf(s)?.categories;
   return (Array.isArray(c) ? c.map(String) : DEFAULT_PARTS_CATEGORIES).includes(String(category || ""));
@@ -102,7 +103,7 @@ export function bandFor(basis: number | null | undefined, s?: SellingPrices): nu
 /** "Under $5,000", "$5,000 to $19,999", "$20,000 and over" (an asking price's bands say the same). */
 export function bandLabel(band: number, s?: SellingPrices): string {
   const [lo, hi] = bands(s);
-  if (band === PARTS_BAND) return "Parts and accessories";
+  if (band === PARTS_BAND) return "Parts and gear";
   const b = isClassifiedBand(band) ? band - CLASSIFIED_BAND : band;
   return b >= 2 ? `${money(hi)} and over` : b === 1 ? `${money(lo)} to ${money(hi - 1)}` : `Under ${money(lo)}`;
 }

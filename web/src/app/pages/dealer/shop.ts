@@ -5,14 +5,14 @@ import {
   SHOP_CANT, SHOP_CANT_LINK, SHOP_HELD, SHOP_PAGE, SHOP_PLATFORMS, SHOP_ROUNDING, SHOP_SAID, SHOP_STATES, platformName, shopDomain, shopPrice, wooAddress,
   type ShopHome, type ShopItem, type ShopItems, type ShopLink, type ShopOrder, type ShopPlatform, type ShopSettings,
 } from '@/lib/shopWords';
-import { CAT } from '@/lib/vehicles';
+import { CAT, PARTS_CATEGORIES } from '@/lib/vehicles';
 import { money, moneyAuto } from '@/lib/format';
 import { teamDay } from '@/lib/teamWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 
-/** Each kind of car part and car stereo, as one choice ("car-parts:engine"), for a product's category and kind. */
-const KINDS = (['car-parts', 'car-stereos'] as const).map((c) => ({
+/** Each kind of parts and gear, as one choice ("car-parts:engine"), for a product's category and kind. */
+const KINDS = PARTS_CATEGORIES.map((c) => ({
   category: c, name: CAT[c]?.short ?? c, kinds: (CAT[c]?.kinds ?? []).map(([key, name]) => ({ value: `${c}:${key}`, name })),
 }));
 

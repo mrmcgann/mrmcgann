@@ -53,7 +53,7 @@ public static partial class SeoChecks
     private static readonly Regex H1 = JsRegex.Create(@"<h1[\s>]", ignoreCase: true);
 
     /// <summary>lotIssues(): what a live listing lacks, from seo_lot_audit()'s row. In the marketplace the listing is its
-    /// seller's, so each fix says what the seller can do from My listings; parts and stereos have no year, and there's no
+    /// seller's, so each fix says what the seller can do from My listings; parts and gear have no year, and there's no
     /// video to add.</summary>
     public static List<SeoIssue> LotIssues(JsonObject l, bool market = false)
     {
@@ -68,7 +68,7 @@ public static partial class SeoChecks
         var make = Js.Truthy(l["make"]) ? Js.String(l["make"]) : null;
         var model = Js.Truthy(l["model"]) ? Js.String(l["model"]) : null;
         var category = Js.Truthy(l["category"]) ? Js.String(l["category"]) : null;
-        var parts = market && category is "car-parts" or "car-stereos";
+        var parts = market && category is not null && ListItem.IsParts(category);
         if (!parts && (!Js.Truthy(l["year"]) || make is null || model is null))
         {
             var missing = new List<string>();

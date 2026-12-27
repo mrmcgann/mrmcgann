@@ -49,8 +49,8 @@ struct ApiTests {
 
     @Test func sharedLists() throws {
         let shared = try Fixture.shared()
-        // the 13 categories of the reference site, cars first
-        #expect(shared.categories.count == 13)
+        // the reference site's categories, with motorbike parts, motorbike gear and boat parts of their own, cars first
+        #expect(shared.categories.count == 16)
         #expect(shared.categories.first?.key == "cars")
         // one order everywhere, the reference site's own, and its six home tiles
         #expect(shared.categories.prefix(4).map(\.key) == ["cars", "motorbikes", "boats", "car-parts"])

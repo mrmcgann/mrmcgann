@@ -1,7 +1,7 @@
 // List an item, the reference site's way (migration 52; register section 27): the steps, the checks and the words. Pure: the
 // website's form, the server's route and the app all use it, so a draft is checked the same everywhere.
 
-import { CAT, type CategoryKey } from "./vehicles.ts";
+import { CAT, OWN_BRAND, PARTS_CATEGORIES, kindLabel, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR } from "./listingPlans.ts";
 import { LISTING_WORDS, excludesRights, listingWordsProblem, rightsProblem } from "./listingWords.ts";
@@ -67,9 +67,9 @@ export const SALE_KINDS: [SaleKind, string, string][] = [
   ["classified", "Asking price", "Buyers ring or email you, and you sell it between you: the price, the payment and the pick-up. It runs up to 90 days, and you take it down once it's sold."],
   ["buynow", "Buy Now only", "Buyers buy it straight away at your price, with no bidding. Sell one, or several the same: each buyer chooses how many, and it closes once they've all sold."],
 ];
-/** Whether a category can have an asking price: anything but parts and accessories (the reference site's general items are auctions). */
+/** Whether a category can have an asking price: anything but parts and gear (the reference site's general items are auctions). */
 export const canAsk = (category: string) => !!category && !isPartsCategory(category);
-/** Whether a category can be Buy Now only, with a quantity: parts and accessories, as the reference site's general items. */
+/** Whether a category can be Buy Now only, with a quantity: parts and gear, as the reference site's general items. */
 export const canBuyOnly = (category: string) => isPartsCategory(category);
 /** The ways a category sells, in the order the price step shows them. */
 export const saleKindsFor = (category: string): SaleKind[] => (canBuyOnly(category) ? ["auction", "buynow"] : ["auction", "classified"]);
@@ -82,14 +82,29 @@ export const PAY_METHODS: [PayMethod, string][] = [["bank", "Bank transfer"], ["
 export const PAY_LABEL: Record<PayMethod, string> = Object.fromEntries(PAY_METHODS) as Record<PayMethod, string>;
 export const STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
 
-/** Parts and stereos: no make, year or registration; new or used instead. */
-export const isPartsCategory = (c: string) => c === "car-parts" || c === "car-stereos";
+/** Parts and gear: no year or registration to ask for; new or used instead. */
+export const isPartsCategory = (c: string) => (PARTS_CATEGORIES as string[]).includes(c);
+/** How parts and gear use their make, model and variant (migration 155): what a car's or a motorbike's part suits, a boat
+ *  part's or a car stereo's own brand and model (a Yamaha F90, a Pioneer DMH-Z5350BT), and gear's brand and size. Each row
+ *  as the listing's details show it, on every platform. */
+export const partRows = (category: string): { label: string; of: ("make" | "model" | "variant")[] }[] =>
+  category === "motorbike-gear" ? [{ label: "Brand", of: ["make"] }, { label: "Size", of: ["variant"] }]
+    : OWN_BRAND.includes(category as CategoryKey) ? [{ label: "Brand", of: ["make"] }, { label: "Model", of: ["model"] }]
+      : [{ label: "Suits", of: ["make", "model"] }];
+/** Whether its make is its own brand (a Yamaha outboard, a Shoei helmet, a Pioneer head unit), not what it suits (a bull bar
+ *  for a HiLux). */
+export const ownBrand = (category: string) => (OWN_BRAND as string[]).includes(category);
+/** The details table of a part or gear: new or used, its type, then what it suits or its own brand, model and size. */
+export const partFacts = (lot: { category: string; kind?: string | null; condition?: string | null; make?: string | null; model?: string | null; variant?: string | null }): [string, string | null][] => [
+  ["Condition", lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null], ["Type", kindLabel(lot.category, lot.kind) || null],
+  ...partRows(lot.category).map((r): [string, string | null] => [r.label, r.of.map((k) => lot[k]).filter(Boolean).join(" ") || null]),
+];
 /** A road vehicle someone registers (so the listing says whether it is). */
 export const isRoadVehicle = (c: string) => ["cars", "specialist-cars", "wrecked-cars", "motorbikes", "trucks", "buses", "caravans", "trailers", "horse-floats"].includes(c);
 
 /** The fields the details step asks for, by category (from its meter and extras in vehicles.ts). */
 export function detailFields(category: string): (keyof ListingForm)[] {
-  if (isPartsCategory(category)) return ["condition", "make", "model"];
+  if (isPartsCategory(category)) return ["condition", ...partRows(category).flatMap((r) => r.of)];
   const c = CAT[category];
   if (!c) return [];
   const f: (keyof ListingForm)[] = ["make", "model", "variant", "year"];
@@ -212,7 +227,7 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
   }
   if (step === "price") {
     if (f.sale === "buynow") {
-      if (!canBuyOnly(f.category)) return "Buy Now only is for parts and accessories. Choose an auction or an asking price.";
+      if (!canBuyOnly(f.category)) return "Buy Now only is for parts and gear. Choose an auction or an asking price.";
       const price = whole(f.buy_now), qty = whole(f.quantity);
       if (price == null || price < 1) return "Set the Buy Now price.";
       if (price > 5_000_000) return "Check the Buy Now price.";
@@ -223,7 +238,7 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
       return null;
     }
     if (f.sale === "classified") {
-      if (!canAsk(f.category)) return "Parts and accessories sell by auction (or Buy Now), not with an asking price.";
+      if (!canAsk(f.category)) return "Parts and gear sell by auction (or Buy Now), not with an asking price.";
       const asking = whole(f.asking_price);
       if (asking == null || asking < 1) return "Set the asking price.";
       if (asking > 10_000_000) return "Check the asking price.";
@@ -285,7 +300,7 @@ export function listingRow(f: ListingForm) {
     category: f.category, kind: f.kind || null, vehicle_type: c?.silhouette || "car", backdrop: c?.backdrop || "sun",
     title: f.title.trim(), subtitle: f.subtitle.trim() || null, take: f.description.trim(),
     condition: parts ? f.condition || null : null,
-    make: f.make.trim() || null, model: f.model.trim() || null, variant: parts ? null : f.variant.trim() || null,
+    make: f.make.trim() || null, model: f.model.trim() || null, variant: detailFields(f.category).includes("variant") ? f.variant.trim() || null : null,
     year: parts ? null : whole(f.year), odometer: parts ? null : whole(f.odometer), hours: parts ? null : whole(f.hours),
     transmission: f.transmission || null, fuel: f.fuel || null, colour: f.colour.trim() || null,
     engine_cc: whole(f.engine_cc), gvm_kg: whole(f.gvm_kg), berths: whole(f.berths), length_m: num(f.length_m), lams: f.lams ? f.lams === "yes" : null,

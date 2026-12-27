@@ -19,7 +19,7 @@ export const DIRECTORY_STATE_NAMES: Record<string, string> = { ACT: "Australian 
 
 /** Each kind of dealer, by what it has for sale (the reference site's "Dealer Types": "Boat Dealers", "Motorcycle Dealers"). */
 export const DEALER_TYPES: Record<string, string> = {
-  cars: "Car dealers", motorbikes: "Motorbike dealers", boats: "Boat dealers", "car-parts": "Car parts dealers", aircraft: "Aircraft dealers",
+  cars: "Car dealers", motorbikes: "Motorbike dealers", boats: "Boat dealers", "car-parts": "Car parts dealers", "motorbike-parts": "Motorbike parts dealers", "motorbike-gear": "Motorbike gear dealers", "boat-parts": "Boat parts dealers", aircraft: "Aircraft dealers",
   buses: "Bus dealers", "car-stereos": "Car stereo dealers", caravans: "Caravan & motorhome dealers", "horse-floats": "Horse float dealers",
   "specialist-cars": "Specialist car dealers", trailers: "Trailer dealers", trucks: "Truck dealers", "wrecked-cars": "Wrecked car dealers",
 };

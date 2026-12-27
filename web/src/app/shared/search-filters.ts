@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { CAT, DRIVES, FUELS, LICENCES, STATE_NAMES, TRANS, type CategoryKey } from '@/lib/vehicles';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, ENDINGS, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES, FILTER_REGOS,
-  FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, WRITE_OFFS, filterCount, filterDistricts, filterGroups, filterMakes, filterModels, filterYears,
-  groupTitle, groupValue, type Facets, type FilterGroup, type SearchFilters,
+  FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, WRITE_OFFS, filterAnyMake, filterCount, filterDistricts, filterGroups, filterMakeTitle,
+  filterMakes, filterModels, filterYears, groupTitle, groupValue, type Facets, type FilterGroup, type SearchFilters,
 } from '@/lib/search';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
 import { DISTRICTS } from '@/lib/districts';
@@ -94,11 +94,12 @@ import { NearPlace } from './near-place';
           }
         }
         @case ('make') {
-          <select class="input" aria-label="Make" (change)="set({ make: val($event), model: '' })">
-            <option value="" [selected]="!f.make">{{ w.anyMake }}</option>
+          <!-- a make, what a part suits, or a helmet's or an outboard's own brand (which has no list of models) -->
+          <select class="input" [attr.aria-label]="makeTitle()" (change)="set({ make: val($event), model: '' })" data-testid="filter-make">
+            <option value="" [selected]="!f.make">{{ anyMake() }}</option>
             @for (m of makes(); track m) { <option [value]="m" [selected]="m === f.make">{{ m }}{{ n(fc?.makes?.[m] ?? (fc ? 0 : undefined)) }}</option> }
           </select>
-          @if (f.make) {
+          @if (f.make && models().length) {
             <select class="input" aria-label="Model" (change)="set({ model: val($event) })">
               <option value="" [selected]="!f.model">{{ w.anyModel }}</option>
               @for (m of models(); track m) { <option [value]="m" [selected]="m === f.model">{{ m }}{{ n(fc?.models?.[f.make + '|' + m]) }}</option> }
@@ -172,6 +173,9 @@ export class SearchFilterPanel {
   /** the one group open in the list (one at a time, as the reference site's) */
   readonly opened = signal<FilterGroup | null>(null);
   readonly kms = computed(() => (BIG_KM_CATEGORIES.includes(this.filters().cat || '') ? FILTER_BIG_KMS : FILTER_KMS));
+  /** a make, what a part suits ("Suits make"), or gear's and a boat part's own brand */
+  readonly makeTitle = computed(() => filterMakeTitle(this.filters().cat));
+  readonly anyMake = computed(() => filterAnyMake(this.filters().cat));
   readonly makes = computed(() => filterMakes(this.filters(), this.facets()));
   readonly models = computed(() => filterModels(this.filters(), this.facets()));
   /** the chosen state's districts, A to Z (none for a state with only one) */

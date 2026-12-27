@@ -26,8 +26,8 @@ export const SELL_PAGE = {
   askingLine: (days: number, window: number, renew: number) =>
     `Priced by your asking price. It runs ${days} days; still for sale then, renew it free on Basic within ${window} days, for ${renew} more.`,
   extrasLine: (list: string) => `Extras one by one: ${list}.`,
-  parts: "Car parts and stereos",
-  partsFree: "Free to list.",
+  parts: "Parts and gear",
+  partsFree: "Free to list: car, motorbike and boat parts, motorbike helmets and clothing, and car stereos.",
   partsFee: (rate: number, cap: number) => `A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells (for a business, of the price and the shipping), at most ${moneyAuto(cap)}, taken from your balance.`,
   partsPromote: (standard: string, premium: string, extrasFrom: string) => `Promote it if you like: ${standard}, ${premium}; extras from ${extrasFrom}.`,
   balance: "Your balance",
@@ -70,6 +70,11 @@ export const LIST_PAGE = {
   changeDetails: "Change the details",
   seeListing: "See your listing ›",
 };
+/** A title for each kind of part and gear, as an example in the title's box (anything else's is made from its details). */
+export const TITLE_EXAMPLES: Record<string, string> = {
+  "car-parts": "Steel bull bar to suit HiLux N80", "car-stereos": "Pioneer head unit with CarPlay", "motorbike-parts": "Akrapovic exhaust to suit Yamaha MT-07",
+  "motorbike-gear": "Shoei NXR2 full face helmet, size L", "boat-parts": "Yamaha F90 outboard, long shaft",
+};
 export const LIST_WORDS = {
   category: "What are you selling?",
   // its title first, and a category from it, the way the reference site's app does it (register section 105): the seller
@@ -105,6 +110,9 @@ export const LIST_WORDS = {
   lams: "LAMS approved?",
   suitsMake: "Suits make (optional)",
   suitsModel: "Suits model (optional)",
+  brand: "Brand (optional)",
+  ownModel: "Model (optional)",
+  size: "Size (optional)",
   makeExample: (category: string) => (category === "trucks" ? "Isuzu" : category === "boats" ? "Quintrex" : "Toyota"),
   registration: "Registration",
   registered: "Registered",
@@ -114,7 +122,7 @@ export const LIST_WORDS = {
   title: "Title",
   titleHint: "What buyers see in search. 5 to 80 characters.",
   takeTitle: (t: string) => `Use “${t}”`,
-  titleExample: (parts: boolean, suggestion: string | null) => (parts ? "Steel bull bar to suit HiLux N80" : suggestion || "2018 Toyota HiLux SR5"),
+  titleExample: (category: string, suggestion: string | null) => TITLE_EXAMPLES[category] ?? (suggestion || "2018 Toyota HiLux SR5"),
   description: "Description",
   descriptionHint: "Its condition, what's included, any faults or damage, service history. Be honest: buyers can ask questions, and what you say has to be true. Leave out phone numbers, emails and websites.",
   suburb: "Suburb where it is",
@@ -123,7 +131,7 @@ export const LIST_WORDS = {
   where: "Buyers see the suburb only. The street address goes to your buyer once you've confirmed their payment.",
   photos: "Add photos.",
   photosLine: (max: number, one: string, parts: boolean) =>
-    `Up to ${max}. The first one is the cover in search. Good light, the whole ${one}, then close-ups of anything a buyer should see${parts ? ", including part numbers" : ", including any damage, the dash and the tyres"}.`,
+    `Up to ${max}. The first one is the cover in search. Good light, the whole ${one}, then close-ups of anything a buyer should see${parts ? ", including any labels and part numbers" : ", including any damage, the dash and the tyres"}.`,
   photosFirst: "Save the details first.",
   photosMost: (max: number) => `That's the most this listing can have (${max}).`,
   photoFailed: "A photo didn't upload.",
@@ -137,7 +145,7 @@ export const LIST_WORDS = {
   // how it's sold (migration 64): by auction, or with an asking price, the reference site's way
   saleHow: "How do you want to sell it?",
   saleStays: "How it's sold can't change once it's live.",
-  partsAuction: "Parts and accessories sell by auction (add Buy Now if you like).",
+  partsAuction: "Parts and gear sell by auction (add Buy Now if you like).",
   asking: "Asking price",
   askingHint: "What you'd like for it. Buyers ring or email you to agree the price.",
   nearOffer: "Or near offer: I'm open to offers",
@@ -152,7 +160,7 @@ export const LIST_WORDS = {
   buyNow: "Buy Now price (optional)",
   buyNowHint: "A price someone can pay to buy it straight away, until bidding meets your reserve (or, with no reserve, until the first bid).",
   buyNowHintLive: "Change it, or clear it to take Buy Now off.",
-  // Buy Now only, one or several the same (migration 89: the reference site's multiple-quantity listings, for parts and accessories)
+  // Buy Now only, one or several the same (migration 89: the reference site's multiple-quantity listings, for parts and gear)
   buyOnlyPrice: "Buy Now price",
   buyOnlyHint: "The price for one. Buyers buy at this price straight away: there's no bidding.",
   quantity: "How many have you got?",
@@ -217,6 +225,16 @@ export const LIST_WORDS = {
   seeIt: "See it ›",
   payAndSave: (due: number) => `Pay ${moneyAuto(due)} and save`,
   keepPrice: "Keep the old price",
+};
+/** What Start a listing asks about parts and gear besides new or used: each detail (detailFields()'), its name and an
+ *  example. A car's or motorbike's part says what it suits; a boat part has its own brand and model, gear its brand and size. */
+export const partAsks = (category: string): [key: "make" | "model" | "variant", label: string, example: string][] => {
+  const W = LIST_WORDS;
+  if (category === "motorbike-gear") return [["make", W.brand, "Shoei"], ["variant", W.size, "Large"]];
+  if (category === "boat-parts") return [["make", W.brand, "Yamaha"], ["model", W.ownModel, "F90"]];
+  if (category === "car-stereos") return [["make", W.brand, "Pioneer"], ["model", W.ownModel, "DMH-Z5350BT"]];
+  if (category === "motorbike-parts") return [["make", W.suitsMake, "Yamaha"], ["model", W.suitsModel, "MT-07"]];
+  return [["make", W.suitsMake, "Toyota"], ["model", W.suitsModel, "HiLux"]];
 };
 
 /** List an item in the apps: before the steps (signed out, or details first), the photos' buttons, and once it's listed. */

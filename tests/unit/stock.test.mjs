@@ -76,13 +76,13 @@ const t = S.stockTemplate();
 ok('template: a BOM, the heads and one example row, CRLF', t.startsWith('\uFEFF') && t.split('\r\n')[0].replace('\uFEFF', '') === S.STOCK_COLUMNS.map((c) => c.head).join(',')
   && t.trim().split('\r\n').length === 2);
 
-// car parts and car stereos (migration 91): Buy Now only from a file, the way the reference site's bulk listing tool takes them
+// parts and gear (migrations 91 and 155): Buy Now only from a file, the way the reference site's bulk listing tool takes them
 const col = (k) => S.STOCK_COLUMNS.find((c) => c.key === k);
-ok('parts: a quantity, condition, pick-up, shipping and shipping per item, each said to be for a car part or car stereo',
-  ['quantity', 'condition', 'pickup', 'shipping', 'ship_per'].every((k) => col(k)?.what.startsWith('For a car part or car stereo')));
+ok('parts: a quantity, condition, pick-up, shipping and shipping per item, each said to be for parts and gear',
+  ['quantity', 'condition', 'pickup', 'shipping', 'ship_per'].every((k) => col(k)?.what.startsWith('For parts and gear')));
 ok('parts: a Buy Now price is read as the price, a drive-away price still first', price.indexOf('buy now price') > price.indexOf('drive away price') && price.indexOf('buy now price') < price.indexOf('price'));
 ok('parts: shipping as the reference site writes it (cost=label; up to 10), with 0 taking a listing down',
-  col('shipping').what.includes('15=Courier Australia-wide; 8=Brisbane metro') && col('shipping').what.includes('up to 10') && col('quantity').what.includes('0 takes its listing down'));
+  col('shipping').what.includes('15=Courier Australia-wide; 8=Brisbane metro') && col('shipping').what.includes('up to 10') && col('quantity').what.includes('0 takes the listing down'));
 const disjoint = (...lists) => lists.every((a, i) => lists.every((b, j) => i === j || !a.some((w) => b.includes(w))));
 ok('parts: a shipping word is free, none or later, never two of them', disjoint(S.STOCK_VALUES.shipFree, S.STOCK_VALUES.shipNone, S.STOCK_VALUES.shipLater));
 ok('parts: a condition is new or used, never both', disjoint(S.STOCK_VALUES.conditions.new, S.STOCK_VALUES.conditions.used)

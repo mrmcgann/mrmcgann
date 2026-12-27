@@ -54,8 +54,8 @@ class ApiTest {
 
     @Test fun sharedLists() {
         val shared = TyrebiterApi.json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText())
-        // the 13 categories of the reference site, cars first
-        assertEquals(13, shared.categories.size)
+        // the reference site's categories, with motorbike parts, motorbike gear and boat parts of their own, cars first
+        assertEquals(16, shared.categories.size)
         assertEquals("cars", shared.categories.first().key)
         // one order everywhere, the reference site's own, and its six home tiles
         assertEquals(listOf("cars", "motorbikes", "boats", "car-parts"), shared.categories.take(4).map { it.key })

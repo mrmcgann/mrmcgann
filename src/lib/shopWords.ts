@@ -124,7 +124,7 @@ export const SHOP_STATES: Record<ShopItemState, string> = {
 /** Why nothing from the shop is listed now (shop_rows()' held), and what to do. */
 export const SHOP_HELD: Record<string, string> = {
   stale: "We haven't been able to check your shop's stock for a day, so its listings are off Tyrebiter until we can. They come back once we've read your shop.",
-  settings: "Choose your products' category and what kind of parts they are, below, and they'll list.",
+  settings: "Choose your products' category and their type, below, and they'll list.",
   template: "Choose one of your shipping templates below, and your products will list with it.",
   currency: "Your shop's prices aren't in Australian dollars, so nothing can be listed from it.",
   off: "Your shop isn't connected, so its listings are coming off Tyrebiter.",
@@ -147,13 +147,13 @@ export const SHOP_CANT_LINK = "Your stock settings";
 export const SHOP_PAGE = {
   title: "Your online shop",
   menu: "Online shop",
-  lede: "Connect your Shopify or WooCommerce shop and sell its car parts and car stereos on Tyrebiter. Choose which products to list, and change their title, description, price and category here without changing your shop. Their stock stays in step both ways: a sale on Tyrebiter goes to your shop as an order for you to send, and a product that sells out in your shop comes off Tyrebiter.",
+  lede: "Connect your Shopify or WooCommerce shop and sell its parts and gear on Tyrebiter: car, motorbike and boat parts, motorbike helmets and clothing, and car stereos. Choose which products to list, and change their title, description, price and category here without changing your shop. Their stock stays in step both ways: a sale on Tyrebiter goes to your shop as an order for you to send, and a product that sells out in your shop comes off Tyrebiter.",
   loading: "Loading…",
   failed: "Your shop didn't load.",
   again: "Try again",
   // connecting
   connectTitle: "Connect your shop",
-  connectLede: "You'll go to your shop to approve Tyrebiter, then come back here. It's free: car parts and car stereos list free, with the success fee on each one that sells.",
+  connectLede: "You'll go to your shop to approve Tyrebiter, then come back here. It's free: parts and gear list free, with the success fee on each one that sells.",
   platform: "Your shop",
   shopifyOff: "Connecting a Shopify shop isn't open on Tyrebiter yet.",
   agree: "I agree to the seller terms for an online shop (section 11).",
@@ -295,7 +295,7 @@ export const SHOP_SAID = {
   agree: "Tick that you agree to the seller terms for an online shop.",
   terms: "The seller terms have changed. Reload the page and agree to them again.",
   platform: "Choose Shopify or WooCommerce.",
-  badItem: "Choose its category and what kind of part it is.",
+  badItem: "Choose its category and its type.",
   tooMany: "That's a lot of tries in an hour. We check your shop every hour anyway.",
   expired: "That connection ran out, or didn't start from Tyrebiter. Start again from your dealer dashboard.",
   keys: "Tyrebiter needs a key that can read and write your products and orders.",

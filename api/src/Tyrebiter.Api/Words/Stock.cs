@@ -11,7 +11,7 @@ namespace Tyrebiter.Api.Wording;
 /// <summary>
 /// Stock uploads and dealer feeds (migration 77; src/lib/stockFile.ts): reading a dealer's stock file. Its first row
 /// names its columns (ours, or the names dealer software gives them); each row after is a listing with an asking price,
-/// matched by its stock number, or (migration 91, the reference site's bulk listing tool) a car part or car stereo Buy Now only, with how
+/// matched by its stock number, or (migration 91, the reference site's bulk listing tool) parts and gear Buy Now only, with how
 /// many there are, its condition, pick-up and shipping. A row becomes List an item's own form (<see cref="ListItem.Form"/>), so it's checked by
 /// List an item's own rules, with the words they say. The columns, the names, what a cell can say and the words come
 /// from shared.json "stock" (api/tools/export-shared.mjs).
@@ -334,7 +334,7 @@ public static partial class Stock
             f["category"] = "cars";
         }
         if (C("kind") is { } kind) f["kind"] = Kind(Js.String(f["category"]), kind) ?? "";
-        // a car part or car stereo is Buy Now only (the reference site's bulk listing tool); anything else, an asking price
+        // parts and gear are Buy Now only (the reference site's bulk listing tool); anything else, an asking price
         var parts = ListItem.IsParts(Js.String(f["category"]));
         f["sale"] = parts ? "buynow" : "classified";
         if (parts && current is null) f["run_days"] = Plans.RunDaysMax.ToString(CultureInfo.InvariantCulture);
@@ -447,7 +447,7 @@ public static partial class Stock
     private static string TemplateKey(string name) => Spaces().Replace(name, " ").Trim().ToLowerInvariant();
 
     /// <summary>
-    /// The shipping template a car part's or car stereo's row names (migration 92): its "Shipping template" column, or its
+    /// The shipping template a parts or gear row names (migration 92): its "Shipping template" column, or its
     /// Shipping cell when that's exactly one of the business's templates' names (the reference site's bulk listing tool takes a template's
     /// name in its delivery price). Null when it names none, or one the business hasn't got.
     /// </summary>

@@ -1,7 +1,7 @@
 // The make and model pages (/makes, /makes/[make], /makes/[make]/[model]), both websites': a page's make and model from
 // its address, the hub's makes by category, and when a page has something on it (live stock, or 3 or more sales in the
 // sold window), the rule the pages and the sitemap share. Pure: no Next or Node imports.
-import { CAT, MAKES, canonicalMake, makesFor, modelsFor } from "./vehicles.ts";
+import { CAT, MAKES, PARTS_CATEGORIES, canonicalMake, makesFor, modelsFor } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { SOLD_WINDOW_DAYS, slugify } from "./seo.ts";
 
@@ -12,10 +12,11 @@ export const makePath = (make: string, model?: string | null) => `/makes/${slugi
 /** A make's name with its model, as a page says it ("Toyota HiLux"). */
 export const makeName = (make: string, model?: string | null) => (model ? `${make} ${model}` : make);
 
-/** The hub's groups: each of the marketplace's categories that has makes, with them (utes and vans are kinds of car). */
+/** The hub's groups: each of the marketplace's categories that has makes, with them (utes and vans are kinds of car; parts and
+ *  gear have what they suit or their own brands, never pages here). */
 export function marketMakeGroups(): { key: string; label: string; makes: string[] }[] {
   const also: Record<string, string[]> = { cars: ["utes", "vans"] };
-  return MARKET_CATEGORIES.map((key) => {
+  return MARKET_CATEGORIES.filter((key) => !(PARTS_CATEGORIES as string[]).includes(key)).map((key) => {
     const makes = [...new Set([key, ...(also[key] || [])].flatMap((k) => makesFor(k)))].sort((a, b) => a.localeCompare(b));
     return { key, label: CAT[key]?.label || key, makes };
   }).filter((g) => g.makes.length > 0);

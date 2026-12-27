@@ -38,7 +38,9 @@ public static partial class Reader
         int Ideas, int Chars, int MaybeClassic, int Classic, int Vintage, Dictionary<string, Regex> Rx,
         Dictionary<string, (Regex Code, string Category, string Kind)[]> Codes, HashSet<string> Weak, HashSet<string> Faint, HashSet<string> Extras,
         Dictionary<string, string> TruckKinds, HashSet<string> Describes, HashSet<string> Loose, HashSet<string> Consoles, List<string[]> Models,
-        Dictionary<string, (string Kind, string[] Models)[]> Kinds, HashSet<string> Market, Dictionary<string, HashSet<string>> CategoryKinds, List<TitlePhrase> Phrases);
+        Dictionary<string, (string Kind, string[] Models)[]> Kinds, HashSet<string> Market, Dictionary<string, HashSet<string>> CategoryKinds, List<TitlePhrase> Phrases,
+        HashSet<string> Motors, Dictionary<string, Dictionary<string, string>> PartWords, Dictionary<string, Dictionary<string, Dictionary<string, string>>> PartKinds,
+        Dictionary<string, string[]> Brands, HashSet<string> Parts);
 
     /// <summary>The lists, read the first time a title is (the search reader's own are read before them).</summary>
     private static class Titles
@@ -46,7 +48,9 @@ public static partial class Reader
         internal static readonly TitleLists T = LoadTitles();
     }
 
-    private static readonly string[] Parts = ["car-parts", "car-stereos"];
+    /// <summary>FITTED: the categories a part is fitted from (which of them it goes in is what it's for; gear and stereos
+    /// are only what they are).</summary>
+    private static readonly string[] Fitted = ["car-parts", "motorbike-parts", "boat-parts"];
     private static readonly string[] CarCategories = ["cars", "specialist-cars", "wrecked-cars"];
 
     private static TitleLists LoadTitles()
@@ -87,6 +91,15 @@ public static partial class Reader
                 : Value("fuel") is not null ? new Say(What.Fuel, words) : new Say(What.Other, words);
             list.Add(new(p.Words, say, false));
         }
+        // each part's kind by its words, in the categories a part is fitted from (partWords(): the last kind a word is in)
+        var partWords = Fitted.ToDictionary((cat) => cat, (cat) =>
+        {
+            var kinds = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (kind, words) in t["words"]![cat]!.AsObject())
+                foreach (var w in Strings(words)) kinds[Js.Trim(Norm(w, L.Rx))] = kind;
+            return kinds;
+        }, StringComparer.Ordinal);
+        static Dictionary<string, string> Pairs(JsonNode? o) => o!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!, StringComparer.Ordinal);
         var limits = t["limits"]!;
         return new(
             (int)limits["ideas"]!, (int)limits["chars"]!, (int)limits["maybeClassic"]!, (int)limits["classic"]!, (int)limits["vintage"]!,
@@ -98,7 +111,10 @@ public static partial class Reader
             t["kinds"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => kv.Value!.AsObject().Select((k) => (k.Key, Strings(k.Value))).ToArray(), StringComparer.Ordinal),
             Set(reader["sold"]),
             reader["categories"]!.AsArray().ToDictionary((c) => (string)c!["key"]!, (c) => c!["kinds"]!.AsArray().Select((k) => (string)k![0]!).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal),
-            [.. list.OrderByDescending((p) => p.Words.Length)]);
+            [.. list.OrderByDescending((p) => p.Words.Length)],
+            Set(t["motors"]), partWords,
+            t["partKinds"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => kv.Value!.AsObject().ToDictionary((k) => k.Key, (k) => Pairs(k.Value), StringComparer.Ordinal), StringComparer.Ordinal),
+            t["brands"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => Strings(kv.Value), StringComparer.Ordinal), Set(t["partsCategories"]));
     }
 
     private static Regex Tx(string name) => Titles.T.Rx[name];
@@ -141,7 +157,7 @@ public static partial class Reader
 
     private static bool Naming(Hit h) => h.Say.What is What.Noun or What.Elsewhere or What.Vehicle or What.Make;
 
-    private static bool IsPart(Hit h) => h.Say.What == What.Noun && Parts.Contains(h.Say.Cat);
+    private static bool IsPart(Hit h) => h.Say.What == What.Noun && Titles.T.Parts.Contains(h.Say.Cat);
 
     /// <summary>vehicleOf(): the make and model these words name.</summary>
     private static Named? VehicleOf(List<string> words, List<Hit> hits, int now)
@@ -155,10 +171,11 @@ public static partial class Reader
         var make = f.GetValueOrDefault("make") ?? "";
         var model = f.GetValueOrDefault("model") ?? "";
         if (make.Length == 0 && t.Models.Find((m) => tokens.Contains(m[0])) is { } usual) (make, model) = (usual[1], usual[2]);
-        // a make the search menus don't list, unless one they do is named too ("Dodge Challenger" isn't a Mitsubishi)
-        var own = hits.Find((h) => h.Say.What == What.Make);
+        // a make the search menus don't list, unless one they do is named too ("Dodge Challenger" isn't a Mitsubishi); a
+        // boat's before its outboard's
+        var own = hits.Find((h) => h.Say.What == What.Make && h.Say.Cat != "boat-parts") ?? hits.Find((h) => h.Say.What == What.Make);
         if (own is not null && !hits.Exists((h) => h.Say.What == What.Vehicle && h.Say.Make.Length > 0 && h.Say.Make == make))
-            return new(own.Say.Make, "", [own.Say.Cat], own.Say.Cat switch { "specialist-cars" => "classic", "aircraft" => "aeroplane", _ => "" });
+            return new(own.Say.Make, "", [own.Say.Cat], own.Say.Cat switch { "specialist-cars" => "classic", "aircraft" => "aeroplane", "boat-parts" => "outboards", _ => "" });
         if (make.Length == 0) return null;
         // a model that reads like a year, straight after its make ("Peugeot 2008")
         var next = tokens.ElementAtOrDefault(tokens.IndexOf(Norm(make, L.Rx)) + 1) ?? "";
@@ -170,7 +187,13 @@ public static partial class Reader
         var sells = (L.Makes.TryGetValue(make, out var cats) ? cats : []).Select((c) => Market(c.Cat)).Distinct().Where((c, i) => i == 0 || c is not ("buses" or "machinery")).ToList();
         if (t.Codes.TryGetValue(make, out var codes))
             foreach (var (code, category, codeKind) in codes)
-                if (code.IsMatch(text)) return new(make, "", [category], codeKind);
+            {
+                if (!code.IsMatch(text)) continue;
+                // (an outboard named with the boat it's on is the boat: "Yamaha 60hp Stacer 449")
+                if (category == "boat-parts" && hits.Find((h) => h.Say.What == What.Vehicle && h.Say.Make.Length > 0
+                    && L.Makes.TryGetValue(h.Say.Make, out var sold) && sold.Length == 1 && sold[0].Cat == "boats") is { } hull) return new(hull.Say.Make, "", ["boats"], "");
+                return new(make, "", [category], codeKind);
+            }
         // an engine size in cc is a motorbike's before it's a car's; a make's second category is only offered when it's
         // motorbikes, or when the title says nothing but the make so far
         if (Tx("cc").IsMatch(text)) sells = [.. sells.OrderByDescending((c) => c == "motorbikes")];
@@ -228,7 +251,28 @@ public static partial class Reader
         }
         ideas = [.. ideas.Take(t.Ideas)];
         var theirs = vehicle is not null && ideas.Count > 0 && Belongs(vehicle, ideas[0], HitsOf(all));
-        return new(ideas, year, theirs ? vehicle!.Make : "", theirs ? model : "");
+        if (ideas.Count == 0 || !t.Brands.TryGetValue(ideas[0].Category, out var brands)) return new(ideas, year, theirs ? vehicle!.Make : "", theirs ? model : "");
+        // gear, stereos and boat parts have a brand of their own ("Shoei NXR2 helmet", "Lowrance Hook fish finder"), said
+        // before what it suits ("Solas propeller to suit Yamaha"); a make can be the brand too ("Honda jacket")
+        List<string> tokens = [.. all.SelectMany((x) => x.Tokens)];
+        var fits = tokens.FindIndex(Math.Min(1, tokens.Count), (w) => Tx("suits").IsMatch(w) || Tx("goes").IsMatch(w));
+        var said = fits > 0 ? tokens.GetRange(0, fits) : tokens;
+        var make = BrandIn(brands, said);
+        if (make.Length == 0 && theirs && (fits < 0 || Parse(string.Join(' ', said), now).F.GetValueOrDefault("make") == vehicle!.Make)) make = vehicle!.Make;
+        return new(ideas, year, make, theirs && fits < 0 && make == vehicle!.Make ? model : "");
+    }
+
+    /// <summary>brandIn(): the first of these brands a title names, as we write it ("" when it names none).</summary>
+    private static string BrandIn(string[] brands, List<string> tokens)
+    {
+        var (found, at) = ("", int.MaxValue);
+        foreach (var b in brands)
+        {
+            var words = Norm(b, L.Rx).Split(' ').Where((w) => w.Length > 0).ToArray();
+            for (var i = 0; i + words.Length <= tokens.Count && i < at; i++)
+                if (tokens.Skip(i).Take(words.Length).SequenceEqual(words)) (found, at) = (b, i);
+        }
+        return found;
     }
 
     [GeneratedRegex("[0-9]+", RegexOptions.CultureInvariant)]
@@ -237,10 +281,13 @@ public static partial class Reader
     /// <summary>belongs(): whether the make and model are the listing's own ("Golf Savannah caravan" isn't a Volkswagen).</summary>
     private static bool Belongs(Named vehicle, TitleIdea top, List<Hit> hits)
     {
-        if (Parts.Contains(top.Category) && vehicle.Cats.All((c) => c == "machinery")) return false;
+        var parts = Titles.T.Parts;
+        if (parts.Contains(top.Category) && vehicle.Cats.All((c) => c == "machinery")) return false;
+        // a boat isn't its outboard's make
+        if (vehicle.Cats[0] == "boat-parts" && top.Category != "boat-parts") return false;
         var named = hits.Where((h) => h.Say.What is What.Vehicle or What.Make && h.Say.Make.Length > 0).Select((h) => h.Say.Make).ToList();
         if (named.Count > 0) return named.Contains(vehicle.Make);
-        if (Parts.Contains(top.Category) || CarCategories.Contains(top.Category)) return true;
+        if (parts.Contains(top.Category) || CarCategories.Contains(top.Category)) return true;
         return vehicle.Cats.Contains(top.Category) || top.Category == "buses" || top.Kind is "motorhome" or "campervan" or "horse-truck";
     }
 
@@ -288,9 +335,12 @@ public static partial class Reader
                 if (first.Exists((h) => h.Say.What == What.Noun) || !second.Exists(IsPart)) (item, end) = (first, and);
                 else (item, start) = (second, and + 1);
             }
-            // the part: the last one it names, a weak one only when the title starts or ends with it
-            part = item.FindLast((h) => IsPart(h) && !t.Weak.Contains(h.Say.Words) && !t.Faint.Contains(h.Say.Words))
-                ?? item.FindLast((h) => IsPart(h) && t.Weak.Contains(h.Say.Words) && (forIt || suits || !Loud(h.I + h.Len, end) || !Loud(start, h.I)));
+            // the part: the last one it names, a weak one only when the title starts or ends with it; a boat's motor comes
+            // with it
+            var boat = !forIt && !suits && (vehicle?.Cats.FirstOrDefault() == "boats" || item.Exists((h) => h.Say.What == What.Noun && h.Say.Cat == "boats"));
+            var sold = item.FindAll((h) => IsPart(h) && !(boat && (t.Motors.Contains(h.Say.Words) || h.Say.Words == "motor")));
+            part = sold.FindLast((h) => !t.Weak.Contains(h.Say.Words) && !t.Faint.Contains(h.Say.Words))
+                ?? sold.FindLast((h) => t.Weak.Contains(h.Say.Words) && (forIt || suits || !Loud(h.I + h.Len, end) || !Loud(start, h.I)));
             // a car's centre console is a part, a boat with one is a boat
             if (part is null && item.Find((h) => t.Consoles.Contains(h.Say.Words)) is { } console && vehicle?.Cats.FirstOrDefault() == "cars")
             {
@@ -302,7 +352,8 @@ public static partial class Reader
         // what else it names: "4wd" says nothing once there's a model, and "farm" or "marine" only describes something
         var others = item.FindAll((h) => h.Say.What == What.Noun && !IsPart(h) && !t.Describes.Contains(h.Say.Words) && !(t.Faint.Contains(h.Say.Words) && (vehicle is not null || part is not null)));
         var nouns = others.Exists((h) => !t.Loose.Contains(h.Say.Words)) ? others.FindAll((h) => !t.Loose.Contains(h.Say.Words)) : others;
-        if (item.Exists((h) => h.Say.What == What.Elsewhere) && nouns.Count == 0 && part is null) return [];
+        // (nobody's bicycle helmet or work boots either)
+        if (item.Exists((h) => h.Say.What == What.Elsewhere) && nouns.Count == 0 && (part is null || part.Say.Cat == "motorbike-gear")) return [];
         var thing = ThingOf(nouns, vehicle);
         var things = thing == "none" ? [] : VehicleIdeas(thing, nouns, vehicle, item, year, whole, now);
         var isCar = things.Count > 0 ? CarCategories.Contains(things[0].Category) : thing != "none" && part is null;
@@ -311,7 +362,10 @@ public static partial class Reader
         List<TitleIdea> Wrecked(List<TitleIdea> list)
         {
             var cars = list.FindAll((x) => x.Category != "wrecked-cars");
-            if (!isCar) return Wreck("parts") ? [.. cars, new("car-parts", "other")] : cars;
+            // (a motorbike being wrecked is a motorbike part of its own kind)
+            var first = cars.Count > 0 ? cars[0].Category : "";
+            if (!isCar) return !Wreck("parts") ? cars : first == "motorbikes" ? [new("motorbike-parts", "wrecking"), .. cars]
+                : [.. cars, new(first is "boats" or "boat-parts" ? "boat-parts" : "car-parts", "other")];
             if (Wreck("parts")) return [new("wrecked-cars", "parts"), new("car-parts", "other"), .. cars];
             if (Wreck("statutory")) return [new("wrecked-cars", "statutory")];
             if (Wreck("repairable")) return [new("wrecked-cars", "repairable"), .. cars];
@@ -322,10 +376,12 @@ public static partial class Reader
             // something that suits a vehicle, whatever it is, is a part
             // ("suits HiLux" on its own says what it suits, not what it is)
             var itself = !(suits && !forIt) && item.Exists((h) => h.Say.What is What.Vehicle or What.Make or What.Wreck);
-            if ((suits || (forIt && vehicle is not null)) && nouns.Count == 0 && !itself) return [new("car-parts", "other")];
+            if ((suits || (forIt && vehicle is not null)) && nouns.Count == 0 && !itself) return PartIdeas(new(What.Noun, "", "car-parts", "other"), vehicle, everything);
             return things.Count > 0 || everything.Exists((h) => h.Say.What == What.Wreck) ? Wrecked(things) : Hinted(everything, whole);
         }
-        List<TitleIdea> parts = [new(part.Say.Cat, part.Say.Kind)];
+        // (nothing here takes a plane's parts but the planes)
+        if (things.Count > 0 && things[0].Category == "aircraft") return things;
+        var parts = PartIdeas(part.Say, vehicle, everything);
         // "Isuzu NPR tray" is as likely the truck
         if (things.Count > 0 && things[0].Category == "trucks" && t.TruckKinds.TryGetValue(part.Say.Words, out var body)) return [new("trucks", body), .. parts];
         if (suits || things.Count == 0) return Wreck("parts") && things.Count > 0 ? [.. parts, new("wrecked-cars", "parts")] : parts;
@@ -342,6 +398,39 @@ public static partial class Reader
         return evidence >= 3 ? Wrecked(things) : evidence == 2 ? [.. Wrecked(things), .. parts] : [.. parts, .. Wrecked(things)];
     }
 
+    /// <summary>
+    /// partIdeas(): where a part goes, with what it's for: the make the title names, or the thing ("boat seat", "motorbike
+    /// ramp"); a make that sells both ("Honda exhaust") offers each the part's words are in; and a title that doesn't say
+    /// keeps the part where those words are first ("exhaust" is a car's, "fairing" a motorbike's).
+    /// </summary>
+    private static List<TitleIdea> PartIdeas(Say say, Named? vehicle, List<Hit> everything)
+    {
+        var t = Titles.T;
+        // gear, stereos and what only a boat has ("Honda outboard") are what they are
+        if (!Fitted.Contains(say.Cat) || say.Cat == "boat-parts") return [new(say.Cat, say.Kind)];
+        static string Goes(string c) => c is "motorbikes" or "motorbike-parts" ? "motorbike-parts" : c is "boats" or "boat-parts" ? "boat-parts" : "car-parts";
+        var nouns = everything.FindAll((h) => h.Say.What == What.Noun && !IsPart(h));
+        static bool Tows(Hit h) => h.Say.Cat == "trailers" && h.Say.Kind == "boat";
+        // (an outboard's tank or cover is a boat part too)
+        var motor = everything.Exists((h) => h.Say.What == What.Noun && h.Say.Words != say.Words && t.Motors.Contains(h.Say.Words));
+        var said = nouns.Select((h) => Tows(h) ? "boat-parts" : Goes(h.Say.Cat));
+        string[] named = [.. (motor ? said.Prepend("boat-parts") : said).Distinct()];
+        string[] makes = [.. (vehicle?.Cats ?? []).Select(Goes).Distinct()];
+        string[] both = [.. makes.Where((c) => named.Contains(c))];
+        string[] fits = both.Length > 0 ? both : makes.Length > 0 ? makes : named.Length > 0 ? [named[0]] : [say.Cat];
+        string[] has = [.. fits.Where((c) => t.PartWords[c].ContainsKey(say.Words))];
+        string[] where = has.Length > 0 ? has : fits.Contains(say.Cat) ? [say.Cat] : [fits[0]];
+        string Kind(string c)
+        {
+            if (c == "boat-parts" && nouns.Exists((h) => h.Say.Kind == "jet-ski")) return "jet-ski";
+            if (c == "boat-parts" && nouns.Exists(Tows)) return "trailer";
+            if (t.PartWords[c].TryGetValue(say.Words, out var kind)) return kind;
+            if (c == say.Cat) return say.Kind;
+            return t.PartKinds.TryGetValue(c, out var from) && from.TryGetValue(say.Cat, out var kinds) && kinds.TryGetValue(say.Kind, out var there) ? there : "other";
+        }
+        return [.. where.Select((c) => new TitleIdea(c, Kind(c)))];
+    }
+
     /// <summary>thingOf(): the category of the thing a title names ("none": nothing listed here; null: it names none).</summary>
     private static string? ThingOf(List<Hit> nouns, Named? vehicle)
     {
@@ -351,6 +440,9 @@ public static partial class Reader
         var last = end.Say.Cat;
         if (nouns.FindLast((h) => h.Say.Cat == "caravans") is { } home && (last != "trailers" || home.I + home.Len == end.I)) return "caravans";
         if (last == "machinery") return "none";
+        // a boat on its trailer is the boat ("tinny 15hp outboard trailer"); "boat trailer" is a trailer
+        if (last == "trailers" && end.Say.Words is "trailer" or "trailers"
+            && (nouns.Exists((h) => h.I < end.I && h.Say.Cat == "boats") || (vehicle?.Cats.FirstOrDefault() == "boats" && end.I > 2))) return "boats";
         // a truck's cab is a ute's anywhere else ("Hino 300 dual cab")
         var make = vehicle?.Cats.FirstOrDefault();
         var car = make is null || CarCategories.Contains(make);

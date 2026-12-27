@@ -231,6 +231,10 @@ struct ListingBody: View {
     }
 
     private var facts: [Fact] {
+        // parts and gear by their condition and type, then what they suit, or their own brand, model and size (migration 155)
+        if let c = app.shared.category(lot.category), c.parts {
+            return Words.partFacts(lot, variant: listing.facts.variant, c).map { Fact(label: $0.0, value: $0.1) }
+        }
         let candidates: [(String, String?)] = [
             ("Year", lot.year.map(String.init)), ("Make", lot.make), ("Model", lot.model), ("Kilometres", Words.km(lot.odometer)),
             ("Body", listing.facts.body), ("Engine", listing.facts.engine), ("Transmission", lot.transmission), ("Fuel", lot.fuel),

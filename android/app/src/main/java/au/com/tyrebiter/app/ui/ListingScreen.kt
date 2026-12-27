@@ -206,7 +206,8 @@ fun ListingBody(
         if (lot.status in listOf("live", "scheduled", "referred", "offers") && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad)
 
         // the details
-        val rows = listOfNotNull(
+        // parts and gear by their condition and type, then what they suit, or their own brand, model and size (migration 155)
+        val rows = shared.category(lot.category)?.takeIf { it.parts }?.let { Words.partFacts(lot, facts.variant, it) } ?: listOfNotNull(
             lot.year?.let { "Year" to it.toString() },
             lot.make?.let { "Make" to it },
             lot.model?.let { "Model" to it },

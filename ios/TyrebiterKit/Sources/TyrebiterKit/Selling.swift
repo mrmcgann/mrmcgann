@@ -83,6 +83,8 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var ones: [String: String]
     /// A kind with a picture of its own among the suggested categories (KIND_ART: a ute for a ute, not a car).
     public var kindArt: [String: String]
+    /// An example title for parts and gear, category by category (migration 155).
+    public var titleExamples: [String: String]
     public var fields: [String: [ListField]]
     public var acks: [SellerAck]
     public var blank: [String: JSON]
@@ -106,7 +108,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var priceTest: WordSet
 
     enum CodingKeys: String, CodingKey {
-        case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, kindArt, fields, acks, blank
+        case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, kindArt, titleExamples, fields, acks, blank
         case packages, extras, runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
         case shipModes, shipPers, shipMax, priceTest
     }
@@ -129,6 +131,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
         kinds = c.or(.kinds, [:])
         ones = c.or(.ones, [:])
         kindArt = c.or(.kindArt, [:])
+        titleExamples = c.or(.titleExamples, [:])
         fields = c.or(.fields, [:])
         acks = c.or(.acks, [])
         blank = c.or(.blank, [:])
@@ -499,7 +502,7 @@ extension Words {
 
     public static func listPhotosLine(max: Int, one: String, parts: Bool) -> String {
         "Up to \(max). The first one is the cover in search. Good light, the whole \(one), then close-ups of anything a buyer should see"
-            + (parts ? ", including part numbers" : ", including any damage, the dash and the tyres") + "."
+            + (parts ? ", including any labels and part numbers" : ", including any damage, the dash and the tyres") + "."
     }
 
     public static func listPhotosMost(_ max: Int) -> String { "That's the most this listing can have (\(max))." }
@@ -541,8 +544,8 @@ extension Words {
 
     public static func listTakeTitle(_ t: String) -> String { "Use “\(t)”" }
 
-    public static func listTitleExample(parts: Bool, suggestion: String?) -> String {
-        parts ? "Steel bull bar to suit HiLux N80" : ((suggestion ?? "").isEmpty ? "2018 Toyota HiLux SR5" : suggestion!)
+    public static func listTitleExample(_ example: String?, suggestion: String?) -> String {
+        example ?? ((suggestion ?? "").isEmpty ? "2018 Toyota HiLux SR5" : suggestion!)
     }
 
     /// A title from the details, the way the reference site titles a vehicle ("2018 Toyota HiLux SR5"); none for parts.

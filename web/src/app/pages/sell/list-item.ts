@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { CAT, CATEGORIES, makesFor, modelsFor } from '@/lib/vehicles';
+import { CAT, CATEGORIES, makesFor, modelsFor, partMakes, partModels } from '@/lib/vehicles';
 import { FUELS, TRANSMISSIONS } from '@/lib/sellForm';
 import { DISCOVER_ORDER, MARKET_SELLER_ACKS } from '@/lib/marketplace';
 import {
@@ -15,7 +15,7 @@ import { SHIP_MAX, destOnly } from '@/lib/shipping';
 import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
 import { phoneShown } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
-import { LIST_PAGE, LIST_WORDS } from '@/lib/sellWords';
+import { LIST_PAGE, LIST_WORDS, partAsks } from '@/lib/sellWords';
 import { TEMPLATES_PAGE, type ShippingTemplate } from '@/lib/shipTemplates';
 import { MEMBERSHIP_WORDS, sellingAsLine } from '@/lib/memberWords';
 import { SELL_OFFERS } from '@/lib/makeOffer';
@@ -38,7 +38,7 @@ type Key = keyof ListingForm;
 interface Draft {
   id: number; status: string; form: ListingForm; photos: ListPhoto[]; confirmed: boolean; address: string; addressNotes: string;
   bank: { name: string; bsb: string; account: string; payid: string } | null; mediaMax: number;
-  /** its YouTube video's id, and whether a car part's can have one (a store on show: migration 124) */
+  /** its YouTube video's id, and whether parts and gear can have one (a store on show: migration 124) */
   video?: string | null; videoStore?: boolean;
   edit: { state: 'open' | 'bids' | 'sold' | 'closed'; locks: Key[]; closes: string | null } | null;
   /** the shipping template it's on (migration 92) */
@@ -51,9 +51,9 @@ type ConfirmForm = { memberName: string; address: string; addressNotes: string; 
 const EDIT_STEPS: Step[] = ['details', 'photos', 'price', 'delivery'];
 const carsLike = (c: string) => ['cars', 'specialist-cars', 'wrecked-cars'].includes(c);
 const makesOf = (c: string) => (carsLike(c) ? [...new Set([...makesFor('cars'), ...makesFor('utes'), ...makesFor('vans')])].sort()
-  : isPartsCategory(c) ? makesFor('cars') : makesFor(c as Parameters<typeof makesFor>[0]));
-const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
-  ? [...new Set([...modelsFor(make, 'cars'), ...modelsFor(make, 'utes'), ...modelsFor(make, 'vans')])] : modelsFor(make, c as Parameters<typeof modelsFor>[1]));
+  : isPartsCategory(c) ? partMakes(c) : makesFor(c as Parameters<typeof makesFor>[0]));
+const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(make, c)
+  : carsLike(c) ? [...new Set([...modelsFor(make, 'cars'), ...modelsFor(make, 'utes'), ...modelsFor(make, 'vans')])] : modelsFor(make, c as Parameters<typeof modelsFor>[1]));
 
 /**
  * List an item, the reference site's way (migration 52; the first website's /sell/new): what it is (its title, with the
@@ -196,8 +196,9 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                 </div>
               </div>
               <div class="li-grid">
-                <ng-container *ngTemplateOutlet="text; context: { k: 'make', label: w.suitsMake, list: 'li-makes', ph: 'Toyota' }" />
-                <ng-container *ngTemplateOutlet="text; context: { k: 'model', label: w.suitsModel, list: 'li-models', ph: 'HiLux' }" />
+                @for (a of partAsks(); track a[0]) {
+                  <ng-container *ngTemplateOutlet="text; context: { k: a[0], label: a[1], list: a[0] === 'make' ? 'li-makes' : a[0] === 'model' ? 'li-models' : null, ph: a[2] }" />
+                }
               </div>
             } @else {
               <div class="li-grid">
@@ -256,7 +257,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
             }
 
             <label class="field"><span>{{ w.title }}</span>
-              <input class="input" [value]="f().title" maxlength="80" (input)="set('title', $any($event.target).value)" [placeholder]="w.titleExample(parts(), suggestion())" data-testid="li-title" />
+              <input class="input" [value]="f().title" maxlength="80" (input)="set('title', $any($event.target).value)" [placeholder]="w.titleExample(f().category, suggestion())" data-testid="li-title" />
               <span class="hint">{{ w.titleHint }}@if (offered(); as t) { <button type="button" class="linkbtn" (click)="set('title', t)" data-testid="li-title-use">{{ w.takeTitle(t) }}</button>}</span>
             </label>
             <label class="field"><span>{{ w.description }}</span>
@@ -579,6 +580,8 @@ export class ListItemPage {
   readonly planStep = computed(() => !!this.id() && this.confirmed() && this.step() === 'confirm' && !this.editing());
   readonly cat = computed(() => CAT[this.f().category as keyof typeof CAT] || null);
   readonly parts = computed(() => isPartsCategory(this.f().category));
+  /** what a part or gear is asked besides new or used: what it suits, or its own brand, model or size */
+  readonly partAsks = computed(() => partAsks(this.f().category));
   readonly fields = computed(() => detailFields(this.f().category));
   readonly suggestion = computed(() => suggestTitle(this.f()));
   /** the title from the details, while theirs leaves some of it out */
@@ -590,7 +593,7 @@ export class ListItemPage {
   /** how it's sold (migration 64): an auction, or an asking price (never for parts); the seller gives a buyer their address
    *  and account themselves on an asking price, so neither is asked for */
   readonly asking = computed(() => this.f().sale === 'classified' && !this.parts());
-  /** Buy Now only, one or several the same (migration 89): parts and accessories */
+  /** Buy Now only, one or several the same (migration 89): parts and gear */
   readonly buyOnly = computed(() => this.f().sale === 'buynow' && this.parts());
   readonly sale = computed<SaleKind>(() => (this.asking() ? 'classified' : this.buyOnly() ? 'buynow' : 'auction'));
   readonly saleLine = computed(() => SALE_KINDS.find(([k]) => k === this.sale())?.[2] ?? '');

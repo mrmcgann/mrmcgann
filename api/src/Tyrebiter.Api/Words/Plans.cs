@@ -124,12 +124,12 @@ public static class Plans
     /// <summary>CLASSIFIED_BAND: an asking price's bands are 4 to 6 (migration 64), the same price bands as an auction's 0 to 2.</summary>
     public const int ClassifiedBand = 4;
 
-    /// <summary>bandLabel(): "Under $5,000", "$5,000 to $19,999", "$20,000 and over", "Parts and accessories" (an asking
+    /// <summary>bandLabel(): "Under $5,000", "$5,000 to $19,999", "$20,000 and over", "Parts and gear" (an asking
     /// price's bands say the same).</summary>
     public static string BandLabel(int band, JsonNode? selling)
     {
         var (lo, hi) = Bands(selling);
-        if (band == Shared.PartsBand) return "Parts and accessories";
+        if (band == Shared.PartsBand) return "Parts and gear";
         var b = band >= ClassifiedBand && band <= ClassifiedBand + 2 ? band - ClassifiedBand : band;
         return b >= 2 ? $"{ErrorWords.Money(hi)} and over" : b == 1 ? $"{ErrorWords.Money(lo)} to {ErrorWords.Money(hi - 1)}" : $"Under {ErrorWords.Money(lo)}";
     }
