@@ -883,7 +883,7 @@ struct GateSheet: View {
 
     var body: some View {
         let w = app.words.buy?.gate ?? WordSet()
-        SheetPage(title: w["title"], close: close) {
+        SheetPage(title: w["title"], height: .brief, close: close) {
             Text(w["line"]).font(Txt.body).foregroundStyle(Palette.ink2)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(missing, id: \.self) { n in
@@ -908,7 +908,7 @@ struct TermsSheet: View {
 
     var body: some View {
         let w = app.words.buy?.bid ?? WordSet()
-        SheetPage(title: w["termsTitle"], close: close) {
+        SheetPage(title: w["termsTitle"], height: .brief, close: close) {
             Text(app.linked([w["termsLine"] + " ", "Read the Terms ›"], "/terms")).font(Txt.body).foregroundStyle(Palette.ink2).tint(Palette.blue)
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? "Saving…" : "I accept the terms", wide: true) {
@@ -927,6 +927,7 @@ struct TermsSheet: View {
 /// A sheet's page: its title, what's in it (scrolling), and Close.
 struct SheetPage<Content: View>: View {
     let title: String
+    var height = SheetHeight.tall
     let close: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -938,14 +939,13 @@ struct SheetPage<Content: View>: View {
                     content()
                 }
                 .padding(Metrics.gutter)
-                .fitsSheet()
             }
             .background(Palette.bg)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
             }
         }
-        .sheetPage()
+        .sheetPage(height)
         .presentationDetents([.large])
     }
 }

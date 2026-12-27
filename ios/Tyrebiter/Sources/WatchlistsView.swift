@@ -536,7 +536,7 @@ struct NoteSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
         }
-        .sheetPage()
+        .sheetPage(.medium)
         .presentationDetents([.medium, .large])
     }
 

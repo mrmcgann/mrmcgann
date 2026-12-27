@@ -547,7 +547,7 @@ struct FilterSheet: View {
         let f = filters
         NavigationStack {
             ScrollView {
-                FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply).padding(Metrics.gutter).fitsSheet()
+                FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply).padding(Metrics.gutter)
             }
             .background(Palette.bg)
             .navigationTitle(words["title"])
@@ -564,7 +564,7 @@ struct FilterSheet: View {
                     .background(.bar)
             }
         }
-        .sheetPage()
+        .sheetPage(.tall)
         .presentationDetents([.large])
     }
 }

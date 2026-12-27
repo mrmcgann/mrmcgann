@@ -82,14 +82,13 @@ struct PhotoSearchSheet: View {
                     }
                 }
                 .padding(Metrics.gutter)
-                .fitsSheet()
             }
             .background(Palette.bg)
             .navigationTitle(w?["title"] ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(w?["close"] ?? "Close", action: close) } }
         }
-        .sheetPage()
+        .sheetPage(.medium)
         .onChange(of: picked) { _, item in
             guard let item else { return }
             picked = nil

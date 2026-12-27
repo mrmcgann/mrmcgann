@@ -24,7 +24,7 @@ to know when building a screen:
   black).
 - A field, a chip and a quiet button are `.soft(in: …)`: grey on the page, white (a lighter grey at night) on any box with a
   colour of its own, where grey can't be seen. The box says so by itself; a plain `.background(…)` behind one doesn't.
-- In a sheet iOS asks for its lighter greys, and `Palette`'s give them. A sheet starts with `.sheetPage()` (`SheetPage` has
+- In a sheet iOS asks for its lighter greys, and `Palette`'s give them. A sheet starts with `.sheetPage(…)` (`SheetPage` has
   it), so it's on a page of its own whatever box it was opened from.
 - A link on a bright box is `Palette.brightLink`, and its quiet words are `Palette.ink2`: the ordinary ones are too pale
   there.
@@ -56,6 +56,9 @@ for it (`Route.spread`). `tests/unit/applayout.test.mjs` holds the two apps toge
 - Boxes go in a `CardGrid`: one under the other on a phone, as many across as fit in a wide window. A row that goes on past
   the edge of the page is a `Shelf`: swiped on a phone, with arrows in a wide window, because a mouse can't swipe. A row of
   chips wraps (`ChipRow`, `FlowLayout`). A photo's shape is a `PhotoBox`.
+- A sheet is a form's width on an iPad and as tall as it's said to be, by what's in it: `.brief`, `.medium` or `.tall`
+  (`SheetHeight`; `.sheetPage(.tall)`, `SheetPage(title:height:close:)`), so the button at its foot is in sight. Never
+  measured: iOS asks once, as the sheet opens, before anything in it has been laid out.
 - The same views, laid out another way, never an `if` between two copies of them: a message half written has to stay written
   when the iPad's turned. That's why `TwoColumns`, `CardGrid` and `PhotoBox` are SwiftUI `Layout`s.
 - With a keyboard: Command and F searches, N starts a listing, R loads what's on screen again (use `.refreshing`, never

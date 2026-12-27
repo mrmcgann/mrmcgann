@@ -92,12 +92,8 @@ extension View {
             .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
-    /// A sheet's own page, whatever it was opened from: never on that box, and on an iPad no wider than a form and as tall as
-    /// what's in it (`fitsSheet`).
-    func sheetPage() -> some View { environment(\.onBox, false).modifier(SheetSize()) }
-
-    /// What a sheet's page scrolls: how tall it is makes the sheet that tall on an iPad, so the button at its foot is in sight.
-    func fitsSheet() -> some View { modifier(FitsSheet()) }
+    /// A sheet's own page, whatever it was opened from: never on that box, and on an iPad a form's width and this tall.
+    func sheetPage(_ height: SheetHeight) -> some View { environment(\.onBox, false).modifier(SheetSize(height: height.rawValue)) }
 
     /// Behind a field, a chip or a quiet button: a colour of its own, else our soft grey, which is white (a lighter grey at
     /// night) on a box with a colour of its own, where grey is lost.
@@ -109,44 +105,36 @@ extension View {
     func nightEdge(radius: CGFloat) -> some View { modifier(NightEdge(shape: RoundedRectangle(cornerRadius: radius, style: .continuous))) }
 }
 
-/// How big a sheet is on an iPad: a form's width, and as tall as what's in it (a phone's fills the screen). What's in it says
-/// how tall that is (`FitsSheet`): asked, its title bar and scrolling would say nothing of it.
+/// How tall a sheet is on an iPad (a phone's fills the screen), by what's in it at the ordinary text size, so the button at its
+/// foot is in sight. It's said, never measured: iOS asks once, as the sheet opens, before what's in it has been laid out.
+/// Anything longer scrolls, and a window that's shorter makes it shorter.
+enum SheetHeight: CGFloat {
+    /// A line or two, and its buttons.
+    case brief = 420
+    /// A short form: logging in, a note, a report.
+    case medium = 620
+    /// Something to read through and agree to: a bid, an offer, joining, the filters.
+    case tall = 800
+}
+
 private struct SheetSize: ViewModifier {
-    @State private var tall: CGFloat?
+    let height: CGFloat
 
     func body(content: Content) -> some View {
-        let page = content.environment(\.sheetHolds, SheetHolds { tall = $0 })
-        if #available(iOS 18.0, *) { page.presentationSizing(FittedForm(tall: tall)) } else { page }
+        if #available(iOS 18.0, *) { content.presentationSizing(FormSize(height: height)) } else { content }
     }
 }
-
-private struct FitsSheet: ViewModifier {
-    @Environment(\.sheetHolds) private var sheet
-
-    func body(content: Content) -> some View {
-        content.onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-            // not while it's first laid out in no width at all, a word to a line
-            if size.width >= Layouts.sheet - 1 { sheet?.told(size.height) }
-        }
-    }
-}
-
-/// How a sheet hears how tall what's in it is.
-struct SheetHolds { let told: @MainActor (CGFloat) -> Void }
 
 @available(iOS 18.0, *)
-private struct FittedForm: PresentationSizing {
-    let tall: CGFloat?
+private struct FormSize: PresentationSizing {
+    let height: CGFloat
 
-    /// With its title bar over it. Never so short that it looks lost, nor taller than most iPads' windows.
     func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
-        ProposedViewSize(width: Layouts.sheet, height: min(max((tall ?? 560) + 64, 420), 880))
+        ProposedViewSize(width: Layouts.sheet, height: height)
     }
 }
 
 extension EnvironmentValues {
-    /// The sheet a page is in (`sheetPage`), to be told how tall what's in it is.
-    @Entry var sheetHolds: SheetHolds?
     /// Whether what's drawn is on a box with a colour of its own (`filled`: a grey, a bright flavour, a tint), not the page or
     /// a white card.
     @Entry var onBox = false

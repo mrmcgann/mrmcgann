@@ -191,7 +191,7 @@ struct ReportSheet: View {
     var body: some View {
         let w = app.words.buy?.report ?? WordSet()
         let kinds = w.list("kinds")
-        SheetPage(title: w["title"], close: close) {
+        SheetPage(title: w["title"], height: .medium, close: close) {
             Text(w["line"]).font(Txt.body).foregroundStyle(Palette.ink2)
             Text("What's the concern?").font(Txt.label).foregroundStyle(Palette.ink)
             Picker("What's the concern?", selection: $kind) {

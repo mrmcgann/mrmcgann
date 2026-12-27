@@ -20,6 +20,9 @@ struct AuthFlow: View {
     @State private var email = ""
     @State private var confirming = false
 
+    /// Logging in is two boxes and a button; joining is longer.
+    private var height: SheetHeight { if case .join = screen { .tall } else { .medium } }
+
     init(start: AuthSheet) { _screen = State(initialValue: start) }
 
     var body: some View {
@@ -46,7 +49,7 @@ struct AuthFlow: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .tint(Palette.blue)
-        .sheetPage()
+        .sheetPage(height)
     }
 }
 
@@ -88,7 +91,6 @@ struct SignInForm: View {
                     error = words
                 })
                 .padding(Metrics.gutter)
-                .fitsSheet()
             } else {
                 form
             }
@@ -117,7 +119,6 @@ struct SignInForm: View {
             Text(app.words.join?.note ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }
         .padding(Metrics.gutter)
-        .fitsSheet()
     }
 
     /// Logged in (the password alone, a second step, or a passkey).
@@ -220,7 +221,6 @@ struct JoinFlow: View {
                 }
             }
             .padding(Metrics.gutter)
-            .fitsSheet()
         }
         .scrollDismissesKeyboard(.interactively)
         .task {
@@ -720,7 +720,6 @@ struct ForgotForm: View {
                 Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
             }
             .padding(Metrics.gutter)
-            .fitsSheet()
         }
         .scrollDismissesKeyboard(.interactively)
     }

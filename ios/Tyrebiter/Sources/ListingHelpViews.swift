@@ -146,14 +146,13 @@ struct DescribeSheet: View {
                     }
                 }
                 .padding(Metrics.gutter)
-                .fitsSheet()
             }
             .background(Palette.bg)
             .navigationTitle(w["title"].trimmingCharacters(in: CharacterSet(charactersIn: ".")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(w["close"], action: close) } }
         }
-        .sheetPage()
+        .sheetPage(.tall)
     }
 
     private func write() async {

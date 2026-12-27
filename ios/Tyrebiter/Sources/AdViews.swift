@@ -266,7 +266,6 @@ struct AdOptionsSheet: View {
                     }
                 }
                 .padding(Metrics.gutter)
-                .fitsSheet()
             }
             .background(Palette.bg)
             .navigationTitle(words["title"])
@@ -275,7 +274,7 @@ struct AdOptionsSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button(words["close"]) { dismiss() } }
             }
         }
-        .sheetPage()
+        .sheetPage(.medium)
         .presentationDetents([.medium, .large])
     }
 
