@@ -1,7 +1,7 @@
 #!/bin/bash
 # Opens the iPhone app's main screens on a simulator, with the phone set to light and then to dark, and photographs each
 # one: into ios/build/pictures, or the folder named. A long screen's pictures sit side by side, down its length. It needs a
-# Mac with Xcode and xcodegen. It fails, once the rest are drawn, when a screen stops the app.
+# Mac with Xcode and xcodegen. It fails, once the rest are drawn, when a screen stops the app or never finishes.
 #
 # DEVICE  another simulator's name ("iPad Pro 13-inch (M5)")
 # TURNED  1: on its side
@@ -48,7 +48,8 @@ for look in ${LOOKS:-light dark}; do
     if grep -q '^all drawn' <<<"$said"; then break; fi
     last=$(grep -oE '^drawing [0-9]+' <<<"$said" | tail -1 | grep -oE '[0-9]+' || true)
     if [ -z "$last" ]; then echo "The app didn't start."; exit 1; fi
-    echo "Screen $last stopped the app ($look). Carrying on from the next."
+    if grep -q '^gave up' <<<"$said"; then echo "Screen $last never finished ($look). Carrying on from the next."
+    else echo "Screen $last stopped the app ($look). Carrying on from the next."; fi
     stopped=1
     from=$((last + 1))
   done

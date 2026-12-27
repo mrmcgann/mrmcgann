@@ -17,6 +17,7 @@ struct ScreenPicture {
     static let browsing = "2026-12-12T06:00:00Z"
     static let members = "2026-12-18T06:00:00Z"
     static let shopping = "2026-12-19T06:00:00Z"
+    static let reporting = "2026-12-22T01:00:00Z"
 
     /// The app as it opens from a link to the website ("/lot/10599"); with none, on Discover.
     static func link(_ name: String, _ link: String? = nil, at: String = browsing, member: Bool = false, answers: [String: String] = [:],
@@ -34,6 +35,14 @@ struct ScreenPicture {
             AnyView(Palette.bg.ignoresSafeArea().sheet(isPresented: .constant(true)) { content(room) })
         }
     }
+
+    /// A draft of a business's: three of the same tail light, Buy Now only, on its courier template.
+    static let draft = """
+    {"id":10740,"status":"draft","form":{"category":"car-parts","kind":"lighting","condition":"new","title":"HiLux tail light, left side","description":"A new left tail light for an SR5.",
+    "suburb":"Yatala","state":"QLD","postcode":"4207","sale":"buynow","buy_now":"180","quantity":"3","run_days":"14","end_hour":"19","pickup":"allowed","ship_free":false,"ship_arrange":false,
+    "shipping":[{"label":"Courier Australia-wide","cost":15,"to":"AU"},{"label":"Brisbane metro","cost":8.5,"to":"QLD"}],"ship_per":"item","pay_methods":["bank","payid"],"pay_note":""},
+    "photos":[],"confirmed":true,"address":"12 Stockyard Road, Yatala QLD 4207","addressNotes":"","bank":null,"mediaMax":10,"video":null,"videoStore":true,"shipTemplate":1,"edit":null}
+    """
 
     static let all: [ScreenPicture] = [
         .link("Discover"),
@@ -92,8 +101,18 @@ struct ScreenPicture {
         .link("Purchases", at: members, member: true) { $0.nav.go(.purchases) },
         .link("Purchase, to pay", "/account/invoices/1", at: members, member: true, answers: ["/api/purchases/1": "purchase.json"]),
         .link("Purchase, shipping", "/account/invoices/1", at: "2026-12-21T01:00:00Z", member: true, answers: ["/api/purchases/1": "purchase-shipping.json"]),
+        .link("File a dispute report", "/account/invoices/5a0c0f1e/dispute", at: reporting, member: true, answers: ["/api/purchases/5a0c0f1e/dispute": "dispute-form.json"]),
+        .link("A dispute report", "/account/disputes/31", at: reporting, member: true, answers: ["/api/disputes/31": "dispute.json"]),
+        .link("A dispute report, closed", "/account/disputes/31", at: reporting, member: true, answers: ["/api/disputes/31": "dispute-closed.json"]),
         .link("A member's page", "/members/wanda_wings", at: members),
         .link("List an item", "/sell/new", at: members, member: true),
+        .link("List an item, how to pay", "/sell/new?id=10740", at: members, member: true, answers: ["/api/listings": draft, "/api/listing-fee": "plan-account.json"]),
+        .link("List an item, covered by a dealer package", "/sell/new?id=10740", at: members, member: true, answers: ["/api/listings": draft, "/api/listing-fee": "plan-covered.json"]),
+        ScreenPicture(name: "List an item, a shipping template", at: members, member: true, answers: ["/api/listings": draft, "/api/seller/shipping-templates": "shipping-templates.json"]) { _ in
+            AnyView(NavigationStack { ListItemView(draftId: 10740, opens: "delivery") })
+        },
+        .link("Shipping templates", "/sell/shipping-templates", at: members, member: true, answers: ["/api/seller/shipping-templates": "shipping-templates.json"]),
+        .sheet("A shipping template") { room in TemplatePicture(room: room) },
         .link("My listings", "/sell/dashboard", at: members, member: true),
         .link("My listing, live auction", at: members, member: true) { $0.nav.go(.myListing(id: 10717)) },
         .link("My listing, sold", at: members, member: true) { $0.nav.go(.myListing(id: 10719)) },
@@ -109,6 +128,17 @@ struct ScreenPicture {
             return AnyView(RootView())
         },
     ]
+}
+
+/// A business's courier template, open to change.
+private struct TemplatePicture: View {
+    let room: Room
+
+    var body: some View {
+        if let w = room.app.words.templates, let data = try? room.answer("shipping-templates.json"), let one = try? JSONDecoder().decode(ShippingTemplates.self, from: data).templates.first {
+            TemplateEditor(w: w, title: "\(w["edit"]): \(one.name)", zone: "Brisbane", draft: TemplateDraft(one), saved: { _ in }, close: {})
+        }
+    }
 }
 
 /// The filters as the search's own screen opens them, with its counts.

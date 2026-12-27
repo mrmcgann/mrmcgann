@@ -42,10 +42,12 @@ enum Easel {
             let picture = ScreenPicture.all[n]
             if !only.isEmpty && !only.contains(where: { picture.name.hasPrefix($0) }) { continue }
             say("drawing \(n) \(picture.name)")
-            // one that never finishes doesn't hold up the rest
+            // one that never finishes doesn't hold up the rest (a slow Mac's first can take a minute)
             let bell = Task.detached {
-                try? await Task.sleep(for: .seconds(60))
-                if !Task.isCancelled { exit(3) }
+                try? await Task.sleep(for: .seconds(180))
+                if Task.isCancelled { return }
+                FileHandle.standardOutput.write(Data("gave up after 3 minutes\n".utf8))
+                exit(3)
             }
             do {
                 try await draw(picture, into: folder)
@@ -68,8 +70,14 @@ enum Easel {
         if let size { window.frame = CGRect(origin: .zero, size: size) }
         window.rootViewController = UIHostingController(rootView: room.around(screen))
         window.makeKeyAndVisible()
-        // the answers in, and anything that slides in at rest
+        // the answers in, and anything that slides in at rest: on a slow Mac, once nothing on it is still spinning
         try await Task.sleep(for: .seconds(2.5))
+        var looks = 0
+        while spinning(front(window)), looks < 60 {
+            looks += 1
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        if looks > 0 { try await Task.sleep(for: .seconds(1.5)) }
         var shots = [photograph(window)]
         if let scroller = scroller(in: front(window)) {
             let inset = scroller.adjustedContentInset
@@ -100,6 +108,13 @@ enum Easel {
         var top = window.rootViewController
         while let next = top?.presentedViewController { top = next }
         return top?.view ?? window
+    }
+
+    /// Whether something on a screen is still on its way: a spinner turning.
+    private static func spinning(_ view: UIView) -> Bool {
+        if view.isHidden || view.alpha < 0.01 { return false }
+        if let spinner = view as? UIActivityIndicatorView { return spinner.isAnimating }
+        return view.subviews.contains(where: spinning)
     }
 
     /// The biggest part of a screen that scrolls down.
@@ -198,6 +213,8 @@ struct SavedAnswers: Transport {
     ]
 
     func send(_ request: APIRequest) async throws -> (Data, Int) {
+        // a picture on a dispute report
+        if request.url.path.contains("/pictures/") { return (SavedPhotos.road, 200) }
         guard request.method == "GET", let answer = files[request.url.path] else { return (Data(#"{"error":"That isn't in this picture."}"#.utf8), 404) }
         if answer.hasPrefix("{") || answer.hasPrefix("[") { return (Data(answer.utf8), 200) }
         return (try Data(contentsOf: folder.appendingPathComponent(answer)), 200)
@@ -206,7 +223,7 @@ struct SavedAnswers: Transport {
 
 /// A photograph for every address a screen asks for one at: the same made-up road each time, so nothing's fetched.
 final class SavedPhotos: URLProtocol, @unchecked Sendable {
-    private static let road: Data = {
+    static let road: Data = {
         let size = CGSize(width: 1280, height: 960)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
