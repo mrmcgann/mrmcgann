@@ -24,8 +24,8 @@ on:
         description: Which looks
         default: light dark
       mac:
-        description: Which of GitHub's Macs, when it's short of one ("macos-26" is another; "macos-15-intel" is there at once, but slow)
-        default: macos-latest
+        description: Which of GitHub's Macs, when it's short of one ("macos-latest" is another; "macos-15-intel" is there at once, but slow)
+        default: macos-26
   push:
     branches: [ios-pictures]
 
@@ -40,7 +40,7 @@ concurrency:
 jobs:
   draw:
     name: Draw the iPhone app's screens
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
