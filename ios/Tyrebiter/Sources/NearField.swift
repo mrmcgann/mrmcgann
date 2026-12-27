@@ -54,7 +54,7 @@ struct NearField: View {
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                         .padding(.horizontal, 16)
                         if p.id != places.last?.id { Divider().padding(.leading, 16) }
                     }
@@ -112,7 +112,7 @@ struct NearField: View {
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .disabled(locating)
             if let meSaid {
                 Text(meSaid).font(Txt.small).foregroundStyle(Palette.ink)

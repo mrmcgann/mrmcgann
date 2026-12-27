@@ -124,7 +124,7 @@ struct DescribeSheet: View {
                                                 .frame(minHeight: 40)
                                                 .soft(on ? Palette.ink : nil, in: Capsule())
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(PressStyle())
                                         .disabled(busy)
                                         .accessibilityAddTraits(on ? .isSelected : [])
                                     }

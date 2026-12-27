@@ -78,7 +78,7 @@ struct NotificationsView: View {
             .soft(unread ? Palette.bg : nil, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(unread ? Palette.line : Color.clear, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .disabled(n.link == nil)
         .accessibilityElement(children: .combine)
     }

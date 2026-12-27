@@ -285,7 +285,7 @@ struct BidPanel: View {
                     Text(buy?.bid["buyNow"] ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                         .background(Palette.ink, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
             .padding(.horizontal, 18).padding(.vertical, 14)
             .filled(Palette.lime, radius: 18)
@@ -342,7 +342,7 @@ struct BidPanel: View {
                         Text(buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                             .background(Palette.ink, in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
             }
         case "referred":
@@ -363,7 +363,7 @@ struct BidPanel: View {
                         Text(closed["seeNew"]).font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                             .background(Palette.ink, in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
             }
         case "cancelled":
@@ -622,25 +622,37 @@ struct BidHistoryView: View {
             Text("Bid history").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if rows.isEmpty { Text(words["noBids"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 8) {
-                    HStack(spacing: 4) {
-                        Text(row.bidder).font(Txt.muted).foregroundStyle(Palette.ink).blur(radius: 4).accessibilityHidden(true)
-                        if row.isAuto { Text("· auto").font(Txt.small).foregroundStyle(Palette.muted) }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(row.isAuto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
-                    Spacer()
-                    Text(Words.money(row.amount)).font(Txt.strong).foregroundStyle(Palette.ink)
-                    Text(Words.bidWhen(row.createdAt, now: app.now())).font(Txt.small).foregroundStyle(Palette.muted).frame(minWidth: 100, alignment: .trailing)
-                }
-                .padding(.vertical, 4)
-                .overlay(alignment: .bottom) { Divider() }
+                BidLine(bidder: row.bidder, auto: row.isAuto, amount: row.amount, time: Words.bidWhen(row.createdAt, now: app.now()))
+                    .padding(.vertical, 4)
+                    .overlay(alignment: .bottom) { Divider() }
             }
             Text(words["history"]).font(Txt.small).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .filled(Palette.panel, radius: Metrics.soft)
+    }
+}
+
+/// One bid: a made-up name, blurred (never who they are), how much, and when. The amount and the time have their room first.
+struct BidLine: View {
+    let bidder: String
+    let auto: Bool
+    let amount: Double
+    let time: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 4) {
+                Text(bidder).font(Txt.muted).foregroundStyle(Palette.ink).lineLimit(1).blur(radius: 4)
+                if auto { Text("· auto").font(Txt.small).foregroundStyle(Palette.muted).layoutPriority(1) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(auto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
+            Spacer(minLength: 0)
+            Text(Words.money(amount)).font(Txt.strong).foregroundStyle(Palette.ink).layoutPriority(1)
+            Text(time).font(Txt.small).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing).frame(minWidth: 100, alignment: .trailing).layoutPriority(1)
+        }
     }
 }
 
@@ -694,7 +706,8 @@ struct TickRow: View {
     var ink: Color = Palette.ink
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        // the tick's space to press is wider than its box, so it's the gap to the words too
+        HStack(alignment: .top, spacing: 0) {
             Button { on.toggle() } label: {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(on ? Palette.blueFill : Palette.card)
@@ -703,7 +716,7 @@ struct TickRow: View {
                     .frame(width: 24, height: 24)
                     .frame(width: 44, height: 44, alignment: .topLeading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityLabel(String(text.characters))
             .accessibilityValue(on ? "Ticked" : "Not ticked")
             .accessibilityAddTraits(.isToggle)
@@ -791,7 +804,6 @@ struct ConfirmBidSheet: View {
                 }
             }
             .disabled(waiting)
-            .opacity(waiting ? 0.5 : 1)
             PillButton(title: changeLabel, kind: .soft, wide: true, action: close)
         }
     }
@@ -839,7 +851,6 @@ struct BuyNowSheet: View {
                 }
             }
             .disabled(busy || !ack)
-            .opacity(busy || !ack ? 0.5 : 1)
             PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
         }
         .onAppear { draft.start(choices, last: last) }

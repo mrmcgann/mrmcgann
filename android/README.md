@@ -17,7 +17,7 @@ the first (Expo) app.
 
 The app follows the phone's own setting (Settings, Display) and changes with it. Its two looks are `src/lib/appLooks.ts`,
 which says what each colour is for; `C.bg`, `C.card`, `C.ink` and the rest give the one for the look being drawn, so a
-screen names what a colour is for and never a colour. Five things to know when building a screen:
+screen names what a colour is for and never a colour. Seven things to know when building a screen:
 
 - Every box is `Filled(…) { … }`. On one of the bright flavours (`Filled(C.sun) { … }`) everything on it is drawn as it is by
   day, dark words and white boxes, in both looks. `OnBright { … }` does that for anything else.
@@ -28,6 +28,9 @@ screen names what a colour is for and never a colour. Five things to know when b
 - A link on a bright box is `C.brightLink`, and its quiet words are `C.ink2`: the ordinary ones are too pale there.
 - White words go only on `C.night`, `C.blueFill`, `C.badFill`, grape, blueberry and (as the website has it) berry. On a
   button or a chip filled with `C.ink` they're `C.onInk`.
+- A button that can't be pressed yet is `PillButton(enabled = false)`: grey with quiet words, never its own colour faded.
+- A row that scrolls sideways straight on the page runs on to the screen's edge (`ChipRow(…, edges = true)`); one inside a
+  box stops at the box.
 
 Boxes side by side are an `EqualRow`, so they're the same height and no word is cut; never `IntrinsicSize.Min` round words
 that can wrap (it can measure them a hair wider than they're drawn, and lose the last one).

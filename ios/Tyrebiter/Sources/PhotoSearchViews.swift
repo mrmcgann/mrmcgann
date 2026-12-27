@@ -156,7 +156,7 @@ struct PhotoSearchButton: View {
             Button(action: action) {
                 Glyph(ico: .camera, size: size).foregroundStyle(Palette.ink).frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityLabel(w["button"])
         }
     }

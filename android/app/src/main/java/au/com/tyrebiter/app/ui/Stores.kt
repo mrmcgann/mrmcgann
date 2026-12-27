@@ -304,7 +304,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                             modifier = Modifier.fillMaxWidth().semantics { contentDescription = w["search"] },
                         )
                         if (cats.size > 1) {
-                            ChipRow(listOf<Pair<String?, String>>(null to w.all(page.lots.size)) + cats.map { (k, n) -> k to w.category(shared.category(k)?.short ?: k, n) }, cat) { k ->
+                            ChipRow(listOf<Pair<String?, String>>(null to w.all(page.lots.size)) + cats.map { (k, n) -> k to w.category(shared.category(k)?.short ?: k, n) }, cat, edges = true) { k ->
                                 cat = if (k == cat) null else k
                             }
                         }

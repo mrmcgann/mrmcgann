@@ -52,7 +52,6 @@ struct QuestionBox: View {
                 let short = text.trimmingCharacters(in: .whitespacesAndNewlines).count < 8
                 PillButton(title: busy ? "Sending…" : "Send question", height: 48) { Task { await ask() } }
                     .disabled(busy || short)
-                    .opacity(busy || short ? 0.5 : 1)
             } else {
                 Text(w["closed"]).font(Txt.muted).foregroundStyle(Palette.muted)
             }
@@ -130,7 +129,7 @@ struct FavouriteSellerButton: View {
             .frame(minHeight: 44)
             .soft(on ? Palette.berrySoft : nil, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

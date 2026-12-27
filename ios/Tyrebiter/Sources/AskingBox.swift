@@ -127,7 +127,7 @@ struct AskingBox: View {
                     Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                         .background(Palette.ink, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             } else {
                 Text(sold["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
                 Text(sold["line"]).font(Txt.muted).foregroundStyle(Palette.muted)
@@ -209,7 +209,6 @@ struct AskingBox: View {
             let notReady = member.signedIn && !ready
             PillButton(title: busy ? "Sending…" : member.signedIn ? sendLabel : w["emailSignIn"], height: 48) { Task { await send() } }
                 .disabled(busy || notReady)
-                .opacity(busy || notReady ? 0.5 : 1)
         }
     }
 

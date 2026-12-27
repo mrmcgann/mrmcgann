@@ -49,6 +49,7 @@ import au.com.tyrebiter.app.data.NotFound
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.SaleFeedback
+import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TradeLines
 import au.com.tyrebiter.app.data.answerFellThrough
@@ -282,7 +283,7 @@ fun PurchaseContent(
                 Text(seller.company?.takeIf { it.isNotEmpty() }?.let { "$it (${seller.name})" } ?: seller.name, style = T.body)
                 seller.mobile?.takeIf { it.isNotEmpty() }?.let { mobile ->
                     // shown as words too: a phone link may do nothing on some devices
-                    TextLink(mobile, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${mobile.filter { it.isDigit() || it == '+' }}".toUri())) } })
+                    TextLink(SellLines.phoneShown(mobile), { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${mobile.filter { it.isDigit() || it == '+' }}".toUri())) } })
                 }
                 seller.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
             }

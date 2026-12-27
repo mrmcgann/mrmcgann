@@ -85,7 +85,7 @@ struct SavedCardsView: View {
                     }
                     if model.asking != c.id {
                         Button { model.asking = c.id } label: { Text(w?.word("remove") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                             .padding(.top, 4)
                     }
                 }

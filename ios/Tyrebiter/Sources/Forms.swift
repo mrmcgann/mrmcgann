@@ -110,6 +110,8 @@ struct ChipRow<Value: Hashable>: View {
     let selected: Value
     var colour: Color = Palette.ink
     var onColour: Color = Palette.onInk
+    /// straight on the page, not in a box: what doesn't fit goes on to the edge of the screen, past the page's margin
+    var edges = false
     let pick: (Value) -> Void
 
     var body: some View {
@@ -120,6 +122,7 @@ struct ChipRow<Value: Hashable>: View {
                 }
             }
         }
+        .scrollClipDisabled(edges)
     }
 }
 
@@ -154,7 +157,7 @@ private struct ChoiceChip: View {
                 .frame(minHeight: 40)
                 .soft(on ? colour : nil, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -239,7 +242,7 @@ struct CopyButton: View {
                 .padding(.horizontal, 12).frame(minHeight: 34)
                 .soft(copied ? Palette.okBg : nil, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityLabel(copied ? "Copied" : "Copy \(label.lowercased())")
     }
 }

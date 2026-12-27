@@ -540,7 +540,7 @@ struct TickStyle: ToggleStyle {
                 configuration.label
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }
@@ -564,7 +564,7 @@ struct MembershipChoice: View {
                     .filled(on ? Palette.sun : Palette.panel, radius: 18)
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 2))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -625,7 +625,7 @@ struct DetailsFields: View {
                             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
                             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
                 if let e = errors["dob"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
             }

@@ -26,7 +26,7 @@ struct VideoPage: View {
             .overlay(alignment: .topLeading) { TagView(label: vw?["tag"] ?? "", colour: .white).padding(12) }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityLabel(vw?.playLabel(title) ?? "")
     }
 }

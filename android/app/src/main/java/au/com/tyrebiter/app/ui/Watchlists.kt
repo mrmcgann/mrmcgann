@@ -272,7 +272,7 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
             }
         }
     }
-    ChipRow(words.tabs.map { it.id to "${it.label} ${counts[it.id] ?: 0}" }, tab) { tab = it }
+    ChipRow(words.tabs.map { it.id to "${it.label} ${counts[it.id] ?: 0}" }, tab, edges = true) { tab = it }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Box {
             Row(
@@ -398,6 +398,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
         }
         if (item.side.watched && live && !lot.isAsking) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(shared.words.remind.label, style = T.small)
                 ChipRow(shared.words.remind.short.map { (it.hours ?: 0) to it.label }, item.reminder ?: 0, colour = C.sky) { h ->
                     actions.remind(item, if (h == 0) null else h, false)
                 }

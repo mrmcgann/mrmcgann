@@ -791,7 +791,7 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
             // its category stays once it's live; its kind can change until it's been live a week
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(SellLines.kindLive(shared.category(form.category)?.label.orEmpty(), w.ones[form.category] ?: "item"), style = T.label)
-                ChipRow(kinds.map { it.id to it.label }, form.text("kind"), enabled = !model.isLocked("kind")) { model.form = model.form.with("kind", it) }
+                ChipRow(kinds.map { it.id to it.label }, form.text("kind"), enabled = !model.isLocked("kind"), edges = true) { model.form = model.form.with("kind", it) }
                 Text(if (model.isLocked("kind")) lockHint(shared, "kind") else w.list["categoryStays"], style = T.small)
             }
         }
@@ -810,7 +810,7 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
         Field(w.list["suburb"], form.text("suburb"), set("suburb"), kind = FieldKind.Suburb)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(w.list["state"], style = T.label)
-            ChipRow(w.states.map { it to it }, form.text("state"), enabled = !model.isLocked("state")) { model.form = model.form.with("state", it) }
+            ChipRow(w.states.map { it to it }, form.text("state"), enabled = !model.isLocked("state"), edges = true) { model.form = model.form.with("state", it) }
             if (model.isLocked("state")) Text(lockHint(shared, "state"), style = T.small)
         }
         Field(w.list["postcode"], form.text("postcode"), set("postcode"), kind = FieldKind.Postcode)
@@ -833,7 +833,7 @@ private fun DetailField(model: ListItemModel, f: ListField, shared: Shared) {
     if (f.input == "choice") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(f.label, style = T.label)
-            ChipRow(f.choices.map { it.id to it.label }, value, enabled = !locked) { model.form = model.form.with(f.key, it) }
+            ChipRow(f.choices.map { it.id to it.label }, value, enabled = !locked, edges = true) { model.form = model.form.with(f.key, it) }
             if (locked) Text(lockHint(shared, f.key), style = T.small)
         }
     } else {
@@ -965,7 +965,7 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             val kinds = w.saleKinds(parts)
             val kind = if (asking) "classified" else if (buyOnly) "buynow" else "auction"
             val locked = model.isLocked("sale")
-            ChipRow(kinds.map { it.key to it.label }, kind, enabled = !locked) { model.form = model.form.with("sale", it) }
+            ChipRow(kinds.map { it.key to it.label }, kind, enabled = !locked, edges = true) { model.form = model.form.with("sale", it) }
             Text(if (locked) w.list["saleStays"] else kinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
         }
         if (!model.editing) {
@@ -982,11 +982,11 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(w.list["runs"], style = T.label)
-                    ChipRow((w.dayChips + days).distinct().sorted().map { it to SellLines.days(it, w.defaultRunDays) }, days) {
+                    ChipRow((w.dayChips + days).distinct().sorted().map { it to SellLines.days(it, w.defaultRunDays) }, days, edges = true) {
                         model.form = model.form.with("run_days", it.toString())
                     }
                     Text(w.list["closesAt"], style = T.label)
-                    ChipRow((w.hourChips + hour).distinct().sorted().map { it to SellLines.hourLabel(it) }, hour) {
+                    ChipRow((w.hourChips + hour).distinct().sorted().map { it to SellLines.hourLabel(it) }, hour, edges = true) {
                         model.form = model.form.with("end_hour", it.toString())
                     }
                     Text(SellLines.closesBuy(Words.closeLabel(SellLines.closeAt(now(), days, hour, zone).toString(), zone)), style = T.small)
@@ -1014,11 +1014,11 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             Field(w.list["buyNow"], form.text("buy_now"), set("buy_now"), hint = w.list["buyNowHint"], kind = FieldKind.Number)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(w.list["runs"], style = T.label)
-                ChipRow((w.dayChips + days).distinct().sorted().map { it to SellLines.days(it, w.defaultRunDays) }, days) {
+                ChipRow((w.dayChips + days).distinct().sorted().map { it to SellLines.days(it, w.defaultRunDays) }, days, edges = true) {
                     model.form = model.form.with("run_days", it.toString())
                 }
                 Text(w.list["closesAt"], style = T.label)
-                ChipRow((w.hourChips + hour).distinct().sorted().map { it to SellLines.hourLabel(it) }, hour) {
+                ChipRow((w.hourChips + hour).distinct().sorted().map { it to SellLines.hourLabel(it) }, hour, edges = true) {
                     model.form = model.form.with("end_hour", it.toString())
                 }
                 Text(SellLines.closesLine(Words.closeLabel(SellLines.closeAt(now(), days, hour, zone).toString(), zone)), style = T.small)
@@ -1045,7 +1045,7 @@ private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, p
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text(w.page["edit"], style = T.d2, modifier = Modifier.semantics { heading() })
         Text(if (model.asking(shared)) mine.editNoteAsking else if (model.buyOnly(shared)) mine.editNoteBuy else mine.editNote, style = T.muted)
-        ChipRow(EDIT_STEPS.map { it to w.step(it) }, model.step) { model.show(it) }
+        ChipRow(EDIT_STEPS.map { it to w.step(it) }, model.step, edges = true) { model.show(it) }
         when (model.step) {
             "photos" -> PhotosStep(model, shared, nav, photos)
             "price" -> PriceStep(model, shared, nav)

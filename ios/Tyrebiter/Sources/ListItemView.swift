@@ -181,7 +181,7 @@ struct ListItemView: View {
                             CategoryTile(category: c, live: nil, fills: true)
                                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(form.category == c.key ? Palette.ink : .clear, lineWidth: 3))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                         .accessibilityAddTraits(form.category == c.key ? .isSelected : [])
                     }
                 }
@@ -232,7 +232,7 @@ struct ListItemView: View {
                         } label: {
                             IdeaRow(category: c, art: w?.kindArt[x.kind] ?? c.silhouette, kind: w?.kinds[c.key]?.first { $0.value == x.kind }?.label, on: form.category == c.key)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                         .accessibilityAddTraits(form.category == c.key ? .isSelected : [])
                         .accessibilityIdentifier("idea-\(c.key)")
                     }
@@ -289,7 +289,7 @@ struct ListItemView: View {
                 // its category stays once it's live; its kind can change until it's been live a week
                 VStack(alignment: .leading, spacing: 8) {
                     Text(Words.listKindLive(app.shared.category(form.category)?.label ?? "", one: w?.ones[form.category] ?? "item")).font(Txt.label).foregroundStyle(Palette.ink)
-                    ChipRow(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: form.text("kind")) { form.set("kind", $0) }
+                    ChipRow(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: form.text("kind"), edges: true) { form.set("kind", $0) }
                         .disabled(isLocked("kind"))
                         .opacity(isLocked("kind") ? 0.6 : 1)
                     Text(isLocked("kind") ? lockHint("kind") : (w?.list["categoryStays"] ?? "")).font(Txt.small).foregroundStyle(Palette.muted)
@@ -313,7 +313,7 @@ struct ListItemView: View {
             FieldBox(label: w?.list["suburb"] ?? "", text: text("suburb"), kind: .suburb)
             VStack(alignment: .leading, spacing: 8) {
                 Text(w?.list["state"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                ChipRow(choices: (w?.states ?? []).map { (value: $0, label: $0) }, selected: form.text("state")) { form.set("state", $0) }
+                ChipRow(choices: (w?.states ?? []).map { (value: $0, label: $0) }, selected: form.text("state"), edges: true) { form.set("state", $0) }
                     .disabled(isLocked("state"))
                     .opacity(isLocked("state") ? 0.6 : 1)
                 if isLocked("state") { Text(lockHint("state")).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -332,7 +332,7 @@ struct ListItemView: View {
         if f.input == "choice" {
             VStack(alignment: .leading, spacing: 8) {
                 Text(f.label).font(Txt.label).foregroundStyle(Palette.ink)
-                ChipRow(choices: f.choices.map { (value: $0.value, label: $0.label) }, selected: form.text(f.key)) { form.set(f.key, $0) }
+                ChipRow(choices: f.choices.map { (value: $0.value, label: $0.label) }, selected: form.text(f.key), edges: true) { form.set(f.key, $0) }
                     .disabled(locked)
                     .opacity(locked ? 0.6 : 1)
                 if locked { Text(lockHint(f.key)).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -364,7 +364,7 @@ struct ListItemView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(w?.list["saleHow"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
                 // how it's sold stays once it's live (migration 64)
-                ChipRow(choices: saleChoices, selected: sale) { form.set("sale", $0) }
+                ChipRow(choices: saleChoices, selected: sale, edges: true) { form.set("sale", $0) }
                     .disabled(isLocked("sale"))
                     .opacity(isLocked("sale") ? 0.6 : 1)
                 Text((isLocked("sale") ? w?.list["saleStays"] : kinds.first { $0.key == sale }?.detail) ?? "")
@@ -389,9 +389,9 @@ struct ListItemView: View {
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(w?.list["runs"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                        ChipRow(choices: dayChoices, selected: days) { form.set("run_days", String($0)) }
+                        ChipRow(choices: dayChoices, selected: days, edges: true) { form.set("run_days", String($0)) }
                         Text(w?.list["closesAt"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                        ChipRow(choices: hourChoices, selected: hour) { form.set("end_hour", String($0)) }
+                        ChipRow(choices: hourChoices, selected: hour, edges: true) { form.set("end_hour", String($0)) }
                         Text(Words.closesBuy(closing)).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                 }
@@ -409,9 +409,9 @@ struct ListItemView: View {
                 FieldBox(label: w?.list["buyNow"] ?? "", text: text("buy_now"), hint: w?.list["buyNowHint"], kind: .number)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(w?.list["runs"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                    ChipRow(choices: dayChoices, selected: days) { form.set("run_days", String($0)) }
+                    ChipRow(choices: dayChoices, selected: days, edges: true) { form.set("run_days", String($0)) }
                     Text(w?.list["closesAt"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                    ChipRow(choices: hourChoices, selected: hour) { form.set("end_hour", String($0)) }
+                    ChipRow(choices: hourChoices, selected: hour, edges: true) { form.set("end_hour", String($0)) }
                     Text(Words.listClosesLine(closing)).font(Txt.small).foregroundStyle(Palette.muted)
                 }
             }
@@ -531,7 +531,7 @@ struct ListItemView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text(w?.page["edit"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text((asking ? mine?.editNoteAsking : buyOnly ? mine?.editNoteBuy : mine?.editNote) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                ChipRow(choices: Self.editSteps.map { (value: $0, label: w?.step($0) ?? $0) }, selected: step) {
+                ChipRow(choices: Self.editSteps.map { (value: $0, label: w?.step($0) ?? $0) }, selected: step, edges: true) {
                     problem = nil
                     step = $0
                 }
@@ -821,7 +821,7 @@ struct RadioRow: View {
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -845,7 +845,7 @@ struct CheckRow: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }

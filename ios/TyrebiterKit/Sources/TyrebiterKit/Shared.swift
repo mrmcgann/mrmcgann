@@ -166,6 +166,8 @@ public struct RemindChoice: Decodable, Sendable, Hashable {
 public struct RemindWords: Decodable, Sendable, Hashable {
     public var choices: [RemindChoice]
     public var short: [RemindChoice]
+    /// what the choice is for: "Remind me before it closes"
+    public var label: String
     public var always: String
     public var alwaysSaved: String
     public var failed: String
@@ -173,12 +175,13 @@ public struct RemindWords: Decodable, Sendable, Hashable {
     public var favouriteHint: String
     public var noteMax: Int
 
-    enum CodingKeys: String, CodingKey { case choices, short, always, alwaysSaved, failed, hint, favouriteHint, noteMax }
+    enum CodingKeys: String, CodingKey { case choices, short, label, always, alwaysSaved, failed, hint, favouriteHint, noteMax }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         choices = c.or(.choices, [])
         short = c.or(.short, [])
+        label = c.or(.label, "")
         always = c.or(.always, "")
         alwaysSaved = c.or(.alwaysSaved, "")
         failed = c.or(.failed, "")

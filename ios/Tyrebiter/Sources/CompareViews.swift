@@ -67,7 +67,7 @@ struct CompareTick: View {
                 .frame(minHeight: 40)
                 .soft(on ? Palette.ink : nil, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityLabel(w?.tickLabel(title) ?? title)
             .accessibilityAddTraits(on ? .isSelected : [])
             if full { Text(w?["full"] ?? "").font(Txt.small).foregroundStyle(Palette.badInk) }
@@ -89,7 +89,7 @@ struct CompareTray: View {
             HStack(spacing: 12) {
                 Text("\(list.count) \(w?.tray(list.count) ?? "")").font(Txt.label).foregroundStyle(.white)
                 Button { comparing.set([]) } label: { Text(w?["clear"] ?? "").font(Txt.strong).foregroundStyle(.white.opacity(0.8)) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 if list.count >= 2 {
                     PillButton(title: w?["open"] ?? "", height: 40) { nav.go(.compare(ids: list.map(\.id))) }
                 }
@@ -184,14 +184,14 @@ struct CompareView: View {
                                                 Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(3)
                                             }
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(PressStyle())
                                         Button {
                                             removed.append(l.id)
                                             comparing.set(comparing.picks.filter { $0.id != l.id })
                                         } label: {
                                             Text(page["remove"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(PressStyle())
                                     }
                                     .frame(width: 190, alignment: .leading)
                                 }

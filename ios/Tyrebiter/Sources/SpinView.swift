@@ -23,7 +23,7 @@ struct SpinPage: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityLabel(app.shared.words.spin("label", ["title": title]))
         .fullScreenCover(isPresented: $open) { SpinViewer(spin: spin, title: title) }
     }
@@ -194,7 +194,7 @@ struct SpinViewer: View {
             Text(label).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(on ? Palette.ink : .white)
                 .padding(.horizontal, 18).frame(minHeight: 36).background(on ? Color.white : Color.clear, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

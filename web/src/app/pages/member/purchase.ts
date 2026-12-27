@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '@/lib/marketplace';
-import { PURCHASE } from '@/lib/buyWords';
+import { PURCHASE, phoneShown } from '@/lib/buyWords';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -201,7 +201,7 @@ type Purchase = {
             <div class="soft" style="gap:6px" data-testid="seller-contact">
               <b>{{ w.seller }}</b>
               <span>{{ s.company ? s.company + ' (' + s.name + ')' : s.name }}</span>
-              @if (s.mobile) { <span><a class="blue" [href]="'tel:' + s.mobile">{{ s.mobile }}</a></span> }
+              @if (s.mobile) { <span><a class="blue" [href]="'tel:' + s.mobile">{{ phoneShown(s.mobile) }}</a></span> }
               @if (s.email) { <span>{{ s.email }}</span> }
             </div>
           }
@@ -253,6 +253,7 @@ export class PurchasePage {
   readonly dsw = DISPUTE_WORDS;
   readonly money = moneyAuto;
   readonly line = shipToLine;
+  readonly phoneShown = phoneShown;
   /** how they'll get it, chosen here when they didn't as they bought (an auction's winner) */
   readonly ship = new DeliveryDraft(() => this.data()?.contacts?.choices ?? [], () => this.data()?.contacts?.combine);
   readonly derr = signal('');

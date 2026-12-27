@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PAY_SELLER_STEPS, PAY_SELLER_WARNING } from "@/lib/marketplace";
-import { PURCHASE } from "@/lib/buyWords";
+import { PURCHASE, phoneShown } from "@/lib/buyWords";
 import { ARRANGE_WORDS } from "@/lib/shipping";
 import { SaidPaid } from "./SaidPaid";
 import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/FeedbackBox";
@@ -65,7 +65,7 @@ export function MarketPurchase({ inv, c, feedback }: {
           <div className="soft" style={{ gap: 6 }} data-testid="seller-contact">
             <b>{PURCHASE.seller}</b>
             <span>{c.seller.company ? `${c.seller.company} (${c.seller.name})` : c.seller.name}</span>
-            {c.seller.mobile && <span><a className="blue" href={`tel:${c.seller.mobile}`}>{c.seller.mobile}</a></span>}
+            {c.seller.mobile && <span><a className="blue" href={`tel:${c.seller.mobile}`}>{phoneShown(c.seller.mobile)}</a></span>}
             {c.seller.email && <span>{c.seller.email}</span>}
           </div>
         )}

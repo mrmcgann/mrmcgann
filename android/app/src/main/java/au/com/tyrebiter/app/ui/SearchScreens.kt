@@ -420,12 +420,12 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                 if (canSave) {
                                     val save = words.save
                                     Box(
-                                        Modifier.heightIn(min = 36.dp).background(C.blueFill, RoundedCornerShape(50))
+                                        Modifier.heightIn(min = 36.dp).background(if (view.saved) C.panel2 else C.blueFill, RoundedCornerShape(50))
                                             .clickable(enabled = !view.saved && !view.saving, role = Role.Button, onClick = act.save)
                                             .padding(horizontal = 16.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else words.saveLabel(view.filters), style = T.label.copy(color = Color.White))
+                                        Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else words.saveLabel(view.filters), style = T.label.copy(color = if (view.saved) C.muted else Color.White))
                                     }
                                 }
                             }
@@ -676,7 +676,7 @@ private fun FilterPair(
 private fun FilterChips(f: Map<String, String>, change: (Map<String, String>) -> Unit, anyLabel: String, options: List<FilterOption>, key: String, counts: Map<String, Int>?) {
     val choices = listOf("" to anyLabel) + options.map { o -> o.value to (o.label + (counts?.let { " " + Words.count(it[o.value] ?: 0) } ?: "")) }
     val current = f[key]
-    ChipRow(choices, current ?: "") { v -> change(mapOf(key to if (v == current) "" else v)) }
+    ChipRow(choices, current ?: "", edges = true) { v -> change(mapOf(key to if (v == current) "" else v)) }
 }
 
 /** A yes for "1", the website's tick box. */

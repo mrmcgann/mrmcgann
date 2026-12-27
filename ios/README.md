@@ -16,8 +16,8 @@ Android app (`/api/...` on tyrebiter.com.au).
 
 The app follows the phone's own setting (Settings, Display & Brightness) and changes with it. Its two looks are
 `src/lib/appLooks.ts`, which says what each colour is for; `Palette.bg`, `Palette.card`, `Palette.ink` and the rest are
-colours that change by themselves, so a screen names what a colour is for and never `.white` or `.black`. Five things to
-know when building a screen:
+colours that change by themselves, so a screen names what a colour is for and never `.white` or `.black`. Seven things
+to know when building a screen:
 
 - Every box is `.filled(…, radius: …)`. On one of the bright flavours (`.filled(Palette.sun, radius: …)`) everything on it
   is drawn as it is by day, dark words and white boxes, in both looks. `.onBright()` does that for anything else (a viewer's
@@ -30,6 +30,11 @@ know when building a screen:
   there.
 - White words go only on `Palette.night`, `blueFill`, `badFill`, grape, blueberry and (as the website has it) berry. On a
   button or a chip filled with `Palette.ink` they're `Palette.onInk`; a tag picks its own (`Palette.on`).
+- A button that can't be pressed yet is `.disabled(…)`, and `PillButton` makes it grey with quiet words. Never fade one: the
+  system's `.plain` style fades whatever is disabled as well, and twice over nobody can read it. A button's style is
+  `PressStyle`.
+- A row that scrolls sideways straight on the page runs on to the screen's edge (`ChipRow(…, edges: true)`,
+  `.scrollClipDisabled()`); one inside a box stops at the box.
 
 `tests/unit/applooks.test.mjs` holds every pair of words and what's behind them to WCAG's contrast, and every box to those
 rules.

@@ -34,7 +34,7 @@ struct PurchasesView: View {
                     }
                     ForEach(list) { p in
                         NavigationLink(value: Route.purchase(id: p.id)) { row(p) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                 } else if model.failed {
                     CantReach { Task { await model.load(app.api, member) } }
@@ -174,7 +174,7 @@ struct PurchaseView: View {
                          : Words.purchaseBought(d.who, price: p.price)).font(Txt.body).foregroundStyle(Palette.ink)
                     Text("\(Words.purchaseGst(d.gstStatus == "inc")) Listing #\(p.lotId).").font(Txt.small).foregroundStyle(Palette.muted)
                     NavigationLink(value: Route.listing(id: p.lotId)) { Text("See the listing").font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(22)
@@ -282,9 +282,9 @@ struct PurchaseView: View {
             if let mobile = s.mobile, !mobile.isEmpty {
                 // shown as text too: a phone link may do nothing on some devices
                 Button { if let url = URL(string: "tel:\(mobile.filter { $0.isNumber || $0 == "+" })") { openURL(url) } } label: {
-                    Text(mobile).font(Txt.strong).foregroundStyle(Palette.blue)
+                    Text(Words.phoneShown(mobile)).font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
             if let email = s.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
         }

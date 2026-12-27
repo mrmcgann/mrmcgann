@@ -123,7 +123,7 @@ struct DiscoverView: View {
                 .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityLabel("Search Tyrebiter")
             // the camera beside the search bar, as the reference site's app has it (search by photo, register section 82)
             .overlay(alignment: .trailing) { PhotoSearchButton(size: 22) { photo = true }.padding(.trailing, 8) }
@@ -136,7 +136,7 @@ struct DiscoverView: View {
                                 .padding(.horizontal, 14).padding(.vertical, 9)
                                 .soft(in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -160,7 +160,7 @@ struct DiscoverView: View {
                         NavigationLink(value: Route.results(query: "cat=\(category.key)", title: category.label)) {
                             CategoryTile(category: category, live: model.home.map { $0.cats[category.key] ?? 0 })
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -183,7 +183,7 @@ struct DiscoverView: View {
                 .padding(.horizontal, Metrics.gutter)
             ForEach(home.ending.prefix(4)) { lot in
                 NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .padding(.horizontal, Metrics.gutter)
             }
         }
@@ -199,7 +199,7 @@ struct DiscoverView: View {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(lots) { lot in
                         NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: featured) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -223,7 +223,7 @@ struct DiscoverView: View {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(suggested.lots) { lot in
                         NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: false) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -244,7 +244,7 @@ struct DiscoverView: View {
             .padding(22)
             .filled(Palette.panel, radius: Metrics.card)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
     }
 
     /// The dark band at the foot of Discover: List an item.

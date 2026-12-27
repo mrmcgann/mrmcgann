@@ -62,7 +62,7 @@ struct SavedSearchesRow: View {
                             .filled(Palette.panel, radius: 20)
                             .accessibilityElement(children: .combine)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -84,28 +84,30 @@ struct SavedSearchList: View {
             EmptyBox(title: "No saved searches.", sub: app.words.watch?.searchesEmpty ?? "")
         } else {
             Text(app.words.saved?["lede"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-        }
-        ForEach(list) { s in
-            HStack(spacing: 12) {
-                NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
+            VStack(spacing: 0) {
+                ForEach(list) { s in
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
-                            Text("Saved \(Words.day(s.createdAt))").font(Txt.small).foregroundStyle(Palette.muted)
+                        NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                                    Text("Saved \(Words.day(s.createdAt))").font(Txt.small).foregroundStyle(Palette.muted)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                SavedCount(count: s.newCount)
+                            }
+                            .contentShape(Rectangle())
+                            .accessibilityElement(children: .combine)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        SavedCount(count: s.newCount)
+                        .buttonStyle(PressStyle())
+                        Button { delete(s) } label: { Glyph(ico: .close, size: 18).foregroundStyle(Palette.muted).frame(width: 44, height: 44) }
+                            .buttonStyle(PressStyle())
+                            .accessibilityLabel("Delete the saved search \(s.label)")
                     }
-                    .contentShape(Rectangle())
-                    .accessibilityElement(children: .combine)
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .bottom) { Divider() }
                 }
-                .buttonStyle(.plain)
-                Button { delete(s) } label: { Glyph(ico: .close, size: 18).foregroundStyle(Palette.muted).frame(width: 44, height: 44) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Delete the saved search \(s.label)")
             }
-            .padding(.vertical, 6)
-            .overlay(alignment: .bottom) { Divider() }
         }
     }
 }

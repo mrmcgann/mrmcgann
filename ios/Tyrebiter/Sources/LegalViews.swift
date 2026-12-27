@@ -46,7 +46,7 @@ struct FaqRow: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityValue(shown ? "Open" : "Closed")
             if shown { Text(a).font(Txt.body).foregroundStyle(Palette.ink2).textSelection(.enabled) }
         }
@@ -145,7 +145,7 @@ struct LegalView: View {
                     Text(s.title).font(Txt.label).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
         }
         .padding(.horizontal, 18)
@@ -307,7 +307,7 @@ struct HelpView: View {
                     .padding(16)
                     .background(Palette.backdrop(colour), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
         }
     }

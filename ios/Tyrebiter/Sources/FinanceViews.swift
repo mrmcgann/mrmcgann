@@ -611,7 +611,7 @@ struct LeadSheet: View {
                     Button(FinanceLines.theirPrivacy(partner.name)) { openURL(theirs) }
                 }
             }
-            .font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(.plain)
+            .font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(PressStyle())
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? lead["sending"] ?? "" : FinanceLines.leadSend(kind), wide: true) { Task { await send() } }
                 .disabled(busy)

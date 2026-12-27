@@ -167,7 +167,7 @@ struct ListingBody: View {
                             NavigationLink(value: Route.help(anchor: "h-scams")) {
                                 Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                             ReportButton(lotId: lot.id)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -311,7 +311,7 @@ struct ListingBody: View {
                     .filled(storeFill(store.colour), radius: 22)
                     .nightEdge(radius: 22)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             } else {
                 if let name = seller.name {
                     NavigationLink(value: Route.member(name: name)) {
@@ -319,7 +319,7 @@ struct ListingBody: View {
                             + Text(" (\(seller.business ? "business" : "private seller"))").foregroundColor(Palette.muted))
                             .font(Txt.strong).foregroundStyle(Palette.ink)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 } else {
                     Text(seller.business ? "Sold by a business seller" : "Sold by a private seller").font(Txt.strong).foregroundStyle(Palette.ink)
                 }
@@ -331,7 +331,7 @@ struct ListingBody: View {
                     NavigationLink(value: Route.member(name: name)) {
                         Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
             }
             if let name = seller.name { FavouriteSellerButton(name: name, hint: true) }
@@ -347,14 +347,15 @@ struct ListingBody: View {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(listing.more) { other in
                         NavigationLink(value: Route.listing(id: other.id)) { MiniCardView(lot: other) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                 }
             }
+            .scrollClipDisabled()
             NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                 Text(store.listings > 0 ? Words.seeAllLine(Double(store.listings), lot: words) : words["sellerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         }
     }
 
@@ -365,10 +366,11 @@ struct ListingBody: View {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(listing.similar) { other in
                         NavigationLink(value: Route.listing(id: other.id)) { MiniCardView(lot: other) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                 }
             }
+            .scrollClipDisabled()
         }
     }
 

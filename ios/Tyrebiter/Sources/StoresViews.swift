@@ -82,10 +82,10 @@ struct DealerBox: View {
                 NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                     Text(lot["dealerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 if site.hasPrefix("https://"), let url = URL(string: site) {
                     Button { openURL(url) } label: { Text(lot["website"]).font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                 }
             }
             .padding(16)
@@ -128,12 +128,12 @@ struct StoresView: View {
                     Button { openURL(app.web("/account/store")) } label: {
                         Text(w?.list["open"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     // the dealer directory (migration 110), on the website: every store on show by state and suburb
                     Button { openURL(app.web("/dealers")) } label: {
                         Text(w?.list["directory"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
                 switch model.state {
                 case .loading:
@@ -148,7 +148,7 @@ struct StoresView: View {
                     }
                     ForEach(stores) { s in
                         NavigationLink(value: Route.store(slug: s.slug, cat: nil, q: nil)) { tile(s) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                 }
             }
@@ -346,12 +346,12 @@ struct StoreView: View {
                 HStack(spacing: 4) {
                     Text(w?["phone"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     Button { call(phone) } label: { Text(phone).font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                 }
             }
             if let url = URL(string: site), !site.isEmpty {
                 Button { openURL(url) } label: { Text(siteLabel).font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
             }
             HStack(spacing: 4) {
                 Text(Words.feedbackLine(page.summary)).font(Txt.body).foregroundStyle(Palette.ink)
@@ -360,7 +360,7 @@ struct StoreView: View {
                     NavigationLink(value: Route.member(name: member)) {
                         Text(w?["feedback"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
             }
             if !record.isEmpty { Text(record).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -394,10 +394,11 @@ struct StoreView: View {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(page.picks) { lot in
                         NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                 }
             }
+            .scrollClipDisabled()
         }
     }
 
@@ -410,7 +411,7 @@ struct StoreView: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(page.locations) { l in
                 NavigationLink(value: Route.store(slug: l.slug, cat: nil, q: nil)) { location(l, w) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
             }
         }
     }
@@ -465,7 +466,7 @@ struct StoreView: View {
                     .frame(minHeight: 52)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     if cats.count > 1 {
-                        ChipRow(choices: chips, selected: category) { k in category = k == category ? nil : k }
+                        ChipRow(choices: chips, selected: category, edges: true) { k in category = k == category ? nil : k }
                     }
                 }
             }
@@ -479,7 +480,7 @@ struct StoreView: View {
             }
             ForEach(shown) { lot in
                 NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
             }
         }
     }
@@ -515,7 +516,7 @@ private struct InfoPageRow: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityAddTraits(open ? .isSelected : [])
             if open { Text(page.body).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
         }
@@ -547,7 +548,7 @@ struct StorePromosView: View {
                     Button { paused.toggle() } label: {
                         Text(paused ? words["play"] : words["pause"]).font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
             }
             TabView(selection: $index) {
@@ -556,7 +557,7 @@ struct StorePromosView: View {
                     Button { if p.cat != nil || p.q != nil { pick(p) } } label: {
                         Picture(url: p.url)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .disabled(p.cat == nil && p.q == nil)
                     .accessibilityLabel("\(p.alt), \(words.bannerOf(i + 1, promos.count))")
                     .tag(i)
@@ -573,7 +574,7 @@ struct StorePromosView: View {
                             Circle().fill(index == i ? Palette.ink : Palette.line).frame(width: index == i ? 10 : 8, height: index == i ? 10 : 8)
                                 .frame(width: 28, height: 28)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                         .accessibilityLabel(words.showBanner(i + 1, promos.count))
                     }
                 }

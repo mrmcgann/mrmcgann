@@ -53,6 +53,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -602,21 +603,27 @@ fun BidHistory(rows: List<BidRow>, shared: Shared, modifier: Modifier = Modifier
         if (rows.isEmpty()) Text(words["noBids"], style = T.muted)
         rows.forEach { row ->
             Column {
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (row.isAuto) "Bidder (name hidden), auto" else "Bidder (name hidden)" },
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(row.bidder, style = T.muted.copy(color = C.ink), modifier = Modifier.blur(4.dp))
-                        if (row.isAuto) Text("· auto", style = T.small)
-                    }
-                    Text(Words.money(row.amount), style = T.strong)
-                    Text(BuyLines.bidWhen(row.createdAt, zone, now), style = T.small, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 100.dp))
-                }
+                BidLine(row.bidder, row.isAuto, row.amount, BuyLines.bidWhen(row.createdAt, zone, now), Modifier.padding(vertical = 4.dp))
                 HorizontalDivider(color = C.line)
             }
         }
         Text(words["history"], style = T.small)
+    }
+}
+
+/** One bid: a made-up name, blurred (never who they are), how much, and when. The amount and the time have their room first. */
+@Composable
+fun BidLine(bidder: String, auto: Boolean, amount: Double, time: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (auto) "Bidder (name hidden), auto" else "Bidder (name hidden)" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(bidder, style = T.muted.copy(color = C.ink), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).blur(4.dp))
+            if (auto) Text("· auto", style = T.small)
+        }
+        Text(Words.money(amount), style = T.strong)
+        Text(time, style = T.small, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 100.dp))
     }
 }
 
@@ -661,8 +668,8 @@ fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifie
 fun TickRow(on: Boolean, onChange: (Boolean) -> Unit, text: androidx.compose.ui.text.AnnotatedString, fill: Color = C.soft, ink: Color = C.ink) {
     Row(
         Modifier.fillMaxWidth().background(fill, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // the tick's space to press is wider than its box, so it's the gap to the words too
         Box(
             Modifier.size(44.dp).clickable(role = Role.Checkbox) { onChange(!on) }
                 .semantics {

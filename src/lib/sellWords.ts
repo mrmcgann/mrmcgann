@@ -150,7 +150,7 @@ export const LIST_WORDS = {
   askingHint: "What you'd like for it. Buyers ring or email you to agree the price.",
   nearOffer: "Or near offer: I'm open to offers",
   showPhone: "Show my mobile number on the listing",
-  showPhoneHint: (mobile: string) => `${mobile ? `${mobile}. ` : ""}Only signed-in members see it. Buyers can always email you through Tyrebiter instead.`,
+  showPhoneHint: (mobile: string) => `${mobile ? `${mobile}. ` : ""}Only logged-in members see it. Buyers can always email you through Tyrebiter instead.`,
   askingRuns: (days: number) => `It runs ${days} days from when you list it. Take it down from My listings as soon as it's sold.`,
   start: "Starting price",
   startHint: "Bidding starts here. A low start gets more people bidding.",

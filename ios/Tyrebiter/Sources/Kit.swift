@@ -88,6 +88,13 @@ struct TagView: View {
 
 enum ButtonKind { case blue, soft, white, danger, dark }
 
+/// A press shown by fading a little. The system's own plain style also fades what can't be pressed, until its words can't be
+/// read: here that's each button's own look.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1) }
+}
+
+/// A button. One that can't be pressed yet is grey with quiet words, as the website's, so it can still be read.
 struct PillButton: View {
     let title: String
     var kind: ButtonKind = .blue
@@ -95,6 +102,7 @@ struct PillButton: View {
     var wide = false
     var height: CGFloat = 52
     let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
 
     /// what's behind its words; none for the soft grey, which is white on a grey box
     private var bg: Color? {
@@ -121,13 +129,13 @@ struct PillButton: View {
                 if let icon { Glyph(ico: icon, size: 18) }
                 Text(title).font(Txt.strong).lineLimit(1)
             }
-            .foregroundStyle(fg)
+            .foregroundStyle(enabled ? fg : Palette.muted)
             .padding(.horizontal, 20)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: height)
-            .soft(bg, in: Capsule())
+            .soft(enabled ? bg : Palette.panel2, in: Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
     }
 }
 

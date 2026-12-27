@@ -78,7 +78,7 @@ struct PlanPickerView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(line).font(Txt.small).foregroundStyle(Palette.ink)
                     Button(words["why"]) { nav.go(.help(anchor: PriceTestLines.helpAnchor(words))) }
-                        .font(Txt.small.weight(.bold)).foregroundStyle(Palette.blue).buttonStyle(.plain)
+                        .font(Txt.small.weight(.bold)).foregroundStyle(Palette.blue).buttonStyle(PressStyle())
                 }
             }
             ForEach(w?.packages ?? [], id: \.key) { p in
@@ -110,7 +110,7 @@ struct PlanPickerView: View {
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(on ? Palette.blue : .clear, lineWidth: 2))
                     .opacity(off ? 0.45 : 1)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .disabled(off)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -168,7 +168,7 @@ struct PlanPickerView: View {
                 guard !busy, v.authenticated, short <= 0 else { return }
                 Task { await pay(v, plan: plan, showSub: showSub) }
             }
-            .opacity(!v.authenticated || short > 0 ? 0.5 : 1)
+            .disabled(busy || !v.authenticated || short > 0)
         }
     }
 

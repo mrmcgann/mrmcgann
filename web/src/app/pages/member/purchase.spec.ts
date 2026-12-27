@@ -163,7 +163,7 @@ describe('Your purchase: one the two of you arrange (migration 150)', () => {
     expect(t).toContain('Look it over, and its papers, before you pay.');
     expect(t).not.toContain('BSB');
     expect(q.fixture.nativeElement.textContent).not.toContain("account details aren't ready yet");
-    expect(q('seller-contact')!.textContent).toContain('0491570110');
+    expect(q('seller-contact')!.textContent).toContain('0491 570 110');
     q('said-paid')!.click();
     expect(JSON.stringify(posted[0])).toContain('inv-9');
   });

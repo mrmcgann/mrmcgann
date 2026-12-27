@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { phoneShown } from "@/lib/buyWords";
 import { DECIDE, MY_WORDS, SALE_WORDS } from "@/lib/sellWords";
 import { useRouter } from "next/navigation";
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from "@/lib/marketplace";
@@ -39,7 +40,7 @@ export function MarketSale({ sale }: { sale: SaleView }) {
   return (
     <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="market-sale">
       <b>{paid ? SALE_WORDS.paid : SALE_WORDS.sold(sale.price, sale.due_at)}</b>
-      {sale.buyer && <span>{SALE_WORDS.buyer} <b>{sale.buyer.company || sale.buyer.name}</b>{sale.buyer.company ? ` (${sale.buyer.name})` : ""}{sale.buyer.mobile ? <> · <a className="blue" href={`tel:${sale.buyer.mobile}`}>{sale.buyer.mobile}</a></> : null}{sale.buyer.email ? <> · {sale.buyer.email}</> : null}</span>}
+      {sale.buyer && <span>{SALE_WORDS.buyer} <b>{sale.buyer.company || sale.buyer.name}</b>{sale.buyer.company ? ` (${sale.buyer.name})` : ""}{sale.buyer.mobile ? <> · <a className="blue" href={`tel:${sale.buyer.mobile}`}>{phoneShown(sale.buyer.mobile)}</a></> : null}{sale.buyer.email ? <> · {sale.buyer.email}</> : null}</span>}
       {!paid && sale.buyer_says_paid_at && <span className="notice ok" style={{ margin: 0 }}>{sale.arrange ? ARRANGE_WORDS.saysPaid : SALE_WORDS.saysPaid}</span>}
       <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 4 }}>{(sale.arrange ? ARRANGE_WORDS.sellerSteps : SELLER_PAID_STEPS).map((s) => <li key={s}>{s}</li>)}</ol>
       {open && <span className="muted">{SALE_WORDS.problemOpen}</span>}

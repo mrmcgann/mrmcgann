@@ -102,7 +102,7 @@ struct BuyBox: View {
             NavigationLink(value: Route.purchases) {
                 Text("\(w["seeAll"]) ›").font(Txt.strong).foregroundStyle(Palette.brightLink)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -117,7 +117,7 @@ struct BuyBox: View {
                 Text(w["buy"]).font(Txt.strong).foregroundStyle(Palette.onInk).frame(maxWidth: .infinity).frame(height: 52)
                     .background(Palette.ink, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         }
         .padding(.horizontal, 18).padding(.vertical, 16)
         .filled(Palette.lime, radius: 18)
@@ -289,7 +289,6 @@ struct BuyOnlySheet: View {
                 }
             }
             .disabled(busy || !ack)
-            .opacity(busy || !ack ? 0.5 : 1)
             PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
         }
         .onAppear { draft.start(choices, last: last) }

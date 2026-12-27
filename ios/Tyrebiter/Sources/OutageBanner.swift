@@ -23,7 +23,7 @@ struct OutageBanner: View {
                 Button { openURL(page) } label: {
                     Text(link).font(Txt.label).underline()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .foregroundStyle(Palette.badInk)
                 .padding(.top, 2)
             }

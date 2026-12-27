@@ -31,12 +31,12 @@ struct DealerServicesView: View {
             Text(t.name).font(Txt.strong).foregroundStyle(Palette.ink)
             if let link = t.link, let url = URL(string: link) {
                 Button { openURL(url) } label: { Text(words.view + " ›").font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .accessibilityLabel(t.name + ": " + words.view)
                     .accessibilityIdentifier("service-view-" + t.key)
             } else if let onAsk {
                 Button { onAsk(t) } label: { Text(words.ask(t.about) + " ›").font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .accessibilityIdentifier("service-ask-" + t.key)
             } else {
                 Text(words.askThem).font(Txt.muted).foregroundStyle(Palette.muted)

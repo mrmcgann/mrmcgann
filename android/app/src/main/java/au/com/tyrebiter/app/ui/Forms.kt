@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.Role
@@ -165,16 +166,28 @@ fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
 
 /**
  * A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. Not [enabled]: what
- * stays as it is (a live listing's state, say), greyed.
+ * stays as it is (a live listing's state, say), greyed. With [edges] (straight on the page, not in a box), what doesn't fit
+ * goes on to the edge of the screen, past the page's margin.
  */
 @Composable
 fun <V> ChipRow(
     choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = C.on(colour), enabled: Boolean = true,
-    pick: (V) -> Unit,
+    edges: Boolean = false, pick: (V) -> Unit,
 ) {
-    Row(modifier.horizontalScroll(rememberScrollState()).alpha(if (enabled) 1f else 0.6f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val margin = if (edges) Shape.gutter else 0.dp
+    Row(
+        modifier.past(margin).horizontalScroll(rememberScrollState()).padding(horizontal = margin).alpha(if (enabled) 1f else 0.6f),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         choices.forEach { (value, label) -> ChoiceChip(label, value == selected, colour, onColour, enabled) { pick(value) } }
     }
+}
+
+/** As wide as it can be with [margin] more each side, over the margin it sits in. */
+private fun Modifier.past(margin: Dp): Modifier = if (margin == 0.dp) this else layout { row, room ->
+    val more = margin.roundToPx()
+    val placed = row.measure(room.copy(minWidth = 0, maxWidth = if (room.hasBoundedWidth) room.maxWidth + 2 * more else room.maxWidth))
+    layout((placed.width - 2 * more).coerceAtLeast(room.minWidth), placed.height) { placed.placeRelative(-more, 0) }
 }
 
 /** The same choices on as many lines as they need, so every one is in sight (what kind of car it is). */

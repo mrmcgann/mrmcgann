@@ -118,5 +118,17 @@ for (const f of files("ios/Tyrebiter/Sources", ".swift").filter((x) => !x.endsWi
   ok(`${name}: a chip or a quiet button is .soft`, !/\.background\(Palette\.panel, in: (?:Capsule|Circle)/.test(s));
 }
 
+// ---- a button that can't be pressed yet is grey with quiet words, as the website's, never its own colour faded: twice over,
+// that left "Place bid of $1,100" white on white
+ok("the website's button that can't be pressed", css.includes(".btn[disabled]{background:var(--panel2);color:var(--muted)"));
+const droidKit = fs.readFileSync(new URL("android/app/src/main/java/au/com/tyrebiter/app/ui/Kit.kt", repo), "utf8");
+const iosKit = fs.readFileSync(new URL("ios/Tyrebiter/Sources/Kit.swift", repo), "utf8");
+ok("Android's is the same", droidKit.includes("disabledContainerColor = C.panel2") && droidKit.includes("if (enabled) ink else C.muted"));
+ok("the iPhone's is the same", iosKit.includes("enabled ? bg : Palette.panel2") && iosKit.includes("enabled ? fg : Palette.muted"));
+for (const f of files("ios/Tyrebiter/Sources", ".swift")) {
+  const s = fs.readFileSync(new URL(f, repo), "utf8");
+  ok(`${path.basename(f)}: PressStyle, not the system's plain style, which fades what can't be pressed`, !s.includes(".buttonStyle(.plain)") && !/\? 0\.5 : 1\)/.test(s));
+}
+
 console.log(failed ? `${failed} failed` : "the apps' two looks: all passed");
 process.exit(failed ? 1 : 0);

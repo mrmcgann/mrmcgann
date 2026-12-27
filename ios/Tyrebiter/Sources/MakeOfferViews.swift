@@ -327,7 +327,6 @@ struct MakeOfferSheet: View {
                 Task { await go() }
             }
             .disabled(busy || !ack)
-            .opacity(busy || !ack ? 0.5 : 1)
             .accessibilityIdentifier("offer-send")
             PillButton(title: w["cancel"], kind: .soft, wide: true, action: close)
         }
@@ -384,7 +383,6 @@ struct CounterOfferSheet: View {
                 }
             }
             .disabled(busy)
-            .opacity(busy ? 0.5 : 1)
             .accessibilityIdentifier("counter-accept-yes")
             PillButton(title: w["cancel"], kind: .soft, wide: true, action: close)
         }
@@ -417,7 +415,7 @@ struct HowMany: View {
             Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).foregroundStyle(Palette.ink).frame(width: 44, height: 44)
                 .soft(fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.35)
         .accessibilityLabel(label)
@@ -503,7 +501,7 @@ struct SellerOffersBox: View {
                 (Text(v.who).font(Txt.strong).foregroundColor((o.from ?? "").isEmpty ? Palette.ink : Palette.blue) + Text(" · \(v.feedback)").foregroundColor(Palette.muted))
                     .font(Txt.body).multilineTextAlignment(.leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .disabled((o.from ?? "").isEmpty)
             Text(v.how).font(Txt.muted).foregroundStyle(Palette.muted)
             Text(v.until).font(Txt.muted).foregroundStyle(Palette.ink2)
@@ -628,7 +626,7 @@ struct OffersToAnswerBox: View {
                     .contentShape(Rectangle())
                     .accessibilityElement(children: .combine)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
         }
         .padding(16)

@@ -25,8 +25,9 @@ export function reminderTitle(hours: number, title: string): string {
 /** A reminder choice as the watchlist's picker says it: "Remind 12 hrs before", "No reminder". */
 export const remindOption = (hours: RemindHours | null, label: string) =>
   hours ? `Remind ${label.replace(/hours?/, (w) => (w === "hour" ? "hr" : "hrs"))}` : label;
-/** The picker's "Always use this" (the reference site's "Always use this option") and what it says after. */
+/** What the choice is for (the apps' row of chips), "Always use this" (the reference site's "Always use this option") and what it says after. */
 export const REMIND_WORDS = {
+  label: "Remind me before it closes",
   always: "Always use this",
   alwaysSaved: "Saved for everything you watch from now on.",
   failed: "Couldn't save that. Try again.",

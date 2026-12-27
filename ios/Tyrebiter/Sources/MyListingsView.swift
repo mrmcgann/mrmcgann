@@ -61,14 +61,14 @@ struct MyListingsView: View {
             let counts = w?.counts(all) ?? [:]
             let current = Words.myListingsTab(asked: picked ?? tab, counts: counts, tabs: tabs.map(\.key))
             let choices: [(value: String, label: String)] = tabs.map { (value: $0.key, label: "\($0.label) (\(counts[$0.key] ?? 0))") }
-            ChipRow(choices: choices, selected: current) { picked = $0 }
+            ChipRow(choices: choices, selected: current, edges: true) { picked = $0 }
             let shown = w?.listings(all, in: current) ?? []
             if shown.isEmpty {
                 Text(Words.myNoneInTab(tabs.first { $0.key == current }?.label ?? "")).font(Txt.muted).foregroundStyle(Palette.muted)
             }
             ForEach(shown) { l in
                 NavigationLink(value: Route.myListing(id: l.id)) { MyListingRow(listing: l) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
             }
         }
     }
@@ -115,7 +115,7 @@ struct ToSendBox: View {
                     .contentShape(Rectangle())
                     .accessibilityElement(children: .combine)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
         }
         .padding(16)
@@ -252,7 +252,7 @@ struct SellerQuestionsBox: View {
                 guard busy == nil, typed.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
                 Task { await send(q) }
             }
-            .opacity(typed.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 ? 0.5 : 1)
+            .disabled(busy != nil || typed.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
         }
     }
 

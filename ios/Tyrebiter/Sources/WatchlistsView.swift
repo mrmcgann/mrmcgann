@@ -141,14 +141,14 @@ struct WatchlistsView: View {
                             .font(Txt.small).foregroundStyle(.white.opacity(0.9))
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
             .filled(Palette.berry, radius: Metrics.soft)
         }
-        ChipRow(choices: (words?.tabs ?? []).map { (value: $0.value, label: "\($0.label) \(counts[$0.value] ?? 0)") }, selected: tab) { tab = $0 }
+        ChipRow(choices: (words?.tabs ?? []).map { (value: $0.value, label: "\($0.label) \(counts[$0.value] ?? 0)") }, selected: tab, edges: true) { tab = $0 }
         HStack {
             Spacer()
             Menu {
@@ -266,7 +266,7 @@ struct WatchlistsView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 Button {
                     Task {
                         do {
@@ -277,7 +277,7 @@ struct WatchlistsView: View {
                         }
                     }
                 } label: { Text("Remove").font(Txt.label).foregroundStyle(Palette.blue) }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
             .padding(.vertical, 8)
             .overlay(alignment: .bottom) { Divider() }
@@ -357,13 +357,13 @@ struct WatchCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             // their offer waiting on its seller, or a counter-offer waiting on them (migration 150)
             if let line = MakeOffer.watchLine(item.priceOffer, zone: app.shared.zone(lot.state), words: app.words.buy?.makeOffer ?? WordSet()) {
                 NavigationLink(value: Route.listing(id: item.id)) {
                     Text(line).font(Txt.label).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .accessibilityIdentifier("watch-price-offer")
             }
             if live && !lot.isAsking && !lot.isBuyOnly {
@@ -391,7 +391,7 @@ struct WatchCard: View {
                     .foregroundStyle(Palette.muted)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             if let text = item.note, item.watched {
                 Text(text).font(Txt.small).foregroundStyle(Palette.ink2)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -413,7 +413,7 @@ struct WatchCard: View {
                 Text(app.words.buy?.asking["contact"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
                     .background(Palette.blueFill, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         } else if item.lot.isBuyOnly {
             // bought on the listing, as many as they want (migration 89)
             if item.lot.left > 0 {
@@ -421,13 +421,13 @@ struct WatchCard: View {
                     Text(app.words.buy?.buyOnly["buy"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
                         .background(Palette.blueFill, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
         } else if !canBid {
             NavigationLink(value: Route.listing(id: item.id)) {
                 Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44).background(Palette.blueFill, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         } else if state.k == "winning" {
             PillButton(title: app.bidding.button(item.side(userId: member.me?.user?.id), auto: true), kind: .white, height: 44, action: bid)
                 .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
@@ -445,12 +445,12 @@ struct WatchCard: View {
                 Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 42)
                     .background(Palette.ink, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         } else if state.k == "offers" {
             NavigationLink(value: Route.listing(id: item.id)) {
                 Text("Make an offer").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42).background(Palette.blueFill, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         }
     }
 
@@ -459,6 +459,7 @@ struct WatchCard: View {
         let w = app.words.remind
         let current = item.reminder ?? 0
         return VStack(alignment: .leading, spacing: 6) {
+            Text(w?.label ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             ChipRow(choices: (w?.short ?? []).map { (value: $0.hours ?? 0, label: $0.label) }, selected: current, colour: Palette.sky, onColour: Palette.brightInk) { h in
                 set(h == 0 ? nil : h, always: false)
             }

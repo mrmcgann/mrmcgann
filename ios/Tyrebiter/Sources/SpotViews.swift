@@ -26,7 +26,7 @@ struct SpotDot: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityHidden(true)
     }
 }
@@ -71,7 +71,7 @@ struct SpotCard: View {
                     .foregroundStyle(.white).padding(.horizontal, 14).frame(minHeight: 38)
                     .background(Palette.ink, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .accessibilityLabel(words?.video(spot) ?? spot.label)
                 .accessibilityHint(app.shared.words.video?["app"] ?? "")
             }
@@ -111,7 +111,7 @@ struct SpotBar: View {
                         .background(.white, in: Capsule())
                         .overlay(Capsule().stroke(s.id == open ? Palette.ink : .clear, lineWidth: 2))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .accessibilityLabel(words?.dot(s) ?? s.label)
                     .accessibilityAddTraits(s.id == open ? .isSelected : [])
                 }

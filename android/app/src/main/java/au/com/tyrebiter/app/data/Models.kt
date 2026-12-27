@@ -243,6 +243,8 @@ data class AlertWords(
 data class RemindWords(
     val choices: List<RemindChoice> = emptyList(),
     val short: List<RemindChoice> = emptyList(),
+    /** what the choice is for: "Remind me before it closes" */
+    val label: String = "",
     val always: String = "",
     val alwaysSaved: String = "",
     val failed: String = "",

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { phoneShown } from '@/lib/buyWords';
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
 import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
 import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
@@ -195,7 +196,7 @@ export class SellerReserve {
           <span data-testid="sale-relisted">{{ ft.relisted }} <a class="blue" routerLink="/sell/new" [queryParams]="{ id: rl }" data-testid="sale-relist-open">{{ ft.relistOpen }}</a></span>
         }
         @if (s.buyer; as b) {
-          <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ b.mobile }}</a>}@if (b.email) { · {{ b.email }}}</span>
+          <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ phoneShown(b.mobile) }}</a>}@if (b.email) { · {{ b.email }}}</span>
         }
         @if (refund(); as rl) { <span data-testid="sale-refund">{{ rl }}</span> }
         @if (s.refund_due != null && !s.refunded_day) {
@@ -208,7 +209,7 @@ export class SellerReserve {
     <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="market-sale">
       <b>{{ paid() ? (s.delivery && s.delivery.kind !== 'pickup' ? w.paidShip : w.paid) : s.unit_price != null ? w.soldSome(s.quantity || 1, s.price, s.due_at) : w.sold(s.price, s.due_at) }}</b>
       @if (s.buyer; as b) {
-        <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ b.mobile }}</a>}@if (b.email) { · {{ b.email }}}</span>
+        <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ phoneShown(b.mobile) }}</a>}@if (b.email) { · {{ b.email }}}</span>
       }
       <!-- how they're getting it (migration 90) -->
       <div style="display:flex;flex-direction:column;gap:4px" data-testid="sale-delivery">
@@ -327,6 +328,7 @@ export class MarketSale {
   readonly note = signal('');
   readonly dw = DELIVERY_WORDS;
   readonly line = shipToLine;
+  readonly phoneShown = phoneShown;
   readonly money = moneyAuto;
   readonly cell = computed(() => { const s = this.sale(); return s.delivery ? shippingCell(s.delivery, s.shipping, s.quantity || 1, s.ship_note) : null; });
   /** the shipping cost the seller sends, for shipping they arrange after the sale (the reference site's "Send shipping costs") */

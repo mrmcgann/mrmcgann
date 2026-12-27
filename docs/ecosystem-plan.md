@@ -1293,7 +1293,9 @@ photographs each, by day and at night (`ios/Pictures`, the workflow "iPhone pict
 screen opened and none stopped the app. The pictures showed what compiling can't, most of it on Android too, all put right:
 fields and buttons in grey boxes that nobody could see ("Your details"), the results' buttons on three lines, categories with
 their names cut off, a loan term off the edge, boxes side by side at different heights, and what scrolls running under the
-iPhone's clock. Two words went with it, on the website as well: a bid says its day as well as its time, and a Buy Now only
-listing no longer says "If you win".
+iPhone's clock; and buttons nobody could read until they could be pressed ("Place bid of $1,100" was white on white until
+both boxes were ticked), which are grey with quiet words now, as on the website. Some words went with it, on the website as
+well: a bid says its day as well as its time, a mobile is written with its spaces, the watchlist's reminder choices say what
+they're for, and a Buy Now only listing no longer says "If you win".
 
 Next: the comparison's sixth build, tablet and Chromebook layouts.

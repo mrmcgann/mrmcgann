@@ -234,7 +234,7 @@ struct MyListingView: View {
                     (Text(Words.myPaidFor(plan: planName(l), run: run(l)) + " ").foregroundColor(Palette.muted) + Text(words["change"]).foregroundColor(Palette.blue).bold())
                         .font(Txt.body).multilineTextAlignment(.leading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 if planOpen { picker(l) }
             }
         } else {
@@ -261,7 +261,7 @@ struct MyListingView: View {
                 (Text(planName(l) + ". ").foregroundColor(Palette.muted) + Text(words["promote"]).foregroundColor(Palette.blue).bold())
                     .font(Txt.body).multilineTextAlignment(.leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             if planOpen { picker(l) }
             if l.asking { Text(words["enquiriesNote"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             if l.asking || l.bidCount == 0 { endBox(l) }
@@ -364,7 +364,7 @@ struct MyListingView: View {
                 + Text(parts.count > 2 ? parts[2] : "").foregroundColor(Palette.ink))
                 .font(Txt.body)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
     }
 
     /// Accept or decline: the top bid below the reserve, or an offer, asked on the page first.
@@ -401,19 +401,9 @@ struct MyListingView: View {
         DisclosureGroup(isExpanded: Binding(get: { bidsOpen ?? (l.status == "live") }, set: { bidsOpen = $0 })) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(l.bids.enumerated()), id: \.offset) { _, b in
-                    HStack(spacing: 8) {
-                        HStack(spacing: 4) {
-                            Text(b.bidder).font(Txt.muted).foregroundStyle(Palette.ink).blur(radius: 4).accessibilityHidden(true)
-                            if b.isAuto { Text("· auto").font(Txt.small).foregroundStyle(Palette.muted) }
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(b.isAuto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
-                        Spacer()
-                        Text(Words.money(b.amount)).font(Txt.strong).foregroundStyle(Palette.ink)
-                        Text(Words.dateTime(b.createdAt)).font(Txt.small).foregroundStyle(Palette.muted).frame(minWidth: 120, alignment: .trailing)
-                    }
-                    .padding(.vertical, 8)
-                    .overlay(alignment: .bottom) { Divider() }
+                    BidLine(bidder: b.bidder, auto: b.isAuto, amount: b.amount, time: Words.dateTime(b.createdAt))
+                        .padding(.vertical, 8)
+                        .overlay(alignment: .bottom) { Divider() }
                 }
                 Text(words["bidsHint"]).font(Txt.small).foregroundStyle(Palette.muted).padding(.top, 8)
             }
@@ -578,7 +568,7 @@ struct SaleBox: View {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
                     .font(Txt.body).foregroundStyle(Palette.ink)
                 if let email = b.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
-                if let mobile = b.mobile, !mobile.isEmpty { Text(mobile).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
+                if let mobile = b.mobile, !mobile.isEmpty { Text(Words.phoneShown(mobile)).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
             }
             if let refund = Words.refundLine(total: sale.refundDue, refundedDay: sale.refundedDay, seller: true) {
                 if sale.refundedDay == nil { NoticeBox(text: refund) } else { Text(refund).font(Txt.body).foregroundStyle(Palette.ink) }
@@ -605,7 +595,7 @@ struct SaleBox: View {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
                     .font(Txt.body).foregroundStyle(Palette.ink)
                 if let mobile = b.mobile, !mobile.isEmpty {
-                    Button(mobile) {
+                    Button(Words.phoneShown(mobile)) {
                         if let url = URL(string: "tel:" + mobile.filter { $0.isNumber || $0 == "+" }) { openURL(url) }
                     }
                     .font(Txt.strong).foregroundStyle(Palette.blue)
@@ -807,7 +797,7 @@ struct ReserveBox: View {
                         guard typed > 0, typed < r else { return }
                         ask = Ask(to: typed, text: Words.reserveLowerAsk(typed))
                     }
-                    .opacity(typed > 0 && typed < r ? 1 : 0.5)
+                    .disabled(!(typed > 0 && typed < r))
                     if bidCount > 0 && currentBid > 0 && currentBid < r {
                         PillButton(title: Words.reserveSellAt(currentBid), kind: .soft, wide: true) { ask = Ask(to: currentBid, text: Words.reserveSellAsk(currentBid)) }
                     }

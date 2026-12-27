@@ -76,7 +76,7 @@ struct AdOptionsButton: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityLabel(words["button"])
     }
 }
@@ -133,7 +133,7 @@ struct BannerAd: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityLabel("\(words.label[banner.kind] ?? ""): \(banner.alt)")
             .accessibilityAddTraits(.isLink)
             .modifier(AdSeen(banner: banner, spot: spot, size: size, ctx: ctx))
@@ -191,7 +191,7 @@ struct NativeAdCard: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityLabel([words.label[banner.kind] ?? "", copy.name, copy.headline, copy.body].joined(separator: ". "))
             .accessibilityHint(copy.cta)
             .accessibilityAddTraits(.isLink)
@@ -241,7 +241,7 @@ struct AdOptionsSheet: View {
                     } label: {
                         Text(words["personalLink"] + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .accessibilityAddTraits(.isLink)
                     Divider().padding(.vertical, 6)
                     Text(words["report"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)

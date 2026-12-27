@@ -509,7 +509,7 @@ extension Words {
     public static func listAdding(_ n: Int) -> String { "Adding \(n)…" }
 
     public static func listShowPhoneHint(_ mobile: String) -> String {
-        "\(mobile.isEmpty ? "" : "\(mobile). ")Only signed-in members see it. Buyers can always email you through Tyrebiter instead."
+        "\(mobile.isEmpty ? "" : "\(mobile). ")Only logged-in members see it. Buyers can always email you through Tyrebiter instead."
     }
 
     /// A mobile number as a listing shows it ("0412 345 678"), as the website's phoneShown(); anything else as it is.

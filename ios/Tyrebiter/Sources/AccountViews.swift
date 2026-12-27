@@ -132,7 +132,7 @@ struct MyTyrebiterView: View {
         Button(action: action) {
             MenuRow(title: title, sub: sub, icon: icon, badge: badge, tint: tint)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .overlay(alignment: .bottom) { Divider() }
     }
 }

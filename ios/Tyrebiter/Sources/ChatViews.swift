@@ -369,7 +369,7 @@ struct ChatsView: View {
                         VStack(spacing: 0) {
                             ForEach(mine.chats) { c in
                                 Button { nav.push(.chat(id: c.id)) } label: { row(c) }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(PressStyle())
                                     .overlay(alignment: .bottom) { Divider() }
                             }
                         }

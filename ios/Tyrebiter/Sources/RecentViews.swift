@@ -165,12 +165,12 @@ struct RecentlyViewedView: View {
                 Text(w?.countLine(kept.items.count) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                 Spacer()
                 Button { model.asking = .clear } label: { Text(w?.word("clear") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
             }
             if model.asking == .clear { ask(w?.word("clearAsk"), yes: w?.word("clearYes"), no: w?.word("clearNo")) { await change { try await app.api.clearRecentlyViewed() } } }
             ForEach(kept.items) { lot in
                 NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
             }
         }
     }

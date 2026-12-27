@@ -102,7 +102,7 @@ struct MemberProfileView: View {
                         Text("Selling now.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         ForEach(m.lots) { lot in
                             NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressStyle())
                         }
                     }
                 }

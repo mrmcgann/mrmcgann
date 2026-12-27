@@ -297,7 +297,7 @@ struct ResultsView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 18)], spacing: 28) {
                     ForEach(model.lots[range]) { lot in
                         NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, mark: mark(lot)) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
                     }
                     if piece.last && model.hasMore {
                         LoadingView().task { await model.more(app.api, keys: keys) }
@@ -343,7 +343,7 @@ struct ResultsView: View {
                     .background(Palette.ink, in: Capsule())
                     .fixedSize()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 sortMenu
             }
             .padding(.horizontal, Metrics.gutter)
@@ -384,7 +384,7 @@ struct ResultsView: View {
             .frame(minHeight: 38)
             .soft(on ? Palette.ink : nil, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -419,7 +419,7 @@ struct ResultsView: View {
                         NavigationLink(value: Route.results(query: SearchQuery.write(a.filters, keys: keys), title: a.label)) {
                             Text(a.label).font(Txt.label).foregroundStyle(Palette.blue).frame(minHeight: 36)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -441,7 +441,7 @@ struct ResultsView: View {
                         .padding(.horizontal, 14).frame(minHeight: 36)
                         .background(Palette.panel2, in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .accessibilityLabel("\(words?["remove"] ?? "Remove") \(chip.label)")
                 }
                 if canSave { saveButton }
@@ -461,11 +461,11 @@ struct ResultsView: View {
             Task { await model.save(app.api, label: model.heading ?? title) }
         } label: {
             Text(saved ? save["saved"] ?? "" : model.saving ? save["saving"] ?? "" : (words?.saveLabel(model.filters) ?? save["save"] ?? ""))
-                .font(Txt.label).foregroundStyle(.white)
+                .font(Txt.label).foregroundStyle(saved ? Palette.muted : .white)
                 .padding(.horizontal, 16).frame(minHeight: 36)
-                .background(Palette.blueFill, in: Capsule())
+                .background(saved ? Palette.panel2 : Palette.blueFill, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .disabled(saved || model.saving)
     }
 
@@ -677,7 +677,7 @@ struct FilterSheet: View {
             choices.append((value: o.value, label: o.label + count))
         }
         let current = f[key]
-        return ChipRow(choices: choices, selected: current ?? "") { v in set([key: v == current ? "" : v]) }
+        return ChipRow(choices: choices, selected: current ?? "", edges: true) { v in set([key: v == current ? "" : v]) }
     }
 
     private func tick(_ label: String, _ key: String, _ f: [String: String]) -> some View {

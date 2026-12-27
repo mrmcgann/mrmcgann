@@ -127,10 +127,14 @@ fun SavedSearchesRow(items: List<SavedSearch>, shared: Shared, nav: Nav) {
 @Composable
 fun SavedSearchList(list: List<SavedSearch>, shared: Shared, nav: Nav, delete: (SavedSearch) -> Unit) {
     val w = shared.words.saved
-    if (list.isEmpty()) Empty("No saved searches.", shared.words.watch.searchesEmpty) else Text(w["lede"], style = T.small)
-    list.forEach { s ->
-        Column {
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (list.isEmpty()) {
+        Empty("No saved searches.", shared.words.watch.searchesEmpty)
+        return
+    }
+    Text(w["lede"], style = T.small)
+    Column {
+        list.forEach { s ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     Modifier.weight(1f).clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

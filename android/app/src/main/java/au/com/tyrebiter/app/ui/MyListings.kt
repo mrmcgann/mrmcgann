@@ -35,13 +35,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +61,7 @@ import au.com.tyrebiter.app.data.MineLines
 import au.com.tyrebiter.app.data.MineWords
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Relisted
+import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellerOffer
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellerSale
@@ -264,7 +263,7 @@ fun MyListingsContent(
                 } else {
                     val counts = w.counts(listings)
                     val current = MineLines.tab(tab, counts, w.tabs.map { it.key })
-                    ChipRow(w.tabs.map { it.key to "${it.label} (${counts[it.key] ?: 0})" }, current, pick = pick)
+                    ChipRow(w.tabs.map { it.key to "${it.label} (${counts[it.key] ?: 0})" }, current, edges = true, pick = pick)
                     val shown = w.listings(listings, current)
                     if (shown.isEmpty()) Text(MineLines.noneInTab(w.tabs.firstOrNull { it.key == current }?.label.orEmpty()), style = T.muted)
                     shown.forEach { l -> MyListingRow(l, shared) { nav.push(Route.MyListing(l.id)) } }
@@ -805,17 +804,7 @@ private fun Bids(l: MyListing, words: WordSet, open: Boolean, toggle: (Boolean) 
         if (open) {
             l.bids.forEach { b ->
                 Column {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (b.isAuto) "Bidder (name hidden), auto" else "Bidder (name hidden)" },
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(b.bidder, style = T.muted.copy(color = C.ink), modifier = Modifier.blur(4.dp))
-                            if (b.isAuto) Text("· auto", style = T.small)
-                        }
-                        Text(Words.money(b.amount), style = T.strong)
-                        Text(MemberWords.dateTime(b.createdAt), style = T.small, modifier = Modifier.widthIn(min = 110.dp))
-                    }
+                    BidLine(b.bidder, b.isAuto, b.amount, MemberWords.dateTime(b.createdAt), Modifier.padding(vertical = 8.dp))
                     HorizontalDivider(color = C.line)
                 }
             }
@@ -902,7 +891,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
             sale.buyer?.let { b ->
                 Text(w["buyer"] + " " + (b.company?.takeIf { it.isNotEmpty() }?.let { "$it (${b.name})" } ?: b.name), style = T.body)
                 b.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
-                b.mobile?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
+                b.mobile?.takeIf { it.isNotEmpty() }?.let { Text(SellLines.phoneShown(it), style = T.body) }
             }
             TradeLines.refundLine(sale.refundDue, sale.refundedDay, seller = true)?.let { if (sale.refundedDay == null) Notice(it) else Text(it, style = T.body) }
             if (sale.refundDue != null && sale.refundedDay == null) {
@@ -930,7 +919,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
             )
             b.mobile?.takeIf { it.isNotEmpty() }?.let { mobile ->
                 // shown as words too: a phone link may do nothing on some devices
-                TextLink(mobile, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${mobile.filter { it.isDigit() || it == '+' }}".toUri())) } })
+                TextLink(SellLines.phoneShown(mobile), { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${mobile.filter { it.isDigit() || it == '+' }}".toUri())) } })
             }
             b.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
         }

@@ -61,7 +61,7 @@ export const ASKING_WORDS = {
   contact: "Contact the seller",
   phone: "Show phone number",
   phoneSignIn: "Log in to see the phone number",
-  phoneNote: "Only signed-in members see it.",
+  phoneNote: "Only logged-in members see it.",
   emailOnly: "The seller would like you to email them.",
   email: "Email the seller",
   emailLead: "We send your message, your name and your email address to the seller, who replies to you direct.",

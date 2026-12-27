@@ -163,7 +163,6 @@ struct TopUpBox: View {
             if methods.isEmpty { NoticeBox(text: "Topping up isn't available right now. Try again soon.") }
             PillButton(title: busy ? "One moment…" : ok ? "Top up \(Words.moneyAuto(n))" : "Top up", wide: true, height: compact ? 54 : 58) { Task { await go() } }
                 .disabled(busy || !ok || chosen == nil)
-                .opacity(busy || !ok || chosen == nil ? 0.5 : 1)
         }
     }
 
@@ -222,7 +221,7 @@ extension TopUpBox {
                     NavigationLink(value: Route.savedCards) {
                         Text((saved.isEmpty ? cw.payWord("save") : cw.payWord("manage")) + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                 }
             }
         }
@@ -314,7 +313,7 @@ struct CardChoiceRow: View {
             .filled(Palette.bg, radius: 16)
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 1.5))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }

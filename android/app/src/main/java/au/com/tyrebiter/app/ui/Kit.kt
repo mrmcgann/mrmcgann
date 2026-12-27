@@ -101,21 +101,23 @@ fun Tag(label: String, colour: Color, modifier: Modifier = Modifier, ink: Color 
 
 enum class ButtonKind { Blue, Soft, White, Danger, Dark }
 
+/** A button. One that can't be pressed yet is grey with quiet words, as the website's, so it can still be read. */
 @Composable
 fun PillButton(
     title: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Blue, icon: Ico? = null,
     enabled: Boolean = true, height: Dp = 52.dp,
 ) {
-    val (bg, fg) = when (kind) {
+    val (bg, ink) = when (kind) {
         ButtonKind.Blue -> C.blueFill to Color.White
         ButtonKind.Soft -> C.soft to C.ink
         ButtonKind.White -> C.card to C.ink
         ButtonKind.Danger -> C.badFill to Color.White
         ButtonKind.Dark -> C.ink to C.onInk
     }
+    val fg = if (enabled) ink else C.muted
     Button(
         onClick = onClick, modifier = modifier.height(height), shape = RoundedCornerShape(50), enabled = enabled,
-        colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg, disabledContainerColor = bg.copy(alpha = 0.5f), disabledContentColor = fg),
+        colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg, disabledContainerColor = C.panel2, disabledContentColor = fg),
         contentPadding = PaddingValues(horizontal = 20.dp),
     ) {
         if (icon != null) Glyph(icon, size = 18.dp, color = fg, modifier = Modifier.padding(end = 6.dp))

@@ -196,7 +196,6 @@ struct FixedOfferAcceptSheet: View {
                 }
             }
             .disabled(busy)
-            .opacity(busy ? 0.5 : 1)
             .accessibilityIdentifier("fixed-accept-yes")
             PillButton(title: w["keep"], kind: .soft, wide: true, action: close)
         }
@@ -447,7 +446,7 @@ private struct BidderTick: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bidder (name hidden), \(line)")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)

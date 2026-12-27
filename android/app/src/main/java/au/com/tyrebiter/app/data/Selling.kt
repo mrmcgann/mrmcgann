@@ -284,7 +284,7 @@ object SellLines {
 
     fun photosMost(max: Int) = "That's the most this listing can have ($max)."
     fun adding(n: Int) = "Adding $n…"
-    fun showPhoneHint(mobile: String) = "${if (mobile.isEmpty()) "" else "$mobile. "}Only signed-in members see it. Buyers can always email you through Tyrebiter instead."
+    fun showPhoneHint(mobile: String) = "${if (mobile.isEmpty()) "" else "$mobile. "}Only logged-in members see it. Buyers can always email you through Tyrebiter instead."
     /** A mobile number as a listing shows it ("0412 345 678"), as the website's phoneShown(); anything else as it is. */
     fun phoneShown(raw: String): String {
         val d = raw.filter { it in '0'..'9' }
