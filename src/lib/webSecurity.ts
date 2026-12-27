@@ -15,7 +15,8 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-DNS-Prefetch-Control": "off",
 };
 
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+// (a browser ends a script at its first closing tag, whatever else is written in that tag)
+const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 const JS_TYPES = new Set(["", "text/javascript", "application/javascript", "module"]);
 
 /** The scripts written into a page (not loaded from a file) that a browser runs. JSON blocks (Angular's state, the

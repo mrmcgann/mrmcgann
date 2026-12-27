@@ -67,6 +67,7 @@ const page = `<html><head><script>if(/tb_in=/.test(document.cookie))x()</script>
 <script type="text/javascript" id="ng-event-dispatch-contract">(()=>{})()</script><SCRIPT type='module'>m()</SCRIPT></head></html>`;
 const found = inlineScripts(page);
 ok('inline scripts: only the code a browser runs', JSON.stringify(found) === JSON.stringify(['if(/tb_in=/.test(document.cookie))x()', '(()=>{})()', 'm()']), JSON.stringify(found));
+ok('inline scripts: each ends where a browser ends it', JSON.stringify(inlineScripts('<script>a()</script\t\n x>b()<script>c()</SCRIPT >')) === JSON.stringify(['a()', 'c()']));
 ok('inline scripts: none in a plain page', inlineScripts('<p>no scripts</p>').length === 0);
 const csp = contentSecurityPolicy(['abc=', 'abc=', 'def='], { https: true, media: ['https://photos.example/storage', 'not a url'] });
 ok('policy: each fingerprint once', csp.includes("script-src 'self' 'sha256-abc=' 'sha256-def='"), csp);

@@ -1608,7 +1608,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const rv = (await c.query(`select body from notifications where kind = 'review' and user_id = $1`, [RI.buyer_id])).rows;
   await c.query('rollback');
   ok('reviews: nothing until the review link is set', none === 0, String(none));
-  ok('reviews: the buyer is asked after collection, good or bad', rv.length === 1 && /good or bad/.test(rv[0].body) && rv[0].body.includes('https://g.page/r/tyrebiter/review'), JSON.stringify(rv));
+  ok('reviews: the buyer is asked after collection, good or bad', rv.length === 1 && /good or bad/.test(rv[0].body) && rv[0].body.split(' ').pop() === 'https://g.page/r/tyrebiter/review', JSON.stringify(rv));
 }
 
 // ---------- live auctions, tenders, BPAY, damage map, write-off and "how it's sold" filters ----------

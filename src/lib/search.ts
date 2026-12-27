@@ -648,7 +648,7 @@ export function heading(f: SearchFilters) {
   if (f.view === "closed") return "Recently closed.";
   if (f.make && f.model) return `${f.make} ${f.model}.`;
   if (f.make) return `${f.make}.`;
-  if (f.type) return `${kindLabel(f.cat, f.type)}s.`.replace(/ss\.$/, "s.").replace(/ys\.$/, "ys.");
+  if (f.type) return `${kindLabel(f.cat, f.type)}s.`.replace(/ss\.$/, "s.");
   if (f.cat === "cheap") return "Under $5,000.";
   if (f.cat && CAT[f.cat]) return `${CAT[f.cat].label}.`;
   if (f.q) return "Search results.";

@@ -141,7 +141,8 @@ ok('cards: none unless a list', mailCards({ cards: 'x' }).length === 0 && mailCa
 const sent = mailFor(business, { id: 1, user_id: 'u1', channel: 'email', to_addr: 'a@b.au', kind: 'suggestions', title: 'Listings you might like: A and 1 more', body: E.suggestEmailBody(), link: '/',
   meta: { cards: [{ href: '/lot/7', img: 'https://tyrebiter.com.au/media/lot-photos/7/a.jpg', title: 'A <b>', line: 'Perth, WA' }, { href: '/lot/8', title: 'B', line: '' }] } }, (p) => 'SIG' + p.length);
 ok('the email: cards after the first paragraph, in the text and the HTML', sent.text.startsWith(`${E.SUGGEST_EMAIL.lede}\n\nA <b>\nPerth, WA\nhttps://tyrebiter.com.au/lot/7\n\nB\nhttps://tyrebiter.com.au/lot/8\n\n${E.SUGGEST_EMAIL.paid}`)
-  && sent.html.indexOf('href="https://tyrebiter.com.au/lot/7"') > sent.html.indexOf(E.SUGGEST_EMAIL.lede.replace(/'/g, "'")) && sent.html.indexOf('/lot/8') < sent.html.indexOf('Nobody paid'), sent.text);
+  && sent.html.includes(E.SUGGEST_EMAIL.lede) && sent.html.indexOf('href="https://tyrebiter.com.au/lot/7"') > sent.html.indexOf(E.SUGGEST_EMAIL.lede)
+  && sent.html.indexOf('/lot/7') < sent.html.indexOf('/lot/8') && sent.html.indexOf('/lot/8') < sent.html.indexOf('Nobody paid'), sent.text);
 ok('the email: escaped, "See more you might like", and the one-click unsubscribe', sent.html.includes('A &lt;b&gt;') && sent.html.includes('See more you might like')
   && Boolean(sent.headers?.['List-Unsubscribe']) && sent.text.includes('Manage alerts or unsubscribe'));
 ok("the API's sender says the same", read('api/src/Tyrebiter.Api/Words/OutboxWords.cs').includes('r.Kind == "suggestions" ? "See more you might like"')
