@@ -347,8 +347,8 @@ in-trade sellers (a personal seller's stays on the price, as Trade Me's casual s
 pick-up and shipping as shipping templates, Trade Me's Shipping Templates: used from List an item, put on many listings
 at once, or named in a stock file. Changing a template changes every listing on it that hasn't had a bid or a sale; the
 rest keep theirs until they're relisted. A template can offer combined shipping, a lower price (or none) for an item a
-buyer has sent with another from the same seller that isn't paid for yet, to the same address. Not yet: carriers and
-templates in the apps (delivery times are part 17).
+buyer has sent with another from the same seller that isn't paid for yet, to the same address. Not yet: carriers
+(delivery times are part 17; templates in the apps, stage 6, part 33).
 
 ## Stage 2, part 17: delivery times, sending it and the Free shipping filter (built)
 
@@ -390,8 +390,8 @@ within 30 days, with photos and screenshots: the seller gives their side within 
 out our team looks at both sides within 5 business days, writing to either side and closing it with what happened. Staff
 can cancel the sale on Tyrebiter and close the seller's account; we hold no member's money, so we never refund anyone
 ourselves. A report's pictures stay in the database, seen only by the two members and our team, and a closed report goes
-after 2 years. On the new website; the apps cancel and record the refund in place and open the reports on the website.
-Not yet: Trade Me's Buyer Protection (refunds through its own payments) and a seller's on-time record.
+after 2 years. On the new website; the apps cancel and record the refund in place, and have the reports themselves since
+stage 6, part 33. Not yet: Trade Me's Buyer Protection (refunds through its own payments) and a seller's on-time record.
 
 ## Stage 2, part 21: dealer services (built)
 
@@ -1206,7 +1206,7 @@ to show what was there when they left).
 
 Next: bids beside auto-bids (part 26, below), the category from the title (part 28), dark mode (part 31), tablet and
 Chromebook layouts (part 32), then the comparison's order: the apps catching up, background checks; with the availability calendar
-for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in the apps,
+for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier,
 sampling listings Claude passed, waiting times) after it.
 
 ## Stage 6, part 26: bids and auto-bids, with a limit on a bid (built)
@@ -1321,3 +1321,39 @@ GitHub, only here, because each new one had to be added to a list by hand. Every
 
 Next: the comparison's seventh build, the apps catching up with the website (shipping templates, paying fees by saved card or
 on a monthly invoice, dispute reports).
+
+## Stage 6, part 33: the apps catch up (built)
+
+Rory (28 December 2026 in Auckland, "okay next build 7 thanks"): the comparison's seventh build. Three things the
+website did that the apps couldn't, now in both, in the website's words and by its rules:
+
+- **Shipping templates.** My templates from My listings: each as a listing on it says it, made and changed on a page of
+  its own with every part the website asks for (where each cost delivers to, handling time, order cut-off, delivery
+  times, combined shipping), put on many listings at once, and deleted, asked first. In List an item, choosing one fills
+  the shipping step.
+- **Paying our fees.** A listing's fee and its promotions are paid from the balance, on a business's monthly account,
+  with a saved card (the phone checks it's them, then the bank if it wants to), or with a new card. A listing a dealer
+  package covers says so and costs nothing. A business's "Monthly invoicing" is in My Tyrebiter and opens on the
+  website, where it's asked for.
+- **Dispute reports.** A buyer files one from their purchase with pictures, and both sides read it, answer it and add to
+  it in the app, whichever they're told about it on; the buyer closes it once it's sorted.
+
+A free promotion our team gives shows on My listings, which it didn't in the apps. No migration; register section 110.
+
+Found and fixed on the way, most of it on the website: a listing paid for by card stayed a draft if the page was closed
+while the bank was still checking (Stripe's own message lists it now); a seller paying by card was told their listing
+would be checked first, which it isn't; a fee that went on a business's account said it came off its balance, and one
+with nothing to pay talked about a tax invoice; a template lost a delivery time picked before its cost had a name, and
+always said its cut-off in Brisbane time; choosing a template didn't show that one of its costs only delivers to one
+state until the draft was opened again; a business adding a video to a new parts listing was told it needed the store it
+already has; closing a dispute report said "Keep waiting" on the button that keeps it open; and a box to type in, or a
+quiet button, couldn't be seen inside a grey box (it's white there now, as in the apps).
+
+For Rory, before the iPhone app goes to Apple: Apple may say a listing's promotion has to be bought through Apple, which
+takes a share. Trade Me's app takes a card for its fees as ours does, and from 1 March 2027 a court's orders stop Apple
+insisting on it in Australia, unless Apple's appeal changes that (section 110 has what to check and what to do if it
+says no).
+
+Not yet: a video on a dispute report, and changing feedback once after a dispute is sorted out, as Trade Me allows.
+
+Next: the comparison's eighth build, background checks run again when an offer is accepted.

@@ -147,11 +147,23 @@ listings (below). The rules and sentences are the website's (`src/lib/makeOffer.
 `seller-offers.json`, `purchase-arranged.json`). Screenshots "Listing, make an offer", "Make an offer, how much",
 "Listing, a counter-offer" and "Purchase, by an offer".
 
+Dispute reports (migration 96; `docs/legal-basis.md` section 50; `ui/Disputes.kt`, `data/Disputes.kt`) are filed, read
+and answered here, by the buyer and the seller alike, as on the website. A purchase's "File a dispute report"
+(`FileDisputeScreen`) offers each reason, one that can't be chosen yet saying from when, then what happened and up to 5
+pictures; the report (`DisputeScreen`) says where it's up to, who's on the other side and how to reach them, the sale,
+and everything said, each side adding to it with pictures, and the buyer closing it once it's sorted. A picture is
+redrawn on the phone as a JPEG (`redrawn()`), kept in memory only, and asked for with the member's own sign-in, never by
+an address anyone could open; one that didn't go up is said on the report, and what was written stays. Writing to the
+other side goes through the phone's own email and phone apps. The words are shared.json's `buy.dispute`, the lines
+(`DisputeLines`) the website's (`src/lib/disputes.ts`), held by app.json's cases and `DisputeTest`, which reads the API's
+own answers (`tests/fixtures/api/dispute-form.json`, `dispute.json`, `dispute-closed.json`). Screenshots "File a dispute
+report", "A dispute report" and "A dispute report, closed".
+
 ## Selling
 
 List an item is the website's own (`ui/ListItem.kt`, `ui/PlanPicker.kt`; `data/Selling.kt`): the category and its
 kind, the details, photos, the price (an auction, or an asking price), pick-up and payment, the seller's promises,
-then how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft and checked by
+then how it's shown and paying for it (below); it goes live straight away. Each step is saved as a draft and checked by
 the API in the website's words, so a draft can be finished here or on the website. Its state is a ViewModel
 (`ListItemModel`), so turning the phone or topping up on the way keeps where they were, and photos keep going up.
 Photos come from Android's photo picker (no permission asked) or the camera app (`TakePicture`, writing to the app's
@@ -161,6 +173,28 @@ goes, so where and when it was taken stays behind. Every word is the website's (
 changed here too until its first bid (`ListItemModel.editState`: each part a tab, what stays once it's live shown as
 it is, saved together, a higher price band paid once the seller agrees). Screenshots: "List an item, asking price",
 "List an item, how it's shown" and "Edit a live listing".
+
+Paying our fees (`PlanState`, `ui/PlanPicker.kt`; `PlanPay`, `PlanPaid`, `data/Selling.kt`) offers each way that can pay
+for it, as the website's does: the balance (what it can spend with AutoPay on), a business's monthly account (or why it
+can't take it: on hold, or over its limit), a saved card and a new one. A listing a dealer package covers says so and
+costs nothing. The app asks `POST /api/listing-fee` `{ …, method: "card", app: true }`, and with `card` a saved one,
+after the phone has checked it's them (`StripeCards.confirm`); Stripe's sheet or its bank check follows when there's
+something to do, then `{ lotId, intentId }` lists it. Stripe's message to the API lists it too, so a listing that's paid
+for goes live even if the app is closed first. A fee for a higher price band on a live listing goes on the account while
+it can. Screenshots "List an item, how to pay" and "List an item, covered by a dealer package", from
+`tests/fixtures/api/plan-account.json` and `plan-covered.json`.
+
+Shipping templates (migration 92; `ui/ShippingTemplates.kt`, `data/ShipTemplates.kt`): each template as a listing on it
+says it, how many are on it, making and changing one with List an item's own shipping controls (`ShippingParts`), its
+handling time, cut-off, destinations and delivery times, combined shipping, putting one on many listings at once, and
+deleting one, asked on the page. From My listings and List an item's Shipping step, where choosing one fills the step in
+and changing anything takes it off. The API checks each save and answers in the website's words. The words are
+shared.json's `words.templates`, the rules `TemplateLines` and `TemplateDraft`, held by app.json's cases and
+`ShipTemplateTest` (`tests/fixtures/api/shipping-templates.json`). Screenshots "Shipping templates", "A shipping
+template" and "List an item, a shipping template".
+
+A business asks for monthly invoicing, and sees its invoices, on the website: My Tyrebiter's "Monthly invoicing" opens
+it in the phone's browser.
 
 My listings is the website's own (`ui/MyListings.kt`; `data/Mine.kt`): buyers' questions to answer, the tabs with their
 counts, and each listing's page with what it needs next: finishing or deleting a draft, paying to list, the reserve,
@@ -317,9 +351,9 @@ no advertising ID (its manifest removes the permission, should a library ever as
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
-needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), a member's
-page, List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with `?tab=`), every
-store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with
+needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase, filing a dispute
+report on it, and a report: `/account/disputes/…`), a member's page, List an item (`/sell/new`, a draft with `?id=`), My
+listings (`/sell/dashboard`, a tab with `?tab=`), shipping templates (`/sell/shipping-templates`), every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with
 `#section`), the legal documents (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`,
 with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), signing in and
 joining. Every other page of the website opens in the phone's browser (`Browser.open`), never back into the app.
