@@ -938,6 +938,7 @@ struct SheetPage<Content: View>: View {
                     content()
                 }
                 .padding(Metrics.gutter)
+                .fitsSheet()
             }
             .background(Palette.bg)
             .toolbar {

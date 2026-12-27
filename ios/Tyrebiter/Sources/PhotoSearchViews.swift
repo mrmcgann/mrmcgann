@@ -82,6 +82,7 @@ struct PhotoSearchSheet: View {
                     }
                 }
                 .padding(Metrics.gutter)
+                .fitsSheet()
             }
             .background(Palette.bg)
             .navigationTitle(w?["title"] ?? "")

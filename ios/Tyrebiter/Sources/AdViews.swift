@@ -266,6 +266,7 @@ struct AdOptionsSheet: View {
                     }
                 }
                 .padding(Metrics.gutter)
+                .fitsSheet()
             }
             .background(Palette.bg)
             .navigationTitle(words["title"])

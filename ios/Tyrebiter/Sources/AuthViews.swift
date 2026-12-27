@@ -88,6 +88,7 @@ struct SignInForm: View {
                     error = words
                 })
                 .padding(Metrics.gutter)
+                .fitsSheet()
             } else {
                 form
             }
@@ -116,6 +117,7 @@ struct SignInForm: View {
             Text(app.words.join?.note ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }
         .padding(Metrics.gutter)
+        .fitsSheet()
     }
 
     /// Logged in (the password alone, a second step, or a passkey).
@@ -218,6 +220,7 @@ struct JoinFlow: View {
                 }
             }
             .padding(Metrics.gutter)
+            .fitsSheet()
         }
         .scrollDismissesKeyboard(.interactively)
         .task {
@@ -717,6 +720,7 @@ struct ForgotForm: View {
                 Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
             }
             .padding(Metrics.gutter)
+            .fitsSheet()
         }
         .scrollDismissesKeyboard(.interactively)
     }
