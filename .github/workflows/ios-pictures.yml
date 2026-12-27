@@ -23,8 +23,8 @@ concurrency:
 jobs:
   draw:
     name: Draw the iPhone app's screens
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: macos-26-intel
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
