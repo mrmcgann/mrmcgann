@@ -74,14 +74,14 @@ import kotlin.random.Random
 // Ads in the app (migration 121; register section 69): the website's ad spots where they fit on a phone, as the reference site runs
 // ads in its own app (its media kit: a 300x250 in search, listings, the watchlist and the home screen, and its native ads
 // in search results). What a spot shows is the website's pick (AdLines.pick = adFor()), aimed at what the page is about,
-// and a business's Deal Booster (migration 149) only at its own audience. Each ad says it's an ad and carries its options
+// and a business's Dealer Ads (migration 149) only at its own audience. Each ad says it's an ad and carries its options
 // ("About this ad": why it's there, the way to turn off ads based on what you look at, and reporting it). A view is
 // counted once half of it has been on screen for a second, and a tap is counted on its way: our own pages open in the
 // app, anything else in the phone's browser.
 
 /**
  * What the ad spots pick from (GET /api/ads): loaded when a screen with a spot shows, at most once a minute (the edge keeps
- * it a minute too); and the Deal Boosters the member's in (GET /api/ads/mine, migration 149), asked once they're signed in
+ * it a minute too); and the Dealer Ads the member's in the audience of (GET /api/ads/mine, migration 149), asked once they're signed in
  * and a running ad has an audience, kept only in memory. Without an API (the screenshots) it only shows what it was
  * given, and asks for nothing.
  */
@@ -324,7 +324,7 @@ fun NativeAd(banner: AdBanner, ctx: AdContext, words: AdWords, nav: Nav, modifie
 }
 
 /**
- * "About this ad": why it's there (what it was aimed at, and for a business's Deal Booster why it's theirs), what
+ * "About this ad": why it's there (what it was aimed at, and for a business's Dealer Ads why they're theirs), what
  * advertisers never learn and the way to turn off ads based on what they look at (Recently viewed), without leaving the
  * app, and reporting it, logged in or not. A report goes to our team's queue.
  */
@@ -338,7 +338,7 @@ fun AdOptionsDialog(banner: AdBanner, spot: String, words: AdWords, chosen: Stri
     }
 }
 
-/** What "About this ad" says and asks (the screenshots draw it on its own); `chosen` is why a Deal Booster is theirs. */
+/** What "About this ad" says and asks (the screenshots draw it on its own); `chosen` is why Dealer Ads are theirs. */
 @Composable
 fun AdOptions(banner: AdBanner, spot: String, words: AdWords, chosen: String? = null, switch: (() -> Unit)? = null) {
     val ads = LocalAds.current

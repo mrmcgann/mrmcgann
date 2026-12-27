@@ -13,9 +13,9 @@ export interface AdsData { settings: AdSettings; banners: Banner[] }
  * shared by every spot on every page (the first website's AdsProvider). The server asks too, so the spots are drawn
  * the same in the page it sends and in the browser.
  *
- * And (migration 149; register section 98) the member's own audience: the business Deal Boosters they're in (GET
+ * And (migration 149; register section 98) the member's own audience: the Dealer Ads they're in (GET
  * /api/ads/mine), asked for in the browser only, only while someone's logged in and a running ad has an audience, and
- * kept here for the page's spots alone (never sent anywhere). Until it's known, a Deal Booster with an audience shows only
+ * kept here for the page's spots alone (never sent anywhere). Until it's known, Dealer Ads with an audience shows only
  * where the page searches near one of its postcodes.
  */
 @Injectable({ providedIn: 'root' })
@@ -26,7 +26,7 @@ export class Ads {
     map((r): AdsData => ({ settings: adSettings(r?.settings), banners: Array.isArray(r?.banners) ? r.banners : [] })),
     catchError(() => of<AdsData>({ settings: AD_DEFAULTS, banners: [] })),
   ), { initialValue: null });
-  /** the Deal Boosters this member is in, by why: null while it isn't known (or nobody's logged in) */
+  /** the Dealer Ads this member's in the audience of, by why: null while it isn't known (or nobody's logged in) */
   readonly mine = signal<AdAudience | null>(null);
   private asking: Promise<void> | null = null;
 

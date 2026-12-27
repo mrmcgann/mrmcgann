@@ -91,7 +91,7 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
 
     fun price(v: PlanView): Double = Plans.price(plan(v), v.packagePrices, v.extraPrices, included)
     fun due(v: PlanView): Double = max(MemberWords.jsRound((price(v) - v.paid) * 100) / 100, 0.0)
-    /** What the balance can't cover: while Autobiller's on (migration 133), a fee can take it below zero, as far as its room. */
+    /** What the balance can't cover: while AutoPay's on (migration 133), a fee can take it below zero, as far as its room. */
     fun short(v: PlanView): Double = max(MemberWords.jsRound((due(v) - v.spendable) * 100) / 100, 0.0)
     fun showSub(v: PlanView): Boolean = Plans.has(plan(v), "subtitle", included)
     fun includes(pkg: String, extra: String): Boolean = extra in included(pkg)
@@ -260,7 +260,7 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onD
             Text("${SellLines.balanceShort(MemberWords.moneyAuto(v.balance))} ${w.plan["short"]}", style = T.muted.copy(color = C.ink))
             PillButton(w.plan["topItUp"], { nav.push(Route.Balance) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
         } else if (due > v.balance && covers.isNotEmpty()) {
-            // Autobiller (migration 133) lets this take the balance below zero: say so
+            // AutoPay (migration 133) lets this take the balance below zero: say so
             Text(covers, style = T.muted.copy(color = C.ink))
         }
         plan.problem?.let { Notice(it) }

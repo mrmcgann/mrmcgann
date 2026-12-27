@@ -8450,7 +8450,7 @@
         "place": "It's shown to members in postcodes the business chose, and the postcode on your account is one of them.",
         "looked": "It's shown to members who looked at the business's listings, or listings like them, in the last 30 days, and you did.",
         "never": "Advertisers never learn who you are, where you live or what you've looked at.",
-        "personal": "Most ads are chosen only by what's on the page. A business's Deal Booster can also be shown to members in its postcodes, or who looked at its listings or ones like them.",
+        "personal": "Most ads are chosen only by what's on the page. A business's Dealer Ads can also be shown to members in its postcodes, or who looked at its listings or ones like them.",
         "personalLink": "Ads based on what you look at",
         "report": "Report this ad",
         "reportLede": "Tell us what's wrong with it. Our team looks at every report, usually within a business day.",
@@ -8645,7 +8645,7 @@
       },
       "switch": {
         "title": "Show me ads based on what I look at",
-        "hint": "A business that books a Deal Booster with us can show its ads to members in the postcodes it chooses, or who looked at its listings, or listings like them, in the last 30 days. Which are for you is worked out only when your own browser or app asks, and the business never learns who saw its ads.",
+        "hint": "A business that books Dealer Ads with us can show them to members in the postcodes it chooses, or who looked at its listings, or listings like them, in the last 30 days. Which are for you is worked out only when your own browser or app asks, and the business never learns who saw its ads.",
         "off": "Off: we won't show you ads for where you live or what you've looked at."
       }
     },
@@ -8745,7 +8745,7 @@
         "title": "Saved cards.",
         "menu": "Saved cards",
         "menuSub": "Pay your Tyrebiter fees in a tap",
-        "lede": "Save a card to pay Tyrebiter's fees in a tap: a top-up, a listing fee or a promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on Autobiller with it.",
+        "lede": "Save a card to pay Tyrebiter's fees in a tap: a top-up, a listing fee or a promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on AutoPay with it.",
         "keep": "Stripe keeps your card. Tyrebiter never sees or stores your card number, only its type, last four digits and expiry, so you know which card it is.",
         "own": "Save only cards in your own name.",
         "add": "Add a card",
@@ -8760,8 +8760,8 @@
         "remove": "Remove",
         "removeAsk": "Remove your {card}?",
         "removeLead": "We'll take it off your account and off Stripe. You can save it again any time.",
-        "autobiller": "Autobiller charges this card each Thursday.",
-        "removeAutobiller": "Autobiller charges this card, so removing it turns Autobiller off.",
+        "autopay": "AutoPay charges this card each Thursday.",
+        "removeAutoPay": "AutoPay charges this card, so removing it turns AutoPay off.",
         "removeYes": "Remove it",
         "keepIt": "Keep it",
         "removing": "Removing…",
@@ -8792,7 +8792,7 @@
         "paid": "Paid with your {card}."
       }
     },
-    "autobiller": {
+    "autopay": {
       "limits": {
         "day": 4,
         "hour": 9,
@@ -8802,16 +8802,16 @@
         "late": 2
       },
       "balance": {
-        "on": "Autobiller is on: each Thursday we charge your {card} what you owe in fees.",
+        "on": "AutoPay is on: each Thursday we charge your {card} what you owe in fees.",
         "off": "Have what you owe in Tyrebiter fees charged to a saved card each Thursday, with an email the day before.",
-        "manage": "Autobiller",
-        "setUp": "Set up Autobiller",
+        "manage": "AutoPay",
+        "setUp": "Set up AutoPay",
         "onWebsite": "Manage it on the website",
-        "owesCharge": "Autobiller charges {total} on {day}.",
-        "owesNext": "Autobiller charges what you owe on {day}."
+        "owesCharge": "AutoPay charges {total} on {day}.",
+        "owesNext": "AutoPay charges what you owe on {day}."
       },
       "pay": {
-        "covers": "With Autobiller on, this can take your balance below zero: we charge what you owe on Thursday."
+        "covers": "With AutoPay on, this can take your balance below zero: we charge what you owe on Thursday."
       }
     },
     "photo": {

@@ -99,7 +99,7 @@ extension TyrebiterAPI {
         try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "suggest-email", "on": .bool(on)]))
     }
 
-    /// "Show me ads based on what I look at" (migration 149): off, no business's Deal Booster is shown to them for where
+    /// "Show me ads based on what I look at" (migration 149): off, no business's Dealer Ads are shown to them for where
     /// they live or what they looked at.
     public func adsPersonal(_ on: Bool) async throws -> RecentlyViewed {
         try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "ads", "on": .bool(on)]))

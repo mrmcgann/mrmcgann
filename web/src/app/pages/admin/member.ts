@@ -9,7 +9,7 @@ import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, pa
 import { RISK_PAGE, cardRating, cardRatingLook, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { cardLine, type SavedCard } from '@/lib/savedCards';
-import { AUTOBILLER_STAFF, chargeLine, staffAutobillerLine, type StaffAutobiller } from '@/lib/autobiller';
+import { AUTOPAY_STAFF, chargeLine, staffAutoPayLine, type StaffAutoPay } from '@/lib/autopay';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { Staff, saidNote, staffData } from '../../core/staff';
@@ -53,8 +53,8 @@ export interface StaffMemberHistory {
   card_blocks?: StaffCardBlock[];
   /** the cards they've saved to pay with (migration 132: admin_member_saved_cards(), never Stripe's ids) */
   saved?: (SavedCard & { country: string | null })[];
-  /** their Autobiller (migration 133: admin_member_autobiller()) */
-  autobiller?: StaffAutobiller | null;
+  /** their AutoPay (migration 133: admin_member_autopay()) */
+  autopay?: StaffAutoPay | null;
   /** the fees we took from them, what's left of each, and the refunds (migration 142: admin_fees()) */
   fee_refunds?: FeeRefundsData | null;
   /** the price tests they saw or were told of, and those planned or running they're in (migration 145: admin_member_price_tests()) */
@@ -228,10 +228,10 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         } @empty { <span class="muted">{{ w.none }}</span> }
         <h2 style="font-size:22px;font-weight:800">{{ ab.title }}</h2>
         <p class="hint" style="margin:0">{{ ab.lead }}</p>
-        <span data-testid="admin-member-autobiller">{{ abLine(d.autobiller) }}</span>
-        @for (c of d.autobiller?.charges ?? []; track c.id) { <span class="muted" [attr.data-testid]="'admin-autobiller-charge-' + c.id">{{ abCharge(c) }}</span> }
-        @if (d.autobiller?.on && staff.can('autobiller-off')) {
-          <span class="pill-row"><tb-staff-action action="autobiller-off" [payload]="{ userId: d.profile.id }" [label]="ab.turnOff" [field]="{ name: 'why', placeholder: ab.turnOffWhy }" tone="bad" testid="member-autobiller-off" (done)="after($event)" /></span>
+        <span data-testid="admin-member-autopay">{{ abLine(d.autopay) }}</span>
+        @for (c of d.autopay?.charges ?? []; track c.id) { <span class="muted" [attr.data-testid]="'admin-autopay-charge-' + c.id">{{ abCharge(c) }}</span> }
+        @if (d.autopay?.on && staff.can('autopay-off')) {
+          <span class="pill-row"><tb-staff-action action="autopay-off" [payload]="{ userId: d.profile.id }" [label]="ab.turnOff" [field]="{ name: 'why', placeholder: ab.turnOffWhy }" tone="bad" testid="member-autopay-off" (done)="after($event)" /></span>
         }
         <h2 style="font-size:22px;font-weight:800">{{ pt.memberHead }}</h2>
         <p class="hint" style="margin:0">{{ pt.memberLead }}</p>
@@ -307,13 +307,13 @@ export class AdminMemberPage {
   readonly money = (n: number | null | undefined, cents = false) => money(n, cents);
   readonly when = dateTime;
   readonly cardLine = cardLine;
-  /** their Autobiller (migration 133) */
-  readonly ab = AUTOBILLER_STAFF;
+  /** their AutoPay (migration 133) */
+  readonly ab = AUTOPAY_STAFF;
   /** price tests (migration 145) */
   readonly pt = PRICE_TESTS_PAGE;
   testDay(at: string): string { return priceDay(brisbaneDayOf(at)); }
-  abLine(a: StaffAutobiller | null | undefined): string { return staffAutobillerLine(a, (iso) => this.when(iso)); }
-  abCharge(c: StaffAutobiller['charges'][number]): string { return chargeLine(c); }
+  abLine(a: StaffAutoPay | null | undefined): string { return staffAutoPayLine(a, (iso) => this.when(iso)); }
+  abCharge(c: StaffAutoPay['charges'][number]): string { return chargeLine(c); }
   readonly name = fullName;
   readonly someone = someone;
   readonly label = patternLabel;

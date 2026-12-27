@@ -92,7 +92,7 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
               <tbody>
                 @for (x of d.campaigns; track x.id) {
                   <tr [attr.data-testid]="'campaign-' + x.id">
-                    <td style="min-width:200px"><b>{{ ref(x) }}: {{ x.advertiser }}</b>@if (x.store_id) { <span class="status-pill" style="background:var(--sky);margin-left:6px" [attr.data-testid]="'campaign-booster-' + x.id">{{ c.booster }}</span> }<br /><span class="muted">{{ x.name }}</span></td>
+                    <td style="min-width:200px"><b>{{ ref(x) }}: {{ x.advertiser }}</b>@if (x.store_id) { <span class="status-pill" style="background:var(--sky);margin-left:6px" [attr.data-testid]="'campaign-dealer-ads-' + x.id">{{ c.dealerAds }}</span> }<br /><span class="muted">{{ x.name }}</span></td>
                     <td style="min-width:200px">{{ bought(x) }}@if (x.buy === 'views') {<br /><span class="muted">{{ aim(x) }}</span>}</td>
                     <td style="white-space:nowrap">{{ w.dates(campaignDay(x.starts_on), campaignDay(x.ends_on)) }}</td>
                     <td><span class="status-pill" [style.background]="campaignPill(x)" [attr.data-testid]="'campaign-status-' + x.id">{{ state(x).label }}</span></td>
@@ -176,7 +176,7 @@ export class AdminAdsPage {
   /** a campaign: "new" to book one, or its id (?c=) */
   readonly campaignAsked = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('c'))), { initialValue: null });
   readonly campaignId = computed(() => { const n = Number(this.campaignAsked()); return Number.isSafeInteger(n) && n > 0 ? n : null; });
-  /** a new Deal Booster's business, from its row on Admin → Stores (?c=new&store=<id>; migration 149) */
+  /** a new Dealer Ads campaign's business, from its row on Admin → Stores (?c=new&store=<id>; migration 149) */
   readonly storeAsked = toSignal(this.route.queryParamMap.pipe(map((q) => { const n = Number(q.get('store')); return Number.isSafeInteger(n) && n > 0 ? n : null; })), { initialValue: null });
   /** an ad's reports (?r=<id>, from the queue) */
   readonly reportsFor = toSignal(this.route.queryParamMap.pipe(map((q) => { const n = Number(q.get('r')); return Number.isSafeInteger(n) && n > 0 ? n : null; })), { initialValue: null });

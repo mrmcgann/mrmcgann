@@ -569,10 +569,10 @@ public static partial class HealthChecks
                         $"Checked {Ago(age)} ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it."));
         }
 
-        // ---- Autobiller (migration 133): every five minutes the clock emails Wednesday's charges and takes Thursday's. One
+        // ---- AutoPay (migration 133): every five minutes the clock emails Wednesday's charges and takes Thursday's. One
         // not taken on time is a failure (its member was told what we'd charge), one too late to take a warning; nothing
         // shows until it has run once
-        if ((s["marks"] as JsonObject)?["autobiller"] is JsonObject ab && Js.Truthy(ab["at"]))
+        if ((s["marks"] as JsonObject)?["autopay"] is JsonObject ab && Js.Truthy(ab["at"]))
         {
             const string AreaMoney = "Money";
             var v = ab["value"] as JsonObject;
@@ -581,18 +581,18 @@ public static partial class HealthChecks
             var tooLate = Count("late");
             var age = now - Js.DateMs(Js.String(ab["at"]));
             Add(notTaken != 0
-                ? new("money.autobiller", AreaMoney, "fail", $"{Plural(notTaken, "Autobiller charge")} not taken on time",
+                ? new("money.autopay", AreaMoney, "fail", $"{Plural(notTaken, "AutoPay charge")} not taken on time",
                     "Their members were emailed the day before with what we'd charge on Thursday from 9 am Brisbane, and it hasn't been taken.",
                     "If the clock is running, look for its errors below. A charge more than two days late is never taken, and its member is told again before the next one.")
                 : tooLate != 0
-                    ? new("money.autobiller", AreaMoney, "warn", $"{Plural(tooLate, "Autobiller charge")} too late to take this week",
+                    ? new("money.autopay", AreaMoney, "warn", $"{Plural(tooLate, "AutoPay charge")} too late to take this week",
                         "The clock wasn't running when they were due, so they weren't taken. Their members still owe it, and they're told again before next week's charge.",
                         "Look at the clock's last hour below to see when it stopped.")
                     : !(age <= 30 * Min)
-                        ? new("money.autobiller", AreaMoney, "warn", $"Autobiller hasn't run for {Ago(age)}",
+                        ? new("money.autopay", AreaMoney, "warn", $"AutoPay hasn't run for {Ago(age)}",
                             "The clock runs it every five minutes: the emails on Wednesday and the charges on Thursday.",
                             "If the clock is running, look for its errors below.")
-                        : new("money.autobiller", AreaMoney, "ok", "Autobiller is up to date",
+                        : new("money.autopay", AreaMoney, "ok", "AutoPay is up to date",
                             $"{Plural(Count("on"), "member")} with it on. In the last week, {Plural(Count("paid"), "charge")} paid and {Plural(Count("failed"), "charge")} didn't go through."));
         }
 

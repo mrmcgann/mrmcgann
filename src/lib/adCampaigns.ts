@@ -2,10 +2,10 @@
 // it's aimed at, how it's going, and the database's refusals word for word (admin_ad_campaign_save and friends). The
 // way the reference site sells its display ads: by the Daily Buy, the Weekly Buy or the CPM Buy, booked for an advertiser by our
 // team (an insertion order), with up to three banners. What a spot shows is ads.ts; staff's page words are ADS_PAGE in
-// staffWords.ts. A Deal Booster (migration 149; register section 98) is a campaign for a business with its store on show,
+// staffWords.ts. Dealer Ads (migration 149; register section 98) are a campaign for a business with its store on show,
 // aimed at its audience too. Pure: the website and the tests share it.
 
-import { AD_SIZES, AD_SPOTS, BOOSTER_LIMITS, BOOSTER_SPOTS, isSize, isSpot, type AdBuy, type AdSize, type AdSpot } from "./ads.ts";
+import { AD_SIZES, AD_SPOTS, DEALER_ADS_LIMITS, DEALER_ADS_SPOTS, isSize, isSpot, type AdBuy, type AdSize, type AdSpot } from "./ads.ts";
 import { money } from "./format.ts";
 import { DISCOVER_ORDER } from "./marketplace.ts";
 import { CATEGORIES, STATE_NAMES } from "./vehicles.ts";
@@ -29,7 +29,7 @@ export const AIM_SPOTS: AdSpot[] = ["search", "rail", "lot", "native", "large"];
 /** The spots bought only by the thousand views (ad_views_spots()): a native ad among the listings (migration 120), and a
  *  large banner or video there (migration 146), as the reference site sells its own. */
 export const VIEWS_ONLY_SPOTS: AdSpot[] = ["native", "large"];
-export { BOOSTER_LIMITS, BOOSTER_SPOTS };
+export { DEALER_ADS_LIMITS, DEALER_ADS_SPOTS };
 /** The states and territories a campaign can be aimed at, by their codes, A to Z. */
 export const AIM_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
 /** The categories a campaign can be aimed at: the marketplace's, in the reference site's order. */
@@ -72,17 +72,17 @@ export const CAMPAIGN_ERRORS = {
   banners: "a campaign has three banners at most: stop one first",
   // migration 119: "We've talked to them" (admin_ad_campaign_noted())
   noted: "that campaign isn't behind or short of its views",
-  // migration 149: a Deal Booster (a business's own ads, aimed at its audience too)
+  // migration 149: Dealer Ads (a business's own ads, aimed at its audience too)
   store: "choose the business",
-  storeLive: "a Deal Booster is for a business with its store on show",
+  storeLive: "Dealer Ads are for a business with its store on show",
   storeLocked: "a campaign's business stays the same once it has a banner: book a new campaign instead",
   postcodes: "list postcodes of 4 numbers, each one in Australia",
-  postcodesMany: "a Deal Booster can be aimed at up to 200 postcodes",
+  postcodesMany: "Dealer Ads can be aimed at up to 200 postcodes",
   remarket: "say whether it goes to members who looked at the business's listings or listings like them",
-  audience: "only a Deal Booster can be aimed at where people live or what they looked at",
-  boosterBuy: "a Deal Booster is bought by the thousand views",
-  boosterSpot: "a Deal Booster runs on the home page or in search results",
-  boosterLeast: "a Deal Booster is at least $1,230 before GST, and at least $410 a month before GST",
+  audience: "only Dealer Ads can be aimed at where people live or what they looked at",
+  dealerAdsBuy: "Dealer Ads are bought by the thousand views",
+  dealerAdsSpot: "Dealer Ads run on the home page or in search results",
+  dealerAdsLeast: "Dealer Ads cost at least $1,230 before GST, and at least $410 a month before GST",
 };
 /** A refusal as the member reads it: its first letter a capital, ending with a full stop (errorWords' pass-through). */
 export const sentence = (w: string) => `${w[0].toUpperCase()}${w.slice(1)}${/[.!?]$/.test(w) ? "" : "."}`;
@@ -115,11 +115,11 @@ export function campaignPrice(c: { buy: AdBuy; rate: number; starts_on: string; 
 }
 /** GST on it, to the cent (a tenth: advertising here is a taxable supply). */
 export const campaignGst = (exGst: number) => cents(exGst / 10);
-/** The least a Deal Booster on these dates costs before GST: its least, or its monthly least for that many days if more
+/** The least Dealer Ads on these dates cost before GST: their least, or their monthly least for that many days if more
  *  (round(monthly × days / month, 2), as the database works it out). */
-export const boosterLeast = (from: string, to: string) =>
-  Math.max(BOOSTER_LIMITS.least, cents((BOOSTER_LIMITS.monthly * campaignDays(from, to)) / BOOSTER_LIMITS.month));
-/** A postcode a Deal Booster can name: 4 numbers (the database also checks it's one in Australia). */
+export const dealerAdsLeast = (from: string, to: string) =>
+  Math.max(DEALER_ADS_LIMITS.least, cents((DEALER_ADS_LIMITS.monthly * campaignDays(from, to)) / DEALER_ADS_LIMITS.month));
+/** A postcode Dealer Ads can name: 4 numbers (the database also checks it's one in Australia). */
 export const POSTCODE = /^[0-9]{4}$/;
 /** The postcodes typed into staff's box, as the API reads them (campaignInput()): split at spaces, commas and semicolons. */
 export const postcodesOf = (t: string) => t.split(/[ \t\r\n,;]+/).filter((x) => x.length > 0);
@@ -144,7 +144,7 @@ export type CampaignRow = {
   views: number | null; rate: number; categories: string[]; states: string[]; price_min: number | null; price_max: number | null;
   status: "booked" | "paused" | "cancelled"; note: string | null; cancelled_why: string | null; price: number; banners: number; running: number;
   shown: number; clicks: number; today: number;
-  /** a Deal Booster's business (migration 149) and audience: its postcodes, and whether it goes to members who looked at
+  /** Dealer Ads' business (migration 149) and audience: its postcodes, and whether it goes to members who looked at
    *  the business's listings or ones like them */
   store_id?: number | null; store?: { id: number; name: string; slug: string; live?: boolean } | null; postcodes?: string[]; remarket?: boolean;
 };
@@ -185,12 +185,12 @@ export const boughtLine = (c: Pick<CampaignRow, "buy" | "spot">) => `${AD_BUYS[c
 export type CampaignFields = {
   id: number | null; name: string; advertiser: string; contact: string; spot: string; buy: string; starts_on: string; ends_on: string;
   views: number | null; rate: number | null; categories: string[]; states: string[]; price_min: number | null; price_max: number | null; note: string;
-  /** a Deal Booster's business (null: any other advertiser), its postcodes and remarketing (migration 149) */
+  /** Dealer Ads' business (null: any other advertiser), its postcodes and remarketing (migration 149) */
   store?: number | null; postcodes?: string[]; remarket?: boolean;
 };
 
 /** What's wrong with a campaign before it's sent: the database's own checks (admin_ad_campaign_save), in its words.
- *  `was` is the campaign as saved, when it's a change; `today` is Brisbane's. A Deal Booster's advertiser and email are its
+ *  `was` is the campaign as saved, when it's a change; `today` is Brisbane's. Dealer Ads' advertiser and email are its
  *  business's when they're left empty, and whether its store is on show (and each postcode is one in Australia) is the
  *  database's to say. */
 export function campaignProblem(f: CampaignFields, today: string, was?: Pick<CampaignRow, "starts_on" | "ends_on" | "spot" | "buy" | "banners" | "shown"> & { store_id?: number | null } | null): string | null {
@@ -231,12 +231,12 @@ export function campaignProblem(f: CampaignFields, today: string, was?: Pick<Cam
     if (!AIM_SPOTS.includes(f.spot as AdSpot)) return say(e.aimSpot);
   }
   if (pcs.some((p) => !POSTCODE.test(p))) return say(e.postcodes);
-  if (new Set(pcs).size > BOOSTER_LIMITS.postcodes) return say(e.postcodesMany);
+  if (new Set(pcs).size > DEALER_ADS_LIMITS.postcodes) return say(e.postcodesMany);
   if (store === null && (pcs.length > 0 || remarket)) return say(e.audience);
   if (store !== null) {
-    if (f.buy !== "views") return say(e.boosterBuy);
-    if (!BOOSTER_SPOTS.includes(f.spot as AdSpot)) return say(e.boosterSpot);
-    if (campaignPrice({ buy: "views", rate: r, starts_on: from, ends_on: to, views: f.views }) < boosterLeast(from, to)) return say(e.boosterLeast);
+    if (f.buy !== "views") return say(e.dealerAdsBuy);
+    if (!DEALER_ADS_SPOTS.includes(f.spot as AdSpot)) return say(e.dealerAdsSpot);
+    if (campaignPrice({ buy: "views", rate: r, starts_on: from, ends_on: to, views: f.views }) < dealerAdsLeast(from, to)) return say(e.dealerAdsLeast);
   }
   return null;
 }
@@ -253,8 +253,8 @@ export function campaignProblem(f: CampaignFields, today: string, was?: Pick<Cam
 export type MyCampaign = Pick<CampaignRow, "id" | "ref" | "advertiser" | "spot" | "buy" | "starts_on" | "ends_on" | "views" | "rate"
   | "categories" | "states" | "price_min" | "price_max" | "status" | "cancelled_why" | "price" | "banners" | "running" | "shown" | "clicks" | "today">
   & { cancelled_at: string | null; reported_at: string | null; created_at: string;
-    /** a Deal Booster's audience (migration 149): never who's in it */
-    booster?: { postcodes: string[]; remarket: boolean } | null };
+    /** Dealer Ads' audience (migration 149): never who's in it */
+    dealer_ads?: { postcodes: string[]; remarket: boolean } | null };
 /** One part of a report: a size, a category or a state ('' when it wasn't recorded, or the page wasn't about one). */
 export type ReportPart = { key: string; views: number; clicks: number };
 /** One of its banners, as its advertiser sees it: what it says, its pictures, its dates, its link (theirs), its numbers,
@@ -336,9 +336,9 @@ export const ADVERTISING_PAGE = {
   back: "Back to your campaigns",
   dates: (from: string, to: string) => `${reportDay(from)} to ${reportDay(to)}`,
   facts: { booking: "Booking", advertiser: "Advertiser", where: "Where", bought: "How it's bought", dates: "Dates", aim: "Aimed at", price: "Price", audience: "Who it's for" },
-  /** a Deal Booster (migration 149): its line beside the booking */
-  booster: "Deal Booster",
-  boosterNote: "It's shown to the people above on the pages it's aimed at. We never know or say who they are: members can turn off ads based on what they look at, and the totals here are all we keep.",
+  /** Dealer Ads (migration 149): their line beside the booking */
+  dealerAds: "Dealer Ads",
+  dealerAdsNote: "It's shown to the people above on the pages it's aimed at. We never know or say who they are: members can turn off ads based on what they look at, and the totals here are all we keep.",
   tiles: { booked: "Views booked", days: "Days", shown: "Views", clicks: "Clicks", rate: "Click-through rate" },
   today: (n: number) => `${count(n)} today`,
   notes: {

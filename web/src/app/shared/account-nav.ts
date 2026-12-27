@@ -6,14 +6,14 @@ import { LOGIN_SECURITY } from '@/lib/authWords';
 import { CHAT_WORDS } from '@/lib/chatWords';
 import { RECENT_PAGE } from '@/lib/recentWords';
 import { SAVED_CARDS_PAGE } from '@/lib/savedCards';
-import { AUTOBILLER_PAGE } from '@/lib/autobiller';
+import { AUTOPAY_PAGE } from '@/lib/autopay';
 import { INVOICING_PAGE } from '@/lib/billing';
 import { DEALER_HOME } from '@/lib/dealerWords';
 import { TEAMS_PAGE } from '@/lib/teamWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 
-export type AccountPage = 'account' | 'advertising' | 'api' | 'autobiller' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
+export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way the reference site's is: buying, selling, and the account with its balance. */
 @Component({
@@ -42,7 +42,7 @@ export type AccountPage = 'account' | 'advertising' | 'api' | 'autobiller' | 'ba
       <span class="h">Account</span>
       <a routerLink="/account/balance" [class.on]="current() === 'balance'">Balance@if (profile() && !profile()!.authenticated) {<span>!</span>}</a>
       <a routerLink="/account/cards" [class.on]="current() === 'cards'" data-testid="nav-cards">{{ cards }}</a>
-      <a routerLink="/account/autobiller" [class.on]="current() === 'autobiller'" data-testid="nav-autobiller">{{ autobiller }}</a>
+      <a routerLink="/account/autopay" [class.on]="current() === 'autopay'" data-testid="nav-autopay">{{ autopay }}</a>
       @if (business() || current() === 'invoicing') {
         <a routerLink="/account/invoicing" [class.on]="current() === 'invoicing'" data-testid="nav-invoicing">{{ invoicing }}@if (profile()?.invoicing?.hold) {<span>!</span>}</a>
       }
@@ -73,8 +73,8 @@ export class AccountNav {
   readonly recent = RECENT_PAGE.title;
   /** the cards they've saved to pay Tyrebiter's fees with (migration 132), the reference site's Payment methods */
   readonly cards = SAVED_CARDS_PAGE.menu;
-  /** fees charged to a saved card each Thursday (migration 133), the reference site's Autobiller */
-  readonly autobiller = AUTOBILLER_PAGE.menu;
+  /** fees charged to a saved card each Thursday (migration 133), the reference site's AutoPay */
+  readonly autopay = AUTOPAY_PAGE.menu;
   /** a business's numbers and stock (migration 76), for a member with a store or on its team (migration 80) */
   readonly dealer = DEALER_HOME.menu;
   /** the business teams they're invited to or on (migration 80) */

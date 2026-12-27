@@ -112,9 +112,9 @@ public sealed record SavedCardCharge(long AmountCents, string CustomerId, string
 public sealed record SavedCardPayment(string Status, string? IntentId, string? ClientSecret, string? Redirect, string? Failure);
 
 /// <summary>
-/// A saved card checked with the member's bank for later charges (Autobiller, migration 133): a SetupIntent off session on
+/// A saved card checked with the member's bank for later charges (AutoPay, migration 133): a SetupIntent off session on
 /// the card's own payment method under the member's customer, confirmed with them there; the website comes back to
-/// ReturnUrl after the bank's own page, if it wants one. Its metadata says it's Autobiller's, and the key makes a double
+/// ReturnUrl after the bank's own page, if it wants one. Its metadata says it's AutoPay's, and the key makes a double
 /// press the same check.
 /// </summary>
 public sealed record CardCheck(string CustomerId, string PaymentMethodId, IReadOnlyDictionary<string, string> Metadata, string ReturnUrl, string IdempotencyKey);
@@ -239,7 +239,7 @@ public interface IPayments
     /// <summary>Takes a saved card off its customer: true once it's off (or Stripe never had it on), false if Stripe didn't answer.</summary>
     Task<bool> DetachCardAsync(string paymentMethodId);
 
-    /// <summary>Has the member's bank check a saved card for charges later, without them there (Autobiller, migration 133).</summary>
+    /// <summary>Has the member's bank check a saved card for charges later, without them there (AutoPay, migration 133).</summary>
     Task<CardCheckResult> CheckCardForLaterAsync(CardCheck check);
 
     /// <summary>
@@ -868,7 +868,7 @@ public sealed class StripePayments(StripeClient client) : IPayments
                 Confirm = true,
                 ReturnUrl = check.ReturnUrl,
                 Metadata = new Dictionary<string, string>(check.Metadata),
-                Description = "Autobiller on Tyrebiter: what you owe in fees, each Thursday",
+                Description = "AutoPay on Tyrebiter: what you owe in fees, each Thursday",
             }, new RequestOptions { IdempotencyKey = check.IdempotencyKey });
             return si.Status switch
             {

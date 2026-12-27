@@ -209,7 +209,7 @@ struct NativeAdCard: View {
     }
 }
 
-/// "About this ad": why it's there (what it was aimed at, and for a business's Deal Booster why it's theirs), what
+/// "About this ad": why it's there (what it was aimed at, and for a business's Dealer Ads why they're theirs), what
 /// advertisers never learn and the way to turn off ads based on what they look at (Recently viewed), without leaving the
 /// app, and reporting it, logged in or not (Apple's App Review Guideline 2.5.18). A report goes to our team's queue.
 struct AdOptionsSheet: View {
@@ -219,7 +219,7 @@ struct AdOptionsSheet: View {
     let banner: AdBanner
     let spot: String
     let words: AdWords
-    /// why a Deal Booster is this person's (AdLines.chosen), when it is one
+    /// why Dealer Ads are this person's (AdLines.chosen), when it is one
     var chosen: String? = nil
     @State private var reason: String?
     @State private var note = ""

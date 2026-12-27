@@ -346,7 +346,7 @@ public static partial class AdminActions
             ["spot"] = Str("spot"), ["buy"] = Str("buy"), ["starts_on"] = Str("starts"), ["ends_on"] = Str("ends"), ["views"] = Amount(b["views"]), ["rate"] = Amount(b["rate"]),
             ["categories"] = StringList(b["categories"]), ["states"] = StringList(b["states"]), ["price_min"] = Amount(b["priceMin"]), ["price_max"] = Amount(b["priceMax"]),
             ["note"] = Or(Text(b["note"], 1000)),
-            // a Deal Booster (migration 149): its business, its postcodes (a list, or typed with spaces, commas or
+            // Dealer Ads (migration 149): its business, its postcodes (a list, or typed with spaces, commas or
             // semicolons between them) and whether it goes to the members who looked at the business's listings
             ["store"] = store is > 0 ? store : null,
             ["postcodes"] = b["postcodes"] is JsonValue pv && pv.GetValueKind() == JsonValueKind.String

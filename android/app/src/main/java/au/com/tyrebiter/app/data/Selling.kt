@@ -203,7 +203,7 @@ internal data class PlanAnswer(
     val current: JsonObject? = null, val paid: JsonElement? = null, val hasPaid: Boolean = false, val runDays: Int? = null, val endHour: Int? = null,
     val subtitle: String? = null, val balance: JsonElement? = null, val authenticated: Boolean = false, val asking: Boolean = false,
     val packagePrices: Map<String, JsonElement> = emptyMap(), val extraPrices: Map<String, JsonElement> = emptyMap(), val prices: JsonObject? = null,
-    val autobiller: JsonObject? = null, val usualPackagePrices: Map<String, JsonElement>? = null, val usualExtraPrices: Map<String, JsonElement>? = null,
+    val autopay: JsonObject? = null, val usualPackagePrices: Map<String, JsonElement>? = null, val usualExtraPrices: Map<String, JsonElement>? = null,
     val test: PriceTestSaw? = null,
 )
 
@@ -212,15 +212,15 @@ data class PlanView(
     val lotId: Long, val status: String, val state: String?, val band: Int, val bandText: String, val current: ListingPlan, val paid: Double,
     val hasPaid: Boolean, val runDays: Int?, val endHour: Int?, val subtitle: String?, val balance: Double, val authenticated: Boolean,
     val asking: Boolean, val packagePrices: Map<String, Double>, val extraPrices: Map<String, Double>, val classifiedDays: Int,
-    /** Autobiller (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off). */
-    val autobillerRoom: Double = 0.0,
+    /** AutoPay (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off). */
+    val autopayRoom: Double = 0.0,
     /** A price test (migration 145): the usual prices while one changes any of the member's own, and what the picker says of it. */
     val usualPackagePrices: Map<String, Double>? = null,
     val usualExtraPrices: Map<String, Double>? = null,
     val test: PriceTestSaw? = null,
 ) {
-    /** What the balance can pay: what's on it, and while Autobiller's on, how far below zero a fee can take it. */
-    val spendable: Double get() = balance + autobillerRoom
+    /** What the balance can pay: what's on it, and while AutoPay's on, how far below zero a fee can take it. */
+    val spendable: Double get() = balance + autopayRoom
 }
 
 /** What paying for a plan did: live now, or paid and not live yet (and why). */
@@ -449,15 +449,15 @@ internal fun planViewOf(a: PlanAnswer): PlanView {
         a.lotId, a.status, a.state, a.band, a.bandText, current, amount(a.paid) ?: 0.0, a.hasPaid, a.runDays, a.endHour, a.subtitle,
         amount(a.balance) ?: 0.0, a.authenticated, a.asking, a.packagePrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(),
         a.extraPrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(), if (days > 0) days.toInt() else 90,
-        autobillerRoom(a.autobiller),
+        autopayRoom(a.autopay),
         a.usualPackagePrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
         a.usualExtraPrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
         a.test,
     )
 }
 
-/** Autobiller's room in the plan picker's answer: how far below zero a fee can take the balance while it's on, else 0. */
-internal fun autobillerRoom(a: JsonObject?): Double {
+/** AutoPay's room in the plan picker's answer: how far below zero a fee can take the balance while it's on, else 0. */
+internal fun autopayRoom(a: JsonObject?): Double {
     val on = (a?.get("on") as? JsonPrimitive)?.booleanOrNull == true
     val room = if (on) amount(a?.get("room")) ?: 0.0 else 0.0
     return if (room.isFinite() && room > 0) room else 0.0

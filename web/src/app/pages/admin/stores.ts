@@ -150,7 +150,7 @@ export interface StaffConnection {
             <tb-staff-action action="location-out" [payload]="{ id: s.id }" [label]="w.locationOut" tone="bad" [field]="{ name: 'note', placeholder: w.locationOutWhy }" testid="store-location-out" (done)="after($event)" />
           }
           @if (onShow(s) && staff.canOpen('/admin/ads')) {
-            <a class="btn btn-soft" style="height:38px;font-size:13px;padding:0 14px" routerLink="/admin/ads" [queryParams]="{ c: 'new', store: s.id }" fragment="campaign" data-testid="store-booster">{{ w.booster }}</a>
+            <a class="btn btn-soft" style="height:38px;font-size:13px;padding:0 14px" routerLink="/admin/ads" [queryParams]="{ c: 'new', store: s.id }" fragment="campaign" data-testid="store-dealer-ads">{{ w.dealerAds }}</a>
           }
           @if (s.status !== 'suspended') {
             <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'suspend' }" [label]="w.suspend" tone="bad" [field]="{ name: 'note', placeholder: w.suspendWhy }" testid="store-suspend" (done)="after($event)" />
@@ -198,7 +198,7 @@ export class AdminStoresPage {
     return live ? this.w.live(dateLong(s.paid_until)) : s.paid_until ? this.w.lapsed : this.w.unpaid;
   }
 
-  /** on show (store_live(): approved, active and paid for), so a Deal Booster can be booked for it (migration 149) */
+  /** on show (store_live(): approved, active and paid for), so Dealer Ads can be booked for it (migration 149) */
   onShow(s: StaffStore): boolean {
     return s.approval === 'approved' && s.status === 'active' && !!s.paid_until && new Date(s.paid_until).getTime() > Date.now();
   }

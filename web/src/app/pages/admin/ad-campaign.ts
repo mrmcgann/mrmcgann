@@ -170,7 +170,7 @@ export class AdCampaignPanel {
   readonly day = (d: string) => staffDay(d.length === 10 ? `${d}T00:00:00+10:00` : d);
   readonly bought = boughtLine;
   readonly aim = aimLine;
-  /** a Deal Booster's audience, as staff read it */
+  /** Dealer Ads' audience, as staff read it */
   readonly audience = (c: CampaignRow) => audienceLine({ postcodes: c.postcodes ?? [], remarket: c.remarket ?? false });
   readonly price = priceLine;
   readonly delivery = deliveryLine;

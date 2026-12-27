@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { planPrice } from '@/lib/listingPlans';
 import { PLAN_WORDS } from '@/lib/sellWords';
-import { PAY_AUTOBILLER } from '@/lib/autobiller';
+import { PAY_AUTOPAY } from '@/lib/autopay';
 import type { SavedCard } from '@/lib/savedCards';
 import { PRICE_TEST_WORDS } from '@/lib/priceTests';
 import { Api } from '../core/api';
@@ -111,22 +111,22 @@ describe('PlanPicker, with saved cards (migration 132)', () => {
   });
 });
 
-describe('PlanPicker, with Autobiller on (migration 133)', () => {
+describe('PlanPicker, with AutoPay on (migration 133)', () => {
   it('pays from the balance below zero, up to its room, and says so', async () => {
-    const { q, sent, settle } = await open(view({ balance: 0, autobiller: { on: true, room: 500 } }));
+    const { q, sent, settle } = await open(view({ balance: 0, autopay: { on: true, room: 500 } }));
     expect((q('plan-from-balance') as HTMLButtonElement).disabled).toBe(false);
     expect(q('plan-from-balance')!.getAttribute('aria-pressed')).toBe('true');
-    expect(q('plan-autobiller')!.textContent).toBe(PAY_AUTOBILLER.covers);
+    expect(q('plan-autopay')!.textContent).toBe(PAY_AUTOPAY.covers);
     (q('pay-listing-7') as HTMLButtonElement).click();
     await settle();
     expect(sent[0]).toMatchObject({ lotId: 7, method: 'balance' });
   });
 
   it('pays by card when what is due is past its room', async () => {
-    const { q } = await open(view({ balance: -499, autobiller: { on: true, room: 500 } }));
+    const { q } = await open(view({ balance: -499, autopay: { on: true, room: 500 } }));
     expect((q('plan-from-balance') as HTMLButtonElement).disabled).toBe(true);
     expect(q('plan-by-card')!.getAttribute('aria-pressed')).toBe('true');
-    expect(q('plan-autobiller')).toBeNull();
+    expect(q('plan-autopay')).toBeNull();
   });
 });
 

@@ -481,8 +481,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var video: VideoWords?
     /// Saved cards (migration 132): the screen's words, the brands' names, and paying with one.
     public var cards: CardsWords?
-    /// Autobiller (migration 133): the balance's lines and the plan picker's, and its limits.
-    public var autobiller: AutobillerWords?
+    /// AutoPay (migration 133): the balance's lines and the plan picker's, and its limits.
+    public var autopay: AutoPayWords?
     /// Search by photo (register section 82): the camera's sheet, the results' line, and what the API says.
     public var photo: PhotoWords?
     /// Listings you might like (migration 134): Discover's row, how many it asks for, and its switch on Recently viewed.
@@ -496,7 +496,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autobiller, photo, suggest, chat, listHelp, spots
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, photo, suggest, chat, listHelp, spots
     }
 
     public init(from decoder: Decoder) throws {
@@ -539,7 +539,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         saved = c.maybe(.saved)
         video = c.maybe(.video)
         cards = c.maybe(.cards)
-        autobiller = c.maybe(.autobiller)
+        autopay = c.maybe(.autopay)
         photo = c.maybe(.photo)
         suggest = c.maybe(.suggest)
         chat = c.maybe(.chat)

@@ -123,7 +123,7 @@ export class AdSlot {
     if (!d || adFreePath(this.path) || !this.fits()) return null;
     return adFor(this.spot(), d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll(), this.ctx() ?? {}, this.ads.mine());
   });
-  /** why a business's Deal Booster is this person's (migration 149), for its options */
+  /** why a business's Dealer Ads are this person's (migration 149), for its options */
   readonly chosen = computed(() => { const p = this.pick(); return p && p.show === 'banner' ? adChosen(p.banner, this.ctx() ?? {}, this.ads.mine()) : null; });
   readonly label = computed(() => { const p = this.pick(); return !p ? '' : p.show === 'ask' ? AD_LABEL.ask : AD_LABEL[p.banner.kind]; });
   readonly shape = computed(() => `${SHAPE[this.spot()]}${this.only() ? ` ad-only-${this.only()}` : ''}${this.extra() ? ` ${this.extra()}` : ''}`);

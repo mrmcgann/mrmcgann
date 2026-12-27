@@ -99,18 +99,18 @@ describe('saved cards (migration 132)', () => {
   });
 });
 
-describe('saved cards with Autobiller (migration 133)', () => {
-  it('says which card Autobiller charges, and that removing it turns Autobiller off', async () => {
-    const { q, settle } = open(() => of({ ...two(), autobiller: 2 }));
+describe('saved cards with AutoPay (migration 133)', () => {
+  it('says which card AutoPay charges, and that removing it turns AutoPay off', async () => {
+    const { q, settle } = open(() => of({ ...two(), autopay: 2 }));
     await settle();
-    expect(q('card-autobiller-2')!.textContent).toContain(SAVED_CARDS_PAGE.autobiller);
-    expect(q('card-autobiller-1')).toBeNull();
+    expect(q('card-autopay-2')!.textContent).toContain(SAVED_CARDS_PAGE.autopay);
+    expect(q('card-autopay-1')).toBeNull();
     (q('card-remove-2') as HTMLButtonElement).click();
     await settle();
-    expect(q('card-ask-2')!.textContent).toContain(SAVED_CARDS_PAGE.removeAutobiller);
+    expect(q('card-ask-2')!.textContent).toContain(SAVED_CARDS_PAGE.removeAutoPay);
     (q('card-remove-1') as HTMLButtonElement).click();
     await settle();
-    expect(q('card-ask-1')!.textContent).not.toContain(SAVED_CARDS_PAGE.removeAutobiller);
+    expect(q('card-ask-1')!.textContent).not.toContain(SAVED_CARDS_PAGE.removeAutoPay);
   });
 });
 

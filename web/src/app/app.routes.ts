@@ -19,7 +19,7 @@ export const routes: Routes = [
   { path: 'account', loadComponent: () => import('./pages/member/account').then((m) => m.AccountPage) },
   { path: 'account/balance', loadComponent: () => import('./pages/member/balance').then((m) => m.BalancePage) },
   { path: 'account/cards', loadComponent: () => import('./pages/member/cards').then((m) => m.SavedCardsPage) },
-  { path: 'account/autobiller', loadComponent: () => import('./pages/member/autobiller').then((m) => m.AutobillerPage) },
+  { path: 'account/autopay', loadComponent: () => import('./pages/member/autopay').then((m) => m.AutoPayPage) },
   { path: 'account/notifications', loadComponent: () => import('./pages/member/notifications').then((m) => m.NotificationsPage) },
   { path: 'account/teams', loadComponent: () => import('./pages/member/teams').then((m) => m.TeamsPage) },
   { path: 'account/api', loadComponent: () => import('./pages/member/api-apps').then((m) => m.ApiAppsPage) },

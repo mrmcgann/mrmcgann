@@ -121,11 +121,11 @@ export function balanceError(message: string | null | undefined, s?: BalanceSett
     const [, due, bal] = m.match(/balance_short:([\d.]+):(-?[\d.]+)/) || [];
     return `This needs ${cents(Number(due))} and your balance has ${cents(Math.max(Number(bal) || 0, 0))}. Top up first.`;
   }
-  // Autobiller (migration 133): turning it on with something owed, and a fee past what it covers
-  if (/autobiller_owe/.test(m)) return `You owe ${money(n(/autobiller_owe:([\d.]+)/) || 0, true)} in fees. Pay it first, then turn Autobiller on.`;
-  if (/autobiller_over/.test(m)) {
-    const [, due, , room] = m.match(/autobiller_over:([\d.]+):(-?[\d.]+):([\d.]+)/) || [];
-    return `This needs ${cents(Number(due) || 0)}. Autobiller lets your fees take your balance below zero by up to ${money(Number(room) || 0)} between its Thursday charges, and this would take you past that. Pay it by card, or top up first.`;
+  // AutoPay (migration 133): turning it on with something owed, and a fee past what it covers
+  if (/autopay_owe/.test(m)) return `You owe ${money(n(/autopay_owe:([\d.]+)/) || 0, true)} in fees. Pay it first, then turn AutoPay on.`;
+  if (/autopay_over/.test(m)) {
+    const [, due, , room] = m.match(/autopay_over:([\d.]+):(-?[\d.]+):([\d.]+)/) || [];
+    return `This needs ${cents(Number(due) || 0)}. AutoPay lets your fees take your balance below zero by up to ${money(Number(room) || 0)} between its Thursday charges, and this would take you past that. Pay it by card, or top up first.`;
   }
   if (/withdrawal_min/.test(m)) return `Withdraw at least ${cents(n(/withdrawal_min:([\d.]+)/) || minWithdrawal(s))}.`;
   if (/withdrawal_over/.test(m)) return `Your balance is ${cents(Math.max(n(/withdrawal_over:(-?[\d.]+)/) || 0, 0))}, so you can't withdraw more than that.`;

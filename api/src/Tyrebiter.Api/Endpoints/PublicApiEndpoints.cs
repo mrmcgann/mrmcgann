@@ -441,10 +441,10 @@ public static class PublicApiEndpoints
     private static Plan PlanOf(JsonNode? package, JsonNode? extras) =>
         Plans.Clean(new JsonObject { ["package"] = package?.DeepClone(), ["extras"] = extras is JsonArray e ? e.DeepClone() : new JsonArray() });
 
-    /// <summary>What the member can pay with: their balance (with Autobiller's room) and their monthly invoice's room.</summary>
+    /// <summary>What the member can pay with: their balance (with AutoPay's room) and their monthly invoice's room.</summary>
     private static async Task<JsonObject> MeansAsync(Db db, AppCaller who, CancellationToken cancel) =>
         JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
-            select jsonb_build_object('balance', balance_of($1), 'autobiller', autobiller_room($1),
+            select jsonb_build_object('balance', balance_of($1), 'autopay', autopay_room($1),
               'account', (select jsonb_build_object('hold', a.hold is not null, 'room', billing_numbers(a.id)->'room')
                             from billing_accounts a where a.user_id = $1 and a.status = 'open'))::text
             """, [who.User], cancel) ?? "{}") as JsonObject ?? [];
@@ -479,7 +479,7 @@ public static class PublicApiEndpoints
             if (pay == "balance")
             {
                 var means = await MeansAsync(db, who, ctx.RequestAborted);
-                var can = (decimal)Js.Number(means["balance"]) + (decimal)Js.Number(means["autobiller"]);
+                var can = (decimal)Js.Number(means["balance"]) + (decimal)Js.Number(means["autopay"]);
                 if (can < quote.Due)
                     return Fail("payment_required", PublicApi.Words("due", ("due", ErrorWords.Cents((double)quote.Due))), 402, ("due", quote.Due), ("balance", means["balance"]?.DeepClone()));
             }

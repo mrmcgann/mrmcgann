@@ -146,7 +146,7 @@ describe('AdSlot', () => {
     el = await slot('lot', { settings: { spots: { lot: false } }, banners: [banner] });
     expect(el.querySelector('aside')).toBeNull();
   });
-  it("a business's Deal Booster shows only to its audience: a search near one of its postcodes, or a member's own, who are told why (migration 149)", async () => {
+  it("a business's Dealer Ads show only to its audience: a search near one of its postcodes, or a member's own, who are told why (migration 149)", async () => {
     const boost = { ...banner, id: 41, spots: ['search'], buy: 'views', weight: 900, campaign: 41, aim: { cats: [], states: [], min: null, max: null, who: true, pcs: ['4350'] } };
     const between = { ...ours, spots: ['search'] };
     const answer = { settings: { spots: { search: true }, placeholder: { search: false } }, banners: [between, boost] };

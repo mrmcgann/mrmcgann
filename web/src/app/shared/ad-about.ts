@@ -12,7 +12,7 @@ let made = 0;
 /**
  * An ad's options on the website, as the apps have them (migration 121; register section 69): "About this ad", opened
  * from the button beside every banner and native ad. Why it's there (adWhy(): one of ours, a spot a business booked by
- * the day or the week, views shared with other ads, or what a campaign was aimed at; and for a business's Deal Booster,
+ * the day or the week, views shared with other ads, or what a campaign was aimed at; and for a business's Dealer Ads,
  * migration 149, why it's this person's, `chosen`), what advertisers never learn, the way to turn off ads based on what
  * they look at (Recently viewed), and reporting it, logged in or not: POST /api/ads/report (ad_complain(), at most 10 an
  * hour from one network), which our team sees in the queue (the kind "adcomplaint") and deals with from Admin, Ads.
@@ -67,7 +67,7 @@ let made = 0;
 export class AdAbout {
   readonly banner = input.required<Banner>();
   readonly spot = input.required<AdSpot>();
-  /** why a business's Deal Booster is this person's (adChosen()), when it is one */
+  /** why a business's Dealer Ads are this person's (adChosen()), when it is one */
   readonly chosen = input<AdChosen | null>(null);
   readonly closed = output<void>();
   private readonly api = inject(Api);

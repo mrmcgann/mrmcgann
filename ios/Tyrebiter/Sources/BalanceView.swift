@@ -481,11 +481,11 @@ struct BalanceView: View {
                         }
                     }
                 }
-                if let w = app.words.autobiller {
-                    // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as the reference site's is
+                if let w = app.words.autopay {
+                    // AutoPay (migration 133): what it does or which card it charges; it's managed on the website, as the reference site's is
                     section("\(w.word("manage")).") {
-                        Text(AutobillerLines.balanceLine(b.autobiller, words: w)).font(Txt.muted).foregroundStyle(Palette.muted)
-                        Button("\(b.autobiller?.on == true ? w.word("onWebsite") : w.word("setUp")) ›") { openURL(app.web("/account/autobiller")) }
+                        Text(AutoPayLines.balanceLine(b.autopay, words: w)).font(Txt.muted).foregroundStyle(Palette.muted)
+                        Button("\(b.autopay?.on == true ? w.word("onWebsite") : w.word("setUp")) ›") { openURL(app.web("/account/autopay")) }
                             .font(Txt.strong).foregroundStyle(Palette.blue)
                             .accessibilityHint(w.word("onWebsite"))
                     }
@@ -582,10 +582,10 @@ struct BalanceView: View {
         }
     }
 
-    /// When what's owed is charged, while Autobiller's on (owesLine()).
+    /// When what's owed is charged, while AutoPay's on (owesLine()).
     private func owes(_ b: Balance) -> String? {
-        guard let w = app.words.autobiller else { return nil }
-        return AutobillerLines.owesLine(b.autobiller, words: w)
+        guard let w = app.words.autopay else { return nil }
+        return AutoPayLines.owesLine(b.autopay, words: w)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

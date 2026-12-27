@@ -685,8 +685,8 @@ export const STORES_ADMIN = {
   softwareOffWhy: "Why (its owner sees this)",
   // a store taken out of its group of other locations (migration 109): one that isn't the group's, say
   locationsLede: "If a store is linked with other locations that aren't its business's, take it out of its group, saying why: its owner and the group's others are told.",
-  /** a Deal Booster booked for a store on show (migration 149): Admin → Ads with the business chosen */
-  booster: "Book a Deal Booster",
+  /** Dealer Ads booked for a store on show (migration 149): Admin → Ads with the business chosen */
+  dealerAds: "Book Dealer Ads",
   locations: (names: readonly string[]) => `Other locations: ${names.join(", ")}`,
   locationOut: "Take it out of its group",
   locationOutWhy: "Why (its owner sees this)",
@@ -890,8 +890,8 @@ export const ADS_PAGE = {
     book: "Book a campaign",
     none: "No campaigns yet. Book one when an advertiser confirms.",
     open: "Open",
-    /** a Deal Booster's tag in the list (migration 149) */
-    booster: "Deal Booster",
+    /** Dealer Ads' tag in the list (migration 149) */
+    dealerAds: "Dealer Ads",
   },
   /** an ad's reports (/admin/ads?r=<id>; migration 121): what members and visitors said about it, and dealing with them */
   reports: {
@@ -923,8 +923,8 @@ export const ADS_PAGE = {
     back: "All campaigns",
     heading: (ref: string, advertiser: string) => `${ref}: ${advertiser}`,
     facts: { bought: "Bought", dates: "Dates", aim: "Aimed at", price: "Price", contact: "Their email", note: "Note", name: "Our name for it", account: "Their account",
-      // migration 149: a Deal Booster's business and who it's for
-      store: "Deal Booster for", audience: "Who it\u2019s for" },
+      // migration 149: Dealer Ads' business and who they're for
+      store: "Dealer Ads for", audience: "Who it\u2019s for" },
     storeOff: "Its store isn\u2019t on show, so it isn\u2019t showing: it goes again once the store is back on show, or cancel it.",
     // the advertiser's own (migration 119): their Tyrebiter account is the one that logs in with the campaign's email
     account: (name: string) => `${name}: they see it, and its report, under Advertising in My Tyrebiter.`,
@@ -1000,13 +1000,13 @@ export const ADS_PAGE = {
     priceMin: "Price from ($)",
     priceMax: "Price to ($)",
     total: (price: string, gst: string, total: string) => `${price} + GST ${gst} = ${total}`,
-    // migration 149: a Deal Booster, a business's own ads (the reference site's), for a store on show
-    store: "Business (a Deal Booster)",
+    // migration 149: Dealer Ads, a business's own ads (as the reference site's), for a store on show
+    store: "Business (for Dealer Ads)",
     storeNone: "None: another advertiser",
-    storeHint: (least: string, monthly: string) => `A Deal Booster is a business\u2019s own ads: for its store on show, on the home page or in search results, by the thousand views, at least ${least} before GST and ${monthly} a month. Leave the advertiser and email empty for the business\u2019s name and its owner\u2019s email.`,
+    storeHint: (least: string, monthly: string) => `Dealer Ads are a business\u2019s own ads: for its store on show, on the home page or in search results, by the thousand views, at least ${least} before GST and ${monthly} a month. Leave the advertiser and email empty for the business\u2019s name and its owner\u2019s email.`,
     advertiserFromStore: "The business\u2019s name, if left empty",
     contactFromStore: "Its owner\u2019s email, if left empty",
-    audience: "Who it\u2019s for (a Deal Booster)",
+    audience: "Who it\u2019s for (Dealer Ads)",
     audienceNote: "It\u2019s still aimed by the page, as above. With postcodes, it goes to members whose account\u2019s postcode is one of them, and to anyone searching near one; ticked, to members who looked at the business\u2019s listings, or listings like them, in the last 30 days. Leave both empty for everyone on the pages it\u2019s aimed at. Members can turn off ads based on what they look at, and the business never learns who saw them.",
     postcodes: "Postcodes",
     postcodesHint: "Up to 200, with spaces or commas between them.",

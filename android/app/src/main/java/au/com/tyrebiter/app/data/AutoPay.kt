@@ -6,13 +6,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 /**
- * Autobiller (migration 133; src/lib/autobiller.ts), the reference site's "post-paid option" for the balance: what a member owes in
+ * AutoPay (migration 133; src/lib/autopay.ts), the reference site's "post-paid option" for the balance: what a member owes in
  * Tyrebiter fees charged each Thursday to a saved card they chose, emailed the day before. It's turned on, changed and
- * turned off on the website, as the reference site's is; the app shows it on the balance (my_balance()'s autobiller) and opens the
- * website's page to manage it. The lines are the website's, held by app.json's autobiller and autobillerDays cases.
+ * turned off on the website, as the reference site's is; the app shows it on the balance (my_balance()'s autopay) and opens the
+ * website's page to manage it. The lines are the website's, held by app.json's autopay and autopayDays cases.
  */
 @Serializable
-data class AutobillerCharge(
+data class AutoPayCharge(
     val id: Long = 0,
     /** The charge day, "YYYY-MM-DD" (Brisbane's). */
     @SerialName("due_on") val dueOn: String = "",
@@ -26,27 +26,27 @@ data class AutobillerCharge(
     val card: String? = null,
 )
 
-/** The card Autobiller charges, as the API names it. */
+/** The card AutoPay charges, as the API names it. */
 @Serializable
-data class AutobillerCard(val id: Long = 0, val name: String? = null)
+data class AutoPayCard(val id: Long = 0, val name: String? = null)
 
 /**
- * A member's Autobiller as my_balance() gives it (autobiller_doc()): on or off, the card it charges, what's owed, the
+ * A member's AutoPay as my_balance() gives it (autopay_doc()): on or off, the card it charges, what's owed, the
  * next charge day and the week's charge. Never Stripe's ids.
  */
 @Serializable
-data class AutobillerState(
+data class AutoPayState(
     val on: Boolean = false,
-    val card: AutobillerCard? = null,
+    val card: AutoPayCard? = null,
     val balance: Double = 0.0,
     val owe: Double = 0.0,
     @SerialName("next_on") val nextOn: String? = null,
-    val charge: AutobillerCharge? = null,
+    val charge: AutoPayCharge? = null,
 )
 
-/** Autobiller's words (shared.json's words.autobiller = AUTOBILLER_LIMITS, AUTOBILLER_BALANCE and PAY_AUTOBILLER). */
+/** AutoPay's words (shared.json's words.autopay = AUTOPAY_LIMITS, AUTOPAY_BALANCE and PAY_AUTOPAY). */
 @Serializable
-data class AutobillerWords(
+data class AutoPayWords(
     val limits: Limits = Limits(),
     /** The balance's lines, by key ("on", "setUp", "onWebsite"). */
     val balance: Map<String, String> = emptyMap(),
@@ -61,8 +61,8 @@ data class AutobillerWords(
     fun word(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(balance[key] ?: "", blanks)
 }
 
-/** Autobiller's sums and sentences, word for word with src/lib/autobiller.ts. */
-object AutobillerLines {
+/** AutoPay's sums and sentences, word for word with src/lib/autopay.ts. */
+object AutoPayLines {
     private val WEEKDAYS = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
     private val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
@@ -85,11 +85,11 @@ object AutobillerLines {
     }
 
     /** The balance's line (balanceLine()): on, with its card; or what it does. */
-    fun balanceLine(a: AutobillerState?, words: AutobillerWords): String =
+    fun balanceLine(a: AutoPayState?, words: AutoPayWords): String =
         if (a?.on != true) words.word("off") else words.word("on", mapOf("card" to (a.card?.name ?: "card")))
 
-    /** Under the balance when it's below zero and Autobiller's on: when it's charged (owesLine()); null otherwise. */
-    fun owesLine(a: AutobillerState?, words: AutobillerWords): String? {
+    /** Under the balance when it's below zero and AutoPay's on: when it's charged (owesLine()); null otherwise. */
+    fun owesLine(a: AutoPayState?, words: AutoPayWords): String? {
         if (a?.on != true || a.owe <= 0) return null
         val c = a.charge
         if (c != null && (c.status == "told" || c.status == "charging")) {

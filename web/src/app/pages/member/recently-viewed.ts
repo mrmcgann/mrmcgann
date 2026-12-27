@@ -34,7 +34,7 @@ export interface RecentlyViewed {
  * Below it (#suggest, migration 134), the switch for Listings you might like: off, none are worked out, and nothing's
  * kept for them either way, so it changes at once. While it's on, the tick for them by email each week (migration 135:
  * the Spam Act's express consent, the same as the 'suggestions' row of the alert settings; unticked until they tick it).
- * And (#ads, migration 149) "Show me ads based on what I look at": off, no business's Deal Booster is shown to them for
+ * And (#ads, migration 149) "Show me ads based on what I look at": off, no business's Dealer Ads are shown to them for
  * where they live or what they looked at (APP 7's simple way out), changed at once, and this browser's ads ask again.
  */
 @Component({

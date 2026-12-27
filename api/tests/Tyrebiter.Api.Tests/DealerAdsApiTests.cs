@@ -10,15 +10,15 @@ using Tyrebiter.Api.Data;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Deal Booster (migration 149; register section 98), the way the reference site sells it to its dealers: our team books a business
+/// Dealer Ads (migration 149; register section 98), the way the reference site sells it to its dealers: our team books a business
 /// its own ads, by the thousand views on the home page or in search results, from $1,230 and at least $410 a month before
 /// GST, aimed at the postcodes it chooses and at the members who looked at its listings or listings like them. The site's
 /// list (/api/ads) says which campaign each banner is and that it has an audience; only a member's own browser or app is
-/// told which Deal Boosters they're in (/api/ads/mine), never while they have ads based on what they look at off, and the
+/// told which Dealer Ads they're in (/api/ads/mine), never while they have ads based on what they look at off, and the
 /// business sees its own on its Offers page and its report, never who saw it.
 /// </summary>
 [Collection("api")]
-public sealed class DealBoosterApiTests(ApiFactory api)
+public sealed class DealerAdsApiTests(ApiFactory api)
 {
     private static readonly string[] Checks = ["plain", "true", "allowed", "rights", "link", "licensed"];
     private static readonly string[] Search = ["search"];
@@ -55,7 +55,7 @@ public sealed class DealBoosterApiTests(ApiFactory api)
     private static long[] Ids(JsonNode? list) => [.. (list?.AsArray() ?? []).Select((x) => (long)x!)];
 
     [Fact]
-    public async Task StaffBookADealBoosterAndOnlyItsAudienceIsToldItsTheirs()
+    public async Task StaffBookDealerAdsAndOnlyTheirAudienceIsToldTheyreTheirs()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var staffId = Guid.NewGuid();
@@ -87,15 +87,15 @@ public sealed class DealBoosterApiTests(ApiFactory api)
             Assert.Contains(page["stores"]!.AsArray(), (s) => (long)s!["id"]! == store && (string?)s["name"] == name && (string?)s["slug"] == slug);
 
             // booking it: in the database's own words
-            var booster = new { name = "Boost summer", advertiser = "", contact = "", spot = "search", buy = "views", starts = today, ends = Day(29), views = "100,000", rate = "$13",
+            var booking = new { name = "Boost summer", advertiser = "", contact = "", spot = "search", buy = "views", starts = today, ends = Day(29), views = "100,000", rate = "$13",
                 categories = Array.Empty<string>(), states = Array.Empty<string>(), note = "Booked by phone", store, postcodes = "4350, 4352", remarket = true };
-            var res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), booster with { views = "90,000" });
+            var res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), booking with { views = "90,000" });
             Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-            Assert.Equal("A Deal Booster is at least $1,230 before GST, and at least $410 a month before GST.", (string?)(await Json(res))["error"]);
-            res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), new { name = "Not a booster", advertiser = "Bayside", spot = "search", buy = "views", starts = today, ends = Day(29),
+            Assert.Equal("Dealer Ads cost at least $1,230 before GST, and at least $410 a month before GST.", (string?)(await Json(res))["error"]);
+            res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), new { name = "Not Dealer Ads", advertiser = "Bayside", spot = "search", buy = "views", starts = today, ends = Day(29),
                 views = "100,000", rate = 13, postcodes = Toowoomba });
-            Assert.Equal("Only a Deal Booster can be aimed at where people live or what they looked at.", (string?)(await Json(res))["error"]);
-            res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), booster);
+            Assert.Equal("Only Dealer Ads can be aimed at where people live or what they looked at.", (string?)(await Json(res))["error"]);
+            res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), booking);
             Assert.Equal(HttpStatusCode.OK, res.StatusCode);
             var id = (long)(await Json(res))["id"]!;
             Assert.Equal($"{name}|{owner.Email}|{store}|4350,4352|true", await Row("""
@@ -154,11 +154,11 @@ public sealed class DealBoosterApiTests(ApiFactory api)
 
             // the business sees its own on its Offers page, and how it's aimed in its report: never who
             var offers = await Json(await owner.Client.GetAsync(At("/api/dealer/offers")));
-            var mineB = offers["promotions"]!["boosters"]!.AsArray().Single((b) => (long)b!["id"]! == id)!;
+            var mineB = offers["promotions"]!["dealer_ads_campaigns"]!.AsArray().Single((b) => (long)b!["id"]! == id)!;
             Assert.Equal($"AD-{id:00000}|2|true|0", $"{mineB["ref"]}|{mineB["postcodes"]}|{mineB["remarket"]}|{mineB["shown"]}");
-            Assert.Equal(1230, (int)offers["promotions"]!["booster"]!["least"]!);
+            Assert.Equal(1230, (int)offers["promotions"]!["dealer_ads"]!["least"]!);
             var report = await Json(await owner.Client.GetAsync(At($"/api/account/advertising/{id}")));
-            Assert.Equal("4350,4352|true", $"{string.Join(',', report["booster"]!["postcodes"]!.AsArray().Select((x) => (string?)x))}|{report["booster"]!["remarket"]}");
+            Assert.Equal("4350,4352|true", $"{string.Join(',', report["dealer_ads"]!["postcodes"]!.AsArray().Select((x) => (string?)x))}|{report["dealer_ads"]!["remarket"]}");
             Assert.DoesNotContain(near.Email, report.ToJsonString(), StringComparison.Ordinal);
 
             // its store off show: its ads stop

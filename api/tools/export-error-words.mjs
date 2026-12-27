@@ -13,6 +13,7 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 import { marketplaceError } from '../../src/lib/marketplace.ts';
 import { feedbackError } from '../../src/lib/feedback.ts';
 import { balanceError } from '../../src/lib/balance.ts';
+import { asRenamed } from '../../scripts/renamed.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
@@ -20,15 +21,15 @@ const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
 // the codes whose words carry amounts or a reason: written in C# (api/src/Tyrebiter.Api/Words/ErrorWords.cs)
 const SPECIAL = {
   friendly: ['too_low', 'offer_not_higher', 'deposit_short', 'withdraw_too_much', 'not_ready',
-    'topup_min', 'topup_max', 'withdrawal_min', 'withdrawal_over', 'balance_short', 'not_authenticated', 'edit_fee', 'autobiller_owe', 'autobiller_over'],
+    'topup_min', 'topup_max', 'withdrawal_min', 'withdrawal_over', 'balance_short', 'not_authenticated', 'edit_fee', 'autopay_owe', 'autopay_over'],
   marketplace: ['not_due'],
   balance: ['not_authenticated', 'topup_min', 'topup_max', 'topup_busy', 'bad_method', 'balance_short', 'withdrawal_min', 'withdrawal_over', 'withdrawal_open', 'withdrawal_closed',
-    'autobiller_owe', 'autobiller_over'],
+    'autopay_owe', 'autopay_over'],
 };
 
 const codes = new Set();
 for (const f of fs.readdirSync(new URL('supabase/migrations/', root)).sort()) {
-  for (const m of read(`supabase/migrations/${f}`).matchAll(/raise exception '([a-z][a-z0-9_]*)/g)) codes.add(m[1]);
+  for (const m of asRenamed(read(`supabase/migrations/${f}`)).matchAll(/raise exception '([a-z][a-z0-9_]*)/g)) codes.add(m[1]);
 }
 for (const f of ['errorWords', 'viewings', 'inspections', 'transport', 'live', 'creators', 'ads', 'balance', 'marketplace', 'feedback', 'listItem']) {
   for (const m of read(`src/lib/${f}.ts`).matchAll(/["'`/(|]([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?=["'`:/)|\\]|$)/g)) codes.add(m[1]);

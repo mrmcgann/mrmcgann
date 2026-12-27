@@ -132,7 +132,7 @@ import { PRICE_TEST_WORDS, priceTestLine, usualLine } from '../../src/lib/priceT
 import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } from '../../src/lib/refunds.ts';
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
 import { SAVED_SEARCHES, SAVED_SEARCH_LIMITS, isNew, newCount, newLine, savedFirst, savedParams } from '../../src/lib/savedSearches.ts';
-import { AUTOBILLER_BALANCE, AUTOBILLER_LIMITS, AUTOBILLER_SAID, PAY_AUTOBILLER, balanceLine as autobillerBalanceLine, chargeDay, nextChargeDay, owesLine as autobillerOwesLine } from '../../src/lib/autobiller.ts';
+import { AUTOPAY_BALANCE, AUTOPAY_LIMITS, AUTOPAY_SAID, PAY_AUTOPAY, balanceLine as autopayBalanceLine, chargeDay, nextChargeDay, owesLine as autopayOwesLine } from '../../src/lib/autopay.ts';
 import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
 import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/photoSearch.ts';
 import * as TITLES from '../../src/lib/titleCategory.ts';
@@ -474,7 +474,7 @@ const apps = {
       native: { picture: NATIVE_SIZE, logo: NATIVE_LOGO }, defaults: { spots: AD_DEFAULTS.spots },
       // what "Why you're seeing it" names: every category and state (adAimWhat())
       names: { cats: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])), states: STATE_NAMES },
-      // migration 149: the switch for ads based on what they look at (Recently viewed), which a business's Deal Booster
+      // migration 149: the switch for ads based on what they look at (Recently viewed), which a business's Dealer Ads
       // follows (its options say why it's theirs: AD_OPTIONS' near, place and looked)
       switch: ADS_SWITCH,
     },
@@ -491,10 +491,10 @@ const apps = {
     // saved cards (src/lib/savedCards.ts, migration 132): the Saved cards screen, paying with one (Face ID's or the phone's
     // own question first), the brands' names; sentences with blanks ({card}, {exp}, {max}, {amount}) as fillCard() fills them
     cards: { limits: SAVED_CARD_LIMITS, brands: CARD_BRANDS, page: SAVED_CARDS_PAGE, pay: PAY_CARD },
-    // Autobiller (src/lib/autobiller.ts, migration 133): the balance's line and where it's managed (the website, as the reference
+    // AutoPay (src/lib/autopay.ts, migration 133): the balance's line and where it's managed (the website, as the reference
     // site's), and the plan picker's note while it can take the balance below zero; sentences with blanks ({card}, {total},
     // {day}) as fillCard() fills them
-    autobiller: { limits: AUTOBILLER_LIMITS, balance: AUTOBILLER_BALANCE, pay: PAY_AUTOBILLER },
+    autopay: { limits: AUTOPAY_LIMITS, balance: AUTOPAY_BALANCE, pay: PAY_AUTOPAY },
     // search by photo (src/lib/photoSearchWords.ts, register section 82): the button, the sheet, the results' line (its
     // {now} filled by the API) and what the API says, and the longest side a photo is redrawn to before it's sent
     photo: { limits: PHOTO_LIMITS, words: PHOTO_SEARCH, said: PHOTO_SAID },
@@ -545,7 +545,7 @@ const AD_BANNERS = [
   adBanner({ id: 11, kind: 'paid', spots: ['watch'], images: adImgs('300x250') }),
 ];
 const AD_OWNED = [...AD_BANNERS, adBanner({ id: 3, kind: 'paid', spots: ['search', 'home'], images: adImgs(...adSeven), buy: 'day' })];
-// migration 149: a business's Deal Boosters (each with its campaign and audience: postcodes, or the members who looked at
+// migration 149: a business's Dealer Ads (each with its campaign and audience: postcodes, or the members who looked at
 // its listings), beside the rest, for what a member's own audience and a search near a postcode show
 const noAim = { max: null, min: null, cats: [], states: [] };
 const AD_BOOST = [...AD_BANNERS,
@@ -890,13 +890,13 @@ const appCases = {
   // (searchContext(), listingContext()); and a view's body (adSeenBody())
   adLists: { banners: [AD_BANNERS, AD_OWNED, AD_BOOST], settings: AD_SETTINGS.map((x) => ({ spots: x.spots })), now: AD_NOW },
   adFor: [AD_BANNERS, AD_OWNED, AD_BOOST].flatMap((banners, list) => AD_SETTINGS.flatMap((settings, set) => ['home', 'search', 'lot', 'watch', 'native'].flatMap((spot) =>
-    // (a Deal Booster's list, by each member's own audience, at fewer turns and only now: the turns and times are the other
+    // (Dealer Ads' list, by each member's own audience, at fewer turns and only now: the turns and times are the other
     // lists' to show)
     AD_CONTEXTS.flatMap((ctx) => (list === 2 ? AD_MINE : [null]).flatMap((mine) => (list === 2 ? [0, 1, 7] : [0, 1, 2, 7]).flatMap((n) => (list === 2 ? [AD_NOW] : [AD_NOW, null]).map((now) => {
       const pick = adFor(spot, settings, banners, now, n, ctx, mine);
       return { list, set, spot, ctx, ...(list === 2 ? { mine } : {}), n, now, out: pick?.show === 'banner' ? pick.banner.id : null };
     }))))))),
-  // migration 149: why a Deal Booster is this person's (adChosen()): the page's postcode first, then where they live,
+  // migration 149: why Dealer Ads are this person's (adChosen()): the page's postcode first, then where they live,
   // then what they looked at
   adChosen: AD_BOOST.filter((b) => b.campaign || b.kind === 'paid').flatMap((b) => AD_CONTEXTS.flatMap((ctx) => AD_MINE.map((mine) => ({ id: b.id, ctx, mine, out: adChosen(b, ctx, mine) })))),
   feedAdSlots: [0, 3, 4, 5, 7, 8, 10, 11, 12, 13, 18, 19, 24, 25, 40].flatMap((count) => [1, 2, 3, 4, 5, 12].map((cols) => ({ count, cols, out: feedAdSlots(count, cols) }))),
@@ -1359,11 +1359,11 @@ const appCases = {
     return { brand, last4, month, year, today, funding, name: cardName(brand, last4), expiry: cardExpiry(month, year), ends: cardEnds(month, year), state,
       line: cardLine({ exp_month: month, exp_year: year, state }), fundingLabel: cardFunding(funding) };
   }),
-  // Autobiller (migration 133): the next charge day after a day, a day in the emails' words, and the balance's lines for a
-  // member's Autobiller (on with a charge coming, on and owing, on and owing nothing, off)
-  autobillerDays: ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03', '2027-02-28', '2028-02-28', '2028-02-29', '2026-12-31T23:59:00+10:00', 'not a day']
+  // AutoPay (migration 133): the next charge day after a day, a day in the emails' words, and the balance's lines for a
+  // member's AutoPay (on with a charge coming, on and owing, on and owing nothing, off)
+  autopayDays: ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03', '2027-02-28', '2028-02-28', '2028-02-29', '2026-12-31T23:59:00+10:00', 'not a day']
     .map((today) => ({ today, next: nextChargeDay(today), day: chargeDay(today) })),
-  autobiller: [
+  autopay: [
     { on: true, card: { name: 'Visa ending 4242' }, balance: -49, owe: 49, next_on: '2027-01-07', charge: { status: 'told', due_on: '2027-01-07', owed: 49, fee: 1.23, total: 50.23, charged: null } },
     { on: true, card: { name: 'Mastercard ending 4444' }, balance: -8, owe: 8, next_on: '2027-01-14', charge: { status: 'charging', due_on: '2027-01-14', owed: 20, fee: 1, total: 21, charged: 9 } },
     { on: true, card: { name: 'Visa ending 4242' }, balance: -20, owe: 20, next_on: '2027-01-14', charge: null },
@@ -1371,7 +1371,7 @@ const appCases = {
     { on: true, card: null, balance: -3, owe: 3, next_on: null, charge: null },
     { on: false, card: null, balance: -8, owe: 8, next_on: null, charge: null },
     { on: false, card: null, balance: 0, owe: 0, next_on: null, charge: null },
-  ].map((a) => ({ a, balance: autobillerBalanceLine(a), owes: autobillerOwesLine(a) })),
+  ].map((a) => ({ a, balance: autopayBalanceLine(a), owes: autopayOwesLine(a) })),
   watchOfferLines: [
     { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: 'QLD' },
     { kind: 'discount', price: 30500, was: 32500, asking: 31000, extra: null, last_day: '2026-12-31', state: 'NSW' },
@@ -1643,8 +1643,8 @@ const out = {
   // saved searches that say how many are new (src/lib/savedSearches.ts, migration 153): the most a count shows, and what the
   // API says itself
   saved: { most: SAVED_SEARCH_LIMITS.most, words: { gone: SAVED_SEARCHES.gone, login: SAVED_SEARCHES.login } },
-  // Autobiller (src/lib/autobiller.ts; Words/Autobiller.cs, migration 133): its rules, and what the API says
-  autobiller: { limits: { ...AUTOBILLER_LIMITS }, words: AUTOBILLER_SAID },
+  // AutoPay (src/lib/autopay.ts; Words/AutoPay.cs, migration 133): its rules, and what the API says
+  autopay: { limits: { ...AUTOPAY_LIMITS }, words: AUTOPAY_SAID },
   // Listings you might like by email (src/lib/suggestEmails.ts; Words/SuggestEmails.cs, migration 135): its limits and words
   suggestEmail: { limits: { ...SUGGEST_EMAIL_LIMITS }, words: SUGGEST_EMAIL },
   // promotions for dealers (src/lib/promotions.ts; Words/Promotions.cs, migration 148): the packages that include them,

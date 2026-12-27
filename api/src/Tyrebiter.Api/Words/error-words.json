@@ -286,7 +286,7 @@
     "punct": true,
     "trim": true
    },
-   "autobiller": {
+   "autopay": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,
@@ -1043,8 +1043,8 @@
    "balance_short",
    "not_authenticated",
    "edit_fee",
-   "autobiller_owe",
-   "autobiller_over"
+   "autopay_owe",
+   "autopay_over"
   ]
  },
  "marketplace": {
@@ -1088,8 +1088,8 @@
    "withdrawal_over",
    "withdrawal_open",
    "withdrawal_closed",
-   "autobiller_owe",
-   "autobiller_over"
+   "autopay_owe",
+   "autopay_over"
   ]
  }
 }

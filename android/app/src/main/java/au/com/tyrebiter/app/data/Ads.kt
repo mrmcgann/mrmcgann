@@ -20,7 +20,7 @@ import java.time.Instant
  * Review Guideline 2.5.18 asks of an app with ads, and Google Play's ads policy expects them to be plainly ads. The words
  * are shared.json's words.ads (src/lib/adOptions.ts and ads.ts); the rules are the website's (adFor(), feedAdSlots(),
  * adWhy(), boxFor(), searchContext(), listingContext(), adSeenBody()), held to its answers by app.json, as the iPhone
- * app's are. A business's Deal Booster (migration 149) is shown only to its audience: a search near one of its postcodes,
+ * app's are. A business's Dealer Ads (migration 149) are shown only to its audience: a search near one of its postcodes,
  * or a member whose own audience (GET /api/ads/mine) has it, who are told why it's theirs.
  */
 @Serializable
@@ -72,7 +72,7 @@ data class AdWords(
 
 /**
  * What a campaign bought by the thousand views is aimed at: categories, states and a price range (each empty or none for
- * any); and a Deal Booster's audience (migration 149): `who` while it has one, with the postcodes it's for.
+ * any); and Dealer Ads' audience (migration 149): `who` while it has one, with the postcodes it's for.
  */
 data class AdAim(
     val cats: List<String> = emptyList(),
@@ -166,7 +166,7 @@ data class AdsData(
 }
 
 /**
- * A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Deal Boosters they're in, by why
+ * A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Dealer Ads they're in the audience of, by why
  * (where they live, or what they looked at). Asked for only while they're logged in, kept only in memory, and empty while
  * "Show me ads based on what I look at" is off.
  */
@@ -187,8 +187,8 @@ data class AdAudience(val on: Boolean = false, val place: List<Long> = emptyList
 }
 
 /**
- * What a page is about, as an ad can be aimed at it (the website's AdContext), with the postcode a search is near (a Deal
- * Booster's): never anything about the person (that's their own AdAudience).
+ * What a page is about, as an ad can be aimed at it (the website's AdContext), with the postcode a search is near (for
+ * Dealer Ads): never anything about the person (that's their own AdAudience).
  */
 data class AdContext(val cat: String? = null, val state: String? = null, val min: Double? = null, val max: Double? = null, val pc: String? = null) {
     companion object {
@@ -235,7 +235,7 @@ object AdLines {
     fun sizes(spot: String, words: AdWords): List<String> = (words.boxes[spot] ?: emptyList()).map { it.size } + (words.also[spot] ?: emptyList())
 
     /**
-     * adChosen(): why a Deal Booster with an audience is this person's: "near" (the page searches near one of its postcodes),
+     * adChosen(): why Dealer Ads with an audience are this person's: "near" (the page searches near one of its postcodes),
      * "place" (they live in one) or "looked" (they looked at its business's listings or ones like them); none when it isn't
      * theirs to see, or it has no audience.
      */
@@ -250,10 +250,10 @@ object AdLines {
         return null
     }
 
-    /** inAudience(): every ad is for this person but a Deal Booster with an audience, which is only for its own. */
+    /** inAudience(): every ad is for this person but Dealer Ads with an audience, which is only for its own. */
     fun inAudience(b: AdBanner, ctx: AdContext, mine: AdAudience?): Boolean = b.aim?.who != true || chosen(b, ctx, mine) != null
 
-    /** candidates(): those bought by the day or week (the spot is theirs alone), else those bought by the thousand views aimed at this page (and, a Deal Booster with an audience, at this person) with views to show, else ours. */
+    /** candidates(): those bought by the day or week (the spot is theirs alone), else those bought by the thousand views aimed at this page (and, Dealer Ads with an audience, at this person) with views to show, else ours. */
     fun candidates(spot: String, data: AdsData, words: AdWords, now: Instant?, ctx: AdContext, mine: AdAudience? = null): List<AdBanner> {
         if (!data.on(spot, words)) return emptyList()
         val need = sizes(spot, words)
@@ -327,7 +327,7 @@ object AdLines {
 
     /**
      * adWhy(): why an ad is there: one of ours; a spot a business booked by the day or the week (or before campaigns); views
-     * shared with other ads, or what its campaign was aimed at; and for a Deal Booster, why it's this person's (`chosen`:
+     * shared with other ads, or what its campaign was aimed at; and for Dealer Ads, why it's this person's (`chosen`:
      * "near", "place" or "looked").
      */
     fun why(kind: String, buy: String?, aim: AdAim?, words: AdWords, chosen: String? = null): String {
@@ -379,7 +379,7 @@ object AdLines {
 /** GET /api/ads: the spots' settings and the banners running now (the same for everyone, a minute at the edge). */
 suspend fun TyrebiterApi.ads(): AdsData = AdsData.parse(publicGet("/api/ads"))
 
-/** GET /api/ads/mine (migration 149): the Deal Boosters this member is in, by why; only while they're logged in. */
+/** GET /api/ads/mine (migration 149): the Dealer Ads this member's in the audience of, by why; only while they're logged in. */
 suspend fun TyrebiterApi.adsMine(): AdAudience = AdAudience.parse(call("GET", "/api/ads/mine"))
 
 /** POST /api/ads/seen: a view counted, saying it's the app; nothing comes back, and a failure is let go. */

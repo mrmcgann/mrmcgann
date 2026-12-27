@@ -19,7 +19,7 @@ namespace Tyrebiter.Api.Endpoints;
 ///    <c>suggest_email</c> (migration 135): whether they get them by email each week, changed by POST
 ///    { op: "suggest-email", on } (the 'suggestions' row of their alert settings, recorded as said here).
 ///  - And <c>ads</c> (migration 149): their switch "Show me ads based on what I look at" (profiles.ads_personal), changed
-///    by POST { op: "ads", on }: off, no business's Deal Booster is shown to them for where they live or what they looked
+///    by POST { op: "ads", on }: off, no business's Dealer Ads are shown to them for where they live or what they looked
 ///    at (GET /api/ads/mine answers none).
 /// Never anyone else's, and never a listing of their own.
 /// </summary>

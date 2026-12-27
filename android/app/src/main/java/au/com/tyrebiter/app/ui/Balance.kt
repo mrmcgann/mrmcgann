@@ -32,7 +32,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import au.com.tyrebiter.app.data.AutobillerLines
+import au.com.tyrebiter.app.data.AutoPayLines
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BalanceRules
 import au.com.tyrebiter.app.data.Bank
@@ -404,7 +404,7 @@ fun BalanceContent(
             Text(signed(b.balance), style = T.d2.copy(fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-2).sp, color = Color.White))
             Text(
                 when {
-                    b.balance < 0 -> AutobillerLines.owesLine(b.autobiller, shared.words.autobiller) ?: "Top up to clear it before you list again."
+                    b.balance < 0 -> AutoPayLines.owesLine(b.autopay, shared.words.autopay) ?: "Top up to clear it before you list again."
                     authed -> "Spend it on listing fees and promotions, or take it back."
                     else -> "Top up at least ${MemberWords.moneyAuto(rules.minTopup)} to get authenticated."
                 },
@@ -420,11 +420,11 @@ fun BalanceContent(
         Part(if (authed) "Top up." else "Top up ${MemberWords.moneyAuto(rules.minTopup)} or more.") {
             TopUpBox(shared, settings = b.settings, manage = { nav.go(Route.SavedCards) }, balance = b.balance, done = toppedUp)
         }
-        // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as the reference site's is
-        val ab = shared.words.autobiller
+        // AutoPay (migration 133): what it does or which card it charges; it's managed on the website, as the reference site's is
+        val ab = shared.words.autopay
         Part("${ab.word("manage")}.") {
-            Text(AutobillerLines.balanceLine(b.autobiller, ab), style = T.muted)
-            TextLink("${if (b.autobiller?.on == true) ab.word("onWebsite") else ab.word("setUp")} ›", { nav.web("/account/autobiller") })
+            Text(AutoPayLines.balanceLine(b.autopay, ab), style = T.muted)
+            TextLink("${if (b.autopay?.on == true) ab.word("onWebsite") else ab.word("setUp")} ›", { nav.web("/account/autopay") })
         }
         val bank = member.me?.config?.bank?.takeIf { it.ready }
         if (b.pending.isNotEmpty() && bank != null) {

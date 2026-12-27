@@ -10,7 +10,7 @@ import { privatePage } from '../../core/page';
 import { AccountNav } from '../../shared/account-nav';
 
 /** GET /api/cards: the member's saved cards (the one used last first), how many they can save, and whether one can be added now. */
-export interface CardsView extends SavedCards { adding: boolean; /** the card Autobiller charges, while it's on (migration 133) */ autobiller?: number | null }
+export interface CardsView extends SavedCards { adding: boolean; /** the card AutoPay charges, while it's on (migration 133) */ autopay?: number | null }
 
 /**
  * Saved cards (/account/cards; migration 132), the way the reference site keeps a member's Payment methods: each card by its brand,
@@ -67,12 +67,12 @@ export interface CardsView extends SavedCards { adding: boolean; /** the card Au
                     <span class="sc-what">
                       <b>{{ c.name }}</b>
                       <span [class.sc-soon]="c.state === 'expiring'" [class.sc-bad]="c.state === 'expired'" [attr.data-testid]="'card-line-' + c.id">{{ line(c) }}@if (funding(c)) { · {{ funding(c) }}}</span>
-                      @if (d.autobiller === c.id) { <span class="muted" [attr.data-testid]="'card-autobiller-' + c.id"><a class="blue" routerLink="/account/autobiller">{{ w.autobiller }}</a></span> }
+                      @if (d.autopay === c.id) { <span class="muted" [attr.data-testid]="'card-autopay-' + c.id"><a class="blue" routerLink="/account/autopay">{{ w.autopay }}</a></span> }
                     </span>
                     <button type="button" class="btn btn-soft" (click)="asking.set(c.id)" [attr.aria-expanded]="asking() === c.id" [attr.data-testid]="'card-remove-' + c.id">{{ w.remove }}</button>
                     @if (asking() === c.id) {
                       <div class="sc-ask" role="alert" [attr.data-testid]="'card-ask-' + c.id">
-                        <span><b>{{ removeAsk(c) }}</b> <span class="muted">{{ d.autobiller === c.id ? w.removeAutobiller + ' ' : '' }}{{ w.removeLead }}</span></span>
+                        <span><b>{{ removeAsk(c) }}</b> <span class="muted">{{ d.autopay === c.id ? w.removeAutoPay + ' ' : '' }}{{ w.removeLead }}</span></span>
                         <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="remove(c)" [attr.data-testid]="'card-remove-yes-' + c.id">{{ busy() ? w.removing : w.removeYes }}</button>
                         <button type="button" class="btn btn-soft" (click)="asking.set(null)">{{ w.keepIt }}</button>
                       </div>

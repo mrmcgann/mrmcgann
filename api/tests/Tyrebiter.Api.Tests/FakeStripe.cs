@@ -65,7 +65,7 @@ internal sealed class FakeStripe : IPayments
     public List<string> Detached { get; } = [];
     public bool DetachFails { get; set; }
     /// <summary>
-    /// Autobiller (migration 133): each card the bank was asked to check for later charges, and how the next check goes
+    /// AutoPay (migration 133): each card the bank was asked to check for later charges, and how the next check goes
     /// ("ok" unless set: then "action" to the bank's own page, "failed" with why, or "error"). A check that passed is a
     /// setup intent Stripe knows (SavedCards), as it would be when the member comes back.
     /// </summary>

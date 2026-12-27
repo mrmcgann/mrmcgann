@@ -8,7 +8,7 @@ import {
 import { money } from '@/lib/format';
 import { safePath } from '@/lib/safePath';
 import { SAVED_CARD_SAID } from '@/lib/savedCards';
-import { AUTOBILLER_BALANCE, balanceLine, owesLine, type AutobillerState } from '@/lib/autobiller';
+import { AUTOPAY_BALANCE, balanceLine, owesLine, type AutoPayState } from '@/lib/autopay';
 import { REFUNDS_PAGE, refundPaper, refundWhere, refundWhy, type FeeRefund } from '@/lib/refunds';
 import { Api } from '../../core/api';
 import { Session, type Bank, type Me } from '../../core/session';
@@ -24,8 +24,8 @@ export interface MyBalance {
   entries: { id: number; kind: string; amount: number; note: string | null; lot_id: number | null; at: string }[];
   pending: { id: number; amount: number; fee: number; total: number; method: string; reference: string; at: string }[];
   withdrawals: { id: number; amount: number; fee: number; payout: number; status: string; account: string; at: string; paid_at: string | null }[];
-  /** Autobiller (migration 133): whether it's on, its card, and the week's charge */
-  autobiller?: AutobillerState | null;
+  /** AutoPay (migration 133): whether it's on, its card, and the week's charge */
+  autopay?: AutoPayState | null;
 }
 /** A month with a GST receipt ready (my_gst_receipts()). */
 export interface GstReceiptMonth { month: string; total: number; lines: number }
@@ -79,10 +79,10 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'n
               <tb-top-up [settings]="b.settings" [bank]="bank()" [cardOn]="cardOn()" [back]="here()" [balance]="bal()" (done)="topupDone($event.paid)" />
             </section>
 
-            <section class="dep-sec" aria-labelledby="ab-h" data-testid="balance-autobiller">
-              <h2 id="ab-h">{{ autobiller.manage }}.</h2>
+            <section class="dep-sec" aria-labelledby="ab-h" data-testid="balance-autopay">
+              <h2 id="ab-h">{{ autopay.manage }}.</h2>
               <p class="muted" style="margin:0">{{ abLine() }}</p>
-              <a class="blue" routerLink="/account/autobiller" style="font-weight:700;align-self:flex-start" data-testid="balance-autobiller-link">{{ b.autobiller?.on ? autobiller.manage + ' ›' : autobiller.setUp + ' ›' }}</a>
+              <a class="blue" routerLink="/account/autopay" style="font-weight:700;align-self:flex-start" data-testid="balance-autopay-link">{{ b.autopay?.on ? autopay.manage + ' ›' : autopay.setUp + ' ›' }}</a>
             </section>
 
             @if (b.pending.length && bank()) {
@@ -207,7 +207,7 @@ export class BalancePage {
   readonly signed = signed;
   readonly day = day;
   readonly monthName = gstMonthName;
-  readonly autobiller = AUTOBILLER_BALANCE;
+  readonly autopay = AUTOPAY_BALANCE;
   /** our fees given back (migration 142) */
   readonly rw = REFUNDS_PAGE;
   readonly where = refundWhere;
@@ -232,9 +232,9 @@ export class BalancePage {
   readonly rules = computed(() => balanceRules(this.b()?.settings));
   readonly bal = computed(() => Number(this.b()?.balance) || 0);
   readonly authed = computed(() => !!this.b()?.authenticated_at);
-  /** Autobiller (migration 133): its line, and when what's owed is charged */
-  readonly abLine = computed(() => balanceLine(this.b()?.autobiller));
-  readonly owes = computed(() => owesLine(this.b()?.autobiller));
+  /** AutoPay (migration 133): its line, and when what's owed is charged */
+  readonly abLine = computed(() => balanceLine(this.b()?.autopay));
+  readonly owes = computed(() => owesLine(this.b()?.autopay));
   readonly authLine = computed(() => authenticateLine(this.b()?.settings));
   readonly withdrawText = computed(() => withdrawLine(this.b()?.settings));
   readonly minOut = computed(() => minWithdrawal(this.b()?.settings));

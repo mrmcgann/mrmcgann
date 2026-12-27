@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { firstValueFrom } from 'rxjs';
 import { AD_SPOTS, AD_SPOT_KEYS, type AdSpot } from '@/lib/ads';
 import {
-  AD_BUYS, AD_BUY_KEYS, AIM_CATEGORIES, AIM_SPOTS, AIM_STATES, BOOSTER_LIMITS, BOOSTER_SPOTS, VIEWS_ONLY_SPOTS, boosterLeast, brisbaneToday, campaignGst, campaignPrice,
+  AD_BUYS, AD_BUY_KEYS, AIM_CATEGORIES, AIM_SPOTS, AIM_STATES, DEALER_ADS_LIMITS, DEALER_ADS_SPOTS, VIEWS_ONLY_SPOTS, dealerAdsLeast, brisbaneToday, campaignGst, campaignPrice,
   campaignProblem, categoryLabel, dayOf, isBuy, postcodesOf, type CampaignFields, type CampaignRow,
 } from '@/lib/adCampaigns';
 import { money } from '@/lib/format';
@@ -17,7 +17,7 @@ import { errorText } from '../core/errors';
  * agreed before GST and, for one bought by the thousand views in a spot that can be aimed, the categories, states and
  * price range it's aimed at. Checked here first in the database's own words (campaignProblem()), then by the server
  * (ad-campaign-save), which checks it all again and keeps a spot to one advertiser on each day.
- * A Deal Booster (migration 149): booked for a business with its store on show (chosen here, or from its row on Admin →
+ * Dealer Ads (migration 149): booked for a business with its store on show (chosen here, or from its row on Admin →
  * Stores: ?store=), by the thousand views on the home page or in search results, at its least price, and aimed at its
  * audience too: postcodes, and the members who looked at the business's listings or ones like them.
  */
@@ -41,7 +41,7 @@ import { errorText } from '../core/errors';
         <label class="field"><span>{{ w.contact }}</span><input class="input" type="email" maxlength="120" [value]="f().contact" (input)="set('contact', $any($event.target).value)" [placeholder]="f().store !== null ? w.contactFromStore : w.contactPlaceholder" data-testid="campaign-contact" /></label>
         <label class="field"><span>{{ w.spot }}</span>
           <select class="input" [value]="f().spot" (change)="setSpot($any($event.target).value)" [disabled]="locked()" data-testid="campaign-spot">
-            @for (s of spotKeys; track s) { <option [value]="s" [selected]="f().spot === s" [disabled]="f().store !== null && !boosterSpots.includes(s)">{{ spots[s].label }}</option> }
+            @for (s of spotKeys; track s) { <option [value]="s" [selected]="f().spot === s" [disabled]="f().store !== null && !dealerAdsSpots.includes(s)">{{ spots[s].label }}</option> }
           </select>
         </label>
       </div>
@@ -119,12 +119,12 @@ export class AdCampaignForm implements OnInit {
   readonly catLabel = categoryLabel;
   /** the campaign being changed, or null to book one */
   readonly campaign = input<CampaignRow | null>(null);
-  /** the stores on show (GET /api/admin/ads' stores): the businesses a Deal Booster can be for */
+  /** the stores on show (GET /api/admin/ads' stores): the businesses Dealer Ads can be for */
   readonly stores = input<{ id: number; name: string; slug: string }[]>([]);
-  /** a new Deal Booster's business, from its row on Admin → Stores (?store=) */
+  /** a new Dealer Ads campaign's business, from its row on Admin → Stores (?store=) */
   readonly storeAsked = input<number | null>(null);
-  readonly boosterSpots = BOOSTER_SPOTS;
-  readonly storeHint = ADS_PAGE.campaignForm.storeHint(money(BOOSTER_LIMITS.least), money(BOOSTER_LIMITS.monthly));
+  readonly dealerAdsSpots = DEALER_ADS_SPOTS;
+  readonly storeHint = ADS_PAGE.campaignForm.storeHint(money(DEALER_ADS_LIMITS.least), money(DEALER_ADS_LIMITS.monthly));
   /** the postcodes as typed (a campaign's, at first) */
   readonly pcText = signal('');
   /** the stores to choose from, with the campaign's own business even when its store isn't on show now */
@@ -153,11 +153,11 @@ export class AdCampaignForm implements OnInit {
     const gst = campaignGst(ex);
     return this.w.total(money(ex, true), money(gst, true), money(ex + gst, true));
   });
-  /** a Deal Booster's least for its dates (boosterLeast()) */
+  /** Dealer Ads' least for its dates (dealerAdsLeast()) */
   readonly least = computed(() => {
     const f = this.f();
     if (f.store === null || !dayOf(f.starts_on) || !dayOf(f.ends_on) || f.ends_on < f.starts_on) return null;
-    return this.w.least(money(boosterLeast(f.starts_on, f.ends_on), true));
+    return this.w.least(money(dealerAdsLeast(f.starts_on, f.ends_on), true));
   });
 
   ngOnInit(): void {
@@ -181,14 +181,14 @@ export class AdCampaignForm implements OnInit {
       categories: [], states: [], price_min: null, price_max: null, note: '', store: null, postcodes: [], remarket: false };
   }
 
-  /** A Deal Booster's business, or none: one is by the thousand views, on the home page or in search results; none has no
+  /** Dealer Ads' business, or none: one is by the thousand views, on the home page or in search results; none has no
    *  audience. */
   setStore(v: string): void {
     const n = Number(v);
     const store = v && Number.isSafeInteger(n) && n > 0 ? n : null;
     this.f.update((x) => store === null
       ? { ...x, store, postcodes: [], remarket: false }
-      : this.unaim({ ...x, store, buy: 'views', spot: BOOSTER_SPOTS.includes(x.spot as AdSpot) ? x.spot : 'search' }));
+      : this.unaim({ ...x, store, buy: 'views', spot: DEALER_ADS_SPOTS.includes(x.spot as AdSpot) ? x.spot : 'search' }));
     if (store === null) this.pcText.set('');
   }
 

@@ -83,8 +83,8 @@ class AdsTest {
         }
     }
 
-    /** A business's Deal Booster (migration 149): shown only to its audience, and why it's theirs, held to the website's. */
-    @Test fun aDealBoostersAudienceIsTheWebsites() {
+    /** A business's Dealer Ads (migration 149): shown only to its audience, and why it's theirs, held to the website's. */
+    @Test fun dealerAdsGoToTheWebsitesAudience() {
         val lists = cases.getValue("adLists").jsonObject.getValue("banners").jsonArray
         assertEquals(3, lists.size)
         val boost = lists[2].jsonArray.mapNotNull { AdBanner.from(it) }
@@ -142,7 +142,7 @@ class AdsTest {
         assertEquals(listOf("300x250", "728x90"), w.boxes["search"]?.map { it.size })
         assertEquals(true, w.defaults.spots["native"])
         assertEquals("Queensland", w.names.states["QLD"])
-        // migration 149: why a Deal Booster is theirs, what advertisers never learn, and the switch on Recently viewed
+        // migration 149: why Dealer Ads are theirs, what advertisers never learn, and the switch on Recently viewed
         assertTrue(w["looked"].contains("looked at the business's listings") && w["never"].contains("never learn who you are") && w["personalLink"].isNotEmpty())
         assertEquals("Show me ads based on what I look at", w.switch["title"])
         assertTrue(!w.switch["off"].isNullOrEmpty())

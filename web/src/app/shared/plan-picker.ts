@@ -11,7 +11,7 @@ import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
 import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
-import { PAY_AUTOBILLER } from '@/lib/autobiller';
+import { PAY_AUTOPAY } from '@/lib/autopay';
 import { PRICE_TEST_WORDS, priceTestLine, usualLine, type PriceTestSaw } from '@/lib/priceTests';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
@@ -27,8 +27,8 @@ export interface PlanView {
   covered?: { tier: string; used?: number; limit?: number; now: boolean } | null;
   /** monthly invoicing (migration 82): what's due can go on the business's account (on hold, and the room before its limit) */
   account?: { hold: boolean; room: number | null } | null;
-  /** Autobiller (migration 133): while it's on, a fee from the balance can take it below zero by up to `room` */
-  autobiller?: { on: boolean; room: number } | null;
+  /** AutoPay (migration 133): while it's on, a fee from the balance can take it below zero by up to `room` */
+  autopay?: { on: boolean; room: number } | null;
   /** the seller's saved cards (migration 132), the one used last first */
   cards?: SavedCard[];
   /** a price test (migration 145): the usual prices while one changes any of the member's (`prices` are their own), and
@@ -146,7 +146,7 @@ export interface PlanView {
             <span class="hint" style="margin:0" data-testid="plan-account-note">{{ acct.hold ? a.held : !onAccount() ? a.full(acct.room ?? 0) : a.note }}</span>
           }
           @if (method() === 'balance' && v.balance < due()) {
-            <span class="hint" style="margin:0" data-testid="plan-autobiller">{{ autobillerCovers }}</span>
+            <span class="hint" style="margin:0" data-testid="plan-autopay">{{ autopayCovers }}</span>
           }
           @if (spendable() < due() && method() !== 'account') {
             <span class="hint" style="margin:0">{{ w.balanceShort(money(max(v.balance, 0))) }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }">{{ w.topItUp }}</a>{{ w.orCard }}</span>
@@ -242,9 +242,9 @@ export class PlanPicker {
     return 'card';
   });
   readonly fromBalance = computed(() => this.method() === 'balance');
-  /** what the balance can pay: what's on it, and while Autobiller's on, how far below zero a fee can take it */
-  readonly spendable = computed(() => { const v = this.view(); return v ? v.balance + (v.autobiller?.on ? Number(v.autobiller.room) || 0 : 0) : 0; });
-  readonly autobillerCovers = PAY_AUTOBILLER.covers;
+  /** what the balance can pay: what's on it, and while AutoPay's on, how far below zero a fee can take it */
+  readonly spendable = computed(() => { const v = this.view(); return v ? v.balance + (v.autopay?.on ? Number(v.autopay.room) || 0 : 0) : 0; });
+  readonly autopayCovers = PAY_AUTOPAY.covers;
   readonly relistLine = computed(() => (this.view()?.asking ? renewLine(this.view()?.prices) : freeRelistLine(freeRelistDays(this.view()?.prices))));
   /** a price test (migration 145): what the picker says of the member's own prices, and where Help explains it */
   readonly pt = PRICE_TEST_WORDS;

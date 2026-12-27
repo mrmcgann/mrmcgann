@@ -58,7 +58,7 @@ public static partial class ErrorWords
     {
         switch (code)
         {
-            case "not_authenticated" or "topup_min" or "topup_max" or "withdrawal_min" or "withdrawal_over" or "balance_short" or "autobiller_owe" or "autobiller_over":
+            case "not_authenticated" or "topup_min" or "topup_max" or "withdrawal_min" or "withdrawal_over" or "balance_short" or "autopay_owe" or "autopay_over":
                 return Balance(m);
             case "deposit_short":
                 var d = DepositShort(m);
@@ -142,15 +142,15 @@ public static partial class ErrorWords
             var bal = g.Success ? JsNumber(g.Groups[2].Value) : double.NaN;
             return $"This needs {Cents(due)} and your balance has {Cents(Math.Max(Or(bal, 0), 0))}. Top up first.";
         }
-        // Autobiller (migration 133): turning it on with something owed, and a fee past what it covers
-        if (m.Contains("autobiller_owe", StringComparison.Ordinal))
-            return $"You owe {Money(Truthy(N(AutobillerOwe())) ? N(AutobillerOwe()) : 0, true)} in fees. Pay it first, then turn Autobiller on.";
-        if (m.Contains("autobiller_over", StringComparison.Ordinal))
+        // AutoPay (migration 133): turning it on with something owed, and a fee past what it covers
+        if (m.Contains("autopay_owe", StringComparison.Ordinal))
+            return $"You owe {Money(Truthy(N(AutoPayOwe())) ? N(AutoPayOwe()) : 0, true)} in fees. Pay it first, then turn AutoPay on.";
+        if (m.Contains("autopay_over", StringComparison.Ordinal))
         {
-            var g = AutobillerOver().Match(m);
+            var g = AutoPayOver().Match(m);
             var due = g.Success ? JsNumber(g.Groups[1].Value) : double.NaN;
             var room = g.Success ? JsNumber(g.Groups[3].Value) : double.NaN;
-            return $"This needs {Cents(Truthy(due) ? due : 0)}. Autobiller lets your fees take your balance below zero by up to {Money(Truthy(room) ? room : 0)} between its Thursday charges, and this would take you past that. Pay it by card, or top up first.";
+            return $"This needs {Cents(Truthy(due) ? due : 0)}. AutoPay lets your fees take your balance below zero by up to {Money(Truthy(room) ? room : 0)} between its Thursday charges, and this would take you past that. Pay it by card, or top up first.";
         }
         if (m.Contains("withdrawal_min", StringComparison.Ordinal)) return $"Withdraw at least {Cents(Or(N(WithdrawalMin()), r.SmallestWithdrawal))}.";
         if (m.Contains("withdrawal_over", StringComparison.Ordinal)) return $"Your balance is {Cents(Math.Max(Or(N(WithdrawalOver()), 0), 0))}, so you can't withdraw more than that.";
@@ -213,8 +213,8 @@ public static partial class ErrorWords
     [GeneratedRegex(@"topup_min:([\d.]+)")] private static partial Regex TopupMin();
     [GeneratedRegex(@"topup_max:([\d.]+)")] private static partial Regex TopupMax();
     [GeneratedRegex(@"balance_short:([\d.]+):(-?[\d.]+)")] private static partial Regex BalanceShort();
-    [GeneratedRegex(@"autobiller_owe:([\d.]+)")] private static partial Regex AutobillerOwe();
-    [GeneratedRegex(@"autobiller_over:([\d.]+):(-?[\d.]+):([\d.]+)")] private static partial Regex AutobillerOver();
+    [GeneratedRegex(@"autopay_owe:([\d.]+)")] private static partial Regex AutoPayOwe();
+    [GeneratedRegex(@"autopay_over:([\d.]+):(-?[\d.]+):([\d.]+)")] private static partial Regex AutoPayOver();
     // JavaScript's /\bedit_fee:([\d.]+)/: its \b and \d are ASCII only
     [GeneratedRegex(@"(?<![A-Za-z0-9_])edit_fee:([0-9.]+)")] internal static partial Regex EditFee();
     [GeneratedRegex(@"withdrawal_min:([\d.]+)")] private static partial Regex WithdrawalMin();

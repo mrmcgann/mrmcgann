@@ -214,7 +214,7 @@ private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, set
 
 /**
  * "Show me ads based on what I look at" (migration 149): on until they turn it off, either way at once; off, no business's
- * Deal Booster is shown to them for where they live or what they looked at.
+ * Dealer Ads are shown to them for where they live or what they looked at.
  */
 @Composable
 private fun AdsBox(kept: RecentlyViewed, w: AdWords, busy: Boolean, setAds: (Boolean) -> Unit) {

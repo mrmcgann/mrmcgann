@@ -2,7 +2,7 @@
 // in anything people see (the websites, both apps, the terms and Help, the staff's pages, emails, the APIs' guides), nor in
 // the code, its tests and its guides, where a comment says "the reference site". It's named only in our own records: docs/
 // (what each rule is based on, with its sources), CLAUDE.md, and the comments of the database's older steps, which are never
-// edited.
+// edited. Nor are the two names that were that site's own: ours are AutoPay and Dealer Ads (register section 107).
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 
@@ -19,6 +19,9 @@ const NAMES = [
   new RegExp(`${'Trade'}${'Me'}(?=s?(?:[A-Z]|\\b))`),
   new RegExp(`\\b(?:${[['Dealer', 'Base'], ['Del', 've'], ['Trade ', 'Runner'], ['Community ', 'Watch']].map((x) => x.join('')).join('|')})\\b`),
 ];
+// (an older database step's file keeps the name it was given)
+const OURS_ONCE = [new RegExp(`(?<!000133_)${'auto'}${'biller'}`, 'i'), new RegExp(`(?<!000149_)${'deal'}[ _-]*${'booster'}`, 'i')];
+NAMES.push(...OURS_ONCE);
 const finds = (t) => { for (const r of NAMES) { const m = r.exec(t); if (m) return m; } return null; };
 /** A file as one line, so a name broken over two lines of a comment is found too, and which line each part came from. */
 function named(t) {
@@ -51,6 +54,8 @@ const PICTURE = /\.(png|jpe?g|webp|gif|ico|ttf|otf|woff2?|jar|mp4|pdf|keystore)$
   for (const f of files.filter((x) => x.startsWith('supabase/migrations/'))) {
     const old = f.split('/').pop() < '20261231000154';
     read(f).split('\n').forEach((l, i) => {
+      // (what older steps said under our two old names, migration 156 renames in the database itself: its test checks)
+      if (OURS_ONCE.some((r) => r.test(l))) return;
       const m = finds(old ? l.split('--')[0] : l);
       if (m) said.push(`${f}:${i + 1} ${l.trim().slice(0, 140)}`);
     });
@@ -60,7 +65,8 @@ const PICTURE = /\.(png|jpe?g|webp|gif|ico|ttf|otf|woff2?|jar|mp4|pdf|keystore)$
 {
   const [a, b] = ['Trade', 'Me'];
   ok('names: what it looks for', [`${a} ${b}`, `${a}${b}`, `${a.toLowerCase()}${b.toLowerCase()}`, `// as ${a}\n// ${b}'s does`, ` * ${a}\n * ${b}`, `The${a}${b}sWay`, `${a.toLowerCase()}-${b.toLowerCase()}`].every((t) => named(t))
-    && !['trade messages', 'tradeMessages', 'a trade meets', 'to trade, me and you', 'delved'].some((t) => named(t)));
+    && [`${'Auto'}${'biller'} is on`, `/account/${'auto'}${'biller'}`, `a ${'Deal'} ${'Booster'}`, `${'DEAL'}_${'BOOSTER'}_PAGE`].every((t) => named(t))
+    && !['trade messages', 'tradeMessages', 'a trade meets', 'to trade, me and you', 'delved', 'a brake booster', '20261231000133_autobiller.sql'].some((t) => named(t)));
 }
 
 console.log(`names: ${pass} passed, ${fail} failed`);

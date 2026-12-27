@@ -4,6 +4,7 @@
 // and the advertiser's own reports (migration 119; register section 67).
 // node --experimental-strip-types tests/unit/adcampaigns.test.mjs
 import fs from 'fs';
+import { asRenamed } from '../../scripts/renamed.mjs';
 import path from 'path';
 import { AD_DEFAULTS, ADVERTISE_PAGE, AD_ASK, AD_SIZES, AD_SPOT_KEYS, adFor, adHref, adSeenBody, aimedAt, candidates, listingContext, searchContext, weighted, withUtm } from '../../src/lib/ads.ts';
 import {
@@ -29,8 +30,8 @@ const m119 = read('supabase/migrations/20261231000119_ad_reports.sql');
 const m120 = read('supabase/migrations/20261231000120_native_ads.sql');
 // migration 146: the large banner or video in search results, a seventh spot (its refusal, the spots it can be aimed in, the words for it and its size)
 const m146 = read('supabase/migrations/20261231000146_video_ads.sql');
-// migration 149: a Deal Booster's refusals
-const m149 = read('supabase/migrations/20261231000149_deal_booster.sql');
+// migration 149: Dealer Ads' refusals
+const m149 = asRenamed(read('supabase/migrations/20261231000149_deal_booster.sql'));
 const fnOf = (src, name) => { const i = src.indexOf(`function public.${name}(`); return i < 0 ? '' : src.slice(i, src.indexOf('\n$$;', i) > 0 && src.indexOf('\n$$;', i) < (src.indexOf('end $$;', i) < 0 ? Infinity : src.indexOf('end $$;', i)) ? src.indexOf('\n$$;', i) : src.indexOf('end $$;', i)); };
 
 // ---- what a spot shows ----
@@ -67,7 +68,7 @@ ok('aim: states read in any case', aimedAt({ cats: [], states: ['QLD'], min: nul
 ok('aim: an open-ended page range meets a band', aimedAt({ cats: [], states: [], min: 10000, max: 20000 }, { min: 15000 }) && !aimedAt({ cats: [], states: [], min: 10000, max: 20000 }, { min: 25000 })
   && aimedAt({ cats: [], states: [], min: 10000, max: null }, { max: 12000 }) && !aimedAt({ cats: [], states: [], min: 10000, max: null }, { max: 9000 }));
 ok('aim: a broken aim from a stale page can\'t break a spot', aimedAt({}, {}) && !aimedAt({ cats: ['boats'] }, {}));
-// (and since migration 149 the postcode a search is near, for a Deal Booster: dealbooster.test.mjs)
+// (and since migration 149 the postcode a search is near, for Dealer Ads: dealerads.test.mjs)
 ok('context: a search is its category, state and price range', JSON.stringify(searchContext({ cat: 'boats', state: 'QLD', min: '10000', max: '' })) === '{"cat":"boats","state":"QLD","min":10000,"max":null,"pc":null}'
   && JSON.stringify(searchContext({})) === '{"cat":null,"state":null,"min":null,"max":null,"pc":null}' && searchContext({ min: 'abc' }).min === null);
 ok('context: a listing is its category, state and its price now', JSON.stringify(listingContext({ category: 'cars', state: 'NSW', current_bid: 12500, start_price: 9000 })) === '{"cat":"cars","state":"NSW","min":12500,"max":12500}'
@@ -149,12 +150,12 @@ ok('admin log: the campaign is what it was about', auditTarget({ campaignId: 12,
 // ---- the words: staff's, the Advertise page's, Privacy and Help ----
 ok('staff: campaigns on Admin → Ads', /thousand views/.test(ADS_PAGE.campaigns.note) && ADS_PAGE.campaign.heading('AD-00012', 'Bayside Boats') === 'AD-00012: Bayside Boats'
   && ADS_PAGE.campaign.bannerLine(true, true, 1, 2) === 'On · 1 view · 2 clicks' && /alone/.test(ADS_PAGE.campaigns.note));
-ok('advertise: how it\'s bought, by the day, the week or the thousand views (and since migration 149 a Deal Booster)', ADVERTISE_PAGE.buys.length === 4 && /aimed/.test(ADVERTISE_PAGE.buys[2][1])
-  && /Deal Booster/.test(ADVERTISE_PAGE.buys[3][0]) && /you never learn who saw yours/.test(ADVERTISE_PAGE.buys[3][1])
+ok('advertise: how it\'s bought, by the day, the week or the thousand views (and since migration 149 Dealer Ads)', ADVERTISE_PAGE.buys.length === 4 && /aimed/.test(ADVERTISE_PAGE.buys[2][1])
+  && /Dealer Ads/.test(ADVERTISE_PAGE.buys[3][0]) && /you never learn who saw yours/.test(ADVERTISE_PAGE.buys[3][1])
   && /three banners/.test(ADVERTISE_PAGE.buysNote) && !/by the week\.?$/i.test(ADVERTISE_PAGE.need[4][1]) && AD_ASK.points.includes('By the day, the week or the thousand views'));
 ok('advertise: the new website shows how it\'s bought', /w\.buysTitle/.test(read('web/src/app/pages/advertise.ts')) && /@for \(b of w\.buys/.test(read('web/src/app/pages/advertise.ts')));
 const privacy = Object.fromEntries(MARKET_PRIVACY);
-ok('privacy: ads are aimed at the page (and a Deal Booster at its audience, which members can turn off); totals only', /Advertising/.test(Object.keys(privacy).join())
+ok('privacy: ads are aimed at the page (and Dealer Ads at its audience, which members can turn off); totals only', /Advertising/.test(Object.keys(privacy).join())
   && /aimed at the kind of page it's on/.test(privacy.Advertising) && /Show me ads based on what I look at/.test(privacy.Advertising) && /totals/.test(privacy.Advertising)
   && /cookies/.test(privacy.Advertising));
 const help = MARKET_HELP.flatMap(([, , qs]) => qs);

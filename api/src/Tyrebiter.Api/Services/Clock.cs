@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, Autobiller autobiller, SuggestEmails suggestEmails,
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
@@ -278,10 +278,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // on its way after five days
         if (minute % 5 == 2 && Left() > 120_000)
             await Guard("monthly invoicing", async () => s["invoicing"] = await invoicing.RunAsync(now, askStripe: minute == 22));
-        // Autobiller (migration 133), every five minutes: Wednesday's emails of what Thursday's charge will be, from 9 am
+        // AutoPay (migration 133), every five minutes: Wednesday's emails of what Thursday's charge will be, from 9 am
         // Brisbane, and Thursday's charges from 9 am (each tried again, the same payment, when Stripe didn't answer)
         if (minute % 5 == 1 && Left() > 120_000)
-            await Guard("autobiller", async () => s["autobiller"] = await autobiller.RunAsync(now));
+            await Guard("autopay", async () => s["autopay"] = await autopay.RunAsync(now));
         // Listings you might like by email (migration 135), every five minutes: on Saturdays from 9 am on each member's own
         // clock, to members who ticked for it, at most once a week (nothing to do on other days: the database says so first)
         if (minute % 5 == 0 && Left() > 120_000)

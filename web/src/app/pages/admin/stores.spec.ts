@@ -182,18 +182,18 @@ describe('stores: the makes businesses ask us to show (migration 111)', () => {
   });
 });
 
-describe('stores: booking a Deal Booster (migration 149)', () => {
+describe('stores: booking Dealer Ads (migration 149)', () => {
   it('books one for a store on show, opening Admin → Ads with the business chosen, for those whose roles open it', async () => {
     let r = await open();
-    const link = r.q('store-booster', r.q('store-1')!) as HTMLAnchorElement;
-    expect(link.textContent!.trim()).toBe(STORES_ADMIN.booster);
+    const link = r.q('store-dealer-ads', r.q('store-1')!) as HTMLAnchorElement;
+    expect(link.textContent!.trim()).toBe(STORES_ADMIN.dealerAds);
     expect(link.getAttribute('href')).toBe('/admin/ads?c=new&store=1#campaign');
     TestBed.resetTestingModule();
     // safety opens the stores page, but not Ads
     staffRoles.splice(0, staffRoles.length, 'safety');
     try {
       r = await open();
-      expect(r.q('store-booster')).toBeNull();
+      expect(r.q('store-dealer-ads')).toBeNull();
     } finally {
       staffRoles.splice(0, staffRoles.length, 'owner');
     }

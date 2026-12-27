@@ -149,7 +149,7 @@ fun SavedCardsContent(
         when {
             mine != null -> {
                 if (mine.cards.isEmpty()) Text(w.word("none"), style = T.muted)
-                mine.cards.forEach { c -> SavedCardRow(c, w, busy, asking == c.id, mine.autobiller == c.id, { ask(c.id) }, { remove(c) }) { ask(null) } }
+                mine.cards.forEach { c -> SavedCardRow(c, w, busy, asking == c.id, mine.autopay == c.id, { ask(c.id) }, { remove(c) }) { ask(null) } }
                 when {
                     !mine.adding -> Notice(w.word("off"))
                     mine.full -> Text(w.word("full", mapOf("max" to "${mine.max}")), style = T.muted)
@@ -172,8 +172,8 @@ fun SavedCardsContent(
 @Composable
 private fun SavedCardRow(
     c: SavedCard, w: CardsWords, busy: Boolean, asking: Boolean,
-    // the card Autobiller charges (migration 133): removing it turns Autobiller off
-    autobiller: Boolean,
+    // the card AutoPay charges (migration 133): removing it turns AutoPay off
+    autopay: Boolean,
     ask: () -> Unit, remove: () -> Unit, keep: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -186,14 +186,14 @@ private fun SavedCardRow(
                     w.line(c) + if (funding.isEmpty()) "" else " · $funding",
                     style = T.small.copy(color = if (c.expired) C.badInk else if (c.state == "expiring") C.urgent else C.muted),
                 )
-                if (autobiller) Text(w.word("autobiller"), style = T.small)
+                if (autopay) Text(w.word("autopay"), style = T.small)
                 if (!asking) TextLink(w.word("remove"), ask)
             }
         }
         if (asking) {
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(w.word("removeAsk", mapOf("card" to c.name)), style = T.strong)
-                Text((if (autobiller) w.word("removeAutobiller") + " " else "") + w.word("removeLead"), style = T.small)
+                Text((if (autopay) w.word("removeAutoPay") + " " else "") + w.word("removeLead"), style = T.small)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) w.word("removing") else w.word("removeYes"), remove, kind = ButtonKind.Dark, enabled = !busy, height = 44.dp)
                     PillButton(w.word("keepIt"), keep, kind = ButtonKind.Soft, height = 44.dp)

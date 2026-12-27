@@ -356,9 +356,9 @@ public static partial class AdminEndpoints
                 case "fee-refund":
                     return await FeeRefundActionAsync(ctx, db, who, b);
 
-                // ---- Autobiller: turned off on a member's account, saying why (migration 133; AdminEndpoints.Patterns.cs) ----
-                case "autobiller-off":
-                    return await AutobillerOffAsync(ctx, db, who, b);
+                // ---- AutoPay: turned off on a member's account, saying why (migration 133; AdminEndpoints.Patterns.cs) ----
+                case "autopay-off":
+                    return await AutoPayOffAsync(ctx, db, who, b);
 
                 // ---- Live chat: a chat someone reported, dealt with (migration 137; AdminEndpoints.Chats.cs) ----
                 case "chat":
@@ -661,7 +661,7 @@ public static partial class AdminEndpoints
     /// GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details and, for a large
     /// banner's video, what was read from it (`video_facts`: migration 146), each one's views and clicks over 30 days
     /// (Brisbane), every campaign (admin_ad_campaigns(), as the admin: migration 118), and the stores on show (migration
-    /// 149: the businesses a Deal Booster can be booked for, A to Z).
+    /// 149: the businesses Dealer Ads can be booked for, A to Z).
     /// </summary>
     internal static async Task<IResult> AdsPage(HttpContext ctx, Db db)
     {

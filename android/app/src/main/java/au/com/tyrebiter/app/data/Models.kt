@@ -450,8 +450,8 @@ data class SharedWords(
     val video: VideoWords = VideoWords(),
     /** Saved cards (migration 132): the screen's words, the brands' names, and paying with one. */
     val cards: CardsWords = CardsWords(),
-    /** Autobiller (migration 133): the balance's lines and the plan picker's, and its limits. */
-    val autobiller: AutobillerWords = AutobillerWords(),
+    /** AutoPay (migration 133): the balance's lines and the plan picker's, and its limits. */
+    val autopay: AutoPayWords = AutoPayWords(),
     /** Search by photo (register section 82): the camera's panel, the results' line, and the API's words when it doesn't work. */
     val photo: PhotoWords = PhotoWords(),
     /** Listings you might like (migration 134): Discover's row, how many it asks for, and its switch on Recently viewed. */

@@ -8,7 +8,7 @@ import { dateTime, money } from "./format.ts";
 import { enquiryWhen, tradeLines, type EnquiryKind, type TradeIn } from "./enquiries.ts";
 import { SUBTITLE_MAX } from "./listingWords.ts";
 import type { StockMarket } from "./marketInsights.ts";
-import type { DealerBooster } from "./promotions.ts";
+import type { DealerAdsCampaign } from "./promotions.ts";
 
 /** The periods the dashboard reads: the last 7, 14, 30 or 90 days (the database's dealer_days rule). */
 export const DEALER_DAYS = [7, 14, 30, 90] as const;
@@ -473,8 +473,8 @@ export interface DealerOffers {
   /** its other promotions (migration 148, dealer_promotions()): whether its package includes them now, and how many of
    *  each went out over the last `days`, never to whom */
   promotions?: { on: boolean; plan: string; levels: string[]; days: number; first: number; discover: number;
-    /** migration 149: the Deal Booster's limits, and those booked for it in the last year */
-    booster?: { least: number; monthly: number }; boosters?: DealerBooster[] } | null;
+    /** migration 149: Dealer Ads' limits, and those booked for it in the last year */
+    dealer_ads?: { least: number; monthly: number }; dealer_ads_campaigns?: DealerAdsCampaign[] } | null;
 }
 
 /** An offer in a few words, as watch_offer_text() says it: "$2,000 off", or what's included in quote marks. */

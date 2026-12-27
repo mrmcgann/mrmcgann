@@ -93,16 +93,16 @@ export const PROMOTIONS_PAGE = {
   off: "These come with a Premium or Ultimate dealer package.",
 } as const;
 
-/** A business's Deal Booster on its Offers page (migration 149; register section 98): what one is, booking it with our
- *  team (the reference site's are booked through its account managers), and the ones booked for it in the last year, from
- *  dealer_promotions()' `boosters`. Any business with its store on show can have one: no package needed. */
-export type DealerBooster = { id: number; ref: string; spot: string; status: "booked" | "paused" | "cancelled"; starts_on: string; ends_on: string;
+/** Dealer Ads on a business's Offers page (migration 149; register sections 98 and 107): what they are, booking them with
+ *  our team (the reference site's are booked through its account managers), and those booked for it in the last year, from
+ *  dealer_promotions()' `dealer_ads_campaigns`. Any business with its store on show can have them: no package needed. */
+export type DealerAdsCampaign = { id: number; ref: string; spot: string; status: "booked" | "paused" | "cancelled"; starts_on: string; ends_on: string;
   views: number | null; shown: number; postcodes: number; remarket: boolean };
-export const DEAL_BOOSTER_PAGE = {
-  title: "Deal Booster",
+export const DEALER_ADS_PAGE = {
+  title: "Dealer Ads",
   lede: (least: string, monthly: string) =>
-    `Your own ads on our home page and in search results, shown to people in the postcodes you choose and to members who looked at your listings, or listings like them, in the last 30 days. From ${least} + GST, and at least ${monthly} + GST a month. Our team books it with you.`,
-  book: "Ask us about one",
+    `Your own ads on our home page and in search results, shown to people in the postcodes you choose and to members who looked at your listings, or listings like them, in the last 30 days. From ${least} + GST, and at least ${monthly} + GST a month. Our team books them with you.`,
+  book: "Ask us about Dealer Ads",
   none: "None booked yet.",
   /** who one's for, in a few words: "2 postcodes, and members who looked at your listings" */
   audience: (postcodes: number, remarket: boolean) => {

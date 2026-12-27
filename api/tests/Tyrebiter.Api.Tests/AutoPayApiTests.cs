@@ -12,7 +12,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Autobiller, the reference site's way (migration 133), through the API: turned on with a saved card once the bank has checked it
+/// AutoPay, the reference site's way (migration 133), through the API: turned on with a saved card once the bank has checked it
 /// for later charges (at once, or after the bank's own page, finished by the member's return or Stripe's message, once),
 /// never while something's owed; fees taking the balance below zero by up to $500 while it's on (the plan picker says so,
 /// and a fee past it is refused); Wednesday's email of exactly what Thursday's charge will be, from 9 am Brisbane; Thursday's
@@ -22,9 +22,9 @@ namespace Tyrebiter.Api.Tests;
 /// card; and test mode without Stripe.
 /// </summary>
 [Collection("api")]
-public sealed class AutobillerApiTests(ApiFactory api)
+public sealed class AutoPayApiTests(ApiFactory api)
 {
-    private const string WebhookSecret = "whsec_autobiller_test";
+    private const string WebhookSecret = "whsec_autopay_test";
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
     private static int mobiles;
 
@@ -101,15 +101,15 @@ public sealed class AutobillerApiTests(ApiFactory api)
     private async Task<decimal> BalanceAsync(Guid user) => (decimal)(await api.Database.RunAsync("select balance_of($1)", user))!;
 
     [Fact]
-    public async Task AutobillerChargesTheWeeksFeesToASavedCard()
+    public async Task AutoPayChargesTheWeeksFeesToASavedCard()
     {
         var stripe = new FakeStripe();
         using var host = api.WithWebHostBuilder((b) => b.UseSetting("Stripe:WebhookSecret", WebhookSecret)
             .ConfigureTestServices((s) => s.AddSingleton<IPayments>(stripe)));
-        var autobiller = host.Services.GetRequiredService<Autobiller>();
-        var (abe, abeEmail) = await PersonAsync("autobiller.abe");
-        var (kit, kitEmail) = await PersonAsync("autobiller.kit");
-        var (desk, deskEmail) = await PersonAsync("autobiller.desk", admin: true);
+        var autopay = host.Services.GetRequiredService<AutoPay>();
+        var (abe, abeEmail) = await PersonAsync("autopay.abe");
+        var (kit, kitEmail) = await PersonAsync("autopay.kit");
+        var (desk, deskEmail) = await PersonAsync("autopay.desk", admin: true);
         await api.Database.RunAsync("insert into member_names (user_id, name) values ($1, $2) on conflict do nothing", abe, $"abe_{abe.ToString("N")[..6]}");
         var visa = await CardAsync(abe, "pm_auto_visa", "visa", "4242");
         var master = await CardAsync(abe, "pm_auto_master", "mastercard", "5555");
@@ -119,10 +119,10 @@ public sealed class AutobillerApiTests(ApiFactory api)
         try
         {
             // signed out: nothing
-            Assert.Equal(HttpStatusCode.Unauthorized, (await host.CreateClient().GetAsync(new Uri("/api/autobiller", UriKind.Relative))).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await host.CreateClient().GetAsync(new Uri("/api/autopay", UriKind.Relative))).StatusCode);
 
             // off to start with: their cards to choose, the terms' version, and it can be turned on here
-            var page = await Json(await me.GetAsync(new Uri("/api/autobiller", UriKind.Relative)));
+            var page = await Json(await me.GetAsync(new Uri("/api/autopay", UriKind.Relative)));
             Assert.False((bool)page["on"]!);
             Assert.True((bool)page["ready"]!);
             Assert.True((bool)page["authenticated"]!);
@@ -131,35 +131,35 @@ public sealed class AutobillerApiTests(ApiFactory api)
             Assert.DoesNotContain("pm_auto", page.ToJsonString(), StringComparison.Ordinal);
 
             // the terms ticked, the terms they read, a card of their own
-            var r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, version });
-            Assert.Equal("Tick to agree to Autobiller's terms first.", (string?)(await Json(r))["error"]);
-            r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, agree = true, version = "2026-01-01" });
+            var r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, version });
+            Assert.Equal("Tick to agree to AutoPay's terms first.", (string?)(await Json(r))["error"]);
+            r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, agree = true, version = "2026-01-01" });
             Assert.Contains("terms have changed since you opened this page", (string?)(await Json(r))["error"], StringComparison.Ordinal);
-            r = await other.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, agree = true, version });
+            r = await other.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, agree = true, version });
             Assert.Contains("couldn't find that card", (string?)(await Json(r))["error"], StringComparison.Ordinal);
             Assert.Empty(stripe.CardChecks);
 
             // turned on: the bank checks the card for later charges, off session, under their own customer
-            r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, agree = true, version });
+            r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, agree = true, version });
             Assert.True(r.StatusCode == HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
-            var on = (JsonObject)(await Json(r))["autobiller"]!;
+            var on = (JsonObject)(await Json(r))["autopay"]!;
             Assert.True((bool)on["on"]!);
             Assert.Equal("Visa ending 4242", (string?)on["card"]!["name"]);
             var check = Assert.Single(stripe.CardChecks);
             Assert.Equal($"cus_member_{abe:N}", check.CustomerId);
             Assert.Equal("pm_auto_visa", check.PaymentMethodId);
-            Assert.Equal("autobiller", check.Metadata["kind"]);
+            Assert.Equal("autopay", check.Metadata["kind"]);
             Assert.Equal(abe.ToString(), check.Metadata["user_id"]);
-            Assert.EndsWith("/account/autobiller", check.ReturnUrl, StringComparison.Ordinal);
-            Assert.Contains("by up to $500 between charges", await NoticeAsync(abe, "Autobiller is on"), StringComparison.Ordinal);
+            Assert.EndsWith("/account/autopay", check.ReturnUrl, StringComparison.Ordinal);
+            Assert.Contains("by up to $500 between charges", await NoticeAsync(abe, "AutoPay is on"), StringComparison.Ordinal);
             // the balance says so, everywhere
-            Assert.True((bool)(await Json(await me.GetAsync(new Uri("/api/balance", UriKind.Relative))))["autobiller"]!["on"]!);
+            Assert.True((bool)(await Json(await me.GetAsync(new Uri("/api/balance", UriKind.Relative))))["autopay"]!["on"]!);
 
             // a fee can take the balance below zero, by up to $500: the plan picker says so, and the listing goes live
             var lot = await DraftAsync(abe, "2019 Toyota HiLux SR5");
             var picker = await Json(await me.GetAsync(new Uri($"/api/listing-fee?lotId={lot}", UriKind.Relative)));
-            Assert.True((bool)picker["autobiller"]!["on"]!);
-            Assert.Equal(500m, (decimal)picker["autobiller"]!["room"]!);
+            Assert.True((bool)picker["autopay"]!["on"]!);
+            Assert.Equal(500m, (decimal)picker["autopay"]!["room"]!);
             r = await me.PostAsJsonAsync("/api/listing-fee", new { lotId = lot, method = "balance", plan = new { package = "basic" }, options = new { run_days = 7, end_hour = 19 } });
             var paid = await Json(r);
             Assert.True((bool)paid["paid"]!, paid.ToJsonString());
@@ -169,75 +169,75 @@ public sealed class AutobillerApiTests(ApiFactory api)
             await api.Database.RunAsync("insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -446, 'Test: owing')", abe);
             var lot2 = await DraftAsync(abe, "2018 Toyota HiLux Workmate");
             r = await me.PostAsJsonAsync("/api/listing-fee", new { lotId = lot2, method = "balance", plan = new { package = "basic" }, options = new { run_days = 7, end_hour = 19 } });
-            Assert.Equal("This needs $49. Autobiller lets your fees take your balance below zero by up to $500 between its Thursday charges, and this would take you past that. Pay it by card, or top up first.",
+            Assert.Equal("This needs $49. AutoPay lets your fees take your balance below zero by up to $500 between its Thursday charges, and this would take you past that. Pay it by card, or top up first.",
                 (string?)(await Json(r))["error"]);
             await api.Database.RunAsync("insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 446, 'Test: owing back')", abe);
 
             // Wednesday from 9 am Brisbane: told exactly what Thursday's charge will be, once
-            Assert.Equal(0, (int)(await autobiller.RunAsync(Wednesday(1, 9, 30).AddDays(-1)))["told"]!);
-            Assert.Equal(0, (int)(await autobiller.RunAsync(Wednesday(1, 8, 30)))["told"]!);
-            Assert.Equal(1, (int)(await autobiller.RunAsync(Wednesday(1, 9, 30)))["told"]!);
-            Assert.Equal(0, (int)(await autobiller.RunAsync(Wednesday(1, 9, 35)))["told"]!);
-            var told = await NoticeAsync(abe, "Autobiller charges $50.23 tomorrow");
+            Assert.Equal(0, (int)(await autopay.RunAsync(Wednesday(1, 9, 30).AddDays(-1)))["told"]!);
+            Assert.Equal(0, (int)(await autopay.RunAsync(Wednesday(1, 8, 30)))["told"]!);
+            Assert.Equal(1, (int)(await autopay.RunAsync(Wednesday(1, 9, 30)))["told"]!);
+            Assert.Equal(0, (int)(await autopay.RunAsync(Wednesday(1, 9, 35)))["told"]!);
+            var told = await NoticeAsync(abe, "AutoPay charges $50.23 tomorrow");
             Assert.StartsWith("Tomorrow, Thursday", told, StringComparison.Ordinal);
             Assert.Contains("your Visa ending 4242 $50.23: the $49.00 you owe in Tyrebiter fees, and the $1.23 top-up fee (GST included).", told, StringComparison.Ordinal);
-            var charge = (JsonObject)(await Json(await me.GetAsync(new Uri("/api/autobiller", UriKind.Relative))))["charge"]!;
+            var charge = (JsonObject)(await Json(await me.GetAsync(new Uri("/api/autopay", UriKind.Relative))))["charge"]!;
             Assert.Equal("told", (string?)charge["status"]);
             Assert.Equal(49m, (decimal)charge["owed"]!);
             Assert.Empty(stripe.Charges);
 
             // Thursday from 9 am: charged off session, the same key every try, onto the balance as a top-up
-            await autobiller.RunAsync(Wednesday(1, 8, 55).AddDays(1));
+            await autopay.RunAsync(Wednesday(1, 8, 55).AddDays(1));
             Assert.Empty(stripe.Charges);
-            var ran = await autobiller.RunAsync(Wednesday(1, 9, 5).AddDays(1));
+            var ran = await autopay.RunAsync(Wednesday(1, 9, 5).AddDays(1));
             Assert.Equal(1L, (long)ran["charged"]!);
             var taken = Assert.Single(stripe.Charges);
-            var chargeId = (long)(await api.Database.RunAsync("select id from autobiller_charges where user_id = $1", abe))!;
-            Assert.Equal($"autobiller-{chargeId}", taken.IdempotencyKey);
+            var chargeId = (long)(await api.Database.RunAsync("select id from autopay_charges where user_id = $1", abe))!;
+            Assert.Equal($"autopay-{chargeId}", taken.IdempotencyKey);
             Assert.Equal(5023, taken.AmountCents);
             Assert.Equal("card", taken.Kind);
             Assert.Equal("pm_auto_visa", taken.PaymentMethodId);
             Assert.Equal("topup", taken.Metadata["kind"]);
-            Assert.Equal(chargeId.ToString(System.Globalization.CultureInfo.InvariantCulture), taken.Metadata["autobiller"]);
+            Assert.Equal(chargeId.ToString(System.Globalization.CultureInfo.InvariantCulture), taken.Metadata["autopay"]);
             Assert.Equal(0m, await BalanceAsync(abe));
-            Assert.Equal("paid", await Row("select status from autobiller_charges where id = $1", chargeId));
-            Assert.Equal("autobiller", await Row("select t.source from balance_topups t join autobiller_charges x on x.topup_id = t.id where x.id = $1", chargeId));
-            Assert.Contains("We charged your Visa ending 4242 $50.23: $49.00 for the Tyrebiter fees you owed", await NoticeAsync(abe, "Autobiller paid your fees"), StringComparison.Ordinal);
-            Assert.Equal(0L, (long)(await autobiller.RunAsync(Wednesday(1, 9, 10).AddDays(1)))["mark"]!["overdue"]!);
+            Assert.Equal("paid", await Row("select status from autopay_charges where id = $1", chargeId));
+            Assert.Equal("autopay", await Row("select t.source from balance_topups t join autopay_charges x on x.topup_id = t.id where x.id = $1", chargeId));
+            Assert.Contains("We charged your Visa ending 4242 $50.23: $49.00 for the Tyrebiter fees you owed", await NoticeAsync(abe, "AutoPay paid your fees"), StringComparison.Ordinal);
+            Assert.Equal(0L, (long)(await autopay.RunAsync(Wednesday(1, 9, 10).AddDays(1)))["mark"]!["overdue"]!);
             // Stripe's message about the same payment changes nothing
-            var topup = (long)(await api.Database.RunAsync("select topup_id from autobiller_charges where id = $1", chargeId))!;
+            var topup = (long)(await api.Database.RunAsync("select topup_id from autopay_charges where id = $1", chargeId))!;
             Assert.Equal(HttpStatusCode.OK, await WebhookAsync(host, "payment_intent.succeeded", new JsonObject
             {
                 ["id"] = "pi_test_debit_1", ["amount_received"] = 5023,
-                ["metadata"] = new JsonObject { ["kind"] = "topup", ["topup_id"] = topup.ToString(System.Globalization.CultureInfo.InvariantCulture), ["autobiller"] = chargeId.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                ["metadata"] = new JsonObject { ["kind"] = "topup", ["topup_id"] = topup.ToString(System.Globalization.CultureInfo.InvariantCulture), ["autopay"] = chargeId.ToString(System.Globalization.CultureInfo.InvariantCulture) },
             }));
             Assert.Equal(0m, await BalanceAsync(abe));
 
             // the next week: a charge Stripe is still processing, then Stripe says it didn't go through
             await api.Database.RunAsync("insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -7.5, 'Test: a promotion')", abe);
-            await autobiller.RunAsync(Wednesday(2, 9, 30));
+            await autopay.RunAsync(Wednesday(2, 9, 30));
             stripe.NextCharge = new ChargeOutcome("processing", "pi_auto_slow", null);
-            await autobiller.RunAsync(Wednesday(2, 9, 5).AddDays(1));
-            var slow = (long)(await api.Database.RunAsync("select id from autobiller_charges where user_id = $1 and status = 'charging'", abe))!;
+            await autopay.RunAsync(Wednesday(2, 9, 5).AddDays(1));
+            var slow = (long)(await api.Database.RunAsync("select id from autopay_charges where user_id = $1 and status = 'charging'", abe))!;
             stripe.NextCharge = null;
-            var slowTopup = (long)(await api.Database.RunAsync("select topup_id from autobiller_charges where id = $1", slow))!;
+            var slowTopup = (long)(await api.Database.RunAsync("select topup_id from autopay_charges where id = $1", slow))!;
             Assert.Equal(HttpStatusCode.OK, await WebhookAsync(host, "payment_intent.payment_failed", new JsonObject
             {
                 ["id"] = "pi_auto_slow",
-                ["metadata"] = new JsonObject { ["kind"] = "topup", ["topup_id"] = slowTopup.ToString(System.Globalization.CultureInfo.InvariantCulture), ["autobiller"] = slow.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                ["metadata"] = new JsonObject { ["kind"] = "topup", ["topup_id"] = slowTopup.ToString(System.Globalization.CultureInfo.InvariantCulture), ["autopay"] = slow.ToString(System.Globalization.CultureInfo.InvariantCulture) },
                 ["last_payment_error"] = new JsonObject { ["message"] = "Your card was declined." },
             }));
-            Assert.Equal("failed", await Row("select status from autobiller_charges where id = $1", slow));
-            Assert.Equal("We couldn't charge your Visa ending 4242 $8.50 for your Tyrebiter fees (Your card was declined), so Autobiller is off now. You owe $7.50: top up your balance to clear it before you list again. You can turn Autobiller back on once nothing's owed.",
-                await NoticeAsync(abe, "Your Autobiller charge didn't go through"));
-            page = await Json(await me.GetAsync(new Uri("/api/autobiller", UriKind.Relative)));
+            Assert.Equal("failed", await Row("select status from autopay_charges where id = $1", slow));
+            Assert.Equal("We couldn't charge your Visa ending 4242 $8.50 for your Tyrebiter fees (Your card was declined), so AutoPay is off now. You owe $7.50: top up your balance to clear it before you list again. You can turn AutoPay back on once nothing's owed.",
+                await NoticeAsync(abe, "Your AutoPay charge didn't go through"));
+            page = await Json(await me.GetAsync(new Uri("/api/autopay", UriKind.Relative)));
             Assert.False((bool)page["on"]!);
             Assert.Equal("failed", (string?)page["off"]!["why"]);
             Assert.Equal(7.5m, (decimal)page["owe"]!);
 
             // not back on until what's owed is paid, which can be exactly that, below the usual $10
-            r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, agree = true, version });
-            Assert.Equal("You owe $7.50 in fees. Pay it first, then turn Autobiller on.", (string?)(await Json(r))["error"]);
+            r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, agree = true, version });
+            Assert.Equal("You owe $7.50 in fees. Pay it first, then turn AutoPay on.", (string?)(await Json(r))["error"]);
             Assert.Single(stripe.CardChecks);
             r = await me.PostAsJsonAsync("/api/balance", new { op = "topup", amount = 7.5, method = "card", card = visa });
             Assert.True((bool)(await Json(r))["paid"]!, await r.Content.ReadAsStringAsync());
@@ -245,31 +245,31 @@ public sealed class AutobillerApiTests(ApiFactory api)
 
             // back on with the other card, after the bank's own page: the member's return finishes it, once
             stripe.NextCardCheck = new CardCheckResult("action", "seti_auto_master", null, null);
-            r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = master, agree = true, version });
+            r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = master, agree = true, version });
             Assert.Equal("https://hooks.stripe.com/3d_secure/seti_auto_master", (string?)(await Json(r))["redirect"]);
             stripe.NextCardCheck = null;
-            Assert.False((bool)(await Json(await me.GetAsync(new Uri("/api/autobiller", UriKind.Relative))))["on"]!);
+            Assert.False((bool)(await Json(await me.GetAsync(new Uri("/api/autopay", UriKind.Relative))))["on"]!);
             stripe.SavedCards["seti_auto_master"] = stripe.SavedCards["seti_auto_master"] with { Done = true };
-            r = await other.PostAsJsonAsync("/api/autobiller", new { op = "checked", setupIntent = "seti_auto_master" });
+            r = await other.PostAsJsonAsync("/api/autopay", new { op = "checked", setupIntent = "seti_auto_master" });
             Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-            r = await me.PostAsJsonAsync("/api/autobiller", new { op = "checked", setupIntent = "seti_auto_master" });
-            on = (JsonObject)(await Json(r))["autobiller"]!;
+            r = await me.PostAsJsonAsync("/api/autopay", new { op = "checked", setupIntent = "seti_auto_master" });
+            on = (JsonObject)(await Json(r))["autopay"]!;
             Assert.True((bool)on["on"]!);
             Assert.Equal("Mastercard ending 5555", (string?)on["card"]!["name"]);
             Assert.Equal(HttpStatusCode.OK, await WebhookAsync(host, "setup_intent.succeeded",
-                new JsonObject { ["id"] = "seti_auto_master", ["metadata"] = new JsonObject { ["kind"] = "autobiller", ["user_id"] = abe.ToString() } }));
-            Assert.Equal("on", await Row("select status from autobiller where user_id = $1", abe));
+                new JsonObject { ["id"] = "seti_auto_master", ["metadata"] = new JsonObject { ["kind"] = "autopay", ["user_id"] = abe.ToString() } }));
+            Assert.Equal("on", await Row("select status from autopay where user_id = $1", abe));
 
             // changing its card; the bank saying no to another leaves it as it was
-            r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, agree = true, version });
-            Assert.Equal("Visa ending 4242", (string?)(await Json(r))["autobiller"]!["card"]!["name"]);
-            Assert.StartsWith("From now on, Autobiller charges your Visa ending 4242", await NoticeAsync(abe, "Autobiller now charges your Visa ending 4242"), StringComparison.Ordinal);
+            r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, agree = true, version });
+            Assert.Equal("Visa ending 4242", (string?)(await Json(r))["autopay"]!["card"]!["name"]);
+            Assert.StartsWith("From now on, AutoPay charges your Visa ending 4242", await NoticeAsync(abe, "AutoPay now charges your Visa ending 4242"), StringComparison.Ordinal);
             stripe.NextCardCheck = new CardCheckResult("failed", "seti_auto_no", null, "Your card does not support this type of purchase.");
-            r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = master, agree = true, version });
+            r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = master, agree = true, version });
             Assert.Equal(HttpStatusCode.PaymentRequired, r.StatusCode);
-            Assert.Equal("Your bank didn't approve this card for Autobiller (Your card does not support this type of purchase). Choose another card, or try again.", (string?)(await Json(r))["error"]);
+            Assert.Equal("Your bank didn't approve this card for AutoPay (Your card does not support this type of purchase). Choose another card, or try again.", (string?)(await Json(r))["error"]);
             stripe.NextCardCheck = null;
-            page = await Json(await me.GetAsync(new Uri("/api/autobiller", UriKind.Relative)));
+            page = await Json(await me.GetAsync(new Uri("/api/autopay", UriKind.Relative)));
             Assert.True((bool)page["on"]!);
             Assert.Equal("Visa ending 4242", (string?)page["card"]!["name"]);
 
@@ -277,34 +277,34 @@ public sealed class AutobillerApiTests(ApiFactory api)
             using (var staff = Client(host, desk, deskEmail, "aal2"))
             {
                 var member = await Json(await staff.GetAsync(new Uri($"/api/admin/members/{abe}", UriKind.Relative)));
-                Assert.True((bool)member["autobiller"]!["on"]!);
-                Assert.Equal(2, ((JsonArray)member["autobiller"]!["charges"]!).Count);
-                Assert.DoesNotContain("pm_auto", member["autobiller"]!.ToJsonString(), StringComparison.Ordinal);
-                r = await staff.PostAsJsonAsync("/api/admin/autobiller-off", new { userId = abe, why = "no" });
+                Assert.True((bool)member["autopay"]!["on"]!);
+                Assert.Equal(2, ((JsonArray)member["autopay"]!["charges"]!).Count);
+                Assert.DoesNotContain("pm_auto", member["autopay"]!.ToJsonString(), StringComparison.Ordinal);
+                r = await staff.PostAsJsonAsync("/api/admin/autopay-off", new { userId = abe, why = "no" });
                 Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-                r = await staff.PostAsJsonAsync("/api/admin/autobiller-off", new { userId = abe, why = "Asked us to by phone" });
+                r = await staff.PostAsJsonAsync("/api/admin/autopay-off", new { userId = abe, why = "Asked us to by phone" });
                 Assert.True(r.StatusCode == HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
-                Assert.Equal("Autobiller is off on their account. They've been told why.", (string?)(await Json(r))["note"]);
+                Assert.Equal("AutoPay is off on their account. They've been told why.", (string?)(await Json(r))["note"]);
                 member = await Json(await staff.GetAsync(new Uri($"/api/admin/members/{abe}", UriKind.Relative)));
-                Assert.Equal("staff", (string?)member["autobiller"]!["off"]!["why"]);
-                Assert.Equal("Abe Biller", (string?)member["autobiller"]!["off_by"]);
+                Assert.Equal("staff", (string?)member["autopay"]!["off"]!["why"]);
+                Assert.Equal("Abe Biller", (string?)member["autopay"]!["off_by"]);
             }
-            Assert.Equal("Our team turned Autobiller off on your account: Asked us to by phone. We won't charge your card for your fees.",
-                await NoticeAsync(abe, "Autobiller is off"));
+            Assert.Equal("Our team turned AutoPay off on your account: Asked us to by phone. We won't charge your card for your fees.",
+                await NoticeAsync(abe, "AutoPay is off"));
 
             // the member turns it off, and removing its card turns it off too
-            Assert.True((bool)(await Json(await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, agree = true, version })))["ok"]!);
-            Assert.False((bool)(await Json(await me.PostAsJsonAsync("/api/autobiller", new { op = "off" })))["autobiller"]!["on"]!);
-            Assert.Contains("already off", (string?)(await Json(await me.PostAsJsonAsync("/api/autobiller", new { op = "off" })))["error"], StringComparison.Ordinal);
-            Assert.True((bool)(await Json(await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card = visa, agree = true, version })))["ok"]!);
+            Assert.True((bool)(await Json(await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, agree = true, version })))["ok"]!);
+            Assert.False((bool)(await Json(await me.PostAsJsonAsync("/api/autopay", new { op = "off" })))["autopay"]!["on"]!);
+            Assert.Contains("already off", (string?)(await Json(await me.PostAsJsonAsync("/api/autopay", new { op = "off" })))["error"], StringComparison.Ordinal);
+            Assert.True((bool)(await Json(await me.PostAsJsonAsync("/api/autopay", new { op = "on", card = visa, agree = true, version })))["ok"]!);
             Assert.Equal(HttpStatusCode.OK, (await me.PostAsJsonAsync("/api/cards", new { op = "remove", id = visa })).StatusCode);
-            Assert.Equal("card", await Row("select off_why from autobiller where user_id = $1", abe));
-            Assert.NotNull(await NoticeAsync(abe, "Autobiller is off: its card isn't saved any more"));
+            Assert.Equal("card", await Row("select off_why from autopay where user_id = $1", abe));
+            Assert.NotNull(await NoticeAsync(abe, "AutoPay is off: its card isn't saved any more"));
         }
         finally
         {
             // Site health's mark was written for a day ahead: other tests' checks shouldn't read it
-            await api.Database.RunAsync("delete from health_marks where key = 'autobiller'");
+            await api.Database.RunAsync("delete from health_marks where key = 'autopay'");
         }
     }
 
@@ -312,35 +312,35 @@ public sealed class AutobillerApiTests(ApiFactory api)
     public async Task InTestModeWithoutStripeTheCardCheckPassesAndTheChargeIsPaidAtOnce()
     {
         using var testMode = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
-        var autobiller = testMode.Services.GetRequiredService<Autobiller>();
-        var (zed, zedEmail) = await PersonAsync("autobiller.zed");
+        var autopay = testMode.Services.GetRequiredService<AutoPay>();
+        var (zed, zedEmail) = await PersonAsync("autopay.zed");
         using var me = Client(testMode, zed, zedEmail);
         var version = await Row("select value->>'buyer_version' from settings where key = 'terms'");
         try
         {
             var added = await Json(await me.PostAsJsonAsync("/api/cards", new { op = "add" }));
             var card = (long)added["card"]!["id"]!;
-            var r = await me.PostAsJsonAsync("/api/autobiller", new { op = "on", card, agree = true, version });
-            Assert.True((bool)(await Json(r))["autobiller"]!["on"]!, await r.Content.ReadAsStringAsync());
+            var r = await me.PostAsJsonAsync("/api/autopay", new { op = "on", card, agree = true, version });
+            Assert.True((bool)(await Json(r))["autopay"]!["on"]!, await r.Content.ReadAsStringAsync());
             await api.Database.RunAsync("insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', -20, 'Test: fees')", zed);
-            await autobiller.RunAsync(Wednesday(5, 9, 30));
-            await autobiller.RunAsync(Wednesday(5, 9, 5).AddDays(1));
+            await autopay.RunAsync(Wednesday(5, 9, 30));
+            await autopay.RunAsync(Wednesday(5, 9, 5).AddDays(1));
             Assert.Equal(0m, await BalanceAsync(zed));
-            Assert.StartsWith("test_autobiller_charge_", await Row("select intent from autobiller_charges where user_id = $1", zed), StringComparison.Ordinal);
-            Assert.False((bool)(await Json(await me.PostAsJsonAsync("/api/autobiller", new { op = "off" })))["autobiller"]!["on"]!);
+            Assert.StartsWith("test_autopay_charge_", await Row("select intent from autopay_charges where user_id = $1", zed), StringComparison.Ordinal);
+            Assert.False((bool)(await Json(await me.PostAsJsonAsync("/api/autopay", new { op = "off" })))["autopay"]!["on"]!);
 
             // without Stripe or test mode it can't be turned on
-            var (ivy, ivyEmail) = await PersonAsync("autobiller.ivy");
+            var (ivy, ivyEmail) = await PersonAsync("autopay.ivy");
             var ivyCard = await CardAsync(ivy, "pm_auto_ivy", "visa", "1111");
             using var off = Client(api, ivy, ivyEmail);
-            Assert.False((bool)(await Json(await off.GetAsync(new Uri("/api/autobiller", UriKind.Relative))))["ready"]!);
-            r = await off.PostAsJsonAsync("/api/autobiller", new { op = "on", card = ivyCard, agree = true, version });
-            Assert.Equal("Autobiller isn't set up yet.", (string?)(await Json(r))["error"]);
-            Assert.Equal("off", await Row("select coalesce((select status from autobiller where user_id = $1), 'off')", ivy));
+            Assert.False((bool)(await Json(await off.GetAsync(new Uri("/api/autopay", UriKind.Relative))))["ready"]!);
+            r = await off.PostAsJsonAsync("/api/autopay", new { op = "on", card = ivyCard, agree = true, version });
+            Assert.Equal("AutoPay isn't set up yet.", (string?)(await Json(r))["error"]);
+            Assert.Equal("off", await Row("select coalesce((select status from autopay where user_id = $1), 'off')", ivy));
         }
         finally
         {
-            await api.Database.RunAsync("delete from health_marks where key = 'autobiller'");
+            await api.Database.RunAsync("delete from health_marks where key = 'autopay'");
         }
     }
 }

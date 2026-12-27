@@ -5,7 +5,7 @@ import Foundation
 /// search results). Each ad carries its options ("About this ad": why it's there, and reporting it), as Apple's App
 /// Review Guideline 2.5.18 asks. The words are shared.json's words.ads (src/lib/adOptions.ts and ads.ts); the rules are
 /// the website's (adFor(), feedAdSlots(), adWhy(), boxFor(), searchContext(), listingContext(), adSeenBody()), held to
-/// its answers by app.json. A business's Deal Booster (migration 149) is shown only to its audience: a search near one of
+/// its answers by app.json. A business's Dealer Ads (migration 149) are shown only to its audience: a search near one of
 /// its postcodes, or a member whose own audience (GET /api/ads/mine) has it, who are told why it's theirs.
 public struct AdWords: Decodable, Sendable, Hashable {
     /// The small words above each ad: "Advertisement", or "From Tyrebiter" for ours.
@@ -70,7 +70,7 @@ public struct AdWords: Decodable, Sendable, Hashable {
 }
 
 /// What a campaign bought by the thousand views is aimed at: categories, states and a price range (each empty or none
-/// for any); and a Deal Booster's audience (migration 149): `who` while it has one, with the postcodes it's for.
+/// for any); and Dealer Ads' audience (migration 149): `who` while it has one, with the postcodes it's for.
 public struct AdAim: Decodable, Sendable, Hashable {
     public var cats: [String]
     public var states: [String]
@@ -162,7 +162,7 @@ public struct AdBanner: Decodable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Deal Boosters they're in, by why
+/// A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Dealer Ads they're in the audience of, by why
 /// (where they live, or what they looked at). Asked for only while they're logged in, kept only in memory, and empty while
 /// "Show me ads based on what I look at" is off.
 public struct AdAudience: Decodable, Sendable, Hashable {
@@ -230,7 +230,7 @@ public struct AdsData: Decodable, Sendable, Hashable {
 }
 
 /// What a page is about, as an ad can be aimed at it (the website's AdContext), with the postcode a search is near (a
-/// Deal Booster's): never anything about the person (that's their own AdAudience).
+/// Dealer Ads's): never anything about the person (that's their own AdAudience).
 public struct AdContext: Sendable, Hashable {
     public var cat: String?
     public var state: String?
@@ -292,7 +292,7 @@ public enum AdLines {
         (words.boxes[spot] ?? []).map(\.size) + (words.also[spot] ?? [])
     }
 
-    /// adChosen(): why a Deal Booster with an audience is this person's: "near" (the page searches near one of its
+    /// adChosen(): why Dealer Ads with an audience are this person's: "near" (the page searches near one of its
     /// postcodes), "place" (they live in one) or "looked" (they looked at its business's listings or ones like them); none
     /// when it isn't theirs to see, or it has no audience.
     public static func chosen(_ b: AdBanner, ctx: AdContext, mine: AdAudience?) -> String? {
@@ -303,13 +303,13 @@ public enum AdLines {
         return nil
     }
 
-    /// inAudience(): every ad is for this person but a Deal Booster with an audience, which is only for its own.
+    /// inAudience(): every ad is for this person but Dealer Ads with an audience, which is only for its own.
     public static func inAudience(_ b: AdBanner, ctx: AdContext, mine: AdAudience?) -> Bool {
         !(b.aim?.who ?? false) || chosen(b, ctx: ctx, mine: mine) != nil
     }
 
     /// candidates(): those bought by the day or week (the spot is theirs alone), else those bought by the thousand views
-    /// aimed at this page (and, a Deal Booster with an audience, at this person) with views to show, else ours.
+    /// aimed at this page (and, Dealer Ads with an audience, at this person) with views to show, else ours.
     public static func candidates(_ spot: String, data: AdsData, words: AdWords, now: Date?, ctx: AdContext, mine: AdAudience? = nil) -> [AdBanner] {
         guard data.on(spot, words: words) else { return [] }
         let need = sizes(spot, words: words)
@@ -390,7 +390,7 @@ public enum AdLines {
     }
 
     /// adWhy(): why an ad is there: one of ours; a spot a business booked by the day or the week (or before campaigns);
-    /// views shared with other ads, or what its campaign was aimed at; and for a Deal Booster, why it's this person's
+    /// views shared with other ads, or what its campaign was aimed at; and for Dealer Ads, why it's this person's
     /// (`chosen`: "near", "place" or "looked").
     public static func why(kind: String, buy: String?, aim: AdAim?, chosen: String? = nil, words: AdWords) -> String {
         if kind == "ours" { return words["ours"] }
@@ -449,7 +449,7 @@ extension TyrebiterAPI {
     /// GET /api/ads: the spots' settings and the banners running now (the same for everyone, a minute at the edge).
     public func ads() async throws -> AdsData { try decode(AdsData.self, try await get("/api/ads")) }
 
-    /// GET /api/ads/mine (migration 149): the Deal Boosters this member is in, by why; only while they're logged in.
+    /// GET /api/ads/mine (migration 149): the Dealer Ads this member's in the audience of, by why; only while they're logged in.
     public func adsMine() async throws -> AdAudience { try decode(AdAudience.self, try await call("GET", "/api/ads/mine")) }
 
     /// POST /api/ads/seen: a view counted, saying it's the app; nothing comes back, and a failure is let go.

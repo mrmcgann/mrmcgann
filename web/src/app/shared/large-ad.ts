@@ -138,7 +138,7 @@ const send = (body: string) => {
 export class LargeAd {
   /** what the page is about (the search, the category page), as a campaign can be aimed at it; nothing about the person */
   readonly ctx = input<AdContext | null>(null);
-  /** why a business's Deal Booster is this person's (migration 149), for its options */
+  /** why a business's Dealer Ads are this person's (migration 149), for its options */
   readonly chosen = (b: Banner) => adChosen(b, this.ctx() ?? {}, this.ads.mine());
   /** only on this kind of screen (a category grid's place after the 6th card is "wide") */
   readonly only = input<'wide' | null>(null);

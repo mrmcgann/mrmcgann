@@ -36,10 +36,10 @@ struct AdsTests {
         }
     }
 
-    /// A business's Deal Booster (migration 149): shown only to its audience, and why it's theirs, held to the website's.
-    @Test func aDealBoostersAudienceIsTheWebsites() throws {
+    /// A business's Dealer Ads (migration 149): shown only to its audience, and why it's theirs, held to the website's.
+    @Test func dealerAdsGoToTheWebsitesAudience() throws {
         let lists = MemberWordsTests.cases["adLists"]
-        guard case let .array(bannerLists)? = lists?["banners"], bannerLists.count == 3 else { Issue.record("no Deal Booster list"); return }
+        guard case let .array(bannerLists)? = lists?["banners"], bannerLists.count == 3 else { Issue.record("no Dealer Ads list"); return }
         let boost = try Self.decode([AdBanner].self, bannerLists[2])
         #expect(boost.first { $0.id == 41 }?.aim == AdAim(who: true, pcs: ["4350", "4352"]) && boost.first { $0.id == 41 }?.campaign == 41)
         #expect(Self.list("adChosen").count >= 40)
@@ -97,7 +97,7 @@ struct AdsTests {
         #expect(w.reasons.map(\.key) == ["misleading", "offensive", "age", "other"] && w.noteMax == 500)
         #expect(w.sizes["702x367"] == AdWords.Size(w: 702, h: 367) && w.native.logo == "200x200" && w.also["native"] == ["200x200"])
         #expect(w.boxes["search"]?.map(\.size) == ["300x250", "728x90"] && w.defaults.spots["native"] == true && w.names.states["QLD"] == "Queensland")
-        // migration 149: why a Deal Booster is theirs, what advertisers never learn, and the switch on Recently viewed
+        // migration 149: why Dealer Ads are theirs, what advertisers never learn, and the switch on Recently viewed
         #expect(w["looked"].contains("looked at the business's listings") && w["never"].contains("never learn who you are") && !w["personalLink"].isEmpty)
         #expect(w.switch["title"] == "Show me ads based on what I look at" && w.switch["off"]?.isEmpty == false)
     }

@@ -107,7 +107,7 @@ describe('Ads: campaigns (migration 118)', () => {
     expect(campaignDays(today, day(9))).toBe(10);
   });
 
-  it("books a Deal Booster for a business with its store on show, from its row on Admin → Stores: its postcodes, remarketing and least (migration 149)", async () => {
+  it("books Dealer Ads for a business with its store on show, from its row on Admin → Stores: its postcodes, remarketing and least (migration 149)", async () => {
     const stores = [{ id: 68, name: 'Boost Motors', slug: 'boost-motors' }, { id: 70, name: 'Coast Caravans', slug: 'coast' }];
     const r = await open('/?c=new&store=68', { '/api/admin/ad-campaign-save': { ok: true, id: 16 } }, { stores });
     const pick = r.q('campaign-store') as HTMLSelectElement;
@@ -129,7 +129,7 @@ describe('Ads: campaigns (migration 118)', () => {
     r.q('campaign-save')!.click();
     await r.settle();
     expect(r.posted).toEqual([]);
-    expect(r.q('campaign-said')!.textContent).toBe('A Deal Booster is at least $1,230 before GST, and at least $410 a month before GST.');
+    expect(r.q('campaign-said')!.textContent).toBe('Dealer Ads cost at least $1,230 before GST, and at least $410 a month before GST.');
     r.set('campaign-views', '100000');
     r.q('campaign-save')!.click();
     await r.settle();
@@ -143,7 +143,7 @@ describe('Ads: campaigns (migration 118)', () => {
     expect(r2.q('campaign-audience')).toBeNull();
   });
 
-  it("a Deal Booster's campaign page: its business and who it's for, and when its store is off show", async () => {
+  it("Dealer Ads' campaign page: its business and who it's for, and when its store is off show", async () => {
     const r = await open('/?c=12', {}, { view: { ...view, store_id: 68, store: { id: 68, name: 'Boost Motors', slug: 'boost-motors', live: false }, postcodes: ['4350', '4352'], remarket: true } });
     expect(r.q('campaign-store')!.textContent).toBe('Boost Motors');
     expect(r.q('campaign-audience')!.textContent).toBe("People in or searching near 4350 and 4352, and members who looked at the business's listings, or listings like them, in the last 30 days");

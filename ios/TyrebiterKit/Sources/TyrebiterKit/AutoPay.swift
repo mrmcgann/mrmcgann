@@ -1,10 +1,10 @@
 import Foundation
 
-/// Autobiller (migration 133; src/lib/autobiller.ts), the reference site's "post-paid option" for the balance: what a member owes in
+/// AutoPay (migration 133; src/lib/autopay.ts), the reference site's "post-paid option" for the balance: what a member owes in
 /// Tyrebiter fees charged each Thursday to a saved card they chose, emailed the day before. It's turned on, changed and
-/// turned off on the website, as the reference site's is; the app shows it on the balance (my_balance()'s autobiller) and opens the
-/// website's page to manage it. The lines are the website's, held by app.json's autobiller and autobillerDays cases.
-public struct AutobillerCharge: Decodable, Sendable, Equatable {
+/// turned off on the website, as the reference site's is; the app shows it on the balance (my_balance()'s autopay) and opens the
+/// website's page to manage it. The lines are the website's, held by app.json's autopay and autopayDays cases.
+public struct AutoPayCharge: Decodable, Sendable, Equatable {
     public var id: Int64
     /// The charge day, "YYYY-MM-DD" (Brisbane's).
     public var dueOn: String
@@ -43,21 +43,21 @@ public struct AutobillerCharge: Decodable, Sendable, Equatable {
     }
 }
 
-/// A member's Autobiller as my_balance() gives it (autobiller_doc()): on or off, the card it charges, what's owed, the
+/// A member's AutoPay as my_balance() gives it (autopay_doc()): on or off, the card it charges, what's owed, the
 /// next charge day and the week's charge. Never Stripe's ids.
-public struct AutobillerState: Decodable, Sendable, Equatable {
+public struct AutoPayState: Decodable, Sendable, Equatable {
     public var on: Bool
     /// The card's name ("Visa ending 4242").
     public var cardName: String?
     public var balance: Double
     public var owe: Double
     public var nextOn: String?
-    public var charge: AutobillerCharge?
+    public var charge: AutoPayCharge?
 
     enum CodingKeys: String, CodingKey { case on, card, balance, owe, charge, nextOn = "next_on" }
     enum CardKeys: String, CodingKey { case name }
 
-    public init(on: Bool, cardName: String? = nil, balance: Double = 0, owe: Double = 0, nextOn: String? = nil, charge: AutobillerCharge? = nil) {
+    public init(on: Bool, cardName: String? = nil, balance: Double = 0, owe: Double = 0, nextOn: String? = nil, charge: AutoPayCharge? = nil) {
         self.on = on
         self.cardName = cardName
         self.balance = balance
@@ -77,8 +77,8 @@ public struct AutobillerState: Decodable, Sendable, Equatable {
     }
 }
 
-/// Autobiller's words (shared.json's words.autobiller = AUTOBILLER_LIMITS, AUTOBILLER_BALANCE and PAY_AUTOBILLER).
-public struct AutobillerWords: Decodable, Sendable, Hashable {
+/// AutoPay's words (shared.json's words.autopay = AUTOPAY_LIMITS, AUTOPAY_BALANCE and PAY_AUTOPAY).
+public struct AutoPayWords: Decodable, Sendable, Hashable {
     public var limits: Limits
     /// The balance's lines, by key ("on", "setUp", "onWebsite").
     public var balance: [String: String]
@@ -110,8 +110,8 @@ public struct AutobillerWords: Decodable, Sendable, Hashable {
     public func word(_ key: String, _ blanks: [String: String] = [:]) -> String { Words.fill(balance[key] ?? "", blanks) }
 }
 
-/// Autobiller's sums and sentences, word for word with src/lib/autobiller.ts.
-public enum AutobillerLines {
+/// AutoPay's sums and sentences, word for word with src/lib/autopay.ts.
+public enum AutoPayLines {
     private static let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
     private static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
@@ -147,13 +147,13 @@ public enum AutobillerLines {
     }
 
     /// The balance's line (balanceLine()): on, with its card; or what it does.
-    public static func balanceLine(_ a: AutobillerState?, words: AutobillerWords) -> String {
+    public static func balanceLine(_ a: AutoPayState?, words: AutoPayWords) -> String {
         guard let a, a.on else { return words.word("off") }
         return words.word("on", ["card": a.cardName ?? "card"])
     }
 
-    /// Under the balance when it's below zero and Autobiller's on: when it's charged (owesLine()); nil otherwise.
-    public static func owesLine(_ a: AutobillerState?, words: AutobillerWords) -> String? {
+    /// Under the balance when it's below zero and AutoPay's on: when it's charged (owesLine()); nil otherwise.
+    public static func owesLine(_ a: AutoPayState?, words: AutoPayWords) -> String? {
         guard let a, a.on, a.owe > 0 else { return nil }
         if let c = a.charge, c.status == "told" || c.status == "charging" {
             return words.word("owesCharge", ["total": Words.money(c.charged ?? c.total, cents: true), "day": chargeDay(c.dueOn)])

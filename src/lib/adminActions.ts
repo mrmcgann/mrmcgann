@@ -53,9 +53,9 @@ export const ACTION_WORDS = {
   notePinned: "Pinned to the top of their page.",
   noteUnpinned: "Unpinned.",
   noteRemoved: "Removed: its words are gone, and who removed it and why are kept.",
-  // Autobiller (migration 133): turned off on a member's account, saying why
-  autobillerMember: "That member isn't there any more.",
-  autobillerOff: "Autobiller is off on their account. They've been told why.",
+  // AutoPay (migration 133): turned off on a member's account, saying why
+  autopayMember: "That member isn't there any more.",
+  autopayOff: "AutoPay is off on their account. They've been told why.",
   // refunds of our fees (migration 142): one fee, in part or in full, back the way it was paid
   feeRefundWhat: "Choose the fee to refund.",
   feeRefundNoCard: "Card refunds need Stripe, which isn't set up here: refund it to their balance instead.",
@@ -364,7 +364,7 @@ export function campaignInput(raw: unknown) {
     id: Number.isSafeInteger(id) && id > 0 ? id : null, name: text(b.name, 120), advertiser: text(b.advertiser, 120), contact: text(b.contact, 120) || null,
     spot: String(b.spot || ""), buy: String(b.buy || ""), starts_on: String(b.starts || ""), ends_on: String(b.ends || ""), views: amount(b.views), rate: amount(b.rate),
     categories: strings(b.categories), states: strings(b.states), price_min: amount(b.priceMin), price_max: amount(b.priceMax), note: text(b.note, 1000) || null,
-    // a Deal Booster (migration 149): its business, its postcodes (a list, or typed with spaces, commas or semicolons
+    // Dealer Ads (migration 149): its business, its postcodes (a list, or typed with spaces, commas or semicolons
     // between them) and whether it goes to the members who looked at the business's listings
     store: Number.isSafeInteger(store) && store > 0 ? store : null,
     postcodes: typeof b.postcodes === "string" ? b.postcodes.split(/[ \t\r\n,;]+/).filter((x) => x.length > 0) : strings(b.postcodes),

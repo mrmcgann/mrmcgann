@@ -10200,7 +10200,7 @@
       },
       {
         "q": "Can I save a card?",
-        "a": "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on Autobiller with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
+        "a": "Yes. In My Tyrebiter, go to Saved cards and add a credit or debit card in your own name, up to 5 of them. Then pay your Tyrebiter fees with it in a tap: a top-up, or a listing fee or promotion. We only charge it when you choose to pay with it, or each Thursday for what you owe if you turn on AutoPay with it, and never to pay another member. Our payment provider, Stripe, keeps the card: we only see its type, last four digits and expiry. We remind you 30 days before a saved card expires; save your new card when it arrives. Remove a card any time in Saved cards."
       },
       {
         "q": "Can I pay with Apple Pay or Google Pay?",
@@ -10215,16 +10215,16 @@
         "a": "Card payments can be declined by your bank, or by our payment provider's fraud checks, which decline payments they rate as too risky. Either way nothing is charged. Check the card's details, or try another card in your own name; a top-up can also be paid by PayID or bank transfer. Trying the same card again usually won't help: if it keeps happening, ask your bank, or contact us."
       },
       {
-        "q": "What's Autobiller?",
+        "q": "What's AutoPay?",
         "a": "A way to pay your Tyrebiter fees automatically. With it on, a fee can take your balance below zero, by up to $500, and each Thursday we charge what you owe to a saved card you chose, as a top-up with the usual top-up fee. We email you the day before with the amount, and never charge more than that: fees after the email wait for the next week. You can still top up yourself at any time, and then there's less to charge, or nothing."
       },
       {
-        "q": "How do I turn on Autobiller?",
-        "a": "On our website, in My Tyrebiter, go to Autobiller, choose one of your saved cards and agree to its terms. Your balance must be $0.00 or more first, and your bank may ask you to confirm the card. You turn it off, or choose another card, there too. Our apps show whether it's on, and open the website to change it."
+        "q": "How do I turn on AutoPay?",
+        "a": "On our website, in My Tyrebiter, go to AutoPay, choose one of your saved cards and agree to its terms. Your balance must be $0.00 or more first, and your bank may ask you to confirm the card. You turn it off, or choose another card, there too. Our apps show whether it's on, and open the website to change it."
       },
       {
-        "q": "What happens if an Autobiller charge doesn't go through?",
-        "a": "We turn Autobiller off and tell you, with what your bank said. What you owe stays on your balance: top up to clear it before you list again, then turn Autobiller back on with a card that works. It also turns off if you remove its card or the card expires, and we remind you 30 days before a saved card expires."
+        "q": "What happens if an AutoPay charge doesn't go through?",
+        "a": "We turn AutoPay off and tell you, with what your bank said. What you owe stays on your balance: top up to clear it before you list again, then turn AutoPay back on with a card that works. It also turns off if you remove its card or the card expires, and we remind you 30 days before a saved card expires."
       },
       {
         "q": "Can I get a tax invoice for my fees?",
@@ -10519,8 +10519,8 @@
         "a": "Beside watchlist offers, two promotions: when one of your live listings is among a member's matches for our weekly email of listings they might like, the most alike of yours goes first, marked Sponsored; and when a member watches one of your live listings, or looks at one more than three times, we email them about your business (signed with your business's name and ABN): up to 4 of your other live listings, your store's tagline and a link to your store page, at most once every 30 days to each member, never to your own team. We send them for you: there's nothing to set up, and what they show is what's on your listings and store page. The Offers page of your dealer dashboard shows how many of each went out in the last 30 days, never to whom."
       },
       {
-        "q": "What's a Deal Booster?",
-        "a": "Your business's own ads: on our home page and in search results, shown to people in the postcodes you choose (where members live, or where people are searching near) and to members who looked at your listings, or listings like them, in the last 30 days. Any business with its store on show can have one: no package needed. It's bought by the thousand views, from $1,230 + GST, and at least $410 + GST a month, booked with our team (ask from the Offers page of your dealer dashboard, or see Advertise with us). We check your ads before they run, and you see how it's going under Advertising in My Tyrebiter: totals only, never who saw them. Members can turn off ads based on what they look at."
+        "q": "What are Dealer Ads?",
+        "a": "Your business's own ads: on our home page and in search results, shown to people in the postcodes you choose (where members live, or where people are searching near) and to members who looked at your listings, or listings like them, in the last 30 days. Any business with its store on show can have them: no package needed. They're bought by the thousand views, from $1,230 + GST, and at least $410 + GST a month, booked with our team (ask from the Offers page of your dealer dashboard, or see Advertise with us). We check your ads before they run, and you see how they're going under Advertising in My Tyrebiter: totals only, never who saw them. Members can turn off ads based on what they look at."
       },
       {
         "q": "Can buyers ask for a viewing or offer a trade-in?",
@@ -10544,7 +10544,7 @@
       },
       {
         "q": "Can I advertise on Tyrebiter?",
-        "a": "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists, on the website and in our iPhone and Android apps (all but beside search results). A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose. You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button; it's bought by the thousand views and can be aimed the same way. So is the first ad place there on desktops and tablets: a large banner (640 × 360), or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever it can't play. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page (and a video's plays, how far through people watched and the seconds watched), and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. A business with its store on show can also book a Deal Booster: its own ads on the home page and in search results, shown to people in the postcodes it chooses and to members who looked at its listings, or listings like them, from $1,230 + GST, and at least $410 + GST a month. See Advertise with us at the bottom of any page."
+        "a": "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists, on the website and in our iPhone and Android apps (all but beside search results). A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose. You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button; it's bought by the thousand views and can be aimed the same way. So is the first ad place there on desktops and tablets: a large banner (640 × 360), or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever it can't play. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page (and a video's plays, how far through people watched and the seconds watched), and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. A business with its store on show can also book Dealer Ads: its own ads on the home page and in search results, shown to people in the postcodes it chooses and to members who looked at its listings, or listings like them, from $1,230 + GST, and at least $410 + GST a month. See Advertise with us at the bottom of any page."
       },
       {
         "q": "How do I spot a scam?",
@@ -10564,7 +10564,7 @@
       },
       {
         "q": "Why am I seeing an ad, and how do I report one?",
-        "a": "Ads are marked \"Advertisement\" (our own say \"From Tyrebiter\"), on the website and in our apps. A business booked the spot with us, and it may have chosen the kind of page it shows on: the category, state and price range being searched, or the listing being looked at. A business's own ads (a Deal Booster) can also be shown to members whose account's postcode is one the business chose, to anyone searching near one, and to members who looked at its listings, or listings like them, in the last 30 days: turn off Show me ads based on what I look at, in Recently viewed, and we stop doing that. Advertisers never learn who you are, where you live or what you've looked at. A video ad in search results starts with the sound off once it's on screen and stops at the end: its buttons pause it, play it again and turn the sound on, and if you've asked your device to reduce motion or save data, it waits for you to press play. Every ad has a button with three dots beside it, About this ad, that says why it's there and lets you report it if it's misleading or looks like a scam, if it's offensive or inappropriate, or if it isn't suitable for young people, whether you're logged in or not. Our team looks at every report, usually within a business day, and takes down anything that breaks our rules."
+        "a": "Ads are marked \"Advertisement\" (our own say \"From Tyrebiter\"), on the website and in our apps. A business booked the spot with us, and it may have chosen the kind of page it shows on: the category, state and price range being searched, or the listing being looked at. A business's own ads (Dealer Ads) can also be shown to members whose account's postcode is one the business chose, to anyone searching near one, and to members who looked at its listings, or listings like them, in the last 30 days: turn off Show me ads based on what I look at, in Recently viewed, and we stop doing that. Advertisers never learn who you are, where you live or what you've looked at. A video ad in search results starts with the sound off once it's on screen and stops at the end: its buttons pause it, play it again and turn the sound on, and if you've asked your device to reduce motion or save data, it waits for you to press play. Every ad has a button with three dots beside it, About this ad, that says why it's there and lets you report it if it's misleading or looks like a scam, if it's offensive or inappropriate, or if it isn't suitable for young people, whether you're logged in or not. Our team looks at every report, usually within a business day, and takes down anything that breaks our rules."
       }
     ],
     "cases": [
@@ -11099,26 +11099,26 @@
       ]
     },
     {
-      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while Autobiller is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
+      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
       "runs": [
         {
           "text": "Saved cards.",
           "bold": true
         },
         {
-          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while Autobiller is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
+          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
         }
       ]
     },
     {
-      "html": "<b>Autobiller.</b> You can turn on Autobiller with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until Autobiller is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, Autobiller turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why.",
+      "html": "<b>AutoPay.</b> You can turn on AutoPay with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until AutoPay is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, AutoPay turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why.",
       "runs": [
         {
-          "text": "Autobiller.",
+          "text": "AutoPay.",
           "bold": true
         },
         {
-          "text": " You can turn on Autobiller with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until Autobiller is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, Autobiller turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why."
+          "text": " You can turn on AutoPay with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until AutoPay is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, AutoPay turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why."
         }
       ]
     },
@@ -11635,14 +11635,14 @@
       ]
     },
     {
-      "html": "<b>Deal Booster.</b> With your store on show, you can book a Deal Booster with our team: your own ads on our home page and in search results, by the thousand views, shown to people in the postcodes you choose (where members live, or where people are searching near) and to members who looked at your listings, or listings like them, in the last 30 days, as well as on the pages you aim them at. It costs at least $1,230 + GST, and at least $410 + GST a month, booked like any campaign under our advertising rules (Advertise with us), and your ads are checked before they run. It’s paid placement, marked as an ad: what your ads say is yours, so keep it true, as these terms ask. We work out who’s in its audience: you never learn who saw your ads, and members can turn off ads based on what they look at. Its report is totals only, as any advertiser’s is, and it stops while your store isn’t on show.",
+      "html": "<b>Dealer Ads.</b> With your store on show, you can book Dealer Ads with our team: your own ads on our home page and in search results, by the thousand views, shown to people in the postcodes you choose (where members live, or where people are searching near) and to members who looked at your listings, or listings like them, in the last 30 days, as well as on the pages you aim them at. They cost at least $1,230 + GST, and at least $410 + GST a month, booked like any campaign under our advertising rules (Advertise with us), and your ads are checked before they run. They’re paid placement, marked as ads: what your ads say is yours, so keep it true, as these terms ask. We work out who’s in their audience: you never learn who saw your ads, and members can turn off ads based on what they look at. Their report is totals only, as any advertiser’s is, and they stop while your store isn’t on show.",
       "runs": [
         {
-          "text": "Deal Booster.",
+          "text": "Dealer Ads.",
           "bold": true
         },
         {
-          "text": " With your store on show, you can book a Deal Booster with our team: your own ads on our home page and in search results, by the thousand views, shown to people in the postcodes you choose (where members live, or where people are searching near) and to members who looked at your listings, or listings like them, in the last 30 days, as well as on the pages you aim them at. It costs at least $1,230 + GST, and at least $410 + GST a month, booked like any campaign under our advertising rules (Advertise with us), and your ads are checked before they run. It’s paid placement, marked as an ad: what your ads say is yours, so keep it true, as these terms ask. We work out who’s in its audience: you never learn who saw your ads, and members can turn off ads based on what they look at. Its report is totals only, as any advertiser’s is, and it stops while your store isn’t on show."
+          "text": " With your store on show, you can book Dealer Ads with our team: your own ads on our home page and in search results, by the thousand views, shown to people in the postcodes you choose (where members live, or where people are searching near) and to members who looked at your listings, or listings like them, in the last 30 days, as well as on the pages you aim them at. They cost at least $1,230 + GST, and at least $410 + GST a month, booked like any campaign under our advertising rules (Advertise with us), and your ads are checked before they run. They’re paid placement, marked as ads: what your ads say is yours, so keep it true, as these terms ask. We work out who’s in their audience: you never learn who saw your ads, and members can turn off ads based on what they look at. Their report is totals only, as any advertiser’s is, and they stop while your store isn’t on show."
         }
       ]
     },
@@ -77417,7 +77417,7 @@
       "fundingLabel": "Debit"
     }
   ],
-  "autobillerDays": [
+  "autopayDays": [
     {
       "today": "2026-12-30",
       "next": "2026-12-31",
@@ -77464,7 +77464,7 @@
       "day": ""
     }
   ],
-  "autobiller": [
+  "autopay": [
     {
       "a": {
         "on": true,
@@ -77483,8 +77483,8 @@
           "charged": null
         }
       },
-      "balance": "Autobiller is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
-      "owes": "Autobiller charges $50.23 on Thursday 7 January."
+      "balance": "AutoPay is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
+      "owes": "AutoPay charges $50.23 on Thursday 7 January."
     },
     {
       "a": {
@@ -77504,8 +77504,8 @@
           "charged": 9
         }
       },
-      "balance": "Autobiller is on: each Thursday we charge your Mastercard ending 4444 what you owe in fees.",
-      "owes": "Autobiller charges $9.00 on Thursday 14 January."
+      "balance": "AutoPay is on: each Thursday we charge your Mastercard ending 4444 what you owe in fees.",
+      "owes": "AutoPay charges $9.00 on Thursday 14 January."
     },
     {
       "a": {
@@ -77518,8 +77518,8 @@
         "next_on": "2027-01-14",
         "charge": null
       },
-      "balance": "Autobiller is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
-      "owes": "Autobiller charges what you owe on Thursday 14 January."
+      "balance": "AutoPay is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
+      "owes": "AutoPay charges what you owe on Thursday 14 January."
     },
     {
       "a": {
@@ -77532,7 +77532,7 @@
         "next_on": "2027-01-14",
         "charge": null
       },
-      "balance": "Autobiller is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
+      "balance": "AutoPay is on: each Thursday we charge your Visa ending 4242 what you owe in fees.",
       "owes": null
     },
     {
@@ -77544,7 +77544,7 @@
         "next_on": null,
         "charge": null
       },
-      "balance": "Autobiller is on: each Thursday we charge your card what you owe in fees.",
+      "balance": "AutoPay is on: each Thursday we charge your card what you owe in fees.",
       "owes": null
     },
     {

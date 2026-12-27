@@ -77,7 +77,7 @@ suspend fun TyrebiterApi.suggestEmails(on: Boolean): RecentlyViewed =
     decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "suggest-email"); put("on", on) }))
 
 /**
- * "Show me ads based on what I look at" (migration 149): off, no business's Deal Booster is shown to them for where they
+ * "Show me ads based on what I look at" (migration 149): off, no business's Dealer Ads are shown to them for where they
  * live or what they looked at.
  */
 suspend fun TyrebiterApi.adsPersonal(on: Boolean): RecentlyViewed =

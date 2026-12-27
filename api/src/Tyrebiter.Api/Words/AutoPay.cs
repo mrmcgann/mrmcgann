@@ -5,12 +5,12 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Wording;
 
 /// <summary>
-/// Autobiller (migration 133; src/lib/autobiller.ts): its rules, and what the API says, from shared.json "autobiller"
+/// AutoPay (migration 133; src/lib/autopay.ts): its rules, and what the API says, from shared.json "autopay"
 /// (api/tools/export-shared.mjs). Never retyped here.
 /// </summary>
-public static class AutobillerWords
+public static class AutoPayWords
 {
-    /// <summary>AUTOBILLER_LIMITS = autobiller_limits(): the charge day (ISO, 4 is Thursday), its hour, how far below zero fees can go while it's on, the least it charges, its tries and how late it may still charge.</summary>
+    /// <summary>AUTOPAY_LIMITS = autopay_limits(): the charge day (ISO, 4 is Thursday), its hour, how far below zero fees can go while it's on, the least it charges, its tries and how late it may still charge.</summary>
     public sealed record Rules(int Day, int Hour, int Limit, int Least, int Tries, int Late);
 
     private sealed record Lists(Rules Limits, Dictionary<string, string> Words);
@@ -21,13 +21,13 @@ public static class AutobillerWords
     private static Lists Load()
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
-        return (JsonNode.Parse(stream)!["autobiller"] ?? throw new InvalidOperationException("shared.json has no autobiller: run api/tools/export-shared.mjs"))
-            .Deserialize<Lists>(ReadOptions) ?? throw new InvalidOperationException("shared.json's autobiller is empty");
+        return (JsonNode.Parse(stream)!["autopay"] ?? throw new InvalidOperationException("shared.json has no autopay: run api/tools/export-shared.mjs"))
+            .Deserialize<Lists>(ReadOptions) ?? throw new InvalidOperationException("shared.json's autopay is empty");
     }
 
     public static Rules Limits => Shared.Limits;
 
-    /// <summary>AUTOBILLER_SAID: a sentence by its key ("notStarted"), its blanks filled ("{why}") as fillCard() fills them.</summary>
+    /// <summary>AUTOPAY_SAID: a sentence by its key ("notStarted"), its blanks filled ("{why}") as fillCard() fills them.</summary>
     public static string Said(string key, IReadOnlyDictionary<string, string>? blanks = null)
     {
         var text = Shared.Words.TryGetValue(key, out var w) ? w : key;

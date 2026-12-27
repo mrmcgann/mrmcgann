@@ -885,7 +885,7 @@ beside a new card. A reminder goes 30 days before a saved card expires, and the 
 card updater. A saved card's code joins Linked accounts; staff see a member's saved cards. On the new website and both
 apps; the terms (section 3), Help and Privacy say so.
 
-## Stage 6, part 4: Autobiller (built)
+## Stage 6, part 4: AutoPay (built)
 
 Migration 133 (register section 81). Rory (25 December 2026, "Okay next" after saved cards): Trade Me's Autobiller, its
 post-paid option for the balance. With it on, a member's fees can take their balance below zero, by up to $500, and each
@@ -899,7 +899,7 @@ can turn it off, saying why, and Site health watches its charges. On the new web
 
 ## Stage 6, part 5: search by photo (built)
 
-Register section 82, no migration. Rory (25 December 2026, "Next" after Autobiller): Trade Me's search by photo ("Shop
+Register section 82, no migration. Rory (25 December 2026, "Next" after AutoPay): Trade Me's search by photo ("Shop
 with camera"). The camera beside the search bar, on the new website (every page's search box) and in both apps (Discover
 and Search), takes a photo or picks one; it's redrawn on the device (where and when it was taken stays behind) and sent
 once to the API, which has Claude read it into our own search's terms (its category, kind, make and model, or what a
@@ -1128,9 +1128,9 @@ and ABN, and a link to its store page, an hour on, from 9 am to 8 pm on the memb
 every 30 days, one a day and three a week, never to its own team; a row of its own in the alert settings, by email only,
 and the unsubscribe link. The business sees how many of each went out on its Offers page, never to whom. The terms
 (section 14), seller terms (section 11), Help and Privacy say so, version 27 December 2026. Migration 148, register
-section 97. Not yet: Deal Booster (part 21), and the first website's and the Expo app's Offers page.
+section 97. Not yet: Dealer Ads (part 21), and the first website's and the Expo app's Offers page.
 
-## Stage 6, part 21: Deal Booster (built)
+## Stage 6, part 21: Dealer Ads (built)
 
 Rory (27 December 2026 in Auckland; his choices, "Trade Me's prices in AUD" and remarketing "Yes, like Trade Me"): the
 rest of row 56. Trade Me's Deal Booster: a business's own ads, for a business whose store is on show, on the home page
@@ -1141,7 +1141,7 @@ audience: someone searching near one of its postcodes, a member whose account's 
 looked at the business's listings, or listings of the same category, make and model, in the last 30 days. A member's own
 audience is worked out only when their own browser or app asks; every ad's "About this ad" says why it's theirs and
 links to "Show me ads based on what I look at" on Recently viewed, on the website and in both apps; the business never
-learns who saw it. Its Deal Boosters are on its Offers page, and its report is every advertiser's. Terms (sections 5,
+learns who saw it. Its Dealer Ads are on its Offers page, and its report is every advertiser's. Terms (sections 5,
 11 and 14), Help and Privacy say so. Migration 149, register section 98. Not yet: booking and paying online, and the
 first website's and the Expo app's.
 

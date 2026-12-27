@@ -238,8 +238,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "member_note",
     // saved cards (migration 132): saving one, paying with one, and removing one
     "saved_card",
-    // Autobiller (migration 133): turning it on, changing its card, turning it off, and its charges
-    "autobiller",
+    // AutoPay (migration 133): turning it on, changing its card, turning it off, and its charges
+    "autopay",
     // live chat (migration 137): starting one, writing in it, sharing details, reporting it, and a business's settings
     "live_chat",
     // a business's online shop (migration 139): connecting it, its settings, its products and disconnecting it

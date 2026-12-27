@@ -38,8 +38,8 @@ data class SavedCards(
     val max: Int = 5,
     val adding: Boolean = false,
     val cards: List<SavedCard> = emptyList(),
-    /** The card Autobiller charges, while it's on (migration 133): removing it turns Autobiller off. */
-    val autobiller: Long? = null,
+    /** The card AutoPay charges, while it's on (migration 133): removing it turns AutoPay off. */
+    val autopay: Long? = null,
 ) {
     /** The cards something can be paid with: those in date, the one used last first (payableCards()). */
     val payable: List<SavedCard> get() = CardLines.payable(cards)

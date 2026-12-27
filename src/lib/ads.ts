@@ -13,10 +13,10 @@
 // plays muted when it's on screen (the sound and pausing are the person's), with the banner in its place whenever the
 // video can't play; bought by the thousand views. And the rail beside search results takes the reference site's 160 x 600
 // skyscraper as well as its half page, so it shows on narrower desktop screens too.
-// Deal Booster (migration 149; register section 98), the way the reference site's is: a business's own ads (a campaign our team
+// Dealer Ads (migration 149; register section 98), the way the reference site's is: a business's own ads (a campaign our team
 // books for a business with its store on show), on the home page and in search results, aimed by the page as any
 // campaign there is, and by its audience: the postcodes it's for (a member's own, or a search's near one), and the members
-// who looked at the business's listings or listings like them. Which Deal Boosters a member is in is asked for only by
+// who looked at the business's listings or listings like them. Which Dealer Ads a member's in the audience of is asked for only by
 // their own browser or app (AdAudience), and only while they keep ads based on what they look at on.
 // Pure: the server, the browser and the tests share it, and the app can when it gets ads.
 
@@ -54,12 +54,12 @@ export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [Ad
   large: { label: "Large banner or video in search results", where: "The first ad place among the listings in search results and on category pages, on screens wide enough for it (desktops and tablets): a 640 \u00d7 360 banner, or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever the video can\u2019t play.", boxes: [["640x360", 0]] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
-/** A Deal Booster's limits (booster_limits(), migration 149): the least it costs before GST, the least a month (a month
+/** Dealer Ads' limits (dealer_ads_limits(), migration 149): the least they cost before GST, the least a month (a month
  *  being 365.25 / 12 days), how many postcodes, and how many days of looks count. The reference site's NZ$1,500 and NZ$500 at 0.82. */
-export const BOOSTER_LIMITS = { least: 1230, monthly: 410, month: 30.4375, postcodes: 200, lookDays: 30 };
-/** Where a Deal Booster runs (booster_spots()): the home page (the apps' Discover), between search results, the large
+export const DEALER_ADS_LIMITS = { least: 1230, monthly: 410, month: 30.4375, postcodes: 200, lookDays: 30 };
+/** Where Dealer Ads run (dealer_ads_spots()): the home page (the apps' Discover), between search results, the large
  *  place in them, and a native ad among them. */
-export const BOOSTER_SPOTS: AdSpot[] = ["home", "search", "large", "native"];
+export const DEALER_ADS_SPOTS: AdSpot[] = ["home", "search", "large", "native"];
 
 export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && Object.hasOwn(AD_SPOTS, x);
 export const isSize = (x: unknown): x is AdSize => typeof x === "string" && Object.hasOwn(AD_SIZES, x);
@@ -166,7 +166,7 @@ export const ADVERTISE_PAGE = {
     ["By the day.", "The spot to yourself: every time it’s shown that day, it’s your banner."],
     ["By the week.", "The same, a whole week at a time."],
     ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. A native ad, and a large banner or video, among the listings are always bought this way."],
-    ["A Deal Booster, for businesses on Tyrebiter.", `With your store on show: your ads on the home page and in search results, by the thousand views, aimed at the postcodes you choose (where members live, or where people are searching near) and at the members who looked at your listings, or listings like them, in the last 30 days, as well as by the page. From ${money(BOOSTER_LIMITS.least)} + GST, and at least ${money(BOOSTER_LIMITS.monthly)} + GST a month. Members can turn off ads based on what they look at, and you never learn who saw yours.`],
+    ["Dealer Ads, for businesses on Tyrebiter.", `With your store on show: your ads on the home page and in search results, by the thousand views, aimed at the postcodes you choose (where members live, or where people are searching near) and at the members who looked at your listings, or listings like them, in the last 30 days, as well as by the page. From ${money(DEALER_ADS_LIMITS.least)} + GST, and at least ${money(DEALER_ADS_LIMITS.monthly)} + GST a month. Members can turn off ads based on what they look at, and you never learn who saw yours.`],
   ] as [string, string][],
   buysNote: "Up to three banners (or native ads, or videos) in each booking, taking turns, on the website and in our apps alike (your totals count both). We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
   needTitle: "What we need.",
@@ -240,7 +240,7 @@ export function cleanAdSettings(raw: unknown): { value: AdSettings } | { error: 
  *  (which has its spots to itself, as it always did). */
 export type AdBuy = "day" | "week" | "views";
 /** What a campaign bought by the thousand views is aimed at: categories, states and a price range in whole dollars (each
- *  empty or null for any); and a Deal Booster's audience (migration 149): `who` while it has one, with the postcodes it's
+ *  empty or null for any); and Dealer Ads' audience (migration 149): `who` while it has one, with the postcodes it's
  *  for (none when it goes only to the members who looked at its business's listings or ones like them). */
 export type AdAim = { cats: string[]; states: string[]; min: number | null; max: number | null; who?: boolean; pcs?: string[] };
 export type Banner = {
@@ -361,7 +361,7 @@ export function nativeProblem(n: NativeCopy | null): string | null {
 export const nativeAlt = (n: NativeCopy) => `${n.headline}: ${n.body}`;
 
 /** The page a spot is on, as an ad can be aimed at it: the category and state being searched or listed, the price range
- *  (a search's, or a listing's own price as both ends), and the postcode a search is near (a Deal Booster's postcodes).
+ *  (a search's, or a listing's own price as both ends), and the postcode a search is near (Dealer Ads' postcodes).
  *  Nothing about the person looking: that's their own audience (AdAudience), asked for only by their own browser or app. */
 export type AdContext = { cat?: string | null; state?: string | null; min?: number | null; max?: number | null; pc?: string | null };
 
@@ -422,7 +422,7 @@ export function aimedAt(aim: AdAim | null | undefined, ctx: AdContext = {}): boo
   return true;
 }
 
-/** A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Deal Boosters they're in, by
+/** A member's own audience (GET /api/ads/mine = ad_audience_mine(), migration 149): the Dealer Ads they're in the audience of, by
  *  why: where they live (their account's postcode), or what they looked at (the business's listings or ones like them).
  *  Asked for only by their own browser or app while they're logged in, never kept, and empty while they have "Show me
  *  ads based on what I look at" off (`on` false). */
@@ -435,7 +435,7 @@ export function audienceOf(raw: unknown): AdAudience {
   return { on: o.on === true, place: ids(o.place), looked: ids(o.looked) };
 }
 
-/** Why a Deal Booster with an audience is shown to this person on this page: the page searches near one of its postcodes
+/** Why Dealer Ads with an audience are shown to this person on this page: the page searches near one of its postcodes
  *  ("near", what's on the page, first), they live in one ("place"), or they looked at its business's listings or ones like
  *  them ("looked"); null when it isn't theirs to see. Any other ad needs no reason (its aim is the page's). */
 export type AdChosen = "near" | "place" | "looked";
@@ -446,11 +446,11 @@ export function adChosen(b: Pick<Banner, "aim" | "campaign">, ctx: AdContext = {
   if (mine?.looked.includes(b.campaign)) return "looked";
   return null;
 }
-/** Whether a banner is for this person on this page: every ad is, but a Deal Booster with an audience only for its own. */
+/** Whether a banner is for this person on this page: every ad is, but Dealer Ads with an audience only for its own. */
 export const inAudience = (b: Pick<Banner, "aim" | "campaign">, ctx: AdContext = {}, mine: AdAudience | null = null) => !b.aim?.who || adChosen(b, ctx, mine) !== null;
 
 /** The banners a spot can show: those bought by the day or week (the spot is theirs alone), else those bought by the
- *  thousand views that are aimed at this page (and, a Deal Booster with an audience, at this person) and still have views
+ *  thousand views that are aimed at this page (and, Dealer Ads with an audience, at this person) and still have views
  *  to show, else ours. */
 export function candidates(spot: AdSpot, s: AdSettings, banners: readonly Banner[], now: number | null, ctx: AdContext = {}, mine: AdAudience | null = null): Banner[] {
   if (!s.spots[spot]) return [];

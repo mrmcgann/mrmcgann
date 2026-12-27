@@ -80,7 +80,7 @@ struct SavedCardsView: View {
                     Text((w?.line(c) ?? "") + (funding.isEmpty ? "" : " · " + funding))
                         .font(Txt.small)
                         .foregroundStyle(c.expired ? Palette.badInk : c.state == "expiring" ? Palette.urgent : Palette.muted)
-                    if model.mine?.autobiller == c.id, let note = w?.word("autobiller"), !note.isEmpty {
+                    if model.mine?.autopay == c.id, let note = w?.word("autopay"), !note.isEmpty {
                         Text(note).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                     if model.asking != c.id {
@@ -94,7 +94,7 @@ struct SavedCardsView: View {
             if model.asking == c.id {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(w?.word("removeAsk", ["card": c.name]) ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
-                    Text((model.mine?.autobiller == c.id ? (w?.word("removeAutobiller") ?? "") + " " : "") + (w?.word("removeLead") ?? "")).font(Txt.small).foregroundStyle(Palette.muted)
+                    Text((model.mine?.autopay == c.id ? (w?.word("removeAutoPay") ?? "") + " " : "") + (w?.word("removeLead") ?? "")).font(Txt.small).foregroundStyle(Palette.muted)
                     HStack(spacing: 10) {
                         PillButton(title: model.busy ? w?.word("removing") ?? "" : w?.word("removeYes") ?? "", kind: .dark, height: 44) { Task { await remove(c) } }
                             .disabled(model.busy)

@@ -96,7 +96,7 @@ const optedOut = () => {
 export class NativeAd {
   /** what the page is about (the search, the category page), as a campaign can be aimed at it; nothing about the person */
   readonly ctx = input<AdContext | null>(null);
-  /** why a business's Deal Booster is this person's (migration 149), for its options */
+  /** why a business's Dealer Ads are this person's (migration 149), for its options */
   readonly chosen = (b: Banner) => adChosen(b, this.ctx() ?? {}, this.ads.mine());
   /** which of the ads it can show, so two native spots on one page can differ */
   readonly n = input(0);

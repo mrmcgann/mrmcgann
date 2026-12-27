@@ -34,7 +34,7 @@ ok('why: aimed, in words', O.adWhy(aim({ cats: ['cars'], states: ['QLD', 'NSW'],
   && O.adAimWhat({ cats: [], states: ['qld', 'VIC'], min: null, max: null }) === 'anything in Queensland or Victoria'
   && O.adAimWhat({ cats: ['boats', 'caravans', 'cars'], states: [], min: 20000, max: null }) === 'Boats & marine, Caravans & motorhomes and Cars, priced from $20,000'
   && O.adAimWhat({ cats: ['nope'], states: ['ZZ'], min: null, max: 5000 }) === 'nope in ZZ, priced up to $5,000', O.adAimWhat({ cats: ['boats', 'caravans', 'cars'], states: [], min: 20000, max: null }));
-// (since migration 149 a business's Deal Booster can be the person's, and says why: dealbooster.test.mjs)
+// (since migration 149 a business's Dealer Ads can be the person's, and says why: dealerads.test.mjs)
 ok('why: advertisers never learn who; never what someone searched, viewed or bought', /never learn who you are/.test(O.AD_OPTIONS.never) && !/\byou(r)? (searched|viewed|bought)\b/i.test(text(O.AD_OPTIONS)));
 
 // reporting one: the reasons and the note's limit are the database's

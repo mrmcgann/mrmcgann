@@ -76,7 +76,7 @@ final class AppModel {
         if let fresh = try? await api.ads() { ads = fresh }
     }
 
-    /// The Deal Boosters this member is in (GET /api/ads/mine; migration 149): asked once someone's signed in and a running
+    /// The Dealer Ads this member's in the audience of (GET /api/ads/mine; migration 149): asked once someone's signed in and a running
     /// ad has an audience, kept only in memory, and asked again (`again`) after they change "Show me ads based on what I
     /// look at". Nobody signed in: none.
     var adsMine: AdAudience?
