@@ -24,7 +24,7 @@ on:
         description: Which looks
         default: light dark
       mac:
-        description: Which of GitHub's Macs (its Apple-silicon ones can be short; "macos-15-intel" is an Intel one)
+        description: Which of GitHub's Macs, when it's short of one ("macos-26" is another; "macos-15-intel" is there at once, but slow)
         default: macos-latest
   push:
     branches: [ios-pictures]
