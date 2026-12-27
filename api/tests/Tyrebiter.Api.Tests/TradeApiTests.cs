@@ -102,6 +102,61 @@ public sealed class TradeApiTests(ApiFactory api)
         Assert.Contains("A bid in the last 2 minutes moves the close 2 minutes later", await api.CreateClient().GetStringAsync(new Uri("/api/legal/terms", UriKind.Relative)), StringComparison.Ordinal);
     }
 
+    /// <summary>A plain bid (migration 154) goes in in full, up to a limit; an auto-bid only as far as it takes, whatever its maximum.</summary>
+    [Fact]
+    public async Task APlainBidGoesInInFullUpToALimitAndAnAutoBidOnlyAsFarAsItTakes()
+    {
+        var lot = await ListingAsync("Test Foxcon Terrier");
+        var amy = api.MemberClient(await MemberAsync("amy.plain@example.com"));
+        var ben = api.MemberClient(await MemberAsync("ben.plain@example.com"));
+        async Task<(HttpResponseMessage Res, JsonNode Body)> Bid(HttpClient who, object body)
+        {
+            var res = await Send(who, HttpMethod.Post, "/api/bid", body);
+            return (res, res.IsSuccessStatusCode ? await Json(res) : JsonNode.Parse("{}")!);
+        }
+
+        var (res, body) = await Bid(amy, new { lotId = lot, max = 500, auto = false });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("leading", (string?)body["status"]);
+        Assert.False((bool)body["auto"]!);
+        Assert.Equal(500m, (decimal)body["current_bid"]!);
+        Assert.Equal(500m, (decimal)body["live"]!["current_bid"]!);
+        var me = JsonNode.Parse(await amy.GetStringAsync(new Uri($"/api/lots/{lot}/me", UriKind.Relative)))!["state"]!;
+        Assert.Equal(500m, (decimal)me["my_max"]!);
+        Assert.False((bool)me["my_auto"]!);
+
+        // at $500, nobody bids $50,000: ten times the price now is the most a plain bid can be
+        (res, _) = await Bid(ben, new { lotId = lot, max = 50000, auto = false });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal("The most you can bid right now is $5,000. To go higher, set an auto-bid.", await ErrorOf(res));
+        (res, _) = await Bid(amy, new { lotId = lot, max = 700, auto = false });
+        Assert.Equal("You're already in front. To stay there, set an auto-bid.", await ErrorOf(res));
+
+        // an auto-bid has no limit: it's a step above, and their side of it says it's a maximum
+        (_, body) = await Bid(ben, new { lotId = lot, max = 50000, auto = true });
+        Assert.True((bool)body["auto"]!);
+        Assert.Equal(505m, (decimal)body["current_bid"]!);
+        var watching = JsonNode.Parse(await ben.GetStringAsync(new Uri("/api/watchlist", UriKind.Relative)))!["items"]!.AsArray().Single((x) => (long)x!["id"]! == lot)!;
+        Assert.Equal(50000m, (decimal)watching["my_max"]!);
+        Assert.True((bool)watching["my_auto"]!);
+
+        // lowered while they lead, but never below what they've bid
+        (_, body) = await Bid(ben, new { lotId = lot, max = 5000, auto = true });
+        Assert.Equal(505m, (decimal)body["current_bid"]!);
+        Assert.Equal(5000m, (decimal)body["max"]!);
+        (res, _) = await Bid(ben, new { lotId = lot, max = 100, auto = true });
+        Assert.Equal("You've bid $505 already, so your maximum can't be lower than that.", await ErrorOf(res));
+
+        // a plain bid under it: in, and answered; only exactly false is a plain bid (a caller that doesn't say sets a maximum)
+        (_, body) = await Bid(amy, new { lotId = lot, max = 600, auto = false });
+        Assert.Equal("outbid", (string?)body["status"]);
+        Assert.Equal(605m, (decimal)body["current_bid"]!);
+        (_, body) = await Bid(amy, new { lotId = lot, max = 6000, auto = "false" });
+        Assert.Equal("leading", (string?)body["status"]);
+        Assert.True((bool)body["auto"]!);
+        Assert.Equal(5050m, (decimal)body["current_bid"]!);
+    }
+
     [Fact]
     public async Task BiddingAsTheWebsiteDoes()
     {

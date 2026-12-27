@@ -15,14 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +58,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import au.com.tyrebiter.app.data.BidAnswer
 import au.com.tyrebiter.app.data.BidBox
+import au.com.tyrebiter.app.data.BidDraft
 import au.com.tyrebiter.app.data.BidRow
+import au.com.tyrebiter.app.data.BidSide
+import au.com.tyrebiter.app.data.Bidding
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.BuyWords
 import au.com.tyrebiter.app.data.CombineWith
@@ -98,7 +105,8 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
     /** The member's own side of it (null: signed out, or not asked yet). */
     var me by mutableStateOf<LotMe?>(null)
     var now by mutableStateOf(clock())
-    var amount by mutableStateOf("")
+    /** The amount they're putting in, and whether it's an auto-bid (migration 154). */
+    var draft by mutableStateOf(BidDraft())
     var offerAmount by mutableStateOf("")
     var msg by mutableStateOf<Say?>(null)
     var busy by mutableStateOf(false)
@@ -107,18 +115,15 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
     var offerAsk by mutableStateOf(false)
     /** Whether this member leads, from their own bid's answer, until the next copy from the edge. */
     var leaderIsMe by mutableStateOf<Boolean?>(null)
-    /** The member's maximum: from their side of it, then from their own bids. */
+    /** The most the member's bid (or will: an auto-bid): from their side of it, then from their own bids. */
     var myMax by mutableStateOf<Double?>(null)
+    var myAuto by mutableStateOf(false)
     private var lastCount = listing.bundle.lot.bidCount
 
-    init { keepAmount() }
+    init { suggestOffer() }
 
-    val minNext: Double get() = box.minNext
-    /** The amount typed, as the website reads it (only its digits). */
-    val typed: Double get() = digits(amount)
-    val previewPrice: Double get() = if (typed > 0) typed else minNext
-    /** Bidding still has a reserve to meet, so how a maximum goes in is said first (migration 152). */
-    val reserve: Boolean get() = box.reserveOpen
+    /** The auction as it is now, with this member's side of it. */
+    fun side(userId: String?): BidSide = box.side(leading(userId), myMax, myAuto)
     val ended: Boolean get() = box.ended(now)
 
     fun leading(userId: String?): Boolean = leaderIsMe ?: box.leading(userId)
@@ -128,19 +133,19 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
     fun show(me: LotMe?) {
         this.me = me
         myMax = me?.myMax
-        keepAmount()
+        myAuto = me?.myAuto ?: false
+        suggestOffer()
     }
 
     /** The listing read again (it closed, or changed): its parts, never from an older copy. */
     fun seed(listing: Listing) {
         box = box.apply(LiveState.of(listing.bundle.lot, listing.trade), clock())
         if (listing.bundle.history.isNotEmpty()) history = listing.bundle.history
-        keepAmount()
+        suggestOffer()
     }
 
-    /** The suggested amount stays at or above the next bid as bids come in. */
-    private fun keepAmount() {
-        if (typed < minNext) amount = MemberWords.plain(minNext)
+    /** An offer (once it closes below its reserve) starts a step above their last, or the bid. */
+    private fun suggestOffer() {
         if (offerAmount.isEmpty()) {
             val base = me?.lastOffer?.amount ?: box.live.currentBid
             offerAmount = MemberWords.plain(base + BuyLines.bidIncrement(base))
@@ -169,7 +174,6 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
         // a copy from before their bid doesn't say who leads now
         if (!box.older(next)) leaderIsMe = null
         box = box.apply(next, Instant.now())
-        keepAmount()
         if (box.live.bidCount != lastCount) {
             lastCount = box.live.bidCount
             delay(600)
@@ -183,11 +187,12 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
         }
     }
 
-    /** The member's own side of it: their maximum, watch, questions and purchase (signed in only). */
+    /** The member's own side of it: their bid or auto-bid, watch, questions and purchase (signed in only). */
     suspend fun loadMe(signedIn: Boolean) {
         if (!signedIn) {
             me = null
             myMax = null
+            myAuto = false
             return
         }
         try {
@@ -200,29 +205,31 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
     }
 
     /** A bid went in: the listing exactly as it left it, and who leads, straight away. */
-    fun placed(answer: BidAnswer, max: Double) {
+    fun placed(answer: BidAnswer, max: Double, auto: Boolean) {
         myMax = max
+        myAuto = auto
         answer.live?.let { box = box.apply(it, Instant.now()) }
         leaderIsMe = answer.leading
-        keepAmount()
+        draft = BidDraft()
     }
 
     /** Their bid came off: the listing as that left it. */
     fun withdrawn(live: LiveState?) {
         myMax = null
+        myAuto = false
         live?.let { box = box.apply(it, Instant.now()) }
         leaderIsMe = false
         withdrawing = false
     }
 
     companion object {
-        fun digits(s: String): Double = s.filter { it in '0'..'9' }.toDoubleOrNull() ?: 0.0
+        fun digits(s: String): Double = BidDraft.digits(s)
     }
 }
 
 /**
- * The bid box, the Trade Me way: the reserve, the price and time left, a maximum bid reviewed before it's placed (and
- * withdrawn until the close), Buy Now, offers once it closes below the reserve, and what happened once it's closed.
+ * The bid box: the reserve, the price and time left, a bid or an auto-bid reviewed before it's placed (and withdrawn until
+ * the close), Buy Now, offers once it closes below the reserve, and what happened once it's closed.
  * The rules are the database's; the words the website's. No buyer fees: the buyer pays the seller directly.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -234,6 +241,9 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
     val buy = shared.words.buy
     val v = model.box.live
     val uid = member.me?.user?.id
+    val words = remember(buy) { Bidding(buy.bidding) }
+    val side = model.side(uid)
+    val auto = model.draft.auto(side)
     val payList = BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay)
     var watchError by remember { mutableStateOf<String?>(null) }
 
@@ -262,31 +272,41 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             model.msg = Say(false, buy.bid["own"])
             return
         }
-        if (model.typed < model.minNext) {
-            model.msg = Say(false, BuyLines.bidMinimum(model.minNext))
+        val now = model.side(uid)
+        words.problem(now, model.draft.typed(now), model.draft.auto(now))?.let {
+            model.msg = Say(false, it)
             return
         }
+        model.draft = model.draft.hold(now)
         model.sheet = BidSheet.Confirm
     }
 
+    /** Back from confirming a bid, to change the amount. */
+    fun unconfirm() {
+        model.sheet = null
+        model.draft = model.draft.back(model.side(uid))
+    }
+
     suspend fun place() {
-        val max = model.typed
+        val now = model.side(uid)
+        val max = model.draft.typed(now)
+        val isAuto = model.draft.auto(now)
         model.busy = true
         try {
-            val answer = model.api.bid(lot.id, max)
+            val answer = model.api.bid(lot.id, max, isAuto)
             model.sheet = null
-            model.placed(answer, max)
-            model.msg = if (answer.leading) Say(true, BuyLines.bidLeading(answer.currentBid, max, buy.bid["extended"].takeIf { answer.extended }, answer.reserveMet))
-            else Say(false, BuyLines.bidOutbid(answer.currentBid, max))
+            model.placed(answer, max, isAuto)
+            val (ok, text) = words.done(answer, max, isAuto)
+            model.msg = Say(ok, text)
             changed()
             model.sync()
         } catch (c: CancellationException) {
             throw c
         } catch (x: Exception) {
+            unconfirm()
             if (x is ApiFailure && x.status == 409) {
                 model.sheet = BidSheet.Terms
             } else {
-                model.sheet = null
                 model.msg = Say(false, member.words(x))
                 model.sync()
             }
@@ -353,6 +373,9 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
         }
     }
 
+    // as bids come in, an amount they've passed gives way to the next one (never while they're confirming it)
+    LaunchedEffect(side) { model.draft = model.draft.keep(side) }
+
     Column(
         modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.card)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -364,10 +387,8 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 v.reserveNear -> Tag("Next bid meets reserve", C.lime)
                 else -> Tag("Reserve not met", C.sun)
             }
-            val max = model.myMax
-            if (!model.ended && max != null) {
-                if (model.leading(uid)) Tag("Winning · your max ${Words.money(max)}", C.mint)
-                else Tag("Outbid · your max ${Words.money(max)}", C.berry, ink = Color.White)
+            if (!model.ended) {
+                words.tag(side)?.let { if (side.leading) Tag(it, C.mint) else Tag(it, C.berry, ink = Color.White) }
             }
         }
         if (lot.hasReserve && !v.reserveMet && !model.ended) Text(buy.reserveNote, style = T.small)
@@ -411,9 +432,9 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                     PillButton(buy.bid["buyNow"], ::openBuy, kind = ButtonKind.Blue, height = 48.dp)
                 }
             }
-            MoneyField("Your maximum bid", model.amount, { model.amount = it }, hint = BuyLines.bidHelp(model.minNext, model.reserve))
+            BidAmount(model.draft, side, words) { model.draft = it }
             model.msg?.let { Notice(it.text, ok = it.ok) }
-            PillButton(buy.bid[if (model.leading(uid)) "raiseMax" else "placeBid"], ::review, Modifier.fillMaxWidth(), enabled = !model.busy, height = 60.dp)
+            PillButton(words.button(side, auto), ::review, Modifier.fillMaxWidth(), enabled = !model.busy, height = 60.dp)
             if (model.myMax != null) {
                 if (model.withdrawing) {
                     Column(
@@ -434,9 +455,9 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             HorizontalDivider(color = C.line)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    // what winning at the maximum costs, worded as the confirming step words it (the amount said once, beside it)
-                    Text(buy.confirm["pay"], style = T.strong, modifier = Modifier.weight(1f))
-                    Text(Words.money(model.previewPrice), style = T.price)
+                    // what winning costs, worded as the confirming step words it (the amount said once, beside it)
+                    Text(words.words[if (auto) "payAuto" else "pay"], style = T.strong, modifier = Modifier.weight(1f))
+                    Text(Words.money(model.draft.typed(side).takeIf { it > 0 } ?: side.next), style = T.price)
                 }
                 Text(BuyLines.payWays(payList, listing.trade.gstStatus == "inc", buy.bid["noFees"]), style = T.small)
                 Text(
@@ -461,8 +482,8 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
     }
 
     when (val s = model.sheet) {
-        BidSheet.Confirm -> ConfirmBidDialog(lot.title, listing.trade.sellerType, model.typed, model.minNext, buy, nav, busy = model.busy,
-            place = { scope.launch { place() } }, close = { model.sheet = null }, reserve = model.reserve)
+        BidSheet.Confirm -> ConfirmBidDialog(lot.title, listing.trade.sellerType, side, model.draft.typed(side), auto, buy, nav, busy = model.busy,
+            place = { scope.launch { place() } }, makeAuto = { model.draft = model.draft.pick(true) }, close = ::unconfirm)
         is BidSheet.BuyNow -> BuyNowDialog(
             lot.title, listing.trade.sellerType, s.price, payList, buy, nav, close = { model.sheet = null },
             choices = listing.bundle.delivery, last = model.me?.shipTo, combine = model.me?.combine,
@@ -691,40 +712,91 @@ fun SheetDialog(title: String, close: () -> Unit, content: @Composable () -> Uni
 }
 
 /**
- * The step before a bid is placed, on the listing and the watchlist: the most it could cost (the seller is paid
- * directly), that it can be withdrawn until the close, the tick that the listing's been read, the consumer-rights line,
- * and a second tick for a maximum far above the next bid. Nothing is placed until it's confirmed.
+ * The amount of a bid and the auto-bid switch (migration 154; the website's tb-bid-amount), on a listing and in the
+ * watchlist's quick bid. A member who's in front has only the auto-bid to set or change, but while there's a reserve to
+ * meet, so there's no switch.
+ */
+@Composable
+fun BidAmount(draft: BidDraft, side: BidSide, words: Bidding, change: (BidDraft) -> Unit) {
+    val auto = draft.auto(side)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        words.front(side)?.let { Text(it, style = T.strong, modifier = Modifier.testTag("bid-front")) }
+        MoneyField(
+            words.words[if (auto) "amountAuto" else "amount"], draft.amount(side), { if (it != draft.amount(side)) change(draft.type(it)) },
+            hint = words.hint(side, auto),
+        )
+        if (side.either) {
+            HorizontalDivider(color = C.line)
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = auto, role = Role.Switch, onValueChange = { change(draft.pick(it)) }).testTag("bid-auto"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(words.words["auto"], style = T.strong)
+                    Text(words.words["autoLine"], style = T.small)
+                }
+                Switch(checked = auto, onCheckedChange = null, colors = switchColours())
+            }
+            HorizontalDivider(color = C.line)
+        }
+    }
+}
+
+/**
+ * The step before a bid is placed, on the listing and the watchlist: whether all of it goes in or it's an auto-bid
+ * (migration 154), the most it could cost (the seller is paid directly), that it can be withdrawn until the close, the tick
+ * that the listing's been read, the consumer-rights line, and a second tick for one far above the next bid. A plain bid
+ * above the next one can be made an auto-bid here. Nothing is placed until it's confirmed.
  */
 @Composable
 fun ConfirmBidDialog(
-    title: String, sellerType: String?, typed: Double, minNext: Double, buy: BuyWords, nav: Nav, busy: Boolean,
-    changeLabel: String = "Change amount", place: () -> Unit, close: () -> Unit,
-    /** The reserve isn't met yet, so how the maximum goes in is said first (migration 152). */
-    reserve: Boolean = false,
+    title: String, sellerType: String?,
+    /** The auction as it is now, with their side of it. */
+    side: BidSide,
+    typed: Double,
+    /** An auto-bid: the most they'd pay; else a plain bid, all of which goes in. */
+    auto: Boolean,
+    buy: BuyWords, nav: Nav, busy: Boolean, changeLabel: String = "Change amount",
+    place: () -> Unit, makeAuto: () -> Unit, close: () -> Unit,
+) {
+    val check = Bidding(buy.bidding).check(side, title, typed, auto)
+    SheetDialog(check.title, close) { ConfirmBidForm(check, sellerType, typed, buy, nav, busy, changeLabel, place, makeAuto, close) }
+}
+
+/** What's in the step before a bid is placed ([ConfirmBidDialog]). */
+@Composable
+fun ConfirmBidForm(
+    c: Bidding.Check, sellerType: String?, typed: Double, buy: BuyWords, nav: Nav, busy: Boolean, changeLabel: String,
+    place: () -> Unit, makeAuto: () -> Unit, close: () -> Unit,
 ) {
     val w = buy.confirm
     var ack by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
-    val big = BuyLines.isBigJump(typed, minNext)
-    SheetDialog(BuyLines.confirmTitle(typed), close) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             buildAnnotatedString {
-                append(BuyLines.confirmLead(title, typed, reserve) + " ")
+                append(c.lead + " ")
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = C.ink)) { append(w["binding"]) }
             },
             style = T.body.copy(color = C.ink2),
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(w["pay"], style = T.strong, modifier = Modifier.weight(1f))
+                Text(c.pay, style = T.strong, modifier = Modifier.weight(1f))
                 Text(Words.money(typed), style = T.price)
             }
             Text(w["payNote"], style = T.small)
         }
-        if (big) TickRow(sure, { sure = it }, androidx.compose.ui.text.AnnotatedString(BuyLines.bigJumpLine(typed, minNext)), fill = C.badBg, ink = C.badInk)
+        c.spare?.let {
+            Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(it, style = T.muted.copy(color = C.ink))
+                TextLink(buy.bidding["makeAuto"], makeAuto)
+            }
+        }
+        c.sure?.let { TickRow(sure, { on -> sure = on }, androidx.compose.ui.text.AnnotatedString(it), fill = C.badBg, ink = C.badInk) }
         TickRow(ack, { ack = it }, linked(w.list("ack")) { nav.web("/terms") })
         Text(linked(listOf(buy.rightsLineFor(sellerType) + ". ", "What that means ›")) { nav.web("/terms#m-rights") }, style = T.small)
-        PillButton(if (busy) "Placing bid…" else BuyLines.placeBid(typed), place, Modifier.fillMaxWidth(), enabled = !busy && ack && (!big || sure))
+        PillButton(if (busy) "Placing bid…" else c.go, place, Modifier.fillMaxWidth(), enabled = !busy && ack && (c.sure == null || sure))
         PillButton(changeLabel, close, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
     }
 }

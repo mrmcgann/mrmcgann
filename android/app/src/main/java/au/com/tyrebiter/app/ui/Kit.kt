@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +48,14 @@ import java.time.ZoneId
 fun Glyph(ico: Ico, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = C.ink) {
     Icon(painterResource(ico.res), contentDescription = null, tint = if (ico.tint) color else Color.Unspecified, modifier = modifier.size(size))
 }
+
+/** Every switch's colours: blue with a white knob when it's on; off, grey with a knob and an edge dark enough to see (the
+ *  theme's outline, which they'd take otherwise, is a hairline's). */
+@Composable
+fun switchColours() = SwitchDefaults.colors(
+    checkedTrackColor = C.blue, checkedThumbColor = Color.White,
+    uncheckedTrackColor = C.panel2, uncheckedThumbColor = C.muted, uncheckedBorderColor = C.muted,
+)
 
 /** The silhouette for a kind of listing, as the website draws it when there's no photo yet. */
 @Composable

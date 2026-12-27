@@ -9,9 +9,10 @@ import { summaryLine, type FeedbackSummary } from '@/lib/feedback';
 import { FAVOURITE_HINT } from '@/lib/reminders';
 import {
   BID_WORDS, BUY_ONLY, SOLD_BY_OFFER, availableLine, leftOf,
-  ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, olderCopy, outbidOn, quickBidHint,
-  quickBidResult, reserveOpen, reserveTag, watchResult, watchState, watchSummary, type WatchState,
+  ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, olderCopy, outbidOn,
+  reserveOpen, reserveTag, watchResult, watchState, watchSummary, type WatchState,
 } from '@/lib/buyWords';
+import { bidButton, bidDone, bidYours, type BidSide } from '@/lib/bidding';
 import { fixedOfferWatchLine, type FixedOfferView } from '@/lib/fixedOffers';
 import { offerWatchLine, type PriceOffer } from '@/lib/makeOffer';
 import { Api, type CardLot } from '../../core/api';
@@ -22,6 +23,7 @@ import { AccountNav } from '../../shared/account-nav';
 import { CarArt } from '../../shared/car-art';
 import { Countdown } from '../../shared/countdown';
 import { Modal } from '../../shared/modal';
+import { BidAmount, BidDraft } from '../../shared/bid-amount';
 import { BidConfirm } from '../../shared/bid-confirm';
 import type { BidAnswer } from '../../shared/bid-panel';
 import { RemindPicker } from '../../shared/remind-picker';
@@ -33,7 +35,7 @@ import { Photo } from '../../shared/photo';
 /** A listing on the watchlist, with the member's side of it (GET /api/watchlist). */
 export type WatchItem = CardLot & {
   watched: boolean; remind: boolean; remind_hours: number | null; note: string | null; added_at: string | null;
-  my_max: number | null; is_seller: boolean; invoice_id: string | null;
+  my_max: number | null; my_auto?: boolean | null; is_seller: boolean; invoice_id: string | null;
   /** a seller's Fixed Price Offer sent to them on a listing that closed without selling (migration 131) */
   fixed_offer?: FixedOfferView | null;
   /** their offer on it that's still going, or the seller's counter-offer (migration 150) */
@@ -51,12 +53,12 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
 /**
  * The watchlist, the Trade Me way (the first website's /watchlist, marketplace branch): everything the member watches or
  * has bid on, with prices and times kept up to date, the listing closing next in the big card, outbids pulled to the top,
- * a bid or a higher maximum without leaving the page, each listing's reminder and private note, then their saved
+ * a bid or an auto-bid without leaving the page, each listing's reminder and private note, then their saved
  * searches and favourite sellers. Everything is read and written through the API.
  */
 @Component({
   selector: 'tb-watchlist-page',
-  imports: [RouterLink, NgTemplateOutlet, AccountNav, CarArt, Countdown, Modal, BidConfirm, RemindPicker, WatchNote, AdSlot, Photo],
+  imports: [RouterLink, NgTemplateOutlet, AccountNav, CarArt, Countdown, Modal, BidAmount, BidConfirm, RemindPicker, WatchNote, AdSlot, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -82,7 +84,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                 @for (i of outbid().slice(0, 3); track i.id) {
                   <div class="wl-out-row">
                     <a [routerLink]="['/lot', i.id]" class="t">{{ i.title }}</a>
-                    <span class="muted">Now {{ money(i.current_bid) }} · your max {{ money(i.my_max) }} · <tb-countdown [endsAt]="i.ends_at" /></span>
+                    <span class="muted">Now {{ money(i.current_bid) }} · {{ yours(i) }} · <tb-countdown [endsAt]="i.ends_at" /></span>
                     <ng-container *ngTemplateOutlet="bidButton; context: { $implicit: i, small: true }" />
                   </div>
                 }
@@ -155,7 +157,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                     <ng-container *ngTemplateOutlet="priceBlock; context: { $implicit: i, big: false }" />
                     <div class="wl-act">
                       @if (status(i).k === 'winning' && canBid(i)) {
-                        <button class="btn btn-white" style="height:46px;font-size:15px" (click)="openBid(i)" [attr.data-testid]="'wl-raise-' + i.id">Raise max</button>
+                        <button class="btn btn-white" style="height:46px;font-size:15px" (click)="openBid(i)" [attr.data-testid]="'wl-raise-' + i.id">{{ autoLabel(i) }}</button>
                       } @else {
                         <ng-container *ngTemplateOutlet="bidButton; context: { $implicit: i, small: false }" />
                       }
@@ -289,7 +291,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
         <div class="wl-price" [class.big]="big">
           <span class="muted">{{ i.status === 'sold' ? (i.sold_price ? bidWords.soldFor : soldByOffer.card) : i.bid_count ? bidWords.current : bidWords.start }}</span>
           <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ i.status === 'sold' && !i.sold_price ? soldByOffer.title : money(i.status === 'sold' ? i.sold_price : i.bid_count ? i.current_bid : base(i)) }}</b></span>
-          <span class="muted" style="font-size:13px">{{ i.bid_count }} {{ i.bid_count === 1 ? 'bid' : 'bids' }}@if (i.my_max != null && i.status !== 'sold') { · your max {{ money(i.my_max) }}}</span>
+          <span class="muted" style="font-size:13px">{{ i.bid_count }} {{ i.bid_count === 1 ? 'bid' : 'bids' }}@if (i.my_max != null && i.status !== 'sold') { · {{ yours(i) }}}</span>
         </div>
       }
     </ng-template>
@@ -350,18 +352,15 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
 
     @if (bidding(); as b) {
       @if (stage() === 'confirm') {
-        <tb-bid-confirm [title]="b.title" [sellerType]="b.seller_type" [typed]="typed()" [minNext]="nextBid(b)" [reserve]="reserveOpen(b)" [busy]="busy()" (place)="placeBid(b)" (closed)="stage.set('amount')" />
+        <tb-bid-confirm [title]="b.title" [sellerType]="b.seller_type" [typed]="draft.typed()" [auto]="draft.auto()" [side]="side(b)" [busy]="busy()" (place)="placeBid(b)" (makeAuto)="draft.pick(true)" (closed)="unconfirm()" />
       } @else {
-        <tb-modal [title]="raising(b) ? 'Raise your maximum' : 'Your maximum bid'" (closed)="bidding.set(null)">
-          <p class="muted" style="margin:0">{{ b.title }}. Current bid {{ money(b.current_bid) }}@if (raising(b)) {, your max {{ money(b.my_max) }}}. <tb-countdown [endsAt]="b.ends_at" /> left.</p>
-          <form (submit)="review($event, b)" style="display:flex;flex-direction:column;gap:12px" novalidate>
-            <label class="field"><span>Your maximum</span>
-              <span class="moneyin"><span class="muted">$</span><input inputmode="numeric" [value]="amount()" (input)="amount.set($any($event.target).value)" aria-describedby="qbhelp" data-testid="wl-bid-amount" /></span>
-              <span class="hint" id="qbhelp">{{ quickHint(floor(b), typed() || nextBid(b), reserveOpen(b)) }}</span>
-            </label>
+        <tb-modal [title]="draft.button()" (closed)="bidId.set(null)">
+          <p class="muted" style="margin:0">{{ b.title }}. {{ b.bid_count ? bidWords.current : bidWords.start }} {{ money(b.bid_count ? b.current_bid : base(b)) }}@if (b.my_max != null) {, {{ yours(b) }}}. <tb-countdown [endsAt]="b.ends_at" /> left.</p>
+          <form (submit)="review($event)" style="display:flex;flex-direction:column;gap:12px" novalidate>
+            <tb-bid-amount [draft]="draft" testid="wl-bid-amount" hintId="qbhelp" />
             @if (err()) { <div class="notice bad" role="status">{{ err() }}</div> }
-            <button class="btn btn-blue" data-testid="wl-bid-review">{{ bidWords.placeBid }}</button>
-            <button type="button" class="btn btn-soft" (click)="bidding.set(null)">Cancel</button>
+            <button class="btn btn-blue" data-testid="wl-bid-review">{{ draft.button() }}</button>
+            <button type="button" class="btn btn-soft" (click)="bidId.set(null)">Cancel</button>
           </form>
         </tb-modal>
       }
@@ -397,8 +396,6 @@ export class WatchlistPage {
   readonly money = money;
   readonly dateTime = dateTime;
   readonly summaryLine = summaryLine;
-  readonly quickHint = quickBidHint;
-  readonly reserveOpen = reserveOpen;
   readonly result = watchResult;
   /** an offer still open to them (migration 131) */
   fixedLine(i: WatchItem) { return fixedOfferWatchLine(i.fixed_offer); }
@@ -420,14 +417,15 @@ export class WatchlistPage {
   readonly compare = signal<number[]>([]);
   readonly compareOpen = signal(false);
   readonly toast = signal<{ text: string; undo?: () => Promise<void> } | null>(null);
-  readonly bidding = signal<WatchItem | null>(null);
+  /** the listing being bid on, as it is now (its price keeps up while the box is open) */
+  readonly bidId = signal<number | null>(null);
+  readonly bidding = computed(() => this.items().find((i) => i.id === this.bidId()) ?? null);
+  readonly draft = new BidDraft(() => this.side(this.bidding()));
   readonly stage = signal<'amount' | 'confirm'>('amount');
-  readonly amount = signal('');
   readonly err = signal('');
   readonly busy = signal(false);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
-  readonly typed = computed(() => Number(this.amount().replace(/[^0-9]/g, '')) || 0);
   private readonly items = computed(() => this.data()?.items ?? []);
   // what they watch, have bid on, or have an offer on that's still going (migration 150)
   readonly visible = computed(() => this.items().filter((i) => i.watched || i.my_max != null || !!i.price_offer));
@@ -619,38 +617,48 @@ export class WatchlistPage {
   }
 
   // ---- bidding without leaving the page (the listing's own rules: place_bid)
-  raising(i: WatchItem) { return i.my_max != null && i.my_max >= this.nextBid(i); }
-  floor(i: WatchItem) { return this.raising(i) ? Math.max(this.nextBid(i), (i.my_max as number) + 1) : this.nextBid(i); }
+  /** a listing and the member's side of it (bidding.ts) */
+  side(i: WatchItem | null): BidSide {
+    const buyNow = Number(i?.buy_now_price) || 0, bid = Number(i?.current_bid) || 0;
+    return { bid, bids: i?.bid_count ?? 0, start: Number(i?.start_price) || 0, reserve: !!i && reserveOpen(i), buyNow: buyNow > bid ? buyNow : null,
+      leading: !!i?.leader_id && i.leader_id === this.userId(), max: i?.my_max ?? null, auto: !!i?.my_auto };
+  }
+  /** "your bid $505", "your auto-bid $1,000" */
+  yours(i: WatchItem) { return i.my_max == null ? '' : bidYours(Number(i.my_max), !!i.my_auto); }
+  /** for one who's in front: "Set auto-bid", or "Change auto-bid" */
+  autoLabel(i: WatchItem) { return bidButton(this.side(i), true); }
   openBid(i: WatchItem) {
-    const min = this.nextBid(i);
-    this.amount.set(String(this.raising(i) ? Math.max(min, (i.my_max as number) + 1) : min));
+    this.draft.reset();
     this.err.set('');
     this.stage.set('amount');
-    this.bidding.set(i);
+    this.bidId.set(i.id);
   }
-  review(e: Event, i: WatchItem) {
+  review(e: Event) {
     e.preventDefault();
-    const floor = this.floor(i);
-    if (this.typed() < floor) { this.err.set(bidMinimum(floor)); return; }
-    this.err.set('');
-    this.stage.set('confirm');
+    const why = this.draft.review();
+    this.err.set(why ?? '');
+    if (!why) this.stage.set('confirm');
+  }
+  unconfirm() {
+    this.stage.set('amount');
+    this.draft.back();
   }
   async placeBid(i: WatchItem) {
-    const max = this.typed();
+    const max = this.draft.typed(), auto = this.draft.auto();
     this.busy.set(true);
     try {
-      const d = await firstValueFrom(this.api.post<BidAnswer>('/api/bid', { lotId: i.id, max }));
+      const d = await firstValueFrom(this.api.post<BidAnswer>('/api/bid', { lotId: i.id, max, auto }));
       if (d.live) this.apply(i.id, d.live);
-      this.patch(i.id, (x) => ({ ...x, my_max: max }));
-      this.bidding.set(null);
+      this.patch(i.id, (x) => ({ ...x, my_max: max, my_auto: auto }));
+      this.bidId.set(null);
       this.counted();
-      this.say(quickBidResult(i.title, d.status === 'leading', Number(d.current_bid), max, !!d.extended, d.reserve_met));
+      this.say(`${i.title}: ${bidDone({ ...d, current_bid: Number(d.current_bid), max, auto }).text}`);
       this.check((x) => x.id === i.id);
     } catch (x) {
       // the current Terms need accepting first: the listing's page asks for that
-      if ((x as { status?: number }).status === 409) { this.bidding.set(null); await this.router.navigate(['/lot', i.id]); return; }
+      if ((x as { status?: number }).status === 409) { this.bidId.set(null); await this.router.navigate(['/lot', i.id]); return; }
       this.err.set(errorText(x, "That bid didn't go through."));
-      this.stage.set('amount');
+      this.unconfirm();
     } finally {
       this.busy.set(false);
     }

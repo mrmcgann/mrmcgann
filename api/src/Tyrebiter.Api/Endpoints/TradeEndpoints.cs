@@ -94,7 +94,9 @@ public static partial class TradeEndpoints
 
     /// <summary>
     /// A bid: one database call does the checks, the bid, the clock's extension, the outbid alert and the new price for
-    /// everyone watching. The amount is whole dollars (Math.round, as the website rounds).
+    /// everyone watching. The amount is whole dollars (Math.round, as the website rounds): <c>max</c>, the most they'd pay
+    /// (an auto-bid, and what a caller that doesn't say means), or with <c>auto</c> false a plain bid, all of which goes in
+    /// (migration 154).
     /// </summary>
     internal static async Task<IResult> Bid(HttpContext ctx, Db db, Outbox outbox)
     {
@@ -105,7 +107,7 @@ public static partial class TradeEndpoints
         if (!double.IsFinite(amount) || amount <= 0) return Members.Fail("Enter a whole-dollar amount.");
         try
         {
-            var json = await db.ScalarAsync(who, "select place_bid($1, $2::numeric)::text", [Js.Id(b.Number("lotId")), amount]);
+            var json = await db.ScalarAsync(who, "select place_bid($1, $2::numeric, $3)::text", [Js.Id(b.Number("lotId")), amount, !b.IsFalse("auto")]);
             var outbid = (string?)JsonNode.Parse(json ?? "{}")?["outbid_user"];
             if (outbid is not null && outbid != who.UserId.ToString()) outbox.Kick(ctx);
             return Edge.Json(json);

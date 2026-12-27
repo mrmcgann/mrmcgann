@@ -222,7 +222,7 @@ public struct Notice: Decodable, Sendable, Equatable, Identifiable {
 }
 
 /// A listing on the watchlist, with the member's side of it: a card, and whether they watch it, its reminder, their
-/// note, their maximum bid, and their purchase once they've won.
+/// note, their bid or auto-bid, and their purchase once they've won.
 public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var lot: CardLot
     public var watched: Bool
@@ -230,7 +230,9 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var remindHours: Int?
     public var note: String?
     public var addedAt: String?
+    /// The most they've bid, or will: an auto-bid (`myAuto`, migration 154).
     public var myMax: Double?
+    public var myAuto: Bool
     public var isSeller: Bool
     public var invoiceId: String?
     public var leaderId: String?
@@ -246,7 +248,7 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case watched, remind, note
-        case remindHours = "remind_hours", addedAt = "added_at", myMax = "my_max", isSeller = "is_seller", invoiceId = "invoice_id"
+        case remindHours = "remind_hours", addedAt = "added_at", myMax = "my_max", myAuto = "my_auto", isSeller = "is_seller", invoiceId = "invoice_id"
         case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", sellerType = "seller_type"
         case fixedOffer = "fixed_offer", priceOffer = "price_offer"
     }
@@ -260,6 +262,7 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
         note = c.maybe(.note)
         addedAt = c.maybe(.addedAt)
         myMax = c.amount(.myMax)
+        myAuto = c.or(.myAuto, false)
         isSeller = c.or(.isSeller, false)
         invoiceId = c.maybe(.invoiceId)
         leaderId = c.maybe(.leaderId)
@@ -268,6 +271,13 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
         sellerType = c.maybe(.sellerType)
         fixedOffer = c.maybe(.fixedOffer)
         priceOffer = c.maybe(.priceOffer)
+    }
+
+    /// The auction as it is on the list, with their side of it (`userId`: who they are), for bidding from here.
+    public func side(userId: String?) -> BidSide {
+        let bid = lot.currentBid ?? 0
+        return BidSide(bid: bid, bids: lot.bidCount, start: lot.startPrice ?? 0, reserve: lot.hasReserve && !lot.reserveMet,
+                       buyNow: lot.buyNowPrice.flatMap { $0 > bid ? $0 : nil }, leading: userId != nil && leaderId == userId, max: myMax, auto: myAuto)
     }
 
     /// The reminder as the picker shows it: the hours, or none.

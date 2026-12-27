@@ -3,7 +3,7 @@
 import fs from 'fs';
 import * as buy from '../../src/lib/buyWords.ts';
 import {
-  BID_WORDS, BUY_NOW, CONFIRM_BID, PURCHASE, WATCH_TABS, WATCH_TOAST, bidHelp, bidLeading, bidOutbid, isBigJump, payWays, quickBidHint,
+  BID_WORDS, BUY_NOW, CONFIRM_BID, PURCHASE, WATCH_TABS, WATCH_TOAST, bidHelp, bidLeading, bidOutbid, payWays, quickBidHint,
   quickBidResult, reserveTag, watchResult, watchState, watchSummary, outbidOn,
 } from '../../src/lib/buyWords.ts';
 import { FEEDBACK_ASK } from '../../src/lib/feedback.ts';
@@ -34,7 +34,6 @@ ok('bid: the minimum and the 2 minutes', bidHelp(1100) === 'Minimum $1,100. We b
 ok('bid: leading, extended', bidLeading(1200, 2000, true) === `You're the highest bidder at $1,200. We'll bid for you up to $2,000. ${BID_WORDS.extended}`);
 ok('bid: outbid', bidOutbid(1500) === "Another bidder's maximum is higher. The current bid is now $1,500. Try a higher maximum.");
 ok('bid: paid to the seller, how the listing says', payWays(['Bank transfer', 'Cash'], true) === 'No buyer fees. The price includes GST. Pay the seller directly: bank transfer, cash.');
-ok('bid: a big jump needs a second tick', isBigJump(50_000, 49_000) && isBigJump(10_000, 2_000) && !isBigJump(3_000, 2_000) && !isBigJump(2_500, 1_000));
 ok('confirm: binding until the close, paid to the seller', CONFIRM_BID.binding.includes('withdraw') && CONFIRM_BID.payNote.startsWith('No buyer fees.'));
 ok('buy now: the auction ends straight away', BUY_NOW.lead('Test Cub') === "Test Cub. The auction ends straight away and it's yours.");
 ok('next bid: the opening price, then up an increment', nextBid({ current_bid: 0, bid_count: 0, start_price: 100 }) === 100 && nextBid({ current_bid: 1000, bid_count: 3, start_price: 100 }) > 1000);
@@ -85,15 +84,16 @@ ok('feedback: what the form asks for', FEEDBACK_ASK.rating === 'Choose positive,
 // the pages: both websites (and the app's purchase screen) use the shared words, not their own
 const uses = [
   ['src/components/watchlist/WatchBoard.tsx', ['watchState(', 'watchResult(', 'watchSummary(', 'quickBidHint(', 'quickBidResult(', 'WATCH_TOAST', 'WATCH_EMPTY']],
-  ['web/src/app/pages/member/watchlist.ts', ['watchState(', 'watchResult', 'watchSummary(', 'quickBidHint', 'quickBidResult(', 'WATCH_TOAST', 'WATCH_EMPTY', 'nextBid(']],
+  ['web/src/app/pages/member/watchlist.ts', ['watchState(', 'watchResult', 'watchSummary(', 'bidDone(', 'bidYours(', 'tb-bid-amount', 'WATCH_TOAST', 'WATCH_EMPTY', 'nextBid(']],
   ['src/app/account/invoices/[id]/MarketPurchase.tsx', ['PURCHASE.bought(', 'PURCHASE.pay(', 'PURCHASE.pickup(', 'PURCHASE.rego']],
   ['web/src/app/pages/member/purchase.ts', ['w.bought(', 'w.pay(', 'w.pickup(', 'w.rego', 'PAY_SELLER_WARNING']],
   ['mobile/src/ui/MarketPurchase.tsx', ['PURCHASE.bought(', 'PURCHASE.pay(', 'PURCHASE.rego']],
   ['src/components/feedback/FeedbackBox.tsx', ['FEEDBACK_ASK.rating', 'FEEDBACK_ASK.reply', 'FEEDBACK_ASK.report']],
   ['web/src/app/shared/feedback-box.ts', ['FEEDBACK_ASK.rating', 'FEEDBACK_ASK.reply', 'FEEDBACK_ASK.report']],
   ['src/app/api/feedback/route.ts', ['FEEDBACK_ASK.rating', 'FEEDBACK_ASK.reply', 'FEEDBACK_ASK.report']],
-  ['web/src/app/shared/bid-panel.ts', ['bidLeading(', 'bidOutbid(', 'BID_GATE', 'soldLine(', 'nextBid(']],
-  ['web/src/app/shared/bid-confirm.ts', ['CONFIRM_BID', 'bigJumpLine(', 'rightsLine(']],
+  ['web/src/app/shared/bid-panel.ts', ['bidDone(', 'bidTag(', 'tb-bid-amount', 'BID_GATE', 'soldLine(', 'bidNext(']],
+  ['web/src/app/shared/bid-confirm.ts', ['CONFIRM_BID', 'bidCheck(', 'rightsLine(']],
+  ['web/src/app/shared/bid-amount.ts', ['bidHint(', 'bidFront(', 'bidProblem(', 'bidStart(', 'bidButton(']],
   ['web/src/app/pages/lot.ts', ['MARKET_SAFE_LINE', 'tb-bid-panel', 'tb-question-box', 'tb-favourite-seller', 'tb-report-button']],
 ];
 for (const [p, names] of uses) for (const n of names) ok(`pages: ${p} uses ${n}`, read(p).includes(n));

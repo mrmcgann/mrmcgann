@@ -32,7 +32,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -666,7 +665,7 @@ private fun FilterChips(f: Map<String, String>, change: (Map<String, String>) ->
 private fun FilterTick(f: Map<String, String>, change: (Map<String, String>) -> Unit, label: String, key: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = T.body, modifier = Modifier.weight(1f))
-        Switch(f[key] == "1", { change(mapOf(key to if (it) "1" else "")) }, colors = SwitchDefaults.colors(checkedTrackColor = C.blue))
+        Switch(f[key] == "1", { change(mapOf(key to if (it) "1" else "")) }, colors = switchColours())
     }
 }
 

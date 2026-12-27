@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -283,7 +282,7 @@ fun AlertKinds(shared: Shared, on: Map<String, Map<String, Boolean>>, set: (Stri
                     val value = on[kind]?.get(channel) ?: false
                     Switch(
                         checked = value, onCheckedChange = { set(kind, channel, it) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White),
+                        colors = switchColours(),
                         modifier = Modifier.width(64.dp).semantics { contentDescription = "${row.label}: $channel" },
                     )
                 }

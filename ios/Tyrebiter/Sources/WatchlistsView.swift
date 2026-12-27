@@ -93,9 +93,9 @@ struct WatchlistsView: View {
             NoteSheet(item: item) { text in model.update(item.id) { $0.note = text.isEmpty ? nil : text } }
         }
         .sheet(item: $bidding) { item in
-            QuickBidSheet(item: item) { answer, max in
+            QuickBidSheet(item: item) { answer, max, auto in
                 bidding = nil
-                placed(item, answer, max)
+                placed(item, answer, max, auto)
             } terms: {
                 // the current Terms need accepting first: the listing asks for that
                 bidding = nil
@@ -105,14 +105,14 @@ struct WatchlistsView: View {
     }
 
     /// A bid from the watchlist went in: the listing as it left it, straight away; then the list and counts again.
-    private func placed(_ item: WatchItem, _ answer: BidAnswer, _ max: Double) {
+    private func placed(_ item: WatchItem, _ answer: BidAnswer, _ max: Double, _ auto: Bool) {
         model.update(item.id) { x in
             x.myMax = max
+            x.myAuto = auto
             x.lot = x.lot.now(answer.live)
             if let live = answer.live { x.leaderId = live.leaderId }
         }
-        say(Words.quickBidResult(item.lot.title, leading: answer.leading, bid: answer.currentBid, max: max,
-                                 extended: answer.extended ? app.words.buy?.bid["extended"] : nil, reserveMet: answer.reserveMet))
+        say("\(item.lot.title): \(app.bidding.done(answer, max: max, auto: auto).text)")
         Task {
             await member.load()
             try? await Task.sleep(for: .seconds(1))
@@ -135,7 +135,7 @@ struct WatchlistsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(i.lot.title).font(Txt.strong).foregroundStyle(.white).lineLimit(1)
                             HStack(spacing: 4) {
-                                Text("Now \(Words.money(i.lot.currentBid)) · your max \(Words.money(i.myMax)) ·")
+                                Text("Now \(Words.money(i.lot.currentBid)) · \(app.bidding.yours(i.myMax ?? 0, auto: i.myAuto)) ·")
                                 Countdown(endsAt: i.lot.endsAt)
                             }
                             .font(Txt.small).foregroundStyle(.white.opacity(0.9))
@@ -337,7 +337,7 @@ struct WatchCard: View {
                         } else if live {
                             HStack(spacing: 6) {
                                 Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
-                                if let max = item.myMax { Text("your max \(Words.money(max))").font(Txt.small).foregroundStyle(Palette.muted) }
+                                if let max = item.myMax { Text(app.bidding.yours(max, auto: item.myAuto)).font(Txt.small).foregroundStyle(Palette.muted) }
                             }
                             HStack(spacing: 4) {
                                 Glyph(ico: .clock, size: 14)
@@ -403,7 +403,7 @@ struct WatchCard: View {
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 
-    /// A live listing's button: bid (from here), raise the maximum while winning, or open it to bid there.
+    /// A live listing's button: bid (from here), set or change an auto-bid while winning, or open it to bid there.
     @ViewBuilder
     private func actions(_ state: (k: String, t: String, tone: String)) -> some View {
         if item.isSeller {
@@ -429,7 +429,7 @@ struct WatchCard: View {
             }
             .buttonStyle(.plain)
         } else if state.k == "winning" {
-            PillButton(title: "Raise max", kind: .white, height: 44, action: bid)
+            PillButton(title: app.bidding.button(item.side(userId: member.me?.user?.id), auto: true), kind: .white, height: 44, action: bid)
                 .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
         } else {
             PillButton(title: "Bid \(Words.money(Words.nextBid(currentBid: item.lot.currentBid ?? 0, bidCount: item.lot.bidCount, startPrice: item.lot.startPrice ?? 0)))",
@@ -547,82 +547,74 @@ struct NoteSheet: View {
     }
 }
 
-/// Bidding from the watchlist without leaving it: a maximum (a step above their own when they're winning), then the same
-/// confirm step as the listing's. The listing's own rules (place_bid) decide.
+/// Bidding from the watchlist without leaving it: a bid or an auto-bid (migration 154), then the same confirm step as the
+/// listing's. The listing's own rules (place_bid) decide.
 struct QuickBidSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     let item: WatchItem
-    let done: (BidAnswer, Double) -> Void
+    /// It went in: the answer, the amount and whether it was an auto-bid.
+    let done: (BidAnswer, Double, Bool) -> Void
     let terms: () -> Void
     let close: () -> Void
-    @State private var amount: String
+    @State private var draft = BidDraft()
     @State private var confirming = false
     @State private var error: String?
 
-    init(item: WatchItem, done: @escaping (BidAnswer, Double) -> Void, terms: @escaping () -> Void, close: @escaping () -> Void) {
-        self.item = item
-        self.done = done
-        self.terms = terms
-        self.close = close
-        _amount = State(initialValue: Words.plain(Self.floor(item)))
-    }
+    private var side: BidSide { item.side(userId: member.me?.user?.id) }
 
-    private static func minNext(_ i: WatchItem) -> Double {
-        Words.nextBid(currentBid: i.lot.currentBid ?? 0, bidCount: i.lot.bidCount, startPrice: i.lot.startPrice ?? 0)
+    /// "Current bid $400, your auto-bid $900."
+    private var now: String {
+        let bid = app.words.buy?.bid ?? WordSet()
+        let price = side.bids > 0 ? "\(bid["current"]) \(Words.money(side.bid))" : "\(bid["start"]) \(Words.money(side.start))"
+        return "\(price)\(side.max.map { ", \(app.bidding.yours($0, auto: side.auto))" } ?? "")."
     }
-    /// Bidding still has a reserve to meet (migration 152).
-    private static func reserve(_ i: WatchItem) -> Bool { i.lot.hasReserve && !i.lot.reserveMet }
-    /// Raising: they already have a maximum at or above the next bid.
-    private static func raising(_ i: WatchItem) -> Bool { (i.myMax ?? -1) >= minNext(i) }
-    /// The least they can enter: the next bid, or a dollar above their own maximum when they're raising it.
-    private static func floor(_ i: WatchItem) -> Double { raising(i) ? max(minNext(i), (i.myMax ?? 0) + 1) : minNext(i) }
-
-    private var typed: Double { BidModel.digits(amount) }
 
     var body: some View {
         if confirming {
-            ConfirmBidSheet(title: item.lot.title, sellerType: item.sellerType, typed: typed, minNext: Self.minNext(item), reserve: Self.reserve(item)) {
+            ConfirmBidSheet(title: item.lot.title, sellerType: item.sellerType, side: side, typed: draft.typed(side), auto: draft.auto(side)) {
                 await place()
-            } close: { confirming = false }
+            } makeAuto: { draft.pick(true) } close: { unconfirm() }
         } else {
-            let raising = Self.raising(item)
-            SheetPage(title: raising ? "Raise your maximum" : "Your maximum bid", close: close) {
+            let button = app.bidding.button(side, auto: draft.auto(side))
+            SheetPage(title: button, close: close) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("Current bid \(Words.money(item.lot.currentBid ?? 0))\(raising ? ", your max \(Words.money(item.myMax))" : "").")
+                    Text(now)
                     Countdown(endsAt: item.lot.endsAt)
                     Text("left.")
                 }
                 .font(Txt.muted).foregroundStyle(Palette.muted)
                 Text(item.lot.title).font(Txt.strong).foregroundStyle(Palette.ink)
-                MoneyField(label: "Your maximum", text: $amount, hint: Words.quickBidHint(floor: Self.floor(item), amount: typed > 0 ? typed : Self.minNext(item), reserve: Self.reserve(item)))
+                BidAmountView(draft: $draft, side: side)
                 if let error { NoticeBox(text: error) }
-                PillButton(title: app.words.buy?.bid["placeBid"] ?? "", wide: true) { review() }
+                PillButton(title: button, wide: true) { review() }
                 PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
             }
         }
     }
 
     private func review() {
-        let floor = Self.floor(item)
-        if typed < floor {
-            error = Words.bidMinimum(floor)
-            return
-        }
-        error = nil
+        error = app.bidding.problem(side, amount: draft.typed(side), auto: draft.auto(side))
+        guard error == nil else { return }
+        draft.hold(side)
         confirming = true
     }
 
+    private func unconfirm() {
+        confirming = false
+        draft.back(side)
+    }
+
     private func place() async {
-        let max = typed
+        let max = draft.typed(side), auto = draft.auto(side)
         do {
-            let answer = try await app.api.bid(item.id, max: max)
-            done(answer, max)
+            let answer = try await app.api.bid(item.id, max: max, auto: auto)
+            done(answer, max, auto)
         } catch let f as APIFailure where f.status == 409 {
             terms()
         } catch {
             self.error = member.words(error)
-            confirming = false
+            unconfirm()
         }
     }
 }

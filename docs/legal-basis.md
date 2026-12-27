@@ -2700,7 +2700,7 @@ model (switched off) keeps its own rules. Migration 152. Where this section and 
 | Two members with the same maximum: the one who set it first is in front, and it goes in as their bid, so the history ends with the bid that's winning. | `place_bid_for()` (the leader's maximum answers an equal one) | Trade Me Help, "Place a bid" |
 | An auction's Buy Now can be used until bidding meets the reserve or, with no reserve, until the first bid. Start a listing already told sellers so; the auction kept offering it until bidding reached its price. Now it goes from the listing, search, the watchlist and both apps the moment it can't be used, and comes back if a withdrawal leaves the reserve unmet. Nobody is offered a price they can't buy at. The seller's price is kept, for a relist or a Fixed Price Offer once it closes, and our team's page says when it went and why. | `lot_buy_now_gone()` (`lots.buy_now_was`), `buy_now()`'s refusal in words; Help "Why has Buy Now gone from an auction?"; terms s 5, seller terms s 5 | Trade Me Help, "Listing types"; Australian Consumer Law ss 18, 29(1)(i) (the price), 35 (bait advertising: a price has to be there to buy at) |
 | What an open page shows is the listing as it is now: a withdrawal shows on it, and a bidder who's leading is never told they've been outbid by an older copy. Each listing's copies are numbered, and a bid's or a withdrawal's answer carries the listing as it left it. (Both were faults of ours, found while testing this; the site hasn't launched.) | `lots.rev`, `lot_live_payload()`, `/api/lots/{id}/live`; `olderCopy()` (the websites' and, as `older()`, both apps') | Australian Consumer Law s 18 |
-| Still different: a bid can be withdrawn by its bidder until the close, on purpose (section 2: Sale of Goods Act 1896 (Qld) s 59), and every bid here is a maximum we bid up to, where a Trade Me bidder can also place one plain bid for the whole amount they type (Rory to say whether he wants that too). | `withdraw_bid()`; `BID_WORDS` | Sections 2 and 26; Trade Me Help, "Place a bid" |
+| Still different: a bid can be withdrawn by its bidder until the close, on purpose (section 2: Sale of Goods Act 1896 (Qld) s 59). (Every bid was a maximum we bid up to; a plain bid came with section 103.) | `withdraw_bid()` | Sections 2 and 26; Trade Me Help, "Place a bid" |
 
 The terms keep their version (27 December 2026: the site hasn't launched, so nobody has agreed to an earlier copy of it):
 buyer terms section 5 (the 2 minutes; "Your maximum bid"; until when Buy Now can be used), seller terms section 5, Help
@@ -2729,3 +2729,27 @@ The terms are unchanged. Help ("What do the numbers on my saved searches mean?")
 Sources:
 - Trade Me Motors, "Saved search counter" (March 2025): https://secure.trademe.co.nz/c/dealership/article/saved-search-counter
 - Trade Me Help, saved searches and favourites: https://help.trademe.co.nz/hc/en-us/articles/360026204672
+
+## 103. Bids and auto-bids, and the limit on a bid (27 December 2026)
+
+Rory (27 December 2026 in Auckland): "Both if someone clicks autobid then it just bids up to the amount you have autobidded
+but also there has to be a limit too the plain bid - the auction can't be at $500 and someone bids $50000 look at how
+Trademe does it". A Trade Me bidder types an amount and turns on Auto-bid if they want Trade Me to bid for them up to it;
+without it, the whole amount goes in. Its software refuses a bid that's too high, but it doesn't say what too high is, so
+the figure here is ours. Migration 154. Where this section and section 101 differ, this one wins.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A member places a bid, all of which goes in, or an auto-bid, the most they'd pay, which we use a step at a time and only as far as it takes to keep them in front. The switch is off until they turn it on. The words beside the amount, the button, the step before it's placed and what's said afterwards each say which it is, and what they'd pay if they win. | `place_bid()`'s `p_auto`; `BIDDING`, `bidHint()`, `bidCheck()`, `bidDone()` (`src/lib/bidding.ts`); terms s 5 ("Bids and auto-bids"); Help "What's the difference between a bid and an auto-bid?" | Trade Me Help, "Place a bid"; Australian Consumer Law ss 18, 48 (the price they'd pay is shown before they bid) |
+| A bid can be no more than 10 times the price now, or $1,000 while the price is under $100, so one zero too many never becomes a sale: at $500 the most is $5,000. The screen says the most before they bid, and the refusal says to set an auto-bid to go higher, which has no limit because it only goes as far as another bidder takes it. | `bid_limit()` = `BID_LIMIT` (`src/lib/format.ts`); terms s 5; Help "Is there a limit on how much I can bid?" | Our own figure; Trade Me's developer site, "Place a bid" (an answer that a bid is too high) |
+| A bid can't be what Buy Now asks or more while Buy Now can be used: they can have it now for that. And the member who's in front can't bid against themselves; they set an auto-bid, unless there's a reserve to meet. | `place_bid_for()`; `bidProblem()` | Our own choice, for the bidder; Australian Consumer Law s 18 |
+| An auto-bid can be raised, or lowered to what they've already bid, while they're in front. The price never goes down because of it, and taking another bid off never takes a member's below what they bid in full themselves. | `place_bid_for()`, `remove_bids_core()` (`max_bids.plain_amount`) | Trade Me Help, "Place a bid" |
+| A bid far above the next one needs a second tick, sooner for a plain bid, and the step before it's placed says how much more it is than the next bid, and offers to make it an auto-bid. The amount stays as they read it while they confirm it, even if someone else bids meanwhile. | `bidBig()`, `bidCheck()`; `BidDraft` (the new website and both apps) | Our own choice; Australian Consumer Law s 18 |
+| Still different: a bid can be withdrawn by its bidder until the close, on purpose. | `withdraw_bid()` | Section 2 (Sale of Goods Act 1896 (Qld) s 59) |
+
+The terms keep their version (27 December 2026: the site hasn't launched, so nobody has agreed to an earlier copy of it).
+`tests/unit/plainbids.test.mjs` holds the numbers and the words.
+
+Sources:
+- Trade Me Help, "Place a bid" (auto-bid, raising and lowering it, ties): https://help.trademe.co.nz/hc/en-us/articles/360007263411
+- Trade Me developer site, "Place a bid" (a normal or an auto-bid; whether the bid is too high or too low): https://developer.trademe.co.nz/api-reference/bidding-and-buying-methods/place-a-bid

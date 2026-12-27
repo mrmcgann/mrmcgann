@@ -11,7 +11,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import java.time.Instant
 import java.time.ZoneId
-import kotlin.math.floor
 import kotlin.math.pow
 
 // Buying on the marketplace, the Trade Me way (the website's bid panel, purchase page and member pages): the answers the
@@ -117,7 +116,10 @@ data class MyQuestion(val question: String = "", val answer: String? = null, val
 /** The member's own side of a listing (my_lot_state()). */
 @Serializable
 data class LotMe(
+    /** The most they've bid, or will: an auto-bid with more to go than they've bid in full themselves ([myAuto],
+     *  migration 154). */
     @SerialName("my_max") val myMax: Double? = null,
+    @SerialName("my_auto") val myAuto: Boolean = false,
     @SerialName("is_leader") val isLeader: Boolean? = null,
     @SerialName("is_seller") val isSeller: Boolean = false,
     val watched: Boolean = false,
@@ -481,31 +483,10 @@ object BuyLines {
         if (bidCount == 0) maxOf(if (startPrice.isFinite()) startPrice else 0.0, if (currentBid.isFinite()) currentBid else 0.0, 1.0)
         else currentBid + bidIncrement(currentBid)
 
-    // ---- the bid box
+    // ---- the bid box (a bid or an auto-bid: Bidding.kt)
 
-    /** What a maximum does while the reserve isn't met (RESERVE_BID; bid_lands() in the database, migration 152). */
-    private const val RESERVE_BID =
-        "The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there."
-
-    /** [reserve]: bidding still has a reserve to meet (reserveOpen()). */
-    fun bidHelp(min: Double, reserve: Boolean = false) =
-        "Minimum ${money(min)}. ${if (reserve) RESERVE_BID else "We bid for you, one increment at a time, up to your max."} A bid in the last 2 minutes adds 2 minutes."
     fun bidUntilClose(hasReserve: Boolean) =
         "You can withdraw your bid until the auction closes. At the close, the highest bid buys it${if (hasReserve) " if it meets the reserve (if not, it goes to the seller to accept or decline)" else ""}."
-
-    /** After a leading bid: we bid for them up to their maximum, or it's all in. */
-    private fun theirMax(bid: Double, max: Double, reserveMet: Boolean) =
-        if (bid >= max) ", your full maximum.${if (reserveMet) "" else " The reserve isn't met yet."}" else ". We'll bid for you up to ${money(max)}."
-
-    /** `extended` is the bid words' own sentence for a close that moved ("The auction has been extended by 2 minutes."). */
-    fun bidLeading(bid: Double, max: Double, extended: String? = null, reserveMet: Boolean = true) =
-        "You're the highest bidder at ${money(bid)}${theirMax(bid, max, reserveMet)}${extended?.let { " $it" } ?: ""}"
-
-    /** Outbid: by a higher maximum, or by the same one set first. */
-    fun bidOutbid(bid: Double, max: Double) =
-        if (bid == max) "Another bidder set the same maximum before you, so they're in front at ${money(bid)}. Try a higher maximum."
-        else "Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum."
-    fun bidMinimum(min: Double) = "Enter ${money(min)} or more."
 
     /** How the buyer pays, after "No buyer fees." (the bid words' `noFees`). */
     fun payWays(ways: List<String>, gstInc: Boolean, noFees: String) =
@@ -513,21 +494,6 @@ object BuyLines {
 
     /** The ways a listing takes payment in a sentence: in lower case, but PayID, a name. */
     private fun waysWords(ways: List<String>) = ways.joinToString(", ") { if (it == "PayID") it else it.lowercase() }
-
-    // ---- confirming a bid
-
-    fun confirmTitle(max: Double) = "Confirm your maximum: ${money(max)}"
-    fun confirmLead(title: String, max: Double, reserve: Boolean = false) =
-        if (reserve) "$title. The reserve isn't met yet. If ${money(max)} is at or below it, your bid goes in at the full ${money(max)}. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front."
-        else "$title. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}."
-    fun placeBid(max: Double) = "Place bid of up to ${money(max)}"
-
-    /** A maximum this far above the next bid needs a second tick (a finger that slipped). */
-    fun isBigJump(typed: Double, minNext: Double) = typed >= 50_000 || (typed > minNext * 2 && typed - minNext >= 2_000)
-    fun bigJumpLine(typed: Double, minNext: Double): String {
-        val times = if (typed >= minNext * 2) "${floor(typed / maxOf(1.0, minNext)).toLong()}×" else "well above"
-        return "That's $times the next bid of ${money(minNext)}. Tick to confirm ${money(typed)} is right."
-    }
 
     // ---- Buy Now
 
@@ -606,14 +572,6 @@ object BuyLines {
         "The auction closed below the seller's reserve. Offer an amount before ${MemberWords.dateLong(decisionBy)}. Offers are binding if accepted, and you can raise yours while the offer period is open."
     fun offerLast(amount: Double, status: String) = "Your last offer: ${money(amount)} (${if (status == "pending") "with the seller" else status})"
     fun offerAsk(amount: Double) = "Offer ${money(amount)}? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win."
-
-    // ---- bidding from the watchlist
-
-    fun quickBidHint(floor: Double, amount: Double, reserve: Boolean = false) =
-        "Minimum ${money(floor)}. ${if (reserve) RESERVE_BID else "We bid for you, one increment at a time, only as far as needed."} If you win at ${money(amount)} you pay the seller ${money(amount)}: no buyer fees."
-    fun quickBidResult(title: String, leading: Boolean, bid: Double, max: Double, extended: String? = null, reserveMet: Boolean = true) =
-        if (leading) "You're winning $title at ${money(bid)}${theirMax(bid, max, reserveMet)}${extended?.let { " $it" } ?: ""}"
-        else "${if (bid == max) "Another bidder set the same maximum before you, so they're in front." else "Another bidder's maximum is higher."} The bid on $title is now ${money(bid)}."
 
     // ---- a purchase
 
@@ -770,7 +728,7 @@ object BuyLines {
  * next bid, Buy Now while it's there and bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
  */
 data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long = 0) {
-    /** Bidding still has a reserve to meet (reserveOpen()): how a maximum goes in is said first (migration 152). */
+    /** Bidding still has a reserve to meet (reserveOpen()): how an auto-bid goes in is said first (migration 152). */
     val reserveOpen: Boolean get() = live.hasReserve && !live.reserveMet
 
     val minNext: Double get() = BuyLines.nextBid(live.currentBid, live.bidCount, startPrice)
@@ -780,6 +738,10 @@ data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long 
 
     /** Buy Now while the bid is under it. */
     val buyNow: Double? get() = live.buyNowPrice?.takeIf { it > 0 && live.currentBid < it }
+
+    /** The auction as it is now, with the member's side of it, for a bid ([Bidding]). */
+    fun side(leading: Boolean, max: Double?, auto: Boolean) =
+        BidSide(live.currentBid, live.bidCount, startPrice, reserveOpen, buyNow, leading, max, auto)
 
     /** When it closes, on this phone's clock. */
     val endsAt: Instant? get() = Words.instant(live.endsAt)?.minusMillis(skewMs)

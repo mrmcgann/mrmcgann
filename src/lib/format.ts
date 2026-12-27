@@ -56,6 +56,11 @@ export const toE164 = (au: string) => {
 export const BID_STEPS: readonly (readonly [under: number, step: number])[] = [[200, 1], [1000, 5], [5000, 10], [25000, 50]];
 export const BID_STEP_TOP = 100;
 export const bidIncrement = (n: number) => BID_STEPS.find(([under]) => n < under)?.[1] ?? BID_STEP_TOP;
+/** A plain bid goes in in full, so it can't be more than ten times the price now ($5,000 on a listing at $500), or $1,000
+ *  while the price is under $100: one zero too many never gets in. An auto-bid has no limit, as it only goes as far as it
+ *  takes (bid_limit() in the database, migration 154). */
+export const BID_LIMIT = { times: 10, least: 1000 } as const;
+export const bidLimit = (price: number) => Math.max(BID_LIMIT.times * price, BID_LIMIT.least);
 /** A bid (or a withdrawal) in an auction's last 2 minutes closes it 2 minutes later, every time, as Trade Me's do
  *  (late_bid_minutes() in the database, migration 152). */
 export const LATE_BID_MINUTES = 2;

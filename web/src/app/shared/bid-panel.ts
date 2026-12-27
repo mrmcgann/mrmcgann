@@ -3,15 +3,14 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { bidIncrement, money } from '@/lib/format';
-import { nextBid } from '@/lib/live';
 import { closesLine } from '@/lib/listingPlans';
 import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { MARKET_RESERVE_NOTE } from '@/lib/marketplace';
 import { consumerRights } from '@/lib/listing';
 import {
-  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, OFFER, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid, bidUntilClose, olderCopy,
-  payWays, referredLine, reserveOpen, soldLine, type WatchOfferView,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidUntilClose, olderCopy, payWays, referredLine, reserveOpen, soldLine, type WatchOfferView,
 } from '@/lib/buyWords';
+import { BIDDING, bidDone, bidNext, bidTag, type BidDone, type BidSide } from '@/lib/bidding';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
 import { errorText } from '../core/errors';
@@ -22,11 +21,15 @@ import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
 import type { CombineWith, DeliveryChoice, ShipTo } from '@/lib/shipping';
 import type { FixedAsk, FixedOfferView } from '@/lib/fixedOffers';
 import type { MyOffer } from '@/lib/makeOffer';
+import { BidAmount, BidDraft } from './bid-amount';
 import { BidConfirm } from './bid-confirm';
 
 /** A member's own side of a listing (my_lot_state()). */
 export interface LotMe {
-  my_max: number | null; is_leader: boolean | null; is_seller: boolean | null; watched: boolean; remind_hours: number | null;
+  my_max: number | null;
+  /** whether that's an auto-bid with more to go than what they've bid in full themselves (migration 154) */
+  my_auto?: boolean | null;
+  is_leader: boolean | null; is_seller: boolean | null; watched: boolean; remind_hours: number | null;
   favourite_seller: boolean; invoice_id: string | null; last_offer: { amount: number; status: string } | null;
   questions: { question: string; answer: string | null; status: string }[];
   /** a business's offer to the members watching it, for a member who got it (migration 84) */
@@ -54,17 +57,17 @@ const pick = (x: Partial<Live>): Partial<Live> => {
 };
 const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
 /** POST /api/bid (place_bid()): how it went, and the listing exactly as the bid left it. */
-export interface BidAnswer { status: string; current_bid: number; extended?: boolean; reserve_met: boolean; live?: Partial<Live> }
+export interface BidAnswer extends BidDone { live?: Partial<Live> }
 
 /**
  * A listing's price, bidding, Buy Now and offers, the Trade Me way: the price and time left stay current (the edge's
- * one-second copy of the listing, asked every few seconds, faster near the close), a bid is reviewed before it's
- * placed, and it can be withdrawn until the close. The rules are the database's; the words both websites'
+ * one-second copy of the listing, asked every few seconds, faster near the close), a bid or an auto-bid (migration 154) is
+ * reviewed before it's placed, and it can be withdrawn until the close. The rules are the database's; the words both websites'
  * (src/lib/buyWords.ts). No buyer fees: the buyer pays the seller directly.
  */
 @Component({
   selector: 'tb-bid-panel',
-  imports: [RouterLink, Countdown, Modal, WatchButton, BidConfirm, DeliveryPick, DeliveryTotal],
+  imports: [RouterLink, Countdown, Modal, WatchButton, BidAmount, BidConfirm, DeliveryPick, DeliveryTotal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -76,10 +79,7 @@ export interface BidAnswer { status: string; current_bid: number; extended?: boo
         @else if (v.reserve_met) { <span class="tag" style="background:var(--mint)">Reserve met · will sell</span> }
         @else if (v.reserve_near) { <span class="tag" style="background:var(--lime)" data-testid="reserve-near">Next bid meets reserve</span> }
         @else { <span class="tag" style="background:var(--sun)">Reserve not met</span> }
-        @if (!ended() && myMax() != null) {
-          @if (leading()) { <span class="tag" style="background:var(--mint)" data-testid="bid-mine">Winning · your max {{ money(myMax()) }}</span> }
-          @else { <span class="tag" style="background:var(--berry)" data-testid="bid-mine">Outbid · your max {{ money(myMax()) }}</span> }
-        }
+        @if (!ended() && tag(); as t) { <span class="tag" [style.background]="leading() ? 'var(--mint)' : 'var(--berry)'" data-testid="bid-mine">{{ t }}</span> }
       </div>
       @if (l.has_reserve && !v.reserve_met && !ended()) { <span class="reserve-note" data-testid="reserve-note">{{ reserveNote }}</span> }
       @if (v.status !== 'sold' || shownPrice()) {
@@ -106,12 +106,9 @@ export interface BidAnswer { status: string; current_bid: number; extended?: boo
           </div>
         }
         <form (submit)="review($event)" style="display:flex;flex-direction:column;gap:14px" novalidate data-testid="bid-form">
-          <label class="field"><span>Your maximum bid</span>
-            <span class="moneyin"><span class="muted">$</span><input inputmode="numeric" [value]="amount()" (input)="amount.set($any($event.target).value)" aria-describedby="bidhelp" data-testid="bid-amount" /></span>
-            <span class="hint" id="bidhelp">{{ help() }}</span>
-          </label>
+          <tb-bid-amount [draft]="draft" />
           @if (msg(); as m) { <div class="notice" [class.ok]="m.ok" [class.bad]="!m.ok" role="status" data-testid="bid-msg">{{ m.text }}</div> }
-          <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="bid-review">{{ leading() ? bidWords.raiseMax : bidWords.placeBid }}</button>
+          <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="bid-review">{{ draft.button() }}</button>
           @if (myMax() != null) {
             @if (withdrawing()) {
               <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="withdraw-ask">
@@ -128,7 +125,7 @@ export interface BidAnswer { status: string; current_bid: number; extended?: boo
           <span class="hint">{{ untilClose() }}</span>
         </form>
         <div class="allin" data-testid="market-pay">
-          <div class="tot"><span>{{ payLabel }}</span><span>{{ money(previewPrice()) }}</span></div>
+          <div class="tot"><span>{{ payLabel() }}</span><span>{{ money(previewPrice()) }}</span></div>
           <div class="hint" style="margin:0">{{ ways() }}</div>
           <div class="hint" style="margin:0">{{ delivery() }}</div>
         </div>
@@ -200,7 +197,7 @@ export interface BidAnswer { status: string; current_bid: number; extended?: boo
     </div>
 
     @if (confirming()) {
-      <tb-bid-confirm [title]="l.title" [sellerType]="l.seller_type" [typed]="typed()" [minNext]="minNext()" [reserve]="reserve()" [busy]="busy()" (place)="placeBid()" (closed)="confirming.set(false)" />
+      <tb-bid-confirm [title]="l.title" [sellerType]="l.seller_type" [typed]="draft.typed()" [auto]="draft.auto()" [side]="side()" [busy]="busy()" (place)="placeBid()" (makeAuto)="draft.pick(true)" (closed)="unconfirm()" />
     }
 
     @if (buying(); as bn) {
@@ -268,8 +265,6 @@ export class BidPanel {
   readonly seePurchase = SEE_PURCHASE;
   readonly money = money;
   readonly digits = digits;
-  /** what winning at the maximum costs, worded as the confirming step words it (the amount said once, beside it) */
-  readonly payLabel = CONFIRM_BID.pay;
   readonly soldLine = soldLine;
   readonly referredLine = referredLine;
 
@@ -281,7 +276,6 @@ export class BidPanel {
   readonly hist = linkedSignal<HistoryRow[]>(() => this.history());
   private readonly skew = signal(0);
   private readonly now = signal(Date.now());
-  readonly amount = signal('');
   readonly offerAmount = signal('');
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
   readonly busy = signal(false);
@@ -294,13 +288,22 @@ export class BidPanel {
   readonly withdrawing = signal(false);
   readonly offerAsk = signal(false);
   readonly ack = signal(false);
-  /** the member's maximum and whether they lead: from their side of it, then from their own bids */
+  /** the most the member's bid (or will: an auto-bid) and whether they lead: from their side of it, then from their own bids */
   readonly myMax = linkedSignal<number | null>(() => this.me()?.my_max ?? null);
+  private readonly myAuto = linkedSignal<boolean>(() => !!this.me()?.my_auto);
   private readonly leaderIsMe = linkedSignal<boolean | null>(() => { this.lot(); return null; });
 
-  readonly minNext = computed(() => { const v = this.live(); return nextBid({ current_bid: Number(v.current_bid) || 0, bid_count: v.bid_count, start_price: Number(this.lot().start_price) || 0 }); });
-  readonly typed = computed(() => digits(this.amount()));
-  readonly previewPrice = computed(() => this.typed() || this.minNext());
+  /** the listing as it is now with their side of it, and what they're putting in the box */
+  readonly side = computed<BidSide>(() => {
+    const v = this.live();
+    return { bid: Number(v.current_bid) || 0, bids: v.bid_count, start: Number(this.lot().start_price) || 0, reserve: this.reserve(), buyNow: this.buyNow(),
+      leading: this.leading(), max: this.myMax(), auto: this.myAuto() };
+  });
+  readonly draft = new BidDraft(() => this.side());
+  readonly tag = computed(() => bidTag(this.side()));
+  /** what winning costs, worded as the confirming step words it (the amount said once, beside it) */
+  readonly payLabel = computed(() => (this.draft.auto() ? BIDDING.payAuto : BIDDING.pay));
+  readonly previewPrice = computed(() => this.draft.typed() || bidNext(this.side()));
   readonly endsMs = computed(() => (this.live().ends_at ? new Date(this.live().ends_at!).getTime() - this.skew() : 0));
   readonly endsAdjusted = computed(() => (this.live().ends_at ? new Date(this.endsMs()).toISOString() : null));
   readonly ended = computed(() => this.live().status !== 'live' || (this.live().ends_at ? this.endsMs() <= this.now() : false));
@@ -316,7 +319,6 @@ export class BidPanel {
   readonly closes = computed(() => (this.live().ends_at ? closesLine(this.live().ends_at!, this.lot().state) : ''));
   /** the reserve still to meet: a maximum goes in in full below it, or at it (migration 152) */
   readonly reserve = computed(() => reserveOpen({ has_reserve: this.lot().has_reserve, reserve_met: this.live().reserve_met }));
-  readonly help = computed(() => bidHelp(this.minNext(), this.reserve()));
   readonly untilClose = computed(() => bidUntilClose(!!this.lot().has_reserve));
   readonly payList = computed(() => paymentLines(this.lot()));
   readonly ways = computed(() => payWays(this.payList(), this.lot().gst_status === 'inc'));
@@ -326,11 +328,6 @@ export class BidPanel {
   readonly missing = computed(() => (this.member()?.missing || []).filter((n) => n >= 2 && n <= 4));
 
   constructor() {
-    // the suggested amount stays at or above the next bid as bids come in
-    effect(() => {
-      const min = this.minNext();
-      untracked(() => { if (digits(this.amount()) < min) this.amount.set(String(min)); });
-    });
     effect(() => {
       const o = this.me()?.last_offer;
       const base = o?.amount || Number(this.live().current_bid) || 0;
@@ -407,24 +404,31 @@ export class BidPanel {
     this.msg.set(null);
     if (this.needsSetup()) return;
     if (this.me()?.is_seller) { this.msg.set({ ok: false, text: BID_WORDS.own }); return; }
-    if (this.typed() < this.minNext()) { this.msg.set({ ok: false, text: bidMinimum(this.minNext()) }); return; }
+    const why = this.draft.review();
+    if (why) { this.msg.set({ ok: false, text: why }); return; }
     this.confirming.set(true);
+  }
+  unconfirm() {
+    this.confirming.set(false);
+    this.draft.back();
   }
 
   async placeBid() {
-    const max = this.typed();
+    const max = this.draft.typed(), auto = this.draft.auto();
     this.busy.set(true);
     try {
-      const d = await firstValueFrom(this.api.post<BidAnswer>('/api/bid', { lotId: this.lot().id, max }));
+      const d = await firstValueFrom(this.api.post<BidAnswer>('/api/bid', { lotId: this.lot().id, max, auto }));
       this.confirming.set(false);
       this.myMax.set(max);
+      this.myAuto.set(auto);
       if (d.live) this.apply(d.live);
       this.leaderIsMe.set(d.status === 'leading');
-      this.msg.set(d.status === 'leading' ? { ok: true, text: bidLeading(Number(d.current_bid), max, !!d.extended, d.reserve_met) } : { ok: false, text: bidOutbid(Number(d.current_bid), max) });
+      this.draft.reset();
+      this.msg.set(bidDone({ ...d, current_bid: Number(d.current_bid), max, auto }));
       this.changed.emit();
       void this.sync();
     } catch (x) {
-      this.confirming.set(false);
+      this.unconfirm();
       if ((x as { status?: number }).status === 409) { this.termsOpen.set(true); return; }
       this.msg.set({ ok: false, text: errorText(x) });
       void this.sync();

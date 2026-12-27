@@ -244,7 +244,9 @@ public struct LotMe: Decodable, Sendable, Hashable {
         }
     }
 
+    /// The most they've bid, or will: an auto-bid with more to go than they've bid in full themselves (`myAuto`, migration 154).
     public var myMax: Double?
+    public var myAuto: Bool
     public var isLeader: Bool?
     public var isSeller: Bool
     public var watched: Bool
@@ -288,7 +290,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case watched, questions, purchases, combine
-        case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
+        case myMax = "my_max", myAuto = "my_auto", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
         case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to", watchOffer = "watch_offer"
         case fixedOffer = "fixed_offer", fixedAsk = "fixed_ask", priceOffer = "price_offer"
     }
@@ -296,6 +298,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         myMax = c.amount(.myMax)
+        myAuto = c.or(.myAuto, false)
         isLeader = c.maybe(.isLeader)
         isSeller = c.or(.isSeller, false)
         watched = c.or(.watched, false)
@@ -773,9 +776,10 @@ extension TyrebiterAPI {
         return try decode(Answer.self, try await call("GET", "/api/lots/\(lotId)/me")).state
     }
 
-    /// A maximum bid, in whole dollars. A 409 means the Terms have changed since the member accepted them.
-    public func bid(_ lotId: Int64, max: Double) async throws -> BidAnswer {
-        try decode(BidAnswer.self, try await call("POST", "/api/bid", body: ["lotId": .number(Double(lotId)), "max": .number(max)]))
+    /// A bid in whole dollars, all of which goes in, or an auto-bid: the most they'd pay (migration 154). A 409 means the
+    /// Terms have changed since the member accepted them.
+    public func bid(_ lotId: Int64, max: Double, auto: Bool) async throws -> BidAnswer {
+        try decode(BidAnswer.self, try await call("POST", "/api/bid", body: ["lotId": .number(Double(lotId)), "max": .number(max), "auto": .bool(auto)]))
     }
 
     /// Takes the member's bid off: the listing as that leaves it (the price is worked out as if they'd never bid).

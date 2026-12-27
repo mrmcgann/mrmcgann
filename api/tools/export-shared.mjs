@@ -104,12 +104,13 @@ import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS
 import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
-  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE,
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   WATCH_OFFER, watchOfferLines,
-  bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine,
+  bidUntilClose, payWays, referredLine, soldLine,
   BUY_ONLY, SOLD_BY_OFFER, availableLine, boughtLine, saleWhat, soldCountLine,
 } from '../../src/lib/buyWords.ts';
+import { BIDDING, bidAuto, bidButton, bidCheck, bidDone, bidEither, bidFront, bidHint, bidLeast, bidMost, bidNext, bidProblem, bidStart, bidTag, bidYours } from '../../src/lib/bidding.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
@@ -283,7 +284,10 @@ const apps = {
     // seller (consumerRights() and rightsLine() in listing.ts: never typed into an app)
     buy: {
       gate: BID_GATE, bid: BID_WORDS,
-      confirm: { binding: CONFIRM_BID.binding, pay: CONFIRM_BID.pay, payNote: CONFIRM_BID.payNote, ack: CONFIRM_BID.ack },
+      confirm: { binding: CONFIRM_BID.binding, payNote: CONFIRM_BID.payNote, ack: CONFIRM_BID.ack },
+      // a bid or an auto-bid (bidding.ts, migration 154): sentences with blanks ({next}, {most}, {max}, {bid}, {amount}…)
+      // filled as bidHint(), bidCheck(), bidDone() and the rest fill them
+      bidding: BIDDING,
       buyNow: { label: BUY_NOW.label, pay: BUY_NOW.pay, ack: BUY_NOW.ack },
       // Buy Now only, with a quantity (migration 89): the listing's box and its confirming step
       buyOnly: statics(BUY_ONLY),
@@ -949,20 +953,41 @@ const appCases = {
   nextBid: [[0, 0, 0], [0, 0, 500], [0, 0, 0.4], [1, 1, 0], [10, 1, 0], [199, 1, 0], [200, 1, 0], [400, 1, 0], [999, 2, 0], [1000, 2, 0], [4900, 3, 100], [4999, 2, 0],
     [5000, 4, 0], [19750, 8, 0], [19999, 8, 0], [20000, 9, 0], [24950, 9, 0], [24999, 9, 0], [25000, 9, 0], [125000, 40, 0], [0, 0, 1500], [900, 0, 500]].map(([current_bid, bid_count, start_price]) => ({ current_bid, bid_count, start_price, out: nextBid({ current_bid, bid_count, start_price }) })),
   bidLines: [100, 5100, 20500, 1234567].map((n) => ({
-    n, help: bidHelp(n), minimum: bidMinimum(n), outbid: bidOutbid(n, n - 1), leading: bidLeading(n, n * 2), leadingExtended: bidLeading(n, n + 1, true),
-    // a reserve still to meet, a maximum that's all in, and one another bidder set first (migration 152)
-    helpReserve: bidHelp(n, true), tied: bidOutbid(n, n), leadingAll: bidLeading(n, n), leadingAllReserve: bidLeading(n, n, true, false),
-    confirmTitle: CONFIRM_BID.title(n), confirmLead: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n), confirmLeadReserve: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n, true), place: CONFIRM_BID.place(n),
-    buyTitle: BUY_NOW.title(n), sold: soldLine(false, n), soldMine: soldLine(true, n), offerLast: OFFER.last(n, 'pending'), offerLastDeclined: OFFER.last(n, 'declined'),
-    offerAsk: OFFER.ask(n), quickHint: quickBidHint(n, n + 250), quickHintReserve: quickBidHint(n, n + 250, true),
-    quickLeading: quickBidResult('a 2012 Mazda2', true, n, n + 900), quickLeadingExtended: quickBidResult('a 2012 Mazda2', true, n, n + 900, true),
-    quickLeadingAll: quickBidResult('a 2012 Mazda2', true, n, n, false, false), quickOutbid: quickBidResult('a 2012 Mazda2', false, n, n - 1), quickTied: quickBidResult('a 2012 Mazda2', false, n, n),
+    n, buyTitle: BUY_NOW.title(n), sold: soldLine(false, n), soldMine: soldLine(true, n), offerLast: OFFER.last(n, 'pending'), offerLastDeclined: OFFER.last(n, 'declined'),
+    offerAsk: OFFER.ask(n),
   })),
+  // a bid or an auto-bid (bidding.ts, migration 154): for each side of a listing, the next bid, the most a plain one can
+  // be, what's over and under the amount, where it starts, the button, why an amount can't go in, and the step before it's placed
+  bidding: (() => {
+    const S = (o = {}) => ({ bid: 500, bids: 4, start: 100, reserve: false, buyNow: null, leading: false, max: null, auto: false, ...o });
+    const name = '2018 Toyota HiLux SR5';
+    return [
+      // nobody's bid yet: a low start, a high one, none, with a reserve and Buy Now
+      S({ bid: 0, bids: 0, start: 1 }), S({ bid: 0, bids: 0, start: 250 }), S({ bid: 0, bids: 0, start: 0 }), S({ bid: 0, bids: 0, start: 1, reserve: true, buyNow: 900 }), S({ bid: 0, bids: 0, start: 24000, buyNow: 31000 }),
+      // others are bidding
+      S(), S({ bid: 45, bids: 1 }), S({ bid: 99, bids: 2 }), S({ reserve: true, buyNow: 1500 }), S({ bid: 24950, bids: 31, reserve: true }), S({ bid: 61200, bids: 40 }),
+      // Buy Now's price is the next bid, or less than it
+      S({ bid: 995, bids: 9, reserve: true, buyNow: 1000 }), S({ bid: 33990, bids: 12, reserve: true, buyNow: 34000 }), S({ bid: 995, bids: 9, reserve: true, buyNow: 1000, leading: true, max: 995 }),
+      // outbid: by their own bid, their auto-bid
+      S({ max: 450 }), S({ max: 495, auto: true }), S({ max: 450, auto: true, reserve: true, buyNow: 1500 }),
+      // in front: a plain bid, an auto-bid with some to go and all in, with a reserve still to meet, and before their side is known
+      S({ leading: true, max: 500 }), S({ leading: true, max: 1000, auto: true }), S({ leading: true, max: 500, auto: true }), S({ leading: true, max: 500, reserve: true }),
+      S({ leading: true, max: 500, auto: true, reserve: true, buyNow: 1500 }), S({ bid: 52000, bids: 30, leading: true, max: 60000, auto: true }), S({ leading: true }),
+    ].map((s) => ({
+      s, next: bidNext(s), most: bidMost(s), either: bidEither(s), front: bidFront(s), tag: bidTag(s), picks: [null, true, false].map((p) => ({ picked: p, auto: bidAuto(s, p) })),
+      ways: [false, true].map((auto) => ({
+        auto, start: bidStart(s, auto), least: bidLeast(s, auto), hint: bidHint(s, auto), button: bidButton(s, auto),
+        amounts: [...new Set([0, s.bid - 1, s.bid, bidNext(s) - 1, bidNext(s), bidNext(s) + 49, bidNext(s) * 2 + 1, bidNext(s) * 2 + 50, bidNext(s) + 2100, bidMost(s), bidMost(s) + 1, 50000, ...[s.max, s.buyNow, s.buyNow && s.buyNow - 1].filter(Boolean)])]
+          .filter((n) => n >= 0).sort((a, b) => a - b).map((n) => ({ n, problem: bidProblem(s, n, auto), check: n ? bidCheck(s, name, n, auto) : null })),
+      })),
+    }));
+  })(),
+  bidYours: [[505, false], [1000, true], [1234567, true]].map(([max, auto]) => ({ max, auto, out: bidYours(max, auto) })),
+  bidDone: ['leading', 'outbid'].flatMap((status) => [false, true].flatMap((auto) => [[505, 505], [505, 1000], [1010, 1000]].flatMap(([current_bid, max]) =>
+    [[false, true], [true, true], [false, false], [true, false]].map(([extended, reserve_met]) => { const d = { status, auto, current_bid, max, extended, reserve_met }; return { d, out: bidDone(d) }; })))),
   untilClose: [true, false].map((has) => ({ hasReserve: has, out: bidUntilClose(has) })),
   buyLead: ['2018 Toyota HiLux SR5', 'A set of 17-inch alloys'].map((title) => ({ title, out: BUY_NOW.lead(title) })),
   sold: [null, 0, 31000.5].map((price) => ({ price, out: soldLine(false, price) })),
-  bigJump: [[100, 100], [250, 100], [2100, 100], [2199, 200], [4500, 2000], [50000, 49000], [49999, 30000], [7000, 3000], [9000, 3000], [5000, 0]]
-    .map(([typed, min]) => ({ typed, min, big: isBigJump(typed, min), line: bigJumpLine(typed, min) })),
   payWays: [[['Bank transfer'], false], [['Bank transfer', 'PayID', 'Cash'], true], [[], false], [['Cash on pick-up'], true]].map(([ways, gst]) => ({ ways, gst, out: payWays(ways, gst), buyNote: BUY_NOW.note(ways) })),
   referred: [[true, 4100, '2026-12-21T09:00:00Z'], [false, 4100, '2026-12-21T09:00:00Z'], [true, 950, null]].map(([leading, bid, by]) => ({ leading, bid, by, out: referredLine(leading, bid, by) })),
   offerLine: ['2026-12-21T09:00:00Z', null, '2027-01-02T13:59:00Z'].map((by) => ({ by, out: OFFER.line(by) })),

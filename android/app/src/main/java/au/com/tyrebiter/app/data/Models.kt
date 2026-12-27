@@ -302,6 +302,8 @@ data class BuyWords(
     val gate: WordSet = WordSet(),
     val bid: WordSet = WordSet(),
     val confirm: WordSet = WordSet(),
+    /** A bid or an auto-bid (migration 154): the sentences [Bidding] fills. */
+    val bidding: WordSet = WordSet(),
     val buyNow: WordSet = WordSet(),
     val closed: WordSet = WordSet(),
     val offer: WordSet = WordSet(),

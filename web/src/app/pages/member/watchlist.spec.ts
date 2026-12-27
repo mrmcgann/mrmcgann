@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { RESERVE_BID } from '@/lib/buyWords';
+import { LATE_BID_LINE, RESERVE_BID } from '@/lib/buyWords';
 import type { SavedSearch } from '@/lib/savedSearches';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -19,14 +19,15 @@ const item = (o: Record<string, unknown> = {}) => ({
 }) as unknown as WatchItem;
 const offer = (o: Record<string, unknown> = {}) => ({ id: 7, n: 1, amount: 250, quantity: 1, sent_at: '2026-12-27T00:00:00Z', ends_at: '2026-12-28T00:00:00Z', status: 'open', ...o });
 
-async function open(items: WatchItem[], searches: SavedSearch[] = []) {
+async function open(items: WatchItem[], searches: SavedSearch[] = [], answer: Record<string, unknown> = {}) {
+  const sent: [string, unknown][] = [];
   const me = { user: { id: 'u1' }, missing: [], profile: {} };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}), fragment: null }, fragment: of(null) } },
       { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me, hasCookie: () => true, signedIn: signal(true), profile: signal({}) } },
-      { provide: Api, useValue: { get: (path: string) => of(path === '/api/watchlist' ? { items, searches, sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: () => of({}) } },
+      { provide: Api, useValue: { get: (path: string) => of(path === '/api/watchlist' ? { items, searches, sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: (path: string, body: unknown) => { sent.push([path, body]); return of(answer); } } },
     ],
   });
   const f = TestBed.createComponent(WatchlistPage);
@@ -34,7 +35,7 @@ async function open(items: WatchItem[], searches: SavedSearch[] = []) {
   for (let i = 0; i < 5; i++) { await wait(); f.detectChanges(); }
   const el = f.nativeElement as HTMLElement;
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
-  return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null, settle };
+  return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null, settle, sent };
 }
 
 describe('Watchlist: offers (migration 150)', () => {
@@ -55,17 +56,59 @@ describe('Watchlist: offers (migration 150)', () => {
   });
 });
 
-describe('Watchlist: bidding from it (migration 152)', () => {
-  it('says how a maximum goes in while the reserve is still to meet, and once it is met', async () => {
+describe('Watchlist: bidding from it (migrations 152 and 154)', () => {
+  const quick = (id: string) => document.querySelector(`tb-modal [data-testid="${id}"]`) as HTMLElement;
+  const hint = () => document.querySelector('#qbhelp')!.textContent;
+  const press = (label: string) => ([...document.querySelectorAll('tb-modal button')].find((b) => b.textContent!.trim() === label) as HTMLElement).click();
+
+  it('a bid, or an auto-bid: what each does, while the reserve is still to meet and once it is met', async () => {
     const { q, el, settle } = await open([item({ watched: true, has_reserve: true, reserve_met: false }), item({ id: 905, watched: true, title: 'Badge', has_reserve: true, reserve_met: true, current_bid: 300 })]);
     q('wl-bidbtn-901')!.click();
     await settle();
-    expect(document.querySelector('#qbhelp')!.textContent).toBe(`Minimum $151. ${RESERVE_BID} If you win at $151 you pay the seller $151: no buyer fees.`);
-    ([...document.querySelectorAll('tb-modal button')].find((b) => b.textContent === 'Cancel') as HTMLElement).click();
+    expect(hint()).toBe(`Minimum $151. All of your bid goes in. The most you can bid right now is $1,500. ${LATE_BID_LINE}`);
+    (quick('bid-auto') as HTMLInputElement).click();
+    await settle();
+    expect(hint()).toBe(`Minimum $151. ${RESERVE_BID} ${LATE_BID_LINE}`);
+    press('Cancel');
     await settle();
     (el.querySelector('[data-testid="wl-bidbtn-905"]') as HTMLElement).click();
     await settle();
-    expect(document.querySelector('#qbhelp')!.textContent).toBe('Minimum $305. We bid for you, one increment at a time, only as far as needed. If you win at $305 you pay the seller $305: no buyer fees.');
+    expect((quick('bid-auto') as HTMLInputElement).checked).toBe(false);   // a fresh start each time
+    (quick('bid-auto') as HTMLInputElement).click();
+    await settle();
+    expect(hint()).toBe(`Minimum $305. We bid for you, one step at a time, only as far as it takes to keep you in front. ${LATE_BID_LINE}`);
+  });
+
+  it("says whether theirs is a bid or an auto-bid, and changes the auto-bid of one they're winning", async () => {
+    const { q, el, sent, settle } = await open([
+      item({ watched: true, my_max: 120, my_auto: false, leader_id: 'someone', bid_count: 3 }),
+      item({ id: 906, title: 'Winch', watched: true, current_bid: 400, bid_count: 5, leader_id: 'u1', my_max: 900, my_auto: true }),
+      item({ id: 907, title: 'Canopy', watched: true, current_bid: 400, bid_count: 5, leader_id: 'u1', my_max: 400, my_auto: false }),
+    ], [], { status: 'leading', current_bid: 400, max: 650, auto: true, extended: false, reserve_met: true });
+    expect(el.textContent).toContain('your bid $120');
+    expect(el.textContent).toContain('your auto-bid $900');
+    expect(q('wl-raise-907')!.textContent).toBe('Set auto-bid');
+    expect(q('wl-raise-906')!.textContent).toBe('Change auto-bid');
+    q('wl-raise-906')!.click();
+    await settle();
+    expect(quick('bid-front').textContent).toBe("You're in front, and we'll bid for you up to $900.");
+    const box = quick('wl-bid-amount') as HTMLInputElement;
+    expect(box.value).toBe('900');
+    box.value = '650';
+    box.dispatchEvent(new Event('input'));
+    await settle();
+    quick('wl-bid-review').click();
+    await settle();
+    expect(document.querySelector('tb-bid-confirm')!.textContent).toContain('Confirm your auto-bid of up to $650');
+    const ack = document.querySelector('[data-testid="confirm-ack"]') as HTMLInputElement;
+    ack.checked = true;
+    ack.dispatchEvent(new Event('change'));
+    await settle();
+    (document.querySelector('[data-testid="confirm-place"]') as HTMLElement).click();
+    await settle();
+    expect(sent).toEqual([['/api/bid', { lotId: 906, max: 650, auto: true }]]);
+    expect(q('wl-toast')!.textContent).toContain("Winch: You're the highest bidder at $400. We'll bid for you up to $650.");
+    expect(el.textContent).toContain('your auto-bid $650');
   });
 });
 

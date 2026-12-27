@@ -47,6 +47,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BidAnswer
+import au.com.tyrebiter.app.data.BidDraft
+import au.com.tyrebiter.app.data.Bidding
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FavouriteSeller
 import au.com.tyrebiter.app.data.FixedOffers
@@ -156,11 +158,11 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
                 }
             }
         },
-        placed = { item, answer, max ->
+        placed = { item, answer, max, auto ->
             // a bid from the watchlist went in: the listing as it left it, straight away; then the list and counts again
             val now = answer.live
-            update(item.id) { x -> x.copy(lot = x.lot.now(now), side = x.side.copy(myMax = max, leaderId = if (now != null) now.leaderId else x.side.leaderId)) }
-            say(BuyLines.quickBidResult(item.lot.title, answer.leading, answer.currentBid, max, shared.words.buy.bid["extended"].takeIf { answer.extended }, answer.reserveMet))
+            update(item.id) { x -> x.copy(lot = x.lot.now(now), side = x.side.copy(myMax = max, myAuto = auto, leaderId = if (now != null) now.leaderId else x.side.leaderId)) }
+            say("${item.lot.title}: ${Bidding(shared.words.buy.bidding).done(answer, max, auto).second}")
             scope.launch {
                 member.load()
                 delay(1_000)
@@ -217,8 +219,8 @@ class WatchActions(
     val noted: (WatchItem, String) -> Unit = { _, _ -> },
     val deleteSearch: (SavedSearch) -> Unit = {},
     val unfavourite: (FavouriteSeller) -> Unit = {},
-    /** A bid from the watchlist went in: what it came to, and the maximum. */
-    val placed: (WatchItem, BidAnswer, Double) -> Unit = { _, _, _ -> },
+    /** A bid from the watchlist went in: what it came to, the amount, and whether it was an auto-bid. */
+    val placed: (WatchItem, BidAnswer, Double, Boolean) -> Unit = { _, _, _, _ -> },
 )
 
 @Composable
@@ -266,7 +268,7 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
             board.outbid.take(3).forEach { i ->
                 Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Listing(i.id)) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(i.lot.title, style = T.strong.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Now ${Words.money(i.lot.currentBid)} · your max ${Words.money(i.side.myMax)} · ${rememberCountdown(i.lot.endsAt)}", style = T.small.copy(color = Color.White.copy(alpha = 0.9f)))
+                    Text("Now ${Words.money(i.lot.currentBid)} · ${Bidding(shared.words.buy.bidding).yours(i.side.myMax ?: 0.0, i.side.myAuto)} · ${rememberCountdown(i.lot.endsAt)}", style = T.small.copy(color = Color.White.copy(alpha = 0.9f)))
                 }
             }
         }
@@ -304,9 +306,9 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
             // the current Terms need accepting first: the listing asks for that
             bidding = null
             nav.go(Route.Listing(item.id))
-        }) { answer, max ->
+        }) { answer, max, auto ->
             bidding = null
-            actions.placed(item, answer, max)
+            actions.placed(item, answer, max, auto)
         }
     }
 }
@@ -354,7 +356,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                 } else if (live) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Words.money(lot.shownPrice), style = T.price)
-                        item.side.myMax?.let { Text("your max ${Words.money(it)}", style = T.small) }
+                        item.side.myMax?.let { Text(Bidding(shared.words.buy.bidding).yours(it, item.side.myAuto), style = T.small) }
                     }
                     val soon = Words.instant(lot.endsAt)?.let { it.toEpochMilli() - now().toEpochMilli() < 3_600_000 } ?: false
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -390,7 +392,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
             when {
                 item.side.isSeller -> Text("Your listing", style = T.small)
                 !canBid -> PillButton("Place bid", { nav.go(Route.Listing(item.id)) }, height = 44.dp)
-                state.k == "winning" -> PillButton("Raise max", bid, kind = ButtonKind.White, height = 44.dp, modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(50)))
+                state.k == "winning" -> PillButton(Bidding(shared.words.buy.bidding).button(item.bidSide(member.me?.user?.id), true), bid, kind = ButtonKind.White, height = 44.dp, modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(50)))
                 else -> PillButton("Bid ${Words.money(BuyLines.nextBid(lot.currentBid ?: 0.0, lot.bidCount, lot.startPrice ?: 0.0))}", bid, height = 44.dp)
             }
         } else if (state.k == "won") {
@@ -506,32 +508,35 @@ private fun Sellers(list: List<FavouriteSeller>, shared: Shared, nav: Nav, actio
 }
 
 /**
- * Bidding from the watchlist without leaving it: a maximum (a step above their own when they're winning), then the same
- * confirm step as the listing's. The listing's own rules (place_bid) decide.
+ * Bidding from the watchlist without leaving it: a bid or an auto-bid (migration 154), then the same confirm step as the
+ * listing's. The listing's own rules (place_bid) decide.
  */
 @Composable
-fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit, terms: () -> Unit, done: (BidAnswer, Double) -> Unit) {
+fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit, terms: () -> Unit, done: (BidAnswer, Double, Boolean) -> Unit) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
+    val buy = shared.words.buy
+    val words = remember(buy) { Bidding(buy.bidding) }
     val lot = item.lot
-    val minNext = BuyLines.nextBid(lot.currentBid ?: 0.0, lot.bidCount, lot.startPrice ?: 0.0)
-    // raising: they already have a maximum at or above the next bid
-    val raising = (item.side.myMax ?: -1.0) >= minNext
-    val floor = if (raising) maxOf(minNext, (item.side.myMax ?: 0.0) + 1) else minNext
-    var amount by remember(item.id) { mutableStateOf(MemberWords.plain(floor)) }
+    val side = item.bidSide(member.me?.user?.id)
+    var draft by remember(item.id) { mutableStateOf(BidDraft()) }
     var confirming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val typed = BidModel.digits(amount)
-    // bidding still has a reserve to meet (migration 152)
-    val reserve = lot.hasReserve && !lot.reserveMet
+    val auto = draft.auto(side)
+
+    fun unconfirm() {
+        confirming = false
+        draft = draft.back(side)
+    }
 
     if (confirming) {
-        ConfirmBidDialog(lot.title, item.side.sellerType, typed, minNext, shared.words.buy, nav, busy = busy, place = {
+        ConfirmBidDialog(lot.title, item.side.sellerType, side, draft.typed(side), auto, buy, nav, busy = busy, place = {
+            val max = draft.typed(side)
             busy = true
             scope.launch {
                 try {
-                    done(member.api.bid(item.id, typed), typed)
+                    done(member.api.bid(item.id, max, auto), max, auto)
                 } catch (c: CancellationException) {
                     throw c
                 } catch (x: Exception) {
@@ -539,28 +544,26 @@ fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit,
                         terms()
                     } else {
                         error = member.words(x)
-                        confirming = false
+                        unconfirm()
                     }
                 } finally {
                     busy = false
                 }
             }
-        }, close = { confirming = false }, reserve = reserve)
+        }, makeAuto = { draft = draft.pick(true) }, close = ::unconfirm)
         return
     }
-    SheetDialog(if (raising) "Raise your maximum" else "Your maximum bid", close) {
-        Text(
-            "Current bid ${Words.money(lot.currentBid ?: 0.0)}${if (raising) ", your max ${Words.money(item.side.myMax)}" else ""}. ${rememberCountdown(lot.endsAt)} left.",
-            style = T.muted,
-        )
+    val button = words.button(side, auto)
+    SheetDialog(button, close) {
+        val price = if (side.bids > 0) "${buy.bid["current"]} ${Words.money(side.bid)}" else "${buy.bid["start"]} ${Words.money(side.start)}"
+        Text("$price${side.max?.let { ", ${words.yours(it, side.auto)}" }.orEmpty()}. ${rememberCountdown(lot.endsAt)} left.", style = T.muted)
         Text(lot.title, style = T.strong)
-        MoneyField("Your maximum", amount, { amount = it }, hint = BuyLines.quickBidHint(floor, if (typed > 0) typed else minNext, reserve))
+        BidAmount(draft, side, words) { draft = it }
         error?.let { Notice(it) }
-        PillButton(shared.words.buy.bid["placeBid"], {
-            if (typed < floor) {
-                error = BuyLines.bidMinimum(floor)
-            } else {
-                error = null
+        PillButton(button, {
+            error = words.problem(side, draft.typed(side), auto)
+            if (error == null) {
+                draft = draft.hold(side)
                 confirming = true
             }
         }, Modifier.fillMaxWidth())

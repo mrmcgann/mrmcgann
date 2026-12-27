@@ -1204,7 +1204,21 @@ app's.
 Also from this part: coming back to either app after being away asks again what's on Discover and the watchlist (it used
 to show what was there when they left).
 
-Next: the comparison's order: build 4 (the category from the title), dark mode, tablet and Chromebook layouts, the apps
+Next: bids beside auto-bids (part 26, below), then the comparison's order: build 4 (the category from the title), dark mode, tablet and Chromebook layouts, the apps
 catching up, background checks; with the availability calendar for the ad spots, customer analytics, month-end and the
 smaller additions (Book a Courier, shipping templates in the apps, sampling listings Claude passed, waiting times) after
 it.
+
+## Stage 6, part 26: bids and auto-bids, with a limit on a bid (built)
+
+Rory (27 December 2026 in Auckland, "Both if someone clicks autobid then it just bids up to the amount you have autobidded
+but also there has to be a limit too the plain bid"): a member types one amount. It's a bid, and all of it goes in; or they
+turn on Auto-bid, and it's the most they'd pay, which we use a step at a time to keep them in front. A bid can be no more
+than ten times the price now, or $1,000 while the price is under $100 (Trade Me refuses a bid that's too high, but doesn't
+publish its figure, so this one's ours), never what Buy Now asks or more while it can be used, and never from the member
+who's already in front, unless there's a reserve to meet. An auto-bid has no limit, and can go up or down. On the website
+and in both apps, on a listing and in the watchlist's quick bid, and in the terms and Help. Migration 154, register section
+103. Not yet: the first website's and the Expo app's switch (they set auto-bids).
+
+Found and fixed on the way: the amount being confirmed could change if someone else bid meanwhile (it's held as they read
+it now), and an Android switch that was off had no knob you could see.

@@ -7349,6 +7349,90 @@
  },
  {
   "fn": "friendly",
+  "input": "bid_rule",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bid_rule",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bid_rule",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bid_rule",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bid_rule:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bid_rule:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bid_rule:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bid_rule:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bid_rule:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bid_rule:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bid_rule:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bid_rule:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bid_rule:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bid_rule:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bid_rule:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bid_rule:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "bidder_not_found",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

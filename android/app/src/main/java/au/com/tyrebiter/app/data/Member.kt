@@ -134,7 +134,9 @@ data class WatchSide(
     @SerialName("remind_hours") val remindHours: Int? = null,
     val note: String? = null,
     @SerialName("added_at") val addedAt: String? = null,
+    /** The most they've bid, or will: an auto-bid ([myAuto], migration 154). */
     @SerialName("my_max") val myMax: Double? = null,
+    @SerialName("my_auto") val myAuto: Boolean = false,
     @SerialName("is_seller") val isSeller: Boolean = false,
     @SerialName("invoice_id") val invoiceId: String? = null,
     @SerialName("leader_id") val leaderId: String? = null,
@@ -151,6 +153,15 @@ data class WatchSide(
 /** A listing on the watchlist: its card, and the member's side of it. */
 data class WatchItem(val lot: CardLot, val side: WatchSide) {
     val id: Long get() = lot.id
+    /** The auction as it is on the list, with their side of it ([userId]: who they are), for bidding from here. */
+    fun bidSide(userId: String?): BidSide {
+        val bid = lot.currentBid ?: 0.0
+        return BidSide(
+            bid, lot.bidCount, lot.startPrice ?: 0.0, lot.hasReserve && !lot.reserveMet, lot.buyNowPrice?.takeIf { it > bid },
+            leading = userId != null && side.leaderId == userId, max = side.myMax, auto = side.myAuto,
+        )
+    }
+
     /** The reminder as the picker shows it: the hours, or none. */
     val reminder: Int? get() = if (side.remind) side.remindHours ?: 1 else null
 }

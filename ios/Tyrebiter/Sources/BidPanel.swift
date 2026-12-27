@@ -32,7 +32,8 @@ final class BidModel {
     /// The member's own side of it (nil: signed out, or not asked yet).
     var me: LotMe? = nil
     var now: Date
-    var amount = ""
+    /// The amount they're putting in, and whether it's an auto-bid (migration 154).
+    var draft = BidDraft()
     var offerAmount = ""
     var msg: Say? = nil
     var busy = false
@@ -41,8 +42,9 @@ final class BidModel {
     var offerAsk = false
     /// Whether this member leads, from their own bid's answer, until the next copy from the edge.
     var leaderIsMe: Bool? = nil
-    /// The member's maximum: from their side of it, then from their own bids.
+    /// The most the member's bid (or will: an auto-bid): from their side of it, then from their own bids.
     var myMax: Double? = nil
+    var myAuto = false
     private var lastCount: Int
 
     init(_ listing: Listing, now: Date) {
@@ -51,32 +53,27 @@ final class BidModel {
         history = listing.history
         lastCount = listing.lot.bidCount
         self.now = now
-        keepAmount()
+        suggestOffer()
     }
 
-    var minNext: Double { box.minNext }
-    /// The amount typed, as the website reads it (only its digits).
-    var typed: Double { Self.digits(amount) }
-    var previewPrice: Double { typed > 0 ? typed : minNext }
-    /// Bidding still has a reserve to meet, so how a maximum goes in is said first (migration 152).
-    var reserve: Bool { box.reserveOpen }
+    /// The auction as it is now, with this member's side of it.
+    func side(_ userId: String?) -> BidSide { box.side(leading: leading(userId), max: myMax, auto: myAuto) }
     var ended: Bool { box.ended(now: now) }
 
     func leading(_ userId: String?) -> Bool { leaderIsMe ?? box.leading(userId: userId) }
     func mine(_ userId: String?) -> Bool { box.mine(userId: userId, invoiceId: me?.invoiceId) }
 
-    static func digits(_ s: String) -> Double { Double(s.filter(\.isASCII).filter(\.isNumber)) ?? 0 }
+    static func digits(_ s: String) -> Double { BidDraft.digits(s) }
 
     /// The listing read again (it closed, or changed): its parts, never from an older copy.
     func seed(_ listing: Listing) {
         box.apply(LiveState(listing.lot, listing.trade), now: now)
         if !listing.history.isEmpty { history = listing.history }
-        keepAmount()
+        suggestOffer()
     }
 
-    /// The suggested amount stays at or above the next bid as bids come in.
-    func keepAmount() {
-        if typed < minNext { amount = Words.plain(minNext) }
+    /// An offer (once it closes below its reserve) starts a step above their last, or the bid.
+    private func suggestOffer() {
         if offerAmount.isEmpty {
             let base = me?.lastOffer?.amount ?? box.live.currentBid
             offerAmount = Words.plain(base + Words.bidIncrement(base))
@@ -100,7 +97,6 @@ final class BidModel {
         // a copy from before their bid doesn't say who leads now
         if !box.older(next) { leaderIsMe = nil }
         box.apply(next, now: Date())
-        keepAmount()
         await counted(api)
     }
 
@@ -112,42 +108,46 @@ final class BidModel {
         if let rows = try? await api.history(lotId) { history = rows }
     }
 
-    /// The member's own side of it: their maximum, watch, questions and purchase (signed in only).
+    /// The member's own side of it: their bid or auto-bid, watch, questions and purchase (signed in only).
     func loadMe(_ api: TyrebiterAPI, signedIn: Bool) async {
         guard signedIn else {
             me = nil
             myMax = nil
+            myAuto = false
             return
         }
         do {
             let state = try await api.lotState(lotId)
             me = state
             myMax = state?.myMax
-            keepAmount()
+            myAuto = state?.myAuto ?? false
+            suggestOffer()
         } catch {
             // offline for a moment: the page works without it
         }
     }
 
     /// A bid went in: the listing exactly as it left it, and who leads, straight away.
-    func placed(_ answer: BidAnswer, max: Double) {
+    func placed(_ answer: BidAnswer, max: Double, auto: Bool) {
         myMax = max
+        myAuto = auto
         if let live = answer.live { box.apply(live, now: Date()) }
         leaderIsMe = answer.leading
-        keepAmount()
+        draft = BidDraft()
     }
 
     /// Their bid came off: the listing as that left it.
     func withdrawn(_ live: LiveState?) {
         myMax = nil
+        myAuto = false
         if let live { box.apply(live, now: Date()) }
         leaderIsMe = false
         withdrawing = false
     }
 }
 
-/// The bid box, the Trade Me way: the reserve, the price and time left, a maximum bid reviewed before it's placed (and
-/// withdrawn until the close), Buy Now, offers once it closes below the reserve, and what happened once it's closed.
+/// The bid box: the reserve, the price and time left, a bid or an auto-bid reviewed before it's placed (and withdrawn
+/// until the close), Buy Now, offers once it closes below the reserve, and what happened once it's closed.
 /// The rules are the database's; the words the website's. No buyer fees: the buyer pays the seller directly.
 struct BidPanel: View {
     @Environment(AppModel.self) private var app
@@ -161,6 +161,7 @@ struct BidPanel: View {
     private var lot: CardLot { listing.lot }
     private var buy: BuyWords? { app.words.buy }
     private var uid: String? { member.me?.user?.id }
+    private var side: BidSide { model.side(uid) }
 
     var body: some View {
         let v = model.box.live
@@ -180,12 +181,16 @@ struct BidPanel: View {
         }
         .padding(20)
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
-        .sheet(item: Bindable(model).sheet) { sheet in
+        // as bids come in, an amount they've passed gives way to the next one (never while they're confirming it)
+        .onChange(of: side) { _, now in model.draft.keep(now) }
+        .sheet(item: Bindable(model).sheet) {
+            model.draft.back(side)
+        } content: { sheet in
             switch sheet {
             case .confirm:
-                ConfirmBidSheet(title: lot.title, sellerType: listing.trade.sellerType, typed: model.typed, minNext: model.minNext, reserve: model.reserve) {
+                ConfirmBidSheet(title: lot.title, sellerType: listing.trade.sellerType, side: side, typed: model.draft.typed(side), auto: model.draft.auto(side)) {
                     await place()
-                } close: { model.sheet = nil }
+                } makeAuto: { model.draft.pick(true) } close: { model.sheet = nil }
             case let .buyNow(price):
                 BuyNowSheet(title: lot.title, sellerType: listing.trade.sellerType, price: price, payList: payList,
                             choices: listing.delivery, last: model.me?.shipTo, combine: model.me?.combine) { delivery in
@@ -225,12 +230,8 @@ struct BidPanel: View {
             } else {
                 TagView(label: "Reserve not met", colour: Palette.sun)
             }
-            if !model.ended, let max = model.myMax {
-                if model.leading(uid) {
-                    TagView(label: "Winning · your max \(Words.money(max))", colour: Palette.mint)
-                } else {
-                    TagView(label: "Outbid · your max \(Words.money(max))", colour: Palette.berry, ink: .white)
-                }
+            if !model.ended, let tag = app.bidding.tag(side) {
+                TagView(label: tag, colour: side.leading ? Palette.mint : Palette.berry, ink: side.leading ? Palette.ink : .white)
             }
         }
     }
@@ -289,9 +290,9 @@ struct BidPanel: View {
             .padding(.horizontal, 18).padding(.vertical, 14)
             .background(Palette.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        MoneyField(label: "Your maximum bid", text: Bindable(model).amount, hint: Words.bidHelp(model.minNext, reserve: model.reserve))
+        BidAmountView(draft: Bindable(model).draft, side: side)
         if let m = model.msg { NoticeBox(text: m.text, ok: m.ok) }
-        PillButton(title: buy?.bid[model.leading(uid) ? "raiseMax" : "placeBid"] ?? "", wide: true, height: 60) { review() }
+        PillButton(title: app.bidding.button(side, auto: model.draft.auto(side)), wide: true, height: 60) { review() }
             .disabled(model.busy)
         if model.myMax != nil {
             if model.withdrawing {
@@ -314,10 +315,10 @@ struct BidPanel: View {
         Text(Words.bidUntilClose(hasReserve: lot.hasReserve)).font(Txt.small).foregroundStyle(Palette.muted)
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                // what winning at the maximum costs, worded as the confirming step words it (the amount said once, beside it)
-                Text(buy?.confirm["pay"] ?? "").font(Txt.strong)
+                // what winning costs, worded as the confirming step words it (the amount said once, beside it)
+                Text(app.bidding.words[model.draft.auto(side) ? "payAuto" : "pay"]).font(Txt.strong)
                 Spacer()
-                Text(Words.money(model.previewPrice)).font(Txt.price)
+                Text(Words.money(model.draft.typed(side) > 0 ? model.draft.typed(side) : side.next)).font(Txt.price)
             }
             .foregroundStyle(Palette.ink)
             Text(ways).font(Txt.small).foregroundStyle(Palette.muted)
@@ -460,24 +461,24 @@ struct BidPanel: View {
             model.msg = Say(ok: false, text: buy?.bid["own"] ?? "")
             return
         }
-        if model.typed < model.minNext {
-            model.msg = Say(ok: false, text: Words.bidMinimum(model.minNext))
+        if let why = app.bidding.problem(side, amount: model.draft.typed(side), auto: model.draft.auto(side)) {
+            model.msg = Say(ok: false, text: why)
             return
         }
+        model.draft.hold(side)
         model.sheet = .confirm
     }
 
     private func place() async {
-        let max = model.typed
+        let max = model.draft.typed(side), auto = model.draft.auto(side)
         model.busy = true
         defer { model.busy = false }
         do {
-            let answer = try await app.api.bid(lot.id, max: max)
+            let answer = try await app.api.bid(lot.id, max: max, auto: auto)
             model.sheet = nil
-            model.placed(answer, max: max)
-            model.msg = answer.leading
-                ? Say(ok: true, text: Words.bidLeading(answer.currentBid, max: max, extended: answer.extended ? buy?.bid["extended"] : nil, reserveMet: answer.reserveMet))
-                : Say(ok: false, text: Words.bidOutbid(answer.currentBid, max: max))
+            model.placed(answer, max: max, auto: auto)
+            let went = app.bidding.done(answer, max: max, auto: auto)
+            model.msg = Say(ok: went.ok, text: went.text)
             await changed()
             await model.sync(app.api)
         } catch let f as APIFailure where f.status == 409 {
@@ -570,6 +571,43 @@ struct BidPanel: View {
     private func changed() async {
         await model.loadMe(app.api, signedIn: member.signedIn)
         await member.load()
+    }
+}
+
+/// The amount of a bid and the auto-bid switch (migration 154; the website's tb-bid-amount), on a listing and in the
+/// watchlist's quick bid. A member who's in front has only the auto-bid to set or change, but while there's a reserve to
+/// meet, so there's no switch.
+struct BidAmountView: View {
+    @Environment(AppModel.self) private var app
+    @Binding var draft: BidDraft
+    let side: BidSide
+
+    var body: some View {
+        let words = app.bidding.words
+        let auto = draft.auto(side)
+        VStack(alignment: .leading, spacing: 12) {
+            if let front = app.bidding.front(side) {
+                Text(front).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("bid-front")
+            }
+            MoneyField(label: words[auto ? "amountAuto" : "amount"], text: amount, hint: app.bidding.hint(side, auto: auto))
+            if side.either {
+                Divider()
+                Toggle(isOn: Binding(get: { draft.auto(side) }, set: { draft.pick($0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(words["auto"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                        Text(words["autoLine"]).font(Txt.small).foregroundStyle(Palette.muted)
+                    }
+                }
+                .tint(Palette.blue)
+                .accessibilityIdentifier("bid-auto")
+                Divider()
+            }
+        }
+    }
+
+    /// The amount as it's typed; until it is, it follows the next bid.
+    private var amount: Binding<String> {
+        Binding(get: { draft.amount(side) }, set: { if $0 != draft.amount(side) { draft.type($0) } })
     }
 }
 
@@ -676,6 +714,9 @@ struct TickRow: View {
 }
 
 extension AppModel {
+    /// Bidding's rules and words (a bid or an auto-bid, migration 154).
+    var bidding: Bidding { Bidding(words.buy?.bidding ?? WordSet()) }
+
     /// Words with a link in the middle ("…under the ", "terms", "."), the link to a page on the website.
     func linked(_ parts: [String], _ path: String) -> AttributedString {
         var s = AttributedString(parts.first ?? "")
@@ -696,12 +737,15 @@ struct ConfirmBidSheet: View {
     @Environment(AppModel.self) private var app
     let title: String
     let sellerType: String?
+    /// The auction as it is now, with their side of it.
+    let side: BidSide
     let typed: Double
-    let minNext: Double
-    /// The reserve isn't met yet, so how the maximum goes in is said first (migration 152).
-    var reserve = false
+    /// An auto-bid: the most they'd pay; else a plain bid, all of which goes in (migration 154).
+    let auto: Bool
     var changeLabel = "Change amount"
     let place: () async -> Void
+    /// A plain bid above the next one, made an auto-bid instead.
+    let makeAuto: () -> Void
     let close: () -> Void
     @State private var ack = false
     @State private var sure = false
@@ -709,34 +753,44 @@ struct ConfirmBidSheet: View {
 
     var body: some View {
         let w = app.words.buy?.confirm ?? WordSet()
-        let big = Words.isBigJump(typed, minNext: minNext)
-        SheetPage(title: Words.confirmTitle(typed), close: close) {
-            (Text(Words.confirmLead(title, max: typed, reserve: reserve) + " ") + Text(w["binding"]).font(Txt.strong).foregroundColor(Palette.ink))
+        let c = app.bidding.check(side, name: title, amount: typed, auto: auto)
+        let waiting = busy || !ack || (c.sure != nil && !sure)
+        SheetPage(title: c.title, close: close) {
+            (Text(c.lead + " ") + Text(w["binding"]).font(Txt.strong).foregroundColor(Palette.ink))
                 .font(Txt.body).foregroundStyle(Palette.ink2)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(w["pay"]).font(Txt.strong)
+                    Text(c.pay).font(Txt.strong)
                     Spacer()
                     Text(Words.money(typed)).font(Txt.price)
                 }
                 .foregroundStyle(Palette.ink)
                 Text(w["payNote"]).font(Txt.small).foregroundStyle(Palette.muted)
             }
-            if big {
-                TickRow(on: $sure, text: AttributedString(Words.bigJumpLine(typed, minNext: minNext)), fill: Palette.badBg, ink: Palette.badInk)
+            if let spare = c.spare {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(spare).font(Txt.muted).foregroundStyle(Palette.ink)
+                    Button(app.bidding.words["makeAuto"], action: makeAuto).font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            if let line = c.sure {
+                TickRow(on: $sure, text: AttributedString(line), fill: Palette.badBg, ink: Palette.badInk)
             }
             TickRow(on: $ack, text: app.linked(w.list("ack"), "/terms"))
             Text(app.linked([(app.words.buy?.rightsLine(sellerType) ?? "") + ". ", "What that means ›"], "/terms#m-rights"))
                 .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
-            PillButton(title: busy ? "Placing bid…" : Words.placeBid(typed), wide: true) {
+            PillButton(title: busy ? "Placing bid…" : c.go, wide: true) {
                 Task {
                     busy = true
                     await place()
                     busy = false
                 }
             }
-            .disabled(busy || !ack || (big && !sure))
-            .opacity(busy || !ack || (big && !sure) ? 0.5 : 1)
+            .disabled(waiting)
+            .opacity(waiting ? 0.5 : 1)
             PillButton(title: changeLabel, kind: .soft, wide: true, action: close)
         }
     }

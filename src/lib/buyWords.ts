@@ -133,7 +133,7 @@ export const LATE_BID_LINE = `A bid in the last ${LATE_BID_MINUTES} minutes adds
 /** What a maximum does while the reserve isn't met (bid_lands() in the database, migration 152), said before it's placed. */
 export const RESERVE_BID = "The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there.";
 
-/** The bid box's words. */
+/** The bid box's words (bidding itself, a bid or an auto-bid, is BIDDING's: bidding.ts). */
 export const BID_WORDS = {
   own: "This is your listing, so you can't bid on it.",
   suspended: "Your account can't bid at the moment. Call us if you think that's a mistake.",
@@ -151,7 +151,6 @@ export const BID_WORDS = {
   current: "Current bid",
   soldFor: "Sold for",
   placeBid: "Place bid",
-  raiseMax: "Raise my max",
   buyNow: "Buy Now",
 } as const;
 
@@ -173,28 +172,21 @@ export const bidLeading = (bid: number, max: number, extended = false, reserveMe
 export const bidOutbid = (bid: number, max = 0) =>
   (bid === max ? `Another bidder set the same maximum before you, so they're in front at ${money(bid)}. Try a higher maximum.`
     : `Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum.`);
-export const bidMinimum = (min: number) => `Enter ${money(min)} or more.`;
 /** The ways a listing takes payment in a sentence: in lower case, but PayID, a name. */
 const waysWords = (ways: string[]) => ways.map((w) => (w === "PayID" ? w : w.toLowerCase())).join(", ");
 export const payWays = (ways: string[], gstInc: boolean) =>
   `${BID_WORDS.noFees} ${gstInc ? "The price includes GST. " : ""}Pay the seller directly: ${waysWords(ways)}.`;
 
-/** Confirming a maximum bid (nothing is placed until it's confirmed). */
+/** Confirming a bid (nothing is placed until it's confirmed): the rest of its words are BIDDING's (bidding.ts); `lead` is the
+ *  first website's and the first app's, which only set maximums. */
 export const CONFIRM_BID = {
-  title: (max: number) => `Confirm your maximum: ${money(max)}`,
   lead: (title: string, max: number, reserve = false) => (reserve
     ? `${title}. The reserve isn't met yet. If ${money(max)} is at or below it, your bid goes in at the full ${money(max)}. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as needed to keep you in front.`
     : `${title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}.`),
   binding: "It's binding unless you withdraw it before the auction closes.",
-  pay: "If you win at your full maximum, you pay the seller",
   payNote: "No buyer fees. Shipping is extra if you choose it. You pay the seller directly, the way the listing says.",
   ack: ["I've read the listing and asked any questions I have. If I win, I'll pay the seller and arrange pick-up or shipping with them, under the ", "terms", "."] as const,
-  place: (max: number) => `Place bid of up to ${money(max)}`,
 };
-/** A maximum this far above the next bid needs a second tick (fat-finger guard). */
-export const isBigJump = (typed: number, minNext: number) => typed >= 50_000 || (typed > minNext * 2 && typed - minNext >= 2_000);
-export const bigJumpLine = (typed: number, minNext: number) =>
-  `That's ${typed >= minNext * 2 ? `${Math.floor(typed / Math.max(1, minNext))}×` : "well above"} the next bid of ${money(minNext)}. Tick to confirm ${money(typed)} is right.`;
 
 /** Buy Now: the auction ends straight away. */
 export const BUY_NOW = {

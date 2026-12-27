@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -178,7 +177,7 @@ private fun RememberBox(kept: RecentlyViewed, w: RecentWords, busy: Boolean, set
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(w.word("remember"), style = T.strong, modifier = Modifier.weight(1f))
-            Switch(checked = kept.remember, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+            Switch(checked = kept.remember, onCheckedChange = null, enabled = !busy, colors = switchColours())
         }
         Text(if (kept.remember) w.keepLine(kept.max, kept.days) + " " + w.word("rememberHint") else w.word("off"), style = T.small.copy(color = C.muted))
     }
@@ -196,7 +195,7 @@ private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, set
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(w.toggle["title"].orEmpty(), style = T.strong, modifier = Modifier.weight(1f))
-            Switch(checked = kept.suggest, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+            Switch(checked = kept.suggest, onCheckedChange = null, enabled = !busy, colors = switchColours())
         }
         Text((if (kept.suggest) w.toggle["hint"] else w.toggle["off"]).orEmpty(), style = T.small.copy(color = C.muted))
         if (kept.suggest) {
@@ -206,7 +205,7 @@ private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, set
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(w.toggle["email"].orEmpty(), style = T.body, modifier = Modifier.weight(1f))
-                Switch(checked = kept.suggestEmail, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+                Switch(checked = kept.suggestEmail, onCheckedChange = null, enabled = !busy, colors = switchColours())
             }
             Text(w.toggle["emailHint"].orEmpty(), style = T.small.copy(color = C.muted))
         }
@@ -225,7 +224,7 @@ private fun AdsBox(kept: RecentlyViewed, w: AdWords, busy: Boolean, setAds: (Boo
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(w.switch["title"].orEmpty(), style = T.strong, modifier = Modifier.weight(1f))
-            Switch(checked = kept.ads, onCheckedChange = null, enabled = !busy, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+            Switch(checked = kept.ads, onCheckedChange = null, enabled = !busy, colors = switchColours())
         }
         Text((if (kept.ads) w.switch["hint"] else w.switch["off"]).orEmpty(), style = T.small.copy(color = C.muted))
     }

@@ -25,47 +25,20 @@ struct BuyingTests {
     @Test func theBidBoxesWords() throws {
         let words = try Fixture.shared().words
         let buy = try #require(words.buy)
-        let extended = buy.bid["extended"]
-        #expect(extended == "The auction has been extended by 2 minutes.")
+        #expect(buy.bidding["extended"] == "The auction has been extended by 2 minutes." && buy.bidding["extended"] == buy.bid["extended"])
         #expect(Self.list("bidLines").count == 4)
         for c in Self.list("bidLines") {
             let n = try #require(Self.num(c["n"]))
-            #expect(Words.bidHelp(n) == c["help"]?.string)
-            #expect(Words.bidMinimum(n) == c["minimum"]?.string)
-            #expect(Words.bidHelp(n, reserve: true) == c["helpReserve"]?.string)
-            #expect(Words.bidOutbid(n, max: n - 1) == c["outbid"]?.string)
-            #expect(Words.bidOutbid(n, max: n) == c["tied"]?.string)
-            #expect(Words.bidLeading(n, max: n) == c["leadingAll"]?.string)
-            #expect(Words.bidLeading(n, max: n, extended: extended, reserveMet: false) == c["leadingAllReserve"]?.string)
-            #expect(Words.bidLeading(n, max: n * 2) == c["leading"]?.string)
-            #expect(Words.bidLeading(n, max: n + 1, extended: extended) == c["leadingExtended"]?.string)
-            #expect(Words.confirmTitle(n) == c["confirmTitle"]?.string)
-            #expect(Words.confirmLead("2018 Toyota HiLux SR5", max: n) == c["confirmLead"]?.string)
-            #expect(Words.confirmLead("2018 Toyota HiLux SR5", max: n, reserve: true) == c["confirmLeadReserve"]?.string)
-            #expect(Words.placeBid(n) == c["place"]?.string)
             #expect(Words.buyNowTitle(n) == c["buyTitle"]?.string)
             #expect(Words.soldLine(mine: false, price: n) == c["sold"]?.string)
             #expect(Words.soldLine(mine: true, price: n) == c["soldMine"]?.string)
             #expect(Words.offerLast(n, status: "pending") == c["offerLast"]?.string)
             #expect(Words.offerLast(n, status: "declined") == c["offerLastDeclined"]?.string)
             #expect(Words.offerAsk(n) == c["offerAsk"]?.string)
-            #expect(Words.quickBidHint(floor: n, amount: n + 250) == c["quickHint"]?.string)
-            #expect(Words.quickBidResult("a 2012 Mazda2", leading: true, bid: n, max: n + 900) == c["quickLeading"]?.string)
-            #expect(Words.quickBidResult("a 2012 Mazda2", leading: true, bid: n, max: n + 900, extended: extended) == c["quickLeadingExtended"]?.string)
-            #expect(Words.quickBidHint(floor: n, amount: n + 250, reserve: true) == c["quickHintReserve"]?.string)
-            #expect(Words.quickBidResult("a 2012 Mazda2", leading: true, bid: n, max: n, reserveMet: false) == c["quickLeadingAll"]?.string)
-            #expect(Words.quickBidResult("a 2012 Mazda2", leading: false, bid: n, max: n - 1) == c["quickOutbid"]?.string)
-            #expect(Words.quickBidResult("a 2012 Mazda2", leading: false, bid: n, max: n) == c["quickTied"]?.string)
         }
         for c in Self.list("untilClose") { #expect(Words.bidUntilClose(hasReserve: c["hasReserve"] == true) == c["out"]?.string) }
         for c in Self.list("buyLead") { #expect(Words.buyNowLead(c["title"]?.string ?? "") == c["out"]?.string) }
         for c in Self.list("sold") { #expect(Words.soldLine(mine: false, price: Self.num(c["price"])) == c["out"]?.string) }
-        #expect(Self.list("bigJump").count >= 6)
-        for c in Self.list("bigJump") {
-            let typed = Self.num(c["typed"])!, min = Self.num(c["min"])!
-            #expect(Words.isBigJump(typed, minNext: min) == (c["big"] == true), "\(c)")
-            #expect(Words.bigJumpLine(typed, minNext: min) == c["line"]?.string)
-        }
         let noFees = buy.bid["noFees"]
         for c in Self.list("payWays") {
             let ways = Self.strings(c["ways"])
@@ -261,7 +234,7 @@ struct BuyingTests {
         let live = try JSONDecoder().decode(LiveState.self, from: try Fixture.api("live.json"))
         #expect(live.status == "live" && live.currentBid == 6000 && live.bidCount == 4 && live.hasReserve && !live.reserveMet && live.serverTime != nil)
         let me = try #require(try JSONDecoder().decode(LotMeAnswer.self, from: try Fixture.api("lot-me.json")).state)
-        #expect(me.myMax == 6000 && me.watched && me.isLeader == true && !me.isSeller && me.remindHours == 1 && !me.favouriteSeller)
+        #expect(me.myMax == 6000 && me.myAuto && me.watched && me.isLeader == true && !me.isSeller && me.remindHours == 1 && !me.favouriteSeller)
         #expect(me.questions.count == 2 && me.questions.contains { $0.answer == nil && $0.status == "open" } && me.lastOffer == nil && me.invoiceId == nil)
         let history = try JSONDecoder().decode([BidRow].self, from: try Fixture.api("history.json"))
         #expect(history.count == 4 && history.map(\.amount) == history.map(\.amount).sorted(by: >))
@@ -340,7 +313,7 @@ struct BuyingTests {
     @Test func buyingCalls() async throws {
         let fake = FakeAPI { request in
             switch (request.method, request.path) {
-            case ("GET", "/api/lots/10599/me"): return (200, #"{"state":{"my_max":7500,"is_leader":true,"watched":true}}"#)
+            case ("GET", "/api/lots/10599/me"): return (200, #"{"state":{"my_max":7500,"my_auto":true,"is_leader":true,"watched":true}}"#)
             case ("POST", "/api/bid"): return (200, #"{"max":8000,"status":"leading","current_bid":6250,"ends_at":"2026-12-20T08:10:00Z","extended":true,"live":{"id":10599,"status":"live","current_bid":6250,"bid_count":6,"ends_at":"2026-12-20T08:10:00Z","reserve_met":true,"has_reserve":true,"leader_id":"me","buy_now_price":null,"quantity":1,"quantity_sold":0,"rev":12}}"#)
             case ("DELETE", "/api/bid"): return (200, #"{"ok":true,"current_bid":5500,"live":{"id":10599,"status":"live","current_bid":5500,"bid_count":2,"ends_at":"2026-12-20T08:10:00Z","reserve_met":false,"has_reserve":true,"leader_id":"someone","buy_now_price":9000,"rev":14}}"#)
             case ("POST", "/api/buy-now"): return (200, #"{"invoiceId":"inv-1"}"#)
@@ -358,8 +331,12 @@ struct BuyingTests {
             }
         }
         let api = TyrebiterAPI(site: URL(string: "https://tyrebiter.test")!, transport: fake)
-        #expect(try await api.lotState(10599)?.myMax == 7500)
-        let bid = try await api.bid(10599, max: 8000)
+        let mine = try await api.lotState(10599)
+        #expect(mine?.myMax == 7500 && mine?.myAuto == true)
+        let bid = try await api.bid(10599, max: 8000, auto: true)
+        #expect(fake.requests.last?.json == ["lotId": 10599, "max": 8000, "auto": true])
+        _ = try await api.bid(10599, max: 6300, auto: false)
+        #expect(fake.requests.last?.json == ["lotId": 10599, "max": 6300, "auto": false])
         #expect(bid.leading && bid.currentBid == 6250 && bid.extended)
         // the listing exactly as the bid left it, for the bid box and the watchlist's row
         #expect(bid.live?.bidCount == 6 && bid.live?.leaderId == "me" && bid.live?.buyNowPrice == nil && bid.live?.rev == 12)
@@ -386,7 +363,7 @@ struct BuyingTests {
         try await api.emailSeller(10600, message: "It has new tyres.", kind: "trade_in", trade: TradeIn(year: "2015", make: "Toyota", model: "Corolla", km: "120500", rego: "ABC 123"))
 
         let sent = fake.requests
-        #expect(sent.first { $0.path == "/api/bid" && $0.method == "POST" }?.json == ["lotId": 10599, "max": 8000])
+        #expect(sent.first { $0.path == "/api/bid" && $0.method == "POST" }?.json == ["lotId": 10599, "max": 8000, "auto": true])
         #expect(sent.first { $0.method == "DELETE" }?.json == ["lotId": 10599])
         #expect(sent.first { $0.path == "/api/offer" }?.json == ["lotId": 10599, "amount": 7000])
         #expect(sent.first { $0.path == "/api/balance" }?.json == ["op": "topup", "amount": 20, "method": "card", "sheet": true])

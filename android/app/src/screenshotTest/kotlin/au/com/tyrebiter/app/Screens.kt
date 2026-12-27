@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.Balance
+import au.com.tyrebiter.app.data.BidSide
 import au.com.tyrebiter.app.data.ChatDoc
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.FeedAdSlot
@@ -74,6 +75,7 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Spots
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.ui.AdOptions
+import au.com.tyrebiter.app.ui.ConfirmBidForm
 import au.com.tyrebiter.app.ui.AdSpots
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
@@ -560,6 +562,22 @@ private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {
 @Preview(name = "Listing, bidding", widthDp = 412, heightDp = 3000, showBackground = true)
 @Composable
 fun BiddingPreview() = Bidding(rememberScrollState())
+
+/** The steps before a bid is placed (each opens over the listing): a bid, all of which goes in, and an auto-bid. */
+@PreviewTest
+@Preview(name = "Confirm a bid", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun ConfirmBidPreview() = Frame(Tab.Discover, members, me()) {
+    val buy = shared.words.buy
+    val side = BidSide(bid = 500.0, bids = 4, start = 100.0)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        listOf(1100.0 to false, 900.0 to true).forEach { (amount, auto) ->
+            val check = au.com.tyrebiter.app.data.Bidding(buy.bidding).check(side, "Warn 12V winch", amount, auto)
+            Text(check.title, style = T.h)
+            ConfirmBidForm(check, "private", amount, buy, nav, busy = false, changeLabel = "Change amount", place = {}, makeAuto = {}, close = {})
+        }
+    }
+}
 
 @PreviewTest
 @Preview(name = "Listing, the seller and questions", widthDp = 412, heightDp = 2000, showBackground = true)

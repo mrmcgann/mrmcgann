@@ -122,8 +122,8 @@ ok('words: the same from the watchlist', quickBidHint(605, 700, true) === `Minim
 ok('words: selling: late bids and Buy Now', LIST_WORDS.closesLine('Fri 1st Jan').endsWith('A bid in the last 2 minutes adds 2 minutes, so nobody is sniped.') && PLAN_WORDS.closesLine('Fri 1st Jan').endsWith('A bid in the last 2 minutes adds 2 minutes, so nobody is sniped.')
   && LIST_WORDS.buyNowHint === 'A price someone can pay to buy it straight away, until bidding meets your reserve (or, with no reserve, until the first bid).');
 const here = [['src/components/BidPanel.tsx', ['bidHelp(', 'bidLeading(', 'bidOutbid(', 'BID_WORDS.withdrawAsk', 'reserveOpen(']], ['src/components/BidConfirm.tsx', ['CONFIRM_BID.lead(']], ['src/components/watchlist/WatchBoard.tsx', ['quickBidHint(floor, typed || min, reserveOpen(i))', 'data.reserve_met']],
-  ['mobile/src/ui/BidPanel.tsx', ['bidHelp(', 'bidLeading(', 'bidOutbid(', 'CONFIRM_BID.lead(', 'reserveOpen(']], ['web/src/app/shared/bid-panel.ts', ['bidHelp(this.minNext(), this.reserve())', 'd.reserve_met']], ['web/src/app/shared/bid-confirm.ts', ['w.lead(title(), typed(), reserve())']],
-  ['web/src/app/pages/member/watchlist.ts', ['quickHint(floor(b), typed() || nextBid(b), reserveOpen(b))', '[reserve]="reserveOpen(b)"']]];
+  ['mobile/src/ui/BidPanel.tsx', ['bidHelp(', 'bidLeading(', 'bidOutbid(', 'CONFIRM_BID.lead(', 'reserveOpen(']], ['web/src/app/shared/bid-panel.ts', ['reserve: this.reserve()', 'reserveOpen(']],
+  ['web/src/app/pages/member/watchlist.ts', ['reserve: !!i && reserveOpen(i)']]];
 for (const [p, need] of here) { const t = read(p); ok(`words: ${p} says it`, need.every((x) => t.includes(x)), need.filter((x) => !t.includes(x))); }
 
 // ---- the legal copy
@@ -131,11 +131,11 @@ const settings = marketplaceSettings({ selling: { model: 'platform' }, auction: 
 const filled = (doc) => JSON.stringify(legalDoc(doc, settings, { legalName: 'Tyrebiter Pty Ltd', abn: '', phone: '', email: '', siteUrl: 'https://tyrebiter.com.au' }));
 const BT = filled('terms'), ST = filled('seller-terms'), H = filled('help');
 ok('terms: 2 minutes, every time, for a bid and a withdrawal', BT.includes('A bid in the last 2 minutes moves the close 2 minutes later, every time') && BT.includes('a withdrawal in the last 2 minutes extends the close, like a bid'));
-ok('terms: how a maximum works, below the reserve and when two are the same', /<b>Your maximum bid\.<\/b> You enter the most you’d pay, and we bid for you/.test(BT) && /a maximum at or below the reserve goes in as your bid in full; with one above it, your bid goes to the reserve, and we bid for you from there/.test(BT)
-  && /the one who set it first is in front/.test(BT));
+ok('terms: how an auto-bid works, below the reserve and when two are the same', /<b>Bids and auto-bids\.<\/b> A bid goes in at the full amount you enter\. With an auto-bid, you enter the most you’d pay, and we bid for you/.test(BT)
+  && /an auto-bid at or below the reserve goes in as your bid in full; with one above it, your bid goes to the reserve, and we bid for you from there/.test(BT) && /so does the first of two auto-bids that are the same/.test(BT));
 ok('terms: until when Buy Now can be used, for buyers and sellers', /it can be used until bidding meets the reserve or, with no reserve, until the first bid/.test(BT) && /On an auction, Buy Now can be used until bidding meets your reserve or, with no reserve, until the first bid/.test(ST));
-ok('Help: late bids, maximums and Buy Now going', H.includes('A bid in the last 2 minutes adds 2 minutes to the close, every time') && H.includes('A bid in the last 2 minutes adds 2 minutes, every time.') && ['How does my maximum bid work?', 'Why has Buy Now gone from an auction?'].every((q) => H.includes(q)));
-ok('Help: a maximum below the reserve, in the same words as the terms', /a maximum at or below the reserve goes in as your bid in full, and with a higher one your bid goes to the reserve/.test(H));
+ok('Help: late bids, maximums and Buy Now going', H.includes('A bid in the last 2 minutes adds 2 minutes to the close, every time') && H.includes('A bid in the last 2 minutes adds 2 minutes, every time.') && ['What\'s the difference between a bid and an auto-bid?', 'Why has Buy Now gone from an auction?'].every((q) => H.includes(q)));
+ok('Help: an auto-bid below the reserve, in the same words as the terms', /an auto-bid at or below the reserve goes in as your bid in full, and with a higher one your bid goes to the reserve/.test(H));
 ok('the legal copy: no 10 minutes left anywhere', !/last 10 minutes|10 minutes later|10 minutes to the close/.test(BT + ST + H) && !/\b10 minutes\b.*close/.test(JSON.stringify([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP])));
 
 console.log(`${pass} passed, ${fail} failed`);

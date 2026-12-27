@@ -303,9 +303,10 @@ class TyrebiterApi(
     /** The member's own side of a listing (nothing when signed out). */
     suspend fun lotState(lotId: Long): LotMe? = decode(LotMeAnswer.serializer(), call("GET", "/api/lots/$lotId/me")).state
 
-    /** A maximum bid, in whole dollars. A 409 means the Terms have changed since the member accepted them. */
-    suspend fun bid(lotId: Long, max: Double): BidAnswer =
-        decode(BidAnswer.serializer(), call("POST", "/api/bid", buildJsonObject { put("lotId", lotId); put("max", max) }))
+    /** A bid in whole dollars, all of which goes in, or an auto-bid: the most they'd pay (migration 154). A 409 means the
+     *  Terms have changed since the member accepted them. */
+    suspend fun bid(lotId: Long, max: Double, auto: Boolean): BidAnswer =
+        decode(BidAnswer.serializer(), call("POST", "/api/bid", buildJsonObject { put("lotId", lotId); put("max", max); put("auto", auto) }))
 
     /** Takes the member's bid off: the listing as that leaves it (the price is worked out as if they'd never bid). */
     suspend fun withdrawBid(lotId: Long): LiveState? = decode(BidWithdrawn.serializer(), call("DELETE", "/api/bid", buildJsonObject { put("lotId", lotId) })).live

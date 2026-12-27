@@ -130,6 +130,9 @@ r = await as('A', `select place_bid(10432, 1500) r`); ok('A bids', r.rows?.[0]?.
 r = await as('B', `select place_bid(10432, 600) r`); ok('B at the minimum is outbid by A proxy', r.rows?.[0]?.r?.status === 'outbid' && Number(r.rows[0].r.current_bid) === 700, JSON.stringify(r));
 r = await as('B', `select place_bid(10432, 1500) r`); ok('tie goes to earlier max (A)', r.rows?.[0]?.r?.status === 'outbid' && Number(r.rows[0].r.current_bid) === 1500, JSON.stringify(r));
 r = await as('B', `select place_bid(10432, 2000) r`); ok('B takes lead one increment over A max', r.rows?.[0]?.r?.status === 'leading' && Number(r.rows[0].r.current_bid) === 1600 && r.rows[0].r.outbid_user === U.A, JSON.stringify(r));
+// the agent model has auto-bids only (migration 154 adds plain bids to the marketplace)
+r = await as('B', `select place_bid(10432, 1900, false) r`); ok('the agent model: a plain bid is a maximum there, and never goes down', r.error?.includes('max_not_higher'), JSON.stringify(r));
+r = await as('B', `select place_bid(10432, 2050, false) r`); ok('the agent model: and only goes as far as it needs to', r.rows?.[0]?.r?.auto === true && Number(r.rows[0].r.current_bid) === 1600 && r.rows[0].r.max === 2050, JSON.stringify(r));
 r = await as('A', `select * from max_bids`); ok('A sees only own max', r.rows?.length === 1 && r.rows[0].bidder_id === U.A);
 r = await as('A', `select * from lot_private`); ok('member cannot read reserve or leader max', r.rows?.length === 0);
 r = await as('A', `select reserve_met, has_reserve from lots where id=10432`); ok('reserve not met shown', r.rows?.[0]?.reserve_met === false && r.rows[0].has_reserve === true);
@@ -16009,7 +16012,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = await bid('BRB', LR, 604); ok('below the reserve: the next bid is a step above it', Number(r.error?.split('too_low:')[1]) === 605, JSON.stringify(r));
   r = await bid('BRB', LR, 700); b = await lot(LR);
   ok('below the reserve: a higher one goes in in full too, with nothing for the leader to answer it with', r.status === 'leading' && r.current_bid === 700 && r.outbid_user === U.BRA && (await rows(LR)) === 'A600 B700', JSON.stringify([r, await rows(LR)]));
-  r = await bid('BRB', LR, 700); ok('below the reserve: the leader can\'t bid the same again', r.error?.includes('max_not_higher'), JSON.stringify(r));
+  r = await bid('BRB', LR, 700); ok('below the reserve: the leader can\'t bid the same again', r.error?.includes('bid_rule:your bid goes up to $700 already'), JSON.stringify(r));
   await c.query(`update lots set ends_at = now() + interval '50 seconds' where id = $1`, [LR]);
   a = await lot(LR); r = await bid('BRB', LR, 850); b = await lot(LR);
   ok('below the reserve: the leader raising theirs puts it in in full, a bid like any other (late, so 2 minutes more)', r.status === 'leading' && r.current_bid === 850 && r.reserve_met === false && r.extended === true
@@ -16161,6 +16164,134 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`alter table lots disable trigger user`);
   await c.query(`delete from lots where id between 15300 and 15307`);
   await c.query(`alter table lots enable trigger user`);
+}
+
+// ---------- plain bids beside auto-bids (migration 154): all of a plain bid goes in, up to a limit; an auto-bid only as far as it needs to ----------
+{
+  Object.assign(U, { PLS: 'a1540000-0000-4000-8000-000000000001', PLA: 'a1540000-0000-4000-8000-000000000002', PLB: 'a1540000-0000-4000-8000-000000000003', PLC: 'a1540000-0000-4000-8000-000000000004' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'sal.154@x.example'), ($2, 'ann.154@x.example'), ($3, 'bob.154@x.example'), ($4, 'cam.154@x.example')`, [U.PLS, U.PLA, U.PLB, U.PLC]);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['PLS', 'Sal', '0491570331'], ['PLA', 'Ann', '0491570332'], ['PLB', 'Bob', '0491570333'], ['PLC', 'Cam', '0491570334']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Plain', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`select setval('lot_number_seq', greatest((select max(id) from lots), (select last_value from lot_number_seq)) + 100)`);
+  let r = await as('PLS', `select topup_start(100, 'card') t`), q;
+  await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_plain_154')`);
+  const put = async ({ title, start = 100, reserve = null, buy = null, left = '5 days' }) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, vehicle_type, state, suburb, postcode, start_price, method, seller_id, buy_now_price, condition, run_days, end_hour, pickup, shipping,
+        has_reserve, reserve_met, takes_offers, pay_methods, take)
+      values ($1, 'draft', $2, 'car-parts', 'part', 'QLD', 'Eagle Farm', '4009', $3, 'auction', $4, $5, 'used', 7, 19, 'allowed', '[]', $6, not $6, false, '{bank}', 'Tidy, off a wreck in the shed.')`,
+    [id, title, start, U.PLS, buy, reserve != null]);
+    await c.query(`insert into lot_private (lot_id, seller_address, reserve_price) values ($1, '3 Sample Road, Eagle Farm QLD 4009', $2)`, [id, reserve]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sal Plain', '{}', '{}')`, [id, U.PLS]);
+    const p = await as('PLS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`); if (p.error) ok(`plain bids: ${title} listed`, false, p.error);
+    const g = await as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status`); if (g.error) ok(`plain bids: ${title} live`, false, g.error);
+    await c.query(`update lots set ends_at = now() + $2::interval where id = $1`, [id, left]);
+    return id;
+  };
+  const lot = async (id) => (await c.query(`select l.status, l.current_bid::float bid, l.bid_count n, l.leader_id, l.reserve_met met, l.ends_at, l.buy_now_price::float buy, p.leader_max::float top
+    from lots l join lot_private p on p.lot_id = l.id where l.id = $1`, [id])).rows[0];
+  const run = async (who, sql) => { const x = await as(who, sql); return x.error ? { error: x.error } : x.rows[0].r; };
+  const plain = (who, id, max) => run(who, `select place_bid(${id}, ${max}, false) r`);
+  const auto = (who, id, max) => run(who, `select place_bid(${id}, ${max}, true) r`);
+  const drop = (who, id) => run(who, `select withdraw_bid(${id}) r`);
+  const mine = async (who, id) => { const x = await run(who, `select my_lot_state(${id}) r`); return [Number(x.my_max) || null, x.my_auto, x.is_leader]; };
+  const rows = async (id) => (await c.query(`select b.amount::float a, b.is_auto auto, b.bidder_id who from bids b where b.lot_id = $1 order by b.created_at, b.id`, [id])).rows
+    .map((x) => `${Object.keys(U).find((k) => U[k] === x.who)?.slice(2) || '?'}${x.a}${x.auto ? 'auto' : ''}`).join(' ');
+  const says = (x, words) => (x.error || '').includes(`bid_rule:${words}`);
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // the limit
+  q = (await c.query(`select bid_limit(0)::int none, bid_limit(1)::int one, bid_limit(99)::int low, bid_limit(100)::int hundred, bid_limit(500)::int five, bid_limit(24950)::int car, bid_limit(null)::int nothing`)).rows[0];
+  ok('the limit: ten times the price now, or $1,000 while that\'s under $100', q.none === 1000 && q.one === 1000 && q.low === 1000 && q.hundred === 1000 && q.five === 5000 && q.car === 249500 && q.nothing === 1000, JSON.stringify(q));
+
+  // no reserve: a plain bid goes in in full, an auto-bid only as far as it takes
+  const LA = await put({ title: 'Toyota tailgate' });
+  r = await plain('PLA', LA, 99); ok('plain: at least the starting price', Number(r.error?.split('too_low:')[1]) === 100, JSON.stringify(r));
+  r = await plain('PLA', LA, 1001); ok('plain: never over the limit, before anyone bids too', says(r, 'the most you can bid right now is $1,000. To go higher, set an auto-bid'), JSON.stringify(r));
+  r = await plain('PLA', LA, 500); let b = await lot(LA);
+  ok('plain: all of it goes in, whatever the next bid was', r.status === 'leading' && r.auto === false && r.current_bid === 500 && r.max === 500 && b.bid === 500 && b.top === 500 && b.n === 1 && (await rows(LA)) === 'A500', JSON.stringify([r, b, await rows(LA)]));
+  ok('plain: and it\'s theirs in full: their bid, not a maximum', eq(await mine('PLA', LA), [500, false, true]), JSON.stringify(await mine('PLA', LA)));
+  r = await plain('PLB', LA, 50000);
+  ok('plain: at $500, $50,000 is refused (Rory\'s own example), and nothing changes', says(r, 'the most you can bid right now is $5,000.') && eq(await lot(LA), b), JSON.stringify([r, await lot(LA)]));
+  r = await plain('PLB', LA, 5050); ok('plain: and one zero too many on the next bid always is', says(r, 'the most you can bid right now is $5,000.'), JSON.stringify(r));
+  r = await plain('PLA', LA, 600); ok('plain: a member in front can\'t raise their own price', says(r, 'you\'re already in front. To stay there, set an auto-bid') && eq(await lot(LA), b), JSON.stringify(r));
+  r = await auto('PLB', LA, 50000); b = await lot(LA);
+  ok('auto: no limit, as it only goes a step above', r.status === 'leading' && r.auto === true && r.current_bid === 505 && b.bid === 505 && b.top === 50000 && (await rows(LA)) === 'A500 B505', JSON.stringify([r, b, await rows(LA)]));
+  ok('auto: their side says it\'s a maximum', eq(await mine('PLB', LA), [50000, true, true]) && eq(await mine('PLA', LA), [500, false, false]), JSON.stringify([await mine('PLB', LA), await mine('PLA', LA)]));
+  q = (await c.query(`select title, body from notifications where user_id = $1 and kind = 'outbid' order by created_at desc limit 1`, [U.PLA])).rows[0];
+  ok('outbid: told to bid again (a bid or an auto-bid)', q?.body === 'The current bid is $505. Bid again to get back in front.', JSON.stringify(q));
+
+  // an auto-bid goes up and down while they lead
+  r = await auto('PLB', LA, 50000); ok('auto: the same again changes nothing', says(r, 'your bid goes up to $50,000 already. Enter a different amount to change it'), JSON.stringify(r));
+  r = await auto('PLB', LA, 2000); b = await lot(LA);
+  ok('auto: lowered (a zero too many, put right), with the price and the history as they were', r.status === 'leading' && r.current_bid === 505 && r.max === 2000 && b.top === 2000 && b.n === 2 && eq(await mine('PLB', LA), [2000, true, true]) && (await rows(LA)) === 'A500 B505', JSON.stringify([r, b]));
+  r = await auto('PLB', LA, 504); ok('auto: never below what they\'ve bid', says(r, 'you\'ve bid $505 already, so your maximum can\'t be lower than that'), JSON.stringify(r));
+  r = await auto('PLB', LA, 505); b = await lot(LA); ok('auto: down to their bid itself, so no more goes in', r.status === 'leading' && b.top === 505 && b.bid === 505, JSON.stringify([r, b]));
+  r = await plain('PLC', LA, 510); b = await lot(LA); ok('auto: and the next bid takes the lead', r.status === 'leading' && b.leader_id === U.PLC && b.bid === 510 && (await rows(LA)) === 'A500 B505 C510', JSON.stringify([r, b, await rows(LA)]));
+  r = await auto('PLB', LA, 1000); b = await lot(LA);
+  ok('auto: against a plain bid, a step above it', r.status === 'leading' && b.bid === 515 && b.top === 1000 && (await rows(LA)) === 'A500 B505 C510 B515', JSON.stringify([r, b, await rows(LA)]));
+
+  // a plain bid against another member's auto-bid
+  r = await plain('PLA', LA, 700); b = await lot(LA);
+  ok('plain against a higher auto-bid: it goes in, and the auto-bid answers a step above', r.status === 'outbid' && r.auto === false && r.current_bid === 705 && r.outbid_user === U.PLA && b.leader_id === U.PLB && b.top === 1000 && (await rows(LA)).endsWith('A700 B705auto')
+    && eq(await mine('PLA', LA), [700, false, false]), JSON.stringify([r, b, await rows(LA)]));
+  r = await plain('PLC', LA, 1000); b = await lot(LA);
+  ok('plain for the same as an auto-bid: the auto-bid was first, so it keeps the lead', r.status === 'outbid' && b.leader_id === U.PLB && b.bid === 1000 && (await rows(LA)).endsWith('C1000 B1000auto'), JSON.stringify([r, b, await rows(LA)]));
+  r = await plain('PLC', LA, 1500); b = await lot(LA);
+  ok('plain over an auto-bid that\'s all in: the lead, in full', r.status === 'leading' && r.outbid_user === U.PLB && b.leader_id === U.PLC && b.bid === 1500 && b.top === 1500 && (await rows(LA)).endsWith('B1000auto C1500'), JSON.stringify([r, b, await rows(LA)]));
+  r = await auto('PLB', LA, 2500); r = await plain('PLA', LA, 3000); b = await lot(LA);
+  ok('plain over an auto-bid with some to go: that goes in first, then all of theirs', r.status === 'leading' && b.bid === 3000 && b.leader_id === U.PLA && (await rows(LA)).endsWith('B1510 B2500auto A3000'), JSON.stringify([r, b, await rows(LA)]));
+
+  // taking bids off: what a member bid in full stands
+  r = await auto('PLC', LA, 9000); b = await lot(LA); ok('(an auto-bid in front of a plain one)', b.leader_id === U.PLC && b.bid === 3010, JSON.stringify(b));
+  r = await drop('PLC', LA); b = await lot(LA);
+  ok('taken off: the plain bid behind it is in front at all of it', b.leader_id === U.PLA && b.bid === 3000 && b.top === 3000 && (await rows(LA)).endsWith('A3000') && !(await rows(LA)).includes('C'), JSON.stringify([r, b, await rows(LA)]));
+  r = await drop('PLB', LA); b = await lot(LA);
+  ok('taken off: and stays there with nobody left behind it', b.leader_id === U.PLA && b.bid === 3000 && b.top === 3000 && (await rows(LA)) === 'A500 A700 A3000', JSON.stringify([r, b, await rows(LA)]));
+  r = await auto('PLA', LA, 4000); b = await lot(LA);
+  ok('auto: a member in front with a plain bid sets one, and the price stays', r.status === 'leading' && r.current_bid === 3000 && b.bid === 3000 && b.top === 4000 && b.n === 3 && eq(await mine('PLA', LA), [4000, true, true]), JSON.stringify([r, b]));
+  await auto('PLB', LA, 3500); r = await drop('PLB', LA); b = await lot(LA);
+  ok('taken off: with an auto-bid on top, back to what they bid in full, never lower', b.leader_id === U.PLA && b.bid === 3000 && b.top === 4000 && eq(await mine('PLA', LA), [4000, true, true]), JSON.stringify([r, b, await rows(LA)]));
+  r = await auto('PLA', LA, 3000); b = await lot(LA);
+  ok('auto: taken back down to their plain bid, it\'s their bid again', b.top === 3000 && eq(await mine('PLA', LA), [3000, false, true]), JSON.stringify([r, b, await mine('PLA', LA)]));
+
+  // a reserve still to meet, with a Buy Now price
+  const LB = await put({ title: 'Isuzu gearbox', reserve: 2000, buy: 3000 });
+  r = await plain('PLA', LB, 900); b = await lot(LB);
+  ok('below the reserve: a plain bid in full', r.status === 'leading' && r.reserve_met === false && b.bid === 900 && !b.met && b.buy === 3000, JSON.stringify([r, b]));
+  r = await plain('PLA', LB, 904); ok('below the reserve: a member in front bids again to meet it, a step above at least', Number(r.error?.split('too_low:')[1]) === 905, JSON.stringify(r));
+  await c.query(`update lots set ends_at = now() + interval '40 seconds' where id = $1`, [LB]); let a = await lot(LB);
+  r = await plain('PLA', LB, 1200); b = await lot(LB);
+  ok('below the reserve: and it goes in in full, a bid like any other (late, so 2 minutes more)', r.status === 'leading' && r.auto === false && r.current_bid === 1200 && r.extended === true && b.bid === 1200 && b.n === 2
+    && Math.round((new Date(b.ends_at) - new Date(a.ends_at)) / 1000) === 120 && (await rows(LB)) === 'A900 A1200' && eq(await mine('PLA', LB), [1200, false, true]), JSON.stringify([r, b, await rows(LB)]));
+  r = await plain('PLB', LB, 3000); ok('Buy Now: a plain bid of its price is refused: they can have it now for that', says(r, 'Buy Now is $3,000, so buy it now for that, or bid less'), JSON.stringify(r));
+  r = await plain('PLB', LB, 3500); ok('Buy Now: and one above it', says(r, 'Buy Now is $3,000, so buy it now for that, or bid less'), JSON.stringify(r));
+  r = await plain('PLB', LB, 2900); b = await lot(LB);
+  ok('reserve: a plain bid above it goes in in full too, and Buy Now goes', r.status === 'leading' && r.reserve_met === true && b.bid === 2900 && b.met && b.buy === null, JSON.stringify([r, b]));
+  r = await plain('PLA', LB, 3100); b = await lot(LB); ok('Buy Now: once it\'s gone, a bid can go past what it was', r.status === 'leading' && b.bid === 3100, JSON.stringify([r, b]));
+  r = await auto('PLC', LB, 40000); b = await lot(LB); ok('auto: past the reserve, a step at a time whatever the maximum', b.bid === 3110 && b.leader_id === U.PLC, JSON.stringify([r, b]));
+
+  // Buy Now's price is what the next bid would be, or less: they can have it now for that, so there's no bidding less
+  const LD = await put({ title: 'Warn winch', reserve: 1000, buy: 1000 });
+  await plain('PLA', LD, 990); r = await plain('PLB', LD, 995); b = await lot(LD); ok('(bidding a step below Buy Now)', r.status === 'leading' && b.bid === 995 && b.buy === 1000 && !b.met, JSON.stringify([r, b]));
+  r = await plain('PLA', LD, 1000); ok('Buy Now: once the next bid is its price, only Buy Now makes sense', says(r, 'Buy Now is $1,000, so buy it now for that') && !r.error.includes('bid less'), JSON.stringify(r));
+  r = await plain('PLB', LD, 1000); ok('Buy Now: for the member in front too', says(r, 'Buy Now is $1,000, so buy it now for that') && !r.error.includes('bid less'), JSON.stringify(r));
+  r = await auto('PLA', LD, 1200); b = await lot(LD); ok('Buy Now: an auto-bid past it goes to the reserve, and Buy Now goes', r.status === 'leading' && b.bid === 1000 && b.met && b.buy === null && b.top === 1200, JSON.stringify([r, b]));
+  const LE = await put({ title: 'Alloy wheels', start: 900, buy: 950 });
+  r = await plain('PLA', LE, 950); ok('Buy Now: before anyone bids, the starting price is less', says(r, 'Buy Now is $950, so buy it now for that, or bid less'), JSON.stringify(r));
+
+  // a caller that doesn't say (the first website, the first app, the auctioneer) still sets a maximum
+  const LC = await put({ title: 'Nissan canopy' });
+  r = await run('PLA', `select place_bid(${LC}, 800) r`); b = await lot(LC); ok('not said: an auto-bid, as it always was', r.auto === true && b.bid === 100 && b.top === 800, JSON.stringify([r, b]));
+  r = await run('PLB', `select place_bid(${LC}, 300, null) r`); b = await lot(LC); ok('not said (null): the same', r.auto === true && b.bid === 305 && b.leader_id === U.PLA, JSON.stringify([r, b]));
+
+  // who can use what
+  for (const f of ['bid_limit(1)', `place_bid_for('${U.PLA}', ${LC}, 900, 'online', false)`]) { r = await as('PLB', `select ${f}`); ok(`plain bids: ${f.split('(')[0]} is the engine's own`, !!r.error, JSON.stringify(r)); }
+  q = (await c.query(`select has_function_privilege('anon', 'place_bid(bigint, numeric, boolean)', 'execute') anon, has_function_privilege('authenticated', 'place_bid(bigint, numeric, boolean)', 'execute') member,
+    (select count(*)::int from pg_proc where proname in ('place_bid', 'place_bid_for')) n`)).rows[0];
+  ok('plain bids: one way to bid each, members only', !q.anon && q.member && q.n === 2, JSON.stringify(q));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

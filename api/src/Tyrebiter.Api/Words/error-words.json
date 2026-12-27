@@ -316,6 +316,12 @@
     "punct": true,
     "trim": true
    },
+   "bid_rule": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "bidder_not_found": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",

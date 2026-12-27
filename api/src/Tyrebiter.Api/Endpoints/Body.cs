@@ -132,6 +132,9 @@ public sealed class Body(JsonObject o, bool parsed = true)
     /// <summary>if (b.key): false for absent, null, false, 0, NaN and "".</summary>
     public bool Truthy(string key) => Has(key) && Js.Truthy(this[key]);
 
+    /// <summary>b.key === false: exactly the value false (not null, not missing, not "false").</summary>
+    public bool IsFalse(string key) => this[key] is JsonValue v && v.GetValueKind() == JsonValueKind.False;
+
     /// <summary>typeof b.key === "string".</summary>
     public string? Text(string key) => this[key] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
 

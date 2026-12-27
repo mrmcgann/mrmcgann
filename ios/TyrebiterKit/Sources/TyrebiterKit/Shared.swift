@@ -241,6 +241,8 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var gate: WordSet
     public var bid: WordSet
     public var confirm: WordSet
+    /// A bid or an auto-bid (migration 154): the sentences `Bidding` fills.
+    public var bidding: WordSet
     public var buyNow: WordSet
     public var closed: WordSet
     public var offer: WordSet
@@ -296,7 +298,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, delivery, ship, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
-        case shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer, makeOffer, soldByOffer, arrange, fellThrough
+        case bidding, shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer, makeOffer, soldByOffer, arrange, fellThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -304,6 +306,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         gate = c.or(.gate, WordSet())
         bid = c.or(.bid, WordSet())
         confirm = c.or(.confirm, WordSet())
+        bidding = c.or(.bidding, WordSet())
         buyNow = c.or(.buyNow, WordSet())
         closed = c.or(.closed, WordSet())
         offer = c.or(.offer, WordSet())

@@ -1,6 +1,7 @@
 {
   "state": {
     "my_max": 6000,
+    "my_auto": true,
     "watched": true,
     "is_leader": true,
     "is_seller": false,
