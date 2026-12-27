@@ -249,7 +249,7 @@ struct ListingBody: View {
                 if slides.isEmpty {
                     GeometryReader { geo in
                         CarArt(type: lot.vehicleType ?? app.shared.category(lot.category)?.silhouette)
-                            .frame(width: geo.size.width * (window.side ? 0.56 : 0.8))
+                            .frame(width: geo.size.width * (window.side ? 0.56 : 0.89))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                             .padding(.bottom, 24)
                     }

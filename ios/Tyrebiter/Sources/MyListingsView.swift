@@ -66,7 +66,7 @@ struct MyListingsView: View {
             if shown.isEmpty {
                 Text(Words.myNoneInTab(tabs.first { $0.key == current }?.label ?? "")).font(Txt.muted).foregroundStyle(Palette.muted)
             }
-            CardGrid(min: 340, rows: 18, even: true) {
+            CardGrid(min: 340, rows: 20, even: true) {
                 ForEach(shown) { l in
                     NavigationLink(value: Route.myListing(id: l.id)) { MyListingRow(listing: l) }
                         .buttonStyle(PressStyle())

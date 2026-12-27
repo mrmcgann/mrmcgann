@@ -74,13 +74,17 @@ enum Easel {
         if let scroller = scroller(in: front(window)) {
             let inset = scroller.adjustedContentInset
             let step = scroller.bounds.height - inset.top - inset.bottom - 60
+            func foot() -> CGFloat { scroller.contentSize.height + inset.bottom - scroller.bounds.height }
             while shots.count < pages, step > 100 {
-                let end = scroller.contentSize.height + inset.bottom - scroller.bounds.height
+                // a page that's drawn as it's reached grows on the way down: at what looks like its foot, look again
+                if scroller.contentOffset.y >= foot() - 1 { try await Task.sleep(for: .milliseconds(400)) }
+                let end = foot()
                 guard scroller.contentOffset.y < end - 1 else { break }
                 scroller.setContentOffset(CGPoint(x: scroller.contentOffset.x, y: min(scroller.contentOffset.y + step, end)), animated: false)
                 try await Task.sleep(for: .milliseconds(600))
                 shots.append(photograph(window))
             }
+            say("  \(Int(scroller.contentSize.height)) tall, stopped at \(Int(scroller.contentOffset.y)) of \(Int(foot())), under \(Int(inset.bottom))")
         }
         let night = window.traitCollection.userInterfaceStyle == .dark
         window.isHidden = true
