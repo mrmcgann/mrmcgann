@@ -124,7 +124,10 @@ private struct FitsSheet: ViewModifier {
     @Environment(\.sheetHolds) private var sheet
 
     func body(content: Content) -> some View {
-        content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheet?.told($0) }
+        content.onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            // not while it's first laid out in no width at all, a word to a line
+            if size.width >= Layouts.sheet - 1 { sheet?.told(size.height) }
+        }
     }
 }
 
