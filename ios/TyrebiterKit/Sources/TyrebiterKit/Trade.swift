@@ -3,7 +3,7 @@ import Foundation
 // Problems with a trade (migration 96; src/lib/shipping.ts and src/lib/disputes.ts): cancelling a sale that isn't sent
 // a week after the seller confirmed the payment (the reference site's rule), the refund the seller owes, and a dispute report.
 // The sentences are the website's, held to them by tests/fixtures/words/app.json's cancelLine, cancelledLine, refundLine
-// and disputeLine cases; the reasons and outcomes are shared.json's buy.dispute.
+// and disputeLine cases; the report itself, and its words, are Disputes.swift's.
 
 /// A purchase's or a sale's latest dispute report (sale_contacts()' dispute): where it's up to, its days on the seller's clock.
 public struct DisputeSummary: Decodable, Sendable, Hashable {
@@ -31,37 +31,6 @@ public struct DisputeSummary: Decodable, Sendable, Hashable {
     }
 
     public var open: Bool { status == "open" }
-}
-
-/// A dispute report's words (shared.json buy.dispute): a few lines, each reason (what the buyer picks, what the seller's
-/// told the buyer says) and how one ended.
-public struct DisputeWords: Decodable, Sendable, Hashable {
-    public struct Reason: Decodable, Sendable, Hashable { public var key: String; public var label: String; public var said: String }
-    public struct Outcome: Decodable, Sendable, Hashable { public var key: String; public var label: String; public var words: String }
-
-    public var text: [String: String]
-    public var reasons: [Reason]
-    public var outcomes: [Outcome]
-
-    public init(text: [String: String] = [:], reasons: [Reason] = [], outcomes: [Outcome] = []) {
-        self.text = text; self.reasons = reasons; self.outcomes = outcomes
-    }
-
-    enum CodingKeys: String, CodingKey { case reasons, outcomes }
-
-    public init(from decoder: Decoder) throws {
-        let all = (try? decoder.singleValueContainer().decode([String: JSON].self)) ?? [:]
-        text = all.compactMapValues(\.string)
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        reasons = c.or(.reasons, [])
-        outcomes = c.or(.outcomes, [])
-    }
-
-    public subscript(_ key: String) -> String { text[key] ?? key }
-
-    /// A reason by its key (anything else is "Something else", the last).
-    public func reason(_ key: String?) -> Reason? { reasons.first { $0.key == key } ?? reasons.last }
-    public func outcomeWords(_ key: String?) -> String { outcomes.first { $0.key == key }?.words ?? "" }
 }
 
 extension Words {

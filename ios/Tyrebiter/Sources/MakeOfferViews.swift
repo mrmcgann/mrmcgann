@@ -315,7 +315,8 @@ struct MakeOfferSheet: View {
             }
             if !choices.isEmpty { DeliveryPicker(choices: choices, quantity: quantity, draft: $draft, combine: combine) }
             VStack(alignment: .leading, spacing: 6) {
-                DeliveryTotals(price: Double(quantity) * (typed ?? 0), choice: draft.chosen(choices), quantity: quantity, pay: w["pay"])
+                // what they'd pay, once there's an amount
+                if let typed, typed > 0 { DeliveryTotals(price: Double(quantity) * typed, choice: draft.chosen(choices), quantity: quantity, pay: w["pay"]) }
                 Text(payNote).font(Txt.small).foregroundStyle(Palette.muted)
             }
             Text(Words.fill(w["rules"], ["most": "\(MakeOffer.most)"])).font(Txt.small).foregroundStyle(Palette.muted)

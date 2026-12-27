@@ -32,10 +32,10 @@ struct SellingTests {
             #expect(Words.listTitleExample(sell.titleExamples[c["category"]?.string ?? ""], suggestion: c["suggestion"]?.string) == c["out"]?.string)
         }
         // a live listing, changed until the first bid
-        #expect(Self.list("saved").count == 4)
+        #expect(Self.list("saved").count == 6)
         for c in Self.list("kindLive") { #expect(Words.listKindLive(c["label"]?.string ?? "", one: c["one"]?.string ?? "") == c["out"]?.string) }
         for c in Self.list("closesLive") { #expect(Words.listClosesLive(c["when"]?.string ?? "") == c["out"]?.string) }
-        for c in Self.list("saved") { #expect(Words.listSaved(paid: c["paid"]?.string, closes: c["closes"]?.string) == c["out"]?.string, "\(c)") }
+        for c in Self.list("saved") { #expect(Words.listSaved(paid: c["paid"]?.string, closes: c["closes"]?.string, account: c["account"]?.bool ?? false) == c["out"]?.string, "\(c)") }
         for c in Self.list("payAndSave") { #expect(Words.listPayAndSave(c["due"]?.number ?? 0) == c["out"]?.string) }
     }
 
@@ -123,7 +123,7 @@ struct SellingTests {
             switch (r.method, r.path) {
             case ("POST", "/api/listings") where r.json?["op"]?.string == "edit":
                 // a higher price band: the amount, until it's sent back as pay
-                return r.json?["pay"] == nil ? (402, #"{"error":"It's now in a higher price band: $20 to pay.","code":"edit_fee","due":20}"#)
+                return r.json?["pay"] == nil ? (402, #"{"error":"It's now in a higher price band: $20 to pay.","code":"edit_fee","due":20,"account":true}"#)
                     : (200, #"{"ok":true,"paid":20,"ends_at":"2026-12-26T08:00:00+00:00","extended":false}"#)
             case ("POST", "/api/listings"): return (200, #"{"ok":true,"id":42}"#)
             case ("GET", "/api/listings?id=43"):
@@ -149,7 +149,7 @@ struct SellingTests {
         let draft = try await api.listingDraft(42)
         #expect(draft.photos.map(\.id) == ["a", "b"] && draft.photos.first?.url == "https://p/a.jpg")
         #expect(draft.form.text("asking_price") == "32500" && draft.form.flag("near_offer") && draft.confirmed && draft.mediaMax == 20)
-        #expect(draft.form.shipping.first?.label == "Brisbane" && draft.form.shipping.first?.cost == "0")
+        #expect(draft.form.shipping == [ShipRow(label: "Brisbane", cost: "0")] && draft.shipTemplate == nil)
         #expect(draft.bank?.bsb == "064000" && draft.editState == nil)
 
         let photo = try await api.addListingPhoto(lotId: 42, jpeg: Data([0xFF, 0xD8, 0xFF, 0xD9]))
@@ -170,7 +170,7 @@ struct SellingTests {
         let live = try await api.listingDraft(43)
         #expect(live.status == "live" && live.editState == "open" && live.locks.contains("state") && live.closes == "2026-12-26T08:00:00+00:00")
         let fee = await #expect(throws: APIFailure.self) { try await api.saveEdit(43, form: live.form) }
-        #expect(fee?.code == "edit_fee" && fee?.due == 20 && fee?.message.contains("$20") == true)
+        #expect(fee?.code == "edit_fee" && fee?.due == 20 && fee?.account == true && fee?.message.contains("$20") == true)
         #expect(fake.requests.last?.json?["op"]?.string == "edit" && fake.requests.last?.json?["id"]?.number == 43 && fake.requests.last?.json?["pay"] == nil)
         let saved = try await api.saveEdit(43, form: live.form, pay: 20)
         #expect(saved.paid == 20 && saved.endsAt == "2026-12-26T08:00:00+00:00" && !saved.extended)

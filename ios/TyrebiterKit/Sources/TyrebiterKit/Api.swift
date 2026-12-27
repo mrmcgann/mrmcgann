@@ -22,14 +22,17 @@ public struct APIFailure: Error, Equatable, Sendable {
     public var blockers: [String]
     /// What it costs to go ahead (a live listing's change into a higher price band: code "edit_fee").
     public var due: Double?
+    /// And that it goes on the business's monthly account (migration 82), not off the balance.
+    public var account: Bool
 
-    public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = [], due: Double? = nil) {
+    public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = [], due: Double? = nil, account: Bool = false) {
         self.status = status
         self.message = message
         self.code = code
         self.fields = fields
         self.blockers = blockers
         self.due = due
+        self.account = account
     }
 
     // not "you're offline": it may be Tyrebiter that can't be reached (Reach shows the banner then)
@@ -41,7 +44,7 @@ public struct APIFailure: Error, Equatable, Sendable {
     /// Not signed in (or not any more): the member signs in again.
     public var isSignedOut: Bool { status == 401 && code != "two_step" }
 
-    /// The API's refusal as it sent it: { error, code, errors, blockers, due }.
+    /// The API's refusal as it sent it: { error, code, errors, blockers, due, account }.
     static func from(_ data: Data, status: Int) -> APIFailure {
         struct Answer: Decodable {
             var error: String?
@@ -49,12 +52,13 @@ public struct APIFailure: Error, Equatable, Sendable {
             var errors: [String: String]?
             var blockers: [String]?
             var due: JSON?
+            var account: JSON?
         }
         let a = try? JSONDecoder().decode(Answer.self, from: data)
         let fields = a?.errors ?? [:]
         let message = a?.error ?? fields.values.sorted().first ?? fallback
         let due = a?.due.map(\.jsNumber).flatMap { $0.isFinite ? $0 : nil }
-        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [], due: due)
+        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [], due: due, account: a?.account?.bool ?? false)
     }
 }
 
@@ -77,6 +81,34 @@ public struct APIRequest: Sendable, Equatable {
         self.body = body
         self.contentType = contentType
         self.device = device
+    }
+}
+
+/// A form with files in it, as a browser sends one (multipart/form-data): a listing's photos, a report's pictures.
+struct Multipart {
+    struct File {
+        var name: String
+        var filename: String
+        /// A JPEG the app has redrawn.
+        var data: Data
+    }
+
+    let contentType: String
+    let body: Data
+
+    init(fields: [(String, String)] = [], files: [File]) {
+        let boundary = "tyrebiter-\(UUID().uuidString)"
+        var out = Data()
+        func line(_ s: String) { out.append(Data(s.utf8)) }
+        for (name, value) in fields { line("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n") }
+        for f in files {
+            line("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(f.name)\"; filename=\"\(f.filename)\"\r\nContent-Type: image/jpeg\r\n\r\n")
+            out.append(f.data)
+            line("\r\n")
+        }
+        line("--\(boundary)--\r\n")
+        body = out
+        contentType = "multipart/form-data; boundary=\(boundary)"
     }
 }
 

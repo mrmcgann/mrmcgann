@@ -36,8 +36,8 @@ extension Route {
         case .discover, .categories, .results, .listing, .watchlists, .recentlyViewed, .stores, .store, .compare,
              .member, .myListings, .chats: .full
         case .search, .notifications, .savedSearches, .purchases, .purchase, .chat, .lotChat, .listItem, .myListing,
-             .legal, .help, .finance, .insurance: .page
-        case .account, .details, .alerts, .balance, .deleteAccount, .security, .savedCards: .form
+             .shippingTemplates, .dispute, .legal, .help, .finance, .insurance: .page
+        case .account, .details, .alerts, .balance, .deleteAccount, .security, .savedCards, .fileDispute: .form
         case .signIn, .join, .forgot: .narrow
         }
     }

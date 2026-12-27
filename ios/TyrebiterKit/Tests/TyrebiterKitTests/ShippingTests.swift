@@ -126,6 +126,7 @@ struct ShippingTests {
 
     @Test func byDestination() throws {
         // where a shipping option delivers to, in words, for every one (migration 94)
+        for c in Self.list("costText") { #expect(Words.costText(c["cost"]?.number) == c["out"]?.string, "\(c)") }
         #expect(Self.list("shipPlace").count == 13)
         for c in Self.list("shipPlace") {
             let code = c["code"].flatMap { $0.isNull ? nil : $0.string }

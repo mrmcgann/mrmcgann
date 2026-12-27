@@ -4,9 +4,10 @@ import TyrebiterKit
 import UIKit
 
 /// List an item, the reference site's way, in the app (migration 52; phase 3, part 3): what it is (its title, with the
-/// categories it could go in: register section 105) and its kind, the details, photos, the price (an auction, an asking price (migration 64) or, for parts, Buy Now only with a quantity (migration
-/// 89)), pick-up and payment, then the seller's promises and
-/// how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft as it's done and the
+/// categories it could go in: register section 105) and its kind, the details, photos, the price (an auction, an asking price
+/// (migration 64) or, for parts, Buy Now only with a quantity (migration 89)), pick-up and shipping (on one of their shipping
+/// templates if they like: migration 92) and payment, then the seller's promises and how it's shown, paid from the balance, on
+/// a business's monthly account or by card; it goes live straight away. Each step is saved as a draft as it's done and the
 /// API checks it in the website's words, so a draft can be finished here or on the website. And (migration 57) a change to
 /// their live listing until the first bid: every part in one place, saved together, what stays once it's live shown as it
 /// is. Every word is the website's (shared.json "words.sell", and "words.mine" for editing).
@@ -16,6 +17,8 @@ struct ListItemView: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.dismiss) private var dismiss
     let draftId: Int64?
+    /// The step it opens on, when that isn't where a draft's up to (the pictures').
+    var opens: String?
 
     @State private var id: Int64?
     @State private var form = ListingForm()
@@ -40,7 +43,7 @@ struct ListItemView: View {
     @State private var editState: String?
     @State private var locks: [String] = []
     @State private var closes: String?
-    /// A change into a higher price band: what it costs, asked before it comes off the balance.
+    /// A change into a higher price band: what it costs, asked before it comes off the balance or goes on a business's account.
     @State private var fee: Fee?
     @State private var saved: String?
     /// What its title says (register section 105): the categories offered for it, and its year, make and model.
@@ -49,6 +52,9 @@ struct ListItemView: View {
     @State private var listOpen = true
     /// The details filled in from the title, so another title can change them (never what they typed).
     @State private var filled: [String: String] = [:]
+    /// Their shipping templates (migration 92), and the one it's on: its pick-up and shipping, until they change either.
+    @State private var templates: [ShippingTemplate] = []
+    @State private var template: Int64?
 
     struct Finished: Equatable {
         var live: Bool
@@ -58,6 +64,8 @@ struct ListItemView: View {
     struct Fee: Equatable {
         var due: Double
         var text: String
+        /// on a business's monthly account, not off the balance
+        var account = false
     }
 
     /// The parts of a live listing that can change, each its own tab (the website's EDIT_STEPS).
@@ -430,44 +438,12 @@ struct ListItemView: View {
         let methods = form.list("pay_methods")
         return VStack(alignment: .leading, spacing: 16) {
             Text(w?.list["delivery"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            Text(w?.list["pickup"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-            ForEach(w?.pickups ?? [], id: \.value) { p in
-                RadioRow(label: p.label, on: form.text("pickup") == p.value) { form.set("pickup", p.value) }
-            }
-            // shipping, one of the reference site's ways (migration 90): free, the seller's costs, arranged after the sale, or none
-            if form.text("pickup") == "must" {
-                Text(w?.list["shipMust"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-            } else {
-                Text(w?.list["shipping"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                ForEach(shipModes, id: \.value) { m in
-                    RadioRow(label: m.label, on: form.shipMode == m.value) { form.setShipMode(m.value) }
-                }
-                switch form.shipMode {
-                case "free": Text(w?.list["shipFreeHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                case "later": Text(w?.list["shipLaterHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                case "costs":
-                    ForEach(Array(form.shipping.enumerated()), id: \.offset) { i, _ in
-                        HStack(alignment: .bottom, spacing: 10) {
-                            FieldBox(label: w?.list["shipping"] ?? "", text: shipBinding(i, label: true), placeholder: w?.list["shipWhere"] ?? "")
-                            FieldBox(label: "$", text: shipBinding(i, label: false), kind: .decimal).frame(width: 96)
-                            Button(w?.list["remove"] ?? "") { var list = form.shipping; list.remove(at: i); form.shipping = list }
-                                .font(Txt.strong).foregroundStyle(Palette.badInk).padding(.bottom, 16)
-                        }
-                    }
-                    if form.shipping.count < (w?.shipMax ?? 10) {
-                        Button(w?.list["addShip"] ?? "") { form.shipping = form.shipping + [(label: "", cost: "")] }.font(Txt.strong).foregroundStyle(Palette.blue)
-                    }
-                    Text(w?.list["shipHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                    // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
-                    if buyOnly && (Int(form.text("quantity")) ?? 1) > 1 {
-                        Text(w?.list["shipPer"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                        ForEach(w?.shipPers ?? [], id: \.value) { p in
-                            RadioRow(label: p.label, on: (form.text("ship_per").isEmpty ? "item" : form.text("ship_per")) == p.value) { form.set("ship_per", p.value) }
-                        }
-                    }
-                default: EmptyView()
-                }
-            }
+            templateChoice
+            // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
+            ShippingParts(form: form, several: buyOnly && (Int(form.text("quantity")) ?? 1) > 1, change: ShippingChanges(
+                pickup: { p in ship { $0.set("pickup", p) } }, mode: { m in ship { $0.setShipMode(m) } }, row: { shipRow($0) },
+                add: { ship { $0.shipping.append(ShipRow()) } }, remove: { i in ship { if $0.shipping.indices.contains(i) { $0.shipping.remove(at: i) } } },
+                per: { p in ship { $0.set("ship_per", p) } }))
             Text(w?.list["payHow"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
             ForEach(w?.payMethods ?? [], id: \.value) { m in
                 CheckRow(label: m.label, on: methods.contains(m.value)) {
@@ -480,6 +456,55 @@ struct ListItemView: View {
             Text((asking ? w?.list["payHintAsking"] : w?.list["payHint"]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             stepNav(next: w?.list["review"] ?? "") { await save(then: "confirm") }
         }
+        // as the step opens, and again once they're back from changing one
+        .onAppear { Task { await loadTemplates() } }
+    }
+
+    /// One of their shipping templates (migration 92), its pick-up and shipping filled in below; changing either takes it
+    /// off. And on to their templates, to make one or change one.
+    @ViewBuilder
+    private var templateChoice: some View {
+        if let tw = app.words.templates {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(tw["pick"]).font(Txt.label).foregroundStyle(Palette.ink)
+                if !templates.isEmpty {
+                    SelectBox(label: tw["pick"], options: [FilterOption(value: "", label: tw["pickNone"])] + templates.map { FilterOption(value: String($0.id), label: $0.name) },
+                              selected: template.map { String($0) } ?? "") { use(template: Int64($0)) }
+                    if let on = templates.first(where: { $0.id == template }) {
+                        Text(tw["pickOn", ["name": on.name]]).font(Txt.small).foregroundStyle(Palette.muted)
+                    }
+                }
+                Button(tw["manage"]) { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+        }
+    }
+
+    /// The one it's on may have changed (it takes what's in it now), or gone (it keeps its shipping). Without them, the
+    /// step's as it was.
+    private func loadTemplates() async {
+        guard let mine = try? await app.api.shippingTemplates() else { return }
+        templates = mine.templates
+        if template != nil { use(template: template) }
+    }
+
+    /// On one of their templates: its pick-up and shipping filled in. None: what's there stays, off any template.
+    private func use(template to: Int64?) {
+        let on = templates.first { $0.id == to }
+        template = on?.id
+        if let on { form.use(on) }
+        problem = nil
+    }
+
+    /// Pick-up or shipping changed here: it comes off its template.
+    private func ship(_ change: (inout ListingForm) -> Void) {
+        change(&form)
+        template = nil
+    }
+
+    /// One of the seller's own costs.
+    private func shipRow(_ i: Int) -> Binding<ShipRow> {
+        Binding(get: { form.shipping.indices.contains(i) ? form.shipping[i] : ShipRow() },
+                set: { row in ship { if $0.shipping.indices.contains(i) { $0.shipping[i] = row } } })
     }
 
     @ViewBuilder
@@ -540,8 +565,12 @@ struct ListItemView: View {
                 if let fee {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(fee.text).font(Txt.body).foregroundStyle(Palette.ink)
-                        PillButton(title: busy ? (w?.list["saving"] ?? "") : Words.listPayAndSave(fee.due), wide: true) { Task { await saveEdit(pay: fee.due) } }
+                        PillButton(title: busy ? (w?.list["saving"] ?? "") : fee.account ? (app.words.invoicing?.edit(fee.due) ?? "") : Words.listPayAndSave(fee.due), wide: true) {
+                            Task { await saveEdit(pay: fee.due) }
+                        }
+                        .disabled(busy)
                         PillButton(title: w?.list["keepPrice"] ?? "", kind: .white, wide: true) { self.fee = nil }
+                            .disabled(busy)
                     }
                     .padding(16)
                     .filled(Palette.sunSoft, radius: 18)
@@ -582,23 +611,25 @@ struct ListItemView: View {
         }
     }
 
-    /// Saves every part together, checked by the API in the website's words; a higher price band asks to pay the
-    /// difference first.
+    /// Saves every part together, checked by the API in the website's words; a higher price band asks to pay the difference
+    /// first, then `pay` is sent back to take it from the balance or put it on the account.
     private func saveEdit(pay: Double? = nil) async {
         guard let id, !busy else { return }
+        // agreed to on the screen: it says whether the difference comes off the balance or goes on the business's account
+        let account = pay != nil && fee?.account == true
         busy = true
         problem = nil
         saved = nil
         defer { busy = false }
         do {
-            let d = try await app.api.saveEdit(id, form: form, pay: pay)
+            let d = try await app.api.saveEdit(id, form: form, template: template, pay: pay)
             fee = nil
             if let ends = d.endsAt { closes = ends }
             let state = form.text("state")
             let zone = app.shared.zone(state.isEmpty ? nil : state)
-            saved = Words.listSaved(paid: d.paid > 0 ? Words.moneyAuto(d.paid) : nil, closes: d.extended && d.endsAt != nil ? Words.closeLabel(d.endsAt, zone: zone) : nil)
+            saved = Words.listSaved(paid: d.paid > 0 ? Words.moneyAuto(d.paid) : nil, closes: d.extended && d.endsAt != nil ? Words.closeLabel(d.endsAt, zone: zone) : nil, account: account)
         } catch let f as APIFailure where f.code == "edit_fee" {
-            fee = Fee(due: f.due ?? 0, text: f.message)
+            fee = Fee(due: f.due ?? 0, text: f.message, account: f.account)
         } catch {
             fee = nil
             problem = member.words(error)
@@ -648,7 +679,11 @@ struct ListItemView: View {
         problem = nil
         defer { busy = false }
         do {
-            id = try await app.api.saveListing(id: id, step: step, form: form)
+            let fresh = id == nil
+            let kept = try await app.api.saveListing(id: id, step: step, form: form, template: template)
+            id = kept
+            // what a new draft can have: how many photos, and whether its seller has a store on show (a part's video is a store's)
+            if fresh, let d = try? await app.api.listingDraft(kept) { (mediaMax, videoStore) = (d.mediaMax, d.videoStore) }
             if let next { step = next }
             return true
         } catch {
@@ -674,6 +709,7 @@ struct ListItemView: View {
                 mediaMax = d.mediaMax
                 video = d.video
                 videoStore = d.videoStore
+                template = d.shipTemplate
                 confirmed = d.confirmed
                 address = d.address
                 addressNotes = d.addressNotes
@@ -683,7 +719,7 @@ struct ListItemView: View {
                 closes = d.closes
                 listed = d.status != "draft" && d.editState == nil
                 // a live listing opens on its details (its category stays, and it's listed already)
-                step = d.confirmed && d.editState == nil ? "confirm" : "details"
+                step = opens ?? (d.confirmed && d.editState == nil ? "confirm" : "details")
             } catch {
                 problem = member.words(error)
                 form = blank()
@@ -714,6 +750,8 @@ struct ListItemView: View {
         id = nil
         form = blank()
         photos = []
+        video = nil
+        template = nil
         confirmed = false
         finished = nil
         problem = nil
@@ -731,23 +769,6 @@ struct ListItemView: View {
 
     private func flag(_ key: String) -> Binding<Bool> {
         Binding(get: { form.flag(key) }, set: { form.set(key, flag: $0) })
-    }
-
-    /// The ways to ship: "No shipping" only while it can be picked up (the website's shipModes()).
-    private var shipModes: [Choice<String>] {
-        (w?.shipModes ?? []).filter { $0.value != "none" || form.text("pickup") != "none" }
-    }
-
-    private func shipBinding(_ i: Int, label: Bool) -> Binding<String> {
-        Binding(get: {
-            let list = form.shipping
-            return i < list.count ? (label ? list[i].label : list[i].cost) : ""
-        }, set: { v in
-            var list = form.shipping
-            guard i < list.count else { return }
-            if label { list[i].label = v } else { list[i].cost = v }
-            form.shipping = list
-        })
     }
 }
 
@@ -802,18 +823,23 @@ struct LongText: View {
     }
 }
 
-/// One choice of several (pick-up, a way to get it), as a row with its circle and anything it costs on the right.
+/// One choice of several (pick-up, how to pay), as a row with its circle: anything it costs on the right, or a line under it.
 struct RadioRow: View {
     let label: String
     let on: Bool
     var detail: String? = nil
+    var under: String? = nil
     let pick: () -> Void
 
     var body: some View {
         Button(action: pick) {
             HStack(spacing: 12) {
                 Circle().strokeBorder(on ? Palette.blue : Palette.muted, lineWidth: on ? 7 : 2).frame(width: 22, height: 22)
-                Text(label).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).font(Txt.body).foregroundStyle(Palette.ink)
+                    if let under, !under.isEmpty { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }
+                }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing) }
             }

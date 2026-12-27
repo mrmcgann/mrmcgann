@@ -264,6 +264,12 @@ extension Words {
         return c == "AU" ? "Australia-wide" : shipStateNames[c] ?? c
     }
 
+    /// A shipping cost in its box, while it isn't being typed: "15", "8.50", and nothing where there's none (costText()).
+    public static func costText(_ cost: Double?) -> String {
+        guard let cost, cost.isFinite else { return "" }
+        return cost.rounded() == cost ? plain(cost) : String(format: "%.2f", cost)
+    }
+
     /// A shipping option's limit: "Queensland only" (nil when it goes Australia-wide or doesn't say; destOnly()).
     public static func destOnly(_ code: String?) -> String? {
         guard let c = destOf(code), c != "AU", let name = shipStateNames[c] else { return nil }

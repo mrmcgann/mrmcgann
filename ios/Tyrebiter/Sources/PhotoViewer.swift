@@ -5,23 +5,31 @@ import UIKit
 /// Which of a listing's photos is open over everything.
 struct PhotoNumber: Identifiable, Hashable { let id: Int }
 
-/// A listing's photos over everything, as big as the screen lets them be: swiped along or with the arrows, pinched or
-/// double-tapped to look closer, and dragged round while they're zoomed. In a wide window every photo's along the foot too,
-/// and with a keyboard the arrow keys turn them and Escape closes.
+/// A photo to look at: at its address, or one that's here already and kept nowhere (a dispute report's).
+enum Photo {
+    case address(String), here(UIImage)
+}
+
+/// Photos over everything, as big as the screen lets them be: swiped along or with the arrows, pinched or double-tapped to
+/// look closer, and dragged round while they're zoomed. In a wide window every photo's along the foot too, and with a
+/// keyboard the arrow keys turn them and Escape closes.
 struct PhotoViewer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    let photos: [String]
+    let photos: [Photo]
     /// the photo that's showing now, for the listing under it to follow
     let turned: (Int) -> Void
     @State private var at: Int
     @State private var width: CGFloat = 0
 
-    init(photos: [String], at: Int, turned: @escaping (Int) -> Void) {
+    init(photos: [Photo], at: Int, turned: @escaping (Int) -> Void = { _ in }) {
         self.photos = photos
         self.turned = turned
         _at = State(initialValue: at)
     }
+
+    /// A listing's photos, by their addresses.
+    init(photos: [String], at: Int, turned: @escaping (Int) -> Void) { self.init(photos: photos.map { Photo.address($0) }, at: at, turned: turned) }
 
     var body: some View {
         // by the room it has itself: it covers the side menu
@@ -31,7 +39,7 @@ struct PhotoViewer: View {
             VStack(spacing: 0) {
                 TabView(selection: $at) {
                     ForEach(photos.indices, id: \.self) { n in
-                        CloserLook(url: big(photos[n]))
+                        CloserLook(photo: big(photos[n]))
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Photo \(n + 1) of \(photos.count)")
                             .accessibilityAddTraits(.isImage)
@@ -71,9 +79,18 @@ struct PhotoViewer: View {
     }
 
     /// A photo as big as we make them, whatever the screen: there's more to see when it's looked at closer.
-    private func big(_ url: String) -> URL? {
-        guard let sizes = app.shared.photos, let most = sizes.widths.last else { return URL(string: url) }
-        return sizes.sized(url, pixels: Double(most)).flatMap(URL.init(string:))
+    private func big(_ photo: Photo) -> Photo {
+        guard case let .address(url) = photo, let sizes = app.shared.photos, let most = sizes.widths.last else { return photo }
+        return .address(sizes.sized(url, pixels: Double(most)) ?? url)
+    }
+
+    /// A photo small, for the foot of a wide window.
+    @ViewBuilder
+    private func small(_ photo: Photo) -> some View {
+        switch photo {
+        case let .address(url): RemotePhoto(url: url, placeholder: .white.opacity(0.12))
+        case let .here(image): Image(uiImage: image).resizable().scaledToFill()
+        }
     }
 
     private func turn(_ to: Int) { if photos.indices.contains(to) { withAnimation { at = to } } }
@@ -85,7 +102,7 @@ struct PhotoViewer: View {
                 HStack(spacing: 8) {
                     ForEach(photos.indices, id: \.self) { n in
                         Button { turn(n) } label: {
-                            RemotePhoto(url: photos[n], placeholder: .white.opacity(0.12))
+                            small(photos[n])
                                 .frame(width: 88, height: 66)
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white, lineWidth: n == at ? 3 : 0))
@@ -111,21 +128,27 @@ struct PhotoViewer: View {
 /// A photo pinched, double-tapped or, on an iPad with a trackpad, pinched there to look closer, up to five times as big, and
 /// dragged round while it is. The system's own scroll view does it, as in its Photos app.
 private struct CloserLook: UIViewRepresentable {
-    let url: URL?
+    let photo: Photo
 
     /// The whole photo, once it's here.
     private struct Whole: View {
-        let url: URL?
+        let photo: Photo
 
         var body: some View {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image { image.resizable().scaledToFit() } else if phase.error == nil { ProgressView().tint(.white) }
+            Group {
+                switch photo {
+                case let .here(image): Image(uiImage: image).resizable().scaledToFit()
+                case let .address(url):
+                    AsyncImage(url: URL(string: url)) { phase in
+                        if let image = phase.image { image.resizable().scaledToFit() } else if phase.error == nil { ProgressView().tint(.white) }
+                    }
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(photo: UIHostingController(rootView: AnyView(Whole(url: url)))) }
+    func makeCoordinator() -> Coordinator { Coordinator(photo: UIHostingController(rootView: AnyView(Whole(photo: photo)))) }
 
     func makeUIView(context: Context) -> UIScrollView {
         let photo = context.coordinator.photo.view ?? UIView()

@@ -30,6 +30,8 @@ struct MyListingsView: View {
                     LoadingView()
                 }
                 if listings != nil {
+                    // pick-up and shipping under a name, for as many listings as they like (migration 92)
+                    Button(app.words.templates?["link"] ?? "") { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue)
                     Button(w?.words["terms"] ?? "") { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 }
             }

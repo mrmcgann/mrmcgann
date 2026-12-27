@@ -138,15 +138,14 @@ struct PurchaseView: View {
         .filled(Palette.badBg, radius: 14)
     }
 
-    /// Its dispute report (migration 96): where the latest is up to, and filing one while it can be. Both pages are the
-    /// website's, which opens in Safari.
+    /// Its dispute report (migration 96): where the latest is up to, and filing one while it can be.
     @ViewBuilder private func disputeBox(_ d: PurchaseDetail) -> some View {
         let dw = app.words.buy?.dispute ?? DisputeWords()
         if let report = d.dispute, let line = Words.disputeLine(report, seller: false, words: dw) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(dw["heading"]).font(Txt.strong).foregroundStyle(Palette.ink)
                 Text(line).font(Txt.body).foregroundStyle(Palette.ink)
-                Button(dw["see"]) { nav.open(link: "/account/disputes/\(report.id)") }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(dw["see"]) { nav.push(.dispute(id: report.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -155,7 +154,7 @@ struct PurchaseView: View {
         if d.canFileDispute() {
             VStack(alignment: .leading, spacing: 4) {
                 Text(dw["fileLead"]).font(Txt.small).foregroundStyle(Palette.muted)
-                Button(dw["file"]) { nav.open(link: "/account/invoices/\(d.purchase.id)/dispute") }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(dw["file"]) { nav.push(.fileDispute(invoice: d.purchase.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
             }
         }
     }

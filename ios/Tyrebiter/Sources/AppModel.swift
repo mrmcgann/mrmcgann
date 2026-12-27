@@ -201,6 +201,12 @@ final class Navigator {
         }
     }
 
+    /// Another screen in this one's place: what's been made, once its form is done with.
+    func replace(with route: Route) {
+        back()
+        append(route)
+    }
+
     /// Search, from the keyboard: on top of the tab you're on, unless that's where you are.
     func search() { if stack(tab).last != .search { push(.search) } }
 

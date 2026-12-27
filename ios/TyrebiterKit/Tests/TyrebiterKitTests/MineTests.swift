@@ -14,7 +14,7 @@ struct MineTests {
     static func num(_ j: JSON?) -> Double { j?.jsNumber ?? 0 }
     static func str(_ j: JSON?) -> String? { j.flatMap { $0.isNull ? nil : $0.string } }
 
-    @Test func myListingsSentences() {
+    @Test func myListingsSentences() throws {
         for c in Self.list("noneInTab") { #expect(Words.myNoneInTab(c["label"]?.string ?? "") == c["out"]?.string) }
         for c in Self.list("reserveMet") { #expect(Words.myReserveMet(c["met"]?.bool) == c["out"]?.string) }
         for c in Self.list("passedBids") { #expect(Words.myPassedBids(Self.num(c["bid"])) == c["out"]?.string) }
@@ -26,6 +26,12 @@ struct MineTests {
         #expect(Self.list("feeInvoice").count == 5)
         for c in Self.list("feeInvoice") {
             #expect(Words.myFeeInvoice(raised: c["raised"]?.bool ?? false, upgrade: c["upgrade"]?.bool ?? false, refunded: c["refunded"]?.bool ?? false) == c["out"]?.string, "\(c)")
+        }
+        // a free promotion our team gave it (migration 83)
+        let mine = try #require(try Fixture.shared().words.mine)
+        #expect(Self.list("given").count == 3)
+        for c in Self.list("given") {
+            #expect(Words.myGiven(plan: c["plan"]?.string ?? "", why: c["why"]?.string ?? "", words: mine.words) == c["out"]?.string, "\(c)")
         }
         for c in Self.list("listedFor") { #expect(Words.myListedFor(Int(Self.num(c["days"]))) == c["out"]?.string) }
         for c in Self.list("ended") { #expect(Words.myEnded(window: Int(Self.num(c["window"])), days: Int(Self.num(c["days"]))) == c["out"]?.string) }

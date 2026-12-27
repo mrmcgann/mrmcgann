@@ -75,13 +75,7 @@ public struct PhotoFound: Decodable, Sendable, Equatable {
 extension TyrebiterAPI {
     /// Searches with a photo (a JPEG the app has redrawn): the search it became, or what went wrong in the API's words.
     public func photoSearch(jpeg: Data) async throws -> PhotoFound {
-        let boundary = "tyrebiter-\(UUID().uuidString)"
-        var body = Data()
-        func line(_ s: String) { body.append(Data(s.utf8)) }
-        line("--\(boundary)\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
-        body.append(jpeg)
-        line("\r\n--\(boundary)--\r\n")
-        let data = try await call("POST", "/api/lots/search/photo", data: body, contentType: "multipart/form-data; boundary=\(boundary)")
-        return try decode(PhotoFound.self, data)
+        let form = Multipart(files: [Multipart.File(name: "photo", filename: "photo.jpg", data: jpeg)])
+        return try decode(PhotoFound.self, try await call("POST", "/api/lots/search/photo", data: form.body, contentType: form.contentType))
     }
 }

@@ -174,6 +174,10 @@ struct Screen: View {
             members(.account) { PurchasesView() }
         case let .purchase(id):
             members(.account) { PurchaseView(id: id) }
+        case let .fileDispute(invoice):
+            members(.account) { FileDisputeView(invoice: invoice) }
+        case let .dispute(id, kept):
+            members(.account) { DisputeReportView(id: id, picturesKept: kept) }
         case let .member(name):
             MemberProfileView(name: name)
         case .chats:
@@ -188,6 +192,8 @@ struct Screen: View {
             members(.selling) { MyListingsView(tab: tab) }
         case let .myListing(id):
             members(.selling) { MyListingView(id: id) }
+        case .shippingTemplates:
+            members(.selling) { ShippingTemplatesView() }
         case .stores:
             StoresView()
         case let .store(slug, cat, q):

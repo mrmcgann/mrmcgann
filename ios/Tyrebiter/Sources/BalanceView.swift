@@ -212,9 +212,9 @@ extension TopUpBox {
                 if !saved.isEmpty {
                     Text(cw.payWord("which")).font(Txt.label).foregroundStyle(Palette.ink)
                     ForEach(saved) { c in
-                        CardChoiceRow(title: c.name, sub: cw.line(c), on: savedCard?.id == c.id) { pick = c.id }
+                        RadioRow(label: c.name, on: savedCard?.id == c.id, under: cw.line(c)) { pick = c.id }
                     }
-                    CardChoiceRow(title: cw.payWord(member.me?.config?.applePay == nil ? "newCard" : "newApple"), sub: nil, on: savedCard == nil) { pick = 0 }
+                    RadioRow(label: cw.payWord(member.me?.config?.applePay == nil ? "newCard" : "newApple"), on: savedCard == nil) { pick = 0 }
                 }
                 // joining's sheet has nowhere to go: Saved cards is on My Tyrebiter
                 if !compact {
@@ -239,7 +239,7 @@ extension TopUpBox {
             } else if r.authenticate, let secret = r.clientSecret, let key = member.me?.config?.stripeKey, !key.isEmpty {
                 switch await CardSheet.authenticate(secret, key: key) {
                 case .paid:
-                    if let intent = r.intentId, (try? await app.api.confirmCardTopUp(intent)) == true { done(true) } else { note = cw?.payWord("checking") }
+                    if let intent = r.intentId, (try? await app.api.confirmCardTopUp(intent)) == true { done(true) } else { note = cw?.payWord("through") }
                 case .cancelled:
                     break
                 case let .failed(message):
@@ -268,13 +268,7 @@ extension TopUpBox {
                 error = "Card top-ups aren't available right now. Use PayID or a bank transfer."
                 return
             }
-            var config = PaymentSheet.Configuration()
-            config.merchantDisplayName = "Tyrebiter"
-            config.apiClient = STPAPIClient(publishableKey: key)
-            config.allowsDelayedPaymentMethods = false
-            // Apple Pay beside a new card (migration 132), once its merchant id is set up
-            if let merchant = member.me?.config?.applePay { config.applePay = .init(merchantId: merchant, merchantCountryCode: "AU") }
-            switch await CardSheet.present(PaymentSheet(paymentIntentClientSecret: secret, configuration: config)) {
+            switch await CardSheet.pay(secret, key: key, applePay: member.me?.config?.applePay) {
             case .paid:
                 if let intent = started.intentId { _ = try? await app.api.confirmCardTopUp(intent) }
                 done(true)
@@ -286,35 +280,6 @@ extension TopUpBox {
         } catch {
             self.error = member.words(error)
         }
-    }
-}
-
-/// A saved card's payment choice: its name and expiry, chosen like a radio button.
-struct CardChoiceRow: View {
-    let title: String
-    let sub: String?
-    let on: Bool
-    let pick: () -> Void
-
-    var body: some View {
-        Button(action: pick) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().stroke(on ? Palette.ink : Palette.muted, lineWidth: 2).frame(width: 22, height: 22)
-                    if on { Circle().fill(Palette.ink).frame(width: 12, height: 12) }
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
-                    if let sub, !sub.isEmpty { Text(sub).font(Txt.small).foregroundStyle(Palette.muted) }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(14)
-            .filled(Palette.bg, radius: 16)
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 1.5))
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -377,6 +342,17 @@ enum CardSheet {
                 }
             }
         }
+    }
+
+    /// A new card in Stripe's own sheet (a top-up, a listing fee), with Apple Pay beside it (migration 132) once its merchant
+    /// id is set up.
+    static func pay(_ secret: String, key: String, applePay: String?) async -> Outcome {
+        var config = PaymentSheet.Configuration()
+        config.merchantDisplayName = "Tyrebiter"
+        config.apiClient = STPAPIClient(publishableKey: key)
+        config.allowsDelayedPaymentMethods = false
+        if let applePay { config.applePay = .init(merchantId: applePay, merchantCountryCode: "AU") }
+        return await present(PaymentSheet(paymentIntentClientSecret: secret, configuration: config))
     }
 
     static func present(_ sheet: PaymentSheet) async -> Outcome {

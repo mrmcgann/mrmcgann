@@ -70,11 +70,18 @@ struct MyListingView: View {
                 header(l)
                 if l.status != "draft" { facts(l) }
                 ForEach(Array(l.fees.enumerated()), id: \.offset) { k, fee in
-                    Button(fetching == fee.id ? "…" : Words.myFeeInvoice(raised: fee.raised, upgrade: k > 0, refunded: fee.status == "refunded")) {
-                        Task { await openInvoice(fee.id) }
+                    // on the business's account (migration 82): the month's invoice, once it's issued
+                    let onAccount = fee.account ? app.words.invoicing : nil
+                    if let onAccount, fee.invoice == nil {
+                        Text(onAccount["nextInvoice"]).font(Txt.label).foregroundStyle(Palette.muted)
+                    } else {
+                        Button(fetching == fee.id ? "…" : onAccount?.onInvoice(fee.invoice ?? "") ?? Words.myFeeInvoice(raised: fee.raised, upgrade: k > 0, refunded: fee.status == "refunded")) {
+                            Task { await openInvoice(fee.id) }
+                        }
+                        .font(Txt.label).foregroundStyle(Palette.blue)
                     }
-                    .font(Txt.label).foregroundStyle(Palette.blue)
                 }
+                ForEach(l.given, id: \.self) { g in Text(Words.myGiven(plan: g.name, why: g.why, words: words)).font(Txt.label).foregroundStyle(Palette.ink) }
                 if let said { NoticeBox(text: said.text, ok: said.ok) }
                 if (l.status == "live" || l.status == "scheduled") && l.hasReserve {
                     ReserveBox(lotId: l.id, currentBid: l.currentBid, bidCount: l.bidCount) { await load() }
@@ -539,13 +546,13 @@ struct SaleBox: View {
         }
     }
 
-    /// Its dispute report (migration 96): what the buyer says, and the report on the website to give their side.
+    /// Its dispute report (migration 96): what the buyer says, and the report to give their side.
     @ViewBuilder private var disputeLine: some View {
         let dw = app.words.buy?.dispute ?? DisputeWords()
         if let report = sale.dispute, let line = Words.disputeLine(report, seller: true, words: dw) {
             VStack(alignment: .leading, spacing: 6) {
                 if report.open { NoticeBox(text: line) } else { Text(line).font(Txt.body).foregroundStyle(Palette.ink) }
-                Button(report.open ? dw["answer"] : dw["see"]) { nav.open(link: "/account/disputes/\(report.id)") }
+                Button(report.open ? dw["answer"] : dw["see"]) { nav.push(.dispute(id: report.id)) }
                     .font(Txt.strong).foregroundStyle(Palette.blue)
             }
         }

@@ -18,10 +18,15 @@ public enum Route: Hashable, Codable, Sendable {
     /// Live chat (migration 137): the member's chats with businesses, one of them, and a listing's (their open one about
     /// it, else a new one written into from the listing: never from a link).
     case chats, chat(id: Int), lotChat(lot: Int64)
-    /// Selling: List an item (a new listing, or a draft of theirs to finish), My listings (at a tab), and one of them.
+    /// A dispute report (migration 96): one the buyer files about a purchase, and one of theirs to read and add to, as its
+    /// buyer or its seller (`picturesKept`: false when it's just been filed and a picture couldn't be kept).
+    case fileDispute(invoice: String), dispute(id: Int64, picturesKept: Bool = true)
+    /// Selling: List an item (a new listing, or a draft of theirs to finish), My listings (at a tab), one of them, and
+    /// the seller's shipping templates (migration 92).
     case listItem(id: Int64?)
     case myListings(tab: String?)
     case myListing(id: Int64)
+    case shippingTemplates
     /// Every store, and a store's own page (from a banner's link: its listings in a category, or searched for words).
     case stores
     case store(slug: String, cat: String?, q: String?)
@@ -49,7 +54,8 @@ public enum Route: Hashable, Codable, Sendable {
         switch self {
         case .notifications: .notifications
         case .watchlists, .savedSearches: .watchlists
-        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .purchases, .purchase, .myListings, .myListing, .chats, .chat: .account
+        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .purchases, .purchase, .fileDispute, .dispute, .myListings,
+             .myListing, .shippingTemplates, .chats, .chat: .account
         default: nil
         }
     }
@@ -68,12 +74,12 @@ public enum Route: Hashable, Codable, Sendable {
     /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help and the legal documents opened from it.
     public var beside: Bool { home == .account || isReading }
 
-    /// The page of My Tyrebiter's menu a screen is under: a purchase is under Purchases, a chat under Chats.
+    /// The page of My Tyrebiter's menu a screen is under: a purchase is under Purchases, shipping templates under My listings.
     public var menu: Route {
         switch self {
-        case .purchase: .purchases
+        case .purchase, .fileDispute: .purchases
         case .chat, .lotChat: .chats
-        case .myListings, .myListing: .myListings(tab: nil)
+        case .myListings, .myListing, .shippingTemplates: .myListings(tab: nil)
         case .help, .legal: .help(anchor: nil)
         default: self
         }
@@ -107,6 +113,12 @@ public enum Route: Hashable, Codable, Sendable {
             return .chat(id: id)
         case let p where p.count == 3 && p[0] == "account" && p[1] == "invoices":
             return p[2].isEmpty ? nil : .purchase(id: p[2])
+        case let p where p.count == 4 && p[0] == "account" && p[1] == "invoices" && p[3] == "dispute":
+            return .fileDispute(invoice: p[2])
+        case let p where p.count == 3 && p[0] == "account" && p[1] == "disputes":
+            guard let id = Int64(p[2]), id > 0 else { return nil }
+            return .dispute(id: id)
+        case ["sell", "shipping-templates"]: return .shippingTemplates
         case let p where p.count == 2 && p[0] == "members":
             return p[1].isEmpty ? nil : .member(name: p[1])
         case ["sell", "new"]:

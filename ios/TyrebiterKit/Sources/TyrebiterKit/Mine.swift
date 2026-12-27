@@ -254,14 +254,33 @@ public struct ListingFeeRow: Decodable, Sendable, Hashable {
     public var id: Int64
     public var status: String
     public var raised: Bool
+    /// On the business's monthly account (migration 82): its tax invoice is the month's, by its number once it's issued.
+    public var account: Bool
+    public var invoice: String?
 
-    enum CodingKeys: String, CodingKey { case id, status, raised }
+    enum CodingKeys: String, CodingKey { case id, status, raised, account, invoice }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = Int64(c.amount(.id) ?? 0)
         status = c.or(.status, "")
         raised = c.or(.raised, false)
+        account = c.or(.account, false)
+        invoice = c.maybe(.invoice)
+    }
+}
+
+/// A free promotion our team gave a listing (migration 83): what it is ("Premium"), and why.
+public struct GivenPlan: Decodable, Sendable, Hashable {
+    public var name: String
+    public var why: String
+
+    enum CodingKeys: String, CodingKey { case name, why }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = c.or(.name, "")
+        why = c.or(.why, "")
     }
 }
 
@@ -343,6 +362,8 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var sale: SellerSale?
     public var feePaid: Bool
     public var fees: [ListingFeeRow]
+    /// Free promotions our team gave it (migration 83).
+    public var given: [GivenPlan]
     public var feedback: MyFeedback?
     public var ended: String?
     public var relist: Relisted?
@@ -356,7 +377,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var sales: [MySale]
 
     enum CodingKeys: String, CodingKey {
-        case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, feedback, ended, relist
+        case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, given, feedback, ended, relist
         case fixedOffer = "fixed_offer", priceOffers = "price_offers"
         case quantity, sales, quantitySold = "quantity_sold"
         case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
@@ -400,6 +421,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         sale = c.maybe(.sale)
         feePaid = c.or(.feePaid, true)
         fees = c.or(.fees, [])
+        given = c.or(.given, [])
         feedback = c.maybe(.feedback)
         ended = c.maybe(.ended)
         relist = c.maybe(.relist)
@@ -471,6 +493,12 @@ extension Words {
     public static func myReferred(_ bid: Double, by: String?) -> String { "Bidding ended at \(money(bid)), below your reserve. Decide by \(dateLong(by))." }
     public static func myOffers(by: String?) -> String { "Offers are open until \(dateLong(by))." }
     public static func myBidsTitle(_ n: Int) -> String { "Bids (\(n))" }
+    /// A free promotion our team gave it: "Given by Tyrebiter: Premium, free (why)." (MY_WORDS.given).
+    public static func myGiven(plan: String, why: String, words: WordSet) -> String {
+        let said = why.last.map { ".!?".contains($0) } == true ? String(why.dropLast()) : why
+        return fill(words[why.isEmpty ? "given" : "givenWhy"], ["plan": plan, "why": said])
+    }
+
     /// A listing fee's tax invoice: the first payment, an upgrade, or the higher price band an edit moved it into.
     public static func myFeeInvoice(raised: Bool, upgrade: Bool, refunded: Bool) -> String {
         "\(raised ? "Higher price band tax invoice" : upgrade ? "Upgrade tax invoice" : "Listing tax invoice")\(refunded ? " (refunded)" : "") ›"

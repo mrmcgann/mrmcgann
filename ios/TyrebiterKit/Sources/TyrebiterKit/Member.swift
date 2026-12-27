@@ -69,9 +69,11 @@ public struct Profile: Decodable, Sendable, Equatable {
     public var membership: String
     public var businessSince: String?
     public var gstRegistered: Bool
+    /// Monthly invoicing (migration 82), once a business has asked for it: where it's up to, and why it's on hold.
+    public var invoicing: InvoicingState?
 
     enum CodingKeys: String, CodingKey {
-        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership
+        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership, invoicing
         case firstName = "first_name", lastName = "last_name", mobileVerified = "mobile_verified", detailsDone = "details_done"
         case suspendedReason = "suspended_reason", watchCount = "watch_count", isSeller = "is_seller", termsCurrent = "terms_current"
         case remindDefault = "remind_default", companyName = "company_name", businessSince = "business_since", gstRegistered = "gst_registered"
@@ -108,12 +110,30 @@ public struct Profile: Decodable, Sendable, Equatable {
         membership = c.or(.membership, "personal")
         businessSince = c.maybe(.businessSince)
         gstRegistered = c.or(.gstRegistered, false)
+        invoicing = c.maybe(.invoicing)
     }
+
+    /// Monthly invoicing is theirs to ask for or has been asked for: a business that's given its name and ABN.
+    public var canInvoice: Bool { invoicing != nil || (!(companyName ?? "").isEmpty && !(abn ?? "").isEmpty) }
 
     public var fullName: String { [firstName, lastName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
 
     /// A business membership (migration 87).
     public var isBusiness: Bool { membership == "business" }
+}
+
+/// Where a business's monthly invoicing is up to (new, asked, open, declined or closed), and its hold ("overdue", "staff").
+public struct InvoicingState: Decodable, Sendable, Hashable {
+    public var status: String
+    public var hold: String?
+
+    enum CodingKeys: String, CodingKey { case status, hold }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        status = c.or(.status, "")
+        hold = c.maybe(.hold)
+    }
 }
 
 /// Our bank account, for a top-up by bank transfer or PayID.

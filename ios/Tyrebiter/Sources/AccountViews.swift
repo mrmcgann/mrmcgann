@@ -1,20 +1,26 @@
 import SwiftUI
 import TyrebiterKit
 
-/// One of My Tyrebiter's pages in its menu: its name, what's in it (or how many are waiting), and where it goes.
+/// One of My Tyrebiter's pages in its menu: its name, what's in it (or how many are waiting), and where it goes: a screen
+/// here, or a page on the website (`web`).
 private struct MenuPage: Identifiable {
     let title: String
-    let route: Route
+    var route: Route?
     let icon: Ico
     var sub: String?
     var badge = 0
-    var id: Route { route }
+    var web: String?
+    var id: String { title }
 
     /// Every page My Tyrebiter's menu leads to, in order.
     @MainActor
     static func all(_ me: Me, _ p: Profile, _ app: AppModel, unread: Int) -> [MenuPage] {
         var out = [MenuPage(title: "Balance", route: .balance, icon: .wallet, sub: Words.moneyAuto(p.balance))]
         if let w = app.words.cards { out.append(MenuPage(title: w.word("menu"), route: .savedCards, icon: .card, sub: w.word("menuSub"))) }
+        // a business's monthly invoicing (migration 82) is run on the website
+        if p.canInvoice, let w = app.words.invoicing {
+            out.append(MenuPage(title: w.title, icon: .doc, sub: w.menu[p.invoicing?.hold == nil ? "sub" : "hold"], web: "/account/invoicing"))
+        }
         out.append(MenuPage(title: "Notifications", route: .notifications, icon: .bell, badge: unread))
         out.append(MenuPage(title: "Watchlists", route: .watchlists, icon: .heart, sub: "\(Words.count(p.watchCount)) watched"))
         out.append(MenuPage(title: "Purchases", route: .purchases, icon: .tag, sub: app.words.account?.purchasesTitle))
@@ -37,6 +43,7 @@ struct AccountMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
     let at: Route
     @State private var signingOut = false
 
@@ -48,8 +55,12 @@ struct AccountMenu: View {
                         .padding(.leading, 12).padding(.top, 4).padding(.bottom, 10)
                     item("Overview", .home, .account)
                     item("My listings", .truck, .myListings(tab: nil))
-                    ForEach(MenuPage.all(me, p, app, unread: member.unread).filter { $0.route.home == .account }) { m in
-                        item(m.title, m.icon, m.route, value: m.route == .balance ? m.sub : nil)
+                    ForEach(MenuPage.all(me, p, app, unread: member.unread).filter { $0.route == nil || $0.route?.home == .account }) { m in
+                        if let route = m.route {
+                            item(m.title, m.icon, route, value: route == .balance ? m.sub : nil)
+                        } else if let web = m.web {
+                            row(m.title, m.icon, on: false) { openURL(app.web(web)) }
+                        }
                     }
                     Divider().padding(.horizontal, 12).padding(.vertical, 8)
                     item("Help", .doc, .help(anchor: nil))
@@ -104,6 +115,7 @@ struct MyTyrebiterView: View {
     @Environment(Navigator.self) private var nav
     /// The menu's beside the page already (a wide window).
     @Environment(\.menuBeside) private var beside
+    @Environment(\.openURL) private var openURL
     @State private var signingOut = false
 
     private struct Row: Identifiable {
@@ -163,7 +175,9 @@ struct MyTyrebiterView: View {
                     if !beside {
                         VStack(spacing: 0) {
                             ForEach(MenuPage.all(me, p, app, unread: member.unread)) { m in
-                                menu(m.title, sub: m.sub, icon: m.icon, badge: m.badge) { nav.go(m.route) }
+                                menu(m.title, sub: m.sub, icon: m.icon, badge: m.badge) {
+                                    if let route = m.route { nav.go(route) } else if let web = m.web { openURL(app.web(web)) }
+                                }
                             }
                         }
                     }

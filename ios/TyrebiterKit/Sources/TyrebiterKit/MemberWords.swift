@@ -99,7 +99,7 @@ extension Words {
     }
 
     /// "7:00 pm", "12:05 am".
-    private static func clock(_ c: DateComponents) -> String {
+    static func clock(_ c: DateComponents) -> String {
         let hour = c.hour ?? 0, minute = c.minute ?? 0
         return "\(hour % 12 == 0 ? 12 : hour % 12):\(minute < 10 ? "0" : "")\(minute) \(hour < 12 ? "am" : "pm")"
     }

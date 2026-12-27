@@ -2,7 +2,7 @@ import Foundation
 
 // List an item in the app (migration 52; phase 3, part 3), the website's own steps: the category and kind, the details,
 // photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the seller's promises and
-// how it's shown, paid from the balance. A draft is the website's form as it is: the API checks every step as it's saved,
+// how it's shown, paid from the balance, on a business's monthly account or by card. A draft is the website's form as it is: the API checks every step as it's saved,
 // in the website's words, so the app never checks one its own way.
 
 // MARK: the words (shared.json "words.sell", exported from src/lib)
@@ -60,6 +60,40 @@ public struct ExtraWords: Decodable, Sendable, Hashable {
     public var does: String
 }
 
+/// A dealer package's words in the plan picker: each level's name, the line while it's this listing's and while it would
+/// be, and what's paid already (coveredLine(), held by app.json's cases).
+public struct CoveredWords: Decodable, Sendable, Hashable {
+    public var levels: [String: String] = [:]
+    public var paid = ""
+    public var now = ""
+    public var then = ""
+
+    public init() {}
+
+    public func line(_ c: PlanCovered) -> String {
+        Words.fill(c.now ? now : then, ["name": levels[c.tier] ?? "", "used": "\(c.used ?? 0)", "limit": "\(c.limit ?? 0)"])
+    }
+
+    /// "Your Premium dealer package".
+    public func paidBy(_ tier: String) -> String { Words.fill(paid, ["name": levels[tier] ?? ""]) }
+}
+
+/// Monthly invoicing's words in the apps (shared.json words.invoicing): its name in the menu, and paying on the account
+/// (accountPay's cases in app.json).
+public struct InvoicingWords: Decodable, Sendable, Hashable {
+    public var title: String
+    public var menu: [String: String]
+    public var pay: [String: String]
+
+    public subscript(_ key: String) -> String { pay[key] ?? "" }
+    private func money(_ key: String, _ blank: String, _ n: Double) -> String { Words.fill(self[key], [blank: Words.moneyAuto(n)]) }
+    /// "Put $49 on my account and list it".
+    public func go(_ due: Double, live: Bool) -> String { money(live ? "goLive" : "go", "due", due) }
+    public func full(_ room: Double) -> String { money("full", "room", max(room, 0)) }
+    public func edit(_ due: Double) -> String { money("edit", "due", due) }
+    public func onInvoice(_ number: String) -> String { Words.fill(self["onInvoice"], ["number": number]) }
+}
+
 /// Selling's words (src/lib/sellWords.ts, listItem.ts, listingPlans.ts): each step's, each category's kinds and fields, how
 /// it's sold, picked up and paid for, the promises, the packages and extras, and the choices the app offers as chips.
 public struct SellWords: Decodable, Sendable, Hashable {
@@ -106,11 +140,15 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var shipMax: Int
     /// Price tests (migration 145): the plan picker's usual price beside a member's own, and its line (PRICE_TEST_WORDS).
     public var priceTest: WordSet
+    /// A dealer package that covers a listing (migration 75), in the plan picker.
+    public var covered: CoveredWords
+    /// Listing it again free, and an asking price's renewal, with their blanks (RELIST_WORDS).
+    public var relist: WordSet
 
     enum CodingKeys: String, CodingKey {
         case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, kindArt, titleExamples, fields, acks, blank
         case packages, extras, runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
-        case shipModes, shipPers, shipMax, priceTest
+        case shipModes, shipPers, shipMax, priceTest, covered, relist
     }
 
     public init(from decoder: Decoder) throws {
@@ -150,6 +188,8 @@ public struct SellWords: Decodable, Sendable, Hashable {
         shipPers = c.or(.shipPers, [])
         shipMax = c.or(.shipMax, 10)
         priceTest = c.or(.priceTest, WordSet())
+        covered = c.or(.covered, CoveredWords())
+        relist = c.or(.relist, WordSet())
     }
 
     /// The extras a package already includes (listing_included()).
@@ -165,6 +205,18 @@ public struct SellWords: Decodable, Sendable, Hashable {
 }
 
 // MARK: a draft
+
+/// A shipping cost as it's typed: what it's for, its price, and where it delivers to when a template says (migration 94:
+/// "AU" for Australia-wide, or one state).
+public struct ShipRow: Sendable, Hashable {
+    public var label: String
+    public var cost: String
+    public var to: String?
+
+    public init(label: String = "", cost: String = "", to: String? = nil) {
+        self.label = label; self.cost = cost; self.to = Words.destOf(to)
+    }
+}
 
 /// What the seller fills in, kept as the website's form is (its keys and values as the API sends them), so a new field
 /// on the website never stops the app sending the rest.
@@ -191,13 +243,31 @@ public struct ListingForm: Sendable, Equatable {
     }
     public mutating func set(_ key: String, list: [String]) { values[key] = .array(list.map(JSON.string)) }
 
-    /// The shipping prices, as they're typed (a cost that isn't a number is left out by the API, as the website's cleanShipping()).
-    public var shipping: [(label: String, cost: String)] {
+    /// The shipping costs, as they're typed (one without a name or a price is refused by the API, in the website's words).
+    public var shipping: [ShipRow] {
         get {
             guard case let .array(a) = values["shipping"] else { return [] }
-            return a.map { o in (o["label"]?.string ?? "", o["cost"].map { $0.string ?? ($0.number.map(Words.plain) ?? "") } ?? "") }
+            return a.map { ShipRow(label: $0["label"]?.string ?? "", cost: $0["cost"].map(Self.plain) ?? "", to: $0["to"]?.string) }
         }
-        set { values["shipping"] = .array(newValue.map { ["label": .string($0.label), "cost": .string($0.cost)] }) }
+        set {
+            values["shipping"] = .array(newValue.map { r in
+                var o: [String: JSON] = ["label": .string(r.label), "cost": .string(r.cost)]
+                if let to = r.to { o["to"] = .string(to) }
+                return .object(o)
+            })
+        }
+    }
+
+    /// A cost as it's shown in its box: what was typed, or a number as money (costText()).
+    static func plain(_ cost: JSON) -> String { cost.string ?? Words.costText(cost.number) }
+
+    /// A shipping template chosen (migration 92): its pick-up and shipping, as the listing's.
+    public mutating func use(_ t: ShippingTemplate) {
+        set("pickup", t.pickup)
+        set("ship_free", flag: t.shipFree)
+        set("ship_arrange", flag: t.shipArrange)
+        set("ship_per", t.shipPer)
+        shipping = t.shipping.map { ShipRow(label: $0.label, cost: Self.plain($0.raw), to: $0.to) }
     }
 
     /// How it's shipped, as the website's form shows it (migration 90): free, the seller's costs, arranged after the sale,
@@ -208,7 +278,7 @@ public struct ListingForm: Sendable, Equatable {
     public mutating func setShipMode(_ mode: String) {
         set("ship_free", flag: mode == "free")
         set("ship_arrange", flag: mode == "later")
-        if mode == "costs" { if shipping.isEmpty { shipping = [(label: "", cost: "")] } } else { shipping = [] }
+        if mode == "costs" { if shipping.isEmpty { shipping = [ShipRow()] } } else { shipping = [] }
     }
 
     public var category: String { text("category") }
@@ -278,8 +348,10 @@ public struct ListingDraft: Decodable, Sendable {
     /// Its YouTube video's id (migration 124), and whether this seller has a store on show (a car part's video is a store's).
     public var video: String?
     public var videoStore: Bool
+    /// The shipping template it's on (migration 92).
+    public var shipTemplate: Int64?
 
-    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit, video, videoStore }
+    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit, video, videoStore, shipTemplate }
     struct Edit: Decodable {
         var state: String?
         var locks: [String]?
@@ -303,6 +375,7 @@ public struct ListingDraft: Decodable, Sendable {
         closes = edit?.closes
         video = c.maybe(.video)
         videoStore = c.or(.videoStore, false)
+        shipTemplate = c.maybe(.shipTemplate)
     }
 }
 
@@ -355,8 +428,50 @@ public struct ListingPlan: Sendable, Equatable {
     public var json: JSON { ["package": .string(package), "extras": .array(extras.map(JSON.string))] }
 }
 
+/// Monthly invoicing (migration 82), for a business that has it: whether it's on hold, and what's left before its limit
+/// (nil: no limit).
+public struct PlanAccount: Decodable, Sendable, Hashable {
+    public var hold: Bool
+    public var room: Double?
+
+    enum CodingKeys: String, CodingKey { case hold, room }
+
+    public init(hold: Bool = false, room: Double? = nil) { self.hold = hold; self.room = room }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        hold = c.or(.hold, false)
+        room = c.amount(.room)
+    }
+}
+
+/// A dealer package that covers the listing (migration 75): its level, how much of it is in use, and whether it's this
+/// listing's already.
+public struct PlanCovered: Decodable, Sendable, Hashable {
+    public var tier: String
+    public var used: Int?
+    public var limit: Int?
+    public var now: Bool
+
+    enum CodingKeys: String, CodingKey { case tier, used, limit, now }
+
+    public init(tier: String, used: Int?, limit: Int?, now: Bool) { self.tier = tier; self.used = used; self.limit = limit; self.now = now }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tier = c.or(.tier, "")
+        used = c.maybe(.used)
+        limit = c.maybe(.limit)
+        now = c.or(.now, false)
+    }
+}
+
+/// How a plan's paid for: from the balance, on the business's monthly account, with a saved card, or a new card in Stripe's
+/// own sheet.
+public enum PlanPay: Sendable, Hashable { case balance, account, saved(card: Int64), newCard }
+
 /// The plan picker's view of a listing (GET /api/listing-fee?lotId=): its band and the band's words, its own prices,
-/// what it has and what's been paid, how long it runs, its subtitle, and the seller's balance.
+/// what it has and what's been paid, how long it runs, its subtitle, and every way there is to pay.
 public struct PlanView: Decodable, Sendable {
     public var lotId: Int64
     public var status: String
@@ -375,18 +490,27 @@ public struct PlanView: Decodable, Sendable {
     /// Each package's and each extra's price in its band (listing_price()).
     public var packagePrices: [String: Double]
     public var extraPrices: [String: Double]
-    /// How long an asking price runs (settings selling.classified_days).
+    /// How long an asking price runs (settings selling.classified_days); it's renewed for so many days within so many of
+    /// ending; and how long after it first went live a listing's listed again free.
     public var classifiedDays: Int
+    public var renewDays: Int
+    public var renewWindow: Int
+    public var relistDays: Int
     /// AutoPay (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off).
     public var autopayRoom: Double
     /// A price test (migration 145): the usual prices while one changes any of the member's own, and what the picker says of it.
     public var usualPackagePrices: [String: Double]?
     public var usualExtraPrices: [String: Double]?
     public var test: PriceTestSaw?
+    /// The seller's saved cards in date, the one used last first (migration 132); a business's monthly account; and the
+    /// dealer package that covers it.
+    public var cards: [SavedCard]
+    public var account: PlanAccount?
+    public var covered: PlanCovered?
 
     enum CodingKeys: String, CodingKey {
         case lotId, status, state, band, bandText, current, paid, hasPaid, runDays, endHour, subtitle, balance, authenticated, asking, packagePrices, extraPrices, prices, autopay
-        case usualPackagePrices, usualExtraPrices, test
+        case usualPackagePrices, usualExtraPrices, test, cards, account, covered
     }
     struct AutoPay: Decodable {
         var on: Bool?
@@ -395,9 +519,6 @@ public struct PlanView: Decodable, Sendable {
     struct Current: Decodable {
         var package: String?
         var extras: [String]?
-    }
-    struct Prices: Decodable {
-        var classified_days: JSON?
     }
 
     public init(from decoder: Decoder) throws {
@@ -419,34 +540,106 @@ public struct PlanView: Decodable, Sendable {
         asking = c.or(.asking, false)
         packagePrices = (c.or(.packagePrices, [String: JSON]())).compactMapValues { $0.jsNumber.isFinite ? $0.jsNumber : nil }
         extraPrices = (c.or(.extraPrices, [String: JSON]())).compactMapValues { $0.jsNumber.isFinite ? $0.jsNumber : nil }
-        let days = (c.maybe(.prices) as Prices?)?.classified_days?.jsNumber ?? 0
-        classifiedDays = days > 0 ? Int(days) : 90
+        let prices: [String: JSON] = c.or(.prices, [:])
+        func days(_ key: String, _ usual: Int) -> Int {
+            let n = prices[key]?.jsNumber ?? 0
+            return n.isFinite && n >= 1 ? Int(n) : usual
+        }
+        classifiedDays = days("classified_days", 90)
+        renewDays = days("renew_days", 30)
+        renewWindow = days("renew_window_days", 45)
+        relistDays = days("free_relist_days", 90)
         let ab: AutoPay? = c.maybe(.autopay)
         let room = ab?.on == true ? ab?.room?.jsNumber ?? 0 : 0
         autopayRoom = room.isFinite && room > 0 ? room : 0
         usualPackagePrices = (c.maybe(.usualPackagePrices) as [String: JSON]?)?.compactMapValues { $0.jsNumber.isFinite ? $0.jsNumber : nil }
         usualExtraPrices = (c.maybe(.usualExtraPrices) as [String: JSON]?)?.compactMapValues { $0.jsNumber.isFinite ? $0.jsNumber : nil }
         test = c.maybe(.test)
+        cards = CardLines.payable(c.or(.cards, []))
+        account = c.maybe(.account)
+        covered = c.maybe(.covered)
     }
 
     /// What the balance can pay: what's on it, and while AutoPay's on, how far below zero a fee can take it.
     public var spendable: Double { balance + autopayRoom }
+
+    /// What it has is kept and added to: paid for, live, or its dealer package's already.
+    public var locked: Bool { hasPaid || status == "live" || covered?.now == true }
+
+    /// What the balance can't cover of what's due.
+    public func short(_ due: Double) -> Double { max(Words.jsRound((due - spendable) * 100) / 100, 0) }
+
+    /// Every way there is to pay, the likeliest first: a business's account, the balance, their saved cards (the one used
+    /// last first), and a new card; a card only where they're set up (`byCard`).
+    public func ways(byCard: Bool) -> [PlanPay] {
+        (account == nil ? [] : [.account]) + [.balance] + (byCard ? cards.map { .saved(card: $0.id) } + [.newCard] : [])
+    }
+
+    /// Whether it can pay what's due now: the account while it isn't on hold and has the room, the balance while it covers it.
+    public func can(_ way: PlanPay, due: Double, byCard: Bool) -> Bool {
+        switch way {
+        case .account: account.map { !$0.hold && $0.room.map { $0 >= due } ?? true } ?? false
+        case .balance: short(due) <= 0
+        case .saved, .newCard: byCard
+        }
+    }
+
+    /// How it's paid: what they chose while it can, else the first way that can.
+    public func way(chosen: PlanPay?, due: Double, byCard: Bool) -> PlanPay {
+        if due <= 0 { return .balance }
+        let all = ways(byCard: byCard)
+        if let chosen, all.contains(chosen), can(chosen, due: due, byCard: byCard) { return chosen }
+        return all.first { can($0, due: due, byCard: byCard) } ?? .balance
+    }
 }
 
-/// What paying for a plan did: live now, or paid and not live yet (and why).
+/// What paying for a plan did: live now, or paid and not live yet (and why). By card: the payment for Stripe's card sheet
+/// (`clientSecret`), or a saved card's that the bank wants to check first (`authenticate`), each then `confirmPlan()`; or
+/// the bank's still taking it (`processing`, and what to say).
 public struct PlanPaid: Decodable, Sendable, Equatable {
+    public var paid: Bool
     public var live: Bool
     public var liveError: String?
+    public var clientSecret: String?
+    public var intentId: String?
+    public var authenticate: Bool
+    public var processing: Bool
+    public var said: String?
 
-    enum CodingKeys: String, CodingKey { case live, liveError }
+    enum CodingKeys: String, CodingKey { case paid, live, liveError, clientSecret, intentId, authenticate, processing, said }
 
     public init(live: Bool, liveError: String? = nil) {
+        paid = true
         self.live = live
         self.liveError = liveError
+        authenticate = false
+        processing = false
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        paid = c.or(.paid, false)
+        live = c.or(.live, false)
+        liveError = c.maybe(.liveError)
+        clientSecret = c.maybe(.clientSecret)
+        intentId = c.maybe(.intentId)
+        authenticate = c.or(.authenticate, false)
+        processing = c.or(.processing, false)
+        said = c.maybe(.said)
+    }
+}
+
+/// A card payment looked at again once Stripe's sheet is done: whether it's in (`ok`), and live now, or why not.
+public struct PlanConfirmed: Decodable, Sendable, Equatable {
+    public var ok: Bool
+    public var live: Bool
+    public var liveError: String?
+
+    enum CodingKeys: String, CodingKey { case ok, live, liveError }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = c.or(.ok, false)
         live = c.or(.live, false)
         liveError = c.maybe(.liveError)
     }
@@ -533,8 +726,9 @@ extension Words {
     public static func listClosesLive(_ when: String) -> String {
         "It closes \(when). How long it runs and when it closes can't change once it's live."
     }
-    public static func listSaved(paid: String?, closes: String?) -> String {
-        "Saved: your listing shows the changes now.\(paid.map { " \($0) came off your balance; the tax invoice is in My listings." } ?? "")\(closes.map { " It now closes \($0)." } ?? "")"
+    public static func listSaved(paid: String?, closes: String?, account: Bool = false) -> String {
+        let cost = paid.map { account ? " \($0) went on your account, on your next monthly invoice." : " \($0) came off your balance; the tax invoice is in My listings." } ?? ""
+        return "Saved: your listing shows the changes now.\(cost)\(closes.map { " It now closes \($0)." } ?? "")"
     }
     public static func listPayAndSave(_ due: Double) -> String { "Pay \(moneyAuto(due)) and save" }
 
@@ -600,6 +794,15 @@ extension Words {
     }
 
     public static func planPricedFor(_ band: String) -> String { "(priced for \(band))" }
+
+    /// Under what a plan costs: that it includes GST and where its tax invoice will be, while there's something to pay (a
+    /// fee on a business's account has the monthly invoice as its tax invoice); and before it's live, listing it again.
+    public static func planUnder(due: Double, onAccount: Bool, _ v: PlanView, words w: SellWords) -> String {
+        let relist = v.status == "live" ? "" : v.asking
+            ? fill(w.relist["renew"], ["run": "\(v.classifiedDays)", "window": "\(v.renewWindow)", "days": "\(v.renewDays)"])
+            : fill(w.relist["free"], ["days": "\(v.relistDays)"])
+        return [due > 0 ? w.plan["gst"] : "", due > 0 && !onAccount ? w.plan["taxInvoice"] : "", relist].filter { !$0.isEmpty }.joined(separator: " ")
+    }
     public static func planIncluded(_ pkg: String) -> String { "included in \(pkg)" }
     public static func planSubtitleHint(_ max: Int) -> String {
         "Up to \(max) characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter."
@@ -624,19 +827,20 @@ extension TyrebiterAPI {
         try decode(ListingDraft.self, try await call("GET", "/api/listings?id=\(id)"))
     }
 
-    /// Saves the draft (a new one without an id), checked by the API up to the step they're on: its id.
-    public func saveListing(id: Int64?, step: String, form: ListingForm) async throws -> Int64 {
+    /// Saves the draft (a new one without an id), on a shipping template or off any, checked by the API up to the step
+    /// they're on: its id.
+    public func saveListing(id: Int64?, step: String, form: ListingForm, template: Int64? = nil) async throws -> Int64 {
         struct Saved: Decodable { var id: Int64 }
-        var body: [String: JSON] = ["op": "save", "step": .string(step), "form": form.json]
+        var body: [String: JSON] = ["op": "save", "step": .string(step), "form": form.json, "shipTemplate": template.map { .number(Double($0)) } ?? .null]
         if let id { body["id"] = .number(Double(id)) }
         return try decode(Saved.self, try await call("POST", "/api/listings", body: .object(body))).id
     }
 
     /// Saves a change to their live listing until its first bid (migration 57), every part together, checked by the API in
     /// the website's words. A higher price band is refused with code "edit_fee" and the amount `due`; sent back as `pay`,
-    /// it comes off their balance.
-    public func saveEdit(_ id: Int64, form: ListingForm, pay: Double? = nil) async throws -> EditSaved {
-        var body: [String: JSON] = ["op": "edit", "id": .number(Double(id)), "form": form.json]
+    /// it comes off their balance, or goes on a business's monthly account (`account`).
+    public func saveEdit(_ id: Int64, form: ListingForm, template: Int64? = nil, pay: Double? = nil) async throws -> EditSaved {
+        var body: [String: JSON] = ["op": "edit", "id": .number(Double(id)), "form": form.json, "shipTemplate": template.map { .number(Double($0)) } ?? .null]
         if let pay, pay > 0 { body["pay"] = .number(pay) }
         return try decode(EditSaved.self, try await call("POST", "/api/listings", body: .object(body)))
     }
@@ -659,15 +863,8 @@ extension TyrebiterAPI {
     /// Adds a photo (a JPEG the app has redrawn, so where and when it was taken stays on the phone; the API strips it again).
     public func addListingPhoto(lotId: Int64, jpeg: Data) async throws -> ListingPhoto {
         struct Added: Decodable { var photo: ListingPhoto }
-        let boundary = "tyrebiter-\(UUID().uuidString)"
-        var body = Data()
-        func line(_ s: String) { body.append(Data(s.utf8)) }
-        line("--\(boundary)\r\nContent-Disposition: form-data; name=\"lotId\"\r\n\r\n\(lotId)\r\n")
-        line("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
-        body.append(jpeg)
-        line("\r\n--\(boundary)--\r\n")
-        let data = try await call("POST", "/api/listings/photos", data: body, contentType: "multipart/form-data; boundary=\(boundary)")
-        return try decode(Added.self, data).photo
+        let form = Multipart(fields: [("lotId", "\(lotId)")], files: [Multipart.File(name: "file", filename: "photo.jpg", data: jpeg)])
+        return try decode(Added.self, try await call("POST", "/api/listings/photos", data: form.body, contentType: form.contentType)).photo
     }
 
     public func removeListingPhoto(lotId: Int64, id: String) async throws {
@@ -694,10 +891,21 @@ extension TyrebiterAPI {
         try decode(PlanView.self, try await call("GET", "/api/listing-fee?lotId=\(lotId)"))
     }
 
-    /// Pays for a plan from the balance (how long it runs and its subtitle as `options`): live now, or why not yet.
-    public func payPlan(lotId: Int64, plan: ListingPlan, options: JSON?) async throws -> PlanPaid {
-        try decode(PlanPaid.self, try await call("POST", "/api/listing-fee", body: [
-            "lotId": .number(Double(lotId)), "plan": plan.json, "options": options ?? .null, "method": "balance",
-        ]))
+    /// Pays for a plan (how long it runs and its subtitle as `options`) the way they chose: live now, why not yet, or what
+    /// Stripe has to do first.
+    public func payPlan(lotId: Int64, plan: ListingPlan, options: JSON?, how: PlanPay = .balance) async throws -> PlanPaid {
+        var body: [String: JSON] = ["lotId": .number(Double(lotId)), "plan": plan.json, "options": options ?? .null]
+        switch how {
+        case .balance: body["method"] = "balance"
+        case .account: body["method"] = "account"
+        case let .saved(card): (body["method"], body["card"], body["app"]) = ("card", .number(Double(card)), true)
+        case .newCard: (body["method"], body["app"]) = ("card", true)
+        }
+        return try decode(PlanPaid.self, try await call("POST", "/api/listing-fee", body: .object(body)))
+    }
+
+    /// A card payment Stripe says is done: recorded (once: its own message records it too), and the listing live.
+    public func confirmPlan(lotId: Int64, intentId: String) async throws -> PlanConfirmed {
+        try decode(PlanConfirmed.self, try await call("POST", "/api/listing-fee", body: ["lotId": .number(Double(lotId)), "intentId": .string(intentId)]))
     }
 }
