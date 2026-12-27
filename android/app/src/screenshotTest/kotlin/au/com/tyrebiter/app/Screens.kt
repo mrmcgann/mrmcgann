@@ -299,7 +299,7 @@ private fun adSpots(): AdSpots = AdSpots(null, "https://tyrebiter.invalid", AdsD
  */
 @PreviewTest
 @Preview(name = "Search results, ads", widthDp = 412, heightDp = 2500, showBackground = true)
-@Preview(name = "Search results, ads, on a tablet", widthDp = 1280, heightDp = 1700, device = BIG, showBackground = true)
+@Preview(name = "Search results, ads, on a tablet", widthDp = 1280, heightDp = 2000, device = BIG, showBackground = true)
 @Composable
 fun ResultsAdsPreview() = Frame(Tab.Discover) {
     val page = searchPage()

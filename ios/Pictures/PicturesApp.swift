@@ -105,7 +105,7 @@ enum Easel {
         while !waiting.isEmpty {
             let v = waiting.removeFirst()
             if v.isHidden || v.alpha < 0.01 { continue }
-            if let s = v as? UIScrollView, s.bounds.width > 200, s.bounds.height > (best?.bounds.height ?? 0),
+            if let s = v as? UIScrollView, s.bounds.width > 200, s.bounds.width * s.bounds.height > (best.map { $0.bounds.width * $0.bounds.height } ?? 0),
                s.contentSize.height + s.adjustedContentInset.top + s.adjustedContentInset.bottom > s.bounds.height + 1 { best = s }
             waiting.append(contentsOf: v.subviews)
         }

@@ -165,7 +165,7 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
             ) {
                 val image = images.getOrNull(frame) ?: images.firstOrNull()
                 if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-                else Box(Modifier.fillMaxSize().background(Color(0xFF1F1F22)))
+                else Box(Modifier.fillMaxSize().background(NotYet))
                 if (ready && dotsShown) {
                     SpotDots(spin.spots.mapIndexedNotNull { n, s -> Spots.at(s, frame, count)?.let { (x, y) -> SpotPlaced(s, n + 1, x, y) } }, openSpot,
                         { playing = false; openSpot = it.id })
@@ -229,6 +229,9 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
         }
     }
 }
+
+/** Where a picture will be, on a viewer's black. */
+internal val NotYet = Color(0xFF1F1F22)
 
 /** A viewer's black, with its buttons, cards and notes white on it: the same day and night. */
 @Composable

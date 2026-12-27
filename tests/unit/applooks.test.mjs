@@ -109,8 +109,9 @@ for (const f of files("android/app/src/main/java/au/com/tyrebiter/app/ui", ".kt"
   }
 }
 ok("the check still finds Android's boxes", boxes > 25, `${boxes}`);
-// the few that aren't boxes with things in them: a category's tile, a highlighted card, a message, a card's picture
-const PLAIN = { "BrowseViews.swift": 1, "Cards.swift": 2, "ChatViews.swift": 1, "LegalViews.swift": 1, "ListItemView.swift": 1, "SavedCardsView.swift": 1 };
+// the few that aren't boxes with things in them: a category's tile, a highlighted card, a message, a card's picture, the page
+// that's open in My Tyrebiter's menu
+const PLAIN = { "AccountViews.swift": 1, "BrowseViews.swift": 1, "Cards.swift": 2, "ChatViews.swift": 1, "LegalViews.swift": 1, "ListItemView.swift": 1, "SavedCardsView.swift": 1 };
 for (const f of files("ios/Tyrebiter/Sources", ".swift").filter((x) => !x.endsWith("Theme.swift"))) {
   const s = fs.readFileSync(new URL(f, repo), "utf8"), name = path.basename(f);
   const n = (s.match(/\.background\(.*, in: RoundedRectangle\(/g) ?? []).length;

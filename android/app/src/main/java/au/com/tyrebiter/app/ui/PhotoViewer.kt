@@ -205,7 +205,7 @@ private fun PhotoStrip(photos: List<String>, at: Int, modifier: Modifier, pick: 
             val shape = RoundedCornerShape(10.dp)
             AsyncImage(
                 url, contentDescription = "Photo ${i + 1}", contentScale = ContentScale.Crop,
-                modifier = Modifier.size(88.dp, 66.dp).clip(shape).background(Color(0xFF1F1F22))
+                modifier = Modifier.size(88.dp, 66.dp).clip(shape).background(NotYet)
                     .then(if (i == at) Modifier.border(3.dp, Color.White, shape) else Modifier).selectable(i == at, role = Role.Button) { pick(i) },
             )
         }
