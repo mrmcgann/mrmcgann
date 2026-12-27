@@ -168,27 +168,34 @@ struct CardGrid: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions().width
-        return CGSize(width: width, height: frames(width, subviews).map(\.maxY).max() ?? 0)
+        return CGSize(width: width, height: frames(width, subviews).map(\.frame.maxY).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (box, frame) in zip(subviews, frames(bounds.width, subviews)) {
-            box.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(width: frame.width, height: even ? frame.height : nil))
+        for (box, put) in zip(subviews, frames(bounds.width, subviews)) {
+            box.place(at: CGPoint(x: bounds.minX + put.frame.minX, y: bounds.minY + put.frame.minY), proposal: ProposedViewSize(width: put.frame.width, height: put.told))
         }
     }
 
-    private func frames(_ width: CGFloat, _ boxes: Subviews) -> [CGRect] {
+    /// Where a box goes, and how tall it's told to be: only when that's taller than it would be anyway. Told its own height, a
+    /// stack shares it out and can cut a line of words short; told nothing, it's as it was measured.
+    private struct Put {
+        let frame: CGRect
+        var told: CGFloat?
+    }
+
+    private func frames(_ width: CGFloat, _ boxes: Subviews) -> [Put] {
         // packed, one box or two take the whole line: nothing comes after them to line up with
         let n = packed ? Swift.max(1, Swift.min(AppWindow.across(width, min: min, gap: gap), boxes.count)) : AppWindow.across(width, min: min, gap: gap)
         let wide = (width - gap * CGFloat(n - 1)) / CGFloat(n)
         let tall = boxes.map { $0.sizeThatFits(ProposedViewSize(width: wide, height: nil)).height }
         let under = rows ?? gap
-        var out: [CGRect] = []
+        var out: [Put] = []
         if packed && n > 1 {
             var foot = [CGFloat](repeating: 0, count: n)
             for h in tall {
                 let at = foot.indices.min { foot[$0] < foot[$1] } ?? 0
-                out.append(CGRect(x: CGFloat(at) * (wide + gap), y: foot[at], width: wide, height: h))
+                out.append(Put(frame: CGRect(x: CGFloat(at) * (wide + gap), y: foot[at], width: wide, height: h)))
                 foot[at] += h + under
             }
             return out
@@ -197,7 +204,9 @@ struct CardGrid: Layout {
         for start in stride(from: 0, to: tall.count, by: n) {
             let line = tall[start..<Swift.min(start + n, tall.count)]
             let most = line.max() ?? 0
-            for (i, h) in line.enumerated() { out.append(CGRect(x: CGFloat(i) * (wide + gap), y: y, width: wide, height: even ? most : h)) }
+            for (i, h) in line.enumerated() {
+                out.append(Put(frame: CGRect(x: CGFloat(i) * (wide + gap), y: y, width: wide, height: even ? most : h), told: even && h < most ? most : nil))
+            }
             y += most + under
         }
         return out
@@ -248,7 +257,8 @@ struct TwoColumns: Layout {
         let at = paired
             ? [CGPoint(x: bounds.minX, y: bounds.minY), CGPoint(x: bounds.maxX - side, y: bounds.minY), CGPoint(x: bounds.minX, y: under)]
             : [CGPoint(x: bounds.minX, y: bounds.minY), CGPoint(x: bounds.minX, y: under), CGPoint(x: bounds.minX, y: under + h[1] + spacing)]
-        for i in 0..<3 { subviews[i].place(at: at[i], proposal: ProposedViewSize(width: w[i], height: h[i])) }
+        // each as it was measured: told its own height, a stack shares it out and can cut a line of words short
+        for i in 0..<3 { subviews[i].place(at: at[i], proposal: ProposedViewSize(width: w[i], height: nil)) }
     }
 
     /// What `staysInSight` measures by: the scroll view (as much of it as isn't under the title bar), and the page in it.

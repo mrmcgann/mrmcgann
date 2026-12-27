@@ -98,6 +98,8 @@ struct PhotoViewer: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
+                // in the middle, when they all fit
+                .frame(minWidth: width)
             }
             .onAppear { reader.scrollTo(at, anchor: .center) }
             .onChange(of: at) { _, now in withAnimation { reader.scrollTo(now, anchor: .center) } }

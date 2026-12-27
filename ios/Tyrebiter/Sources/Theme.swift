@@ -105,10 +105,19 @@ extension View {
     func nightEdge(radius: CGFloat) -> some View { modifier(NightEdge(shape: RoundedRectangle(cornerRadius: radius, style: .continuous))) }
 }
 
-/// How wide a sheet is on an iPad: a form's width, never a whole page's (a phone's fills the screen).
+/// How big a sheet is on an iPad: a form's width, and as tall as what's in it, so the button at its foot is in sight (a phone's
+/// fills the screen).
 private struct SheetSize: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) { content.presentationSizing(.form) } else { content }
+        if #available(iOS 18.0, *) { content.presentationSizing(FittedForm()) } else { content }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct FittedForm: PresentationSizing {
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        let tall = root.sizeThatFits(ProposedViewSize(width: Layouts.sheet, height: nil)).height
+        return ProposedViewSize(width: Layouts.sheet, height: min(max(tall, 480), 880))
     }
 }
 

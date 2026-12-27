@@ -640,7 +640,7 @@ struct DetailsFields: View {
                         ForEach(app.words.states, id: \.self) { Text($0).tag($0) }
                     }
                     .pickerStyle(.menu)
-                    .frame(minHeight: 52)
+                    .frame(maxWidth: .infinity, minHeight: 52)
                     .padding(.horizontal, 6)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     if let e = errors["state"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }

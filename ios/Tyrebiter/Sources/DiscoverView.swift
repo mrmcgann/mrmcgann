@@ -82,7 +82,7 @@ struct DiscoverView: View {
                 case let .ready(home):
                     listings(home)
                 }
-                CardGrid(min: 400, gap: 20, rows: 26) {
+                CardGrid(min: 400, gap: 20, rows: 26, even: true) {
                     storesBand
                     sellBand
                 }
@@ -246,7 +246,7 @@ struct DiscoverView: View {
                 Text(w?.list["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                 Text("\(w?["allStores"] ?? "") ›").font(Txt.strong).foregroundStyle(Palette.blue)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(22)
             .filled(Palette.panel, radius: Metrics.card)
         }
@@ -263,7 +263,7 @@ struct DiscoverView: View {
             // white in both looks, on a band that's dark in both
             PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }.onBright()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(24)
         .filled(Palette.night, radius: Metrics.card)
     }
