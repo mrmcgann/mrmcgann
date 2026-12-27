@@ -345,10 +345,11 @@ const aud = (n: number) => (n === 0 ? "Free" : `$${n.toLocaleString("en-AU", { m
 
 /** How it gets to the buyer, as the listing says it: the pick-up, then free shipping, each shipping cost (each item's or
  *  the order's, on a Buy Now only listing of more than one), its combined shipping (a shipping template's, migration 92),
- *  or shipping arranged after the sale (migration 90). */
+ *  or shipping arranged after the sale (migration 90). The order cut-off is on the listing's own clock (a template has no
+ *  place of its own, so it gives the state whose clock that is: `clock`). */
 export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; ship_arrange?: boolean | null; ship_free?: boolean | null; ship_per?: string | null;
   method?: string | null; quantity?: number | string | null; suburb?: string | null; state?: string | null; ship_combine?: number | string | null;
-  ship_handling?: number | string | null; ship_cutoff?: string | null; ship_times?: unknown }): string[] {
+  ship_handling?: number | string | null; ship_cutoff?: string | null; ship_times?: unknown; clock?: string | null }): string[] {
   const where = [l.suburb, l.state].filter(Boolean).join(", ");
   const out: string[] = [];
   // each shipped way's delivery time, and how quickly it's sent (a shipping template's: migration 93)
@@ -368,7 +369,7 @@ export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; s
       }
       if (l.ship_arrange) out.push(SHIP_WORDS.laterLine);
     }
-    const sent = l.ship_free || cleanShipping(l.shipping).length ? dispatchLine(l.ship_handling, l.ship_cutoff, l.state) : null;
+    const sent = l.ship_free || cleanShipping(l.shipping).length ? dispatchLine(l.ship_handling, l.ship_cutoff, l.state || l.clock) : null;
     if (sent) out.push(sent);
   }
   if (!out.length) out.push("Arrange with the seller");

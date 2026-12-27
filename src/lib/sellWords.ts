@@ -4,7 +4,7 @@
 // "vehicle", and the marketplace never texts. Pure: no Next or Node imports.
 import { FELL_THROUGH } from "./fellThrough.ts";
 import { LATE_BID_MINUTES, dateLong, dateTime, money, moneyAuto } from "./format.ts";
-import { CLASSIFIED_BAND, EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, classifiedDays, extraPrice, freeRelistDays, packagePrice, renewDays, renewWindowDays } from "./listingPlans.ts";
+import { CLASSIFIED_BAND, EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, classifiedDays, extraPrice, freeRelistDays, freeRelistLine, packagePrice, renewDays, renewLine, renewWindowDays, type SellingPrices } from "./listingPlans.ts";
 import { storePrice, storeSetup } from "./stores.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -66,7 +66,7 @@ export const LIST_PAGE = {
   authNote: "You can set up your listing now. Before it goes live, get authenticated by topping up your balance with $10 or more.",
   topUp: "Top up",
   planTitle: "How it's shown, and listing it.",
-  planLine: "Choose a package and any extras, then pay from your balance or by card. It goes live straight away.",
+  planLine: "Choose a package and any extras, then how to pay. It goes live straight away.",
   changeDetails: "Change the details",
   seeListing: "See your listing ›",
 };
@@ -220,8 +220,9 @@ export const LIST_WORDS = {
   saveFailed: "That didn't save. Try again.",
   // a live listing, changed until the first bid (migration 57)
   save: "Save changes",
-  saved: (paid: string | null, closes: string | null) =>
-    `Saved: your listing shows the changes now.${paid ? ` ${paid} came off your balance; the tax invoice is in My listings.` : ""}${closes ? ` It now closes ${closes}.` : ""}`,
+  // what a higher price band cost came off the balance, or went on a business's monthly account (migration 82)
+  saved: (paid: string | null, closes: string | null, account = false) =>
+    `Saved: your listing shows the changes now.${paid ? account ? ` ${paid} went on your account, on your next monthly invoice.` : ` ${paid} came off your balance; the tax invoice is in My listings.` : ""}${closes ? ` It now closes ${closes}.` : ""}`,
   seeIt: "See it ›",
   payAndSave: (due: number) => `Pay ${moneyAuto(due)} and save`,
   keepPrice: "Keep the old price",
@@ -261,7 +262,7 @@ export const LIST_DONE = {
   mine: "My listings",
   another: "List another",
   plan: "How it's shown, and listing it.",
-  planLine: "Choose a package and any extras, then pay from your balance. It goes live straight away.",
+  planLine: "Choose a package and any extras, then how to pay. It goes live straight away.",
   changeDetails: "Change the details",
   later: "Save and finish later",
   cancel: "Cancel",
@@ -285,9 +286,11 @@ export const PLAN_WORDS = {
   subtitleHint: (max: number) => `Up to ${max} characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter.`,
   paid: "Already paid",
   due: (due: number) => (due > 0 ? "To pay now" : "Nothing to pay"),
-  gst: "Including GST. Your tax invoice will be in My listings.",
+  gst: "Including GST.",
+  taxInvoice: "Your tax invoice will be in My listings.",
   authenticate: "Before it can go live, get authenticated: top up your Tyrebiter balance with at least $10.",
   topUp: "Top up",
+  how: "How to pay",
   fromBalance: (balance: string) => `From my balance (${balance})`,
   byCard: "By card",
   balanceShort: (balance: string) => `Your balance has ${balance}.`,
@@ -304,6 +307,13 @@ export const PLAN_WORDS = {
   subtitleSaved: "Subtitle saved.",
   short: "Top it up, then come back here to list it.",
 };
+
+/** Under what a plan costs: that it includes GST and where its tax invoice will be, while there's something to pay (a fee on a
+ *  business's account has the monthly invoice as its tax invoice); and before it's live, listing it again if it doesn't sell. */
+export function planUnder(o: { due: number; onAccount?: boolean; live: boolean; asking: boolean; prices?: SellingPrices }): string {
+  const relist = o.live ? "" : o.asking ? renewLine(o.prices) : freeRelistLine(freeRelistDays(o.prices));
+  return [o.due > 0 ? PLAN_WORDS.gst : "", o.due > 0 && !o.onAccount ? PLAN_WORDS.taxInvoice : "", relist].filter(Boolean).join(" ");
+}
 
 /** My listings (/sell/dashboard). */
 export const MY_TABS: [key: string, label: string, statuses: string[]][] = [

@@ -24,6 +24,7 @@ import { Session, type Me } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { errorCode, errorText } from '../../core/errors';
 import { CarArt } from '../../shared/car-art';
+import { CostInput } from '../../shared/cost-input';
 import { ListPhotos, type ListPhoto } from '../../shared/list-photos';
 import { PlanPicker } from '../../shared/plan-picker';
 import { DescribeBox } from '../../shared/describe-box';
@@ -64,7 +65,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
  */
 @Component({
   selector: 'tb-list-item-page',
-  imports: [RouterLink, NgTemplateOutlet, CarArt, ListPhotos, PlanPicker, DescribeBox, PriceGuideBox, TitleIdeas],
+  imports: [RouterLink, NgTemplateOutlet, CarArt, CostInput, ListPhotos, PlanPicker, DescribeBox, PriceGuideBox, TitleIdeas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(32px,5vw,64px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -391,7 +392,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
                     @for (o of f().shipping; track $index; let i = $index) {
                       <div class="li-ship">
                         <input class="input" [value]="o.label" maxlength="40" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="w.shipWhere" aria-label="Where to" [attr.data-testid]="'li-ship-label-' + i" />
-                        <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'li-ship-cost-' + i" /></span>
+                        <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input [tbCost]="o.cost" (tbCostChange)="setShip(i, { cost: $event })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'li-ship-cost-' + i" /></span>
                         <button type="button" class="linkbtn" (click)="removeShip(i)">{{ w.remove }}</button>
                       </div>
                       <!-- a template's destination it still carries (migration 94): "Queensland only" -->
@@ -655,6 +656,14 @@ export class ListItemPage {
     }
   }
 
+  /** What a new draft can have: how many photos, and whether its seller has a store on show (a part's video is a store's). */
+  private async media(id: number) {
+    const d = await firstValueFrom(this.api.get<Draft>('/api/listings', { id: String(id) })).catch(() => null);
+    if (!d) return;
+    this.mediaMax.set(Number(d.mediaMax) || 10);
+    this.videoStore.set(!!d.videoStore);
+  }
+
   /** The seller's shipping templates (none, if they can't be read: the step works without them). */
   private async loadTemplates() {
     try {
@@ -669,7 +678,7 @@ export class ListItemPage {
     const t = this.templates().find((x) => String(x.id) === value);
     if (!t) { this.tpl.set(null); return; }
     this.f.update((x) => ({ ...x, pickup: t.pickup, ship_free: t.ship_free, ship_arrange: t.ship_arrange, ship_per: t.ship_per,
-      shipping: (t.shipping || []).map((o) => ({ label: o.label, cost: Number(o.cost) })) }));
+      shipping: (t.shipping || []).map((o) => ({ label: o.label, cost: Number(o.cost), ...(o.to ? { to: o.to } : {}) })) }));
     this.tpl.set(t.id);
   }
 
@@ -710,8 +719,6 @@ export class ListItemPage {
     // a way of selling the new category doesn't have (Buy Now only is parts': migration 89) goes back to an auction
     this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '', sale: saleKindsFor(key).includes(x.sale) ? x.sale : 'auction' }));
   }
-  shipCost(o: ShipOption) { return Number.isFinite(o.cost) ? String(o.cost) : ''; }
-  shipNumber(s: string) { return Number(s.replace(/[^0-9.]/g, '') || 0); }
   readonly only = destOnly;
   setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }
   addShip() { this.set('shipping', [...this.f().shipping, { label: '', cost: 0 }]); }
@@ -751,9 +758,11 @@ export class ListItemPage {
         this.filled.set(filled);
       }
       const d = await firstValueFrom(this.api.post<{ id: number }>('/api/listings', { op: 'save', id: this.id(), step, form: this.f(), shipTemplate: this.tpl() }));
+      const fresh = !this.id();
       this.id.set(d.id);
       // the last step: their address and account as kept, and whether it's confirmed already
       if (next === 'confirm') await this.load(d.id);
+      else if (fresh) await this.media(d.id);
       this.go(next);
     } catch (x) {
       this.err.set(errorText(x, this.w.saveFailed));
@@ -799,6 +808,8 @@ export class ListItemPage {
       this.fee.set(null);
       return;
     }
+    // agreed to on the page: it says whether the difference comes off the balance or goes on the business's account
+    const account = !!pay && this.fee()?.account === true;
     this.busy.set(true);
     this.err.set('');
     this.saved.set(null);
@@ -807,7 +818,7 @@ export class ListItemPage {
       this.fee.set(null);
       this.before.set({ ...this.f() });
       if (d.ends_at) this.edit.update((x) => (x ? { ...x, closes: d.ends_at ?? x.closes } : x));
-      this.saved.set(this.w.saved(d.paid ? moneyAuto(Number(d.paid)) : null, d.extended && d.ends_at ? closeLabel(d.ends_at, this.f().state || null) : null));
+      this.saved.set(this.w.saved(d.paid ? moneyAuto(Number(d.paid)) : null, d.extended && d.ends_at ? closeLabel(d.ends_at, this.f().state || null) : null, account));
     } catch (x) {
       if (errorCode(x) === 'edit_fee') {
         const body = (x as { error?: { due?: unknown; error?: unknown; account?: unknown } }).error;

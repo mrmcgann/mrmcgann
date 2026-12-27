@@ -1,0 +1,188 @@
+{
+  "lotId": 10740,
+  "status": "draft",
+  "state": "QLD",
+  "band": 2,
+  "bandText": "$20,000 and over",
+  "prices": {
+    "model": "platform",
+    "parts": {
+      "extras": {
+        "feature": 2.83,
+        "subtitle": 0.45,
+        "highlight": 0.81
+      },
+      "packages": {
+        "basic": 0,
+        "premium": 3.24,
+        "standard": 0.81
+      },
+      "categories": [
+        "car-parts",
+        "motorbike-parts",
+        "motorbike-gear",
+        "boat-parts",
+        "car-stereos"
+      ],
+      "success_cap": 409,
+      "success_rate": 0.099
+    },
+    "extras": {
+      "feature": 29,
+      "subtitle": 5,
+      "highlight": 9
+    },
+    "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT"
+    ],
+    "mechanic": true,
+    "packages": {
+      "basic": [
+        19,
+        39,
+        49
+      ],
+      "premium": [
+        69,
+        109,
+        149
+      ],
+      "standard": [
+        39,
+        69,
+        89
+      ]
+    },
+    "viewings": true,
+    "categories": [
+      "aircraft",
+      "boat-parts",
+      "boats",
+      "buses",
+      "car-parts",
+      "car-stereos",
+      "caravans",
+      "cars",
+      "horse-floats",
+      "motorbike-gear",
+      "motorbike-parts",
+      "motorbikes",
+      "specialist-cars",
+      "trailers",
+      "trucks",
+      "wrecked-cars"
+    ],
+    "collection": "seller",
+    "renew_days": 30,
+    "listing_fee": 49,
+    "store_price": 71.5,
+    "store_setup": 359.7,
+    "mechanic_fee": 495,
+    "dealer_limits": {
+      "max": 500,
+      "min": 10
+    },
+    "package_bands": [
+      5000,
+      20000
+    ],
+    "private_limit": 3,
+    "require_checks": false,
+    "classified_days": 90,
+    "dealer_packages": {
+      "lite": 47.3,
+      "premium": 162.8,
+      "enhanced": 95.7,
+      "standard": 81.4,
+      "ultimate": 234.3
+    },
+    "free_relist_days": 90,
+    "renew_window_days": 45,
+    "unregistered_only": false,
+    "pre_inspection_fee": 220,
+    "after_auction_heavy": false,
+    "classified_packages": {
+      "basic": [
+        9,
+        29,
+        39
+      ],
+      "premium": [
+        59,
+        99,
+        139
+      ],
+      "standard": [
+        29,
+        59,
+        79
+      ]
+    },
+    "after_auction_states": []
+  },
+  "current": {
+    "package": "basic",
+    "extras": []
+  },
+  "paid": 0,
+  "hasPaid": false,
+  "runDays": 7,
+  "endHour": 19,
+  "subtitle": null,
+  "balance": 12.5,
+  "authenticated": true,
+  "asking": false,
+  "packagePrices": {
+    "basic": 49,
+    "premium": 149,
+    "standard": 89
+  },
+  "extraPrices": {
+    "feature": 29,
+    "subtitle": 5,
+    "highlight": 9
+  },
+  "usualPrices": null,
+  "usualPackagePrices": null,
+  "usualExtraPrices": null,
+  "test": null,
+  "covered": null,
+  "cards": [
+    {
+      "id": 2,
+      "name": "Visa ending 4242",
+      "brand": "visa",
+      "last4": "4242",
+      "state": "ok",
+      "funding": "credit",
+      "used_at": "2026-12-18T00:00:00+00:00",
+      "added_at": "2026-11-02T00:00:00+00:00",
+      "exp_year": 2029,
+      "exp_month": 12
+    },
+    {
+      "id": 1,
+      "name": "Mastercard ending 4444",
+      "brand": "mastercard",
+      "last4": "4444",
+      "state": "ok",
+      "funding": "credit",
+      "used_at": null,
+      "added_at": "2026-11-02T00:00:00+00:00",
+      "exp_year": 2029,
+      "exp_month": 12
+    }
+  ],
+  "autopay": null,
+  "account": {
+    "hold": false,
+    "room": 500.0
+  }
+}

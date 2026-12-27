@@ -12,10 +12,22 @@ namespace Tyrebiter.Api.Services;
 public sealed record ListingQuote(Plan Plan, int Band, decimal Price, decimal Paid, decimal Due, bool HasPaid, bool More, string Status, Plan Current, JsonObject? Covered = null);
 
 /// <summary>
+/// How paying for a listing by card started: paid already; Stripe's page to go to (Url); in an app, the payment its own card
+/// sheet takes (Intent, Secret) or, with Authenticate, a saved card's payment its Stripe SDK does the bank's check for; still
+/// going through at the bank (Processing: Stripe's message records it once it's through); or why it didn't (Error).
+/// </summary>
+public sealed record FeeStart(string? Url = null, bool Paid = false, string? Error = null, string? Intent = null, string? Secret = null, bool Authenticate = false,
+    bool Processing = false)
+{
+    public static FeeStart Refused(string error) => new(Error: error);
+    public static readonly FeeStart Done = new(Paid: true);
+}
+
+/// <summary>
 /// The seller's listing fee (migrations 44 and 47; src/lib/listingFees.ts and publish.ts): a package and extras, priced by
-/// the listing's band, paid on Stripe's own checkout page and recorded once Stripe says it's paid (the return to the
-/// dashboard and the webhook both record it; the same payment counts once). Promoting a live listing later pays only
-/// the difference; a plan already paid for needs no payment. Test mode without Stripe pretends.
+/// the listing's band, paid on Stripe's own checkout page (in the apps, in their own card sheet) and recorded once Stripe says
+/// it's paid (the return to the dashboard and the webhook both record it; the same payment counts once). Promoting a live
+/// listing later pays only the difference; a plan already paid for needs no payment. Test mode without Stripe pretends.
 /// </summary>
 public sealed partial class ListingFees(Db db, IPayments payments, Notices notices, IOptions<SiteOptions> site, ILogger<ListingFees> log)
 {
@@ -61,9 +73,10 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
             var what = Plans.Name(new JsonObject { ["package"] = lot["package"]?.DeepClone(), ["extras"] = lot["extras"]?.DeepClone() });
             var title = (string?)lot["title"] is { Length: > 0 } t ? t : $"lot {lotId}";
             var paid = ErrorWords.Money((double)amount);
+            // (its own "is live" notice follows as it goes live, straight away)
             await notices.QueueAsync(sellerId, "seller", $"Listing paid: {title}", (string?)lot["status"] == "live"
                     ? $"Thanks: we've received {paid} (including GST), and your listing is now {what}. Your tax invoice is in your seller dashboard."
-                    : $"Thanks: we've received {paid} (including GST) for {what}, and your tax invoice is in your seller dashboard. We'll check the details and let you know when it goes live.",
+                    : $"Thanks: we've received {paid} (including GST) for {what}. Your tax invoice is in your seller dashboard.",
                 "/sell/dashboard", $"listing-fee:{intent}");
         }
         // the card it was paid with, and Stripe's rating of the payment (migration 130), whichever way it was recorded
@@ -82,35 +95,36 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
     /// <summary>
     /// Starts paying for a plan: Stripe's page for what's due, or with a saved card (migration 132) that card, the seller
     /// there for their bank's check (Stripe's page for it, back to My listings with ?fee= and Stripe's payment_intent), or
-    /// (nothing due, or test mode without Stripe) applies it now.
+    /// (nothing due, or test mode without Stripe) applies it now. An <paramref name="app"/> never leaves for a page: a new
+    /// card goes in its own card sheet, and its Stripe SDK does the bank's check; then it confirms the payment intent.
     /// </summary>
-    public async Task<(string? Url, bool Paid, string? Error)> StartAsync(long lotId, Guid sellerId, Plan plan, string? email, long? card = null)
+    public async Task<FeeStart> StartAsync(long lotId, Guid sellerId, Plan plan, string? email, long? card = null, bool app = false)
     {
         var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('title', title, 'status', status, 'seller_id', seller_id)::text from lots where id = $1", [lotId]) ?? "null");
-        if (lot is null || (string?)lot["seller_id"] != sellerId.ToString()) return (null, false, "We couldn't find that listing in your account.");
+        if (lot is null || (string?)lot["seller_id"] != sellerId.ToString()) return FeeStart.Refused("We couldn't find that listing in your account.");
         var status = (string?)lot["status"];
-        if (status is not ("draft" or "scheduled" or "live")) return (null, false, "This listing has closed.");
-        if (await QuoteAsync(lotId, plan) is not { } q) return (null, false, "We couldn't price that. Try again.");
-        if (status == "live" && !q.More) return (null, false, "Your listing already has all of that.");
+        if (status is not ("draft" or "scheduled" or "live")) return FeeStart.Refused("This listing has closed.");
+        if (await QuoteAsync(lotId, plan) is not { } q) return FeeStart.Refused("We couldn't price that. Try again.");
+        if (status == "live" && !q.More) return FeeStart.Refused("Your listing already has all of that.");
         var want = q.Plan;
         if (q.Due <= 0)
         {
             try
             {
                 await db.ScalarAsync(Caller.Service, "select apply_listing_plan($1, $2, $3::jsonb)::text", [lotId, sellerId, Db.Json(want.ToJson().ToJsonString())]);
-                return (null, true, null);
+                return FeeStart.Done;
             }
             catch (PostgresException)
             {
-                return (null, false, "We couldn't change the listing. Try again.");
+                return FeeStart.Refused("We couldn't change the listing. Try again.");
             }
         }
-        if (card is { } cardId) return await SavedCardAsync(lotId, sellerId, want, q, (string?)lot["title"] ?? "", cardId, email);
+        if (card is { } cardId) return await SavedCardAsync(lotId, sellerId, want, q, (string?)lot["title"] ?? "", cardId, email, app);
         if (!payments.Ready)
         {
-            if (!site.Value.TestMode) return (null, false, "Card payments aren't set up yet. Call us and we'll take the fee over the phone.");
+            if (!site.Value.TestMode) return FeeStart.Refused("Card payments aren't set up yet. Call us and we'll take the fee over the phone.");
             var r = await RecordAsync(lotId, sellerId, q.Due, $"test_listing_{lotId}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", want);
-            return r.Ok ? (null, true, null) : (null, false, ErrorWords.Friendly(r.Error).Text);
+            return r.Ok ? FeeStart.Done : FeeStart.Refused(ErrorWords.Friendly(r.Error).Text);
         }
         var title = (string?)lot["title"] ?? "";
         var name = Plans.Name(want);
@@ -122,17 +136,26 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
         var dueCents = StripePayments.Cents(q.Due);
         try
         {
+            if (app)
+            {
+                // the same plan at the same price within ten minutes is the same payment, so closing the sheet and opening it
+                // again never leaves a second one behind; one that went through already (its word lost on the way) is recorded
+                var sheet = await payments.PaymentSheetAsync(new SheetCharge(dueCents, meta, $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}. {name} on Tyrebiter, including GST",
+                    $"listing-fee-sheet-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
+                if (sheet is null) return FeeStart.Refused("Stripe didn't start the payment. Try again.");
+                return await ConfirmIntentAsync(sheet.IntentId, sellerId) ? FeeStart.Done : new(Intent: sheet.IntentId, Secret: sheet.ClientSecret);
+            }
             var url = await payments.PaymentPageAsync(new PaymentPage(
                 $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}",
                 $"{name} on Tyrebiter{(q.Paid > 0 ? $" ({ErrorWords.Money((double)q.Price)}, less {ErrorWords.Money((double)q.Paid)} already paid)" : "")}. Includes GST.",
                 dueCents, meta, $"{siteUrl}/sell/dashboard?fee={lotId}&session={{CHECKOUT_SESSION_ID}}", $"{siteUrl}/sell/dashboard?fee={lotId}",
                 $"listing-fee-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
-            return url is null ? (null, false, "Stripe didn't start the payment. Try again.") : (url, false, null);
+            return url is null ? FeeStart.Refused("Stripe didn't start the payment. Try again.") : new(Url: url);
         }
         catch (Stripe.StripeException e)
         {
             log.LogError(e, "Stripe refused a listing fee");
-            return (null, false, "Stripe didn't start the payment. Try again.");
+            return FeeStart.Refused("Stripe didn't start the payment. Try again.");
         }
     }
 
@@ -140,7 +163,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
     /// What's due paid with the seller's saved card (migration 132): theirs and in date (saved_card_pay()), the same metadata
     /// as Stripe's page carries, so Stripe's message and matching with Stripe record it too (once).
     /// </summary>
-    private async Task<(string? Url, bool Paid, string? Error)> SavedCardAsync(long lotId, Guid sellerId, Plan want, ListingQuote q, string title, long cardId, string? email)
+    private async Task<FeeStart> SavedCardAsync(long lotId, Guid sellerId, Plan want, ListingQuote q, string title, long cardId, string? email, bool app)
     {
         JsonObject? card;
         try
@@ -149,18 +172,18 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
         }
         catch (PostgresException e)
         {
-            return (null, false, ErrorWords.Friendly(e.MessageText).Text);
+            return FeeStart.Refused(ErrorWords.Friendly(e.MessageText).Text);
         }
         var method = (string?)card?["method"] ?? "";
         var customer = (string?)card?["customer"];
         if (method.StartsWith("test_", StringComparison.Ordinal))
         {
-            if (!site.Value.TestMode) return (null, false, SavedCards.Said("payOff"));
+            if (!site.Value.TestMode) return FeeStart.Refused(SavedCards.Said("payOff"));
             await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
             var t = await RecordAsync(lotId, sellerId, q.Due, $"test_listing_card_{lotId}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", want);
-            return t.Ok ? (null, true, null) : (null, false, ErrorWords.Friendly(t.Error).Text);
+            return t.Ok ? FeeStart.Done : FeeStart.Refused(ErrorWords.Friendly(t.Error).Text);
         }
-        if (!payments.Ready || string.IsNullOrEmpty(customer)) return (null, false, SavedCards.Said("payOff"));
+        if (!payments.Ready || string.IsNullOrEmpty(customer)) return FeeStart.Refused(SavedCards.Said("payOff"));
         var name = Plans.Name(want);
         var dueCents = StripePayments.Cents(q.Due);
         var meta = new Dictionary<string, string>
@@ -173,34 +196,36 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
         {
             r = await payments.PayWithSavedCardAsync(new SavedCardCharge(dueCents, customer, method, meta,
                 $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}. {name} on Tyrebiter, including GST",
-                $"{site.Value.SiteUrl}/sell/dashboard?fee={lotId}", false,
+                $"{site.Value.SiteUrl}/sell/dashboard?fee={lotId}", app,
                 $"listing-fee-card-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{cardId}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
         }
         catch (Stripe.StripeException e)
         {
             log.LogError(e, "Stripe refused a saved card listing fee");
-            return (null, false, SavedCards.Said("notStarted"));
+            return FeeStart.Refused(SavedCards.Said("notStarted"));
         }
         if (r.Status is "paid" or "action" or "processing") await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
         switch (r.Status)
         {
             case "paid":
                 var done = await RecordAsync(lotId, sellerId, q.Due, r.IntentId!, want);
-                return done.Ok ? (null, true, null) : (null, false, ErrorWords.Friendly(done.Error).Text);
-            case "action" when r.Redirect is { } url && url.StartsWith("https://", StringComparison.Ordinal):
-                return (url, false, null);
+                return done.Ok ? FeeStart.Done : FeeStart.Refused(ErrorWords.Friendly(done.Error).Text);
+            case "action" when app && r.ClientSecret is { } secret:
+                return new(Intent: r.IntentId, Secret: secret, Authenticate: true);
+            case "action" when !app && r.Redirect is { } url && url.StartsWith("https://", StringComparison.Ordinal):
+                return new(Url: url);
             case "processing":
-                return (null, false, SavedCards.Said("processing"));
+                return new(Processing: true);
             case "failed":
-                return (null, false, SavedCards.Declined(r.Failure));
+                return FeeStart.Refused(SavedCards.Declined(r.Failure));
             default:
-                return (null, false, SavedCards.Said("notStarted"));
+                return FeeStart.Refused(SavedCards.Said("notStarted"));
         }
     }
 
     /// <summary>
-    /// Back from the bank's check on a saved card's payment (migration 132): records the fee if Stripe says the payment
-    /// intent is paid, is a listing fee, and is this seller's.
+    /// Back from the bank's check on a saved card's payment (migration 132), or an app's card sheet: records the fee if Stripe
+    /// says the payment intent is paid, is a listing fee, and is this seller's.
     /// </summary>
     public async Task<bool> ConfirmIntentAsync(string intentId, Guid sellerId)
     {

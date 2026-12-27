@@ -47,11 +47,11 @@ import { AUTH_FREE } from '../../src/lib/balance.ts';
 import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { POSTCODE_ALSO, POSTCODE_RANGES, STATE_PLACES, STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../../src/lib/stores.ts';
-import { DEALER_TIERS, DEALER_LEVELS, DEALER_SERVER_WORDS, DEALER_DEFAULT_PRICES, DEALER_DEFAULT_LIMITS } from '../../src/lib/dealers.ts';
+import { DEALER_TIERS, DEALER_LEVELS, DEALER_SERVER_WORDS, DEALER_DEFAULT_PRICES, DEALER_DEFAULT_LIMITS, DEALER_WORDS, coveredLine } from '../../src/lib/dealers.ts';
 import { STOCK_LIMITS, STOCK_COLUMNS, STOCK_PHOTO_COLUMN, STOCK_VALUES, STOCK_CATEGORY_WORDS, DEALER_STOCK_ACKS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
 import { PARTNER_LIMITS, PARTNER_SCOPES, PARTNER_WORDS, partnerMetadata } from '../../src/lib/partnerApi.ts';
 import { API_ACKS, API_FIELDS, API_LIMITS, API_WORDS, apiCatalogue } from '../../src/lib/publicApi.ts';
-import { ACCOUNT_INVOICE, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '../../src/lib/billing.ts';
+import { ACCOUNT_INVOICE, ACCOUNT_MENU, ACCOUNT_PAY, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '../../src/lib/billing.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { ADS_SWITCH, AD_OPTIONS, AD_REPORT_ERRORS, AD_REPORT_KEYS, AD_REPORT_NOTE_MAX, AD_REPORT_REASONS, adWhy, feedAdSlots } from '../../src/lib/adOptions.ts';
@@ -98,7 +98,8 @@ import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
 import { readHealth } from '../../src/lib/watchWords.ts';
 import { WATCH_LIMITS } from '../../src/lib/watchLimits.ts';
-import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeLine } from '../../src/lib/disputes.ts';
+import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeFacts, disputeFrom, disputeLine, disputeTextProblem, disputeWhen, partyName, reasonWhy } from '../../src/lib/disputes.ts';
+import { BLANK_TEMPLATE, COMBINE_MAX, TEMPLATES_PAGE, TEMPLATE_MAX, TEMPLATE_NAME_MAX, templateLines, timeRows } from '../../src/lib/shipTemplates.ts';
 import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
 import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS, WATCH_NOTE_MAX, remindLabel, remindOption } from '../../src/lib/reminders.ts';
 import {
@@ -115,11 +116,11 @@ import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WAR
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
-import { ARRANGE_WORDS, CANCEL_WORDS, CARD_SHIP, DELIVERY_WORDS, DELIVER_TO, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cancelLine, cancelledLine, cardShipping, cleanShipTo, destOnly, dispatchLine, reachProblem, refundLine, saleArranged, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
+import { ARRANGE_WORDS, CANCEL_WORDS, CARD_SHIP, CUTOFFS, DELIVERY_WORDS, DELIVER_TO, HANDLING_DAYS, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cancelLine, cancelledLine, cardShipping, cleanShipTo, costText, destOnly, dispatchLine, reachProblem, refundLine, saleArranged, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { KIND_ART, QUANTITY_MAX, SALE_KINDS, detailFields, fillFromTitle, filledIn, offerTitle, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
-import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS, TITLE_EXAMPLES, partAsks } from '../../src/lib/sellWords.ts';
+import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS, TITLE_EXAMPLES, partAsks, planUnder } from '../../src/lib/sellWords.ts';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
@@ -139,7 +140,7 @@ import * as TITLES from '../../src/lib/titleCategory.ts';
 import { DESCRIBE_AGAIN, DESCRIBE_ASK, DESCRIBE_FACTS, DESCRIBE_GROUPS, DESCRIBE_LIMITS, DESCRIBE_SAID, DESCRIBE_SENT, DESCRIBE_TOOL, DESCRIBE_WORDS, describeSystem, describeTagsFor, describeTool } from '../../src/lib/describe.ts';
 import { PRICE_GUIDE, PRICE_GUIDE_LIMITS, priceGuideView } from '../../src/lib/priceGuide.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
-import { planName, runLine } from '../../src/lib/listingPlans.ts';
+import { RELIST_WORDS, planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
 import {
   AUTH_UNLOCKS, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CHECK, authenticateLine, balanceRules, gstMonthName,
@@ -180,6 +181,8 @@ const metricsOf = (font) => ({
 // a set of words as the apps read them: the strings, lists and records (the sentences with a number in them are the apps'
 // own, held to these by the cases below)
 const statics = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
+// a sentence that counts, as the apps write it: with none, with one, and with more ("{n}" where the number goes)
+const counted = (say) => ({ none: say(0), one: say(1), many: say(2).replace('2', '{n}') });
 // where a legal page's line says the document's version
 const VERSION = '{version}';
 // a status's words and colour, the colour by the theme's own name ("var(--sun)" is "sun")
@@ -302,8 +305,15 @@ const apps = {
       // purchase's or a sale's dispute report: its few words, each reason (what the buyer picks, what the seller's told)
       // and how one ended
       cancel: { ...statics(CANCEL_WORDS), confirmLead: CANCEL_WORDS.confirmLead('{total}') },
-      dispute: { ...Object.fromEntries(['file', 'fileLead', 'see', 'answer', 'heading'].map((k) => [k, DISPUTE_WORDS[k]])),
-        reasons: DISPUTE_REASONS.map(([key, label, , said]) => ({ key, label, said })), outcomes: DISPUTE_OUTCOMES.map(([key, label, words]) => ({ key, label, words })) },
+      // (its form and the report itself, on their own screens in both apps: every word, a sentence's blank in braces, how much
+      // each message holds, and what's wrong with one before it's sent; disputeFacts(), disputeFrom(), disputeWhen(),
+      // partyName() and reasonWhy() are held by app.json)
+      dispute: {
+        words: { ...statics(DISPUTE_WORDS), until: DISPUTE_WORDS.until('{day}'), filedOn: DISPUTE_WORDS.filedOn('{day}'), reviewBy: DISPUTE_WORDS.reviewBy('{day}'), picture: DISPUTE_WORDS.picture('{n}'),
+          noPurchase: DISPUTE_ERRORS.noPurchase, notFound: DISPUTE_ERRORS.notFound },
+        limits: { reportMin: DISPUTE_LIMITS.reportMin, replyMin: DISPUTE_LIMITS.replyMin, max: DISPUTE_LIMITS.max, pictures: DISPUTE_LIMITS.pictures, pictureBytes: DISPUTE_LIMITS.pictureBytes },
+        problems: { report: disputeTextProblem('', true), reply: disputeTextProblem('', false), long: disputeTextProblem('x'.repeat(DISPUTE_LIMITS.max + 1), false) },
+        reasons: DISPUTE_REASONS.map(([key, label, hint, said]) => ({ key, label, hint, said })), outcomes: DISPUTE_OUTCOMES.map(([key, label, words]) => ({ key, label, words })) },
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
@@ -336,7 +346,7 @@ const apps = {
     // sold, picked up and paid for, the seller's promises, how it's shown, and the words of each step; the seller terms
     // themselves come from the API (/api/legal/seller-terms)
     sell: {
-      list: statics(LIST_WORDS), plan: statics(PLAN_WORDS), gate: LIST_GATE, done: LIST_DONE, photos: LIST_PHOTOS, page: LIST_PAGE,
+      list: statics(LIST_WORDS), plan: statics(PLAN_WORDS), relist: RELIST_WORDS, gate: LIST_GATE, done: LIST_DONE, photos: LIST_PHOTOS, page: LIST_PAGE,
       steps: LIST_STEPS.map(([key, label]) => ({ key, label })),
       saleKinds: SALE_KINDS.map(([key, label, detail]) => ({ key, label, detail })),
       // the kinds each sells by (saleKindsFor()): parts and accessories by auction or Buy Now only, the rest by auction or
@@ -356,6 +366,10 @@ const apps = {
       extras: EXTRA_KEYS.map((k) => ({ key: k, name: EXTRAS[k].name, does: EXTRAS[k].does })),
       runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, defaultRunDays: DEFAULT_RUN_DAYS, defaultEndHour: DEFAULT_END_HOUR, subtitleMax: SUBTITLE_MAX,
       classifiedBand: CLASSIFIED_BAND, partsBand: PARTS_BAND, dayChips: RUN_DAY_CHIPS, hourChips: END_HOUR_CHIPS,
+      // a listing a dealer package covers (migration 75), in the plan picker: each level's name, the line while it's this
+      // listing's and while it would be ({name}, {used}, {limit}), and what's paid already (coveredLine(), held by app.json)
+      covered: { levels: Object.fromEntries(DEALER_TIERS.map((t) => [t, DEALER_LEVELS[t].name])), paid: DEALER_WORDS.byPackage('{name}'),
+        now: coveredLine('lite', 7, 9, true).replace('Lite', '{name}').replace('7', '{used}').replace('9', '{limit}'), then: coveredLine('lite', 7, 9, false).replace('Lite', '{name}') },
       // price tests (migration 145): the plan picker's usual price beside a member's own, and its line, sentences with
       // blanks ({amount}, {until}, {told}) filled as usualLine() and priceTestLine() fill them (app.json's cases)
       priceTest: PRICE_TEST_WORDS,
@@ -363,7 +377,8 @@ const apps = {
     // My listings (sellWords.ts, marketplace.ts, listItem.ts): the tabs and what each status is called (its colour by the
     // theme's name), deciding on a bid or an offer, the reserve, buyers' questions, the sale, and editing a live listing
     mine: {
-      words: statics(MY_WORDS), tabs: MY_TABS.map(([key, label, statuses]) => ({ key, label, statuses })),
+      // a free promotion our team gave it (migration 83): what it is ({plan}), and why ({why}) when that's said
+      words: { ...statics(MY_WORDS), given: MY_WORDS.given('{plan}', ''), givenWhy: MY_WORDS.given('{plan}', '{why}') }, tabs: MY_TABS.map(([key, label, statuses]) => ({ key, label, statuses })),
       status: statusWords(MY_STATUS), statusAsking: statusWords(MY_STATUS_ASKING),
       decide: statics(DECIDE), reserve: statics(RESERVE_WORDS), questions: statics(SELLER_Q), sale: statics(SALE_WORDS),
       failedReasons: FAILED_SALE_REASONS.map(([key, label]) => ({ key, label })), paidSteps: SELLER_PAID_STEPS, relistLine: MARKET_RELIST_LINE,
@@ -491,6 +506,31 @@ const apps = {
     // saved cards (src/lib/savedCards.ts, migration 132): the Saved cards screen, paying with one (Face ID's or the phone's
     // own question first), the brands' names; sentences with blanks ({card}, {exp}, {max}, {amount}) as fillCard() fills them
     cards: { limits: SAVED_CARD_LIMITS, brands: CARD_BRANDS, page: SAVED_CARDS_PAGE, pay: PAY_CARD },
+    // shipping templates (src/lib/shipTemplates.ts, migrations 92 to 94): the screen's words and List an item's Shipping
+    // step's, a sentence's blank in braces; those that count, by how many; the delivery times, handling times and
+    // cut-offs a seller chooses from; a new one as it starts. What's wrong with one is the API's to say, in the website's
+    // words; templateLines(), timeRows() and the counting sentences are held by app.json's cases
+    templates: {
+      limits: { max: TEMPLATE_MAX, name: TEMPLATE_NAME_MAX, combine: COMBINE_MAX },
+      times: SHIP_TIMES.map(([key, label]) => ({ key, label })), handling: HANDLING_DAYS.map(([days, label]) => ({ key: String(days), label })),
+      cutoffs: CUTOFFS.map(([key, label]) => ({ key, label })), blank: BLANK_TEMPLATE,
+      words: { ...statics(TEMPLATES_PAGE), useTitle: TEMPLATES_PAGE.useTitle('{name}'), onOther: TEMPLATES_PAGE.onOther('{name}'), pickOn: TEMPLATES_PAGE.pickOn('{name}'),
+        perItem: TEMPLATES_PAGE.perLine('item'), perOrder: TEMPLATES_PAGE.perLine('order') },
+      counts: {
+        on: counted(TEMPLATES_PAGE.on), removeAsk: counted(TEMPLATES_PAGE.removeAsk), deleted: counted(TEMPLATES_PAGE.deleted), useGo: counted(TEMPLATES_PAGE.useGo),
+        // saved (or put on), then those that kept their own: the second follows the first
+        saved: counted((n) => TEMPLATES_PAGE.saved(n, 0)), savedKept: counted((n) => TEMPLATES_PAGE.saved(0, n).slice(TEMPLATES_PAGE.saved(0, 0).length)),
+        used: counted((n) => TEMPLATES_PAGE.used(n, 0)), usedKept: counted((n) => TEMPLATES_PAGE.used(0, n).slice(TEMPLATES_PAGE.used(0, 0).length)),
+      },
+    },
+    // monthly invoicing (src/lib/billing.ts, migration 82), for a business that's invoiced: its name in My Tyrebiter's menu
+    // (it's kept on the website, as the reference site's is), and paying a listing fee on the account, sentences with their
+    // blanks ({due}, {room}, {number}); accountPay's cases in app.json
+    invoicing: {
+      title: INVOICING_PAGE.title, menu: ACCOUNT_MENU,
+      pay: { ...statics(ACCOUNT_PAY), go: ACCOUNT_PAY.go(49, false).replace('$49', '{due}'), goLive: ACCOUNT_PAY.go(49, true).replace('$49', '{due}'),
+        full: ACCOUNT_PAY.full(49).replace('$49', '{room}'), edit: ACCOUNT_PAY.edit(49).replace('$49', '{due}'), onInvoice: ACCOUNT_PAY.onInvoice('{number}') },
+    },
     // AutoPay (src/lib/autopay.ts, migration 133): the balance's line and where it's managed (the website, as the reference
     // site's), and the plan picker's note while it can take the balance below zero; sentences with blanks ({card}, {total},
     // {day}) as fillCard() fills them
@@ -1054,10 +1094,32 @@ const appCases = {
       [null, 'QLD'],
     ].map(([lot, state]) => { const x = cardShipping(lot, state); return { lot, state, out: x ? { line: x.line, eta: x.eta, free: x.free } : null }; });
   })(),
+  // a shipping template as a listing on it reads, its delivery times by the rows on the page, and the sentences that count
+  templateLines: [
+    { name: 'Courier parcel', pickup: 'allowed', ship_free: false, ship_arrange: false, ship_per: 'item', combine: 2, shipping: [{ label: 'Courier Australia-wide', cost: 15, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }],
+      handling: 2, cutoff: '14:00', times: ['2-5', '1-2'] },
+    { name: 'Pallet', pickup: 'none', ship_free: false, ship_arrange: true, ship_per: 'order', combine: null, shipping: [{ label: 'Freight', cost: 149.5, to: 'AU' }], handling: 1, cutoff: '09:30', times: ['5-10'] },
+    { name: 'Free', pickup: 'allowed', ship_free: true, ship_arrange: false, ship_per: 'item', combine: null, shipping: [], handling: 0, cutoff: '12:00', times: ['1-3'] },
+    { name: 'Pick-up', pickup: 'must', ship_free: false, ship_arrange: false, ship_per: 'order', combine: null, shipping: [{ label: 'Left over', cost: 5, to: 'AU' }], handling: null, cutoff: null, times: null },
+    { name: 'Later', pickup: 'allowed', ship_free: false, ship_arrange: true, ship_per: 'item', combine: null, shipping: [], handling: null, cutoff: '12:00', times: [] },
+    { name: 'Old', pickup: 'allowed', ship_free: false, ship_arrange: false, ship_per: 'item', combine: 0, shipping: [{ label: 'Post', cost: 0 }], handling: null, cutoff: null, times: null },
+  ].map((t, i) => { const state = i ? 'QLD' : 'WA'; return { t, zone: ZONE[state], out: templateLines(t, state) }; }),
+  timeRows: [{ ship_free: true, shipping: [], times: [] }, { ship_free: true, shipping: [{ label: 'x', cost: 1 }, { label: 'y', cost: 2 }], times: ['1', '2-5'] }, { ship_free: false, shipping: [{ label: '', cost: 0 }, { label: 'Post', cost: 9 }], times: ['1'] },
+    { ship_free: false, shipping: [], times: ['1'] }, { ship_free: false, shipping: [{ label: 'Post', cost: 9 }], times: ['1', '2-5'] }].map((t) => ({ t, out: timeRows(t) })),
+  templateCounts: {
+    ...Object.fromEntries(['on', 'removeAsk', 'deleted', 'useGo'].map((k) => [k, [0, 1, 2, 41, 1234].map((n) => ({ n, out: TEMPLATES_PAGE[k](n) }))])),
+    ...Object.fromEntries(['saved', 'used'].map((k) => [k, [[0, 0], [1, 0], [3, 0], [0, 1], [2, 1], [1234, 2]].map(([n, kept]) => ({ n, kept, out: TEMPLATES_PAGE[k](n, kept) }))])),
+  },
+  // paying a listing fee: on the business's monthly account, and the line while a dealer package covers it
+  accountPay: [[49, 2000], [19.5, 12.25], [1249, 0], [59, -30]].map(([due, room]) => ({ due, room, go: ACCOUNT_PAY.go(due, false), goLive: ACCOUNT_PAY.go(due, true), full: ACCOUNT_PAY.full(room), edit: ACCOUNT_PAY.edit(due) })),
+  coveredLine: [['premium', 12, 25, true], ['lite', 0, 10, true], ['ultimate', 1, 500, false], ['nope', 3, 10, false], ['standard', null, null, true]].map(([tier, used, limit, now]) =>
+    ({ tier, used, limit, now, out: coveredLine(tier, used, limit, now) })),
   // where a shipping option delivers to, in words, and whether an address fits it (migration 94)
   shipPlace: [...SHIP_DESTS, 'nsw', ' qld ', 'XX', null].map((code) => ({ code, place: shipPlace(code), name: shipDestName(code), only: destOnly(code) })),
   reach: [[{ kind: 'ship', to: 'QLD' }, 'NSW'], [{ kind: 'ship', to: 'QLD' }, 'qld'], [{ kind: 'ship', to: 'AU' }, 'WA'], [{ kind: 'ship' }, 'WA'], [{ kind: 'free', to: 'QLD' }, 'WA'],
     [{ kind: 'ship', to: 'ACT' }, null], [null, 'QLD']].map(([choice, state]) => ({ choice, state, out: reachProblem(choice, state) })),
+  // a shipping cost in its box
+  costText: [15, 8.5, 0, 12.95, 1234.5, 0.1, null].map((cost) => ({ cost, out: costText(cost) })),
   // delivery times and sending it (shipping.ts, migration 93): how quickly it's sent, the estimated delivery, the day it's
   // to be sent by, and how it was sent
   dispatch: [[2, '14:00', 'QLD'], [1, '09:30', 'WA'], [0, '12:00', 'NSW'], [0, null, 'TAS'], [10, '21:00', null], [null, '14:00', 'QLD'], ['3', '00:00', 'SA']]
@@ -1147,6 +1209,22 @@ const appCases = {
     [{ status: 'open', reason: 'nonsense', day: '2027-01-12' }, true], [{ status: 'closed', outcome: 'refunded', day: '2027-01-12', closed_day: '2027-01-15' }, true],
     [{ status: 'closed', outcome: 'unresolved', day: '2027-01-12', closed_day: null }, false], [null, false]]
     .map(([d, seller]) => ({ dispute: d, seller, out: disputeLine(d, seller) })),
+  // a dispute report on its own screens (disputes.ts): when something was said (Brisbane's clock), why a reason can't be
+  // chosen yet, who said something, who the other person is, and the sale as it's shown
+  disputeWhen: ['2026-12-21T23:14:00Z', '2026-12-31T14:00:00Z', '2027-01-01T02:05:00Z', '2026-06-30T13:59:59Z', 'nope', ''].map((iso) => ({ iso, out: disputeWhen(iso) })),
+  reasonWhy: ["from Tuesday 29 December, 7 days after you paid, if it hasn't arrived", 'it was more than 30 days ago.', 'choose another?', '', null].map((problem) => ({ problem, out: reasonWhy(problem) })),
+  disputeFrom: [{ role: 'buyer', mine: true }, { role: 'buyer', mine: false, to: 'both' }, { role: 'seller', mine: false, to: 'both' }, { role: 'staff', mine: false, to: 'both' },
+    { role: 'staff', mine: false, to: 'buyer' }, { role: 'staff', mine: false, to: 'seller' },
+    { role: 'staff', mine: true, to: 'seller' }].map((m) => ({ m, out: disputeFrom(m) })),
+  partyName: [{ name: 'Tia Template', company: null }, { name: 'Wes Ward', company: 'Westside Trucks Pty Ltd' }, { name: null, company: 'Westside Trucks Pty Ltd' }, { name: '', company: '' }, null]
+    .map((p) => ({ p, out: partyName(p) })),
+  disputeFacts: [
+    [{ total: 215, delivery: 'Courier Australia-wide', kind: 'ship', status: 'paid', paid_at: '2026-12-14T23:14:00Z', sent_at: null }, false],
+    [{ total: 215.5, delivery: 'Courier Australia-wide', kind: 'ship', status: 'paid', paid_at: null, buyer_says_paid_at: '2026-12-13T01:00:00Z', sent_at: '2026-12-16T04:30:00Z', sent_courier: 'Australia Post', sent_number: '33ABC1234' }, true],
+    [{ total: 90, delivery: 'Pick-up from Ipswich, QLD', kind: 'pickup', status: 'deposit_paid', paid_at: null, buyer_says_paid_at: null }, false],
+    [{ total: 1200, delivery: null, kind: 'free', status: 'cancelled', paid_at: '2026-12-01T00:00:00Z', sent_at: null, cancelled_by: 'buyer', seller_refunded_at: '2026-12-20T02:00:00Z' }, true],
+    [{ total: 1200, delivery: null, kind: null, status: 'cancelled', paid_at: 'nope', cancelled_by: 'staff', seller_refunded_at: null }, false],
+  ].map(([sale, seller]) => ({ sale, seller, out: disputeFacts(sale, seller).map(([label, says]) => ({ label, says })) })),
   tracking: [['Australia Post', '33ABC1234'], [null, 'CP123'], ['Couriers Please', null], [null, null], ['  ', '  ']].map(([courier, number]) => ({ courier, number, out: trackingLine(courier, number) })),
   shipTimes: SHIP_TIMES.map(([key, label]) => ({ key, label })),
   payment: [{ pay_methods: ['bank', 'payid', 'cash'] }, { pay_methods: [] }, {}, { pay_methods: ['other'], pay_note: 'Bank cheque only' }, { pay_methods: ['other'] }, { pay_methods: ['cash', 'nope'] }]
@@ -1440,7 +1518,8 @@ const appCases = {
     // a live listing, changed until the first bid (migration 57)
     kindLive: [['Cars', 'car'], ['Car parts', 'part']].map(([label, one]) => ({ label, one, out: LIST_WORDS.kindLive(label, one) })),
     closesLive: ['Saturday 26 December at 7pm Melbourne time'].map((when) => ({ when, out: LIST_WORDS.closesLive(when) })),
-    saved: [[null, null], ['$20', null], [null, 'Monday 28 December at 7pm Brisbane time'], ['$9.50', 'Monday 28 December at 7pm Brisbane time']].map(([paid, closes]) => ({ paid, closes, out: LIST_WORDS.saved(paid, closes) })),
+    saved: [[null, null, false], ['$20', null, false], [null, 'Monday 28 December at 7pm Brisbane time', false], ['$9.50', 'Monday 28 December at 7pm Brisbane time', false],
+      ['$20', null, true], ['$9.50', 'Monday 28 December at 7pm Brisbane time', true]].map(([paid, closes, account]) => ({ paid, closes, account, out: LIST_WORDS.saved(paid, closes, account) })),
     payAndSave: [20, 9.5].map((due) => ({ due, out: LIST_WORDS.payAndSave(due) })),
     titleExample: [...DISCOVER_ORDER, ''].flatMap((category) => [null, '2019 Isuzu NPR 300'].map((suggestion) => ({ category, suggestion, out: LIST_WORDS.titleExample(category, suggestion) }))),
     suggestTitle: [
@@ -1488,6 +1567,8 @@ const appCases = {
       included: ['Premium', 'Standard'].map((pkg) => ({ pkg, out: PLAN_WORDS.included(pkg) })),
       subtitleHint: [70].map((max) => ({ max, out: PLAN_WORDS.subtitleHint(max) })),
       due: [0, 12, -1].map((due) => ({ due, out: PLAN_WORDS.due(due) })),
+      under: [[49, false, false, false], [49, true, false, false], [0, false, false, false], [29, false, true, false], [39, false, false, true], [0, false, true, true], [49, false, false, true, { classified_days: 60, renew_window_days: 30, renew_days: 14 }], [19, false, false, false, { free_relist_days: 45 }]]
+        .map(([due, onAccount, live, asking, prices]) => ({ due, onAccount, live, asking, prices: prices || null, out: planUnder({ due, onAccount, live, asking, prices }) })),
       fromBalance: ['$51', '$0.45'].map((balance) => ({ balance, out: PLAN_WORDS.fromBalance(balance) })),
       balanceShort: ['$5'].map((balance) => ({ balance, out: PLAN_WORDS.balanceShort(balance) })),
       go: [[49, true, false], [0, true, false], [12.5, true, true], [0, true, true], [49, false, false], [0.45, true, false]].map(([due, fromBalance, live]) => ({ due, fromBalance, live, out: PLAN_WORDS.go(due, fromBalance, live) })),
@@ -1503,6 +1584,7 @@ const appCases = {
     paidFor: [['Basic', 'Runs 7 days, closing at 7pm'], ['Premium + Highlight', 'Listed for 90 days']].map(([plan, run]) => ({ plan, run, out: MY_WORDS.paidFor(plan, run) })),
     referred: [[16000, '2026-12-20T09:00:00Z'], [16000, null], [8250, '2026-12-31T14:30:00Z']].map(([bid, by]) => ({ bid, by, out: MY_WORDS.referred(bid, by) })),
     offers: ['2026-12-21T01:00:00Z', null].map((by) => ({ by, out: MY_WORDS.offers(by) })),
+    given: [['Premium', 'We took your listing down by mistake.'], ['Basic + Home page + Highlight', 'Sorry about the wait'], ['Premium', '']].map(([plan, why]) => ({ plan, why, out: MY_WORDS.given(plan, why) })),
     bidsTitle: [1, 12].map((n) => ({ n, out: MY_WORDS.bidsTitle(n) })),
     feeInvoice: [[false, false, false], [false, true, false], [true, true, false], [false, false, true], [true, false, true]].map(([raised, upgrade, refunded]) => ({ raised, upgrade, refunded, out: MY_WORDS.feeInvoice(raised, upgrade, refunded) })),
     listedFor: [90, 30].map((days) => ({ days, out: MY_WORDS.listedFor(days) })),

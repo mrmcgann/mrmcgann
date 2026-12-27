@@ -182,6 +182,12 @@ export const ACCOUNT_PAY = {
   nextInvoice: "On your next monthly invoice",
 };
 
+/** Monthly invoicing in the apps' menus: it's run on the website, as the reference site's account billing is. */
+export const ACCOUNT_MENU = {
+  sub: "Your invoices and how you pay them, on the website",
+  hold: "On hold: see why, on the website",
+};
+
 /** The monthly invoice (accountInvoice() in paper.ts; Invoices.Account). */
 export const ACCOUNT_INVOICE = {
   invoice: "Tax invoice",

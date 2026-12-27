@@ -1,0 +1,49 @@
+{
+  "lot": 10721,
+  "ref": "TB-100042",
+  "open": null,
+  "title": "Bosch alternator 12V 90A",
+  "limits": {
+    "max": 2000,
+    "days": 30,
+    "messages": 60,
+    "pictures": 5,
+    "replyMin": 2,
+    "keepYears": 2,
+    "reportMin": 20,
+    "answerDays": 2,
+    "arriveDays": 7,
+    "reviewDays": 5,
+    "picturesAll": 20,
+    "pictureBytes": 2097152
+  },
+  "status": "paid",
+  "invoice": "5a0c0f1e-7a51-4b8e-9c41-2f6d3c9b7e10",
+  "reasons": [
+    {
+      "key": "not_arrived",
+      "problem": "from Monday 21 December, 7 days after you paid, if it hasn't arrived"
+    },
+    {
+      "key": "not_as_described",
+      "problem": null
+    },
+    {
+      "key": "faulty",
+      "problem": null
+    },
+    {
+      "key": "cant_arrange",
+      "problem": "from Wednesday 16 December, 2 business days after you bought it"
+    },
+    {
+      "key": "no_refund",
+      "problem": "that's for a sale that's been cancelled"
+    },
+    {
+      "key": "other",
+      "problem": null
+    }
+  ],
+  "quantity": 1
+}

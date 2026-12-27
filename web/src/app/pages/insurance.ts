@@ -30,7 +30,7 @@ import { LeadForm } from '../shared/lead-form';
         <div class="notice" data-testid="insurance-listing"><b>{{ w.listingLabel }}</b> <a class="blue" [routerLink]="['/lot', l.id]">{{ l.title }}</a> {{ w.listing(l.id) }}</div>
       }
 
-      <div class="soft" style="gap:14px;background:#FFFFFF;border:1px solid var(--line)">
+      <div class="soft white" style="gap:14px;border:1px solid var(--line)">
         <div class="grid3">
           <label class="field"><span>{{ w.make }}</span><input class="input" [value]="make()" (input)="make.set($any($event.target).value)" [placeholder]="w.makeHint" /></label>
           <label class="field"><span>{{ w.model }}</span><input class="input" [value]="model()" (input)="model.set($any($event.target).value)" [placeholder]="w.modelHint" /></label>

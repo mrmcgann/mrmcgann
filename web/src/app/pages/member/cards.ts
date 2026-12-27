@@ -24,7 +24,7 @@ export interface CardsView extends SavedCards { adding: boolean; /** the card Au
   styles: `
     .sc{display:flex;flex-direction:column;gap:22px;min-width:0}
     .sc-list{display:flex;flex-direction:column;gap:10px}
-    .sc-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--panel)}
+    .sc-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--panel);--field:#FFFFFF}
     .sc-face{width:72px;height:46px;border-radius:9px;background:linear-gradient(135deg,var(--blueberry),var(--blue));color:#fff;display:flex;align-items:flex-end;justify-content:flex-end;
       padding:6px 8px;font-size:12px;font-weight:800;letter-spacing:.02em;box-sizing:border-box}
     .sc-face.mastercard{background:linear-gradient(135deg,var(--tangerine),var(--coral))}

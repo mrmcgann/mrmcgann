@@ -12,6 +12,9 @@ import { STATE_NAMES } from "./vehicles.ts";
 
 /** Up to ten shipping costs on a listing, as the reference site's sell process takes them (it was six). */
 export const SHIP_MAX = 10;
+/** A shipping cost in its box, while it isn't being typed: "15", "8.50" (never "8.5"), and nothing where there's none. */
+export const costText = (cost: number | null | undefined): string =>
+  typeof cost !== "number" || !Number.isFinite(cost) ? "" : Number.isInteger(cost) ? String(cost) : cost.toFixed(2);
 /** On a Buy Now only listing of more than one: a shipping cost charged for each item, or once for the order. */
 export type ShipPer = "item" | "order";
 /** How a buyer gets it: picking it up, free shipping, one of the seller's shipping costs, combined shipping with another

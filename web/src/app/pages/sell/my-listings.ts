@@ -109,7 +109,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
 
         @for (l of shown(); track l.id) {
           @let st = status(l);
-          <div class="soft" style="background:#FFFFFF;border:1px solid var(--line);gap:14px;scroll-margin-top:96px" [attr.id]="'mine-' + l.id" [attr.data-testid]="'mine-' + l.id">
+          <div class="soft white" style="border:1px solid var(--line);gap:14px;scroll-margin-top:96px" [attr.id]="'mine-' + l.id" [attr.data-testid]="'mine-' + l.id">
             <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
               <a [routerLink]="['/lot', l.id]" style="font-size:24px;font-weight:800;letter-spacing:-0.02em">{{ l.title }}</a>
               <span class="tag" [style.background]="st[1]" [attr.data-testid]="'mine-status-' + l.id">{{ st[0] }}</span>
@@ -279,7 +279,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
               <div style="display:flex;flex-direction:column;gap:12px" [attr.data-testid]="'sales-' + l.id">
                 <b style="font-size:17px">{{ w.salesTitle(l.sales!.length) }}</b>
                 @for (x of l.sales!; track x.invoice) {
-                  <div class="soft" style="gap:10px;background:#FFFFFF;border:2px solid var(--line)" [attr.data-testid]="'sale-' + x.invoice">
+                  <div class="soft white" style="gap:10px;border:2px solid var(--line)" [attr.data-testid]="'sale-' + x.invoice">
                     <b>{{ w.saleLine(x.quantity, x.price, x.at) }}</b>
                     @if (x.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> } @else { <span class="muted">{{ w.saleCancelled }}</span> }
                     @if (x.feedback; as fb) { <tb-feedback-box [invoiceId]="fb.invoice" [view]="fb.view" other="the buyer" (changed)="load()" /> }

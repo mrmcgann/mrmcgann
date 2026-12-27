@@ -116,6 +116,8 @@ describe('A dispute report (migration 96)', () => {
     expect(q('dispute-other')!.textContent).toContain('tia@x.example');
     q('dispute-sorted')!.click();
     q.fixture.detectChanges();
+    expect(q.el.textContent).toContain('Keep it open');
+    expect(q.el.textContent).not.toContain('Keep waiting');
     q('dispute-sorted-yes')!.click();
     await wait();
     expect(posted).toContainEqual(['/api/disputes/41', { op: 'sorted' }]);

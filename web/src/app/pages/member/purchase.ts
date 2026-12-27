@@ -69,7 +69,7 @@ type Purchase = {
         <section style="display:flex;flex-direction:column;gap:24px">
           <a class="more" style="font-size:16px" routerLink="/account" fragment="invoices">‹ {{ w.back }}</a>
           <h1 class="d2" style="font-size:clamp(36px,5vw,60px)">{{ d.lot.title }}.</h1>
-          <div class="soft" style="background:#FFFFFF;border:1px solid var(--line);padding:28px;gap:8px" data-testid="purchase-record">
+          <div class="soft white" style="border:1px solid var(--line);padding:28px;gap:8px" data-testid="purchase-record">
             <b style="font-size:20px">{{ w.record(p.ref) }}</b>
             <span data-testid="purchase-bought">{{ (p.quantity || 1) > 1 && p.unit_price != null ? w.boughtSome(who(), p.quantity!, p.unit_price, p.price) : w.bought(who(), p.price) }}</span>
             <span class="hint">{{ w.gst(d.lot.gst_status === 'inc') }} Listing #{{ p.lot_id }}. <a class="blue" [routerLink]="['/lot', p.lot_id]">See the listing</a>.</span>
@@ -83,7 +83,7 @@ type Purchase = {
               @if (ft.ask) {
                 @switch (answering()) {
                   @case ('agree') {
-                    <div class="soft" style="gap:10px;background:#FFFFFF;border:2px solid var(--line)" role="group" [attr.aria-label]="fw.agreeTitle" data-testid="fell-through-agree-ask">
+                    <div class="soft white" style="gap:10px;border:2px solid var(--line)" role="group" [attr.aria-label]="fw.agreeTitle" data-testid="fell-through-agree-ask">
                       <b>{{ fw.agreeTitle }}</b>
                       <span>{{ fw.agreeLead }}</span>
                       <div class="pill-row">

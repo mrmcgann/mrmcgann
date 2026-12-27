@@ -2,7 +2,7 @@
 // database's refusals word for word, combined shipping's words (the database test checks the same sentences from
 // delivery_seller_said() and sale_seller_text()), and a stock file's template column.
 import fs from 'fs';
-import { BLANK_TEMPLATE, COMBINE_MAX, TEMPLATE_ERRORS, TEMPLATE_MAX, TEMPLATES_PAGE, templateForm, templateLines, templateName, templateProblem } from '../../src/lib/shipTemplates.ts';
+import { BLANK_TEMPLATE, COMBINE_MAX, TEMPLATE_ERRORS, TEMPLATE_MAX, TEMPLATES_PAGE, templateForm, templateLines, templateName, templateProblem, timeRows } from '../../src/lib/shipTemplates.ts';
 import { DELIVERY_WORDS, SHIP_WORDS, combineLine, directPayLine, sellerDeliverySaid, sellerPayLine, shipTotal, shippingCell } from '../../src/lib/shipping.ts';
 import { deliveryLines } from '../../src/lib/listItem.ts';
 import { STOCK_COLUMNS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
@@ -123,6 +123,8 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
   ok('times: free shipping\'s one, and none for one that doesn\'t ship', templateProblem(t({ shipping: [], ship_free: true, times: ['1-3'] })) === null
     && templateProblem(t({ shipping: [], ship_free: true })) === TEMPLATE_ERRORS.times && templateProblem(t({ pickup: 'must', shipping: [], handling: null, times: [] })) === null
     && templateProblem(t({ shipping: [], ship_arrange: true, handling: null, times: [] })) === null);
+  ok('times: the cut-off is on the seller\'s own clock', templateLines(t(), 'WA').includes('Sent within 2 business days of payment (paid by 2pm Perth time on a business day counts from that day).')
+    && templateLines(t(), 'WA')[0] === 'Pick-up from the seller', JSON.stringify(templateLines(t(), 'WA')));
   ok('times: a template\'s lines say them', JSON.stringify(templateLines(t({ state: 'QLD' }))) === JSON.stringify(['Pick-up from the seller', 'Courier Australia-wide: $15 (2–5 business days)',
     'Brisbane metro (Queensland only): $8 (1–2 business days)', 'Sent within 2 business days of payment (paid by 2pm Brisbane time on a business day counts from that day).', TEMPLATES_PAGE.perLine('item')]), JSON.stringify(templateLines(t())));
   ok('times: how quickly it\'s sent, on the seller\'s clock', dispatchLine(2, '14:00', 'WA') === 'Sent within 2 business days of payment (paid by 2pm Perth time on a business day counts from that day).'
@@ -226,6 +228,10 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
     JSON.stringify(toSendList(rows)));
   ok('to send: its words', MY_WORDS.toSend === 'To send' && MY_WORDS.toSendLead.startsWith('Your buyers have paid') && MY_WORDS.showIt === 'Show it');
 }
+
+// a template's delivery times by its rows on the page, however far it's filled in (both websites' form, and both apps')
+ok('times: one for each cost, one for free shipping, and kept as they are', JSON.stringify(timeRows({ ship_free: false, shipping: [{}, {}], times: ['2-5'] })) === '["2-5",""]'
+  && JSON.stringify(timeRows({ ship_free: true, shipping: [], times: ['1', '2-5'] })) === '["1"]' && JSON.stringify(timeRows({ ship_free: false, shipping: [], times: ['1'] })) === '[]');
 
 console.log(`shiptemplates: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

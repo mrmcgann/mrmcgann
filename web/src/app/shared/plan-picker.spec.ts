@@ -18,10 +18,10 @@ const view = (more: Partial<PlanView> = {}): PlanView => ({
 });
 const due = planPrice({ package: 'basic', extras: [] }, 1, {});
 
-async function open(v: PlanView) {
+async function open(v: PlanView, answer: Record<string, unknown> = { live: true }) {
   const sent: Record<string, unknown>[] = [];
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: Api, useValue: { get: () => of(v), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return of({ live: true }); } } }],
+    providers: [provideRouter([]), { provide: Api, useValue: { get: () => of(v), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return of(answer); } } }],
   });
   const f = TestBed.createComponent(PlanPicker);
   f.componentRef.setInput('lotId', 7);
@@ -102,6 +102,15 @@ describe('PlanPicker, with saved cards (migration 132)', () => {
     await settle();
     expect(sent[0]).toMatchObject({ method: 'card' });
     expect(sent[0]['card']).toBeUndefined();
+  });
+
+  it('says so when the bank\'s still taking the payment, never as a mistake', async () => {
+    const said = "Your bank is still processing the payment. We'll let you know once it's through.";
+    const { q, settle } = await open(view({ cards }), { processing: true, said });
+    (q('pay-listing-7') as HTMLButtonElement).click();
+    await settle();
+    expect(q('plan-said')!.textContent).toBe(said);
+    expect(q('plan-error')).toBeNull();
   });
 
   it('shows no saved cards when paying from the balance', async () => {

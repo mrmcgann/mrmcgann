@@ -1,0 +1,110 @@
+{
+  "id": 31,
+  "can": {
+    "add": true,
+    "sorted": true
+  },
+  "lot": 10721,
+  "ref": "TB-100042",
+  "role": "buyer",
+  "sale": {
+    "kind": "ship",
+    "price": 180.0,
+    "total": 215.0,
+    "status": "paid",
+    "paid_at": "2026-12-14T01:20:00+00:00",
+    "send_by": "2026-12-21",
+    "sent_at": null,
+    "delivery": "Courier Australia-wide",
+    "shipping": 35.0,
+    "bought_at": "2026-12-12T03:10:00+00:00",
+    "unit_price": 180.0,
+    "sent_number": null,
+    "cancelled_at": null,
+    "cancelled_by": null,
+    "sent_courier": null,
+    "buyer_says_paid_at": null,
+    "seller_refunded_at": null
+  },
+  "buyer": null,
+  "title": "Bosch alternator 12V 90A",
+  "limits": {
+    "max": 2000,
+    "days": 30,
+    "messages": 60,
+    "pictures": 5,
+    "replyMin": 2,
+    "keepYears": 2,
+    "reportMin": 20,
+    "answerDays": 2,
+    "arriveDays": 7,
+    "reviewDays": 5,
+    "picturesAll": 20,
+    "pictureBytes": 2097152
+  },
+  "reason": "faulty",
+  "seller": {
+    "name": "Wes Ward",
+    "email": "wes@westsidetrucks.example",
+    "member": null,
+    "mobile": "0491570156",
+    "company": "Westside Trucks Pty Ltd"
+  },
+  "status": "open",
+  "invoice": "5a0c0f1e-7a51-4b8e-9c41-2f6d3c9b7e10",
+  "outcome": null,
+  "messages": [
+    {
+      "at": "2026-12-20T23:14:00+00:00",
+      "id": 101,
+      "to": "both",
+      "body": "It doesn't charge. I had it tested at a workshop on Friday and it's putting out 9 volts.\nI emailed the seller twice and rang once.",
+      "mine": true,
+      "role": "buyer",
+      "pictures": [
+        {
+          "id": 501,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "id": 502,
+          "width": 1600,
+          "height": 1200
+        }
+      ]
+    },
+    {
+      "at": "2026-12-21T04:05:00+00:00",
+      "id": 102,
+      "to": "both",
+      "body": "Sorry to hear that. It was tested before it left here: the bench sheet is attached.",
+      "mine": false,
+      "role": "seller",
+      "pictures": [
+        {
+          "id": 503,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    {
+      "at": "2026-12-22T00:30:00+00:00",
+      "id": 103,
+      "to": "buyer",
+      "body": "Thanks, Tia. Could you add the workshop's test sheet?",
+      "mine": false,
+      "role": "staff",
+      "pictures": []
+    }
+  ],
+  "quantity": 1,
+  "closed_at": null,
+  "closed_by": null,
+  "review_by": "2026-12-30",
+  "created_at": "2026-12-20T23:14:00+00:00",
+  "outcome_note": null,
+  "account_closed": null,
+  "sale_cancelled": false
+}

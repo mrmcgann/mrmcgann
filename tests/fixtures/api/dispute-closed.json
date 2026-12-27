@@ -1,0 +1,101 @@
+{
+  "id": 31,
+  "can": {
+    "add": false,
+    "sorted": false
+  },
+  "lot": 10721,
+  "ref": "TB-100042",
+  "role": "seller",
+  "sale": {
+    "kind": "ship",
+    "price": 180.0,
+    "total": 215.0,
+    "status": "paid",
+    "paid_at": "2026-12-14T01:20:00+00:00",
+    "send_by": "2026-12-21",
+    "sent_at": "2026-12-24T01:00:00+00:00",
+    "delivery": "Courier Australia-wide",
+    "shipping": 35.0,
+    "bought_at": "2026-12-12T03:10:00+00:00",
+    "unit_price": 180.0,
+    "sent_number": "33ABC1234567",
+    "cancelled_at": null,
+    "cancelled_by": null,
+    "sent_courier": "Australia Post",
+    "buyer_says_paid_at": null,
+    "seller_refunded_at": null
+  },
+  "buyer": {
+    "name": "Tia Tester",
+    "email": "tia.tester@example.com",
+    "member": null,
+    "mobile": "0491570157",
+    "company": null
+  },
+  "title": "Bosch alternator 12V 90A",
+  "limits": {
+    "max": 2000,
+    "days": 30,
+    "messages": 60,
+    "pictures": 5,
+    "replyMin": 2,
+    "keepYears": 2,
+    "reportMin": 20,
+    "answerDays": 2,
+    "arriveDays": 7,
+    "reviewDays": 5,
+    "picturesAll": 20,
+    "pictureBytes": 2097152
+  },
+  "reason": "faulty",
+  "seller": null,
+  "status": "closed",
+  "invoice": "5a0c0f1e-7a51-4b8e-9c41-2f6d3c9b7e10",
+  "outcome": "sorted",
+  "messages": [
+    {
+      "at": "2026-12-20T23:14:00+00:00",
+      "id": 101,
+      "to": "both",
+      "body": "It doesn't charge. I had it tested at a workshop on Friday and it's putting out 9 volts.\nI emailed the seller twice and rang once.",
+      "mine": false,
+      "role": "buyer",
+      "pictures": [
+        {
+          "id": 501,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "id": 502,
+          "width": 1600,
+          "height": 1200
+        }
+      ]
+    },
+    {
+      "at": "2026-12-21T04:05:00+00:00",
+      "id": 102,
+      "to": "both",
+      "body": "Sorry to hear that. It was tested before it left here: the bench sheet is attached.",
+      "mine": true,
+      "role": "seller",
+      "pictures": [
+        {
+          "id": 503,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    }
+  ],
+  "quantity": 1,
+  "closed_at": "2026-12-29T23:45:00+00:00",
+  "closed_by": "staff",
+  "review_by": "2026-12-30",
+  "created_at": "2026-12-20T23:14:00+00:00",
+  "outcome_note": "The seller sent a replacement, and the buyer has it.",
+  "account_closed": null,
+  "sale_cancelled": false
+}

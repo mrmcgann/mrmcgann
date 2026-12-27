@@ -19,6 +19,8 @@ internal sealed class FakeStripe : IPayments
 
     public List<(TopupCharge Charge, string Success, string Cancel)> Pages { get; } = [];
     public List<TopupCharge> Sheets { get; } = [];
+    /// <summary>The payments made for an app's card sheet, in order. One with a key used before is the same payment again.</summary>
+    public List<SheetCharge> PaymentSheets { get; } = [];
     public List<PaymentPage> PaymentPages { get; } = [];
     public List<(string Intent, string Key)> Refunds { get; } = [];
     public Dictionary<string, PaymentFacts> Known { get; } = [];
@@ -83,6 +85,21 @@ internal sealed class FakeStripe : IPayments
     {
         Sheets.Add(t);
         return Task.FromResult<string?>($"pi_test_{t.TopupId}_secret_x");
+    }
+
+    /// <summary>The id of the payment made for the nth card sheet with a key of its own.</summary>
+    public string SheetIntent(int n) => $"pi_test_sheet_{mark}_{n}";
+
+    public Task<SheetPayment?> PaymentSheetAsync(SheetCharge charge)
+    {
+        ArgumentNullException.ThrowIfNull(charge);
+        var at = PaymentSheets.FindIndex((c) => c.IdempotencyKey == charge.IdempotencyKey);
+        if (at < 0)
+        {
+            PaymentSheets.Add(charge);
+            at = PaymentSheets.Count - 1;
+        }
+        return Task.FromResult<SheetPayment?>(new(SheetIntent(at + 1), $"{SheetIntent(at + 1)}_secret_x"));
     }
 
     public Task<PaymentFacts?> CheckoutAsync(string sessionId) => Task.FromResult(Known.GetValueOrDefault(sessionId));

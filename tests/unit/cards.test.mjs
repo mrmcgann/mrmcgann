@@ -109,7 +109,7 @@ ok('the website: the bank\'s check comes back to the balance and My listings', /
 const ios = read('ios/Tyrebiter/Sources/BalanceView.swift');
 ok('the iPhone app: Face ID, Touch ID or the passcode before a saved card pays', /\.deviceOwnerAuthentication/.test(ios) && /PhoneCheck\.ask/.test(ios));
 ok('the iPhone app: the bank\'s check in Stripe\'s screen, then confirmed', /STPPaymentHandler\.shared\(\)/.test(ios) && /confirmCardTopUp/.test(ios));
-ok('the iPhone app: Apple Pay beside a new card, and Face ID\'s reason', /config\.applePay = \.init\(merchantId: merchant, merchantCountryCode: "AU"\)/.test(ios)
+ok('the iPhone app: Apple Pay beside a new card, and Face ID\'s reason', /config\.applePay = \.init\(merchantId: applePay, merchantCountryCode: "AU"\)/.test(ios)
   && /NSFaceIDUsageDescription/.test(read('ios/project.yml')) && /com\.apple\.developer\.in-app-payments/.test(read('ios/project.yml')));
 const android = read('android/app/src/main/java/au/com/tyrebiter/app/StripeCards.kt');
 ok('the Android app: its fingerprint, face or lock before a saved card pays', /BiometricPrompt/.test(android) && /DEVICE_CREDENTIAL/.test(android)

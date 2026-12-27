@@ -46,6 +46,10 @@ export const TEMPLATE_ERRORS = {
 export const templateShips = (t: Partial<TemplateDraft>): boolean => t.pickup !== "must" && (!!t.ship_free || cleanShipping(t.shipping).length > 0);
 /** How many delivery times a template needs: free shipping's one, else one for each shipping cost. */
 export const timesNeeded = (t: Partial<TemplateDraft>): number => (t.ship_free ? 1 : cleanShipping(t.shipping).length);
+/** Its delivery times as the editor keeps them, one for each row on the page: a cost still being typed (no name yet, say)
+ *  has its place too, so a time chosen before the name is never lost. */
+export const timeRows = (t: Partial<TemplateDraft>): string[] =>
+  Array.from({ length: t.ship_free ? 1 : Array.isArray(t.shipping) ? t.shipping.length : 0 }, (_, i) => String(t.times?.[i] ?? ""));
 
 /** A template's name tidied the way it's kept: one space between words. */
 export const templateName = (s: string | null | undefined) => String(s ?? "").replace(/\s+/g, " ").trim();
@@ -82,15 +86,18 @@ export function templateProblem(t: Partial<TemplateDraft>, seller?: ListingSelle
 }
 
 /** What a template says, as a listing on it would (its pick-up, free shipping, each cost, combined shipping, shipping
- *  arranged after the sale), and on a listing of several, whether each cost is each item's or the order's. */
-export function templateLines(t: Partial<TemplateDraft>): string[] {
+ *  arranged after the sale), and on a listing of several, whether each cost is each item's or the order's. The cut-off is
+ *  on the clock of the seller's own state, where their listings usually are. */
+export function templateLines(t: Partial<TemplateDraft>, state?: string | null): string[] {
   const out = deliveryLines({ pickup: t.pickup, shipping: t.shipping, ship_free: t.ship_free, ship_arrange: t.ship_arrange, ship_per: t.ship_per, ship_combine: t.combine,
-    ship_handling: t.handling, ship_cutoff: t.cutoff, ship_times: t.times });
+    ship_handling: t.handling, ship_cutoff: t.cutoff, ship_times: t.times, clock: state });
   if (t.pickup !== "must" && !t.ship_free && cleanShipping(t.shipping).length) out.push(TEMPLATES_PAGE.perLine(t.ship_per === "order" ? "order" : "item"));
   return out;
 }
 
 const n1 = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString("en-AU")} ${many}`);
+/** "Its listing keeps its", "Its 3 listings keep their". */
+const keeps = (n: number) => (n === 1 ? "Its listing keeps its" : `Its ${n1(n, "listing", "listings")} keep their`);
 
 /** The templates page's words (/sell/shipping-templates), and choosing one in List an item. */
 export const TEMPLATES_PAGE = {
@@ -101,13 +108,16 @@ export const TEMPLATES_PAGE = {
   lede: "Set your pick-up and shipping once, under a name, and use it on as many listings as you like. "
     + "Change a template and every listing on it that hasn't had a bid or a sale changes too. The rest keep their shipping until they're relisted.",
   back: "My listings",
+  /** the way to them from My listings, List an item's Shipping step and the apps' My listings */
+  link: "Shipping templates ›",
   none: "No templates yet. Make one for each way you usually send things, like a courier parcel or a pallet.",
   make: "New template",
   max: `You can have up to ${TEMPLATE_MAX} templates.`,
   edit: "Edit",
   remove: "Delete",
-  removeAsk: (n: number) => (n ? `Delete it? ${n === 1 ? "Its listing keeps its" : `Its ${n} listings keep their`} shipping as it is now.` : "Delete it?"),
+  removeAsk: (n: number) => (n ? `Delete it? ${keeps(n)} shipping as it is now.` : "Delete it?"),
   removeYes: "Yes, delete it",
+  removing: "Deleting…",
   keep: "Keep it",
   name: "Name",
   nameHint: "Letters, numbers and spaces, like Courier parcel.",
@@ -123,6 +133,11 @@ export const TEMPLATES_PAGE = {
   // delivery times (migration 93): the reference site's handling time, order cut-off and each option's delivery time
   times: "Delivery times",
   timesLead: "Buyers see when it's likely to arrive: your handling time, then the delivery time of the way they choose. Business days only, without public holidays.",
+  /** the boxes of a shipping cost: what it's for, and its price */
+  where: "What it's for",
+  cost: "Cost",
+  /** how a listing on it reads, under the editor */
+  reads: "How it reads",
   handling: "Handling time",
   handlingHint: "How long you take to send it once the payment's in your account: packing it and getting it to the courier or the post.",
   choose: "Choose…",
@@ -136,7 +151,7 @@ export const TEMPLATES_PAGE = {
   perLine: (per: ShipPer) => (per === "order" ? "On a listing of several, each shipping cost is once for the order" : "On a listing of several, each shipping cost is for each item"),
   saved: (changed: number, kept: number) => `Saved.${changed ? ` ${n1(changed, "listing", "listings")} changed with it.` : ""}${kept
     ? ` ${n1(kept, "listing", "listings")} with a bid or a sale ${kept === 1 ? "keeps its" : "keep their"} shipping until ${kept === 1 ? "it's" : "they're"} relisted.` : ""}`,
-  deleted: (n: number) => `Deleted.${n ? ` ${n === 1 ? "Its listing keeps its" : `Its ${n} listings keep their`} shipping as it was.` : ""}`,
+  deleted: (n: number) => `Deleted.${n ? ` ${keeps(n)} shipping as it was.` : ""}`,
   use: "Use on listings",
   useTitle: (name: string) => `Use ${name} on your listings`,
   useLead: "Tick the listings to put on it. Those with a bid or a sale keep their own shipping.",

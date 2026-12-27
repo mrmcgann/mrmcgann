@@ -146,9 +146,14 @@ public static class StripeWebhook
         var received = Js.Number(obj["amount_received"]) is var r && double.IsFinite(r) && r != 0 ? (decimal)r / 100 : 0;
         // any payment for an invoice (the old card charges, a pay-now, or one that was "processing")
         if (M("invoice_id") is { } invoice && M("kind") != "cancel_fee" && Guid.TryParse(invoice, out var invoiceId)) await MarkInvoicePaidAsync(db, invoiceId, intent);
-        // a seller's listing fee (migration 44): recorded once, whether this or their return from Stripe comes first
+        // a seller's listing fee (migration 44): recorded once, whether this or their return from Stripe comes first; and what
+        // they paid to list goes live, so closing the page or the app on the way back never leaves it a draft
         if (M("kind") == "listing_fee" && M("lot_id") is { } lot && M("seller_id") is { } seller && Guid.TryParse(seller, out var sellerId))
-            await fees.RecordAsync(Js.Id(Js.StringToNumber(lot)), sellerId, received, intent, Plans.FromMeta(M("plan")));
+        {
+            var lotId = Js.Id(Js.StringToNumber(lot));
+            var recorded = await fees.RecordAsync(lotId, sellerId, received, intent, Plans.FromMeta(M("plan")));
+            if (recorded.Ok && lotId is { } id) await fees.PublishAsync(id, sellerId);
+        }
         // a top-up to the balance (migration 50): recorded once, whether this or the member's return comes first
         if (M("kind") == "topup" && M("topup_id") is { } topup && Js.Id(Js.StringToNumber(topup)) is { } topupId)
         {

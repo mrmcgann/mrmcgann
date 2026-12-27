@@ -132,3 +132,17 @@ Start a listing's first step (register section 105), saved from the API:
 
 - `listing-category.json`: `POST /api/listings/category` for the title "2018 Toyota HiLux canopy": the two categories it
   could go in, the likeliest first, and the year, make and model it says
+
+Shipping templates, dispute reports and paying our fees, as the API answers them on test data (the ids stand-ins, the
+mobiles from the range kept for fiction, the emails on `example.com` or `.example`, all in December 2026):
+
+- `shipping-templates.json`: `GET /api/seller/shipping-templates?listings=1` for a business with three templates (a courier
+  parcel by destination with delivery times and combined shipping, a free satchel, and shipping arranged after the sale)
+  and four open listings, one of them sold from already, so it can't be put on a template
+- `dispute-form.json`: `GET /api/purchases/{id}/dispute`: each reason for a purchase that's paid, some not open yet, with why
+- `dispute.json`: `GET /api/disputes/{id}` as the buyer reads it: open, with pictures from both sides and our team's note to
+  the buyer alone
+- `dispute-closed.json`: the same report as the seller reads it once our team has closed it: sent since, and sorted
+- `plan-account.json`: `GET /api/listing-fee?lotId=` for a business's draft car: a small balance, a monthly account with
+  room, and two saved cards
+- `plan-covered.json`: the same car covered by the business's Premium dealer package, its account on hold

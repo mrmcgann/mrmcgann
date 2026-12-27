@@ -176,7 +176,8 @@ ok('the website: the balance, the top-up and the plan picker know it', /balanceL
   && /leastTopUp/.test(read('web/src/app/shared/top-up.ts')) && /PAY_AUTOPAY/.test(read('web/src/app/shared/plan-picker.ts')));
 ok('the apps show it on the balance and open the website to change it', /\/account\/autopay/.test(read('ios/Tyrebiter/Sources/BalanceView.swift'))
   && /\/account\/autopay/.test(read('android/app/src/main/java/au/com/tyrebiter/app/ui/Balance.kt')));
-ok('the apps\' plan pickers know the room', /v\.spendable/.test(read('ios/Tyrebiter/Sources/PlanPickerView.swift')) && /v\.spendable/.test(read('android/app/src/main/java/au/com/tyrebiter/app/ui/PlanPicker.kt')));
+ok('the apps\' plan pickers know the room', /v\.short\(due\)/.test(read('ios/Tyrebiter/Sources/PlanPickerView.swift'))
+  && /func short\(_ due: Double\) -> Double \{ max\(Words\.jsRound\(\(due - spendable\)/.test(read('ios/TyrebiterKit/Sources/TyrebiterKit/Selling.swift')) && /v\.spendable/.test(read('android/app/src/main/java/au/com/tyrebiter/app/ui/PlanPicker.kt')));
 
 // ---- the legal copy says so, as the reference site's help does
 const T = JSON.stringify(MARKET_TERMS), S = JSON.stringify(MARKET_SELLER_TERMS), H = JSON.stringify(MARKET_HELP), P = JSON.stringify(MARKET_PRIVACY);

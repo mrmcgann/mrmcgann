@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_REASONS, DISPUTE_WORDS, disputeTextProblem } from '@/lib/disputes';
+import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_REASONS, DISPUTE_WORDS, disputeTextProblem, reasonWhy } from '@/lib/disputes';
 import { cleanPhoto } from '@/lib/photoPrep';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -134,7 +134,7 @@ export class DisputeNewPage {
   }
 
   /** the database's reason it can't be chosen, as a sentence ("From Monday 4 January, …") */
-  why(problem: string) { return problem.charAt(0).toUpperCase() + problem.slice(1) + (/[.!?]$/.test(problem) ? '' : '.'); }
+  readonly why = reasonWhy;
   size(n: number) { return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`; }
   drop(i: number) { this.picked.update((x) => x.filter((_, k) => k !== i)); }
 

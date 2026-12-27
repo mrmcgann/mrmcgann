@@ -50,7 +50,7 @@ type Member = MemberProfile & { lots: CardLot[] };
         </div>
         <section style="display:flex;flex-direction:column;gap:12px;padding-block:0" aria-label="Feedback" data-testid="member-feedback">
           @for (f of m.feedback; track f.id) {
-            <div class="soft" style="background:#FFFFFF;border:1px solid var(--line);gap:6px">
+            <div class="soft white" style="border:1px solid var(--line);gap:6px">
               <span><span class="tag" [style.background]="ratings[f.rating].colour" [style.color]="f.rating === 'negative' ? '#FFFFFF' : 'var(--ink)'">{{ ratings[f.rating].label }}</span> {{ f.comment }}</span>
               <span class="muted" style="font-size:14px">From {{ f.from_role === 'buyer' ? 'their buyer' : 'their seller' }} {{ f.from_name }} · {{ f.lot_title }} · {{ dateLong(f.created_at) }}{{ f.edited_at ? ' (changed)' : '' }}</span>
               @if (f.reply) { <span style="font-size:15px"><b>{{ m.name }} replied:</b> {{ f.reply }}</span> }

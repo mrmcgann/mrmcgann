@@ -87,7 +87,7 @@ p{margin:0}
 .btn:active{transform:scale(.98)}
 .btn-blue{background:var(--blue);color:#FFFFFF}.btn-blue:hover{background:var(--blue-ink)}
 .btn-dark{background:var(--ink);color:#FFFFFF}.btn-dark:hover{background:#000000}
-.btn-soft{background:var(--panel);color:var(--ink)}.btn-soft:hover{background:var(--panel2)}
+.btn-soft{background:var(--field,var(--panel));color:var(--ink)}.btn-soft:hover{background:var(--panel2)}
 .btn-white{background:#FFFFFF;color:var(--ink)}
 .btn[disabled]{background:var(--panel2);color:var(--muted);cursor:not-allowed}
 .more{font-size:19px;font-weight:600;color:var(--blue);background:none;border:0;padding:0}
@@ -224,15 +224,20 @@ section{padding-block:clamp(64px,9vw,120px) 0}
 .tag{height:30px;padding:0 13px;border-radius:15px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;white-space:nowrap}
 .field{display:flex;flex-direction:column;gap:7px}
 .field > span:first-child{font-size:14px;font-weight:700}
-.input{height:54px;border:2px solid transparent;border-radius:14px;padding:0 16px;font-size:17px;background:var(--panel);width:100%;outline:none}
+.input{height:54px;border:2px solid transparent;border-radius:14px;padding:0 16px;font-size:17px;background:var(--field,var(--panel));width:100%;outline:none}
 .input:focus{border-color:var(--blue);background:#FFFFFF}
 .input.err{border-color:var(--berry)}
-.moneyin{display:flex;align-items:center;height:60px;border-radius:16px;background:var(--panel);padding:0 18px;gap:4px;font-size:24px;font-weight:800;border:2px solid transparent}
+.moneyin{display:flex;align-items:center;height:60px;border-radius:16px;background:var(--field,var(--panel));padding:0 18px;gap:4px;font-size:24px;font-weight:800;border:2px solid transparent}
 .moneyin:focus-within{border-color:var(--blue);background:#FFFFFF}
 .moneyin input{border:0;background:transparent;outline:none;font-size:24px;font-weight:800;width:100%}
 .errmsg{font-size:14px;font-weight:600;color:#B4123E}
 .hint{font-size:14px;color:var(--muted)}
 .soft{border-radius:28px;background:var(--panel);padding:26px;display:flex;flex-direction:column;gap:10px}
+/* what a field or a quiet button is drawn on: grey on the page, white in a box with a colour of its own, where grey can't be
+   seen (both apps' rule); a white box, and a dialog, is the page again */
+.soft,.panel{--field:#FFFFFF}
+.soft.white{background:#FFFFFF;--field:var(--panel)}
+#modal .box{--field:var(--panel)}
 .hist > div{display:grid;grid-template-columns:minmax(0,1fr) auto 128px;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .hist .you{font-weight:800;color:var(--blue)}
 .allin{display:flex;flex-direction:column;gap:9px;padding-top:18px;border-top:1px solid var(--line)}

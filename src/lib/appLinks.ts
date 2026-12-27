@@ -6,14 +6,10 @@ export const APP_ID = "au.com.tyrebiter.app";
 
 /** The website's pages the apps open: an exact page, or a whole section when it ends in "/". */
 export const APP_LINK_PATHS: readonly string[] = [
-  "/account", "/account/balance", "/account/cards", "/account/chats", "/account/chats/", "/account/notifications", "/account/invoices/", "/account/recently-viewed", "/auctions", "/compare", "/finance", "/help",
-  "/insurance", "/join", "/lot/", "/members/", "/privacy", "/sell/dashboard", "/sell/new", "/seller-agreement", "/signin", "/stores",
+  "/account", "/account/balance", "/account/cards", "/account/chats", "/account/chats/", "/account/disputes/", "/account/notifications", "/account/invoices/", "/account/recently-viewed", "/auctions", "/compare", "/finance", "/help",
+  "/insurance", "/join", "/lot/", "/members/", "/privacy", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/seller-agreement", "/signin", "/stores",
   "/stores/", "/terms", "/watchlist", "/website-terms",
 ];
-
-/** Pages under those that stay on the website, which both apps open in the browser: a dispute report's form
- *  (migration 96). Apple's file leaves them out first; the Android app reads no route for them and opens the browser. */
-export const APP_LINK_EXCLUDED: readonly string[] = ["/account/invoices/*/dispute"];
 
 /** Apple's file (apple-app-site-association) for the team id, or null until it's a real one (Apple caches a bad file). */
 export function appleAppSiteAssociation(teamId: string | null | undefined): object | null {
@@ -21,8 +17,7 @@ export function appleAppSiteAssociation(teamId: string | null | undefined): obje
   if (!/^[A-Z0-9]{10}$/.test(team)) return null;
   const app = `${team}.${APP_ID}`;
   return {
-    applinks: { details: [{ appIDs: [app], components: [...APP_LINK_EXCLUDED.map((p) => ({ "/": p, exclude: true })),
-      ...APP_LINK_PATHS.map((p) => ({ "/": p.endsWith("/") ? p + "*" : p }))] }] },
+    applinks: { details: [{ appIDs: [app], components: APP_LINK_PATHS.map((p) => ({ "/": p.endsWith("/") ? p + "*" : p })) }] },
     webcredentials: { apps: [app] },
   };
 }

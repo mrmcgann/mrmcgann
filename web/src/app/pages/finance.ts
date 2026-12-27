@@ -34,7 +34,7 @@ const num = (s: string) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
       }
 
       <div class="fintool">
-        <div class="soft" style="gap:14px;background:#FFFFFF;border:1px solid var(--line)">
+        <div class="soft white" style="gap:14px;border:1px solid var(--line)">
           <div class="grid2">
             <label class="field"><span>{{ w.price }}</span><span class="money-in"><i>$</i><input class="input" inputmode="numeric" [value]="shown(price())" (input)="price.set($any($event.target).value)" [attr.aria-label]="w.priceLabel" data-testid="finance-price" /></span></label>
             <label class="field"><span>{{ w.deposit }}</span><span class="money-in"><i>$</i><input class="input" inputmode="numeric" [value]="shown(deposit())" (input)="deposit.set($any($event.target).value)" [attr.aria-label]="w.depositLabel" /></span></label>

@@ -106,6 +106,16 @@ public sealed record SavedCardCharge(long AmountCents, string CustomerId, string
     string? ReturnUrl, bool App, string IdempotencyKey, string? Email);
 
 /// <summary>
+/// Something of ours paid for in an app's own card sheet (a listing fee: the apps' plan picker): how much, what it's for
+/// (the same metadata Stripe's page carries, so its webhook and matching with Stripe know it), and the key that makes a
+/// second try the same payment.
+/// </summary>
+public sealed record SheetCharge(long AmountCents, IReadOnlyDictionary<string, string> Metadata, string Description, string IdempotencyKey, string? Email);
+
+/// <summary>A payment made for an app's card sheet: its id, and the client secret the sheet takes.</summary>
+public sealed record SheetPayment(string IntentId, string ClientSecret);
+
+/// <summary>
 /// How paying with a saved card went: "paid"; "action" (the bank wants to check it's them: the website goes to Redirect,
 /// an app's Stripe SDK takes ClientSecret); "processing"; "failed" (and Stripe's words why); or "error" (Stripe didn't answer).
 /// </summary>
@@ -144,6 +154,9 @@ public interface IPayments
 
     /// <summary>A payment for the app's card sheet: its client secret, or null.</summary>
     Task<string?> TopupSheetAsync(TopupCharge t);
+
+    /// <summary>A payment for an app's card sheet, for anything of ours but a top-up: its id and client secret, or null.</summary>
+    Task<SheetPayment?> PaymentSheetAsync(SheetCharge charge);
 
     /// <summary>A checkout session, or null if Stripe doesn't know it.</summary>
     Task<PaymentFacts?> CheckoutAsync(string sessionId);
@@ -295,6 +308,22 @@ public sealed class StripePayments(StripeClient client) : IPayments
             ReceiptEmail = string.IsNullOrEmpty(t.Email) ? null : t.Email,
         }, new RequestOptions { IdempotencyKey = $"topup-pi-{t.TopupId}" });
         return pi.ClientSecret;
+    }
+
+    public async Task<SheetPayment?> PaymentSheetAsync(SheetCharge charge)
+    {
+        ArgumentNullException.ThrowIfNull(charge);
+        var pi = await new PaymentIntentService(client).CreateAsync(new PaymentIntentCreateOptions
+        {
+            Amount = charge.AmountCents,
+            Currency = "aud",
+            // a card (Apple Pay and Google Pay are the card in the phone's wallet): paid without leaving the app
+            AllowedPaymentMethodTypes = ["card"],
+            Metadata = new Dictionary<string, string>(charge.Metadata),
+            Description = charge.Description,
+            ReceiptEmail = string.IsNullOrEmpty(charge.Email) ? null : charge.Email,
+        }, new RequestOptions { IdempotencyKey = charge.IdempotencyKey });
+        return string.IsNullOrEmpty(pi.ClientSecret) ? null : new(pi.Id, pi.ClientSecret);
     }
 
     public async Task<PaymentFacts?> CheckoutAsync(string sessionId)
@@ -941,6 +970,7 @@ public sealed class NoPayments : IPayments
     public bool Ready => false;
     public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl) => Task.FromResult<string?>(null);
     public Task<string?> TopupSheetAsync(TopupCharge t) => Task.FromResult<string?>(null);
+    public Task<SheetPayment?> PaymentSheetAsync(SheetCharge charge) => Task.FromResult<SheetPayment?>(null);
     public Task<PaymentFacts?> CheckoutAsync(string sessionId) => Task.FromResult<PaymentFacts?>(null);
     public Task<PaymentFacts?> IntentAsync(string intentId) => Task.FromResult<PaymentFacts?>(null);
     public Task<string?> PaymentPageAsync(PaymentPage page) => Task.FromResult<string?>(null);

@@ -4,9 +4,12 @@
 // saying what happened and what they've done, with pictures; the seller is told and gives their side on it; if it isn't
 // sorted out between them, our team looks at it within 5 business days, writes to either side, and closes it with what
 // happened. We never hold the money (buyers pay sellers directly), so we can't refund it ourselves. Pure: the new website
-// and both apps use these words; the database's notices say the same (dispute_reason_words(), dispute_outcome_words()).
+// and both apps use these words and rules (app.json's cases hold the apps to them); the database's notices say the same
+// (dispute_reason_words(), dispute_outcome_words()).
 
 import { enquiryDay } from "./enquiries.ts";
+import { moneyAuto } from "./format.ts";
+import { cancelledLine, trackingLine } from "./shipping.ts";
 
 /** The limits (dispute_limits() in the database says the same). */
 export const DISPUTE_LIMITS = {
@@ -94,6 +97,7 @@ export const DISPUTE_WORDS = {
   sorted: "It's sorted out: close the report",
   sortedConfirm: "Close the report? Do this once you and the seller have sorted it out.",
   sortedYes: "Yes, close it",
+  sortedNo: "Keep it open",
   closed: "This report is closed.",
   picture: (n: number) => `Picture ${n}`,
   sale: "The sale",
@@ -120,6 +124,45 @@ export function disputeLine(d: { status?: string | null; reason?: string | null;
   return seller
     ? `Your buyer filed a dispute report${on ? ` on ${on}` : ""}: they say ${reasonSaid(d.reason)}. Give your side on the report within 2 business days.`
     : `You filed a dispute report${on ? ` on ${on}` : ""}: ${yours(reasonLabel(d.reason))}.`;
+}
+
+/** Why a reason can't be chosen yet, as a sentence (the database says it from the middle of one: dispute_problem()). */
+export const reasonWhy = (problem: string | null | undefined): string => {
+  const p = String(problem ?? "").trim();
+  return p ? p.charAt(0).toUpperCase() + p.slice(1) + (/[.!?]$/.test(p) ? "" : ".") : "";
+};
+
+/** Who said something on a report, to the person reading it: "You", "The seller"; and which side our team wrote to, when it
+ *  was only one: "Tyrebiter (to the buyer only)", or to whoever on our team wrote it, "You (to the buyer only)". */
+export function disputeFrom(m: { role: string; to?: string | null; mine?: boolean }): string {
+  const w = DISPUTE_WORDS;
+  const who = m.mine ? w.you : m.role === "buyer" ? w.buyer : m.role === "seller" ? w.seller : w.us;
+  const only = m.role !== "staff" ? "" : m.to === "buyer" ? w.toBuyer : m.to === "seller" ? w.toSeller : "";
+  return only ? `${who} (${only})` : who;
+}
+
+/** The other person on a report: their business with their name, or their name. */
+export const partyName = (p: { name?: string | null; company?: string | null } | null | undefined): string =>
+  !p ? "" : p.company ? `${p.company}${p.name ? ` (${p.name})` : ""}` : p.name || "";
+
+/** The sale as a report shows it: what it came to and how it's got, when it was paid and sent, and a cancelled one's
+ *  refund. Each a label and what it says ("–" for what hasn't happened). */
+export function disputeFacts(sale: {
+  total: number; delivery?: string | null; kind?: string | null; status?: string | null; paid_at?: string | null; buyer_says_paid_at?: string | null;
+  sent_at?: string | null; sent_courier?: string | null; sent_number?: string | null; cancelled_by?: string | null; seller_refunded_at?: string | null;
+}, seller: boolean): [label: string, says: string][] {
+  const w = DISPUTE_WORDS, none = "–";
+  const when = (iso: string | null | undefined) => (iso ? disputeWhen(iso) : "") || none;
+  const out: [string, string][] = [
+    [w.total, `${moneyAuto(sale.total)}${sale.delivery ? ` · ${sale.delivery}` : ""}`],
+    [w.paid, when(sale.paid_at || sale.buyer_says_paid_at)],
+  ];
+  if (sale.kind && sale.kind !== "pickup") {
+    const how = trackingLine(sale.sent_courier, sale.sent_number);
+    out.push([w.sent, sale.sent_at ? `${when(sale.sent_at)}${how ? ` · ${how}` : ""}` : w.notSent]);
+  }
+  if (sale.status === "cancelled") out.push([w.cancelled, cancelledLine(null, sale.cancelled_by, seller)], [w.refunded, when(sale.seller_refunded_at)]);
+  return out;
 }
 
 /** What the API says before the database does (Words/Disputes.cs reads them through shared.json "disputes"). */

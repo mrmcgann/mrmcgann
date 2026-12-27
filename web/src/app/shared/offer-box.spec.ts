@@ -61,6 +61,9 @@ describe('Make an offer (migration 150)', () => {
     expect(document.body.textContent).toContain('You can take your offer back until they do. You can make up to 7 offers on a listing.');
     expect(document.body.textContent).toContain("If the seller accepts my offer, I've bought it at this price under the Terms.");
     expect((q('offer-send-btn') as HTMLButtonElement).disabled).toBe(true);
+    // nothing's totalled until they've typed an amount
+    expect(q('offer-total')!.textContent).not.toContain('$0');
+    expect(q('offer-total')!.textContent).not.toContain('Total to pay');
     type('offer-price', '$250');
     tick('offer-ack');
     await settle();

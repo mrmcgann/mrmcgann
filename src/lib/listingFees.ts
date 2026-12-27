@@ -42,7 +42,7 @@ export async function recordListingFee(lotId: number, sellerId: string, amount: 
     await notify(sellerId, "seller", `Listing paid: ${lot?.title || `lot ${lotId}`}`,
       lot?.status === "live"
         ? `Thanks: we've received ${money(amount)} (including GST), and your listing is now ${what}. Your tax invoice is in your seller dashboard.`
-        : `Thanks: we've received ${money(amount)} (including GST) for ${what}, and your tax invoice is in your seller dashboard. We'll check the details and let you know when it goes live.`,
+        : `Thanks: we've received ${money(amount)} (including GST) for ${what}. Your tax invoice is in your seller dashboard.`,
       "/sell/dashboard", { dedupe: `listing-fee:${intent}` }).catch(() => undefined);
   }
   return { ok: true };

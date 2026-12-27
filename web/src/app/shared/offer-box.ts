@@ -109,7 +109,7 @@ const LOOK_EVERY = 30_000;
         }
         @if (choices().length) { <tb-delivery-pick [choices]="choices()" [quantity]="quantity()" [combine]="me()?.combine" [(key)]="ship.key" [(address)]="ship.address" /> }
         <div class="allin" style="border:0;padding:0" data-testid="offer-total">
-          <tb-delivery-total [price]="quantity() * (typed() ?? 0)" [choice]="ship.chosen()" [quantity]="quantity()" [pay]="w.pay" />
+          @if (typed(); as each) { <tb-delivery-total [price]="quantity() * each" [choice]="ship.chosen()" [quantity]="quantity()" [pay]="w.pay" /> }
           <div class="hint" style="margin:0" data-testid="offer-note">{{ payNote() }}</div>
         </div>
         <p class="hint" style="margin:0">{{ rules }}</p>

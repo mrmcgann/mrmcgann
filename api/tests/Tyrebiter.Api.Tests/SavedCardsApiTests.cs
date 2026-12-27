@@ -85,6 +85,16 @@ public sealed class SavedCardsApiTests(ApiFactory api)
         return id;
     }
 
+    /// <summary>A draft with everything it needs to go live: its address, the seller terms agreed, and its seller's member name.</summary>
+    private async Task<long> ReadyDraftAsync(Guid seller)
+    {
+        var id = await DraftAsync(seller);
+        await api.Database.RunAsync("insert into lot_private (lot_id, seller_address) values ($1, 'Sample address, Rocklea QLD 4106')", id);
+        await api.Database.RunAsync("insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sam Saver', '{}', '{}')", id, seller);
+        await api.Database.RunAsync("insert into member_names (user_id, name) values ($1, 'sam_saves') on conflict do nothing", seller);
+        return id;
+    }
+
     [Fact]
     public async Task AMemberSavesCardsAndPaysTyrebitersFeesWithThem()
     {
@@ -215,7 +225,58 @@ public sealed class SavedCardsApiTests(ApiFactory api)
         stripe.Known["pi_saved_fee"] = new(true, new Dictionary<string, string>(stripe.CardCharges[^1].Metadata), "pi_saved_fee", stripe.CardCharges[^1].AmountCents);
         Assert.True((bool)(await Json(await me.PostAsJsonAsync("/api/listing-fee", new { intentId = "pi_saved_fee", lotId = lot2 })))["ok"]!);
         Assert.Equal("1", await Row("select count(*) from listing_fees where lot_id = $1 and stripe_payment_intent = 'pi_saved_fee'", lot2));
+
+        // in the app, its own Stripe SDK does the bank's check, then it says which payment it was
+        var lot3 = await ReadyDraftAsync(sam);
+        stripe.NextCardPayment = new("action", "pi_app_fee", "pi_app_fee_secret_x", null, null);
+        r = await me.PostAsJsonAsync("/api/listing-fee", new { lotId = lot3, plan = new { package = "basic", extras = Array.Empty<string>() }, method = "card", card = second, app = true });
+        check = await Json(r);
+        Assert.Equal("pi_app_fee_secret_x|pi_app_fee|true", $"{check["clientSecret"]}|{check["intentId"]}|{check["authenticate"]?.ToJsonString()}");
+        Assert.Null(check["url"]);
+        Assert.True(stripe.CardCharges[^1].App);
+        Assert.Equal("draft", await Row("select status from lots where id = $1", lot3));
+        stripe.Known["pi_app_fee"] = new(true, new Dictionary<string, string>(stripe.CardCharges[^1].Metadata), "pi_app_fee", stripe.CardCharges[^1].AmountCents);
+        Assert.True((bool)(await Json(await me.PostAsJsonAsync("/api/listing-fee", new { intentId = "pi_app_fee", lotId = lot3 })))["live"]!);
+
+        // still going through at the bank: said so, never as a mistake, and Stripe's message lists it once it's through
+        var lot4 = await ReadyDraftAsync(sam);
+        stripe.NextCardPayment = new("processing", "pi_slow_fee", null, null, null);
+        r = await me.PostAsJsonAsync("/api/listing-fee", new { lotId = lot4, plan = new { package = "basic", extras = Array.Empty<string>() }, method = "card", card = second });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        check = await Json(r);
+        Assert.True((bool)check["processing"]!);
+        Assert.Equal("Your bank is still processing the payment. We'll let you know once it's through.", (string?)check["said"]);
+        Assert.Equal("draft", await Row("select status from lots where id = $1", lot4));
+        Assert.Equal(HttpStatusCode.OK, await WebhookAsync(host, "payment_intent.succeeded", new JsonObject
+        {
+            ["id"] = "pi_slow_fee", ["object"] = "payment_intent", ["amount_received"] = stripe.CardCharges[^1].AmountCents,
+            ["metadata"] = new JsonObject([.. stripe.CardCharges[^1].Metadata.Select((m) => KeyValuePair.Create(m.Key, (JsonNode?)m.Value))]),
+        }));
+        Assert.Equal("live", await Row("select status from lots where id = $1", lot4));
         stripe.NextCardPayment = null;
+
+        // a new card in the app: a payment for its own card sheet, the same one however often the sheet's opened, for exactly
+        // what's due and what Stripe's page would have carried
+        var lot5 = await ReadyDraftAsync(sam);
+        var ask = new { lotId = lot5, plan = new { package = "standard", extras = Array.Empty<string>() }, method = "card", app = true };
+        var feeSheet = await Json(await me.PostAsJsonAsync("/api/listing-fee", ask));
+        Assert.Equal($"{stripe.SheetIntent(1)}_secret_x", (string?)feeSheet["clientSecret"]);
+        Assert.Null(feeSheet["authenticate"]);
+        Assert.Equal((string?)feeSheet["intentId"], (string?)(await Json(await me.PostAsJsonAsync("/api/listing-fee", ask)))["intentId"]);
+        var made = Assert.Single(stripe.PaymentSheets);
+        Assert.Equal($"listing_fee|{lot5}|{sam}", $"{made.Metadata["kind"]}|{made.Metadata["lot_id"]}|{made.Metadata["seller_id"]}");
+        Assert.Contains("Standard on Tyrebiter, including GST", made.Description, StringComparison.Ordinal);
+        Assert.Equal(await Row("select ((listing_quote($1, '{\"package\":\"standard\",\"extras\":[]}'::jsonb)->>'due')::numeric * 100)::int::text", lot5), made.AmountCents.ToString(CultureInfo.InvariantCulture));
+        // closed without paying: nothing's recorded, and it's still a draft
+        Assert.False((bool)(await Json(await me.PostAsJsonAsync("/api/listing-fee", new { intentId = stripe.SheetIntent(1), lotId = lot5 })))["ok"]!);
+        Assert.Equal("draft|0", await Row("select status || '|' || (select count(*) from listing_fees f where f.lot_id = l.id) from lots l where id = $1", lot5));
+        // paid, but the app never heard: pressing pay again records the one payment, never a second
+        stripe.Known[stripe.SheetIntent(1)] = new(true, new Dictionary<string, string>(made.Metadata), stripe.SheetIntent(1), made.AmountCents);
+        feeSheet = await Json(await me.PostAsJsonAsync("/api/listing-fee", ask));
+        Assert.True((bool)feeSheet["paid"]! && (bool)feeSheet["live"]!, feeSheet.ToJsonString());
+        Assert.Equal("live|1", await Row("select status || '|' || (select count(*) from listing_fees f where f.lot_id = l.id) from lots l where id = $1", lot5));
+        // nobody else's payment lists it
+        Assert.False((bool)(await Json(await other.PostAsJsonAsync("/api/listing-fee", new { intentId = stripe.SheetIntent(1), lotId = lot5 })))["ok"]!);
 
         // our team sees them on the member's page, never Stripe's ids
         using (var staff = Client(host, desk, deskEmail, "aal2"))

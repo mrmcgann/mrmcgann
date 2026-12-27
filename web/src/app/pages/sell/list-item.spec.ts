@@ -19,7 +19,7 @@ const FORM: ListingForm = { ...BLANK_LISTING, category: 'car-parts', kind: 'engi
 const ME = { user: { id: 'u1' }, profile: { first_name: 'Tia', last_name: 'Template', membership: 'personal', mobile: '0491570096' }, missing: [] } as unknown as Me;
 
 async function open(shipTemplate: number | null = null, o: { step?: string; fresh?: boolean; me?: Me; form?: ListingForm; draft?: Record<string, unknown>; answer?: (path: string, body: Record<string, unknown>) => unknown;
-  config?: Record<string, unknown> } = {}) {
+  config?: Record<string, unknown>; templates?: ShippingTemplate[] } = {}) {
   const sent: Record<string, unknown>[] = [];
   const paths: string[] = [];
   const me = o.me ?? ME;
@@ -31,7 +31,7 @@ async function open(shipTemplate: number | null = null, o: { step?: string; fres
       {
         provide: Api,
         useValue: {
-          get: (path: string) => of(path === '/api/seller/shipping-templates' ? { max: 20, templates: [COURIER] } : path === '/api/app/config' ? o.config ?? {}
+          get: (path: string) => of(path === '/api/seller/shipping-templates' ? { max: 20, templates: o.templates ?? [COURIER] } : path === '/api/app/config' ? o.config ?? {}
             : { id: 501, status: 'draft', form: o.form ?? FORM, photos: [], confirmed: false, address: '', addressNotes: '', bank: null, mediaMax: 10, edit: null, shipTemplate, ...o.draft }),
           post: (path: string, body: Record<string, unknown>) => { sent.push(body); paths.push(path); return of(o.answer?.(path, body) ?? { id: 501 }); },
         },
@@ -62,6 +62,20 @@ describe('List an item: a shipping template (migration 92)', () => {
     expect(sent[0]).toMatchObject({ op: 'save', id: 501, step: 'delivery', shipTemplate: 7 });
     expect((sent[0]['form'] as ListingForm).shipping).toEqual([{ label: 'Courier Australia-wide', cost: 15 }]);
     expect((sent[0]['form'] as ListingForm).ship_per).toBe('order');
+  });
+
+  it('a template\'s option for one state says so as soon as it\'s chosen, and is sent with it', async () => {
+    TestBed.resetTestingModule();
+    const { q, settle, sent } = await open(null, { templates: [{ ...COURIER, shipping: [{ label: 'Brisbane metro', cost: 8, to: 'QLD' }, { label: 'Courier Australia-wide', cost: 15, to: 'AU' }] }] });
+    const pick = q('li-template') as HTMLSelectElement;
+    pick.value = '7';
+    pick.dispatchEvent(new Event('change'));
+    await settle();
+    expect(q('li-ship-to-0')!.textContent).toBe('Queensland only');
+    expect(q('li-ship-to-1')).toBeNull();
+    q('li-next')!.click();
+    await settle();
+    expect((sent[0]['form'] as ListingForm).shipping).toEqual([{ label: 'Brisbane metro', cost: 8, to: 'QLD' }, { label: 'Courier Australia-wide', cost: 15, to: 'AU' }]);
   });
 
   it('a listing on one shows it; changing its shipping takes it off', async () => {
@@ -143,6 +157,19 @@ describe("List an item: a listing's video (migration 124)", () => {
     expect(sent[1]).toEqual({ lotId: 501, video: '' });
     expect(q('li-video-said')!.textContent).toBe(VIDEO_WORDS.removed);
     expect(q('li-video-link')).not.toBeNull();
+  });
+
+  it('a new listing knows its seller has a store on show as soon as it\'s saved', async () => {
+    const { f, q, settle, sent } = await open(null, { fresh: true, step: 'details', draft: { videoStore: true, mediaMax: 20 } });
+    f.componentInstance.step.set('details');
+    f.componentInstance.f.set(FORM);
+    f.detectChanges();
+    q('li-next')!.click();
+    await settle();
+    expect(sent[0]).toMatchObject({ op: 'save', id: null, step: 'details' });
+    expect(q('li-video-link')).not.toBeNull();
+    expect(q('li-video-parts')).toBeNull();
+    expect(f.componentInstance.mediaMax()).toBe(20);
   });
 
   it("counts as one of its photos and videos, and a car part's is a store's", async () => {

@@ -51,7 +51,20 @@ ok('words: paying to list', PLAN_WORDS.go(19, true, false) === 'Pay $19 from my 
 ok('words: run days', LIST_WORDS.days(14, 14) === '14 days (most choose this)' && LIST_WORDS.days(7, 14) === '7 days');
 ok('words: hours', LIST_WORDS.hours('aircraft', 'hours') === 'Airframe hours' && LIST_WORDS.hours('boats', 'hours') === 'Engine hours' && LIST_WORDS.hours('cars', 'km') === 'Hours');
 ok('words: an edit saved', LIST_WORDS.saved('$20', 'Sunday 7pm') === 'Saved: your listing shows the changes now. $20 came off your balance; the tax invoice is in My listings. It now closes Sunday 7pm.'
-  && LIST_WORDS.saved(null, null) === 'Saved: your listing shows the changes now.');
+  && LIST_WORDS.saved(null, null) === 'Saved: your listing shows the changes now.'
+  && LIST_WORDS.saved('$20', null, true) === 'Saved: your listing shows the changes now. $20 went on your account, on your next monthly invoice.');
+
+// under what a plan costs: GST and its tax invoice only while there's something to pay, the monthly invoice's own on the account, then listing it again
+{
+  const again = "If it doesn't sell, list it again free within 90 days of when it first went live.", renew = sell.planUnder({ due: 0, live: false, asking: true });
+  const under = (o) => sell.planUnder({ due: 49, live: false, asking: false, ...o });
+  ok('plan: under the total', under({}) === `Including GST. Your tax invoice will be in My listings. ${again}`, under({}));
+  ok('plan: on the monthly account, the invoice is the month\'s', under({ onAccount: true }) === `Including GST. ${again}`);
+  ok('plan: nothing to pay, nothing about GST', under({ due: 0 }) === again && under({ due: 0, live: true }) === '');
+  ok('plan: live, nothing about listing it again', under({ live: true }) === 'Including GST. Your tax invoice will be in My listings.');
+  ok('plan: an asking price is renewed', renew.includes('90 days') && renew.includes('30 days') && !renew.includes('GST'), renew);
+  ok('plan: the settings\' own days', under({ due: 0, prices: { free_relist_days: 60 } }) === again.replace('90', '60'));
+}
 ok('words: the sell page', SELL_PAGE.partsFee(0.099, 409) === 'A success fee of 9.9% of the price when it sells (for a business, of the price and the shipping), at most $409, taken from your balance.');
 
 // the pages: both websites use the shared words, not their own

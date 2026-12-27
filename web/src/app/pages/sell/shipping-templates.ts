@@ -4,11 +4,12 @@ import { firstValueFrom } from 'rxjs';
 import { PICKUP, type Pickup, type ShipOption } from '@/lib/listItem';
 import { CUTOFFS, HANDLING_DAYS, SHIP_DESTS, SHIP_MAX, SHIP_TIMES, shipDestName, type ShipPer } from '@/lib/shipping';
 import { LIST_WORDS } from '@/lib/sellWords';
-import { BLANK_TEMPLATE, TEMPLATE_MAX, TEMPLATES_PAGE, templateLines, templateName, templateProblem, templateShips, timesNeeded, type ShippingTemplate, type TemplateDraft } from '@/lib/shipTemplates';
+import { BLANK_TEMPLATE, TEMPLATE_MAX, TEMPLATES_PAGE, templateLines, templateName, templateProblem, templateShips, timeRows, type ShippingTemplate, type TemplateDraft } from '@/lib/shipTemplates';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
+import { CostInput } from '../../shared/cost-input';
 
 /** A listing a template can go on, as the API gives the seller's open listings (my_shipping_templates(true)). */
 interface TemplateListing { id: number; title: string; status: string; method: string; category: string; stock_ref: string | null; template: number | null; can: boolean }
@@ -24,7 +25,7 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
  */
 @Component({
   selector: 'tb-shipping-templates-page',
-  imports: [RouterLink],
+  imports: [RouterLink, CostInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .st-card{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;background:var(--card, #FFFFFF);border:1px solid var(--line);min-width:0}
@@ -80,8 +81,8 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
                   @case ('costs') {
                     @for (o of d.shipping; track $index; let i = $index) {
                       <div class="st-ship">
-                        <input class="input" maxlength="40" [value]="o.label" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="lw.shipWhere" aria-label="Where to" [attr.data-testid]="'st-ship-label-' + i" />
-                        <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'st-ship-cost-' + i" /></span>
+                        <input class="input" maxlength="40" [value]="o.label" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="lw.shipWhere" [attr.aria-label]="w.where" [attr.data-testid]="'st-ship-label-' + i" />
+                        <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input [tbCost]="o.cost" (tbCostChange)="setShip(i, { cost: $event })" [attr.aria-label]="w.cost" style="font-size:18px" [attr.data-testid]="'st-ship-cost-' + i" /></span>
                         <button type="button" class="linkbtn" (click)="removeShip(i)">{{ lw.remove }}</button>
                         <!-- where it delivers to (migration 94): Australia-wide, or one state or territory -->
                         <select class="input" (change)="setShip(i, { to: $any($event.target).value || undefined })" [attr.aria-label]="w.dest" [attr.data-testid]="'st-to-' + i">
@@ -107,7 +108,7 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
                         <input type="checkbox" [checked]="d.combine !== null" (change)="put({ combine: $any($event.target).checked ? 0 : null })" data-testid="st-combine-on" />{{ w.combineOn }}
                       </label>
                       @if (d.combine !== null) {
-                        <span class="moneyin" style="height:52px;font-size:18px;max-width:200px"><span class="muted">$</span><input inputmode="decimal" [value]="combineText()" (input)="setCombine($any($event.target).value)" [attr.aria-label]="w.combineCost" style="font-size:18px" data-testid="st-combine" /></span>
+                        <span class="moneyin" style="height:52px;font-size:18px;max-width:200px"><span class="muted">$</span><input [tbCost]="d.combine" (tbCostChange)="put({ combine: $event })" [attr.aria-label]="w.combineCost" style="font-size:18px" data-testid="st-combine" /></span>
                       }
                       <span class="hint">{{ w.combineHint }}</span>
                     </div>
@@ -132,7 +133,7 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
               </div>
             }
             @if (d.name.trim().length >= 2 && !problem()) {
-              <ul class="st-lines muted" aria-label="How it reads" data-testid="st-preview">@for (l of lines(d); track $index) { <li>{{ l }}</li> }</ul>
+              <ul class="st-lines muted" [attr.aria-label]="w.reads" data-testid="st-preview">@for (l of lines(d); track $index) { <li>{{ l }}</li> }</ul>
             }
             <div class="st-acts">
               <button class="btn btn-dark" style="height:48px" [disabled]="busy()" data-testid="st-save">{{ busy() ? w.saving : w.save }}</button>
@@ -151,13 +152,13 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
           <div class="st-card" role="region" [attr.aria-label]="t.name" [attr.data-testid]="'st-' + t.id">
             <div class="st-head">
               <h2>{{ t.name }}</h2>
-              <span class="tag" [attr.data-testid]="'st-on-' + t.id">{{ w.on(t.listings ?? 0) }}</span>
+              <span class="tag" style="background:var(--panel)" [attr.data-testid]="'st-on-' + t.id">{{ w.on(t.listings ?? 0) }}</span>
             </div>
             <ul class="st-lines">@for (l of lines(t); track $index) { <li>{{ l }}</li> }</ul>
             @if (asking() === t.id) {
               <div class="notice" role="alert" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap" [attr.data-testid]="'st-ask-' + t.id">
                 <span>{{ w.removeAsk(t.listings ?? 0) }}</span>
-                <button type="button" class="btn btn-dark" style="height:40px" [disabled]="busy()" (click)="remove(t)" [attr.data-testid]="'st-yes-' + t.id">{{ w.removeYes }}</button>
+                <button type="button" class="btn btn-dark" style="height:40px" [disabled]="busy()" (click)="remove(t)" [attr.data-testid]="'st-yes-' + t.id">{{ busy() ? w.removing : w.removeYes }}</button>
                 <button type="button" class="btn btn-soft" style="height:40px" (click)="asking.set(null)">{{ w.keep }}</button>
               </div>
             } @else {
@@ -223,7 +224,6 @@ export class ShippingTemplatesPage {
   readonly using = signal<number | null>(null);
   readonly listings = signal<TemplateListing[] | null>(null);
   readonly ticked = signal<number[]>([]);
-  readonly combineRaw = signal('');
   /** how it's shipped, one of List an item's: no shipping only while it can be picked up */
   readonly modes = computed(() => LIST_WORDS.shipModes.filter(([k]) => k !== 'none' || this.editing()?.pickup !== 'none'));
   readonly mode = computed<Mode>(() => { const d = this.editing(); return !d ? 'none' : d.ship_free ? 'free' : d.shipping.length ? 'costs' : d.ship_arrange ? 'later' : 'none'; });
@@ -258,7 +258,7 @@ export class ShippingTemplatesPage {
     }
   }
 
-  lines(t: Partial<TemplateDraft>) { return templateLines(t); }
+  lines(t: Partial<TemplateDraft>) { return templateLines(t, this.session.me()?.profile?.state); }
   nameOf(id: number) { return this.view()?.templates.find((t) => t.id === id)?.name ?? ''; }
 
   // ---- the editor
@@ -270,12 +270,10 @@ export class ShippingTemplatesPage {
     const d: TemplateDraft = t ? { id: t.id, name: t.name, pickup: t.pickup, ship_free: t.ship_free, shipping: (t.shipping || []).map((o) => ({ ...o, cost: Number(o.cost) })),
       ship_arrange: t.ship_arrange, ship_per: t.ship_per, combine: t.combine == null ? null : Number(t.combine),
       handling: t.handling ?? null, cutoff: t.cutoff || BLANK_TEMPLATE.cutoff, times: [...(t.times || [])] } : { ...BLANK_TEMPLATE, shipping: [], times: [] };
-    d.times = Array.from({ length: timesNeeded(d) }, (_, i) => d.times?.[i] ?? '');
-    this.combineRaw.set(d.combine == null ? '' : String(d.combine));
+    d.times = timeRows(d);
     this.editing.set(d);
   }
   put(p: Partial<TemplateDraft>) {
-    if ('combine' in p) this.combineRaw.set(p.combine == null ? '' : String(p.combine));
     this.editing.update((d) => (d ? { ...d, ...p } : d));
   }
   pick(p: Pickup) {
@@ -286,25 +284,17 @@ export class ShippingTemplatesPage {
     const d = this.editing();
     if (!d) return;
     const shipping = m === 'costs' ? (d.shipping.length ? d.shipping : [{ label: '', cost: 0 }]) : [];
-    this.put({ ship_free: m === 'free', ship_arrange: m === 'later', shipping, times: Array.from({ length: m === 'free' ? 1 : shipping.length }, (_, i) => d.times?.[i] ?? ''),
+    this.put({ ship_free: m === 'free', ship_arrange: m === 'later', shipping, times: timeRows({ ship_free: m === 'free', shipping, times: d.times }),
       ...(m === 'costs' ? {} : { combine: null }) });
   }
-  shipCost(o: ShipOption) { return Number.isFinite(o.cost) ? String(o.cost) : ''; }
-  shipNumber(s: string) { return Number(s.replace(/[^0-9.]/g, '') || 0); }
   setShip(i: number, o: Partial<ShipOption>) { const d = this.editing(); if (d) this.put({ shipping: d.shipping.map((x, j) => (j === i ? { ...x, ...o } : x)) }); }
   addShip() { const d = this.editing(); if (d) this.put({ shipping: [...d.shipping, { label: '', cost: 0 }], times: [...(d.times || []), ''] }); }
-  setTime(i: number, key: string) { const d = this.editing(); if (d) this.put({ times: Array.from({ length: timesNeeded(d) }, (_, j) => (j === i ? key : d.times?.[j] ?? '')) }); }
+  setTime(i: number, key: string) { const d = this.editing(); if (d) this.put({ times: timeRows(d).map((t, j) => (j === i ? key : t)) }); }
   removeShip(i: number) {
     const d = this.editing();
     if (!d) return;
     const shipping = d.shipping.filter((_, j) => j !== i);
     this.put({ shipping, times: (d.times || []).filter((_, j) => j !== i), ...(shipping.length ? {} : { combine: null }) });
-  }
-  combineText() { return this.combineRaw(); }
-  setCombine(s: string) {
-    const clean = s.replace(/[^0-9.]/g, '');
-    this.combineRaw.set(clean);
-    this.editing.update((d) => (d ? { ...d, combine: clean === '' ? 0 : Number(clean) } : d));
   }
 
   async save(e: Event) {

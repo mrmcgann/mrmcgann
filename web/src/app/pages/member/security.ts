@@ -87,7 +87,7 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
         }
 
         @if (codes(); as c) {
-          <div class="soft" style="gap:10px;background:#FFFFFF;border:2px solid var(--ink)" data-testid="security-codes">
+          <div class="soft white" style="gap:10px;border:2px solid var(--ink)" data-testid="security-codes">
             <b>{{ w.recoveryShow }}</b>
             <span class="muted">{{ w.recoveryKeep }}</span>
             <code style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 18px;font-size:16px;letter-spacing:.04em">

@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { LIST_WORDS, PLAN_WORDS as P } from "@/lib/sellWords";
+import { LIST_WORDS, PLAN_WORDS as P, planUnder } from "@/lib/sellWords";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { moneyAuto as money } from "@/lib/format";
 import {
   EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, SUBTITLE_MAX,
-  classifiedDays, closeAt, closeLabel, cleanPlan, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas,
-  planMore, planPrice, renewLine, type ExtraKey, type ListingPlan, type PackageKey,
+  classifiedDays, closeAt, closeLabel, cleanPlan, extraPrice, hourLabel, mergePlan, optionsProblem, packagePrice, planHas,
+  planMore, planPrice, type ExtraKey, type ListingPlan, type PackageKey,
 } from "@/lib/listingPlans";
 
 type Prices = Parameters<typeof packagePrice>[2];
@@ -148,7 +148,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
         {plan.extras.map((e) => <div key={e} className="row"><span>{EXTRAS[e].name}</span><span>{money(extraPrice(e, prices, band))}</span></div>)}
         {paid > 0 && <div className="row"><span>{P.paid}</span><span>−{money(Math.min(paid, price))}</span></div>}
         <div className="row total"><span>{P.due(due)}</span><span data-testid="plan-due">{money(due)}</span></div>
-        <span className="muted" style={{ fontSize: 13 }}>{P.gst} {!live && (asking ? renewLine(prices) : freeRelistLine(freeRelistDays(prices)))}</span>
+        <span className="muted" style={{ fontSize: 13 }}>{planUnder({ due, live, asking, prices })}</span>
       </div>
 
       {!authenticated && !live && (

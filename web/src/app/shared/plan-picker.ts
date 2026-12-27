@@ -4,10 +4,10 @@ import { firstValueFrom } from 'rxjs';
 import { moneyAuto as money } from '@/lib/format';
 import {
   DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, SUBTITLE_MAX, classifiedDays, cleanPlan,
-  closeAt, closeLabel, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore, planPrice, renewLine,
+  closeAt, closeLabel, extraPrice, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore, planPrice,
   type ExtraKey, type ListingPlan, type PackageKey,
 } from '@/lib/listingPlans';
-import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
+import { LIST_WORDS, PLAN_WORDS, planUnder } from '@/lib/sellWords';
 import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
@@ -73,7 +73,7 @@ export interface PlanView {
         }
 
         <div style="display:flex;flex-direction:column;gap:10px">
-          <b>{{ w.shown }} <span class="muted" style="font-weight:500">{{ w.pricedFor(v.bandText) }}</span></b>
+          <b>{{ w.shown }} <span class="muted" style="font-weight:500">{{ w.pricedFor(v.bandText.toLowerCase()) }}</span></b>
           @if (testLine(); as t) {
             <p class="hint" style="margin:0" data-testid="plan-price-test">{{ t }} <a class="blue" [routerLink]="help.path" [fragment]="help.fragment" style="font-weight:700">{{ pt.why }}</a></p>
           }
@@ -114,14 +114,14 @@ export interface PlanView {
           @for (e of plan().extras; track e) { <div class="row"><span>{{ extrasInfo[e].name }}</span><span>{{ money(extraPrice(e, v.prices, v.band)) }}</span></div> }
           @if (v.paid > 0) { <div class="row"><span>{{ v.covered?.now ? byPackage(v.covered.tier) : w.paid }}</span><span>−{{ money(min(v.paid, price())) }}</span></div> }
           <div class="row total"><span>{{ w.due(due()) }}</span><span data-testid="plan-due">{{ money(due()) }}</span></div>
-          <span class="muted" style="font-size:13px">{{ w.gst }}@if (!live()) { {{ relistLine() }}}</span>
+          @if (underTotal(); as line) { <span class="muted" style="font-size:13px" data-testid="plan-under">{{ line }}</span> }
         </div>
 
         @if (!v.authenticated && !live()) {
           <div class="notice" data-testid="plan-authenticate">{{ w.authenticate }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }" style="font-weight:700">{{ w.topUp }}</a></div>
         }
         @if (due() > 0) {
-          <div class="chips" role="group" aria-label="How to pay" data-testid="plan-how">
+          <div class="chips" role="group" [attr.aria-label]="w.how" data-testid="plan-how">
             @if (v.account) {
               <button type="button" [attr.aria-pressed]="method() === 'account'" [disabled]="!onAccount()" (click)="how.set('account')" data-testid="plan-on-account">{{ a.option }}</button>
             }
@@ -159,6 +159,7 @@ export interface PlanView {
           {{ busy() ? w.busy : method() === 'account' ? a.go(due(), live()) : w.go(due(), fromBalance(), live()) }}
         </button>
         @if (err()) { <div class="notice bad" role="alert" data-testid="plan-error">{{ err() }}</div> }
+        @if (said()) { <div class="notice" role="status" data-testid="plan-said">{{ said() }}</div> }
       </div>
     } @else if (loadErr()) {
       <div class="notice bad" role="alert">{{ loadErr() }}</div>
@@ -214,6 +215,8 @@ export class PlanPicker {
   });
   readonly busy = signal(false);
   readonly err = signal('');
+  /** a payment the bank's still taking: we say so, and it goes live once it's through */
+  readonly said = signal('');
 
   readonly live = computed(() => this.view()?.status === 'live');
   /** a paid-for or live listing is never moved down: what's chosen, plus what it already has (a dealer package's level too) */
@@ -245,7 +248,7 @@ export class PlanPicker {
   /** what the balance can pay: what's on it, and while AutoPay's on, how far below zero a fee can take it */
   readonly spendable = computed(() => { const v = this.view(); return v ? v.balance + (v.autopay?.on ? Number(v.autopay.room) || 0 : 0) : 0; });
   readonly autopayCovers = PAY_AUTOPAY.covers;
-  readonly relistLine = computed(() => (this.view()?.asking ? renewLine(this.view()?.prices) : freeRelistLine(freeRelistDays(this.view()?.prices))));
+  readonly underTotal = computed(() => planUnder({ due: this.due(), onAccount: this.method() === 'account', live: this.live(), asking: !!this.view()?.asking, prices: this.view()?.prices }));
   /** a price test (migration 145): what the picker says of the member's own prices, and where Help explains it */
   readonly pt = PRICE_TEST_WORDS;
   readonly testLine = computed(() => priceTestLine(this.view()?.test));
@@ -302,6 +305,7 @@ export class PlanPicker {
     if (live && !this.more() && !this.subChanged()) { this.err.set(this.w.nothingNew); return; }
     this.busy.set(true);
     this.err.set('');
+    this.said.set('');
     try {
       if (live && !this.more()) {
         // only the subtitle changed: nothing to pay
@@ -313,9 +317,10 @@ export class PlanPicker {
       const method = this.method();
       // a saved card (migration 132): paid in a tap, the bank's check (when it wants one) on Stripe's page
       const card = method === 'card' && this.card() !== 'new' ? this.card() : undefined;
-      const d = await firstValueFrom(this.api.post<{ url?: string; live?: boolean; liveError?: string }>('/api/listing-fee',
+      const d = await firstValueFrom(this.api.post<{ url?: string; live?: boolean; liveError?: string; processing?: boolean; said?: string }>('/api/listing-fee',
         { lotId: v.lotId, plan: this.plan(), options, method, ...(card ? { card } : {}) }));
       if (d.url) { location.href = d.url; return; }
+      if (d.processing) { this.said.set(d.said ?? ''); return; }
       if (d.liveError) this.err.set(this.w.notLive(d.liveError));
       this.done.emit({ live: !!d.live });
       await this.load();

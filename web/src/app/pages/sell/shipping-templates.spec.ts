@@ -112,6 +112,25 @@ describe('Shipping templates (migration 92)', () => {
     expect(q('st-8')).not.toBeNull();
   });
 
+  it('keeps a delivery time chosen before the option has its name', async () => {
+    const { q, settle, type } = await open({ templates: [] });
+    q('st-make')!.click();
+    await settle();
+    q('st-ship-costs')!.click();
+    await settle();
+    q('st-add-ship')!.click();
+    await settle();
+    type('st-time-1', '2-5');
+    await settle();
+    type('st-time-0', '1');
+    await settle();
+    type('st-ship-label-1', 'Courier Australia-wide');
+    type('st-ship-label-0', 'Brisbane metro');
+    await settle();
+    expect((q('st-time-0') as HTMLSelectElement).value).toBe('1');
+    expect((q('st-time-1') as HTMLSelectElement).value).toBe('2-5');
+  });
+
   it('a business member\'s shipping options never say its buyers have no refunds, as its listings\' don\'t (migration 116)', async () => {
     const rights = "Leave out of the shipping options anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: "
       + "when you sell as a business, your buyers' rights under the Australian Consumer Law apply whatever the listing says. \"No refunds for change of mind\" is fine.";

@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_WORDS, disputeTextProblem, disputeWhen, outcomeWords, reasonLabel } from '@/lib/disputes';
-import { CANCEL_WORDS, cancelledLine, trackingLine } from '@/lib/shipping';
+import { phoneShown } from '@/lib/buyWords';
+import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_WORDS, disputeFacts, disputeFrom, disputeTextProblem, disputeWhen, outcomeWords, partyName, reasonLabel } from '@/lib/disputes';
 import { enquiryDay } from '@/lib/enquiries';
-import { moneyAuto } from '@/lib/format';
 import { cleanPhoto } from '@/lib/photoPrep';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -53,21 +52,13 @@ export type DisputeView = {
     <div class="soft" style="gap:10px" data-testid="dispute-sale">
       <b>{{ w.sale }}</b>
       <dl class="dt-sale">
-        <dt>{{ w.total }}</dt><dd>{{ money(d.sale.total) }}@if (d.sale.delivery) { · {{ d.sale.delivery }}}</dd>
-        <dt>{{ w.paid }}</dt><dd>{{ d.sale.paid_at ? when(d.sale.paid_at) : d.sale.buyer_says_paid_at ? when(d.sale.buyer_says_paid_at) : '–' }}</dd>
-        @if (d.sale.kind && d.sale.kind !== 'pickup') {
-          <dt>{{ w.sent }}</dt><dd>{{ d.sale.sent_at ? when(d.sale.sent_at) + (tracking() ? ' · ' + tracking() : '') : w.notSent }}</dd>
-        }
-        @if (d.sale.status === 'cancelled') {
-          <dt>{{ w.cancelled }}</dt><dd>{{ cancelled() }}</dd>
-          <dt>{{ w.refunded }}</dt><dd>{{ d.sale.seller_refunded_at ? when(d.sale.seller_refunded_at) : '–' }}</dd>
-        }
+        @for (f of facts(); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }
       </dl>
     </div>
     <ol class="dt-list" data-testid="dispute-messages">
       @for (m of d.messages; track m.id) {
         <li class="dt-msg" [class.mine]="m.mine" [class.staff]="m.role === 'staff'" [attr.data-testid]="'dispute-message-' + m.id">
-          <span class="muted" style="font-size:14px"><b>{{ m.mine ? w.you : who(m.role) }}</b>@if (m.role === 'staff' && m.to !== 'both') { ({{ m.to === 'buyer' ? w.toBuyer : w.toSeller }})} · {{ when(m.at) }}</span>
+          <span class="muted" style="font-size:14px"><b>{{ from(m) }}</b> · {{ when(m.at) }}</span>
           <span class="dt-body">{{ m.body }}</span>
           @if (m.pictures.length) {
             <div class="dt-pics">
@@ -86,12 +77,10 @@ export type DisputeView = {
 export class DisputeThread {
   readonly view = input.required<DisputeView>();
   readonly w = DISPUTE_WORDS;
-  readonly money = moneyAuto;
-  when(iso: string) { return disputeWhen(iso); }
-  who(role: string) { return role === 'buyer' ? this.w.buyer : role === 'seller' ? this.w.seller : this.w.us; }
+  readonly when = disputeWhen;
+  readonly from = disputeFrom;
   picture(id: number) { return `/api/disputes/${this.view().id}/pictures/${id}`; }
-  readonly tracking = computed(() => trackingLine(this.view().sale.sent_courier, this.view().sale.sent_number));
-  readonly cancelled = computed(() => cancelledLine(null, this.view().sale.cancelled_by, this.view().role === 'seller'));
+  readonly facts = computed(() => disputeFacts(this.view().sale, this.view().role === 'seller'));
 }
 
 /** Adding to a report: words and up to 5 pictures, each redrawn here first. */
@@ -213,8 +202,8 @@ export class DisputeAdd {
           @if (other(); as o) {
             <div class="soft" style="gap:4px" data-testid="dispute-other">
               <b>{{ d.role === 'buyer' ? w.seller : w.buyer }}</b>
-              <span>{{ o.company ? o.company + ' (' + o.name + ')' : o.name }}</span>
-              @if (o.mobile) { <span><a class="blue" [href]="'tel:' + o.mobile">{{ o.mobile }}</a></span> }
+              <span>{{ party(o) }}</span>
+              @if (o.mobile) { <span><a class="blue" [href]="'tel:' + o.mobile">{{ phone(o.mobile) }}</a></span> }
               @if (o.email) { <span>{{ o.email }}</span> }
             </div>
           }
@@ -228,7 +217,7 @@ export class DisputeAdd {
                 <span>{{ w.sortedConfirm }}</span>
                 <div class="pill-row">
                   <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="sorted()" data-testid="dispute-sorted-yes">{{ w.sortedYes }}</button>
-                  <button type="button" class="btn btn-soft" (click)="closing.set(false)">{{ cw.keep }}</button>
+                  <button type="button" class="btn btn-soft" (click)="closing.set(false)">{{ w.sortedNo }}</button>
                 </div>
               </div>
             }
@@ -251,7 +240,8 @@ export class DisputePage {
   readonly picturesFailed = this.route.snapshot.queryParamMap.get('pictures') === 'no';
   readonly w = DISPUTE_WORDS;
   readonly e = DISPUTE_ERRORS;
-  readonly cw = CANCEL_WORDS;
+  readonly party = partyName;
+  readonly phone = phoneShown;
   readonly view = signal<DisputeView | null>(null);
   readonly missing = signal(false);
   readonly busy = signal(false);

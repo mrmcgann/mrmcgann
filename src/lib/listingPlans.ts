@@ -18,7 +18,7 @@ export type PackageKey = "basic" | "standard" | "premium";
 export type ExtraKey = "subtitle" | "highlight" | "feature";
 export interface ListingPlan { package: PackageKey; extras: ExtraKey[] }
 export interface PlanChoice extends ListingPlan { run_days?: number | null; end_hour?: number | null; subtitle?: string | null }
-type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown; parts?: unknown;
+export type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown; parts?: unknown;
   classified_packages?: unknown; classified_days?: unknown; renew_days?: unknown; renew_window_days?: unknown } | null | undefined;
 
 export const PACKAGE_KEYS: PackageKey[] = ["basic", "standard", "premium"];
@@ -266,15 +266,19 @@ export function planName(plan: { package?: unknown; extras?: unknown }): string 
   return [PACKAGES[p.package].name, ...p.extras.map((e) => EXTRAS[e].name)].join(" + ");
 }
 
-/** The free relist, as the seller is told it (relist_seller_text() in the marketplace says the same). */
-export const freeRelistLine = (days: number) => `If it doesn't sell, list it again free within ${days} days of when it first went live.`;
+/** The free relist, and an asking price's own run and renewal, as the seller is told them (relist_seller_text() and
+ *  lot_classified_ended() in the database say the same); the apps fill the blanks. */
+export const RELIST_WORDS = {
+  free: "If it doesn't sell, list it again free within {days} days of when it first went live.",
+  renew: "It runs {run} days. If it's still for sale after that, renew it free on Basic within {window} days: it runs another {days} days.",
+};
+export const freeRelistLine = (days: number) => RELIST_WORDS.free.replace("{days}", String(days));
 
-/** An asking price's own run and renewal, as the seller is told it (lot_classified_ended() in the database says the same). */
 /** The cheapest way to list a vehicle: Basic, in the lowest price band, by auction or with an asking price. */
 export const listingFrom = (s?: SellingPrices) => Math.min(packagePrice("basic", 0, s), packagePrice("basic", CLASSIFIED_BAND, s));
 
 export const renewLine = (s?: SellingPrices) =>
-  `It runs ${classifiedDays(s)} days. If it's still for sale after that, renew it free on Basic within ${renewWindowDays(s)} days: it runs another ${renewDays(s)} days.`;
+  RELIST_WORDS.renew.replace("{run}", String(classifiedDays(s))).replace("{window}", String(renewWindowDays(s))).replace("{days}", String(renewDays(s)));
 
 /** Checks the seller's own choices before they're sent (seller_listing_options() checks them again). */
 export function optionsProblem(o: { run_days?: unknown; end_hour?: unknown; subtitle?: unknown }): string | null {

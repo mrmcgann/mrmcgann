@@ -118,6 +118,8 @@ export const PAY_CARD = {
   /** the bank wants to check it's them (3D Secure) */
   bank: "Your bank wants to check it's you. Follow its steps, then you'll come back here.",
   checking: "Checking your payment…",
+  /** Stripe took it, but the app couldn't hear back from us just then (Stripe's own message records it) */
+  through: "Your payment went through. It can take a minute to show here.",
   paid: "Paid with your {card}.",
 } as const;
 

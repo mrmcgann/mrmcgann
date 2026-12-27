@@ -224,7 +224,10 @@ public static class SellingEndpoints
     /// POST: { sessionId } back from Stripe (recorded, then live); { lotId, publish: true } puts a paid draft live;
     /// { lotId, plan, options?, method? } saves the options, then pays what's due: from the balance (method "balance"),
     /// on the seller's account (method "account": monthly invoicing, migration 82), on Stripe's page, or nothing (then
-    /// live at once).
+    /// live at once). By card with a saved one (card: its id): paid at once, or the bank's check first. An app says so (app:
+    /// true) and never leaves for a page: it gets { clientSecret, intentId } for its own card sheet, or with authenticate
+    /// for its Stripe SDK to do the bank's check, then sends { intentId, lotId }. A payment the bank's still taking comes
+    /// back { processing, said }: Stripe's message records it, and it goes live then.
     /// </summary>
     internal static async Task<IResult> PayForListing(HttpContext ctx, Limits limits, ListingFees fees, Db db, Outbox outbox)
     {
@@ -235,7 +238,7 @@ public static class SellingEndpoints
         if (!await limits.AllowAsync($"listing-fee:{me}", 30, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
         if (b.Truthy("sessionId") || b.Truthy("intentId"))
         {
-            // back from Stripe's page, or from the bank's check on a saved card's payment (migration 132)
+            // back from Stripe's page, from the bank's check on a saved card's payment (migration 132), or from an app's card sheet
             var ok = b.Truthy("intentId") ? await fees.ConfirmIntentAsync(Js.String(b["intentId"]), me) : await fees.ConfirmAsync(Js.String(b["sessionId"]), me);
             var lotBack = Positive(b.Number("lotId"));
             (bool Ok, string? Error)? live = ok && lotBack is { } l ? await fees.PublishAsync(l, me) : null;
@@ -268,9 +271,13 @@ public static class SellingEndpoints
         // with a saved card (migration 132): that card, the seller there for their bank's check
         long? card = b.Truthy("card") ? Js.Id(b.Number("card")) ?? 0 : null;
         if (card == 0) return Members.Fail(SavedCards.Said("notFound"), 404);
-        var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), who.Email, card);
+        var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), who.Email, card, b.Truthy("app"));
         if (r.Error is not null) return Members.Fail(r.Error);
         if (r.Paid) return Paid(await fees.PublishAsync(lotId, me));
+        // the bank's taking its time: Stripe tells us once it's through, and it goes live then
+        if (r.Processing) return Results.Json(new { processing = true, said = SavedCards.Said("processing") });
+        // in an app: its card sheet or its Stripe SDK takes it from here, then { intentId, lotId } above
+        if (r.Secret is not null) return r.Authenticate ? Results.Json(new { clientSecret = r.Secret, intentId = r.Intent, authenticate = true }) : Results.Json(new { clientSecret = r.Secret, intentId = r.Intent });
         return Results.Json(new { url = r.Url });
     }
 

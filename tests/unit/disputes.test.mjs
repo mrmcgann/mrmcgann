@@ -2,7 +2,7 @@
 // the words the database says (dispute_limits(), dispute_reason_words(), dispute_outcome_words(), the refusals passed
 // through errorWords) are held to the migration word for word, and the lines both websites and both apps show.
 import fs from 'fs';
-import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeLine, disputeTextProblem, disputeWhen, outcomeWords, reasonLabel, reasonSaid } from '../../src/lib/disputes.ts';
+import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeFacts, disputeFrom, disputeLine, disputeTextProblem, disputeWhen, outcomeWords, partyName, reasonLabel, reasonSaid, reasonWhy } from '../../src/lib/disputes.ts';
 import { CANCEL_WORDS, cancelLine, cancelledLine, refundLine, sendByLine } from '../../src/lib/shipping.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
 import { DISPUTES_PAGE, NEW_STAFF_PAGES, STAFF_NAV, TODAY_TILES } from '../../src/lib/staffWords.ts';
@@ -90,6 +90,26 @@ ok('staff: the admin log names the report', AUDIT_TARGETS.includes('disputeId') 
 const STAFF_BAD = /\bvehicles?\b|\btrucks?\b|premium|all-in|hammer|deposit|depot|consultant|auction estimate|\bBID reference|\blots?\b/i;
 const words = JSON.stringify(DISPUTES_PAGE) + DISPUTES_PAGE.waiting('buyer') + DISPUTES_PAGE.messages(2) + DISPUTES_PAGE.people('a', 'b') + DISPUTES_PAGE.closedOn('x');
 ok('staff: in the marketplace\'s words', !STAFF_BAD.test(words), (words.match(STAFF_BAD) || [])[0]);
+
+// a report as each side reads it, both websites and both apps
+ok('reasons: why one can\'t be chosen yet, as a sentence', reasonWhy("from Monday 21 December, 7 days after you paid, if it hasn't arrived") === "From Monday 21 December, 7 days after you paid, if it hasn't arrived."
+  && reasonWhy('too late!') === 'Too late!' && reasonWhy(null) === '' && reasonWhy('  ') === '');
+ok('messages: who said it', disputeFrom({ role: 'buyer', mine: true }) === 'You' && disputeFrom({ role: 'buyer' }) === 'The buyer' && disputeFrom({ role: 'seller', to: 'both' }) === 'The seller'
+  && disputeFrom({ role: 'staff', to: 'both' }) === 'Tyrebiter' && disputeFrom({ role: 'staff', to: 'buyer' }) === 'Tyrebiter (to the buyer only)' && disputeFrom({ role: 'staff', to: 'seller' }) === 'Tyrebiter (to the seller only)'
+  && disputeFrom({ role: 'staff', to: 'seller', mine: true }) === 'You (to the seller only)' && disputeFrom({ role: 'staff', to: 'both', mine: true }) === 'You');
+ok('the other side: their business with their name', partyName({ name: 'Wes Ward', company: 'Westside Trucks Pty Ltd' }) === 'Westside Trucks Pty Ltd (Wes Ward)' && partyName({ name: 'Tia Tester' }) === 'Tia Tester'
+  && partyName({ company: 'Westside Trucks Pty Ltd' }) === 'Westside Trucks Pty Ltd' && partyName(null) === '');
+{
+  const sale = { total: 215, delivery: 'Courier Australia-wide', kind: 'ship', status: 'paid', paid_at: '2026-12-14T00:10:00Z' };
+  const says = (o, seller = false) => Object.fromEntries(disputeFacts({ ...sale, ...o }, seller));
+  ok('the sale: what it came to, paid and not sent', JSON.stringify(says({})) === JSON.stringify({ Total: '$215 · Courier Australia-wide', Paid: disputeWhen(sale.paid_at), Sent: 'Not marked as sent' }), JSON.stringify(says({})));
+  ok('the sale: the buyer says they\'ve paid, until the seller confirms', says({ paid_at: null, buyer_says_paid_at: '2026-12-15T00:00:00Z' }).Paid === disputeWhen('2026-12-15T00:00:00Z') && says({ paid_at: null }).Paid === '–');
+  ok('the sale: sent, with its tracking', says({ sent_at: '2026-12-16T01:00:00Z', sent_courier: 'Australia Post', sent_number: '33ABC1234567' }).Sent
+    === `${disputeWhen('2026-12-16T01:00:00Z')} · Tracking number: 33ABC1234567 (Australia Post).`);
+  ok('the sale: picked up, nothing to send', !('Sent' in says({ kind: 'pickup' })));
+  const gone = says({ status: 'cancelled', cancelled_by: 'buyer' }, true);
+  ok('the sale: cancelled, and whether it\'s refunded', gone.Cancelled === cancelledLine(null, 'buyer', true) && gone.Refunded === '–', JSON.stringify(gone));
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

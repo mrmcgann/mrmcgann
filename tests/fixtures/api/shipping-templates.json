@@ -1,0 +1,108 @@
+{
+  "max": 20,
+  "listings": [
+    {
+      "id": 10719,
+      "can": true,
+      "title": "Headlight, left",
+      "method": "buynow",
+      "status": "live",
+      "category": "car-parts",
+      "template": 2,
+      "stock_ref": "HL-204-L"
+    },
+    {
+      "id": 10718,
+      "can": true,
+      "title": "Radiator hose set",
+      "method": "buynow",
+      "status": "draft",
+      "category": "car-parts",
+      "template": null,
+      "stock_ref": null
+    },
+    {
+      "id": 10717,
+      "can": false,
+      "title": "Starter motor",
+      "method": "buynow",
+      "status": "live",
+      "category": "car-parts",
+      "template": 1,
+      "stock_ref": null
+    },
+    {
+      "id": 10716,
+      "can": true,
+      "title": "Alternator 12V 90A",
+      "method": "buynow",
+      "status": "live",
+      "category": "car-parts",
+      "template": 1,
+      "stock_ref": null
+    }
+  ],
+  "templates": [
+    {
+      "id": 1,
+      "name": "Courier parcel",
+      "times": [
+        "2-5",
+        "1"
+      ],
+      "cutoff": "14:00",
+      "pickup": "allowed",
+      "combine": 2.0,
+      "handling": 2,
+      "listings": 2,
+      "ship_per": "item",
+      "shipping": [
+        {
+          "to": "AU",
+          "cost": 15,
+          "label": "Courier Australia-wide"
+        },
+        {
+          "to": "QLD",
+          "cost": 8.5,
+          "label": "Brisbane metro"
+        }
+      ],
+      "ship_free": false,
+      "updated_at": "2026-12-20T02:00:00+00:00",
+      "ship_arrange": false
+    },
+    {
+      "id": 2,
+      "name": "Free satchel",
+      "times": [
+        "3-7"
+      ],
+      "cutoff": "12:00",
+      "pickup": "none",
+      "combine": null,
+      "handling": 1,
+      "listings": 1,
+      "ship_per": "item",
+      "shipping": [],
+      "ship_free": true,
+      "updated_at": "2026-12-20T02:00:00+00:00",
+      "ship_arrange": false
+    },
+    {
+      "id": 3,
+      "name": "Pallet",
+      "times": null,
+      "cutoff": null,
+      "pickup": "allowed",
+      "combine": null,
+      "handling": null,
+      "listings": 0,
+      "ship_per": "item",
+      "shipping": [],
+      "ship_free": false,
+      "updated_at": "2026-12-20T02:00:00+00:00",
+      "ship_arrange": true
+    }
+  ]
+}
