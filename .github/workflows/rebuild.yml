@@ -150,8 +150,7 @@ jobs:
 
   ios:
     name: iPhone app (Swift/SwiftUI)
-    # the same machine as macos-latest is now, by its own name: GitHub's often short of the other, and gives up after 15 minutes
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
