@@ -197,6 +197,7 @@ struct ListingBody: View {
                     Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
                     Text(q.answer ?? "").font(Txt.body).foregroundStyle(Palette.ink2)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 6)
                 .overlay(alignment: .bottom) { Divider() }
             }
