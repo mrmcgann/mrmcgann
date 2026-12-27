@@ -146,9 +146,11 @@ struct StoresView: View {
                             PillButton(title: w?.list["openFirst"] ?? "") { openURL(app.web("/account/store")) }
                         }
                     }
-                    ForEach(stores) { s in
-                        NavigationLink(value: Route.store(slug: s.slug, cat: nil, q: nil)) { tile(s) }
-                            .buttonStyle(PressStyle())
+                    CardGrid(min: 300, gap: 16, even: true) {
+                        ForEach(stores) { s in
+                            NavigationLink(value: Route.store(slug: s.slug, cat: nil, q: nil)) { tile(s) }
+                                .buttonStyle(PressStyle())
+                        }
                     }
                 }
             }
@@ -158,7 +160,7 @@ struct StoresView: View {
         .background(Palette.bg)
         .navigationTitle(w?.list["title"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api) }
+        .refreshing { await model.load(app.api) }
         .task { await model.load(app.api) }
     }
 
@@ -175,7 +177,7 @@ struct StoresView: View {
             if let tagline = s.tagline, !tagline.isEmpty { Text(tagline).font(Txt.body).foregroundStyle(ink.opacity(0.9)) }
             if !place.isEmpty { Text(place).font(Txt.small).foregroundStyle(ink.opacity(0.8)) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(20)
         .filled(storeFill(s.colour), radius: Metrics.soft)
         .nightEdge(radius: Metrics.soft)
@@ -209,6 +211,7 @@ struct StoreView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
+    @Environment(\.appWindow) private var window
     let slug: String
     let cat: String?
     let q: String?
@@ -237,7 +240,7 @@ struct StoreView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Palette.bg)
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api, slug) }
+        .refreshing { await model.load(app.api, slug) }
         .task {
             if !started {
                 // the search the page starts with: a banner's category or words, from its link
@@ -256,13 +259,16 @@ struct StoreView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     head(page.store)
                     VStack(alignment: .leading, spacing: 20) {
-                        about(page, w)
-                        contact(page, w)
-                        // its dealer services, while its package includes them (migration 107; the API sends none otherwise)
-                        if let services = w?.services, !services.tiles(page.store.services).isEmpty {
-                            Panel(fill: Palette.panel) {
-                                Text(services.title).font(Txt.strong).foregroundStyle(Palette.ink)
-                                DealerServicesView(tiles: services.tiles(page.store.services), words: services)
+                        // side by side where they fit
+                        CardGrid(min: 320, gap: 20, packed: true) {
+                            about(page, w)
+                            contact(page, w)
+                            // its dealer services, while its package includes them (migration 107; the API sends none otherwise)
+                            if let services = w?.services, !services.tiles(page.store.services).isEmpty {
+                                Panel(fill: Palette.panel) {
+                                    Text(services.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                                    DealerServicesView(tiles: services.tiles(page.store.services), words: services)
+                                }
                             }
                         }
                         if !page.store.promos.isEmpty, let w {
@@ -270,6 +276,7 @@ struct StoreView: View {
                                 narrow(p)
                                 withAnimation { reader.scrollTo("listings", anchor: .top) }
                             }
+                            .frame(maxWidth: 960)
                         }
                         // its top picks (migration 108): the listings it chose to show first, in its own order
                         if !page.picks.isEmpty { picks(page, w) }
@@ -291,7 +298,9 @@ struct StoreView: View {
         let meta = StoreLines.meta(suburb: s.suburb, state: s.state, licence: s.licence, abn: s.abn)
         let tagline = s.tagline ?? ""
         return ZStack(alignment: .top) {
+            // right across the page, past its margin
             Picture(url: s.bannerURL, colour: storeFill(s.colour)).frame(height: 140).frame(maxWidth: .infinity)
+                .padding(.horizontal, -window.margin(.full))
                 .accessibilityHidden(true)
             HStack(spacing: 16) {
                 if s.logoURL != nil {
@@ -390,15 +399,10 @@ struct StoreView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(w?["topPicks"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(page.picks) { lot in
-                        NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot) }
-                            .buttonStyle(PressStyle())
-                    }
-                }
+            Shelf(page.picks, margin: 0) { lot in
+                NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot) }
+                    .buttonStyle(PressStyle())
             }
-            .scrollClipDisabled()
         }
     }
 
@@ -409,9 +413,11 @@ struct StoreView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(w?["locations"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(page.locations) { l in
-                NavigationLink(value: Route.store(slug: l.slug, cat: nil, q: nil)) { location(l, w) }
-                    .buttonStyle(PressStyle())
+            CardGrid(min: 320, gap: 12, even: true) {
+                ForEach(page.locations) { l in
+                    NavigationLink(value: Route.store(slug: l.slug, cat: nil, q: nil)) { location(l, w) }
+                        .buttonStyle(PressStyle())
+                }
             }
         }
     }
@@ -431,7 +437,7 @@ struct StoreView: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(16)
         .filled(storeFill(l.colour), radius: Metrics.soft)
         .nightEdge(radius: Metrics.soft)
@@ -465,6 +471,7 @@ struct StoreView: View {
                     .padding(.horizontal, 16)
                     .frame(minHeight: 52)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .frame(maxWidth: Spread.page.rawValue)
                     if cats.count > 1 {
                         ChipRow(choices: chips, selected: category, edges: true) { k in category = k == category ? nil : k }
                     }
@@ -478,9 +485,11 @@ struct StoreView: View {
                     PillButton(title: w?["showAll"] ?? "", kind: .soft) { text = ""; category = nil }
                 }
             }
-            ForEach(shown) { lot in
-                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
-                    .buttonStyle(PressStyle())
+            CardGrid(rows: window.side ? 26 : 20) {
+                ForEach(shown) { lot in
+                    NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
+                        .buttonStyle(PressStyle())
+                }
             }
         }
     }

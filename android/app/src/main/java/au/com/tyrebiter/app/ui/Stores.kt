@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -92,8 +93,11 @@ fun StoresContent(state: Load<List<StoreCard>>, shared: Shared, nav: Nav, retry:
     val w = shared.words.stores.list
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(w["title"] ?: "Stores", nav)
-        LazyColumn(contentPadding = PaddingValues(start = Shape.gutter, end = Shape.gutter, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            item {
+        LazyVerticalGrid(
+            GridCells.Adaptive(300.dp), contentPadding = PaddingValues(start = Shape.gutter, end = Shape.gutter, bottom = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            across {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(w["heading"] ?: "", style = T.d2, modifier = Modifier.semantics { heading() })
                     Text(w["lede"] ?: "", style = T.muted)
@@ -103,10 +107,10 @@ fun StoresContent(state: Load<List<StoreCard>>, shared: Shared, nav: Nav, retry:
                 }
             }
             when (state) {
-                Load.Loading -> item { Loading() }
-                Load.Failed, Load.Missing -> item { CantReach(retry) }
+                Load.Loading -> across { Loading() }
+                Load.Failed, Load.Missing -> across { CantReach(retry) }
                 is Load.Ready -> {
-                    if (state.value.isEmpty()) item {
+                    if (state.value.isEmpty()) across {
                         Empty(w["empty"] ?: "", "") { PillButton(w["openFirst"] ?: "", { nav.web("/account/store") }) }
                     }
                     items(state.value, key = { it.slug }) { s -> StoreTile(s) { nav.go(Route.Store(s.slug)) } }
@@ -155,11 +159,11 @@ fun StoreScreen(route: Route.Store, api: TyrebiterApi, shared: Shared, nav: Nav)
     val state by model.state.collectAsState()
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar("", nav); Loading() }
-        Load.Failed -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar("", nav); CantReach(model::reload, Modifier.padding(Shape.gutter)) }
+        Load.Failed -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar("", nav); CantReach(model::reload, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) }
         Load.Missing -> Column(Modifier.fillMaxSize().background(C.bg)) {
             val w = shared.words.stores
             TopBar("", nav)
-            Empty(w["missing"], w["missingSub"], Modifier.padding(Shape.gutter)) { PillButton(w["allStores"], { nav.go(Route.Stores) }) }
+            Empty(w["missing"], w["missingSub"], Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) { PillButton(w["allStores"], { nav.go(Route.Stores) }) }
         }
         is Load.Ready -> StoreContent(s.value, route, shared, nav)
     }
@@ -181,23 +185,27 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
     var cat by rememberSaveable(route.key) { mutableStateOf(start.first) }
     val shown = StoreLines.search(page.lots, text, cat) { it.storeFields }
     val cats = StoreLines.categories(page.lots) { it.storeFields }
-    val list = rememberLazyListState()
+    val list = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val open = { id: Long -> nav.go(Route.Listing(id)) }
-    val pad = Modifier.padding(horizontal = Shape.gutter)
-    // the listings start after the head, the about box, the contact box, the banners and the heading
-    val listingsAt = 5
+    // the listings start after the head, the about and contact boxes, the banners and the heading
+    val listingsAt = 4
+    val card = if (LocalAppWindow.current.side) Layouts.card else 300.dp
+    val gutter = Shape.gutter
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(s.name, nav)
-        LazyColumn(state = list, contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item {
+        LazyVerticalGrid(
+            GridCells.Adaptive(card), state = list, contentPadding = PaddingValues(start = gutter, end = gutter, bottom = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            across {
                 // the head card sits over the foot of the banner, as on the website
                 Box {
-                    Box(Modifier.fillMaxWidth().height(140.dp).background(storeFill(s.colour))) {
+                    Box(Modifier.past(gutter).fillMaxWidth().height(140.dp).background(storeFill(s.colour))) {
                         s.bannerUrl?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     }
                     Row(
-                        pad.padding(top = 92.dp).fillMaxWidth().background(storeFill(s.colour), RoundedCornerShape(Shape.soft)).nightEdge(RoundedCornerShape(Shape.soft)).padding(20.dp),
+                        Modifier.padding(top = 92.dp).fillMaxWidth().background(storeFill(s.colour), RoundedCornerShape(Shape.soft)).nightEdge(RoundedCornerShape(Shape.soft)).padding(20.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val ink = storeInk(s.colour)
@@ -210,19 +218,17 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                     }
                 }
             }
-            item {
-                Panel(pad, fill = C.panel) {
-                    Text(w["about"], style = T.strong)
-                    Text(s.about?.takeIf { it.isNotEmpty() } ?: w.aboutDefault(s.name), style = T.body)
-                    // the makes our team has checked it's an authorised dealer for (migration 111)
-                    w.authorised(page.makes).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.strong) }
-                }
-            }
-            item {
-                // how to reach it, then its dealer services while its package includes them (migration 107; the API sends
-                // none otherwise), one item so the listings' place stays the same
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Panel(pad, fill = C.panel) {
+            across {
+                CardGrid(min = 320.dp, gap = 20.dp, packed = true) {
+                    Panel(fill = C.panel) {
+                        Text(w["about"], style = T.strong)
+                        Text(s.about?.takeIf { it.isNotEmpty() } ?: w.aboutDefault(s.name), style = T.body)
+                        // the makes our team has checked it's an authorised dealer for (migration 111)
+                        w.authorised(page.makes).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.strong) }
+                    }
+                    // how to reach it, then its dealer services while its package includes them (migration 107; the API sends
+                    // none otherwise)
+                    Panel(fill = C.panel) {
                         Text(w["contact"], style = T.strong)
                         // its address (migration 110): the street address and postcode the business gives, with its suburb and state
                         StoreLines.address(s.street, s.suburb, s.state, s.postcode).takeIf { it.isNotEmpty() }?.let { SelectionContainer { Text(it, style = T.body) } }
@@ -258,17 +264,17 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         Text(w["own"], style = T.small)
                     }
                     val tiles = w.services.tiles(s.services)
-                    if (tiles.isNotEmpty()) Panel(pad, fill = C.panel) {
+                    if (tiles.isNotEmpty()) Panel(fill = C.panel) {
                         Text(w.services.title, style = T.strong)
                         DealerServices(tiles, w.services)
                     }
                 }
             }
-            item {
+            across {
                 // its banners taking turns, then its top picks (migration 108: the listings it chose to show first, in its
                 // own order, side by side) and its other locations (migration 109), one item so the listings' place stays the same
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    if (s.promos.isNotEmpty()) Box(pad) {
+                    if (s.promos.isNotEmpty()) Box(Modifier.widthIn(max = 960.dp)) {
                         StorePromos(s.promos, w, still) { p ->
                             cat = p.cat?.takeIf { it in shared.categories.map { c -> c.key } }
                             text = p.q ?: ""
@@ -276,20 +282,18 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         }
                     }
                     if (page.picks.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(w["topPicks"], style = T.d3, modifier = pad.semantics { heading() })
-                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            items(page.picks, key = { it.id }) { MiniCard(it, shared, open) }
-                        }
+                        Text(w["topPicks"], style = T.d3, modifier = Modifier.semantics { heading() })
+                        Shelf(page.picks, { it.id }, Modifier.past(gutter)) { MiniCard(it, shared, open) }
                     }
                     // its other locations (migration 109: the reference site's "Explore our ranges at other locations"), each opening its page
-                    if (page.locations.isNotEmpty()) Column(pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (page.locations.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(w["locations"], style = T.d3, modifier = Modifier.semantics { heading() })
-                        page.locations.forEach { l -> LocationTile(l, w.locationLine(l)) { nav.go(Route.Store(l.slug)) } }
+                        CardGrid(min = 320.dp, gap = 12.dp) { page.locations.forEach { l -> LocationTile(l, w.locationLine(l)) { nav.go(Route.Store(l.slug)) } } }
                     }
                 }
             }
-            item {
-                Column(pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            across {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(w.selling(page.lots.size), style = T.d3, modifier = Modifier.semantics { heading() })
                     if (page.lots.size >= w.searchFrom || text.isNotEmpty() || cat != null) {
                         TextField(
@@ -311,11 +315,11 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                     }
                 }
             }
-            if (page.lots.isEmpty()) item { Empty(w["nothing"], w["later"], pad) }
-            else if (shown.isEmpty()) item {
-                Empty(w["noMatch"], "", pad) { PillButton(w["showAll"], { text = ""; cat = null }, kind = ButtonKind.Soft) }
+            if (page.lots.isEmpty()) across { Empty(w["nothing"], w["later"]) }
+            else if (shown.isEmpty()) across {
+                Empty(w["noMatch"], "") { PillButton(w["showAll"], { text = ""; cat = null }, kind = ButtonKind.Soft) }
             }
-            items(shown, key = { it.id }) { LotCard(it, shared, open, pad, brand = false) }
+            items(shown, key = { it.id }) { LotCard(it, shared, open, brand = false) }
         }
     }
 }

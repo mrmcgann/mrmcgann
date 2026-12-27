@@ -147,7 +147,7 @@ fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
         TopBar(shared.words.buy.purchase["back"], nav)
         when (val s = state) {
             Load.Loading -> Loading()
-            Load.Missing, Load.Failed -> Empty("We couldn't find that purchase.", "It may be under another account. Your purchases are all in My Tyrebiter.", Modifier.padding(Shape.gutter)) {
+            Load.Missing, Load.Failed -> Empty("We couldn't find that purchase.", "It may be under another account. Your purchases are all in My Tyrebiter.", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) {
                 PillButton("Go back", nav.back)
             }
             is Load.Ready<PurchaseDetail> -> Refreshable(::load) {

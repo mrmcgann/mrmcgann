@@ -60,9 +60,9 @@ export const nearMeRound = (x: number): number => (Number.isFinite(x) ? (Math.si
 export const NEAR_ME = {
   button: "Pick-up near me",
   finding: "Finding where you are…",
-  note: "Uses where your phone is, roughly, just this once to find the nearest suburb. We don't keep it.",
-  /** location is off on the phone, or not allowed for the app */
-  off: "Location is off. Turn it on for Tyrebiter in your phone's settings to use Pick-up near me.",
+  note: "Uses where you are, roughly, just this once to find the nearest suburb. We don't keep it.",
+  /** location is off on the phone or tablet, or not allowed for the app */
+  off: "Location is off. Turn it on for Tyrebiter in Settings to use Pick-up near me.",
   settings: "Open settings",
   failed: "We couldn't tell where you are. Try again, or type a suburb or postcode.",
   /** the API's answer when the phone's further than 500 km from any suburb (place_near_max()) */

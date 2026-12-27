@@ -51,5 +51,6 @@ struct TyrebiterApp: App {
                     if now == .active { Task { await app.loadConfig() } }
                 }
         }
+        .commands { AppKeys(app: app, nav: nav) }
     }
 }

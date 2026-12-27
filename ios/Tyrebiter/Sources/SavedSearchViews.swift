@@ -47,26 +47,20 @@ struct SavedSearchesRow: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(w?.first(items) ?? []) { s in
-                        NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(3).multilineTextAlignment(.leading)
-                                Spacer(minLength: 0)
-                                SavedCount(count: s.newCount)
-                            }
-                            .frame(width: 200, alignment: .leading)
-                            .frame(minHeight: 84, maxHeight: .infinity, alignment: .topLeading)
-                            .padding(16)
-                            .filled(Palette.panel, radius: 20)
-                            .accessibilityElement(children: .combine)
-                        }
-                        .buttonStyle(PressStyle())
+            Shelf(w?.first(items) ?? [], gap: 10, each: 232, arrows: 36) { s in
+                NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(3).multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        SavedCount(count: s.newCount)
                     }
+                    .frame(width: 200, alignment: .leading)
+                    .frame(minHeight: 84, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(16)
+                    .filled(Palette.panel, radius: 20)
+                    .accessibilityElement(children: .combine)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Metrics.gutter)
+                .buttonStyle(PressStyle())
             }
         }
     }
@@ -141,7 +135,7 @@ struct SavedSearchesView: View {
         .background(Palette.bg)
         .navigationTitle("Saved searches")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await load() }
+        .refreshing { await load() }
         .task { await load() }
         .onReturn { await load() }
     }

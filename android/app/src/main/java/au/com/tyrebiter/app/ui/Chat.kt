@@ -257,8 +257,9 @@ fun ChatContent(
                 if (open) {
                     if (!store.online) Text(w.word("away"), style = T.small.copy(color = C.muted))
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WriteBox(draft, setDraft, w.word("placeholder"), Modifier.weight(1f), placeholder = w.word("placeholder"), minLines = 1)
-                        PillButton(w.word(if (busy) "sending" else "send"), send, kind = ButtonKind.Dark, enabled = !busy && draft.isNotBlank(), height = 48.dp)
+                        val ready = !busy && draft.isNotBlank()
+                        WriteBox(draft, setDraft, w.word("placeholder"), Modifier.weight(1f).enterSends { if (ready) send() }, placeholder = w.word("placeholder"), minLines = 1)
+                        PillButton(w.word(if (busy) "sending" else "send"), send, kind = ButtonKind.Dark, enabled = ready, height = 48.dp)
                     }
                 }
                 if (error != null) Notice(error)
@@ -319,7 +320,7 @@ private fun Bubble(who: String, at: String?, body: String, mine: Boolean) {
         SelectionContainer {
             Text(
                 body, style = T.body.copy(color = if (mine) Color.White else C.ink),
-                modifier = Modifier.widthIn(max = 300.dp).background(if (mine) C.night else C.panel, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.widthIn(max = if (LocalAppWindow.current.side) 460.dp else 300.dp).background(if (mine) C.night else C.panel, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
     }

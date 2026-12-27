@@ -2,13 +2,13 @@ package au.com.tyrebiter.app.ui
 
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,12 +29,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +50,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,6 +68,7 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 /**
  * A listing: photos, what it is, bidding (the price and time left, kept current), the details, getting it and paying for
@@ -82,6 +85,7 @@ fun ListingScreen(id: Long, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "lot:$id") { LoadModel { api.lot(id) } }
     LaunchedEffect(id) { if (ViewedListings.first(id)) api.countView(id) }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     val context = LocalContext.current
     val share = {
         val link = "${BuildConfig.SITE_URL}/lot/$id"
@@ -95,10 +99,10 @@ fun ListingScreen(id: Long, api: TyrebiterApi, shared: Shared, nav: Nav) {
         }
         when (val s = state) {
             Load.Loading -> Loading()
-            Load.Missing -> Empty("This listing isn't here.", "It may have been taken down. Have a look at what's live now.", Modifier.padding(Shape.gutter)) {
+            Load.Missing -> Empty("This listing isn't here.", "It may have been taken down. Have a look at what's live now.", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) {
                 PillButton("Back to Discover", nav.back)
             }
-            Load.Failed -> CantReach(model::reload, Modifier.padding(Shape.gutter))
+            Load.Failed -> CantReach(model::reload, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
             is Load.Ready<Listing> -> LiveListing(s.value, api, shared, nav, model::reload)
         }
     }
@@ -137,7 +141,6 @@ fun ListingBody(
     val facts = listing.facts
     val buy = shared.words.buy
     val photos = listing.bundle.photos.mapNotNull { it.url }
-    val pad = Modifier.padding(horizontal = Shape.gutter)
     // a business's service tile asking about it (migration 107), for the asking box: on an asking price that's live, to a
     // member who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else
     var ask by remember(lot.id) { mutableStateOf<AskRequest?>(null) }
@@ -147,9 +150,15 @@ fun ListingBody(
         null
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        // photos, or the silhouette on its colour
-        Box(pad.fillMaxWidth().aspectRatio(4f / 3f).background(backdrop(lot.backdrop), RoundedCornerShape(Shape.card)), contentAlignment = Alignment.BottomCenter) {
+    // the parts, in a phone's order: in a wide window the second is down the right (TwoColumns)
+    val pictures = @Composable {
+        val pad = Modifier.padding(horizontal = Shape.gutter)
+        val window = LocalAppWindow.current
+        // photos, or the silhouette on its colour: the shape of a photo, but never so tall that it's all there is to see
+        Box(
+            pad.fillMaxWidth().photoBox(window.height * 0.72f).background(backdrop(lot.backdrop), RoundedCornerShape(Shape.card)),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
             // its 360° spin second, pushing the second photo to third, as the reference site places it (migration 88), and its YouTube
             // video after it (migration 124)
             val spin = listing.bundle.spin
@@ -157,9 +166,11 @@ fun ListingBody(
             val extras = listOfNotNull(spin?.let { "spin" }, video?.let { "video" })
             val pages = photos.size + extras.size
             if (pages == 0) {
-                CarArt(lot.vehicleType ?: shared.category(lot.category)?.silhouette, Modifier.fillMaxWidth(0.8f).padding(bottom = 24.dp))
+                CarArt(lot.vehicleType ?: shared.category(lot.category)?.silhouette, (if (window.side) Modifier.fillMaxWidth(0.56f).aspectRatio(ART) else Modifier.fillMaxWidth(0.8f)).padding(bottom = 24.dp))
             } else {
                 val pager = rememberPagerState { pages }
+                // a photo opened over everything, by its number (its spin and its video open their own way)
+                var full by rememberSaveable(lot.id) { mutableStateOf<Int?>(null) }
                 HorizontalPager(pager, Modifier.fillMaxSize().clipCard()) { page ->
                     val first = if (photos.isEmpty()) 0 else 1
                     val extra = extras.getOrNull(page - first)?.takeIf { page >= first }
@@ -168,14 +179,33 @@ fun ListingBody(
                         extra == "video" && video != null -> VideoPage(video, lot.title, shared)
                         else -> {
                             val n = if (page > first) page - extras.size else page
-                            AsyncImage(photos[n], contentDescription = "Photo ${n + 1} of ${photos.size}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            AsyncImage(
+                                photos[n], contentDescription = "Photo ${n + 1} of ${photos.size}", contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = "See it full screen") { full = n },
+                            )
                         }
                     }
                 }
                 if (pages > 1) Tag("${pager.currentPage + 1} / $pages", C.card, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                val turn = rememberCoroutineScope()
+                // a mouse can't swipe
+                if (window.side && pager.currentPage > 0) {
+                    ArrowButton("Previous photo", back = true, Modifier.align(Alignment.CenterStart).padding(start = 12.dp)) { turn.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
+                }
+                if (window.side && pager.currentPage < pages - 1) {
+                    ArrowButton("Next photo", back = false, Modifier.align(Alignment.CenterEnd).padding(end = 12.dp)) { turn.launch { pager.animateScrollToPage(pager.currentPage + 1) } }
+                }
+                // back from full screen, the listing's on the photo they were looking at
+                full?.let { n ->
+                    PhotoViewer(photos, n, close = { full = null }) { to -> turn.launch { pager.scrollToPage(if (to == 0) 0 else to + extras.size) } }
+                }
             }
         }
+    }
 
+    // what it is, what it costs, and what to do about it
+    val price = @Composable {
+        val pad = Modifier.padding(horizontal = Shape.gutter)
         Column(pad, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // the reference site's line above a listing: "Seller located in Dandenong, VIC · 40 views"
             Text(BuyLines.locatedLine(lot.place, facts.views, buy.lot), style = T.small)
@@ -204,7 +234,10 @@ fun ListingBody(
         if (lot.status == "live") ChatCard(listing, shared, nav, pad)
         // finance and insurance while it's for sale (parts aren't financed)
         if (lot.status in listOf("live", "scheduled", "referred", "offers") && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad)
+    }
 
+    val about = @Composable {
+        val pad = Modifier.padding(horizontal = Shape.gutter)
         // the details
         // parts and gear by their condition and type, then what they suit, or their own brand, model and size (migration 155)
         val rows = shared.category(lot.category)?.takeIf { it.parts }?.let { Words.partFacts(lot, facts.variant, it) } ?: listOfNotNull(
@@ -220,9 +253,10 @@ fun ListingBody(
             facts.colour?.let { "Colour" to it },
         )
         if (rows.isNotEmpty()) Section(buy.lot["details"], pad) {
-            rows.forEach { (k, v) -> FactRow(k, v) }
+            // one under the other, or in columns where they'd be too far from their names
+            CardGrid(min = 260.dp, gap = 40.dp, rows = 8.dp) { rows.forEach { (k, v) -> FactRow(k, v) } }
         }
-        if (!facts.take.isNullOrBlank()) Section(buy.lot["description"], pad) {
+        if (!facts.take.isNullOrBlank()) Section(buy.lot["description"], pad.widthIn(max = Spread.Page.max)) {
             Text(facts.take, style = T.body)
             // its business's standard text at the end of every listing's description (migration 86)
             listing.bundle.seller?.store?.standardText?.takeIf { it.isNotBlank() }?.let {
@@ -289,21 +323,19 @@ fun ListingBody(
         if (store != null && listing.bundle.more.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(BuyLines.moreFromLine(store.name, buy.lot), style = T.h, modifier = pad.semantics { heading() })
-                LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(listing.bundle.more, key = { it.id }) { MiniCard(it, shared, { id -> nav.go(Route.Listing(id)) }) }
-                }
+                Shelf(listing.bundle.more, { it.id }) { MiniCard(it, shared, { id -> nav.go(Route.Listing(id)) }) }
                 TextLink(if (store.listings > 0) BuyLines.seeAllLine(store.listings.toDouble(), buy.lot) else buy.lot["sellerOther"], { nav.go(Route.Store(store.slug)) }, pad)
             }
         }
         if (listing.bundle.similar.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(buy.lot["similar"], style = T.h, modifier = pad)
-                LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(listing.bundle.similar, key = { it.id }) { MiniCard(it, shared, { id -> nav.go(Route.Listing(id)) }) }
-                }
+                Shelf(listing.bundle.similar, { it.id }) { MiniCard(it, shared, { id -> nav.go(Route.Listing(id)) }) }
             }
         }
     }
+
+    TwoColumns(scroll, pictures, price, about)
 }
 
 /** About the seller: their store (its page), or their member name (their page), feedback and favourite; a dealer's
@@ -413,3 +445,10 @@ private fun FactRow(label: String, value: String) {
 }
 
 private fun Modifier.clipCard(): Modifier = this.then(Modifier.clip(RoundedCornerShape(Shape.card)))
+
+/** The shape of a photo (4 by 3) as wide as it's given, but no taller than [most]. */
+private fun Modifier.photoBox(most: Dp): Modifier = layout { box, room ->
+    val tall = minOf(room.maxWidth * 3 / 4, most.roundToPx())
+    val drawn = box.measure(Constraints.fixed(room.maxWidth, tall))
+    layout(drawn.width, drawn.height) { drawn.place(0, 0) }
+}

@@ -12,8 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -32,15 +33,18 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 
-/** A screen's title bar with a way back. */
+/** A screen's title bar with a way back (unless the menu beside it is), its arrow over the edge of the page under it. */
 @Composable
 fun TopBar(title: String, nav: Nav, action: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Back", onClick = nav.back).semantics { contentDescription = "Back" },
-            contentAlignment = Alignment.Center,
-        ) { Glyph(Ico.Back) }
-        Text(title, style = T.title, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
+    val back = LocalWayBack.current
+    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = maxOf(8.dp, Shape.gutter - 12.dp)), verticalAlignment = Alignment.CenterVertically) {
+        if (back) {
+            Box(
+                Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Back", onClick = nav.back).semantics { contentDescription = "Back" },
+                contentAlignment = Alignment.Center,
+            ) { Glyph(Ico.Back) }
+        }
+        Text(title, style = T.title, maxLines = 1, modifier = Modifier.weight(1f).padding(start = if (back) 4.dp else 12.dp, end = 4.dp))
         action?.invoke()
     }
 }
@@ -53,20 +57,25 @@ fun CategoriesScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val cats = (state as? Load.Ready<Home>)?.value?.cats
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(shared.words.allCategories, nav)
-        LazyColumn(contentPadding = PaddingValues(horizontal = Shape.gutter, vertical = 8.dp)) {
+        // as many across as fit, each a line of its own on a phone
+        LazyVerticalGrid(
+            GridCells.Adaptive(300.dp), contentPadding = PaddingValues(horizontal = Shape.gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp),
+        ) {
             items(shared.categories, key = { it.key }) { c ->
-                Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Results("cat=${c.key}", c.label)) }.padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Box(Modifier.size(64.dp, 44.dp).background(backdrop(c.backdrop), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                        CarArt(c.silhouette, Modifier.fillMaxWidth(0.86f))
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Results("cat=${c.key}", c.label)) }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(Modifier.size(64.dp, 44.dp).background(backdrop(c.backdrop), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                            CarArt(c.silhouette, Modifier.fillMaxWidth(0.86f))
+                        }
+                        Text(c.label, style = T.strong, modifier = Modifier.weight(1f))
+                        if (cats != null) Text("${Words.count(cats[c.key] ?: 0)} live", style = T.small)
+                        Glyph(Ico.Chevron, size = 18.dp, color = C.muted)
                     }
-                    Text(c.label, style = T.strong, modifier = Modifier.weight(1f))
-                    if (cats != null) Text("${Words.count(cats[c.key] ?: 0)} live", style = T.small)
-                    Glyph(Ico.Chevron, size = 18.dp, color = C.muted)
+                    HorizontalDivider(color = C.line)
                 }
-                HorizontalDivider(color = C.line)
             }
         }
     }

@@ -1,12 +1,109 @@
 import SwiftUI
 import TyrebiterKit
 
+/// One of My Tyrebiter's pages in its menu: its name, what's in it (or how many are waiting), and where it goes.
+private struct MenuPage: Identifiable {
+    let title: String
+    let route: Route
+    let icon: Ico
+    var sub: String?
+    var badge = 0
+    var id: Route { route }
+
+    /// Every page My Tyrebiter's menu leads to, in order.
+    @MainActor
+    static func all(_ me: Me, _ p: Profile, _ app: AppModel, unread: Int) -> [MenuPage] {
+        var out = [MenuPage(title: "Balance", route: .balance, icon: .wallet, sub: Words.moneyAuto(p.balance))]
+        if let w = app.words.cards { out.append(MenuPage(title: w.word("menu"), route: .savedCards, icon: .card, sub: w.word("menuSub"))) }
+        out.append(MenuPage(title: "Notifications", route: .notifications, icon: .bell, badge: unread))
+        out.append(MenuPage(title: "Watchlists", route: .watchlists, icon: .heart, sub: "\(Words.count(p.watchCount)) watched"))
+        out.append(MenuPage(title: "Purchases", route: .purchases, icon: .tag, sub: app.words.account?.purchasesTitle))
+        if let w = app.words.chat { out.append(MenuPage(title: w.word("chats"), route: .chats, icon: .chat, sub: w.word("menuSub"))) }
+        if let w = app.words.recent {
+            out.append(MenuPage(title: w.word("title"), route: .recentlyViewed, icon: .clock, sub: w.keepLine(max: w.limits.max, days: w.limits.days)))
+        }
+        out.append(MenuPage(title: "Alerts", route: .alerts, icon: .chat, sub: "Choose what we send, and how"))
+        out.append(MenuPage(title: "Your details", route: .details, icon: .user, sub: "Name, address, member name, password"))
+        if me.config?.ownSignIn == true {
+            out.append(MenuPage(title: app.words.security("title"), route: .security, icon: .check, sub: app.words.security("stepsHeading")))
+        }
+        return out
+    }
+}
+
+/// My Tyrebiter's menu down the side of its pages, in a wide window (RootView): the overview, the member's listings, then
+/// every page, the one that's open (`at`) marked. The tabs' own two (Notifications, Watchlists) are beside it already.
+struct AccountMenu: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    let at: Route
+    @State private var signingOut = false
+
+    var body: some View {
+        ScrollView {
+            if let me = member.me, let p = me.profile {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(AppTab.account.title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        .padding(.leading, 12).padding(.top, 4).padding(.bottom, 10)
+                    item("Overview", .home, .account)
+                    item("My listings", .truck, .myListings(tab: nil))
+                    ForEach(MenuPage.all(me, p, app, unread: member.unread).filter { $0.route.home == .account }) { m in
+                        item(m.title, m.icon, m.route, value: m.route == .balance ? m.sub : nil)
+                    }
+                    Divider().padding(.horizontal, 12).padding(.vertical, 8)
+                    item("Help", .doc, .help(anchor: nil))
+                    row(app.words.header[signingOut ? "loggingOut" : "logOut"] ?? "", .back, on: false) {
+                        signingOut = true
+                        Task {
+                            await member.signOut()
+                            signingOut = false
+                            nav.tab = .discover
+                        }
+                    }
+                    item("Delete my account", .close, .deleteAccount, tint: Palette.badInk)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+            }
+        }
+        .frame(width: Layouts.account)
+        .background(Palette.bg)
+        .overlay(alignment: .trailing) { Palette.line.frame(width: 1).ignoresSafeArea(edges: .vertical) }
+    }
+
+    /// A page, opened in place of the one beside the menu, never on top of it.
+    private func item(_ title: String, _ icon: Ico, _ route: Route, value: String? = nil, tint: Color = Palette.ink) -> some View {
+        row(title, icon, on: at.menu == route, value: value, tint: tint) { nav.open(menu: route) }
+    }
+
+    private func row(_ title: String, _ icon: Ico, on: Bool, value: String? = nil, tint: Color = Palette.ink, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Glyph(ico: icon, size: 20)
+                Text(title).font(Txt.strong)
+                Spacer(minLength: 8)
+                if let value { Text(value).font(Txt.label).foregroundStyle(Palette.muted) }
+            }
+            .foregroundStyle(tint)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 48)
+            .background(on ? Palette.panel : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 /// My Tyrebiter, the reference site's way: what's left to do to bid and sell, the joining steps (each a "Finish" back into
 /// joining), the balance, buying and selling, alerts, the account's settings, signing out.
 struct MyTyrebiterView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
+    /// The menu's beside the page already (a wide window).
+    @Environment(\.menuBeside) private var beside
     @State private var signingOut = false
 
     private struct Row: Identifiable {
@@ -63,24 +160,11 @@ struct MyTyrebiterView: View {
                             .padding(.vertical, 10)
                         }
                     }
-                    VStack(spacing: 0) {
-                        menu("Balance", sub: Words.moneyAuto(p.balance), icon: .wallet) { nav.go(.balance) }
-                        if let w = app.words.cards {
-                            menu(w.word("menu"), sub: w.word("menuSub"), icon: .card) { nav.go(.savedCards) }
-                        }
-                        menu("Notifications", icon: .bell, badge: member.unread) { nav.go(.notifications) }
-                        menu("Watchlists", sub: "\(Words.count(p.watchCount)) watched", icon: .heart) { nav.go(.watchlists) }
-                        menu("Purchases", sub: app.words.account?.purchasesTitle, icon: .tag) { nav.go(.purchases) }
-                        if let w = app.words.chat {
-                            menu(w.word("chats"), sub: w.word("menuSub"), icon: .chat) { nav.go(.chats) }
-                        }
-                        if let w = app.words.recent {
-                            menu(w.word("title"), sub: w.keepLine(max: w.limits.max, days: w.limits.days), icon: .clock) { nav.go(.recentlyViewed) }
-                        }
-                        menu("Alerts", sub: "Choose what we send, and how", icon: .chat) { nav.go(.alerts) }
-                        menu("Your details", sub: "Name, address, member name, password", icon: .user) { nav.go(.details) }
-                        if me.config?.ownSignIn == true {
-                            menu(app.words.security("title"), sub: app.words.security("stepsHeading"), icon: .check) { nav.go(.security) }
+                    if !beside {
+                        VStack(spacing: 0) {
+                            ForEach(MenuPage.all(me, p, app, unread: member.unread)) { m in
+                                menu(m.title, sub: m.sub, icon: m.icon, badge: m.badge) { nav.go(m.route) }
+                            }
                         }
                     }
                     VStack(alignment: .leading, spacing: 12) {
@@ -91,17 +175,19 @@ struct MyTyrebiterView: View {
                             PillButton(title: "My listings", kind: .soft, height: 46) { nav.go(.myListings(tab: nil)) }
                         }
                     }
-                    VStack(spacing: 0) {
-                        menu("Help", icon: .doc) { nav.go(.help(anchor: nil)) }
-                        menu(app.words.header[signingOut ? "loggingOut" : "logOut"] ?? "", icon: .back) {
-                            signingOut = true
-                            Task {
-                                await member.signOut()
-                                signingOut = false
-                                nav.tab = .discover
+                    if !beside {
+                        VStack(spacing: 0) {
+                            menu("Help", icon: .doc) { nav.go(.help(anchor: nil)) }
+                            menu(app.words.header[signingOut ? "loggingOut" : "logOut"] ?? "", icon: .back) {
+                                signingOut = true
+                                Task {
+                                    await member.signOut()
+                                    signingOut = false
+                                    nav.tab = .discover
+                                }
                             }
+                            menu("Delete my account", icon: .close, tint: Palette.badInk) { nav.go(.deleteAccount) }
                         }
-                        menu("Delete my account", icon: .close, tint: Palette.badInk) { nav.go(.deleteAccount) }
                     }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -112,7 +198,7 @@ struct MyTyrebiterView: View {
         }
         .background(Palette.bg)
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable { await member.load() }
+        .refreshing { await member.load() }
         .task { await member.load() }
     }
 

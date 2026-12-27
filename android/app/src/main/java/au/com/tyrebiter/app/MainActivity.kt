@@ -4,6 +4,10 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +20,7 @@ import androidx.fragment.app.FragmentActivity
 import au.com.tyrebiter.app.push.PermissionQuestion
 import au.com.tyrebiter.app.push.Push
 import au.com.tyrebiter.app.ui.LocalCardPayer
+import au.com.tyrebiter.app.ui.Shortcut
 import au.com.tyrebiter.app.ui.TyrebiterApp
 import au.com.tyrebiter.app.ui.TyrebiterTheme
 
@@ -52,6 +57,27 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         linkOf(intent)?.let { link = it }
+    }
+
+    /** Ctrl and a key that nothing on screen wanted: the app's own shortcuts. */
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
+        val shortcut = if (event.hasModifiers(KeyEvent.META_CTRL_ON)) Shortcut.of(keyCode) else null
+        return (shortcut != null && Shortcut.press(shortcut)) || super.onKeyShortcut(keyCode, event)
+    }
+
+    /** Escape goes back, while there's somewhere to go back to (it never closes the app). */
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE && event.hasNoModifiers() && onBackPressedDispatcher.hasEnabledCallbacks()) {
+            onBackPressedDispatcher.onBackPressed()
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    /** The shortcuts, listed with every other app's (Search and /). */
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data.add(KeyboardShortcutGroup(getString(R.string.app_name), Shortcut.entries.map { KeyboardShortcutInfo(it.label, it.key, KeyEvent.META_CTRL_ON) }))
     }
 
     override fun onDestroy() {

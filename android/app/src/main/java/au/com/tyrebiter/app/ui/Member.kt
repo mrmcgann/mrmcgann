@@ -221,7 +221,7 @@ fun AlertsScreen(shared: Shared, nav: Nav) {
             if (alerts.ready) {
                 when (phone) {
                     AlertStatus.NotAsked -> Panel(fill = C.skySoft) {
-                        Text("Get alerts on this phone", style = T.title)
+                        Text("Get alerts on this device", style = T.title)
                         Text("Outbid, closing soon, answers to your questions and new matches for your searches, the moment they happen.", style = T.small.copy(color = C.ink2))
                         PillButton("Turn on notifications", {
                             scope.launch {
@@ -232,7 +232,7 @@ fun AlertsScreen(shared: Shared, nav: Nav) {
                     }
                     AlertStatus.Off -> Panel(fill = C.panel) {
                         Text("Notifications are off for Tyrebiter", style = T.title)
-                        Text("Turn them on in your phone's settings to get push alerts here. Email alerts still come.", style = T.small.copy(color = C.ink2))
+                        Text("Turn them on in Settings to get push alerts here. Email alerts still come.", style = T.small.copy(color = C.ink2))
                         PillButton("Open settings", { alerts.openSettings() }, kind = ButtonKind.Soft)
                     }
                     AlertStatus.Allowed -> Unit

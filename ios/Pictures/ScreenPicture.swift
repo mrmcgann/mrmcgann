@@ -67,6 +67,9 @@ struct ScreenPicture {
             let spin = try TyrebiterAPI.parseListing(try room.answer("lot-spots.json")).spin
             return AnyView(Group { if let spin { SpinViewer(spin: spin, title: "2021 Ford Ranger") } })
         },
+        ScreenPicture(name: "Photos, full screen", at: members) { _ in
+            AnyView(PhotoViewer(photos: (1...9).map { "https://tyrebiter.invalid/media/lot-photos/\($0).jpg" }, at: 2) { _ in })
+        },
         .link("Listing, live chat", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-chat.json"]),
         .link("Chat with a business", "/account/chats/9", at: "2026-12-25T05:10:00Z", member: true),
         .link("Join", "/join"),

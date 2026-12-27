@@ -440,7 +440,7 @@ struct BalanceView: View {
         .background(Palette.bg)
         .navigationTitle("Balance")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api) }
+        .refreshing { await model.load(app.api) }
         .task {
             await model.load(app.api)
             if wName.isEmpty { wName = member.profile?.fullName ?? "" }

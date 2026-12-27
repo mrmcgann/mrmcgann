@@ -100,20 +100,23 @@ fun SavedSearchesRow(items: List<SavedSearch>, shared: Shared, nav: Nav) {
             Text(w["all"] + " ›", style = T.strong.copy(color = C.blue), modifier = Modifier.clickableNoRipple { nav.push(Route.SavedSearches) })
         }
         // six at the most, each as tall as the tallest
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter).height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            w.first(items).forEach { s ->
-                Filled(
-                    C.panel,
-                    Modifier.width(232.dp).fillMaxHeight().heightIn(min = 116.dp).clip(RoundedCornerShape(20.dp))
-                        .clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) },
-                    round = 20.dp, pad = PaddingValues(16.dp),
-                ) {
-                    Text(s.label, style = T.strong, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.weight(1f))
-                    SavedCount(s.newCount, w)
+        val along = rememberScrollState()
+        Sideways(along) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(along).padding(horizontal = Shape.gutter).height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                w.first(items).forEach { s ->
+                    Filled(
+                        C.panel,
+                        Modifier.width(232.dp).fillMaxHeight().heightIn(min = 116.dp).clip(RoundedCornerShape(20.dp))
+                            .clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) },
+                        round = 20.dp, pad = PaddingValues(16.dp),
+                    ) {
+                        Text(s.label, style = T.strong, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.weight(1f))
+                        SavedCount(s.newCount, w)
+                    }
                 }
             }
         }

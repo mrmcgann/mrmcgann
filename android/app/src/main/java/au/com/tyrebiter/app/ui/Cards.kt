@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,8 +32,8 @@ import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.CardStore
-import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.Words
 import coil3.compose.AsyncImage
 
@@ -43,7 +44,8 @@ fun Stage(lot: CardLot, shared: Shared, modifier: Modifier = Modifier, artWidth:
         if (lot.coverUrl != null) {
             AsyncImage(model = lot.coverUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            CarArt(lot.vehicleType ?: shared.category(lot.category)?.silhouette, Modifier.fillMaxWidth(artWidth).padding(bottom = 14.dp))
+            val side = LocalAppWindow.current.side
+            CarArt(lot.vehicleType ?: shared.category(lot.category)?.silhouette, Modifier.fillMaxWidth(artWidth).padding(bottom = 14.dp).then(if (side) Modifier.aspectRatio(ART) else Modifier))
         }
     }
 }
@@ -86,7 +88,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box {
-            Stage(lot, shared, Modifier.fillMaxWidth().height(if (compact) 170.dp else 220.dp).clip(RoundedCornerShape(Shape.card)))
+            Stage(lot, shared, Modifier.fillMaxWidth().then(if (LocalAppWindow.current.side) Modifier.aspectRatio(1.5f) else Modifier.height(if (compact) 170.dp else 220.dp)).clip(RoundedCornerShape(Shape.card)))
             if (live) TimeChip(lot, Modifier.align(Alignment.TopStart).padding(12.dp))
             mark?.let { Tag(it, C.blueFill, Modifier.align(Alignment.TopEnd).padding(12.dp)) }
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -198,14 +200,15 @@ fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boo
 }
 
 /**
- * A category on Discover: its colour, its silhouette, what's live in it. [fills], in List an item's own list, it's as wide as
- * its column, with its whole name (on two lines when it needs them) and no count.
+ * A category on Discover: its colour, its silhouette, what's live in it; as [wide] as its share of the page where all of them
+ * fit. [fills], in List an item's own list, it's as wide as its column, with its whole name (on two lines when it needs them)
+ * and no count.
  */
 @Composable
-fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: Int?, fills: Boolean = false, onOpen: () -> Unit) {
+fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: Int?, fills: Boolean = false, wide: Boolean = false, onOpen: () -> Unit) {
     val ink = onBackdrop(backdropKey)
     Column(
-        (if (fills) Modifier.fillMaxWidth() else Modifier.width(136.dp)).height(122.dp).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
+        (if (fills || wide) Modifier.fillMaxWidth() else Modifier.width(136.dp)).height(122.dp).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) { contentDescription = if (live == null) label else "$label, $live live" }
             .padding(horizontal = if (fills) 10.dp else 12.dp, vertical = 12.dp),

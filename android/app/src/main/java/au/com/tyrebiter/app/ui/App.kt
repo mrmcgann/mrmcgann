@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
@@ -15,19 +16,20 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
@@ -178,6 +180,30 @@ fun TyrebiterApp(
 
     BackHandler(enabled = auth == null && stack.size > 1) { stack.removeAt(stack.lastIndex) }
 
+    // Ctrl and a key (a Chromebook, a tablet's keyboard); not while they're signing in over the top
+    LaunchedEffect(Unit) {
+        Shortcut.pressed.collect { key ->
+            val to = key.tab
+            when {
+                auth != null -> Unit
+                to != null -> if (to == tab) home(to) else tab = to
+                key == Shortcut.Search -> if (stacks.getValue(tab).last() != Route.Search) go(Route.Search)
+                key == Shortcut.StartListing -> go(Route.ListItem())
+            }
+        }
+    }
+
+    // every screen that's still on a stack keeps its place while another is over it (how far down it was, what's half typed),
+    // and once it's gone back from, it's forgotten
+    val kept = rememberSaveableStateHolder()
+    val there = stacks.flatMap { (t, s) -> s.mapIndexed { i, route -> placeOf(t, i, route) } }.toSet()
+    val before = remember { mutableSetOf<String>() }
+    LaunchedEffect(there) {
+        (before - there).forEach { kept.removeState(it) }
+        before.clear()
+        before.addAll(there)
+    }
+
     // while Tyrebiter can't be reached but its status page can: the banner across the top, on every screen
     val reached = reach?.state?.collectAsState()?.value
     val outage = (reached as? Reach.State.Down)?.banner
@@ -187,26 +213,20 @@ fun TyrebiterApp(
         LocalAds provides ads, LocalPhotoNotes provides photoNotes,
     ) {
         Box(Modifier.fillMaxSize()) {
-            Scaffold(
-                containerColor = C.bg,
-                topBar = {
+            AppFrame(
+                tab, member.unread, shared.words.header["list"].orEmpty(),
+                onTab = { t -> if (t == tab) home(t) else tab = t }, onList = { go(Route.ListItem()) },
+                top = {
                     // nothing here otherwise, so the screens sit under the status bar as before
                     if (outage != null) {
                         val page = reach.statusPage
                         OutageBanner(outage, shared.words.status.link.takeIf { page != null && it.isNotEmpty() }) { page?.let { Browser.open(context, it) } }
                     }
                 },
-                bottomBar = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        // the listings picked to compare, above the tabs on every screen but Compare's own
-                        if (stack.last() !is Route.Compare) CompareTray(shared, nav)
-                        TabBar(tab, member.unread) { t -> if (t == tab) home(t) else tab = t }
-                    }
-                },
-            ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
-                    Screen(stack.last(), api, shared, nav)
-                }
+                // the listings picked to compare, at the foot of every screen but Compare's own
+                tray = { if (stack.last() !is Route.Compare) CompareTray(shared, nav) },
+            ) {
+                Front(tab, stack, kept, shared, nav) { Screen(it, api, shared, nav) }
             }
             auth?.let { start ->
                 AuthFlow(start, shared, nav, close = { auth = null; after = null }) { joined ->
@@ -216,6 +236,28 @@ fun TyrebiterApp(
                     after = null
                     if (next != null) go(next) else if (joined && tab != Tab.Discover) home(Tab.Account)
                 }
+            }
+        }
+    }
+}
+
+/** A screen's place on its tab's stack. */
+private fun placeOf(tab: Tab, depth: Int, route: Route) = "${tab.name}\u0001$depth\u0001${route.key}"
+
+/**
+ * The screen at the front of a tab, in the room it gets ([Pane]). With room for two, My Tyrebiter's menu stays beside its
+ * pages: its own first screen is then the overview, and the pages the menu opens need no way back.
+ */
+@Composable
+fun Front(tab: Tab, stack: List<Route>, kept: SaveableStateHolder, shared: Shared, nav: Nav, screen: @Composable (Route) -> Unit) {
+    val route = stack.last()
+    val member = LocalMember.current
+    val beside = tab == Tab.Account && route.beside && LocalAppWindow.current.two && member.state == MemberSession.State.SignedIn && member.me?.profile != null
+    Row(Modifier.fillMaxSize().background(C.bg)) {
+        if (beside) AccountMenu(stack.getOrNull(1) ?: Route.Account, shared, nav)
+        Pane(route.spread, Modifier.weight(1f)) {
+            CompositionLocalProvider(LocalMenuBeside provides beside, LocalWayBack provides !(beside && stack.size <= 2)) {
+                kept.SaveableStateProvider(placeOf(tab, stack.lastIndex, route)) { screen(route) }
             }
         }
     }

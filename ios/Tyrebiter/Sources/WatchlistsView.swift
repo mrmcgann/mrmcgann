@@ -66,6 +66,7 @@ struct WatchlistsView: View {
                     Text("Sellers").tag(2)
                 }
                 .pickerStyle(.segmented)
+                .frame(maxWidth: Spread.form.rawValue)
                 if let data = model.data {
                     switch part {
                     case 1: searches(data.searches)
@@ -84,7 +85,7 @@ struct WatchlistsView: View {
         .background(Palette.bg)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .bottom) { toastView }
-        .refreshable { await model.load(app.api, member) }
+        .refreshing { await model.load(app.api, member) }
         .task { await model.load(app.api, member) }
         // back in the app: prices, and what's new on their saved searches, have moved on
         .onReturn { await model.load(app.api, member) }
@@ -174,9 +175,11 @@ struct WatchlistsView: View {
                 EmptyBox(title: "Nothing here right now.", sub: "Try another tab.")
             }
         }
-        ForEach(live + finished) { i in
-            WatchCard(item: i, board: board, toast: { say($0) }) { remove(i) } note: { noting = i } bid: { bidding = i }
-                .environment(model)
+        CardGrid(min: 320) {
+            ForEach(live + finished) { i in
+                WatchCard(item: i, board: board, toast: { say($0) }) { remove(i) } note: { noting = i } bid: { bidding = i }
+                    .environment(model)
+            }
         }
         // the watchlist spot, under the listings they're following, as the website has it (migration 121)
         AdSpotView(spot: "watch")
@@ -227,6 +230,7 @@ struct WatchlistsView: View {
             }
             .padding(16)
             .filled(Palette.night, radius: 18)
+            .frame(maxWidth: Layouts.sheet)
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))

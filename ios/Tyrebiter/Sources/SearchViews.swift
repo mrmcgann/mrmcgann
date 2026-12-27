@@ -189,6 +189,7 @@ struct ResultsView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(MemberSession.self) private var member
+    @Environment(\.appWindow) private var window
     let query: String
     let title: String
     @State private var model = ResultsModel()
@@ -202,6 +203,10 @@ struct ResultsView: View {
 
     private var words: SearchWords? { app.words.search }
     private var keys: [String] { words?.keys ?? [] }
+    /// With room for two columns the filters stay down the left, and each change shows in the results beside them.
+    private var beside: Bool { window.two && words != nil }
+    /// The narrowest a card gets: one across a phone, or as many as fit.
+    private var card: CGFloat { window.side ? Layouts.card : 300 }
 
     /// The photo search these results came from, while they're still its search (a change in Refine and it's gone).
     private var photoNote: PhotoNote? {
@@ -210,29 +215,33 @@ struct ResultsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                head
-                switch model.state {
-                case .loading:
-                    LoadingView()
-                case .failed:
-                    CantReach { Task { await model.start(app.api, model.filters, keys: keys) } }.padding(.horizontal, Metrics.gutter)
-                case .ready:
-                    if model.lots.isEmpty {
-                        EmptyBox(title: words?["none"] ?? "", sub: words?["noneLine"] ?? "").padding(.horizontal, Metrics.gutter)
-                    } else {
-                        results
+        HStack(alignment: .top, spacing: 0) {
+            if beside, let words { filterColumn(words) }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    head
+                    switch model.state {
+                    case .loading:
+                        LoadingView()
+                    case .failed:
+                        CantReach { Task { await model.start(app.api, model.filters, keys: keys) } }.padding(.horizontal, Metrics.gutter)
+                    case .ready:
+                        if model.lots.isEmpty {
+                            EmptyBox(title: words?["none"] ?? "", sub: words?["noneLine"] ?? "").padding(.horizontal, Metrics.gutter)
+                        } else {
+                            results
+                        }
                     }
                 }
+                .padding(.vertical, 8)
             }
-            .padding(.vertical, 8)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background {
-            GeometryReader { geo in
-                Color.clear.onChange(of: geo.size.width, initial: true) { _, w in width = w }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background {
+                GeometryReader { geo in
+                    Color.clear.onChange(of: geo.size.width, initial: true) { _, w in width = w }
+                }
             }
+            .refreshing { await model.start(app.api, model.filters, keys: keys) }
         }
         .task(id: member.signedIn) { await app.loadAds(); await app.loadAdsMine(signedIn: member.signedIn) }
         .background(Palette.bg)
@@ -256,6 +265,30 @@ struct ResultsView: View {
         .photoSearch(isPresented: $photo)
     }
 
+    private func search(_ f: [String: String]) { Task { await model.start(app.api, f, keys: keys) } }
+
+    /// The filters beside the results: the sheet's own groups, scrolled on their own, with nothing to open or close.
+    private func filterColumn(_ words: SearchWords) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                HStack {
+                    Text(words["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    if model.filters.keys.contains(where: { $0 != "sort" }) {
+                        Button(words["clear"]) { search(model.filters["sort"].map { ["sort": $0] } ?? [:]) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                }
+                .frame(minHeight: 40)
+                FilterGroups(words: words, categories: app.shared.categories, kinds: app.words.sell?.kinds ?? [:], filters: model.filters, facets: model.facets) { f in search(f) }
+            }
+            .padding(.leading, Metrics.gutter)
+            .padding(.trailing, Layouts.between - Metrics.gutter)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
+        }
+        .frame(width: Layouts.filters + Metrics.gutter)
+    }
+
     /// A run of the listings, or an ad among them.
     private struct Piece: Identifiable {
         enum Kind { case lots(Range<Int>), ad(FeedAdSlot, AdBanner) }
@@ -269,7 +302,7 @@ struct ResultsView: View {
     /// to show (ads in the apps, migration 121).
     private var pieces: [Piece] {
         let count = model.lots.count
-        let cols = max(1, Int((width - 2 * Metrics.gutter + 18) / (300 + 18)))
+        let cols = AppWindow.across(width - 2 * Metrics.gutter, min: card)
         var ads: [(FeedAdSlot, AdBanner)] = []
         if let words = app.shared.words.ads, let data = app.ads {
             let ctx = AdLines.searchContext(model.filters)
@@ -294,7 +327,7 @@ struct ResultsView: View {
         ForEach(pieces) { piece in
             switch piece.kind {
             case let .lots(range):
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 18)], spacing: 28) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: card), spacing: 18, alignment: .top)], spacing: 28) {
                     ForEach(model.lots[range]) { lot in
                         NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, mark: mark(lot)) }
                             .buttonStyle(PressStyle())
@@ -330,29 +363,30 @@ struct ResultsView: View {
     @ViewBuilder
     private var head: some View {
         VStack(alignment: .leading, spacing: 12) {
-            categories
+            if !beside { categories }
             HStack(spacing: 10) {
-                Button { filtering = true } label: {
-                    HStack(spacing: 6) {
-                        Glyph(ico: .filter, size: 18)
-                        Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label).lineLimit(1)
+                if beside {
+                    count
+                    Spacer(minLength: 8)
+                } else {
+                    Button { filtering = true } label: {
+                        HStack(spacing: 6) {
+                            Glyph(ico: .filter, size: 18)
+                            Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label).lineLimit(1)
+                        }
+                        .foregroundStyle(Palette.onInk)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 40)
+                        .background(Palette.ink, in: Capsule())
+                        .fixedSize()
                     }
-                    .foregroundStyle(Palette.onInk)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 40)
-                    .background(Palette.ink, in: Capsule())
-                    .fixedSize()
+                    .buttonStyle(PressStyle())
                 }
-                .buttonStyle(PressStyle())
                 sortMenu
             }
             .padding(.horizontal, Metrics.gutter)
-            if !model.chips.isEmpty || canSave {
-                chipsRow
-            }
-            Text(model.facets?.total.map { words?.count($0) ?? "" } ?? (words?["searching"] ?? ""))
-                .font(Txt.strong).foregroundStyle(Palette.ink).monospacedDigit()
-                .padding(.horizontal, Metrics.gutter)
+            if !model.chips.isEmpty || canSave { along(spacing: 8) { chipsRow } }
+            if !beside { count.padding(.horizontal, Metrics.gutter) }
             alsoRow
             if let error = model.saveError { NoticeBox(text: error).padding(.horizontal, Metrics.gutter) }
             if let note = photoNote { PhotoNoteBox(note: note) { photo = true } }
@@ -360,16 +394,35 @@ struct ResultsView: View {
         }
     }
 
+    /// "Showing 1,234 results".
+    private var count: some View {
+        Text(model.facets?.total.map { words?.count($0) ?? "" } ?? (words?["searching"] ?? ""))
+            .font(Txt.strong).foregroundStyle(Palette.ink).monospacedDigit()
+    }
+
+    /// Things in a line: swiped along on a phone, or on as many lines as they need in a wide window (a mouse can't swipe).
+    @ViewBuilder
+    private func along(spacing: CGFloat, @ViewBuilder _ things: () -> some View) -> some View {
+        if window.side {
+            FlowLayout(spacing: spacing) { things() }.padding(.horizontal, Metrics.gutter)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: spacing) { things() }.padding(.horizontal, Metrics.gutter) }
+        }
+    }
+
+    /// A category to pick at the top of the results: "All" has no key.
+    private struct Pill: Identifiable {
+        let id: String
+        let label: String
+        let count: Int?
+    }
+
     /// Every category with what's in it ("All" first), the way the website's results start.
     private var categories: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                pill(words?["all"] ?? "All", count: model.facets?.cats.values.reduce(0, +), on: (model.filters["cat"] ?? "").isEmpty) { change(cat: nil) }
-                ForEach(app.shared.categories) { c in
-                    pill(c.short.isEmpty ? c.label : c.short, count: model.facets.map { $0.cats[c.key] ?? 0 }, on: model.filters["cat"] == c.key) { change(cat: c.key) }
-                }
-            }
-            .padding(.horizontal, Metrics.gutter)
+        let all = [Pill(id: "", label: words?["all"] ?? "All", count: model.facets?.cats.values.reduce(0, +))]
+            + app.shared.categories.map { c in Pill(id: c.key, label: c.short.isEmpty ? c.label : c.short, count: model.facets.map { $0.cats[c.key] ?? 0 }) }
+        return Shelf(all, gap: 8, each: 130, arrows: -3) { p in
+            pill(p.label, count: p.count, on: (model.filters["cat"] ?? "") == p.id) { change(cat: p.id.isEmpty ? nil : p.id) }
         }
     }
 
@@ -412,42 +465,35 @@ struct ResultsView: View {
     @ViewBuilder
     private var alsoRow: some View {
         if let words, case let also = words.alsoSee(model.filters), !also.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 16) {
-                    Text(words.also).font(Txt.label).foregroundStyle(Palette.muted)
-                    ForEach(also) { a in
-                        NavigationLink(value: Route.results(query: SearchQuery.write(a.filters, keys: keys), title: a.label)) {
-                            Text(a.label).font(Txt.label).foregroundStyle(Palette.blue).frame(minHeight: 36)
-                        }
-                        .buttonStyle(PressStyle())
+            along(spacing: 16) {
+                Text(words.also).font(Txt.label).foregroundStyle(Palette.muted).frame(minHeight: 36)
+                ForEach(also) { a in
+                    NavigationLink(value: Route.results(query: SearchQuery.write(a.filters, keys: keys), title: a.label)) {
+                        Text(a.label).font(Txt.label).foregroundStyle(Palette.blue).frame(minHeight: 36)
                     }
+                    .buttonStyle(PressStyle())
                 }
-                .padding(.horizontal, Metrics.gutter)
             }
         }
     }
 
     /// The filters chosen, each with its ×, and saving the search.
+    @ViewBuilder
     private var chipsRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(model.chips) { chip in
-                    Button { remove(chip.value) } label: {
-                        HStack(spacing: 6) {
-                            Text(chip.label).font(Txt.label)
-                            Glyph(ico: .close, size: 14)
-                        }
-                        .foregroundStyle(Palette.ink)
-                        .padding(.horizontal, 14).frame(minHeight: 36)
-                        .background(Palette.panel2, in: Capsule())
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel("\(words?["remove"] ?? "Remove") \(chip.label)")
+        ForEach(model.chips) { chip in
+            Button { remove(chip.value) } label: {
+                HStack(spacing: 6) {
+                    Text(chip.label).font(Txt.label)
+                    Glyph(ico: .close, size: 14)
                 }
-                if canSave { saveButton }
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, 14).frame(minHeight: 36)
+                .background(Palette.panel2, in: Capsule())
             }
-            .padding(.horizontal, Metrics.gutter)
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("\(words?["remove"] ?? "Remove") \(chip.label)")
         }
+        if canSave { saveButton }
     }
 
     /// Anything to save: a category, words or a filter (never just the order).
@@ -473,22 +519,19 @@ struct ResultsView: View {
         var f = model.filters
         for k in words?.categoryClears ?? [] { f[k] = nil }
         f["cat"] = cat
-        Task { await model.start(app.api, f, keys: keys) }
+        search(f)
     }
 
     private func remove(_ key: String) {
         var f = model.filters
         for k in words?.takes(key) ?? [key] { f[k] = nil }
-        Task { await model.start(app.api, f, keys: keys) }
+        search(f)
     }
 }
 
 /// The filters, the website's panel as a sheet: what the category shows (filterGroups()), each change searched straight
 /// away (the counts follow), then "Show 1,234 listings".
 struct FilterSheet: View {
-    @Environment(AppModel.self) private var app
-    @Environment(MemberSession.self) private var member
-    @Environment(DeliverTo.self) private var deliverTo
     let words: SearchWords
     /// The categories in Discover's order.
     let categories: [TyrebiterKit.Category]
@@ -502,13 +545,9 @@ struct FilterSheet: View {
 
     var body: some View {
         let f = filters
-        let groups = words.groups(f["cat"])
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    ForEach(groups, id: \.self) { group($0, f) }
-                }
-                .padding(Metrics.gutter)
+                FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply).padding(Metrics.gutter)
             }
             .background(Palette.bg)
             .navigationTitle(words["title"])
@@ -527,6 +566,25 @@ struct FilterSheet: View {
         }
         .sheetPage()
         .presentationDetents([.large])
+    }
+}
+
+/// The filters themselves, a group at a time: in the sheet, or down the side of a wide window's results.
+struct FilterGroups: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(DeliverTo.self) private var deliverTo
+    let words: SearchWords
+    let categories: [TyrebiterKit.Category]
+    let kinds: [String: [Choice<String>]]
+    let filters: [String: String]
+    let facets: Facets?
+    let apply: ([String: String]) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            ForEach(words.groups(filters["cat"]), id: \.self) { group($0, filters) }
+        }
     }
 
     /// Next year, then back the span the website offers.

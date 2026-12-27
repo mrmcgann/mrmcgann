@@ -29,11 +29,13 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -167,13 +169,18 @@ fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
 /**
  * A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. Not [enabled]: what
  * stays as it is (a live listing's state, say), greyed. With [edges] (straight on the page, not in a box), what doesn't fit
- * goes on to the edge of the screen, past the page's margin.
+ * goes on to the edge of the screen, past the page's margin. In a wide window they go on as many lines as they need instead,
+ * because a mouse can't swipe a row along.
  */
 @Composable
 fun <V> ChipRow(
     choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = C.on(colour), enabled: Boolean = true,
     edges: Boolean = false, pick: (V) -> Unit,
 ) {
+    if (LocalAppWindow.current.side) {
+        ChipWrap(choices, selected, modifier.alpha(if (enabled) 1f else 0.6f), colour, onColour, enabled, pick)
+        return
+    }
     val margin = if (edges) Shape.gutter else 0.dp
     Row(
         modifier.past(margin).horizontalScroll(rememberScrollState()).padding(horizontal = margin).alpha(if (enabled) 1f else 0.6f),
@@ -183,8 +190,8 @@ fun <V> ChipRow(
     }
 }
 
-/** As wide as it can be with [margin] more each side, over the margin it sits in. */
-private fun Modifier.past(margin: Dp): Modifier = if (margin == 0.dp) this else layout { row, room ->
+/** As wide as it can be with [margin] more each side, over the margin it sits in: a row that goes on to the screen's edge. */
+fun Modifier.past(margin: Dp): Modifier = if (margin == 0.dp) this else layout { row, room ->
     val more = margin.roundToPx()
     val placed = row.measure(room.copy(minWidth = 0, maxWidth = if (room.hasBoundedWidth) room.maxWidth + 2 * more else room.maxWidth))
     layout((placed.width - 2 * more).coerceAtLeast(room.minWidth), placed.height) { placed.placeRelative(-more, 0) }
@@ -193,9 +200,12 @@ private fun Modifier.past(margin: Dp): Modifier = if (margin == 0.dp) this else 
 /** The same choices on as many lines as they need, so every one is in sight (what kind of car it is). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <V> ChipWrap(choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, pick: (V) -> Unit) {
+fun <V> ChipWrap(
+    choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = C.on(colour), enabled: Boolean = true,
+    pick: (V) -> Unit,
+) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        choices.forEach { (value, label) -> ChoiceChip(label, value == selected, C.ink, C.onInk, true) { pick(value) } }
+        choices.forEach { (value, label) -> ChoiceChip(label, value == selected, colour, onColour, enabled) { pick(value) } }
     }
 }
 
@@ -311,18 +321,23 @@ fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, c
 fun Refreshable(load: suspend () -> Unit, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
-    PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = {
-            scope.launch {
-                refreshing = true
-                try {
-                    load()
-                } finally {
-                    refreshing = false
-                }
+    val refresh: () -> Unit = {
+        scope.launch {
+            refreshing = true
+            try {
+                load()
+            } finally {
+                refreshing = false
             }
-        },
-        modifier = Modifier.fillMaxSize(),
-    ) { content() }
+        }
+    }
+    OnRefresh(refresh)
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) { content() }
+}
+
+/** Ctrl+R on a keyboard, for a screen that's pulled down to load it again. */
+@Composable
+fun OnRefresh(refresh: () -> Unit) {
+    val now by rememberUpdatedState(refresh)
+    LaunchedEffect(Unit) { Shortcut.pressed.collect { if (it == Shortcut.Refresh) now() } }
 }

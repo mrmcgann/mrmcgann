@@ -186,7 +186,7 @@ fun AdSpot(spot: String, shared: Shared, nav: Nav, modifier: Modifier = Modifier
 @Composable
 fun FeedAd(slot: FeedAdSlot, banner: AdBanner, ctx: AdContext, shared: Shared, nav: Nav) {
     val words = shared.words.ads
-    Box(Modifier.fillMaxWidth().padding(horizontal = Shape.gutter, vertical = 6.dp)) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         if (slot.spot == "native") NativeAd(banner, ctx, words, nav) else BannerAd(banner, slot.spot, ctx, words, nav)
     }
 }
@@ -290,20 +290,14 @@ fun NativeAd(banner: AdBanner, ctx: AdContext, words: AdWords, nav: Nav, modifie
     val picture = words.native.picture
     val tap = rememberAdTap(banner, "native", picture, ctx, nav)
     SeenOnce(banner, "native", picture, ctx, modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth()
-                .clickable(role = Role.Button, onClick = tap)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = listOf(label, copy.name, copy.headline, copy.body, copy.cta).joinToString(". ")
-                    customActions = listOf(CustomAccessibilityAction(words["button"]) { options = true; true })
-                },
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(Shape.card)).background(C.panel)) {
+        val photo = @Composable { shape: Modifier ->
+            Box(shape.clip(RoundedCornerShape(Shape.card)).background(C.panel)) {
                 AsyncImage(model = banner.urls[picture], contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
                 Tag(label, C.card, Modifier.align(Alignment.TopStart).padding(12.dp))
             }
-            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        }
+        val said = @Composable { room: Modifier ->
+            Column(room, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
                         model = banner.urls[words.native.logo], contentDescription = null, contentScale = ContentScale.Crop,
@@ -316,6 +310,24 @@ fun NativeAd(banner: AdBanner, ctx: AdContext, words: AdWords, nav: Nav, modifie
                 Box(Modifier.padding(top = 4.dp).heightIn(min = 36.dp).background(C.ink, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(copy.cta, style = T.label.copy(color = C.onInk), maxLines = 1)
                 }
+            }
+        }
+        val whole = Modifier.fillMaxWidth()
+            .clickable(role = Role.Button, onClick = tap)
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOf(label, copy.name, copy.headline, copy.body, copy.cta).joinToString(". ")
+                customActions = listOf(CustomAccessibilityAction(words["button"]) { options = true; true })
+            }
+        // right across a wide window's results, its picture (702 by 367) goes beside its words, as the website's does
+        if (LocalAppWindow.current.side) {
+            Row(whole, horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                photo(Modifier.size(340.dp, 178.dp))
+                said(Modifier.weight(1f).padding(end = 48.dp))
+            }
+        } else {
+            Column(whole, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                photo(Modifier.fillMaxWidth().height(220.dp))
+                said(Modifier.padding(horizontal = 4.dp))
             }
         }
         Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { AdOptionsButton(words) { options = true } }

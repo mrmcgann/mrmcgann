@@ -45,6 +45,7 @@ struct DiscoverView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
+    @Environment(\.appWindow) private var window
     @State private var model = HomeModel()
     @State private var saved = SavedSearchesModel()
     @State private var again = LookAgainModel()
@@ -81,14 +82,17 @@ struct DiscoverView: View {
                 case let .ready(home):
                     listings(home)
                 }
-                storesBand.padding(.horizontal, Metrics.gutter)
-                sellBand.padding(.horizontal, Metrics.gutter)
+                CardGrid(min: 400, gap: 20, rows: 26) {
+                    storesBand
+                    sellBand
+                }
+                .padding(.horizontal, Metrics.gutter)
             }
-            .padding(.top, 6)
+            .padding(.top, window.side ? 14 : 6)
             .padding(.bottom, 32)
         }
         .background(Palette.bg)
-        .refreshable { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn) }
+        .refreshing { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn) }
         // back in the app: what's for sale, and what's new on their saved searches, have moved on
         .onReturn { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn) }
         .task { if model.home == nil { await model.load(app.api) } }
@@ -104,12 +108,15 @@ struct DiscoverView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Wordmark()
-                Spacer()
-                PillButton(title: app.words.header["list"] ?? "", icon: .plus, height: 40) { nav.go(.listItem(id: nil)) }
+            // the logo and starting a listing are on the side menu in a wide window
+            if !window.side {
+                HStack {
+                    Wordmark()
+                    Spacer()
+                    PillButton(title: app.words.header["list"] ?? "", icon: .plus, height: 40) { nav.go(.listItem(id: nil)) }
+                }
+                .padding(.horizontal, Metrics.gutter)
             }
-            .padding(.horizontal, Metrics.gutter)
             NavigationLink(value: Route.search) {
                 HStack(spacing: 10) {
                     Glyph(ico: .search)
@@ -127,20 +134,24 @@ struct DiscoverView: View {
             .accessibilityLabel("Search Tyrebiter")
             // the camera beside the search bar, as the reference site's app has it (search by photo, register section 82)
             .overlay(alignment: .trailing) { PhotoSearchButton(size: 22) { photo = true }.padding(.trailing, 8) }
+            .frame(maxWidth: Spread.page.rawValue)
             .padding(.horizontal, Metrics.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(TrySearch.all) { item in
-                        NavigationLink(value: item.route) {
-                            Text(item.label).font(Txt.label).foregroundStyle(Palette.ink)
-                                .padding(.horizontal, 14).padding(.vertical, 9)
-                                .soft(in: Capsule())
-                        }
-                        .buttonStyle(PressStyle())
-                    }
-                }
-                .padding(.horizontal, Metrics.gutter)
+            if window.side {
+                FlowLayout(spacing: 8) { tries }.padding(.horizontal, Metrics.gutter)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { tries }.padding(.horizontal, Metrics.gutter) }
             }
+        }
+    }
+
+    private var tries: some View {
+        ForEach(TrySearch.all) { item in
+            NavigationLink(value: item.route) {
+                Text(item.label).font(Txt.label).foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .soft(in: Capsule())
+            }
+            .buttonStyle(PressStyle())
         }
     }
 
@@ -153,19 +164,21 @@ struct DiscoverView: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    // the reference site's six home tiles; every category is a tap away under "All categories"
-                    ForEach(app.shared.tiles) { category in
-                        NavigationLink(value: Route.results(query: "cat=\(category.key)", title: category.label)) {
-                            CategoryTile(category: category, live: model.home.map { $0.cats[category.key] ?? 0 })
-                        }
-                        .buttonStyle(PressStyle())
-                    }
-                }
-                .padding(.horizontal, Metrics.gutter)
+            // the reference site's six home tiles, all across the page where they fit; every category is a tap away under "All
+            // categories"
+            if window.two {
+                HStack(spacing: 12) { ForEach(app.shared.tiles) { tile($0, wide: true) } }.padding(.horizontal, Metrics.gutter)
+            } else {
+                Shelf(app.shared.tiles, gap: 10, each: 136, arrows: 39) { tile($0, wide: false) }
             }
         }
+    }
+
+    private func tile(_ category: TyrebiterKit.Category, wide: Bool) -> some View {
+        NavigationLink(value: Route.results(query: "cat=\(category.key)", title: category.label)) {
+            CategoryTile(category: category, live: model.home.map { $0.cats[category.key] ?? 0 }, wide: wide)
+        }
+        .buttonStyle(PressStyle())
     }
 
     @ViewBuilder
@@ -181,11 +194,14 @@ struct DiscoverView: View {
         } else {
             SectionHead(title: "Closing soon.", more: "See all ›", to: .results(query: "sort=ending", title: "Closing soon"))
                 .padding(.horizontal, Metrics.gutter)
-            ForEach(home.ending.prefix(4)) { lot in
-                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
-                    .buttonStyle(PressStyle())
-                    .padding(.horizontal, Metrics.gutter)
+            // four on a phone, or up to two lines of them
+            CardGrid(rows: 26) {
+                ForEach(home.ending.prefix(window.side ? 8 : 4)) { lot in
+                    NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
+                        .buttonStyle(PressStyle())
+                }
             }
+            .padding(.horizontal, Metrics.gutter)
         }
         if !home.fresh.isEmpty {
             row("Just listed.", more: .results(query: "sort=newest", title: "Just listed"), lots: home.fresh, featured: false)
@@ -195,14 +211,9 @@ struct DiscoverView: View {
     private func row(_ title: String, more: Route, label: String = "See all ›", lots: [CardLot], featured: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHead(title: title, more: label, to: more).padding(.horizontal, Metrics.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(lots) { lot in
-                        NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: featured) }
-                            .buttonStyle(PressStyle())
-                    }
-                }
-                .padding(.horizontal, Metrics.gutter)
+            Shelf(lots) { lot in
+                NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: featured) }
+                    .buttonStyle(PressStyle())
             }
         }
     }
@@ -219,14 +230,9 @@ struct DiscoverView: View {
                 }
             }
             .padding(.horizontal, Metrics.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(suggested.lots) { lot in
-                        NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: false) }
-                            .buttonStyle(PressStyle())
-                    }
-                }
-                .padding(.horizontal, Metrics.gutter)
+            Shelf(suggested.lots) { lot in
+                NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot, featured: false) }
+                    .buttonStyle(PressStyle())
             }
         }
     }
@@ -252,7 +258,7 @@ struct DiscoverView: View {
         VStack(alignment: .leading, spacing: 12) {
             (Text("Got something ").font(Txt.d3) + Text("to sell?").font(Txt.serif).foregroundColor(Palette.sun))
                 .foregroundStyle(.white)
-            Text("List it from your phone in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.")
+            Text("List it in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.")
                 .font(Txt.body).foregroundStyle(.white.opacity(0.85))
             // white in both looks, on a band that's dark in both
             PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }.onBright()

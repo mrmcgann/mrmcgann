@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -230,7 +232,7 @@ fun WatchlistsContent(data: Watchlist?, failed: Boolean, userId: String?, shared
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text("Watchlists.", style = T.d2, modifier = Modifier.semantics { heading() })
-        SecondaryTabRow(selectedTabIndex = part, containerColor = C.bg, contentColor = C.ink, divider = { HorizontalDivider(color = C.line) }) {
+        SecondaryTabRow(selectedTabIndex = part, modifier = Modifier.widthIn(max = Spread.Form.max), containerColor = C.bg, contentColor = C.ink, divider = { HorizontalDivider(color = C.line) }) {
             listOf("Watchlist", "Searches", "Sellers").forEachIndexed { i, label ->
                 Tab(part == i, { part = i }, text = { Text(label, style = T.label.copy(color = if (part == i) C.ink else C.muted)) })
             }
@@ -295,7 +297,7 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
             Empty("Nothing here right now.", "Try another tab.")
         }
     }
-    shown.forEach { i -> WatchCard(i, board, shared, nav, actions, bid = { bidding = i }) { noting = i } }
+    CardGrid(min = 320.dp) { shown.forEach { i -> key(i.id) { WatchCard(i, board, shared, nav, actions, bid = { bidding = i }) { noting = i } } } }
     // the watchlist spot (migration 121), under the listings they're following, as the website has it
     LoadAds()
     AdSpot("watch", shared, nav)

@@ -182,6 +182,32 @@ final class Navigator {
     /// Opens a screen on top of the tab you're on, whatever its own tab (a purchase straight after Buy Now, say).
     func push(_ route: Route) { append(route) }
 
+    /// A tab from the side menu, or the keyboard: the one you're on goes back to its start, as it does along the bottom.
+    func select(_ to: AppTab) { if to == tab { set(to, []) } else { tab = to } }
+
+    /// One of My Tyrebiter's pages from the menu beside them: in place of the one that's open, never on top of it.
+    func open(menu route: Route) {
+        tab = .account
+        set(.account, route == .account ? [] : [route])
+    }
+
+    /// Back a screen, on a keyboard: nothing where there's nowhere to go back to.
+    func back() {
+        switch tab {
+        case .discover: _ = discover.popLast()
+        case .notifications: _ = notifications.popLast()
+        case .watchlists: _ = watchlists.popLast()
+        case .account: _ = account.popLast()
+        }
+    }
+
+    /// Search, from the keyboard: on top of the tab you're on, unless that's where you are.
+    func search() { if stack(tab).last != .search { push(.search) } }
+
+    /// Goes up each time what's on screen is to be loaded again from the keyboard (`refreshing`).
+    private(set) var refreshes = 0
+    func refresh() { refreshes += 1 }
+
     func signIn(then route: Route? = nil) {
         afterSignIn = route
         sheet = .signIn
@@ -193,6 +219,15 @@ final class Navigator {
         if let next = afterSignIn {
             afterSignIn = nil
             go(next)
+        }
+    }
+
+    private func stack(_ tab: AppTab) -> [Route] {
+        switch tab {
+        case .discover: discover
+        case .notifications: notifications
+        case .watchlists: watchlists
+        case .account: account
         }
     }
 

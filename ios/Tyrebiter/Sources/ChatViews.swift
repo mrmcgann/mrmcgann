@@ -122,6 +122,7 @@ struct ChatView: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.scenePhase) private var phase
+    @Environment(\.appWindow) private var window
     var chatId: Int?
     var lot: Int64?
     @State private var model = ChatModel()
@@ -236,6 +237,7 @@ struct ChatView: View {
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(mine ? Palette.night : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .textSelection(.enabled)
+                .frame(maxWidth: window.side ? 460 : 300, alignment: mine ? .trailing : .leading)
         }
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
         .accessibilityElement(children: .combine)
@@ -243,6 +245,8 @@ struct ChatView: View {
 
     private var composer: some View {
         @Bindable var model = model
+        let ready = !model.busy && !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let send: () -> Void = { if ready { Task { await model.send(app.api, lot: lot, words: w, member: member) } } }
         return HStack(alignment: .bottom, spacing: 8) {
             TextField(w?.word("placeholder") ?? "", text: $model.draft, axis: .vertical)
                 .lineLimit(1...6)
@@ -251,10 +255,13 @@ struct ChatView: View {
                 .filled(Palette.bg, radius: 14)
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line))
                 .focused($writing)
-            PillButton(title: (model.busy ? w?.word("sending") : w?.word("send")) ?? "", kind: .dark, height: 48) {
-                Task { await model.send(app.api, lot: lot, words: w, member: member) }
-            }
-            .disabled(model.busy || model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                // on a keyboard, Return sends it, and Shift and Return starts a new line
+                .onKeyPress(keys: [.return]) { key in
+                    guard !key.modifiers.contains(.shift) else { return .ignored }
+                    send()
+                    return .handled
+                }
+            PillButton(title: (model.busy ? w?.word("sending") : w?.word("send")) ?? "", kind: .dark, height: 48, action: send).disabled(!ready)
         }
     }
 
@@ -386,7 +393,7 @@ struct ChatsView: View {
         .background(Palette.bg)
         .navigationTitle(w?.word("chats") ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await load() }
+        .refreshing { await load() }
         .task { await load() }
     }
 

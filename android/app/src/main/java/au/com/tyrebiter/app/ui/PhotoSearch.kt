@@ -47,8 +47,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.core.graphics.scale
 import androidx.lifecycle.ViewModel
@@ -60,14 +58,14 @@ import au.com.tyrebiter.app.data.PhotoWords
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.photoSearch
+import java.io.File
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** A photo search the results screen shows a line for (register section 82): the search it became, and the photo. */
 data class PhotoNote(val query: String, val found: PhotoFound, val thumb: ImageBitmap?)
@@ -175,7 +173,7 @@ fun PhotoSearchDialog(api: TyrebiterApi, shared: Shared, nav: Nav, close: () -> 
             nav.open(found.found.href)
         }
     }
-    Dialog(onDismissRequest = { model.clear(); close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    ScreenDialog({ model.clear(); close() }) {
         PhotoSearchPanel(
             w, model.busy, model.thumb, model.problem,
             take = if (hasCamera) ({ runCatching { camera.launch(shot) } }) else null,

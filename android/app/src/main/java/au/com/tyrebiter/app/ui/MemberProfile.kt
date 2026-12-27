@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +64,7 @@ fun MemberProfileScreen(name: String, api: TyrebiterApi, shared: Shared, nav: Na
         TopBar("", nav)
         when (val s = state) {
             Load.Loading -> Loading()
-            Load.Missing, Load.Failed -> Empty("We can't find that member.", "They may have changed their member name, or it's spelt differently.", Modifier.padding(Shape.gutter)) {
+            Load.Missing, Load.Failed -> Empty("We can't find that member.", "They may have changed their member name, or it's spelt differently.", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) {
                 PillButton("Go back", nav.back)
             }
             is Load.Ready<MemberProfile> -> MemberProfileContent(s.value, page, favourite, shared, nav) { page = it }
@@ -77,42 +76,46 @@ fun MemberProfileScreen(name: String, api: TyrebiterApi, shared: Shared, nav: Na
 @Composable
 fun MemberProfileContent(m: MemberProfile, page: Int, favourite: FavouriteState?, shared: Shared, nav: Nav, turn: (Int) -> Unit) {
     val words = shared.words.feedback
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Member", style = T.eyebrow.copy(color = C.grapeInk))
-            Text(m.name, style = T.d2, modifier = Modifier.semantics { heading() })
-            val facts = listOfNotNull(Words.sinceLine(m.since).ifEmpty { null }, shared.words.account.membership.label.takeIf { m.business },
-                "ID verified".takeIf { m.idVerified }, "Mobile verified".takeIf { m.mobileVerified })
-            Text(facts.joinToString(" · "), style = T.muted)
-            if (m.suspended) Notice("This member's account is suspended.") else FavouriteSellerButton(m.name, favourite, shared, nav, hint = true)
-        }
-        Filled(C.panel, Modifier.fillMaxWidth(), pad = PaddingValues(20.dp), gap = 12.dp) {
-            Text(Words.feedbackLine(m.summary), style = T.h)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                words.ratings.forEach { r -> Tag("${r.label} ${count(m.summary, r.key)}", Tone.of(r.tone), ink = Tone.on(r.tone)) }
+    TwoColumns(
+        rememberScrollState(), gap = 22.dp, modifier = Modifier.padding(top = 20.dp),
+        first = {
+            Column(Modifier.padding(horizontal = Shape.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Member", style = T.eyebrow.copy(color = C.grapeInk))
+                Text(m.name, style = T.d2, modifier = Modifier.semantics { heading() })
+                val facts = listOfNotNull(Words.sinceLine(m.since).ifEmpty { null }, shared.words.account.membership.label.takeIf { m.business },
+                    "ID verified".takeIf { m.idVerified }, "Mobile verified".takeIf { m.mobileVerified })
+                Text(facts.joinToString(" · "), style = T.muted)
+                if (m.suspended) Notice("This member's account is suspended.") else FavouriteSellerButton(m.name, favourite, shared, nav, hint = true)
             }
-            Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once.", style = T.small)
-            TextLink("How feedback works", { nav.open("/help#h-feedback") })
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (m.feedback.isEmpty()) Text(if (page > 1) "No feedback on this page." else "No feedback yet.", style = T.strong)
-            m.feedback.forEach { f -> FeedbackCard(f, m.name, shared) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (page > 1) PillButton("Newer", { turn(page - 1) }, kind = ButtonKind.Soft, height = 44.dp)
-                if (m.feedback.size == 20) PillButton("Older", { turn(page + 1) }, kind = ButtonKind.Soft, height = 44.dp)
+        },
+        side = {
+            Filled(C.panel, Modifier.padding(horizontal = Shape.gutter).fillMaxWidth(), pad = PaddingValues(20.dp), gap = 12.dp) {
+                Text(Words.feedbackLine(m.summary), style = T.h)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    words.ratings.forEach { r -> Tag("${r.label} ${count(m.summary, r.key)}", Tone.of(r.tone), ink = Tone.on(r.tone)) }
+                }
+                Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once.", style = T.small)
+                TextLink("How feedback works", { nav.open("/help#h-feedback") })
             }
-        }
-        if (m.lots.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Selling now.", style = T.d3, modifier = Modifier.semantics { heading() })
-                m.lots.forEach { lot -> LotCard(lot, shared, { nav.go(Route.Listing(it)) }, brand = false) }
+            Column(Modifier.padding(horizontal = Shape.gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (m.feedback.isEmpty()) Text(if (page > 1) "No feedback on this page." else "No feedback yet.", style = T.strong)
+                m.feedback.forEach { f -> FeedbackCard(f, m.name, shared) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (page > 1) PillButton("Newer", { turn(page - 1) }, kind = ButtonKind.Soft, height = 44.dp)
+                    if (m.feedback.size == 20) PillButton("Older", { turn(page + 1) }, kind = ButtonKind.Soft, height = 44.dp)
+                }
             }
-        }
-        Box(Modifier.heightIn(min = 40.dp))
-    }
+        },
+        rest = {
+            if (m.lots.isNotEmpty()) {
+                Column(Modifier.padding(horizontal = Shape.gutter), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Selling now.", style = T.d3, modifier = Modifier.semantics { heading() })
+                    CardGrid(rows = if (LocalAppWindow.current.side) 26.dp else 14.dp) { m.lots.forEach { lot -> LotCard(lot, shared, { nav.go(Route.Listing(it)) }, brand = false) } }
+                }
+            }
+            Box(Modifier.heightIn(min = 40.dp))
+        },
+    )
 }
 
 private fun count(s: FeedbackSummary, key: String): Int = when (key) {

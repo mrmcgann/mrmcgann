@@ -57,7 +57,7 @@ struct SavedCardsView: View {
         .background(Palette.bg)
         .navigationTitle(w?.word("menu") ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api) }
+        .refreshing { await model.load(app.api) }
         .task { await model.load(app.api) }
     }
 

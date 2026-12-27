@@ -5,25 +5,28 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.AdLines
@@ -33,57 +36,59 @@ import au.com.tyrebiter.app.data.BidSide
 import au.com.tyrebiter.app.data.ChatDoc
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.FeedAdSlot
+import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.FixedOfferBrief
 import au.com.tyrebiter.app.data.FixedOfferDoc
 import au.com.tyrebiter.app.data.FixedOfferView
-import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.GuideAuctions
 import au.com.tyrebiter.app.data.GuideForSale
 import au.com.tyrebiter.app.data.GuideLines
 import au.com.tyrebiter.app.data.GuideSold
-import au.com.tyrebiter.app.data.PriceGuide
 import au.com.tyrebiter.app.data.HelpDoc
 import au.com.tyrebiter.app.data.LegalDoc
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.LotMe
-import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.LotMeAnswer
+import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.Me
-import au.com.tyrebiter.app.data.MyListing
-import au.com.tyrebiter.app.data.PhotoFound
-import au.com.tyrebiter.app.data.SavedCards
-import au.com.tyrebiter.app.data.SavedSeen
-import au.com.tyrebiter.app.data.parsePartners
-import au.com.tyrebiter.app.data.parseSavedSearches
 import au.com.tyrebiter.app.data.MemberProfile
+import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Notice
+import au.com.tyrebiter.app.data.Photo
+import au.com.tyrebiter.app.data.PhotoFound
 import au.com.tyrebiter.app.data.PlanView
+import au.com.tyrebiter.app.data.PriceGuide
 import au.com.tyrebiter.app.data.PriceTestSaw
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.ReachBanner
 import au.com.tyrebiter.app.data.RecentlyViewed
-import au.com.tyrebiter.app.data.Suggestions
+import au.com.tyrebiter.app.data.SavedCards
+import au.com.tyrebiter.app.data.SavedSeen
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SecurityFactor
 import au.com.tyrebiter.app.data.SecurityPage
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
-import au.com.tyrebiter.app.data.StoreCard
-import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Spots
+import au.com.tyrebiter.app.data.StoreCard
+import au.com.tyrebiter.app.data.StorePage
+import au.com.tyrebiter.app.data.Suggestions
 import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.parsePartners
+import au.com.tyrebiter.app.data.parseSavedSearches
 import au.com.tyrebiter.app.ui.AdOptions
-import au.com.tyrebiter.app.ui.ConfirmBidForm
 import au.com.tyrebiter.app.ui.AdSpots
+import au.com.tyrebiter.app.ui.AppFrame
+import au.com.tyrebiter.app.ui.AuthFlow
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
-import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.ChatContent
 import au.com.tyrebiter.app.ui.CompareContent
+import au.com.tyrebiter.app.ui.ConfirmBidForm
 import au.com.tyrebiter.app.ui.DescribeActions
 import au.com.tyrebiter.app.ui.DescribePanel
 import au.com.tyrebiter.app.ui.DetailsScreen
@@ -91,17 +96,18 @@ import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.FeedAd
 import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.FinanceContent
+import au.com.tyrebiter.app.ui.Front
 import au.com.tyrebiter.app.ui.HelpContent
 import au.com.tyrebiter.app.ui.InsuranceContent
 import au.com.tyrebiter.app.ui.JoinFlow
+import au.com.tyrebiter.app.ui.Layouts
 import au.com.tyrebiter.app.ui.LegalContent
 import au.com.tyrebiter.app.ui.ListItemContent
 import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
-import au.com.tyrebiter.app.ui.OnBlack
-import au.com.tyrebiter.app.ui.PriceGuidePanel
 import au.com.tyrebiter.app.ui.Load
 import au.com.tyrebiter.app.ui.LocalAds
+import au.com.tyrebiter.app.ui.LocalAppWindow
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
@@ -114,12 +120,15 @@ import au.com.tyrebiter.app.ui.MyListingsContent
 import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
 import au.com.tyrebiter.app.ui.NotificationsContent
+import au.com.tyrebiter.app.ui.OnBlack
 import au.com.tyrebiter.app.ui.OutageBanner
 import au.com.tyrebiter.app.ui.PartnerForm
 import au.com.tyrebiter.app.ui.PhotoActions
 import au.com.tyrebiter.app.ui.PhotoNote
+import au.com.tyrebiter.app.ui.PhotoPages
 import au.com.tyrebiter.app.ui.PhotoSearchPanel
 import au.com.tyrebiter.app.ui.PlanState
+import au.com.tyrebiter.app.ui.PriceGuidePanel
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
 import au.com.tyrebiter.app.ui.Raised
@@ -146,18 +155,20 @@ import au.com.tyrebiter.app.ui.StoreContent
 import au.com.tyrebiter.app.ui.StoresContent
 import au.com.tyrebiter.app.ui.T
 import au.com.tyrebiter.app.ui.Tab
-import au.com.tyrebiter.app.ui.TabBar
 import au.com.tyrebiter.app.ui.TyrebiterTheme
 import au.com.tyrebiter.app.ui.WatchActions
 import au.com.tyrebiter.app.ui.WatchlistsContent
+import coil3.asImage
+import coil3.compose.AsyncImagePreviewHandler
+import coil3.compose.LocalAsyncImagePreviewHandler
 import com.android.tools.screenshot.PreviewTest
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import java.io.File
-import java.time.Instant
-import java.time.ZoneId
 
 // The screens drawn from the API's own answers (saved in tests/fixtures/api), so a change to how they look shows up
 // in review: ./gradlew :app:updateDebugScreenshotTest to accept, :app:validateDebugScreenshotTest to check.
@@ -172,6 +183,9 @@ private val api = TyrebiterApi("https://tyrebiter.invalid")
 /** The phone set to dark: a screen drawn again in the app's other look (src/lib/appLooks.ts). */
 private const val NIGHT = Configuration.UI_MODE_NIGHT_YES
 
+/** A tablet's or a Chromebook's screen, drawn coarser than a phone's (as it is), so its pictures stay a sensible size. */
+private const val BIG = "spec:width=1280dp,height=800dp,dpi=240"
+
 // fixed moments: the Saturday afternoon the browsing answers were saved, and the Friday afternoon the member's were
 private val browsing = Instant.parse("2026-12-12T06:00:00Z")
 private val members = Instant.parse("2026-12-18T06:00:00Z")
@@ -181,15 +195,22 @@ private val shopping = Instant.parse("2026-12-19T06:00:00Z")
 /** The member the answers were saved for (Tia, authenticated, with $20 on her balance), or nobody. */
 private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixture("me.json"))
 
+/**
+ * The app's own frame round a screen: the tabs along the bottom on a phone, down the side in a wider picture, and the screen
+ * in the room it gets. [on] is where it is on the tab (My Tyrebiter's pages have its menu beside them where there's room).
+ */
 @Composable
-private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread: Int = 0, top: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+private fun Frame(
+    tab: Tab, now: Instant = browsing, member: Me? = null, unread: Int = 0, top: @Composable () -> Unit = {}, on: List<Route> = listOf(tab.root),
+    content: @Composable () -> Unit,
+) {
     // never asked for anything: the API isn't called while the screens are drawn
     val session = remember { MemberSession(api).also { it.show(member) } }
     // the times in Brisbane, whatever the build machine's own zone
     CompositionLocalProvider(LocalNow provides { now }, LocalZone provides ZoneId.of("Australia/Brisbane"), LocalMember provides session) {
         TyrebiterTheme {
-            Scaffold(containerColor = C.bg, topBar = top, bottomBar = { TabBar(tab, unread) {} }) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) { content() }
+            AppFrame(tab, unread, shared.words.header["list"].orEmpty(), onTab = {}, onList = {}, top = top) {
+                Front(tab, on, rememberSaveableStateHolder(), shared, nav) { content() }
             }
         }
     }
@@ -198,6 +219,7 @@ private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread:
 @PreviewTest
 @Preview(name = "Discover", widthDp = 412, heightDp = 2400, showBackground = true)
 @Preview(name = "Discover, at night", widthDp = 412, heightDp = 2400, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Discover, on a tablet held upright", widthDp = 800, heightDp = 1280, device = BIG, showBackground = true)
 @Composable
 fun DiscoverPreview() = Frame(Tab.Discover) {
     DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
@@ -210,6 +232,7 @@ fun DiscoverPreview() = Frame(Tab.Discover) {
  */
 @PreviewTest
 @Preview(name = "Discover, for a member", widthDp = 412, heightDp = 3200, showBackground = true)
+@Preview(name = "Discover, on a tablet", widthDp = 1280, heightDp = 2300, device = BIG, showBackground = true)
 @Composable
 fun DiscoverMemberPreview() = Frame(Tab.Discover) {
     val saved = parseSavedSearches(fixture("saved-searches.json"))
@@ -243,6 +266,9 @@ private fun searchPage(): SearchPage = TyrebiterApi.json.decodeFromString(Search
 @PreviewTest
 @Preview(name = "Search results", widthDp = 412, heightDp = 1800, showBackground = true)
 @Preview(name = "Search results, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Search results, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Preview(name = "Search results, on a tablet, at night", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Search results, on a tablet held upright", widthDp = 800, heightDp = 1280, device = BIG, showBackground = true)
 @Composable
 fun ResultsPreview() = Frame(Tab.Discover) {
     val page = searchPage()
@@ -273,10 +299,12 @@ private fun adSpots(): AdSpots = AdSpots(null, "https://tyrebiter.invalid", AdsD
  */
 @PreviewTest
 @Preview(name = "Search results, ads", widthDp = 412, heightDp = 2500, showBackground = true)
+@Preview(name = "Search results, ads, on a tablet", widthDp = 1280, heightDp = 1700, device = BIG, showBackground = true)
 @Composable
 fun ResultsAdsPreview() = Frame(Tab.Discover) {
     val page = searchPage()
-    val lots = (0 until 5).map { i -> page.lots[i % page.lots.size].copy(id = 20000L + i) }
+    // enough for one among them: after the 4th on a phone, and once two lines are full on a tablet
+    val lots = (0 until if (LocalAppWindow.current.side) 13 else 5).map { i -> page.lots[i % page.lots.size].copy(id = 20000L + i) }
     val ads = remember { adSpots() }
     CompositionLocalProvider(LocalAds provides ads) {
         ResultsContent(ResultsView(Load.Ready(Unit), lots, false, page.filters, page.facets, page.heading, page.chips), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
@@ -292,7 +320,7 @@ fun NativeAdPreview() = Frame(Tab.Discover) {
     val native = ads.data!!.banners.first { it.native != null }
     CompositionLocalProvider(LocalAds provides ads) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-            FeedAd(FeedAdSlot(7, "native", 0), native, AdLines.searchContext(mapOf("cat" to "cars")), shared, nav)
+            Box(Modifier.padding(horizontal = 20.dp)) { FeedAd(FeedAdSlot(7, "native", 0), native, AdLines.searchContext(mapOf("cat" to "cars")), shared, nav) }
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(shared.words.ads["title"], style = T.h)
                 AdOptions(native, "native", shared.words.ads, switch = {})
@@ -302,11 +330,12 @@ fun NativeAdPreview() = Frame(Tab.Discover) {
 }
 
 /** A stand-in for the buyer's photo (pictures from a phone aren't on the build machine): sky over a road. */
-private fun samplePhoto(): ImageBitmap {
-    val b = ImageBitmap(224, 224)
+private fun samplePhoto(w: Int = 224, h: Int = 224): ImageBitmap {
+    val b = ImageBitmap(w, h)
     val c = Canvas(b)
-    c.drawRect(0f, 0f, 224f, 150f, Paint().apply { color = Color(0xFF9EC9E8) })
-    c.drawRect(0f, 150f, 224f, 224f, Paint().apply { color = Color(0xFF6B6B6B) })
+    val road = (h * 150 / 224).toFloat()
+    c.drawRect(0f, 0f, w.toFloat(), road, Paint().apply { color = Color(0xFF9EC9E8) })
+    c.drawRect(0f, road, w.toFloat(), h.toFloat(), Paint().apply { color = Color(0xFF6B6B6B) })
     return b
 }
 
@@ -366,11 +395,44 @@ fun FiltersNearPreview() = Frame(Tab.Discover) {
 
 @PreviewTest
 @Preview(name = "Listing", widthDp = 412, heightDp = 3000, showBackground = true)
+@Preview(name = "Listing, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Preview(name = "Listing, on a tablet held upright", widthDp = 800, heightDp = 1280, device = BIG, showBackground = true)
+@Preview(name = "Listing, on a Chromebook", widthDp = 1600, heightDp = 900, device = BIG, showBackground = true)
+@Preview(name = "Listing, on a folding phone", widthDp = 841, heightDp = 701, device = BIG, showBackground = true)
+@Preview(name = "Listing, on a phone on its side", widthDp = 915, heightDp = 412, device = BIG, showBackground = true)
 @Composable
 fun ListingPreview() = Frame(Tab.Discover) {
     val listing = TyrebiterApi.parseListing(fixture("lot.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     // no photos on the build machine: the silhouette shows instead
     ListingBody(listing, remember { BidModel(api, listing) { browsing } }, shared, nav)
+}
+
+/** Every photo the screens ask for, drawn here: the build machine has none (a stand-in, sky over a road). */
+@Composable
+private fun WithPhotos(content: @Composable () -> Unit) {
+    val picture = remember { samplePhoto(1200, 900).asAndroidBitmap().asImage() }
+    CompositionLocalProvider(LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { picture }, content = content)
+}
+
+/** A listing with its photos: tapped open, or turned with the arrows where there's a mouse. */
+@PreviewTest
+@Preview(name = "Listing with photos, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Preview(name = "Listing with photos", widthDp = 412, heightDp = 700, showBackground = true)
+@Composable
+fun ListingPhotosPreview() = Frame(Tab.Discover) {
+    val listing = TyrebiterApi.parseListing(fixture("lot.json")).let { it.copy(bundle = it.bundle.copy(photos = List(6) { i -> Photo("$i", url = "https://tyrebiter.invalid/$i.jpg") })) }
+    WithPhotos { ListingBody(listing, remember { BidModel(api, listing) { browsing } }, shared, nav) }
+}
+
+/** Its photos over everything: which one it is and Close, and in a wide window the arrows and the rest along the foot. */
+@PreviewTest
+@Preview(name = "Photos, full screen", widthDp = 412, heightDp = 915, showBackground = true)
+@Preview(name = "Photos, full screen, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Composable
+fun PhotosPreview() = TyrebiterTheme {
+    WithPhotos {
+        BoxWithConstraints { PhotoPages(List(9) { "https://tyrebiter.invalid/$it.jpg" }, rememberPagerState(2) { 9 }, maxWidth >= Layouts.side, {}) }
+    }
 }
 
 @PreviewTest
@@ -393,6 +455,7 @@ fun ViewingPreview() = Frame(Tab.Discover, members, me()) {
 
 @PreviewTest
 @Preview(name = "Listing, about the dealer", widthDp = 412, heightDp = 2600, showBackground = true)
+@Preview(name = "Listing, about the dealer, on a tablet", widthDp = 1280, heightDp = 1400, device = BIG, showBackground = true)
 @Composable
 fun DealerPreview() = Frame(Tab.Discover, members, me()) {
     // the same business with a Premium dealer package (migration 85): the reference site's "about the dealer", and more of its listings;
@@ -421,8 +484,9 @@ fun ListingChatPreview() = Frame(Tab.Discover, members, me()) {
 @PreviewTest
 @Preview(name = "Chat with a business", widthDp = 412, heightDp = 1300, showBackground = true)
 @Preview(name = "Chat with a business, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Chat with a business, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
-fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me()) {
+fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me(), on = listOf(Route.Account, Route.Chats, Route.Chat(1))) {
     val chat = TyrebiterApi.json.decodeFromString(ChatDoc.serializer(), fixture("chat.json"))
     ChatContent(chat, chat.messages, null, null, false, null, null, "", null, shared.words.chat, nav)
 }
@@ -555,8 +619,9 @@ fun CategoriesPreview() = Frame(Tab.Account, members, me()) {
 
 @PreviewTest
 @Preview(name = "List an item, a category from the title", widthDp = 412, heightDp = 1100, showBackground = true)
+@Preview(name = "List an item, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
 @Composable
-fun TitleIdeasPreview() = Frame(Tab.Account, members, me()) {
+fun TitleIdeasPreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Account, Route.ListItem())) {
     val session = LocalMember.current
     val words = shared.words.sell
     val model = remember {
@@ -662,8 +727,9 @@ fun PurchasesPreview() = Frame(Tab.Account, members, me()) {
  */
 @PreviewTest
 @Preview(name = "Recently viewed", widthDp = 412, heightDp = 1700, showBackground = true)
+@Preview(name = "Recently viewed, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
-fun RecentlyViewedPreview() = Frame(Tab.Account, now = members, member = me()) {
+fun RecentlyViewedPreview() = Frame(Tab.Account, now = members, member = me(), on = listOf(Route.Account, Route.RecentlyViewed)) {
     val kept = TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), fixture("recently-viewed.json"))
     RecentlyViewedContent(kept, false, false, null, RecentAsk.Clear, shared, nav, {}, {}, {}, {}, {})
 }
@@ -671,8 +737,9 @@ fun RecentlyViewedPreview() = Frame(Tab.Account, now = members, member = me()) {
 @PreviewTest
 @Preview(name = "Purchase, to pay", widthDp = 412, heightDp = 1400, showBackground = true)
 @Preview(name = "Purchase, to pay, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Purchase, to pay, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
-fun PurchasePreview() = Frame(Tab.Account, members, me()) {
+fun PurchasePreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Account, Route.Purchases, Route.Purchase("1"))) {
     PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase.json")), shared, nav, saidPaid = {}) {}
 }
 
@@ -717,6 +784,7 @@ fun PurchaseFellThroughPreview() = Frame(Tab.Account, Instant.parse("2026-12-21T
 
 @PreviewTest
 @Preview(name = "Member", widthDp = 412, heightDp = 2500, showBackground = true)
+@Preview(name = "A member, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
 fun MemberPreview() = Frame(Tab.Discover, members, me()) {
     MemberProfileContent(TyrebiterApi.json.decodeFromString(MemberProfile.serializer(), fixture("member.json")), 1, FavouriteState(), shared, nav) {}
@@ -734,6 +802,15 @@ fun WatchlistsPreview() = Frame(Tab.Watchlists) {
 @Composable
 fun SignInPreview() = Frame(Tab.Account) {
     SignInForm(shared, "", {}, { _, _ -> }, {})
+}
+
+/** Logging in over the top of a wide window: the form in the middle of it. */
+@PreviewTest
+@Preview(name = "Log in, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Composable
+fun LogInTabletPreview() {
+    val session = remember { MemberSession(api) }
+    CompositionLocalProvider(LocalMember provides session) { TyrebiterTheme { AuthFlow(Route.SignIn, shared, nav, {}) {} } }
 }
 
 @PreviewTest
@@ -755,6 +832,7 @@ fun DetailsPreview() = Frame(Tab.Account, members, me()) {
 @PreviewTest
 @Preview(name = "My Tyrebiter", widthDp = 412, heightDp = 1900, showBackground = true)
 @Preview(name = "My Tyrebiter, at night", widthDp = 412, heightDp = 1900, showBackground = true, uiMode = NIGHT)
+@Preview(name = "My Tyrebiter, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
 fun MyTyrebiterPreview() {
     val me = me()
@@ -766,6 +844,7 @@ fun MyTyrebiterPreview() {
 @PreviewTest
 @Preview(name = "Watchlist", widthDp = 412, heightDp = 2300, showBackground = true)
 @Preview(name = "Watchlist, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Watchlist, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
 @Composable
 fun WatchlistPreview() {
     val me = me()
@@ -785,8 +864,9 @@ fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
 @PreviewTest
 @Preview(name = "Balance", widthDp = 412, heightDp = 3000, showBackground = true)
 @Preview(name = "Balance, at night", widthDp = 412, heightDp = 3000, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Balance, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
-fun BalancePreview() = Frame(Tab.Account, members, me()) {
+fun BalancePreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Account, Route.Balance)) {
     BalanceContent(TyrebiterApi.json.decodeFromString(Balance.serializer(), fixture("balance.json")), shared, nav, null, false, {}) {}
 }
 
@@ -918,8 +998,9 @@ private fun asked(): List<SellerQuestion> = TyrebiterApi.json.parseToJsonElement
 
 @PreviewTest
 @Preview(name = "My listings", widthDp = 412, heightDp = 1500, showBackground = true)
+@Preview(name = "My listings, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
-fun MyListingsPreview() = Frame(Tab.Account, members, me()) {
+fun MyListingsPreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Account, Route.MyListings())) {
     // the tab that needs her first: three listings waiting on a decision
     MyListingsContent(mine(), asked(), false, null, shared, nav)
 }
@@ -995,6 +1076,7 @@ fun MyListingShippingPreview() = Frame(Tab.Account, members, me()) {
 
 @PreviewTest
 @Preview(name = "Stores", widthDp = 412, heightDp = 900, showBackground = true)
+@Preview(name = "Stores, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
 fun StoresPreview() = Frame(Tab.Discover, shopping) {
     StoresContent(Load.Ready(TyrebiterApi.json.decodeFromString(ListSerializer(StoreCard.serializer()), fixture("stores.json"))), shared, nav) {}
@@ -1003,6 +1085,7 @@ fun StoresPreview() = Frame(Tab.Discover, shopping) {
 @PreviewTest
 @Preview(name = "A store", widthDp = 412, heightDp = 3400, showBackground = true)
 @Preview(name = "A store, at night", widthDp = 412, heightDp = 1800, showBackground = true, uiMode = NIGHT)
+@Preview(name = "A store, on a tablet", widthDp = 1280, heightDp = 1700, device = BIG, showBackground = true)
 @Composable
 fun StorePreview() = Frame(Tab.Discover, shopping) {
     StoreContent(TyrebiterApi.json.decodeFromString(StorePage.serializer(), fixture("store.json")), Route.Store("westside-trucks"), shared, nav, still = true)
@@ -1010,6 +1093,7 @@ fun StorePreview() = Frame(Tab.Discover, shopping) {
 
 @PreviewTest
 @Preview(name = "Compare", widthDp = 412, heightDp = 1400, showBackground = true)
+@Preview(name = "Compare, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
 fun ComparePreview() = Frame(Tab.Discover, shopping) {
     val lots = TyrebiterApi.json.parseToJsonElement(fixture("compare.json")).jsonObject.getValue("lots").jsonArray
@@ -1028,8 +1112,9 @@ fun TermsPreview() = Frame(Tab.Account, shopping) {
 @PreviewTest
 @Preview(name = "Help", widthDp = 412, heightDp = 2200, showBackground = true)
 @Preview(name = "Help, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Help, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
-fun HelpPreview() = Frame(Tab.Account, shopping) {
+fun HelpPreview() = Frame(Tab.Account, shopping, on = listOf(Route.Account, Route.Help())) {
     val help = HelpDoc.parse(TyrebiterApi.json.parseToJsonElement(fixture("help.json")).jsonObject)
     HelpContent(help, shared.words.legal.help, null, null, "help@tyrebiter.com.au", nav)
 }

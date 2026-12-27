@@ -248,7 +248,7 @@ fun MyListingsContent(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text(w.words["title"], style = T.d2, modifier = Modifier.semantics { heading() })
-        PillButton(w.words["emptyGo"], { nav.go(Route.ListItem()) }, Modifier.fillMaxWidth(), icon = Ico.Plus)
+        PillButton(w.words["emptyGo"], { nav.go(Route.ListItem()) }, Modifier.widthIn(max = Layouts.price).fillMaxWidth(), icon = Ico.Plus)
         when {
             listings != null -> {
                 if (questions.isNotEmpty() || listings.any { it.status == "live" }) SellerQuestionsBox(questions, true, shared, answer)
@@ -266,7 +266,7 @@ fun MyListingsContent(
                     ChipRow(w.tabs.map { it.key to "${it.label} (${counts[it.key] ?: 0})" }, current, edges = true, pick = pick)
                     val shown = w.listings(listings, current)
                     if (shown.isEmpty()) Text(MineLines.noneInTab(w.tabs.firstOrNull { it.key == current }?.label.orEmpty()), style = T.muted)
-                    shown.forEach { l -> MyListingRow(l, shared) { nav.push(Route.MyListing(l.id)) } }
+                    CardGrid(min = 340.dp, even = true) { shown.forEach { l -> MyListingRow(l, shared) { nav.push(Route.MyListing(l.id)) } } }
                 }
                 TextLink(w.words["terms"], { nav.open("/seller-agreement") })
             }
@@ -443,8 +443,8 @@ fun MyListingScreen(id: Long, shared: Shared, nav: Nav) {
         TopBar(shared.words.mine.words["eyebrow"], nav)
         when (val s = state) {
             Load.Loading -> Loading()
-            Load.Missing -> Empty(shared.words.mine.edit["edit_not_yours"].orEmpty(), "", Modifier.padding(Shape.gutter))
-            Load.Failed -> CantReach({ scope.launch { load() } }, Modifier.padding(Shape.gutter))
+            Load.Missing -> Empty(shared.words.mine.edit["edit_not_yours"].orEmpty(), "", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
+            Load.Failed -> CantReach({ scope.launch { load() } }, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
             is Load.Ready<MyListing> -> Refreshable(::load) {
                 MyListingContent(s.value, questions, days, shared, nav, mineActions(member, context) { load() })
             }

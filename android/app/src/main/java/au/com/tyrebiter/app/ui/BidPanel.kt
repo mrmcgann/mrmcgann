@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -26,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -706,6 +709,16 @@ fun RaisedDialog(close: () -> Unit, wide: Boolean = false, content: @Composable 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = !wide)) { Raised(content) }
 }
 
+/** A dialog over the whole screen on a phone (the filters, searching with a photo), and a sheet in the middle of a wide window. */
+@Composable
+fun ScreenDialog(close: () -> Unit, content: @Composable () -> Unit) {
+    val sheet = LocalAppWindow.current.side
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        if (sheet) Raised { Box(Modifier.padding(vertical = 24.dp).width(Layouts.sheet).clip(RoundedCornerShape(Shape.soft))) { content() } }
+        else CompositionLocalProvider(LocalGutter provides Layouts.gutter, content = content)
+    }
+}
+
 /** A dialog's page: its title, what's in it (scrolling), and Close. */
 @Composable
 fun SheetDialog(title: String, close: () -> Unit, content: @Composable () -> Unit) {
@@ -716,7 +729,7 @@ fun SheetDialog(title: String, close: () -> Unit, content: @Composable () -> Uni
 @Composable
 fun SheetPage(title: String, close: () -> Unit, content: @Composable () -> Unit) {
     Column(
-        Modifier.padding(16.dp).fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft))
+        Modifier.padding(16.dp).widthIn(max = Layouts.sheet).fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft))
             .verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

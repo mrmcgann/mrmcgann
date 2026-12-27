@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -32,11 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -142,7 +143,7 @@ fun CompareScreen(route: Route.Compare, api: TyrebiterApi, shared: Shared, nav: 
         Load.Loading -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(shared.words.compare.page["title"] ?: "", nav); Loading() }
         Load.Failed, Load.Missing -> Column(Modifier.fillMaxSize().background(C.bg)) {
             TopBar(shared.words.compare.page["title"] ?: "", nav)
-            CantReach(model::reload, Modifier.padding(Shape.gutter))
+            CantReach(model::reload, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
         }
         is Load.Ready -> {
             val keep = s.value.first.indices.filter { s.value.first[it].id !in removed }
@@ -165,7 +166,7 @@ fun CompareContent(cards: List<CardLot>, facts: List<JsonObject>, shared: Shared
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(page["title"] ?: "", nav)
         if (cards.size < 2) {
-            Column(Modifier.padding(Shape.gutter), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(page["emptyHeading"] ?: "", style = T.d2, modifier = Modifier.semantics { heading() })
                 Text(page["empty"] ?: "", style = T.muted)
                 PillButton(page["browse"] ?: "", { nav.go(Route.Results("", shared.words.search["everything"])) })
@@ -173,40 +174,44 @@ fun CompareContent(cards: List<CardLot>, facts: List<JsonObject>, shared: Shared
             return@Column
         }
         val rows = Compare.rows(facts, whenText, w, shared)
-        val label = Modifier.width(120.dp)
-        val cell = Modifier.width(190.dp)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
-            Text(page["heading"] ?: "", style = T.d2, modifier = Modifier.padding(horizontal = Shape.gutter, vertical = 8.dp).semantics { heading() })
-            Column(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(label)
-                    cards.forEach { l ->
-                        Column(cell, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(16.dp)).background(backdrop(l.backdrop))
-                                    .clickable(role = Role.Button, onClickLabel = l.title) { nav.go(Route.Listing(l.id)) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (l.coverUrl != null) AsyncImage(l.coverUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                else CarArt(l.vehicleType, Modifier.fillMaxWidth(0.8f))
-                            }
-                            Text(l.title, style = T.strong, maxLines = 3, modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Listing(l.id)) })
-                            TextLink(page["remove"] ?: "", { remove(l.id) })
-                        }
-                    }
-                }
-                rows.forEach { r ->
-                    HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp))
+        // each listing's column takes its share of what room there is; on a phone they go on past the edge
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val label = Modifier.width(120.dp)
+            val one = ((maxWidth - Shape.gutter * 2 - 120.dp) / cards.size - 12.dp).coerceIn(190.dp, 300.dp)
+            val cell = Modifier.width(one)
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
+                Text(page["heading"] ?: "", style = T.d2, modifier = Modifier.padding(horizontal = Shape.gutter, vertical = 8.dp).semantics { heading() })
+                Column(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(r.label, style = T.label, modifier = label)
-                        r.cells.forEach { c ->
-                            if (c.isNullOrEmpty()) Text(page["notSupplied"] ?: "", style = T.body.copy(color = C.muted), modifier = cell)
-                            else Text(c, style = T.body, modifier = cell)
+                        Box(label)
+                        cards.forEach { l ->
+                            Column(cell, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(16.dp)).background(backdrop(l.backdrop))
+                                        .clickable(role = Role.Button, onClickLabel = l.title) { nav.go(Route.Listing(l.id)) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (l.coverUrl != null) AsyncImage(l.coverUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    else CarArt(l.vehicleType, Modifier.fillMaxWidth(0.8f))
+                                }
+                                Text(l.title, style = T.strong, maxLines = 3, modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Listing(l.id)) })
+                                TextLink(page["remove"] ?: "", { remove(l.id) })
+                            }
+                        }
+                    }
+                    rows.forEach { r ->
+                        HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp).width(120.dp + (one + 12.dp) * cards.size))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(r.label, style = T.label, modifier = label)
+                            r.cells.forEach { c ->
+                                if (c.isNullOrEmpty()) Text(page["notSupplied"] ?: "", style = T.body.copy(color = C.muted), modifier = cell)
+                                else Text(c, style = T.body, modifier = cell)
+                            }
                         }
                     }
                 }
+                Text(page["note"] ?: "", style = T.small, modifier = Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
             }
-            Text(page["note"] ?: "", style = T.small, modifier = Modifier.padding(Shape.gutter))
         }
     }
 }

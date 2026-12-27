@@ -63,13 +63,19 @@ targets:
         # app follows the phone's own look the same way, so nothing here pins UIUserInterfaceStyle
         UILaunchScreen:
           UIColorName: Page
-        UISupportedInterfaceOrientations:
+        # any way up, and any size on an iPad or an open folding iPhone: every screen is laid out by its window (Window.swift,
+        # Generated/Layouts.swift)
+        UISupportedInterfaceOrientations: &turns
           - UIInterfaceOrientationPortrait
-        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad: &ipadTurns
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # a trackpad's own pinch and scroll reach the photos (PhotoViewer.swift), rather than as touches
+        UIApplicationSupportsIndirectInputEvents: true
         UIAppFonts: &fonts
           - PlusJakartaSans_400Regular.ttf
           - PlusJakartaSans_500Medium.ttf
@@ -115,6 +121,9 @@ targets:
         CFBundleDevelopmentRegion: en-AU
         UILaunchScreen:
           UIColorName: Page
+        UISupportedInterfaceOrientations: *turns
+        UISupportedInterfaceOrientations~ipad: *ipadTurns
+        UIApplicationSupportsIndirectInputEvents: true
         UIAppFonts: *fonts
     settings:
       base:

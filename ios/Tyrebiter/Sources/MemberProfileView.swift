@@ -29,6 +29,7 @@ struct MemberProfileView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(Navigator.self) private var nav
+    @Environment(\.appWindow) private var window
     let name: String
     @State private var model = MemberProfileModel()
 
@@ -49,14 +50,15 @@ struct MemberProfileView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Palette.bg)
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api, name) }
+        .refreshing { await model.load(app.api, name) }
         .task(id: "\(name) \(model.page)") { await model.load(app.api, name) }
     }
 
     private func page(_ m: MemberProfile) -> some View {
         let words = app.words.feedback
         return ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            // who they are, their feedback (down the right of a wide window), and what they're selling
+            TwoColumns(window, spacing: 22) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Member").font(Txt.eyebrow).foregroundStyle(Palette.grapeInk)
                     Text(m.name).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
@@ -70,42 +72,48 @@ struct MemberProfileView: View {
                         FavouriteSellerButton(name: m.name, hint: true)
                     }
                 }
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(Words.feedbackLine(m.summary)).font(Txt.h).foregroundStyle(Palette.ink)
-                    HStack(spacing: 8) {
-                        ForEach(words?.ratings ?? [], id: \.key) { r in
-                            TagView(label: "\(r.label) \(count(m.summary, r.key))", colour: Palette.tone(r.tone), ink: Palette.onTone(r.tone))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(Words.feedbackLine(m.summary)).font(Txt.h).foregroundStyle(Palette.ink)
+                        FlowLayout(spacing: 8) {
+                            ForEach(words?.ratings ?? [], id: \.key) { r in
+                                TagView(label: "\(r.label) \(count(m.summary, r.key))", colour: Palette.tone(r.tone), ink: Palette.onTone(r.tone))
+                            }
+                        }
+                        (Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once. ")
+                            + Text("How feedback works").foregroundColor(Palette.blue))
+                            .font(Txt.small).foregroundStyle(Palette.muted)
+                            .onTapGesture { nav.go(.help(anchor: "h-feedback")) }
+                            .accessibilityAddTraits(.isLink)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+                    .filled(Palette.panel, radius: Metrics.soft)
+                    VStack(alignment: .leading, spacing: 12) {
+                        if m.feedback.isEmpty {
+                            Text(model.page > 1 ? "No feedback on this page." : "No feedback yet.").font(Txt.strong).foregroundStyle(Palette.ink)
+                        }
+                        ForEach(m.feedback) { f in row(f, m.name) }
+                        HStack(spacing: 10) {
+                            if model.page > 1 { PillButton(title: "Newer", kind: .soft, height: 44) { model.page -= 1 } }
+                            if m.feedback.count == 20 { PillButton(title: "Older", kind: .soft, height: 44) { model.page += 1 } }
                         }
                     }
-                    (Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once. ")
-                        + Text("How feedback works").foregroundColor(Palette.blue))
-                        .font(Txt.small).foregroundStyle(Palette.muted)
-                        .onTapGesture { nav.go(.help(anchor: "h-feedback")) }
-                        .accessibilityAddTraits(.isLink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-                .filled(Palette.panel, radius: Metrics.soft)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    if m.feedback.isEmpty {
-                        Text(model.page > 1 ? "No feedback on this page." : "No feedback yet.").font(Txt.strong).foregroundStyle(Palette.ink)
-                    }
-                    ForEach(m.feedback) { f in row(f, m.name) }
-                    HStack(spacing: 10) {
-                        if model.page > 1 { PillButton(title: "Newer", kind: .soft, height: 44) { model.page -= 1 } }
-                        if m.feedback.count == 20 { PillButton(title: "Older", kind: .soft, height: 44) { model.page += 1 } }
-                    }
-                }
-                if !m.lots.isEmpty {
-                    VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 14) {
+                    if !m.lots.isEmpty {
                         Text("Selling now.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                        ForEach(m.lots) { lot in
-                            NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
-                                .buttonStyle(PressStyle())
+                        CardGrid(rows: window.side ? 26 : 14) {
+                            ForEach(m.lots) { lot in
+                                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
+                                    .buttonStyle(PressStyle())
+                            }
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.vertical, 20)

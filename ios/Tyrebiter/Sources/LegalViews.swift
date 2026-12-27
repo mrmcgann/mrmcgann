@@ -100,7 +100,7 @@ struct LegalView: View {
         .navigationTitle(page?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .environment(\.openURL, nav.readsInApp)
-        .refreshable { await model.load(app.api, doc) }
+        .refreshing { await model.load(app.api, doc) }
         .task { await model.load(app.api, doc) }
     }
 
@@ -238,7 +238,7 @@ struct HelpView: View {
         .background(Palette.bg)
         .navigationTitle(app.words.legal?.help?["title"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api) }
+        .refreshing { await model.load(app.api) }
         .task { await model.load(app.api) }
     }
 

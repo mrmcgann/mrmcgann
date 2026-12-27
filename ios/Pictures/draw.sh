@@ -1,13 +1,25 @@
 #!/bin/bash
 # Opens the iPhone app's main screens on a simulator, with the phone set to light and then to dark, and photographs each
 # one: into ios/build/pictures, or the folder named. A long screen's pictures sit side by side, down its length. It needs a
-# Mac with Xcode and xcodegen; DEVICE is another simulator's name ("iPad Pro 13-inch (M5)"). It fails, once the rest are
-# drawn, when a screen stops the app.
+# Mac with Xcode and xcodegen. It fails, once the rest are drawn, when a screen stops the app.
+#
+# DEVICE  another simulator's name ("iPad Pro 13-inch (M5)")
+# TURNED  1: on its side
+# SIZE    in a window of this many points in place of the whole screen ("834x1194", a smaller iPad's)
+# ONLY    just the pictures whose names start with one of these ("Listing|Discover")
+# LOOKS   just this look ("light")
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-$PWD/build/pictures}"
 mkdir -p "$out"
 xcodegen generate --quiet
+if [ -n "${TURNED:-}" ]; then
+  # an app that only goes on its side opens on its side
+  for key in UISupportedInterfaceOrientations "UISupportedInterfaceOrientations~ipad"; do
+    plutil -replace "$key" -json '["UIInterfaceOrientationLandscapeRight"]' Pictures/Info.plist
+  done
+  plutil -replace UIRequiresFullScreen -bool YES Pictures/Info.plist
+fi
 
 # the newest iOS here with that device, else the first of its kind
 device=$(xcrun simctl list devices available --json | python3 -c '
@@ -26,11 +38,12 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" build/derived/Build/Products/Debug-iphonesimulator/TyrebiterPictures.app
 
 stopped=0
-for look in light dark; do
+export SIMCTL_CHILD_TYREBITER_PICTURES="$out" SIMCTL_CHILD_TYREBITER_SIZE="${SIZE:-}" SIMCTL_CHILD_TYREBITER_ONLY="${ONLY:-}"
+for look in ${LOOKS:-light dark}; do
   xcrun simctl ui "$device" appearance "$look"
   from=0
   while :; do
-    said=$(SIMCTL_CHILD_TYREBITER_PICTURES="$out" xcrun simctl launch --console-pty "$device" au.com.tyrebiter.pictures "$from" 2>&1 || true)
+    said=$(xcrun simctl launch --console-pty "$device" au.com.tyrebiter.pictures "$from" 2>&1 || true)
     echo "$said"
     if grep -q '^all drawn' <<<"$said"; then break; fi
     last=$(grep -oE '^drawing [0-9]+' <<<"$said" | tail -1 | grep -oE '[0-9]+' || true)

@@ -10,14 +10,28 @@ on:
       device:
         description: Which simulator ("iPhone 17", or "iPad Pro 13-inch (M5)")
         default: iPhone 17
+      turned:
+        description: On its side
+        type: boolean
+        default: false
+      size:
+        description: In a window of this many points, not the whole screen ("834x1194", a smaller iPad's)
+        default: ""
+      only:
+        description: Just the pictures whose names start with one of these ("Listing|Discover")
+        default: ""
+      looks:
+        description: Which looks
+        default: light dark
   push:
     branches: [ios-pictures]
 
 permissions:
   contents: read
 
+# one of each at a time: a phone, an iPad and a window's size can be drawn side by side
 concurrency:
-  group: ios-pictures
+  group: ios-pictures-${{ github.ref }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}
   cancel-in-progress: true
 
 jobs:
@@ -31,6 +45,10 @@ jobs:
       - name: Open each screen and photograph it
         env:
           DEVICE: ${{ inputs.device || 'iPhone 17' }}
+          TURNED: ${{ inputs.turned && '1' || '' }}
+          SIZE: ${{ inputs.size }}
+          ONLY: ${{ inputs.only }}
+          LOOKS: ${{ inputs.looks || 'light dark' }}
         run: ios/Pictures/draw.sh
       - name: What stopped the app, if anything did
         if: failure()

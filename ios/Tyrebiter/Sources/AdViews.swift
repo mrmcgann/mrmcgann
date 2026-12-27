@@ -151,8 +151,10 @@ struct BannerAd: View {
 /// A native ad among the listings, laid out like a listing's card (the reference site's: "Styled messaging to match our
 /// listings"): its picture where a listing's photo is, cropped from the middle, "Advertisement" on it where a listing's
 /// time left is, then the advertiser's logo and name, its headline, its line and its button. No price, bids, time left,
-/// watch or compare: nothing that would pass it off as a listing.
+/// watch or compare: nothing that would pass it off as a listing. Right across a wide window's results, its picture goes
+/// beside its words, as the website's does.
 struct NativeAdCard: View {
+    @Environment(\.appWindow) private var window
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
@@ -164,9 +166,10 @@ struct NativeAdCard: View {
     var body: some View {
         if let copy = banner.native {
             Button { followAd(banner, spot: "native", size: words.native.picture, ctx: ctx, app: app, nav: nav, openURL: openURL) } label: {
-                VStack(alignment: .leading, spacing: 10) {
+                let layout = window.side ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                layout {
                     Palette.panel
-                        .frame(height: 220)
+                        .frame(width: window.side ? 340 : nil, height: window.side ? 178 : 220)
                         .overlay { picture(words.native.picture) }
                         .clipShape(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
                         .overlay(alignment: .topLeading) {
@@ -187,7 +190,9 @@ struct NativeAdCard: View {
                             .background(Palette.ink, in: Capsule())
                             .padding(.top, 4)
                     }
-                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 4)
+                    .padding(.trailing, window.side ? 48 : 4)
                 }
                 .contentShape(Rectangle())
             }

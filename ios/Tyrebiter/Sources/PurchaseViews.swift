@@ -48,7 +48,7 @@ struct PurchasesView: View {
         .background(Palette.bg)
         .navigationTitle(app.words.buy?.purchase["back"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api, member) }
+        .refreshing { await model.load(app.api, member) }
         .task { await model.load(app.api, member) }
     }
 
@@ -118,7 +118,7 @@ struct PurchaseView: View {
         .background(Palette.bg)
         .navigationTitle(app.words.buy?.purchase["back"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api, id) }
+        .refreshing { await model.load(app.api, id) }
         .task(id: id) { await model.load(app.api, id) }
     }
 

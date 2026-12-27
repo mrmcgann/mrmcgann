@@ -104,8 +104,10 @@ struct NoticeBox: View {
     }
 }
 
-/// A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here.
+/// A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. Swiped along on a phone;
+/// on as many lines as they need in a wide window, where a mouse can't swipe.
 struct ChipRow<Value: Hashable>: View {
+    @Environment(\.appWindow) private var window
     let choices: [(value: Value, label: String)]
     let selected: Value
     var colour: Color = Palette.ink
@@ -114,15 +116,28 @@ struct ChipRow<Value: Hashable>: View {
     var edges = false
     let pick: (Value) -> Void
 
+    init(choices: [(value: Value, label: String)], selected: Value, colour: Color = Palette.ink, onColour: Color = Palette.onInk, edges: Bool = false,
+         pick: @escaping (Value) -> Void) {
+        self.choices = choices
+        self.selected = selected
+        self.colour = colour
+        self.onColour = onColour
+        self.edges = edges
+        self.pick = pick
+    }
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(choices.indices, id: \.self) { i in
-                    ChoiceChip(label: choices[i].label, on: choices[i].value == selected, colour: colour, onColour: onColour) { pick(choices[i].value) }
-                }
-            }
+        if window.side {
+            FlowLayout(spacing: 8) { chips }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { chips } }.scrollClipDisabled(edges)
         }
-        .scrollClipDisabled(edges)
+    }
+
+    private var chips: some View {
+        ForEach(choices.indices, id: \.self) { i in
+            ChoiceChip(label: choices[i].label, on: choices[i].value == selected, colour: colour, onColour: onColour) { pick(choices[i].value) }
+        }
     }
 }
 

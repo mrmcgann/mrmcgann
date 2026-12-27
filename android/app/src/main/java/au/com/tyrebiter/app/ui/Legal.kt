@@ -113,7 +113,7 @@ fun LegalScreen(route: Route.Legal, api: TyrebiterApi, shared: Shared, nav: Nav)
     val page = shared.words.legal.pages[route.doc] ?: LegalPageWords()
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(page.title, nav); Loading() }
-        Load.Failed, Load.Missing -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(page.title, nav); CantReach(model::reload, Modifier.padding(Shape.gutter)) }
+        Load.Failed, Load.Missing -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(page.title, nav); CantReach(model::reload, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) }
         is Load.Ready -> LegalContent(s.value, page, route.anchor, nav)
     }
 }
@@ -209,7 +209,7 @@ fun HelpScreen(route: Route.Help, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val w = shared.words.legal.help
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(w.title, nav); Loading() }
-        Load.Failed, Load.Missing -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(w.title, nav); CantReach(model::reload, Modifier.padding(Shape.gutter)) }
+        Load.Failed, Load.Missing -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(w.title, nav); CantReach(model::reload, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) }
         is Load.Ready -> HelpContent(s.value, w, route.anchor, config?.phone, config?.supportEmail, nav)
     }
 }

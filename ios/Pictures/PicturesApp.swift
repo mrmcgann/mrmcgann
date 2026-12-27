@@ -21,9 +21,18 @@ struct PicturesApp: App {
 enum Easel {
     /// The most a screen's photographed down its length.
     private static let pages = 5
+    private static let told = ProcessInfo.processInfo.environment
+    /// Drawn in a window of this size, in place of the whole screen ("834x1194": a smaller iPad held upright, or a window on a
+    /// bigger one).
+    private static let size: CGSize? = told["TYREBITER_SIZE"].flatMap { said in
+        let sides = said.split(separator: "x").compactMap { Double($0) }
+        return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
+    }
+    /// Only the pictures whose names start with one of these ("Listing|Discover"); every one when none are named.
+    private static let only = (told["TYREBITER_ONLY"] ?? "").split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
 
     static func drawAll() async {
-        guard let folder = ProcessInfo.processInfo.environment["TYREBITER_PICTURES"].map({ URL(fileURLWithPath: $0, isDirectory: true) }) else {
+        guard let folder = told["TYREBITER_PICTURES"].map({ URL(fileURLWithPath: $0, isDirectory: true) }) else {
             say("where to put them? set TYREBITER_PICTURES")
             exit(2)
         }
@@ -31,6 +40,7 @@ enum Easel {
         let from = ProcessInfo.processInfo.arguments.dropFirst().compactMap { Int($0) }.first ?? 0
         for n in from..<max(from, ScreenPicture.all.count) {
             let picture = ScreenPicture.all[n]
+            if !only.isEmpty && !only.contains(where: { picture.name.hasPrefix($0) }) { continue }
             say("drawing \(n) \(picture.name)")
             // one that never finishes doesn't hold up the rest
             let bell = Task.detached {
@@ -55,6 +65,7 @@ enum Easel {
         let room = try await Room(picture)
         let screen = try picture.screen(room)
         let window = UIWindow(windowScene: scene)
+        if let size { window.frame = CGRect(origin: .zero, size: size) }
         window.rootViewController = UIHostingController(rootView: room.around(screen))
         window.makeKeyAndVisible()
         // the answers in, and anything that slides in at rest

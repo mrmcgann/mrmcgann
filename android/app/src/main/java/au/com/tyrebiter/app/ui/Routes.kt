@@ -97,6 +97,9 @@ sealed interface Route {
     /** Opens over the top rather than on a tab. */
     val overlay: Boolean get() = this == SignIn || this == Forgot || this is Join
 
+    /** Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help and the legal documents opened from it. */
+    val beside: Boolean get() = home == Tab.Account || reading
+
     /** Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them). */
     val reading: Boolean get() = this is Legal || this is Help
 

@@ -88,10 +88,10 @@ struct TagView: View {
 
 enum ButtonKind { case blue, soft, white, danger, dark }
 
-/// A press shown by fading a little. The system's own plain style also fades what can't be pressed, until its words can't be
-/// read: here that's each button's own look.
+/// A press shown by fading a little, and on an iPad the system's own highlight under a pointer that's over it. The system's
+/// plain style also fades what can't be pressed, until its words can't be read: here that's each button's own look.
 struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1) }
+    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1).hoverEffect() }
 }
 
 /// A button. One that can't be pressed yet is grey with quiet words, as the website's, so it can still be read.
@@ -248,6 +248,22 @@ private struct OnReturn: ViewModifier {
     }
 }
 
+/// Loaded again when it's pulled down, or from the keyboard (Command and R) while it's the screen that's showing.
+private struct Refreshing: ViewModifier {
+    @Environment(Navigator.self) private var nav
+    @State private var showing = false
+    let action: @MainActor () async -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .refreshable { await action() }
+            .onAppear { showing = true }
+            .onDisappear { showing = false }
+            .onChange(of: nav.refreshes) { _, _ in if showing { Task { await action() } } }
+    }
+}
+
 extension View {
     func onReturn(_ action: @escaping @MainActor () async -> Void) -> some View { modifier(OnReturn(action: action)) }
+    func refreshing(_ action: @escaping @MainActor () async -> Void) -> some View { modifier(Refreshing(action: action)) }
 }

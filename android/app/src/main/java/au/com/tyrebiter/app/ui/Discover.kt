@@ -4,13 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -40,6 +43,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.AdContext
 import au.com.tyrebiter.app.data.CardLot
+import au.com.tyrebiter.app.data.Category
 import au.com.tyrebiter.app.data.Home
 import au.com.tyrebiter.app.data.SavedSearch
 import au.com.tyrebiter.app.data.Shared
@@ -99,25 +103,39 @@ fun DiscoverContent(
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
     val pad = Modifier.padding(horizontal = Shape.gutter)
+    val side = LocalAppWindow.current.side
+    val camera = photo?.let { p -> shared.words.photo["button"] to p }
     // the home spot (migration 121), under the search and the categories, as the website's home page has it
     LoadAds()
     val homeAd = rememberAdPick("home", shared)
 
     Column(Modifier.fillMaxSize().background(C.bg)) {
-        Row(Modifier.fillMaxWidth().height(56.dp).then(pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Wordmark()
-            PillButton(shared.words.header["list"].orEmpty(), { nav.go(Route.ListItem()) }, Modifier.height(40.dp), icon = Ico.Plus)
+        // the logo and starting a listing, or in a wide window (they're on the side menu there) the search bar itself
+        if (side) {
+            Row(Modifier.fillMaxWidth().then(pad).padding(vertical = 12.dp)) { SearchPill(Modifier.widthIn(max = Spread.Page.max), shared.words.search["placeholder"], camera) { nav.go(Route.Search) } }
+        } else {
+            Row(Modifier.fillMaxWidth().height(56.dp).then(pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Wordmark()
+                PillButton(shared.words.header["list"].orEmpty(), { nav.go(Route.ListItem()) }, Modifier.height(40.dp), icon = Ico.Plus)
+            }
         }
+        OnRefresh(onRefresh)
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        SearchPill(pad, shared.words.search["placeholder"], photo?.let { p -> shared.words.photo["button"] to p }) { nav.go(Route.Search) }
+                        if (!side) SearchPill(pad, shared.words.search["placeholder"], camera) { nav.go(Route.Search) }
                         notice?.takeIf { it.isNotBlank() }?.let {
                             Text(it, style = T.strong, modifier = pad.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp))
                         }
-                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(TRY) { (label, query) -> TryChip(label) { nav.go(Route.Results(query, label)) } }
+                        if (side) {
+                            FlowRow(pad, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TRY.forEach { (label, query) -> TryChip(label) { nav.go(Route.Results(query, label)) } }
+                            }
+                        } else {
+                            LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(TRY) { (label, query) -> TryChip(label) { nav.go(Route.Results(query, label)) } }
+                            }
                         }
                     }
                 }
@@ -127,13 +145,17 @@ fun DiscoverContent(
                             SectionHead("Motors.", "${shared.words.allCategories} ›") { nav.go(Route.Categories) }
                             if (home != null) Text("${Words.count(home.cats.values.sum())} listings live now", style = T.small, modifier = Modifier.padding(top = 4.dp))
                         }
-                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // the reference site's six home tiles; every category is a tap away under "All categories"
-                            items(shared.tiles, key = { it.key }) { c ->
-                                CategoryTile(c.short, c.backdrop, c.silhouette, home?.cats?.get(c.key) ?: if (home == null) null else 0) {
-                                    nav.go(Route.Results("cat=${c.key}", c.label))
-                                }
+                        // the reference site's six home tiles; every category is a tap away under "All categories"
+                        val tile = @Composable { c: Category, fills: Boolean ->
+                            CategoryTile(c.short, c.backdrop, c.silhouette, home?.cats?.get(c.key) ?: if (home == null) null else 0, wide = fills) {
+                                nav.go(Route.Results("cat=${c.key}", c.label))
                             }
+                        }
+                        if (LocalAppWindow.current.two) {
+                            // all six across the page
+                            Row(pad, horizontalArrangement = Arrangement.spacedBy(12.dp)) { shared.tiles.forEach { c -> Box(Modifier.weight(1f)) { tile(c, true) } } }
+                        } else {
+                            Shelf(shared.tiles, { it.key }, gap = 10.dp) { tile(it, false) }
                         }
                     }
                 }
@@ -144,9 +166,7 @@ fun DiscoverContent(
                     val w = shared.words.recent.lookAgain
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(pad) { SectionHead("${w["title"].orEmpty()}.", "${w["all"].orEmpty()} ›") { nav.go(Route.RecentlyViewed) } }
-                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            items(lookAgain, key = { "r${it.id}" }) { MiniCard(it, shared, open) }
-                        }
+                        Shelf(lookAgain, { it.id }) { MiniCard(it, shared, open) }
                     }
                 }
                 when (state) {
@@ -158,9 +178,7 @@ fun DiscoverContent(
                     if (home.promoted.isNotEmpty()) item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(pad) { SectionHead("Featured.", "See all ›") { nav.go(Route.Results("sort=featured", "Featured")) } }
-                            LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                items(home.promoted, key = { "p${it.id}" }) { MiniCard(it, shared, open, featured = true) }
-                            }
+                            Shelf(home.promoted, { it.id }) { MiniCard(it, shared, open, featured = true) }
                         }
                     }
                     // a member's Listings you might like (migration 134), after what sellers paid for; About these goes to its switch
@@ -174,28 +192,30 @@ fun DiscoverContent(
                                 Text("${w["about"].orEmpty()} ›", style = T.strong.copy(color = C.blue),
                                     modifier = Modifier.clickableNoRipple { nav.go(Route.RecentlyViewed) })
                             }
-                            LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                items(suggested, key = { "s${it.id}" }) { MiniCard(it, shared, open) }
-                            }
+                            Shelf(suggested, { it.id }) { MiniCard(it, shared, open) }
                         }
                     }
                     if (home.ending.isNotEmpty()) {
                         item { Column(pad) { SectionHead("Closing soon.", "See all ›") { nav.go(Route.Results("sort=ending", "Closing soon")) } } }
-                        items(home.ending.take(4), key = { "e${it.id}" }) { LotCard(it, shared, open, pad) }
+                        // four on a phone, or up to two lines of them
+                        if (side) item { CardGrid(pad, rows = 26.dp) { home.ending.take(8).forEach { LotCard(it, shared, open) } } }
+                        else items(home.ending.take(4), key = { "e${it.id}" }) { LotCard(it, shared, open, pad) }
                     } else item {
                         Empty("Nothing's live yet.", "Be the first: list something today, or save a search and we'll tell you when it's listed.", pad)
                     }
                     if (home.fresh.isNotEmpty()) item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(pad) { SectionHead("Just listed.", "See all ›") { nav.go(Route.Results("sort=newest", "Just listed")) } }
-                            LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                items(home.fresh, key = { "n${it.id}" }) { MiniCard(it, shared, open) }
-                            }
+                            Shelf(home.fresh, { it.id }) { MiniCard(it, shared, open) }
                         }
                     }
                 }
-                item { StoresBand(shared, pad) { nav.go(Route.Stores) } }
-                item { SellBand(shared, pad) { nav.go(Route.ListItem()) } }
+                item {
+                    CardGrid(pad, min = 400.dp, gap = 20.dp, rows = 26.dp) {
+                        StoresBand(shared, Modifier) { nav.go(Route.Stores) }
+                        SellBand(shared, Modifier) { nav.go(Route.ListItem()) }
+                    }
+                }
             }
         }
     }
@@ -252,7 +272,7 @@ private fun SellBand(shared: Shared, modifier: Modifier, onList: () -> Unit) {
             style = T.d3.copy(fontSize = 30.sp, lineHeight = 33.sp, color = Color.White),
         )
         Text(
-            "List it from your phone in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.",
+            "List it in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.",
             style = T.body.copy(color = Color.White.copy(alpha = 0.85f)),
         )
         // white in both looks, on a band that's dark in both

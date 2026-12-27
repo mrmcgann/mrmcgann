@@ -59,6 +59,9 @@ fun switchColours() = SwitchDefaults.colors(
     uncheckedTrackColor = C.panel2, uncheckedThumbColor = C.muted, uncheckedBorderColor = C.muted,
 )
 
+/** A silhouette's shape (its drawing's own), for one drawn as wide as it's given in a wide window. */
+const val ART = 150f / 55f
+
 /** The silhouette for a kind of listing, as the website draws it when there's no photo yet. */
 @Composable
 fun CarArt(type: String?, modifier: Modifier = Modifier) {

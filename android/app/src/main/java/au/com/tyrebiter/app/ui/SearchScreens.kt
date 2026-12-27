@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -57,8 +59,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -309,6 +309,8 @@ class ResultsActions(
     val change: (Map<String, String>) -> Unit, val more: () -> Unit, val save: () -> Unit, val filter: () -> Unit,
     /** Searching with another photo (the results of a photo search). */
     val photo: (() -> Unit)? = null,
+    /** What the filters ask for, where they're beside the results (a wide window): suburbs as they type, and where the phone is. */
+    val places: (suspend (String) -> List<Place>)? = null, val nearMe: NearMe? = null,
 )
 
 @Composable
@@ -329,6 +331,7 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
         for ((k, v) in patch) if (v.isEmpty()) next.remove(k) else next[k] = v
         model.search(next)
     }
+    OnRefresh { model.search(model.filters) }
     // one of their saved searches (migration 153): once its results are here, they've looked at it
     val ready = model.state is Load.Ready
     LaunchedEffect(member.signedIn, ready) {
@@ -343,9 +346,11 @@ fun ResultsScreen(route: Route.Results, api: TyrebiterApi, shared: Shared, nav: 
         save = { if (!member.signedIn) nav.signIn(Route.Results(SearchQuery.write(f, words.keys), title)) else model.save(title) },
         filter = { filtering = true },
         photo = { photo = true },
+        places = { q -> api.places(q) }, nearMe = nearMe,
     ), note)
     if (photo) PhotoSearchDialog(api, shared, nav) { photo = false }
-    if (filtering) {
+    // over the screen, unless there's room for them beside the results (the tablet turned while they were open)
+    if (filtering && !LocalAppWindow.current.two) {
         FilterDialog(words, shared, f, model.facets, close = { filtering = false }, places = { q -> api.places(q) }, nearMe = nearMe, change = change)
     }
 }
@@ -363,117 +368,144 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
     // "New listing" on what went live since they last looked at this saved search
     val mark = { lot: CardLot -> shared.words.saved["tag"].takeIf { it.isNotEmpty() && view.seen != null && SavedSearch.isNew(lot.publishedAt, view.seen.since) } }
     LoadAds()
+    // with room for two columns the filters stay down the left, and each change shows in the results beside them
+    val beside = LocalAppWindow.current.two
+    // a phone's one card across, or as many as fit
+    val card = if (LocalAppWindow.current.side) Layouts.card else 300.dp
+    val gutter = Shape.gutter
+    val column = if (beside) Layouts.between / 2 else gutter
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(view.heading ?: title, nav)
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            // the ads among the results where the website puts them (AdLines.feedSlots: the search spot's banner after the 4th
-            // and the 10th, a native ad after the 7th; on whole rows on a tablet), each only when there's one to show
-            val cols = maxOf(1, ((maxWidth.value + 18f) / (300f + 18f)).toInt())
-            val ctx = AdLines.searchContext(view.filters)
-            val spots = LocalAds.current
-            val ads = spots?.data
-            val now = LocalNow.current
-            val roll = rememberSaveable { kotlin.random.Random.nextInt(1000) }
-            val feed = if (ads == null || view.state !is Load.Ready) emptyList() else AdLines.feedSlots(view.lots.size, cols).mapNotNull { slot ->
-                AdLines.pick(slot.spot, ads, shared.words.ads, now(), slot.n + roll, ctx, spots?.mine)?.let { slot to it }
-            }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 300.dp),
-                contentPadding = PaddingValues(bottom = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // every category with what's in it ("All" first), the way the website's results start
-                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CategoryPill(words["all"], view.facets?.cats?.values?.sum(), f["cat"].isNullOrEmpty()) { act.change(words.categoryClears.associateWith { "" } + ("cat" to "")) }
-                            shared.categories.forEach { c ->
-                                CategoryPill(c.short.ifEmpty { c.label }, view.facets?.let { it.cats[c.key] ?: 0 }, f["cat"] == c.key) {
-                                    act.change(words.categoryClears.associateWith { "" } + ("cat" to c.key))
-                                }
-                            }
-                        }
-                        Row(Modifier.padding(horizontal = Shape.gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Glyph(Ico.Filter, size = 18.dp, color = C.onInk)
-                                Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk), maxLines = 1)
-                            }
-                            SortMenu(words, f["cat"], f["near"] != null, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
-                        }
-                        if (view.chips.isNotEmpty() || canSave) {
-                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                view.chips.forEach { chip ->
-                                    Row(
-                                        Modifier.heightIn(min = 36.dp).background(C.panel2, RoundedCornerShape(50))
-                                            .clickable(role = Role.Button) { act.change(words.takes(chip.value).associateWith { "" }) }
-                                            .semantics { contentDescription = "${words["remove"]} ${chip.label}" }
-                                            .padding(horizontal = 14.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Text(chip.label, style = T.label)
-                                        Glyph(Ico.Close, size = 14.dp, color = C.ink)
-                                    }
-                                }
-                                if (canSave) {
-                                    val save = words.save
-                                    Box(
-                                        Modifier.heightIn(min = 36.dp).background(if (view.saved) C.panel2 else C.blueFill, RoundedCornerShape(50))
-                                            .clickable(enabled = !view.saved && !view.saving, role = Role.Button, onClick = act.save)
-                                            .padding(horizontal = 16.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else words.saveLabel(view.filters), style = T.label.copy(color = if (view.saved) C.muted else Color.White))
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            if (beside) FilterColumn(words, shared, f, view.facets, act, Modifier.padding(start = gutter))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                // the ads among the results where the website puts them (AdLines.feedSlots: the search spot's banner after the 4th
+                // and the 10th, a native ad after the 7th; on whole rows on a tablet), each only when there's one to show
+                val cols = across(maxWidth - column - gutter, card)
+                val ctx = AdLines.searchContext(view.filters)
+                val spots = LocalAds.current
+                val ads = spots?.data
+                val now = LocalNow.current
+                val roll = rememberSaveable { kotlin.random.Random.nextInt(1000) }
+                val feed = if (ads == null || view.state !is Load.Ready) emptyList() else AdLines.feedSlots(view.lots.size, cols).mapNotNull { slot ->
+                    AdLines.pick(slot.spot, ads, shared.words.ads, now(), slot.n + roll, ctx, spots?.mine)?.let { slot to it }
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = card),
+                    contentPadding = PaddingValues(start = column, end = gutter, bottom = 32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(if (cols > 1) 26.dp else 16.dp),
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // every category with what's in it ("All" first), the way the website's results start
+                            if (!beside) Row(Modifier.past(gutter).horizontalScroll(rememberScrollState()).padding(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CategoryPill(words["all"], view.facets?.cats?.values?.sum(), f["cat"].isNullOrEmpty()) { act.change(words.categoryClears.associateWith { "" } + ("cat" to "")) }
+                                shared.categories.forEach { c ->
+                                    CategoryPill(c.short.ifEmpty { c.label }, view.facets?.let { it.cats[c.key] ?: 0 }, f["cat"] == c.key) {
+                                        act.change(words.categoryClears.associateWith { "" } + ("cat" to c.key))
                                     }
                                 }
                             }
-                        }
-                        Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.padding(horizontal = Shape.gutter))
-                        // what goes with the category (migration 155): a motorbike's parts and gear, a boat's parts, a car's parts
-                        // and stereos
-                        val also = words.alsoSee(f)
-                        if (also.isNotEmpty()) {
-                            Row(
-                                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(words.also, style = T.label.copy(color = C.muted))
-                                also.forEach { (label, to) ->
-                                    Text(
-                                        label, style = T.label.copy(color = C.blue),
-                                        modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Results(SearchQuery.write(to, words.keys), label)) }.padding(vertical = 8.dp),
-                                    )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (beside) Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.weight(1f))
+                                else Row(
+                                    Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Glyph(Ico.Filter, size = 18.dp, color = C.onInk)
+                                    Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk), maxLines = 1)
+                                }
+                                SortMenu(words, f["cat"], f["near"] != null, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
+                            }
+                            if (view.chips.isNotEmpty() || canSave) {
+                                Row(Modifier.past(column).horizontalScroll(rememberScrollState()).padding(horizontal = column), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    view.chips.forEach { chip ->
+                                        Row(
+                                            Modifier.heightIn(min = 36.dp).background(C.panel2, RoundedCornerShape(50))
+                                                .clickable(role = Role.Button) { act.change(words.takes(chip.value).associateWith { "" }) }
+                                                .semantics { contentDescription = "${words["remove"]} ${chip.label}" }
+                                                .padding(horizontal = 14.dp),
+                                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(chip.label, style = T.label)
+                                            Glyph(Ico.Close, size = 14.dp, color = C.ink)
+                                        }
+                                    }
+                                    if (canSave) {
+                                        val save = words.save
+                                        Box(
+                                            Modifier.heightIn(min = 36.dp).background(if (view.saved) C.panel2 else C.blueFill, RoundedCornerShape(50))
+                                                .clickable(enabled = !view.saved && !view.saving, role = Role.Button, onClick = act.save)
+                                                .padding(horizontal = 16.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else words.saveLabel(view.filters), style = T.label.copy(color = if (view.saved) C.muted else Color.White))
+                                        }
+                                    }
                                 }
                             }
+                            if (!beside) Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong)
+                            // what goes with the category (migration 155): a motorbike's parts and gear, a boat's parts, a car's parts
+                            // and stereos
+                            val also = words.alsoSee(f)
+                            if (also.isNotEmpty()) {
+                                Row(
+                                    Modifier.past(column).horizontalScroll(rememberScrollState()).padding(horizontal = column),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(words.also, style = T.label.copy(color = C.muted))
+                                    also.forEach { (label, to) ->
+                                        Text(
+                                            label, style = T.label.copy(color = C.blue),
+                                            modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Results(SearchQuery.write(to, words.keys), label)) }.padding(vertical = 8.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            view.saveError?.let { Notice(it) }
+                            // the results of a photo search say so, with another try
+                            note?.let { PhotoNoteBox(it, shared.words.photo, act.photo ?: {}) }
+                            view.seen?.let { SavedNoteBox(it, shared.words.saved, nav) }
                         }
-                        view.saveError?.let { Notice(it, Modifier.padding(horizontal = Shape.gutter)) }
-                        // the results of a photo search say so, with another try
-                        note?.let { PhotoNoteBox(it, shared.words.photo, act.photo ?: {}, Modifier.padding(horizontal = Shape.gutter)) }
-                        view.seen?.let { SavedNoteBox(it, shared.words.saved, nav, Modifier.padding(horizontal = Shape.gutter)) }
                     }
-                }
-                when (view.state) {
-                    Load.Loading -> item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
-                    Load.Failed, Load.Missing -> item(span = { GridItemSpan(maxLineSpan) }) { CantReach({ act.change(emptyMap()) }, Modifier.padding(horizontal = Shape.gutter)) }
-                    is Load.Ready -> if (view.lots.isEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { Empty(words["none"], words["noneLine"], Modifier.padding(horizontal = Shape.gutter)) }
-                    } else {
-                        var from = 0
-                        feed.forEach { (slot, banner) ->
-                            items(view.lots.subList(from, slot.after), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open, mark = mark(it)) } }
-                            item(key = "ad-${slot.spot}-${slot.n}", span = { GridItemSpan(maxLineSpan) }) { FeedAd(slot, banner, ctx, shared, nav) }
-                            from = slot.after
-                        }
-                        items(view.lots.subList(from, view.lots.size), key = { it.id }) { Box(Modifier.padding(horizontal = Shape.gutter)) { LotCard(it, shared, open, mark = mark(it)) } }
-                        if (view.hasMore) item(span = { GridItemSpan(maxLineSpan) }) {
-                            LaunchedEffect(view.lots.size) { act.more() }
-                            Loading()
+                    when (view.state) {
+                        Load.Loading -> item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
+                        Load.Failed, Load.Missing -> item(span = { GridItemSpan(maxLineSpan) }) { CantReach({ act.change(emptyMap()) }) }
+                        is Load.Ready -> if (view.lots.isEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) { Empty(words["none"], words["noneLine"]) }
+                        } else {
+                            var from = 0
+                            feed.forEach { (slot, banner) ->
+                                items(view.lots.subList(from, slot.after), key = { it.id }) { LotCard(it, shared, open, mark = mark(it)) }
+                                item(key = "ad-${slot.spot}-${slot.n}", span = { GridItemSpan(maxLineSpan) }) { FeedAd(slot, banner, ctx, shared, nav) }
+                                from = slot.after
+                            }
+                            items(view.lots.subList(from, view.lots.size), key = { it.id }) { LotCard(it, shared, open, mark = mark(it)) }
+                            if (view.hasMore) item(span = { GridItemSpan(maxLineSpan) }) {
+                                LaunchedEffect(view.lots.size) { act.more() }
+                                Loading()
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** The filters beside the results: the panel's own groups, scrolled on their own, with nothing to open or close. */
+@Composable
+private fun FilterColumn(words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, act: ResultsActions, modifier: Modifier = Modifier) {
+    Column(
+        modifier.width(Layouts.filters).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = Layouts.between / 2, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(words["title"], style = T.h, modifier = Modifier.weight(1f).semantics { heading() })
+            if (f.keys.any { it != "sort" }) TextLink(words["clear"], { act.change(f.keys.filter { it != "sort" }.associateWith { "" }) })
+        }
+        CompositionLocalProvider(LocalGutter provides 0.dp) {
+            words.groups(f["cat"]).forEach { FilterGroup(it, words, shared, f, facets, act.places, act.nearMe, act.change) }
         }
     }
 }
@@ -518,9 +550,7 @@ fun FilterDialog(
     words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit,
     places: (suspend (String) -> List<Place>)? = null, nearMe: NearMe? = null, change: (Map<String, String>) -> Unit,
 ) {
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        FilterPanel(words, shared, f, facets, close, places = places, nearMe = nearMe, change = change)
-    }
+    ScreenDialog(close) { FilterPanel(words, shared, f, facets, close, places = places, nearMe = nearMe, change = change) }
 }
 
 /** The filters as they're drawn, over the whole screen (the screenshots draw them on their own). */

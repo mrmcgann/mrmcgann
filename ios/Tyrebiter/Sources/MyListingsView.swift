@@ -21,7 +21,7 @@ struct MyListingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(w?.words["title"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                PillButton(title: w?.words["emptyGo"] ?? "", icon: .plus, wide: true) { nav.push(.listItem(id: nil)) }
+                PillButton(title: w?.words["emptyGo"] ?? "", icon: .plus, wide: true) { nav.push(.listItem(id: nil)) }.frame(maxWidth: Layouts.price)
                 if let listings {
                     content(listings)
                 } else if failed {
@@ -39,7 +39,7 @@ struct MyListingsView: View {
         .background(Palette.bg)
         .navigationTitle(w?.words["eyebrow"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await load() }
+        .refreshing { await load() }
         .onAppear { Task { await load() } }
     }
 
@@ -66,9 +66,11 @@ struct MyListingsView: View {
             if shown.isEmpty {
                 Text(Words.myNoneInTab(tabs.first { $0.key == current }?.label ?? "")).font(Txt.muted).foregroundStyle(Palette.muted)
             }
-            ForEach(shown) { l in
-                NavigationLink(value: Route.myListing(id: l.id)) { MyListingRow(listing: l) }
-                    .buttonStyle(PressStyle())
+            CardGrid(min: 340, rows: 18, even: true) {
+                ForEach(shown) { l in
+                    NavigationLink(value: Route.myListing(id: l.id)) { MyListingRow(listing: l) }
+                        .buttonStyle(PressStyle())
+                }
             }
         }
     }
@@ -166,6 +168,7 @@ struct MyListingRow: View {
             Spacer(minLength: 0)
             Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
         }
+        .frame(maxHeight: .infinity)
         .padding(12)
         .filled(Palette.bg, radius: 22)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.line, lineWidth: 1))

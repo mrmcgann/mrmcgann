@@ -372,7 +372,7 @@ fun BalanceScreen(shared: Shared, nav: Nav) {
                     }
                 }
             }
-            failed -> CantReach({ scope.launch { load() } }, Modifier.padding(Shape.gutter))
+            failed -> CantReach({ scope.launch { load() } }, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
             else -> Loading()
         }
     }

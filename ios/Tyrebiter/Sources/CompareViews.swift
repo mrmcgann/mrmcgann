@@ -127,6 +127,7 @@ struct CompareView: View {
     @Environment(AppModel.self) private var app
     @Environment(Comparing.self) private var comparing
     @Environment(Navigator.self) private var nav
+    @Environment(\.appWindow) private var window
     let ids: [Int64]
     @State private var model = CompareModel()
     @State private var removed: [Int64] = []
@@ -153,8 +154,15 @@ struct CompareView: View {
         .task { await model.load(app.api, wanted) }
     }
 
+    /// How wide each listing's column is: its share of the room there is, or on a phone going on past the edge.
+    private func column(_ n: Int) -> CGFloat {
+        let room = window.pane - 2 * (Metrics.gutter + window.margin(.full)) - 120
+        return min(max(room / CGFloat(max(n, 1)) - 12, 190), 300)
+    }
+
     private func table(_ cards: [CardLot], _ facts: [JSON], _ page: [String: String]) -> some View {
-        ScrollView {
+        let one = column(cards.count)
+        return ScrollView {
             if cards.count < 2 {
                 VStack(alignment: .leading, spacing: 16) {
                     ScreenHead(title: page["emptyHeading"] ?? "", sub: page["empty"])
@@ -193,7 +201,7 @@ struct CompareView: View {
                                         }
                                         .buttonStyle(PressStyle())
                                     }
-                                    .frame(width: 190, alignment: .leading)
+                                    .frame(width: one, alignment: .leading)
                                 }
                             }
                             ForEach(rows) { r in
@@ -204,7 +212,7 @@ struct CompareView: View {
                                         let c = r.cells[i] ?? ""
                                         Text(c.isEmpty ? page["notSupplied"] ?? "" : c).font(Txt.body)
                                             .foregroundStyle(c.isEmpty ? Palette.muted : Palette.ink)
-                                            .frame(width: 190, alignment: .leading)
+                                            .frame(width: one, alignment: .leading)
                                     }
                                 }
                             }

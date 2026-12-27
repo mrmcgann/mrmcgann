@@ -7,6 +7,10 @@ struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(MemberSession.self) private var member
+    /// The window's own size, whatever it's in: the app lays itself out by it (`AppWindow`), never by the device.
+    @State private var size = CGSize(width: 390, height: 844)
+
+    private var window: AppWindow { AppWindow(width: size.width, height: size.height) }
 
     var body: some View {
         if app.mustUpdate {
@@ -15,7 +19,18 @@ struct RootView: View {
             VStack(spacing: 0) {
                 // Tyrebiter can't be reached, though its status page can: what the page says, over every screen
                 if let banner = app.outage { OutageBanner(banner: banner) }
-                tabs
+                HStack(spacing: 0) {
+                    // the four tabs down the side of a wide window, where the phone's own bar along the bottom is hidden
+                    if window.side { SideMenu(window: window) }
+                    tabs
+                }
+            }
+            .background {
+                // never shrunk by the keyboard: the page doesn't change shape as they type
+                GeometryReader { geo in
+                    Color.clear.onChange(of: geo.size, initial: true) { _, now in size = now }
+                }
+                .ignoresSafeArea(.keyboard)
             }
         }
     }
@@ -36,25 +51,39 @@ struct RootView: View {
     }
 
     private func stack(_ tab: AppTab, path: Binding<[Route]>) -> some View {
-        NavigationStack(path: path) {
-            page(tab.root)
-                // these four have no title bar, so the phone's clock and battery keep the page's colour behind them as it scrolls
-                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Palette.bg.opacity(0.94), ignoresSafeAreaEdges: .top) }
-                .navigationDestination(for: Route.self) { page($0) }
+        // with room for two, My Tyrebiter's menu stays beside its pages: its own first screen is then the overview, and the
+        // pages the menu opens need no way back
+        let on = path.wrappedValue
+        let beside = tab == .account && window.two && (on.last ?? tab.root).beside && member.me?.profile != nil
+        let room = beside ? window.withMenu : window
+        return HStack(spacing: 0) {
+            if beside { AccountMenu(at: on.first ?? .account) }
+            NavigationStack(path: path) {
+                page(tab.root, room)
+                    // these four have no title bar, so the phone's clock and battery keep the page's colour behind them as it scrolls
+                    .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Palette.bg.opacity(0.94), ignoresSafeAreaEdges: .top) }
+                    .navigationDestination(for: Route.self) { page($0, room).navigationBarBackButtonHidden(beside && on.count <= 1) }
+            }
+            .safeAreaInset(edge: .bottom) {
+                // the listings picked to compare, on every screen but Compare's own
+                if !on.last.isCompare { CompareTray() }
+            }
         }
-        .safeAreaInset(edge: .bottom) {
-            // the listings picked to compare, on every screen but Compare's own
-            if !path.wrappedValue.last.isCompare { CompareTray() }
-        }
+        .environment(\.appWindow, room)
+        .environment(\.menuBeside, beside)
+        .toolbar(window.side ? .hidden : .automatic, for: .tabBar)
         .tabItem {
             Label { Text(tab.title) } icon: { Image(tab.icon.rawValue) }
         }
         .tag(tab)
     }
 
-    /// A screen, on the page's colour all the way down (behind a keyboard too).
-    private func page(_ route: Route) -> some View {
-        Screen(route: route).background { Palette.bg.ignoresSafeArea() }
+    /// A screen, on the page's colour all the way down (behind a keyboard too), its words and boxes no wider than they should be:
+    /// the margin's in the page's safe area, so it still scrolls from anywhere across it.
+    private func page(_ route: Route, _ room: AppWindow) -> some View {
+        Screen(route: route)
+            .safeAreaPadding(.horizontal, room.margin(route.spread))
+            .background { Palette.bg.ignoresSafeArea() }
     }
 }
 

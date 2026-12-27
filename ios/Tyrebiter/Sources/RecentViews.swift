@@ -45,6 +45,7 @@ final class RecentModel {
 struct RecentlyViewedView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
+    @Environment(\.appWindow) private var window
     @State private var model = RecentModel()
 
     private var w: RecentWords? { app.words.recent }
@@ -54,10 +55,15 @@ struct RecentlyViewedView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHead(title: (w?.word("title") ?? "") + ".", sub: w?.word("lede"))
                 if let kept = model.kept {
-                    remember(kept)
-                    if model.asking == .off { ask(w?.word("offAsk"), yes: w?.word("offYes"), no: w?.word("offNo")) { await change { try await app.api.rememberViewed(false) } } }
-                    suggest(kept)
-                    personalAds(kept)
+                    // the switches, side by side where they fit
+                    CardGrid(min: 320, gap: 16, packed: true) {
+                        VStack(alignment: .leading, spacing: 16) {
+                            remember(kept)
+                            if model.asking == .off { ask(w?.word("offAsk"), yes: w?.word("offYes"), no: w?.word("offNo")) { await change { try await app.api.rememberViewed(false) } } }
+                        }
+                        suggest(kept)
+                        personalAds(kept)
+                    }
                     if let error = model.error { NoticeBox(text: error) }
                     if kept.remember { list(kept) }
                 } else if model.failed {
@@ -72,7 +78,7 @@ struct RecentlyViewedView: View {
         .background(Palette.bg)
         .navigationTitle(w?.word("title") ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.load(app.api, member) }
+        .refreshing { await model.load(app.api, member) }
         .task { await model.load(app.api, member) }
     }
 
@@ -168,9 +174,11 @@ struct RecentlyViewedView: View {
                     .buttonStyle(PressStyle())
             }
             if model.asking == .clear { ask(w?.word("clearAsk"), yes: w?.word("clearYes"), no: w?.word("clearNo")) { await change { try await app.api.clearRecentlyViewed() } } }
-            ForEach(kept.items) { lot in
-                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
-                    .buttonStyle(PressStyle())
+            CardGrid(rows: window.side ? 26 : 16) {
+                ForEach(kept.items) { lot in
+                    NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
+                        .buttonStyle(PressStyle())
+                }
             }
         }
     }

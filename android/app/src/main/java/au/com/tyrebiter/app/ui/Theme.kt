@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.R
@@ -142,15 +143,20 @@ val LocalOnBox = compositionLocalOf { false }
  */
 @Composable
 fun Raised(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDrawn provides (if (LocalNight.current) DrawnRaised else DrawnLight), LocalOnBox provides false, content = content)
+    CompositionLocalProvider(
+        LocalDrawn provides (if (LocalNight.current) DrawnRaised else DrawnLight), LocalOnBox provides false, LocalGutter provides Layouts.gutter, content = content,
+    )
 }
 
-/** Corner radii and the page gutter, as in the first app. */
+/** Corner radii, and the page's margin each side (a phone's 20, more in a wide window: [LocalGutter]). */
 object Shape {
     val card = 28.dp
     val soft = 24.dp
     val field = 14.dp
-    val gutter = 20.dp
+    val gutter: Dp
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalGutter.current
 }
 
 /** The text styles (the first app's T variants), in a look's colours. */

@@ -98,7 +98,7 @@ struct MyListingView: View {
             .padding(.vertical, 20)
         }
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await load() }
+        .refreshing { await load() }
     }
 
     // MARK: the parts

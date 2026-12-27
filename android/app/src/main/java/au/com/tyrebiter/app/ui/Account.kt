@@ -6,14 +6,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +31,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -65,8 +75,7 @@ private fun stepRows(shared: Shared, p: Profile, min: Double): List<StepRow> {
 @Composable
 fun MyTyrebiterScreen(shared: Shared, nav: Nav) {
     val member = LocalMember.current
-    val scope = rememberCoroutineScope()
-    var signingOut by remember { mutableStateOf(false) }
+    val (signingOut, signOut) = rememberSignOut(member, nav)
     LaunchedEffect(Unit) { member.load() }
     val me = member.me
     val p = me?.profile
@@ -75,14 +84,95 @@ fun MyTyrebiterScreen(shared: Shared, nav: Nav) {
         return
     }
     Refreshable({ member.load() }) {
-        MyTyrebiterContent(me, p, shared, nav, member.unread, member.minTopup, signingOut) {
-            signingOut = true
+        MyTyrebiterContent(me, p, shared, nav, member.unread, member.minTopup, signingOut, signOut)
+    }
+}
+
+/** Whether they're being signed out, and signing them out (back to Discover once it's done). */
+@Composable
+private fun rememberSignOut(member: MemberSession, nav: Nav): Pair<Boolean, () -> Unit> {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val signOut = {
+        if (!busy) {
+            busy = true
             scope.launch {
                 member.signOut()
-                signingOut = false
+                busy = false
                 nav.home(Tab.Discover)
             }
         }
+    }
+    return busy to signOut
+}
+
+/** One of My Tyrebiter's pages in its menu: its name, what's in it (or a count of what's waiting), and where it goes. */
+private class MenuItem(val title: String, val route: Route, val icon: Ico, val sub: String? = null, val badge: Int = 0)
+
+/** Every page My Tyrebiter's menu leads to, in order. */
+private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int): List<MenuItem> {
+    val cards = shared.words.cards
+    val chat = shared.words.chat
+    val recent = shared.words.recent
+    return listOfNotNull(
+        MenuItem("Balance", Route.Balance, Ico.Wallet, MemberWords.moneyAuto(p.balance)),
+        MenuItem(cards.word("menu"), Route.SavedCards, Ico.Card, cards.word("menuSub")),
+        MenuItem("Notifications", Route.Notifications, Ico.Bell, badge = unread),
+        MenuItem("Watchlists", Route.Watchlists, Ico.Heart, "${Words.count(p.watchCount)} watched"),
+        MenuItem("Purchases", Route.Purchases, Ico.Tag, shared.words.account.purchasesTitle),
+        MenuItem(chat.word("chats"), Route.Chats, Ico.Chat, chat.word("menuSub")),
+        MenuItem(recent.word("title"), Route.RecentlyViewed, Ico.Clock, recent.keepLine(recent.limits.max, recent.limits.days)),
+        MenuItem("Alerts", Route.Alerts, Ico.Chat, "Choose what we send, and how"),
+        MenuItem("Your details", Route.Details, Ico.User, "Name, address, member name, password"),
+        MenuItem(shared.words.security("title"), Route.Security, Ico.Check, shared.words.security("stepsHeading")).takeIf { me.config?.ownSignIn == true },
+    )
+}
+
+/**
+ * My Tyrebiter's menu down the side of its pages, in a wide window ([Front]): the overview, the member's listings, then every
+ * page, the one that's open ([at]) marked. The tabs' own two (Notifications, Watchlists) are beside it already.
+ */
+@Composable
+fun AccountMenu(at: Route, shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val me = member.me ?: return
+    val p = me.profile ?: return
+    val (signingOut, signOut) = rememberSignOut(member, nav)
+    /** Opens one in place of the page beside the menu, never on top of it. */
+    val open = { route: Route ->
+        nav.home(Tab.Account)
+        if (route != Route.Account) nav.push(route)
+    }
+    Row(Modifier.fillMaxHeight()) {
+        Column(
+            Modifier.width(Layouts.account).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(Tab.Account.title, style = T.h, modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp).semantics { heading() })
+            SideItem("Overview", Ico.Home, at == Route.Account) { open(Route.Account) }
+            SideItem("My listings", Ico.Truck, at is Route.MyListings || at is Route.MyListing) { open(Route.MyListings()) }
+            menuItems(me, p, shared, member.unread).filter { it.route.home == Tab.Account }.forEach { m ->
+                SideItem(m.title, m.icon, at::class == m.route::class, value = m.sub.takeIf { m.route == Route.Balance }) { open(m.route) }
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = C.line)
+            SideItem("Help", Ico.Doc, at is Route.Help) { open(Route.Help()) }
+            SideItem(shared.words.header[if (signingOut) "loggingOut" else "logOut"].orEmpty(), Ico.Back, false, pick = signOut)
+            SideItem("Delete my account", Ico.Close, at == Route.DeleteAccount, tint = C.badInk) { open(Route.DeleteAccount) }
+        }
+        VerticalDivider(color = C.line)
+    }
+}
+
+@Composable
+private fun SideItem(title: String, icon: Ico, on: Boolean, value: String? = null, tint: Color = C.ink, pick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(if (on) C.panel else Color.Transparent)
+            .selectable(on, role = Role.Button, onClick = pick).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Glyph(icon, size = 20.dp, color = tint)
+        Text(title, style = T.strong.copy(color = tint), modifier = Modifier.weight(1f))
+        value?.let { Text(it, style = T.label.copy(color = C.muted)) }
     }
 }
 
@@ -117,21 +207,10 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
                 }
             }
         }
-        Column {
-            MenuRow("Balance", { nav.go(Route.Balance) }, sub = MemberWords.moneyAuto(p.balance), icon = Ico.Wallet)
-            shared.words.cards.let { w -> MenuRow(w.word("menu"), { nav.go(Route.SavedCards) }, sub = w.word("menuSub"), icon = Ico.Card) }
-            MenuRow("Notifications", { nav.go(Route.Notifications) }, icon = Ico.Bell, badge = unread)
-            MenuRow("Watchlists", { nav.go(Route.Watchlists) }, sub = "${Words.count(p.watchCount)} watched", icon = Ico.Heart)
-            MenuRow("Purchases", { nav.go(Route.Purchases) }, sub = shared.words.account.purchasesTitle, icon = Ico.Tag)
-            shared.words.chat.let { w -> MenuRow(w.word("chats"), { nav.go(Route.Chats) }, sub = w.word("menuSub"), icon = Ico.Chat) }
-            shared.words.recent.let { w ->
-                MenuRow(w.word("title"), { nav.go(Route.RecentlyViewed) }, sub = w.keepLine(w.limits.max, w.limits.days), icon = Ico.Clock)
-            }
-            MenuRow("Alerts", { nav.go(Route.Alerts) }, sub = "Choose what we send, and how", icon = Ico.Chat)
-            MenuRow("Your details", { nav.go(Route.Details) }, sub = "Name, address, member name, password", icon = Ico.User)
-            if (me.config?.ownSignIn == true) {
-                MenuRow(shared.words.security("title"), { nav.go(Route.Security) }, sub = shared.words.security("stepsHeading"), icon = Ico.Check)
-            }
+        // the menu, unless it's beside the page already (a wide window)
+        val beside = LocalMenuBeside.current
+        if (!beside) Column {
+            menuItems(me, p, shared, unread).forEach { m -> MenuRow(m.title, { nav.go(m.route) }, sub = m.sub, icon = m.icon, badge = m.badge) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })
@@ -141,7 +220,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
                 PillButton("My listings", { nav.go(Route.MyListings()) }, kind = ButtonKind.Soft, height = 46.dp)
             }
         }
-        Column {
+        if (!beside) Column {
             MenuRow("Help", { nav.go(Route.Help()) }, icon = Ico.Doc)
             MenuRow(shared.words.header[if (signingOut) "loggingOut" else "logOut"].orEmpty(), { if (!signingOut) signOut() }, icon = Ico.Back)
             MenuRow("Delete my account", { nav.go(Route.DeleteAccount) }, icon = Ico.Close, tint = C.badInk)

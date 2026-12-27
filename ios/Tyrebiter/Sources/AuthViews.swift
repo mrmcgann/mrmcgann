@@ -46,6 +46,7 @@ struct AuthFlow: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .tint(Palette.blue)
+        .sheetPage()
     }
 }
 

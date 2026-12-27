@@ -9,15 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -89,14 +89,16 @@ fun AuthFlow(start: Route, shared: Shared, nav: Nav, close: () -> Unit, done: (j
     var email by rememberSaveable { mutableStateOf("") }
     var confirming by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = close)
-    Column(Modifier.fillMaxSize().background(C.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) {
-            TextLink("Close", close, colour = C.ink)
-        }
-        when (val s = screen) {
-            Route.Forgot -> ForgotForm(shared, email, { email = it }, { screen = it }) { done(false) }
-            is Route.Join -> JoinFlow(s.step, shared, nav, email, { email = it }, confirming, { confirming = it }, { screen = Route.SignIn }) { done(true) }
-            else -> SignInForm(shared, email, { email = it }, { next, confirm -> confirming = confirm; screen = next }) { done(false) }
+    Pane(start.spread, Modifier.fillMaxSize().background(C.bg).systemBarsPadding().displayCutoutPadding().imePadding()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Shape.gutter - 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) {
+                TextLink("Close", close, colour = C.ink)
+            }
+            when (val s = screen) {
+                Route.Forgot -> ForgotForm(shared, email, { email = it }, { screen = it }) { done(false) }
+                is Route.Join -> JoinFlow(s.step, shared, nav, email, { email = it }, confirming, { confirming = it }, { screen = Route.SignIn }) { done(true) }
+                else -> SignInForm(shared, email, { email = it }, { next, confirm -> confirming = confirm; screen = next }) { done(false) }
+            }
         }
     }
 }

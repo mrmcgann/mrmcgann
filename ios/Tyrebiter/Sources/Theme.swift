@@ -92,8 +92,8 @@ extension View {
             .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
-    /// A sheet's own page, whatever it was opened from: never on that box.
-    nonisolated func sheetPage() -> some View { environment(\.onBox, false) }
+    /// A sheet's own page, whatever it was opened from: never on that box, and on an iPad no wider than a form.
+    func sheetPage() -> some View { environment(\.onBox, false).modifier(SheetSize()) }
 
     /// Behind a field, a chip or a quiet button: a colour of its own, else our soft grey, which is white (a lighter grey at
     /// night) on a box with a colour of its own, where grey is lost.
@@ -103,6 +103,13 @@ extension View {
 
     /// The edge a night-coloured box needs once the page is dark too: a store in its own dark colour, a tray over the page.
     func nightEdge(radius: CGFloat) -> some View { modifier(NightEdge(shape: RoundedRectangle(cornerRadius: radius, style: .continuous))) }
+}
+
+/// How wide a sheet is on an iPad: a form's width, never a whole page's (a phone's fills the screen).
+private struct SheetSize: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) { content.presentationSizing(.form) } else { content }
+    }
 }
 
 extension EnvironmentValues {

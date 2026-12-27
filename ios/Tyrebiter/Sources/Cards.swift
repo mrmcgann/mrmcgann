@@ -66,6 +66,7 @@ struct LotCardView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(DeliverTo.self) private var deliverTo
+    @Environment(\.appWindow) private var window
     let lot: CardLot
     var compact = false
     var brand = true
@@ -75,8 +76,8 @@ struct LotCardView: View {
     var body: some View {
         let live = lot.status == "live"
         VStack(alignment: .leading, spacing: 12) {
-            Stage(lot: lot)
-                .frame(height: compact ? 170 : 220)
+            // a phone's as tall as it is there; side by side in a wide window, a photo's own shape
+            PhotoBox(ratio: 1.5, height: window.side ? nil : compact ? 170 : 220) { Stage(lot: lot) }
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
                 .overlay(alignment: .topLeading) { if live { TimeChip(lot: lot).padding(12) } }
                 .overlay(alignment: .topTrailing) { if let mark { TagView(label: mark, colour: Palette.blueFill, ink: .white).padding(12) } }
@@ -228,6 +229,8 @@ struct CategoryTile: View {
     let live: Int?
     /// As wide as its column, its whole name (on two lines when it needs them) and no count: List an item's own list.
     var fills = false
+    /// As wide as its share of the page, where all of them fit across it.
+    var wide = false
 
     var body: some View {
         let ink = Palette.onBackdrop(category.backdrop)
@@ -243,8 +246,8 @@ struct CategoryTile: View {
             }
         }
         .padding(.horizontal, fills ? 10 : 12).padding(.vertical, 12)
-        .frame(width: fills ? nil : 136, height: 122)
-        .frame(maxWidth: fills ? .infinity : nil)
+        .frame(width: fills || wide ? nil : 136, height: 122)
+        .frame(maxWidth: fills || wide ? .infinity : nil)
         .background(Palette.backdrop(category.backdrop), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(category.label), \(live ?? 0) live")

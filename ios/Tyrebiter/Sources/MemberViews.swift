@@ -53,7 +53,7 @@ struct NotificationsView: View {
         }
         .background(Palette.bg)
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable { await model.load(app.api, member) }
+        .refreshing { await model.load(app.api, member) }
         .task { await model.load(app.api, member) }
     }
 
@@ -161,13 +161,13 @@ struct AlertsView: View {
 
     private func load() async { await model.load(app.api, kinds: app.words.alerts?.kinds ?? []) }
 
-    /// This phone's permission: ask (once), or how to turn it back on in Settings.
+    /// This phone's or iPad's permission: ask (once), or how to turn it back on in Settings.
     @ViewBuilder
     private var phone: some View {
         switch model.push {
         case .notDetermined:
             Panel(fill: Palette.skySoft) {
-                Text("Get alerts on this phone").font(Txt.title).foregroundStyle(Palette.ink)
+                Text("Get alerts on this device").font(Txt.title).foregroundStyle(Palette.ink)
                 Text("Outbid, closing soon, answers to your questions and new matches for your searches, the moment they happen.").font(Txt.small).foregroundStyle(Palette.ink2)
                 PillButton(title: "Turn on notifications") {
                     Task {
@@ -179,7 +179,7 @@ struct AlertsView: View {
         case .denied:
             Panel(fill: Palette.panel) {
                 Text("Notifications are off for Tyrebiter").font(Txt.title).foregroundStyle(Palette.ink)
-                Text("Turn them on in Settings to get push alerts on this phone. Email alerts still come.").font(Txt.small).foregroundStyle(Palette.ink2)
+                Text("Turn them on in Settings to get push alerts here. Email alerts still come.").font(Txt.small).foregroundStyle(Palette.ink2)
                 PillButton(title: "Open Settings", kind: .soft) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }

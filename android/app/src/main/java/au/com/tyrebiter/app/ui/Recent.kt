@@ -140,10 +140,14 @@ fun RecentlyViewedContent(
         ScreenHead(w.word("title") + ".", w.word("lede"))
         when {
             kept != null -> {
-                RememberBox(kept, w, busy, setRemember)
-                if (asking == RecentAsk.Off) AskBox(w.word("offAsk"), w.word("offYes"), w.word("offNo"), busy, turnOff) { ask(null) }
-                SuggestBox(kept, shared.words.suggest, busy, setSuggest, setSuggestEmail)
-                AdsBox(kept, shared.words.ads, busy, setAds)
+                CardGrid(min = 320.dp, gap = 16.dp, packed = true) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        RememberBox(kept, w, busy, setRemember)
+                        if (asking == RecentAsk.Off) AskBox(w.word("offAsk"), w.word("offYes"), w.word("offNo"), busy, turnOff) { ask(null) }
+                    }
+                    SuggestBox(kept, shared.words.suggest, busy, setSuggest, setSuggestEmail)
+                    AdsBox(kept, shared.words.ads, busy, setAds)
+                }
                 if (error != null) Notice(error)
                 if (kept.remember) {
                     if (kept.items.isEmpty()) {
@@ -157,7 +161,9 @@ fun RecentlyViewedContent(
                             Text(w.word("clear"), style = T.strong.copy(color = C.blue), modifier = Modifier.clickableNoRipple { ask(RecentAsk.Clear) })
                         }
                         if (asking == RecentAsk.Clear) AskBox(w.word("clearAsk"), w.word("clearYes"), w.word("clearNo"), busy, clear) { ask(null) }
-                        kept.items.forEach { lot: CardLot -> LotCard(lot, shared, { nav.go(Route.Listing(it)) }) }
+                        CardGrid(rows = if (LocalAppWindow.current.side) 26.dp else 16.dp) {
+                            kept.items.forEach { lot: CardLot -> LotCard(lot, shared, { nav.go(Route.Listing(it)) }) }
+                        }
                     }
                 }
             }

@@ -13,6 +13,12 @@
     <!-- and never precise location, even if a library asks for it -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
 
+    <!-- on a Chromebook, a tablet or a phone alike: nothing it can use is something it must have (a Chromebook may have no
+         touch screen, and asking roughly where it is would otherwise mean only devices with a location sensor) -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+
     <!-- the phone's browsers: the website's pages open there, never back into this app (Browser.open) -->
     <queries>
         <intent>
@@ -36,7 +42,12 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize">
+            <!-- in a window (a Chromebook, a tablet's desktop mode): how big it opens, and how small it can be dragged. The app
+                 lays itself out again as it's dragged (AppWindow), without starting over: configChanges, above -->
+            <layout android:defaultWidth="1200dp" android:defaultHeight="800dp" android:gravity="center" android:minWidth="360dp" android:minHeight="360dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

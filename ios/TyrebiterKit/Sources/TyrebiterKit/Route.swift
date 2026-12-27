@@ -65,6 +65,20 @@ public enum Route: Hashable, Codable, Sendable {
         }
     }
 
+    /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help and the legal documents opened from it.
+    public var beside: Bool { home == .account || isReading }
+
+    /// The page of My Tyrebiter's menu a screen is under: a purchase is under Purchases, a chat under Chats.
+    public var menu: Route {
+        switch self {
+        case .purchase: .purchases
+        case .chat, .lotChat: .chats
+        case .myListings, .myListing: .myListings(tab: nil)
+        case .help, .legal: .help(anchor: nil)
+        default: self
+        }
+    }
+
     /// A link to the website that the app can open itself (universal links, and the links in alerts): a listing, a
     /// search, or one of the member's own pages. Anything else opens on the website.
     public static func fromLink(_ link: String?) -> Route? {
