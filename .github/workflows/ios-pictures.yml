@@ -45,6 +45,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
+      # an Intel one opens an older Xcode unless it's told
+      - name: The newest Xcode here
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | sort -V | tail -1)"
+          xcodebuild -version
+          xcrun simctl list runtimes
       - name: Open each screen and photograph it
         env:
           DEVICE: ${{ inputs.device || 'iPhone 17' }}
