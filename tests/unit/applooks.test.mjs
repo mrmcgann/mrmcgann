@@ -3,7 +3,7 @@
 // of its own. Run: npm run test:unit
 import fs from "node:fs";
 import path from "node:path";
-import { DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED } from "../../src/lib/appLooks.ts";
+import { BRIGHT_LINK, DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED } from "../../src/lib/appLooks.ts";
 
 let failed = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"}  ${name}${cond ? "" : ` ${extra}`}`); if (!cond) failed++; };
@@ -36,7 +36,7 @@ for (const [name, l] of Object.entries(looks)) {
     ["badInk", "badBg"], ["okInk", "okBg"], ["onInk", "ink"],
     // ordinary words on a thinned-out flavour
     ...["sunSoft", "sunFaint", "skySoft", "berrySoft", "blueSoft"].flatMap((b) => ["ink", "ink2"].map((w) => [w, b])),
-    ["muted", "sunFaint"], ["muted", "blueSoft"], ["blue", "blueSoft"],
+    ...["sunSoft", "sunFaint", "blueSoft"].flatMap((b) => ["muted", "blue"].map((w) => [w, b])),
   ];
   for (const [w, b] of pairs) {
     const behind = over(l[b], l.bg);
@@ -59,6 +59,10 @@ for (const [name, colour] of Object.entries(FLAVOURS)) {
   const words = DEEP_FLAVOURS.includes(name) ? "#FFFFFF" : LOOKS.light.ink;
   ok(`${name}: its words can be read`, contrast(words, colour) >= 4.5, contrast(words, colour).toFixed(2));
 }
+
+// a link on one: the website's darker blue, on the boxes that have links (its notices, a purchase, a sale)
+ok("a link on a bright box is the website's --blue-ink", css.includes(`--blue-ink:${BRIGHT_LINK}`));
+for (const name of ["sun", "mint", "lime"]) ok(`a link on ${name} can be read`, contrast(BRIGHT_LINK, FLAVOURS[name]) >= 4.5, contrast(BRIGHT_LINK, FLAVOURS[name]).toFixed(2));
 
 // ---- neither app keeps a colour of its own: a colour in numbers is in the generated files, or in the few places here
 const repo = new URL("../../", import.meta.url);

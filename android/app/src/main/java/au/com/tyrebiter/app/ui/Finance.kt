@@ -276,7 +276,7 @@ private fun ListingNotice(label: String, lot: CardLot, line: String, nav: Nav) {
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$label ") }
-                withLink(LinkAnnotation.Clickable("lot", TextLinkStyles(SpanStyle(color = C.blue, fontWeight = FontWeight.Bold))) { nav.go(Route.Listing(lot.id)) }) { append(lot.title) }
+                withLink(LinkAnnotation.Clickable("lot", TextLinkStyles(SpanStyle(color = C.brightLink, fontWeight = FontWeight.Bold))) { nav.go(Route.Listing(lot.id)) }) { append(lot.title) }
                 append(" $line")
             },
             style = T.muted.copy(color = C.ink),

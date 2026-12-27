@@ -99,7 +99,7 @@ private struct ListingNotice: View {
         title.link = app.web("/lot/\(lot.id)")
         s += title
         s += AttributedString(" " + line)
-        return Text(s).font(Txt.muted).foregroundStyle(Palette.ink).tint(Palette.blue)
+        return Text(s).font(Txt.muted).foregroundStyle(Palette.ink).tint(Palette.brightLink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18).padding(.vertical, 14)
             .filled(Palette.sun, radius: 16)

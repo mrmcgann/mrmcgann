@@ -16,12 +16,14 @@ Android app (`/api/...` on tyrebiter.com.au).
 
 The app follows the phone's own setting (Settings, Display & Brightness) and changes with it. Its two looks are
 `src/lib/appLooks.ts`, which says what each colour is for; `Palette.bg`, `Palette.card`, `Palette.ink` and the rest are
-colours that change by themselves, so a screen names what a colour is for and never `.white` or `.black`. Three things to
+colours that change by themselves, so a screen names what a colour is for and never `.white` or `.black`. Four things to
 know when building a screen:
 
 - A box on one of the bright flavours (sun, mint, lime) is `.filled(Palette.sun, radius: …)`: everything on it is drawn as
   it is by day, dark words and white boxes, in both looks. `.onBright()` does that for anything else (a viewer's black).
 - In a sheet iOS asks for its lighter greys, and `Palette`'s give them: nothing to do.
+- A link on a bright box is `Palette.brightLink`, and its quiet words are `Palette.ink2`: the ordinary ones are too pale
+  there.
 - White words go only on `Palette.night`, `blueFill`, `badFill`, grape, blueberry and (as the website has it) berry. On a
   button or a chip filled with `Palette.ink` they're `Palette.onInk`; a tag picks its own (`Palette.on`).
 

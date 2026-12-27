@@ -83,6 +83,9 @@ object C {
     val coral = Flavour.coral
     val blueberry = Flavour.blueberry
 
+    /** A link on one of the bright flavours, in either look. */
+    val brightLink = Flavour.link
+
     /** Words on a [fill]: dark on the bright flavours in either look, white on the deep ones, and the look's own on its greys. */
     @Composable
     @ReadOnlyComposable

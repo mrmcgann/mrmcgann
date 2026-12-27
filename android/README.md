@@ -17,12 +17,13 @@ the first (Expo) app.
 
 The app follows the phone's own setting (Settings, Display) and changes with it. Its two looks are `src/lib/appLooks.ts`,
 which says what each colour is for; `C.bg`, `C.card`, `C.ink` and the rest give the one for the look being drawn, so a
-screen names what a colour is for and never a colour. Three things to know when building a screen:
+screen names what a colour is for and never a colour. Four things to know when building a screen:
 
 - A box on one of the bright flavours (sun, mint, lime) is `Filled(C.sun) { … }`: everything on it is drawn as it is by
   day, dark words and white boxes, in both looks. `OnBright { … }` does that for anything else.
 - A dialog is `RaisedDialog`, or `SheetDialog` for one with a title: at night its greys are a step lighter than the page
   it's over.
+- A link on a bright box is `C.brightLink`, and its quiet words are `C.ink2`: the ordinary ones are too pale there.
 - White words go only on `C.night`, `C.blueFill`, `C.badFill`, grape, blueberry and (as the website has it) berry. On a
   button or a chip filled with `C.ink` they're `C.onInk`.
 

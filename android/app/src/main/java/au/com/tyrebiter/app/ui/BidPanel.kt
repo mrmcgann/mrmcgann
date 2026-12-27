@@ -569,7 +569,7 @@ private fun ClosedBox(listing: Listing, model: BidModel, buy: BuyWords, uid: Str
         }
         "passed" -> SoftBox(if (listing.bundle.relist != null) C.sun else C.panel) {
             Text(closed["passed"], style = T.strong)
-            Text(if (v.bidCount > 0) closed["passedBids"] else closed["passedNone"], style = T.muted)
+            Text(if (v.bidCount > 0) closed["passedBids"] else closed["passedNone"], style = T.muted.copy(color = C.ink2))
             listing.bundle.relist?.let { next ->
                 Text(closed["relisted"], style = T.strong)
                 PillButton(closed["seeNew"], { nav.go(Route.Listing(next.id)) }, kind = ButtonKind.Blue, height = 48.dp)

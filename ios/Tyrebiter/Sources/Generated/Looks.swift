@@ -23,7 +23,7 @@ extension Palette {
     static let badFill = Color.look(light: Hex(0xB4123E), dark: Hex(0xC92E56))
     static let okBg = Color.look(light: Hex(0xDDF7EA), dark: Hex(0x123325))
     static let okInk = Color.look(light: Hex(0x0B6B43), dark: Hex(0x7FE3B5))
-    static let sunSoft = Color.look(light: Hex(0xFFC93C, 0x59), dark: Hex(0x3D331B))
+    static let sunSoft = Color.look(light: Hex(0xFFC93C, 0x40), dark: Hex(0x3D331B))
     static let sunFaint = Color.look(light: Hex(0xFFC93C, 0x29), dark: Hex(0x2A2418))
     static let skySoft = Color.look(light: Hex(0x33C4F2, 0x40), dark: Hex(0x18323C))
     static let berrySoft = Color.look(light: Hex(0xFF4F79, 0x2E), dark: Hex(0x3D1D26))
@@ -45,6 +45,9 @@ extension Palette {
 
     /// Dark words on a bright flavour, or on a white label over a photo: the light look's ink, day and night.
     static let brightInk = Color(hex: 0x1D1D1F)
+
+    /// A link on a bright flavour.
+    static let brightLink = Color(hex: 0x1D3FCC)
 
     /// What dark words go on in both looks, and the two flavours white ones go on.
     static let bright: Set<Color> = [.white, tangerine, sun, lime, sky, berry, mint, lilac, coral]

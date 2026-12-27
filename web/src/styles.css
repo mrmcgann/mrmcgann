@@ -334,6 +334,8 @@ footer{margin-top:clamp(72px,9vw,120px);background:var(--panel);font-size:13px;c
 .notice{padding:14px 18px;border-radius:16px;background:var(--sun);font-size:15px;font-weight:600}
 .notice.ok{background:var(--mint)}
 .notice.bad{background:var(--berry)}
+/* a link or a quiet word on a bright box, dark enough to read there */
+.notice .blue{color:var(--blue-ink)}.notice .muted,.notice .hint{color:var(--ink2)}.notice.bad .blue,.notice.bad .muted,.notice.bad .hint{color:inherit}
 .table{width:100%;border-collapse:collapse;font-size:14px}
 .table th,.table td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}

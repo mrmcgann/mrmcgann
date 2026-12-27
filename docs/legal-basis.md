@@ -2849,3 +2849,29 @@ Sources:
 - Westpac, "Card AutoPay": https://westpac.com.au/personal-banking/online-banking/making-the-most/card-autopay
 - Trade Marks Act 1995 (Cth), ss 120 and 122: https://www.legislation.gov.au/C2004A04969/latest/text
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (the Australian Consumer Law), ss 18 and 29: https://www.legislation.gov.au/C2004A00109/latest/text
+
+## 108. The apps' dark look (27 December 2026)
+
+Rory (27 December 2026 in Auckland): "And next build 5", the comparison's fifth build. Trade Me's apps go dark when the phone
+does. Both of ours do now: they follow the phone's own setting and change with it, with no switch of their own. The website
+stays light.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Everyone can read it, in either look. Every pair of words and what's behind them is at least 4.5 to 1, and a dot or an edge that means something at least 3 to 1. That's the level the Australian Human Rights Commission asks websites and apps to meet under the Disability Discrimination Act. A check in the code holds every pair, so a colour that can't be read never gets in. | `src/lib/appLooks.ts`; `tests/unit/applooks.test.mjs` | Disability Discrimination Act 1992 (Cth) s 24; AHRC, "Guidelines on equal access to digital goods and services" (2025), chapter 3 (WCAG 2.2, Level AA); W3C, WCAG 2.2, 1.4.3 and 1.4.11 |
+| Nothing we have to tell people fades at night. The comparison rate beside a finance rate, the scam warning beside bank details, the insurance advice warning, what a buyer's agreeing to and each price are drawn in the same words, sizes and places in both looks. | The same screens drawn in both looks (`Screens.kt`) | Australian Consumer Law ss 18, 29, 48; National Credit Code Part 10 (comparison rates) |
+| A seller's photos, a business's own logo and colours, and an advertiser's banner are never changed at night. A logo keeps its white square, and a store in a dark colour gets a thin edge so it can be seen on a dark page. | `StoreTag`, `storeFill`, `nightEdge` | Our own choice; seller terms s 11 |
+
+Found and fixed on the way, in both looks and on the website: links and quiet words in our yellow and green boxes were too pale
+to read easily (about 3 to 1), and links in the pale yellow ones just missed. Both pass now.
+
+Still below 4.5 to 1, day and night, because it's the website's own look too: small white words on pink (the count beside a menu
+row, "Outbid"), at 3.2 to 1. That's for the accessibility check before launch, on the website and the apps together.
+
+The terms, Help and Privacy are unchanged: nothing new is collected, and the phone's setting never leaves the phone.
+
+Sources:
+- Trade Me, "Trade Me apps" (dark mode): https://www.trademe.co.nz/c/promo/trade-me-apps
+- Australian Human Rights Commission, "Guidelines on equal access to digital goods and services", chapter 3: https://humanrights.gov.au/resource-hub/by-resource-type/guidelines-and-standards/guides-and-standards-disability-rights/chapter-3-standards-and-guidelines-digital-accessibility
+- Disability Discrimination Act 1992 (Cth), s 24: https://www.legislation.gov.au/C2004A04426/latest/text
+- W3C, Web Content Accessibility Guidelines 2.2: https://www.w3.org/TR/WCAG22/

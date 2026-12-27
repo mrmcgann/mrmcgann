@@ -64,7 +64,7 @@ export const LOOKS: { light: Look; dark: Look } = {
     ink: "#1D1D1F", ink2: "#424245", muted: "#6E6E73", onInk: "#FFFFFF", night: "#1D1D1F",
     blue: "#2F5BFF", blueFill: "#2F5BFF", grapeInk: "#7A42E0", urgent: "#C2410C", online: "#16A34A",
     badBg: "#FFE3EA", badInk: "#B4123E", badFill: "#B4123E", okBg: "#DDF7EA", okInk: "#0B6B43",
-    sunSoft: "#FFC93C59", sunFaint: "#FFC93C29", skySoft: "#33C4F240", berrySoft: "#FF4F792E", blueSoft: "#2F5BFF14",
+    sunSoft: "#FFC93C40", sunFaint: "#FFC93C29", skySoft: "#33C4F240", berrySoft: "#FF4F792E", blueSoft: "#2F5BFF14",
   },
   dark: {
     bg: "#121214", card: "#2C2C31", panel: "#1D1D20", panel2: "#2A2A2E", line: "#38383E",
@@ -85,6 +85,9 @@ export const FLAVOURS = {
   tangerine: "#FF7A2F", sun: "#FFC93C", lime: "#B8E62E", sky: "#33C4F2", grape: "#7A42E0",
   berry: "#FF4F79", mint: "#3DDC97", lilac: "#A98BF5", coral: "#FF9E80", blueberry: "#3558F0",
 } as const;
+
+/** A link on one of the bright flavours, day and night: the website's darker blue, since the ordinary one is too pale on them. */
+export const BRIGHT_LINK = "#1D3FCC";
 
 /** The two flavours white words go on; dark words go on the rest. */
 export const DEEP_FLAVOURS: readonly (keyof typeof FLAVOURS)[] = ["grape", "blueberry"];

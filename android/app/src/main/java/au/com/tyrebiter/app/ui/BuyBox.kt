@@ -128,7 +128,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
         if (bought > 0) {
             Filled(C.mint, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(14.dp), gap = 6.dp) {
                 Text(BuyLines.boughtLine(bought), style = T.body)
-                TextLink("${w["seeAll"]} ›", { nav.push(Route.Purchases) })
+                TextLink("${w["seeAll"]} ›", { nav.push(Route.Purchases) }, colour = C.brightLink)
             }
         }
 

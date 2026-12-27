@@ -100,7 +100,7 @@ struct BuyBox: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(Words.boughtLine(n)).font(Txt.body).foregroundStyle(Palette.ink)
             NavigationLink(value: Route.purchases) {
-                Text("\(w["seeAll"]) ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                Text("\(w["seeAll"]) ›").font(Txt.strong).foregroundStyle(Palette.brightLink)
             }
             .buttonStyle(.plain)
         }

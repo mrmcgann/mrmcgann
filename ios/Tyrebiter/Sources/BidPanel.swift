@@ -356,7 +356,7 @@ struct BidPanel: View {
         case "passed":
             softBox(listing.relist != nil ? Palette.sun : Palette.panel) {
                 Text(closed["passed"]).font(Txt.strong).foregroundStyle(Palette.ink)
-                Text(v.bidCount > 0 ? closed["passedBids"] : closed["passedNone"]).font(Txt.muted).foregroundStyle(Palette.muted)
+                Text(v.bidCount > 0 ? closed["passedBids"] : closed["passedNone"]).font(Txt.muted).foregroundStyle(Palette.ink2)
                 if let next = listing.relist {
                     Text(closed["relisted"]).font(Txt.strong).foregroundStyle(Palette.ink)
                     NavigationLink(value: Route.listing(id: next)) {

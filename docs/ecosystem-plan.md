@@ -1204,10 +1204,10 @@ app's.
 Also from this part: coming back to either app after being away asks again what's on Discover and the watchlist (it used
 to show what was there when they left).
 
-Next: bids beside auto-bids (part 26, below), the category from the title (part 28), then the comparison's order: dark
-mode, tablet and Chromebook layouts, the apps catching up, background checks; with the availability calendar for the ad spots, customer analytics, month-end and the
-smaller additions (Book a Courier, shipping templates in the apps, sampling listings Claude passed, waiting times) after
-it.
+Next: bids beside auto-bids (part 26, below), the category from the title (part 28), dark mode (part 31), then the
+comparison's order: tablet and Chromebook layouts, the apps catching up, background checks; with the availability calendar
+for the ad spots, customer analytics, month-end and the smaller additions (Book a Courier, shipping templates in the apps,
+sampling listings Claude passed, waiting times) after it.
 
 ## Stage 6, part 26: bids and auto-bids, with a limit on a bid (built)
 
@@ -1229,9 +1229,9 @@ Rory (27 December 2026 in Auckland, "remove Trademe wording from everywhere"): T
 see (52 places in the terms, seller terms and Help, and more on the dealer, staff and developer pages) and out of the
 code, its tests and its guides, which say "the reference site". The rules are the same. Our own records keep it, because
 they say what each rule is based on: `docs/`, `CLAUDE.md`, and the comments of the database's older steps, which are never
-edited. `tests/unit/names.test.mjs` reads every file and fails if it comes back. Register section 104. For Rory: the
-repository is public, so those records and the code's history can be read by anyone until he makes it private; and
-Autobiller and Deal Booster are names Trade Me uses too.
+edited. `tests/unit/names.test.mjs` reads every file and fails if it comes back. Register section 104. The
+repository is public until Rory makes it private, which he'll do before launch (27 December 2026); and Autobiller and Deal
+Booster, names Trade Me uses too, are AutoPay and Dealer Ads now (part 30, below).
 
 ## Stage 6, part 28: a category from the title (built)
 
@@ -1251,5 +1251,40 @@ the first website and the Expo app.
 Found on the way: the details step offered "2018 Toyota HiLux" in place of a title that already said more than that. It
 only offers one now when theirs leaves something out.
 
-For Rory: Trade Me Motors also has places for boat parts and accessories, and for motorbike parts and gear. Ours don't, so
-an outboard on its own goes in Boats & marine and a helmet in Car parts & accessories.
+Trade Me Motors also has places for boat parts and accessories, and for motorbike parts and gear. So does ours now (part 29,
+below).
+
+## Stage 6, part 29: places for motorbike parts, motorbike clothing and boat parts (built)
+
+Rory (27 December 2026 in Auckland, "Yes seperate catergories like Trademe"): three new categories, so there are sixteen.
+Motorbike parts & accessories, Motorbike helmets & clothing and Boat parts & accessories (outboards too) sit beside Car parts
+& accessories and Car stereos. The five are "parts and gear", and all follow the rules car parts already had: free to list, a
+success fee when one sells, by auction or Buy Now, with a condition, a quantity and shipping. A car or motorbike part says
+what it suits; clothing, boat parts and stereos have a brand of their own. Searching one shows "Also see" for what goes with
+it (motorbikes, their parts, their gear). The search bar, the title's suggestions, the photo search, stock files, the online
+shop and both APIs all know them. On the website and in both apps. Migration 155, register section 106.
+
+Found and fixed on the way: the website's pages had a thin white margin round the edge of the screen, Refine's row ran off the
+side of a phone, and a Buy Now only listing's top button said "Place bid".
+
+## Stage 6, part 30: two names of our own (built)
+
+Rory (27 December 2026 in Auckland, "Find us names that mean the same thing that Australians will understand"): what was
+Autobiller is AutoPay, which is what Telstra and Westpac already call it, and what was Deal Booster is Dealer Ads. They're
+changed everywhere: words, web addresses, code and the database. Nothing else about either changed. Neither has been searched
+for on IP Australia's trade mark register yet: that's for before launch, with Tyrebiter's own name. Migration 156, register
+section 107.
+
+## Stage 6, part 31: dark mode in both apps (built)
+
+Rory (27 December 2026 in Auckland, "And next build 5"): the comparison's fifth build. Trade Me's apps go dark when the phone
+does. Ours do now, on Android and iPhone, changing as the phone changes, with no switch of their own. The bright flavour
+colours stay exactly as they are day and night, because they're what makes it ours; the greys around them trade places. One
+list of colours (`src/lib/appLooks.ts`) says what each is for and is written into both apps, and a check holds every pair of
+words and what's behind them to the accessibility standard. Every Android screen was looked at in both looks, and 24 of them
+are drawn at night on every change. The website stays light. No migration; register section 108.
+
+Found and fixed on the way: links and quiet words in the yellow and green boxes were too pale to read easily, on the website
+too; the edge of a box that isn't ticked was nearly invisible; and the numbered steps after a sale didn't line up.
+
+Next: the comparison's sixth build, tablet and Chromebook layouts.

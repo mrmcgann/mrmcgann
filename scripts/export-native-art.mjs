@@ -10,7 +10,7 @@
 //   iPhone:  Looks.swift, and the launch screen's and accent's colours in the asset catalogue
 // CI runs it with --check and fails when the apps are out of step.
 import fs from 'node:fs';
-import { DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED } from '../src/lib/appLooks.ts';
+import { BRIGHT_LINK, DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED } from '../src/lib/appLooks.ts';
 
 const root = new URL('../', import.meta.url);
 const source = fs.readFileSync(new URL('web/src/app/shared/car-art.ts', root), 'utf8');
@@ -232,6 +232,9 @@ ${Object.entries(FLAVOURS).map(([k, c]) => `    val ${k} = ${kotlin(c)}`).join('
 
     /** The two white words go on; dark words go on the rest. */
     val deep = setOf(${DEEP_FLAVOURS.join(', ')})
+
+    /** A link on one of the bright ones. */
+    val link = ${kotlin(BRIGHT_LINK)}
 }
 `);
 for (const [look, dir] of [['light', 'values'], ['dark', 'values-night']]) {
@@ -257,6 +260,9 @@ ${Object.entries(FLAVOURS).map(([k, c]) => `    static let ${k} = Color(hex: ${s
 
     /// Dark words on a bright flavour, or on a white label over a photo: the light look's ink, day and night.
     static let brightInk = Color(hex: ${swift(LOOKS.light.ink)})
+
+    /// A link on a bright flavour.
+    static let brightLink = Color(hex: ${swift(BRIGHT_LINK)})
 
     /// What dark words go on in both looks, and the two flavours white ones go on.
     static let bright: Set<Color> = [.white, ${Object.keys(FLAVOURS).filter((k) => !DEEP_FLAVOURS.includes(k)).join(', ')}]

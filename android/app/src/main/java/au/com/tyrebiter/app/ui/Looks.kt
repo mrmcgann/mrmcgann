@@ -24,7 +24,7 @@ val LightLook = Look(
     onInk = Color(0xFFFFFFFF), night = Color(0xFF1D1D1F), blue = Color(0xFF2F5BFF), blueFill = Color(0xFF2F5BFF),
     grapeInk = Color(0xFF7A42E0), urgent = Color(0xFFC2410C), online = Color(0xFF16A34A), badBg = Color(0xFFFFE3EA),
     badInk = Color(0xFFB4123E), badFill = Color(0xFFB4123E), okBg = Color(0xFFDDF7EA), okInk = Color(0xFF0B6B43),
-    sunSoft = Color(0x59FFC93C), sunFaint = Color(0x29FFC93C), skySoft = Color(0x4033C4F2), berrySoft = Color(0x2EFF4F79),
+    sunSoft = Color(0x40FFC93C), sunFaint = Color(0x29FFC93C), skySoft = Color(0x4033C4F2), berrySoft = Color(0x2EFF4F79),
     blueSoft = Color(0x142F5BFF),
 )
 
@@ -62,4 +62,7 @@ object Flavour {
 
     /** The two white words go on; dark words go on the rest. */
     val deep = setOf(grape, blueberry)
+
+    /** A link on one of the bright ones. */
+    val link = Color(0xFF1D3FCC)
 }
