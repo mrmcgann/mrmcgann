@@ -3,9 +3,11 @@ package au.com.tyrebiter.app
 import au.com.tyrebiter.app.data.EditSaved
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPlan
+import au.com.tyrebiter.app.data.PlanAnswer
 import au.com.tyrebiter.app.data.PlanPaid
 import au.com.tyrebiter.app.data.Plans
 import au.com.tyrebiter.app.data.SellLines
+import au.com.tyrebiter.app.data.ShipRow
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
@@ -13,6 +15,7 @@ import au.com.tyrebiter.app.data.addListingPhoto
 import au.com.tyrebiter.app.data.listingDraft
 import au.com.tyrebiter.app.data.payPlan
 import au.com.tyrebiter.app.data.planView
+import au.com.tyrebiter.app.data.planViewOf
 import au.com.tyrebiter.app.data.saveEdit
 import au.com.tyrebiter.app.data.saveListing
 import au.com.tyrebiter.app.ui.Route
@@ -66,10 +69,10 @@ class SellingTest {
         for (c in list("closesLine")) assertEquals(c.str("out"), SellLines.closesLine(c.str("when")!!))
         for (c in list("titleExample")) assertEquals(c.str("out"), SellLines.titleExample(words.titleExamples[c.str("category")], c.str("suggestion")))
         // a live listing, changed until the first bid
-        assertEquals(4, list("saved").size)
+        assertEquals(6, list("saved").size)
         for (c in list("kindLive")) assertEquals(c.str("out"), SellLines.kindLive(c.str("label")!!, c.str("one")!!))
         for (c in list("closesLive")) assertEquals(c.str("out"), SellLines.closesLive(c.str("when")!!))
-        for (c in list("saved")) assertEquals("$c", c.str("out"), SellLines.saved(c.str("paid"), c.str("closes")))
+        for (c in list("saved")) assertEquals("$c", c.str("out"), SellLines.saved(c.str("paid"), c.str("closes"), c["account"]?.jsonPrimitive?.content == "true"))
         for (c in list("payAndSave")) assertEquals(c.str("out"), SellLines.payAndSave(c.num("due")))
     }
 
@@ -104,6 +107,11 @@ class SellingTest {
         for (c in list("included", plan)) assertEquals(c.str("out"), SellLines.included(c.str("pkg")!!))
         for (c in list("subtitleHint", plan)) assertEquals(c.str("out"), SellLines.subtitleHint(c.int("max")!!))
         for (c in list("due", plan)) assertEquals(c.str("out"), SellLines.due(c.num("due")))
+        assertEquals(8, list("under", plan).size)
+        for (c in list("under", plan)) {
+            val answer = PlanAnswer(1, if (c.bool("live")) "live" else "draft", asking = c.bool("asking"), prices = c["prices"] as? JsonObject)
+            assertEquals("$c", c.str("out"), SellLines.planUnder(c.num("due"), c.bool("onAccount"), planViewOf(answer), words))
+        }
         for (c in list("fromBalance", plan)) assertEquals(c.str("out"), SellLines.fromBalance(c.str("balance")!!))
         for (c in list("balanceShort", plan)) assertEquals(c.str("out"), SellLines.balanceShort(c.str("balance")!!))
         assertEquals(6, list("go", plan).size)
@@ -155,7 +163,7 @@ class SellingTest {
                 // a higher price band: the amount, until it's sent back as pay
                 "POST" to "/api/listings" -> if (r.str("op") == "edit") {
                     if (r.json?.containsKey("pay") == true) 200 to """{"ok":true,"paid":20,"ends_at":"2026-12-26T08:00:00+00:00","extended":false}"""
-                    else 402 to """{"error":"It's now in a higher price band: ${'$'}20 to pay.","code":"edit_fee","due":20}"""
+                    else 402 to """{"error":"It's now in a higher price band: ${'$'}20 to pay.","code":"edit_fee","due":20,"account":true}"""
                 } else {
                     200 to """{"ok":true,"id":42}"""
                 }
@@ -182,7 +190,7 @@ class SellingTest {
         assertEquals("https://p/a.jpg", draft.photos.first().url)
         assertEquals("32500", draft.form.text("asking_price"))
         assertTrue(draft.form.flag("near_offer") && draft.confirmed && draft.mediaMax == 20)
-        assertEquals("Brisbane" to "0", draft.form.shipping.first())
+        assertEquals(ShipRow("Brisbane", "0"), draft.form.shipping.first())
         assertEquals("064000", draft.bank?.bsb)
 
         val photo = api.addListingPhoto(42, byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()))
@@ -195,7 +203,7 @@ class SellingTest {
         assertTrue(view.asking && view.band == 4 && view.balance == 51.0 && view.classifiedDays == 60)
         assertEquals(29.0, view.packagePrices.getValue("standard"), 0.0)
         val paid = api.payPlan(42, ListingPlan("standard"), buildJsonObject { put("subtitle", JsonNull) })
-        assertEquals(PlanPaid(false, "it needs at least one photo"), paid)
+        assertEquals(PlanPaid(paid = true, liveError = "it needs at least one photo"), paid)
         val pay = fake.requests.last()
         assertEquals("balance", pay.str("method"))
         assertEquals("standard", pay.json?.get("plan")?.jsonObject?.get("package")?.jsonPrimitive?.content)
@@ -205,9 +213,9 @@ class SellingTest {
         assertTrue(live.status == "live" && live.edit?.state == "open" && live.edit.locks.contains("state"))
         assertEquals("2026-12-26T08:00:00+00:00", live.edit?.closes)
         val fee = failure { api.saveEdit(43, live.form) }
-        assertTrue(fee.code == "edit_fee" && fee.due == 20.0 && fee.message.contains("$20"))
+        assertTrue(fee.code == "edit_fee" && fee.due == 20.0 && fee.account && fee.message.contains("$20"))
         assertTrue(fake.requests.last().str("op") == "edit" && fake.requests.last().str("id") == "43" && fake.requests.last().json?.containsKey("pay") == false)
-        val saved = api.saveEdit(43, live.form, 20.0)
+        val saved = api.saveEdit(43, live.form, pay = 20.0)
         assertEquals(EditSaved(20.0, "2026-12-26T08:00:00+00:00", false), saved)
         assertEquals("20.0", fake.requests.last().str("pay"))
     }

@@ -73,6 +73,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.Category
 import au.com.tyrebiter.app.data.CategoryIdea
+import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.ListField
 import au.com.tyrebiter.app.data.ListingConfirm
 import au.com.tyrebiter.app.data.ListingForm
@@ -83,6 +84,8 @@ import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
 import au.com.tyrebiter.app.data.SellerBank
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.ShipRow
+import au.com.tyrebiter.app.data.ShippingTemplate
 import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.VideoWords
 import au.com.tyrebiter.app.data.Words
@@ -98,6 +101,7 @@ import au.com.tyrebiter.app.data.removeListingPhoto
 import au.com.tyrebiter.app.data.saveEdit
 import au.com.tyrebiter.app.data.saveListing
 import au.com.tyrebiter.app.data.setVideo
+import au.com.tyrebiter.app.data.shippingTemplates
 import au.com.tyrebiter.app.data.titleCategory
 import coil3.compose.AsyncImage
 import java.io.ByteArrayOutputStream
@@ -120,8 +124,9 @@ import kotlinx.coroutines.withContext
 /** What List an item ended with: live, or paid but not live yet (and why). */
 data class ListDone(val live: Boolean, val message: String)
 
-/** A live listing's change into a higher price band: what it costs, asked before it comes off the balance. */
-data class EditFee(val due: Double, val text: String)
+/** A live listing's change into a higher price band: what it costs, asked before it comes off the balance or goes on a
+ *  business's monthly account. */
+data class EditFee(val due: Double, val text: String, val account: Boolean = false)
 
 /** The parts of a live listing that can change, each its own tab (the website's EDIT_STEPS). */
 val EDIT_STEPS = listOf("details", "photos", "price", "delivery")
@@ -187,6 +192,10 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     val folded: Boolean get() = !listOpen && says?.ideas.orEmpty().any { it.category == form.category }
     val typedTitle: String get() = form.text("title").trim()
 
+    /** Their shipping templates (migration 92), and the one it's on: its pick-up and shipping, until they change either. */
+    var templates by mutableStateOf<List<ShippingTemplate>>(emptyList())
+    var template by mutableStateOf<Long?>(null)
+
     val editing: Boolean get() = editState == "open"
     fun isLocked(key: String): Boolean = editing && key in locks
 
@@ -217,6 +226,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                 mediaMax = d.mediaMax
                 video = d.video
                 videoStore = d.videoStore
+                template = d.shipTemplate
                 confirmed = d.confirmed
                 address = d.address
                 addressNotes = d.addressNotes
@@ -245,6 +255,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         mediaMax = 10
         video = null
         videoStore = false
+        template = null
         videoText = ""
         videoBusy = null
         videoProblem = null
@@ -381,7 +392,9 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         viewModelScope.launch {
             try {
                 first()
-                id = api.saveListing(id, step, form)
+                val fresh = id == null
+                id = api.saveListing(id, step, form, template)
+                if (fresh) media()
                 if (next != null) step = next
                 then()
             } catch (c: CancellationException) {
@@ -392,6 +405,48 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                 busy = false
             }
         }
+    }
+
+    /** What a new draft can have: how many photos, and whether its seller has a store on show (a part's video is a store's). */
+    private suspend fun media() {
+        val draft = try {
+            api.listingDraft(id ?: return)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            return
+        }
+        mediaMax = draft.mediaMax
+        videoStore = draft.videoStore
+    }
+
+    /**
+     * Their templates, read as the Shipping step opens and again once they're back from changing them: the one it's on may
+     * have changed (it takes what's in it now), or gone (it keeps its shipping). Without them, the step's as it was.
+     */
+    suspend fun loadTemplates() {
+        try {
+            templates = api.shippingTemplates().templates
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            return
+        }
+        if (template != null) useTemplate(template)
+    }
+
+    /** On one of their templates: its pick-up and shipping filled in. None: what's there stays, off any template. */
+    fun useTemplate(to: Long?) {
+        val t = templates.firstOrNull { it.id == to }
+        template = t?.id
+        if (t != null) form = form.with(t)
+        problem = null
+    }
+
+    /** Pick-up or shipping changed here: it comes off its template. */
+    fun ship(change: (ListingForm) -> ListingForm) {
+        form = change(form)
+        template = null
     }
 
     /** The photos it has room for: its photos and video together are the listing's most (migration 124). */
@@ -529,25 +584,27 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
 
     /**
      * Saves a live listing's change, every part together, checked by the API in the website's words; a higher price band
-     * asks to pay the difference first ([fee]), then [pay] is sent back to take it from the balance.
+     * asks to pay the difference first ([fee]), then [pay] is sent back to take it from the balance or put it on the account.
      */
     fun saveEdit(pay: Double? = null, closeLabel: (String?) -> String) {
         val lotId = id ?: return
         if (busy) return
+        // agreed to on the screen: it says whether the difference comes off the balance or goes on the business's account
+        val account = pay != null && fee?.account == true
         busy = true
         problem = null
         saved = null
         viewModelScope.launch {
             try {
-                val d = api.saveEdit(lotId, form, pay)
+                val d = api.saveEdit(lotId, form, template, pay)
                 fee = null
                 d.endsAt?.let { closes = it }
-                saved = SellLines.saved(if (d.paid > 0) MemberWords.moneyAuto(d.paid) else null, if (d.extended && d.endsAt != null) closeLabel(d.endsAt) else null)
+                saved = SellLines.saved(if (d.paid > 0) MemberWords.moneyAuto(d.paid) else null, if (d.extended && d.endsAt != null) closeLabel(d.endsAt) else null, account)
             } catch (c: CancellationException) {
                 throw c
             } catch (e: ApiFailure) {
                 if (e.code == "edit_fee") {
-                    fee = EditFee(e.due ?: 0.0, e.message)
+                    fee = EditFee(e.due ?: 0.0, e.message, e.account)
                 } else {
                     fee = null
                     problem = member.words(e)
@@ -582,6 +639,8 @@ fun ListItemScreen(route: Route.ListItem, shared: Shared, nav: Nav) {
     // back on screen (from topping up, say): how it's shown is read again, with the balance as it is now
     val plan = model.plan
     LaunchedEffect(plan) { plan?.load() }
+    // their shipping templates, for the Shipping step (and again once they're back from changing one)
+    LaunchedEffect(model.step, model.loaded) { if (model.loaded && model.step == "delivery") model.loadTemplates() }
     // what its title says, as they type it on the first step (register section 105)
     LaunchedEffect(model.typedTitle, model.step, model.loaded) { if (model.loaded && model.step == "category" && !model.editing) model.titleTyped() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
@@ -1056,7 +1115,7 @@ private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, p
         model.fee?.let { fee ->
             Filled(C.sunSoft, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) {
                 Text(fee.text, style = T.body)
-                PillButton(if (model.busy) w.list["saving"] else SellLines.payAndSave(fee.due), { model.saveEdit(fee.due, closeLabel) }, Modifier.fillMaxWidth(), enabled = !model.busy)
+                PillButton(if (model.busy) w.list["saving"] else if (fee.account) shared.words.invoicing.edit(fee.due) else SellLines.payAndSave(fee.due), { model.saveEdit(fee.due, closeLabel) }, Modifier.fillMaxWidth(), enabled = !model.busy)
                 PillButton(w.list["keepPrice"], { model.fee = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !model.busy)
             }
         }
@@ -1089,6 +1148,24 @@ private fun LockedView(model: ListItemModel, id: Long, state: String, shared: Sh
     }
 }
 
+/**
+ * One of their shipping templates (migration 92), its pick-up and shipping filled in below; changing either takes it off.
+ * And on to their templates, to make one or change one.
+ */
+@Composable
+private fun TemplateChoice(model: ListItemModel, shared: Shared, nav: Nav) {
+    val tw = shared.words.templates
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(tw["pick"], style = T.label)
+        if (model.templates.isNotEmpty()) {
+            val options = listOf(FilterOption("", tw["pickNone"])) + model.templates.map { FilterOption("${it.id}", it.name) }
+            SelectBox(tw["pick"], options, model.template?.toString().orEmpty(), Modifier.fillMaxWidth()) { model.useTemplate(it.toLongOrNull()) }
+            model.templates.firstOrNull { it.id == model.template }?.let { Text(tw["pickOn", mapOf("name" to it.name)], style = T.small) }
+        }
+        TextLink(tw["manage"], { nav.push(Route.ShippingTemplates) })
+    }
+}
+
 @Composable
 private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val w = model.w
@@ -1096,38 +1173,16 @@ private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val methods = form.list("pay_methods")
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StepHead(w.list["delivery"])
-        Text(w.list["pickup"], style = T.label)
-        w.pickups.forEach { p -> RadioRow(p.label, form.text("pickup") == p.id) { model.form = model.form.with("pickup", p.id) } }
-        // shipping, one of the reference site's ways (migration 90): free, the seller's costs, arranged after the sale, or none
-        if (form.text("pickup") == "must") {
-            Text(w.list["shipMust"], style = T.small)
-        } else {
-            Text(w.list["shipping"], style = T.label)
-            // "No shipping" only while it can be picked up (the website's shipModes())
-            w.shipModes.filter { it.id != "none" || form.text("pickup") != "none" }.forEach { m ->
-                RadioRow(m.label, form.shipMode == m.id) { model.form = model.form.withShipMode(m.id) }
-            }
-            when (form.shipMode) {
-                "free" -> Text(w.list["shipFreeHint"], style = T.small)
-                "later" -> Text(w.list["shipLaterHint"], style = T.small)
-                "costs" -> {
-                    form.shipping.forEachIndexed { i, (label, cost) ->
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Field(w.list["shipping"], label, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) v to s.second else s }) }, Modifier.weight(1f), placeholder = w.list["shipWhere"])
-                            Field("$", cost, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) s.first to v else s }) }, Modifier.width(96.dp), kind = FieldKind.Decimal)
-                            TextLink(w.list["remove"], { model.form = model.form.withShipping(model.form.shipping.filterIndexed { j, _ -> j != i }) }, Modifier.padding(bottom = 10.dp), colour = C.badInk)
-                        }
-                    }
-                    if (form.shipping.size < w.shipMax) TextLink(w.list["addShip"], { model.form = model.form.withShipping(model.form.shipping + ("" to "")) })
-                    Text(w.list["shipHint"], style = T.small)
-                    // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
-                    if (model.buyOnly(shared) && (form.text("quantity").toIntOrNull() ?: 1) > 1) {
-                        Text(w.list["shipPer"], style = T.label)
-                        w.shipPers.forEach { p -> RadioRow(p.label, form.text("ship_per").ifEmpty { "item" } == p.id) { model.form = model.form.with("ship_per", p.id) } }
-                    }
-                }
-            }
-        }
+        TemplateChoice(model, shared, nav)
+        // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
+        ShippingParts(
+            form, w, shared.words.templates, several = model.buyOnly(shared) && (form.text("quantity").toIntOrNull() ?: 1) > 1,
+            ShippingChanges(
+                pickup = { p -> model.ship { it.with("pickup", p) } }, mode = { m -> model.ship { it.withShipMode(m) } }, rows = { r -> model.ship { it.withShipping(r) } },
+                add = { model.ship { it.withShipping(it.shipping + ShipRow()) } }, remove = { i -> model.ship { it.withShipping(it.shipping.filterIndexed { j, _ -> j != i }) } },
+                per = { p -> model.ship { it.with("ship_per", p) } },
+            ),
+        )
         Text(w.list["payHow"], style = T.label)
         w.payMethods.forEach { m ->
             CheckRow(m.label, m.id in methods) { model.form = model.form.with("pay_methods", if (m.id in methods) methods - m.id else methods + m.id) }
@@ -1153,7 +1208,7 @@ private fun ConfirmStep(model: ListItemModel, shared: Shared, nav: Nav) {
             StepHead(w.done["plan"])
             Text(w.done["planLine"], style = T.muted)
             TextLink(w.done["changeDetails"], { model.go("details") })
-            PlanPicker(plan, nav, shared.words.autopay.pay["covers"] ?: "") { live, message -> model.finish(live, message) }
+            PlanPicker(plan, shared, nav) { live, message -> model.finish(live, message) }
         }
         return
     }
@@ -1235,25 +1290,28 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
     }
 }
 
-/** One choice of several (pick-up), as a row with its circle. */
+/** One choice of several (pick-up, how to pay), as a row with its circle: what it costs at its end ([detail]), or a line under it. */
 @Composable
-fun RadioRow(label: String, on: Boolean, detail: String? = null, enabled: Boolean = true, pick: () -> Unit) {
+fun RadioRow(label: String, on: Boolean, detail: String? = null, enabled: Boolean = true, under: String? = null, pick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.6f).background(C.soft, RoundedCornerShape(Shape.field))
             .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = pick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.blue else C.muted, CircleShape))
-        Text(label, style = T.body, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = T.body)
+            if (!under.isNullOrEmpty()) Text(under, style = T.small)
+        }
         if (!detail.isNullOrEmpty()) Text(detail, style = T.strong)
     }
 }
 
-/** A box to tick (a way to pay, a promise, an extra), as a row. */
+/** A box to tick (a way to pay, a promise, an extra), as a row; quiet while it can't be changed. */
 @Composable
-fun CheckRow(label: String, on: Boolean, toggle: () -> Unit) {
+fun CheckRow(label: String, on: Boolean, enabled: Boolean = true, toggle: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(value = on, role = Role.Checkbox, onValueChange = { toggle() }).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.6f).toggleable(value = on, enabled = enabled, role = Role.Checkbox, onValueChange = { toggle() }).padding(vertical = 4.dp),
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(

@@ -1,7 +1,6 @@
 package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -29,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -218,21 +214,5 @@ fun CardFace(brand: String, last4: String, gone: Boolean = false) {
         contentAlignment = Alignment.BottomEnd,
     ) {
         Text(last4, style = T.small.copy(fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = if (gone) C.muted else Color.White))
-    }
-}
-
-/** A way to pay by card in the top-up: a saved card (its name and expiry) or a new card, chosen like a radio button. */
-@Composable
-fun CardChoice(title: String, sub: String?, on: Boolean, pick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(16.dp)).border(1.5.dp, if (on) C.ink else C.line, RoundedCornerShape(16.dp))
-            .selectable(selected = on, role = Role.RadioButton, onClick = pick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.ink else C.muted, CircleShape))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = T.strong)
-            if (!sub.isNullOrEmpty()) Text(sub, style = T.small)
-        }
     }
 }

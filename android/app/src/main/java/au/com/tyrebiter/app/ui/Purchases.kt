@@ -297,20 +297,20 @@ fun PurchaseContent(
             }
         }
         if (d.cancelled && c?.cancelledBy == null) Notice(BuyLines.purchaseCancelled(p.cancelReason == "buyer_default"))
-        // its dispute report (migration 96): where the latest is up to, and filing one while it can be (the website's pages)
+        // its dispute report (migration 96): where the latest is up to, and filing one while it can be
         val dw = words.dispute
         val report = c?.dispute
         TradeLines.disputeLine(report, seller = false, words = dw)?.let { line ->
             Filled(C.panel, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(16.dp), gap = 6.dp) {
-                Text(dw.heading, style = T.strong)
+                Text(dw["heading"], style = T.strong)
                 Text(line, style = T.body)
-                TextLink(dw.see, { nav.web("/account/disputes/${report?.id}") })
+                report?.let { TextLink(dw["see"], { nav.push(Route.Dispute(it.id)) }) }
             }
         }
         if (d.canFileDispute()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(dw.fileLead, style = T.small)
-                TextLink(dw.file, { nav.web("/account/invoices/${p.id}/dispute") })
+                Text(dw["fileLead"], style = T.small)
+                TextLink(dw["file"], { nav.push(Route.FileDispute(p.id)) })
             }
         }
         // feedback both ways: once it's paid for, or after a sale that fell through

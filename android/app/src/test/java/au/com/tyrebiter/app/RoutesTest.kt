@@ -27,4 +27,13 @@ class RoutesTest {
         assertNull(Route.fromLink(null))
         assertNull(Route.from("join:9"))
     }
+
+    /** Beside a wide window's menu, the page a screen is under is the one that's marked, however it was opened. */
+    @Test fun theMenusPage() {
+        for (r in listOf(Route.MyListings("sold"), Route.MyListing(10717), Route.ShippingTemplates)) assertEquals(Route.MyListings(), r.menu)
+        for (r in listOf(Route.Purchases, Route.Purchase("5a0c"), Route.FileDispute("5a0c"))) assertEquals(Route.Purchases, r.menu)
+        for (r in listOf(Route.Chats, Route.Chat(3), Route.LotChat(10716))) assertEquals(Route.Chats, r.menu)
+        for (r in listOf(Route.Help("h-scams"), Route.Legal("terms"))) assertEquals(Route.Help(), r.menu)
+        for (r in listOf(Route.Account, Route.Balance, Route.Dispute(31))) assertEquals(r, r.menu)
+    }
 }

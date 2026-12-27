@@ -195,8 +195,8 @@ fun TopUpBox(
         if (chosen == "card" && saved.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(cw.payWord("which"), style = T.label)
-                saved.forEach { c -> CardChoice(c.name, cw.line(c), savedCard?.id == c.id) { pick = c.id } }
-                CardChoice(cw.payWord(if (config?.googlePayOn != null) "newGoogle" else "newCard"), null, savedCard == null) { pick = 0L }
+                saved.forEach { c -> RadioRow(c.name, savedCard?.id == c.id, under = cw.line(c)) { pick = c.id } }
+                RadioRow(cw.payWord(if (config?.googlePayOn != null) "newGoogle" else "newCard"), savedCard == null) { pick = 0L }
             }
         }
         if (chosen == "card" && manage != null) TextLink((if (saved.isEmpty()) cw.payWord("save") else cw.payWord("manage")) + " ›", manage)
@@ -237,7 +237,7 @@ fun TopUpBox(
                                 r.authenticate && secret != null && !key.isNullOrEmpty() -> when (val outcome = cards.authenticate(key, secret)) {
                                     CardOutcome.Paid -> {
                                         val ok = r.intentId?.let { runCatching { member.api.confirmCardTopUp(it) }.getOrDefault(false) } ?: false
-                                        if (ok) done(true) else note = cw.payWord("checking")
+                                        if (ok) done(true) else note = cw.payWord("through")
                                     }
                                     CardOutcome.Cancelled -> {}
                                     is CardOutcome.Failed -> error = outcome.message

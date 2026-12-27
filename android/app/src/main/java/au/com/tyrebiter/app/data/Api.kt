@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -446,6 +447,8 @@ class ApiFailure(
     val blockers: List<String> = emptyList(),
     /** What it costs to go ahead (a live listing's change into a higher price band: code "edit_fee"). */
     val due: Double? = null,
+    /** And that it goes on the business's monthly account (migration 82), not off the balance. */
+    val account: Boolean = false,
 ) : IOException(message) {
     val offline: Boolean get() = status == 0
     /** Not signed in (or not any more): the member signs in again. */
@@ -466,7 +469,8 @@ class ApiFailure(
             val message = (o?.get("error") as? JsonPrimitive)?.contentOrNull ?: fields.values.sorted().firstOrNull() ?: FALLBACK
             val blockers = (o?.get("blockers") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
             val due = (o?.get("due") as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() }?.takeIf { it.isFinite() }
-            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers, due)
+            val account = (o?.get("account") as? JsonPrimitive)?.booleanOrNull == true
+            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers, due, account)
         }
     }
 }

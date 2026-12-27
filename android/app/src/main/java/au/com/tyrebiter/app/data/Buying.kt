@@ -617,7 +617,7 @@ object BuyLines {
     // ---- how it gets to the buyer, and how they pay
 
     /** String(v ?? "") as JavaScript writes it: nothing (or null) is no text. */
-    private fun jsText(v: JsonElement?): String = when (v) {
+    internal fun jsText(v: JsonElement?): String = when (v) {
         null, JsonNull -> ""
         is JsonPrimitive -> if (v.isString) v.content else v.booleanOrNull?.toString() ?: v.doubleOrNull?.let { MemberWords.plain(it) } ?: v.content
         is JsonArray, is JsonObject -> ""

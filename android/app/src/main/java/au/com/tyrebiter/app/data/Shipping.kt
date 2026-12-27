@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app.data
 
+import java.util.Locale
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -159,6 +160,13 @@ object ShipLines {
     fun shipDestName(code: String?): String {
         val c = destOf(code) ?: return ""
         return if (c == "AU") "Australia-wide" else stateNames[c] ?: c
+    }
+
+    /** A shipping cost in its box, while it isn't being typed: "15", "8.50", and nothing where there's none (costText()). */
+    fun costText(cost: Double?): String = when {
+        cost == null || !cost.isFinite() -> ""
+        cost % 1.0 == 0.0 -> MemberWords.plain(cost)
+        else -> String.format(Locale.ROOT, "%.2f", cost)
     }
 
     /** A shipping option's limit: "Queensland only" (null when it goes Australia-wide or doesn't say; destOnly()). */

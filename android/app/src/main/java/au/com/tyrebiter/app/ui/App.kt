@@ -329,7 +329,10 @@ class Nav(
     val signIn: (Route?) -> Unit = {},
     val open: (String) -> Unit = {},
     val home: (Tab) -> Unit = {},
-)
+) {
+    /** The same, with a way back of the screen's own (out of a form it has open, say). */
+    fun backTo(back: () -> Unit) = Nav(go, back, push, web, signIn, open, home)
+}
 
 /**
  * The website in the phone's browser, never back into this app: the app opens some of the website's links itself (App
@@ -375,10 +378,13 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.LotChat -> Members(SignedOutKind.Account, shared, nav) { ChatScreen(null, route.lot, shared, nav) }
         Route.Purchases -> Members(SignedOutKind.Account, shared, nav) { PurchasesScreen(shared, nav) }
         is Route.Purchase -> Members(SignedOutKind.Account, shared, nav) { PurchaseScreen(route.id, shared, nav) }
+        is Route.Dispute -> Members(SignedOutKind.Account, shared, nav) { DisputeScreen(route, shared, nav) }
+        is Route.FileDispute -> Members(SignedOutKind.Account, shared, nav) { FileDisputeScreen(route.invoice, shared, nav) }
         is Route.Member -> MemberProfileScreen(route.name, api, shared, nav)
         is Route.ListItem -> Members(SignedOutKind.Selling, shared, nav) { ListItemScreen(route, shared, nav) }
         is Route.MyListings -> Members(SignedOutKind.Selling, shared, nav) { MyListingsScreen(route.tab, shared, nav) }
         is Route.MyListing -> Members(SignedOutKind.Selling, shared, nav) { MyListingScreen(route.id, shared, nav) }
+        Route.ShippingTemplates -> Members(SignedOutKind.Selling, shared, nav) { ShippingTemplatesScreen(shared, nav) }
         Route.Stores -> StoresScreen(api, shared, nav)
         is Route.Store -> StoreScreen(route, api, shared, nav)
         is Route.Compare -> CompareScreen(route, api, shared, nav)

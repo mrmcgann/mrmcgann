@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the app's own cache folders: "camera", where the camera app may write a photo for List an item, and
-     "invoices", where a PDF viewer may read a tax invoice the seller opened from My listings -->
+<!-- Only the app's own cache folders: "camera", where the camera app may write a photo for List an item or a
+     dispute report, and "invoices", where a PDF viewer may read a tax invoice the seller opened from My listings -->
 <paths>
     <cache-path name="camera" path="camera/" />
     <cache-path name="invoices" path="invoices/" />

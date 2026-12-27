@@ -6,9 +6,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 // Problems with a trade (migration 96; src/lib/shipping.ts and src/lib/disputes.ts): cancelling a sale that isn't sent a
-// week after the seller confirmed the payment (the reference site's rule), the refund the seller owes, and a dispute report. The
-// sentences are the website's, held to them by tests/fixtures/words/app.json's cancelLine, cancelledLine, refundLine and
-// disputeLine cases; the reasons and outcomes are shared.json's buy.dispute.
+// week after the seller confirmed the payment (the reference site's rule), the refund the seller owes, and where a dispute
+// report is up to (the report itself, and filing one, are Disputes.kt's). The sentences are the website's, held to them by
+// tests/fixtures/words/app.json's cancelLine, cancelledLine, refundLine and disputeLine cases; the reasons and outcomes are
+// shared.json's buy.dispute.
 
 /** A purchase's or a sale's latest dispute report (sale_contacts()' dispute): where it's up to, its days on the seller's clock. */
 @Serializable
@@ -21,28 +22,6 @@ data class DisputeSummary(
     @SerialName("closed_day") val closedDay: String? = null,
 ) {
     val open: Boolean get() = status == "open"
-}
-
-@Serializable
-data class DisputeReasonWords(val key: String = "", val label: String = "", val said: String = "")
-
-@Serializable
-data class DisputeOutcomeWords(val key: String = "", val label: String = "", val words: String = "")
-
-/** A dispute report's words (shared.json buy.dispute): a few lines, each reason and how one ended. */
-@Serializable
-data class DisputeWords(
-    val file: String = "",
-    val fileLead: String = "",
-    val see: String = "",
-    val answer: String = "",
-    val heading: String = "",
-    val reasons: List<DisputeReasonWords> = emptyList(),
-    val outcomes: List<DisputeOutcomeWords> = emptyList(),
-) {
-    /** A reason by its key (anything else is "Something else", the last). */
-    fun reason(key: String?): DisputeReasonWords? = reasons.firstOrNull { it.key == key } ?: reasons.lastOrNull()
-    fun outcomeWords(key: String?): String = outcomes.firstOrNull { it.key == key }?.words ?: ""
 }
 
 object TradeLines {

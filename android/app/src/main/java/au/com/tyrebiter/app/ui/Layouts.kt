@@ -32,9 +32,9 @@ val Route.spread: Spread get() = when (this) {
     is Route.RecentlyViewed, is Route.Stores, is Route.Store, is Route.Compare, is Route.Member, is Route.MyListings,
     is Route.Chats -> Spread.Full
     is Route.Search, is Route.Notifications, is Route.SavedSearches, is Route.Purchases, is Route.Purchase,
-    is Route.Chat, is Route.LotChat, is Route.ListItem, is Route.MyListing, is Route.Legal, is Route.Help,
-    is Route.Finance, is Route.Insurance -> Spread.Page
+    is Route.Chat, is Route.LotChat, is Route.ListItem, is Route.MyListing, is Route.ShippingTemplates,
+    is Route.Dispute, is Route.Legal, is Route.Help, is Route.Finance, is Route.Insurance -> Spread.Page
     is Route.Account, is Route.Details, is Route.Alerts, is Route.Balance, is Route.DeleteAccount, is Route.Security,
-    is Route.SavedCards -> Spread.Form
+    is Route.SavedCards, is Route.FileDispute -> Spread.Form
     is Route.SignIn, is Route.Join, is Route.Forgot -> Spread.Narrow
 }

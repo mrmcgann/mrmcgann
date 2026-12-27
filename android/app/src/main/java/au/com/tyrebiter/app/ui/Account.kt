@@ -106,17 +106,23 @@ private fun rememberSignOut(member: MemberSession, nav: Nav): Pair<Boolean, () -
     return busy to signOut
 }
 
-/** One of My Tyrebiter's pages in its menu: its name, what's in it (or a count of what's waiting), and where it goes. */
-private class MenuItem(val title: String, val route: Route, val icon: Ico, val sub: String? = null, val badge: Int = 0)
+/** One of My Tyrebiter's pages in its menu: its name, what's in it (or a count of what's waiting), and where it goes: a
+ *  screen here, or a page on the website ([web]). */
+private class MenuItem(val title: String, val route: Route?, val icon: Ico, val sub: String? = null, val badge: Int = 0, val web: String? = null) {
+    fun open(nav: Nav, here: (Route) -> Unit) { route?.let(here) ?: web?.let(nav.web) }
+}
 
 /** Every page My Tyrebiter's menu leads to, in order. */
 private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int): List<MenuItem> {
     val cards = shared.words.cards
     val chat = shared.words.chat
     val recent = shared.words.recent
+    val invoicing = shared.words.invoicing
     return listOfNotNull(
         MenuItem("Balance", Route.Balance, Ico.Wallet, MemberWords.moneyAuto(p.balance)),
         MenuItem(cards.word("menu"), Route.SavedCards, Ico.Card, cards.word("menuSub")),
+        // a business's monthly invoicing (migration 82) is run on the website
+        MenuItem(invoicing.title, null, Ico.Doc, invoicing.menu[if (p.invoicing?.hold != null) "hold" else "sub"], web = "/account/invoicing").takeIf { p.canInvoice },
         MenuItem("Notifications", Route.Notifications, Ico.Bell, badge = unread),
         MenuItem("Watchlists", Route.Watchlists, Ico.Heart, "${Words.count(p.watchCount)} watched"),
         MenuItem("Purchases", Route.Purchases, Ico.Tag, shared.words.account.purchasesTitle),
@@ -150,12 +156,12 @@ fun AccountMenu(at: Route, shared: Shared, nav: Nav) {
         ) {
             Text(Tab.Account.title, style = T.h, modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp).semantics { heading() })
             SideItem("Overview", Ico.Home, at == Route.Account) { open(Route.Account) }
-            SideItem("My listings", Ico.Truck, at is Route.MyListings || at is Route.MyListing) { open(Route.MyListings()) }
-            menuItems(me, p, shared, member.unread).filter { it.route.home == Tab.Account }.forEach { m ->
-                SideItem(m.title, m.icon, at::class == m.route::class, value = m.sub.takeIf { m.route == Route.Balance }) { open(m.route) }
+            SideItem("My listings", Ico.Truck, at.menu == Route.MyListings()) { open(Route.MyListings()) }
+            menuItems(me, p, shared, member.unread).filter { it.route == null || it.route.home == Tab.Account }.forEach { m ->
+                SideItem(m.title, m.icon, m.route != null && at.menu == m.route, value = m.sub.takeIf { m.route == Route.Balance }) { m.open(nav, open) }
             }
             HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = C.line)
-            SideItem("Help", Ico.Doc, at is Route.Help) { open(Route.Help()) }
+            SideItem("Help", Ico.Doc, at.menu == Route.Help()) { open(Route.Help()) }
             SideItem(shared.words.header[if (signingOut) "loggingOut" else "logOut"].orEmpty(), Ico.Back, false, pick = signOut)
             SideItem("Delete my account", Ico.Close, at == Route.DeleteAccount, tint = C.badInk) { open(Route.DeleteAccount) }
         }
@@ -210,7 +216,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
         // the menu, unless it's beside the page already (a wide window)
         val beside = LocalMenuBeside.current
         if (!beside) Column {
-            menuItems(me, p, shared, unread).forEach { m -> MenuRow(m.title, { nav.go(m.route) }, sub = m.sub, icon = m.icon, badge = m.badge) }
+            menuItems(me, p, shared, unread).forEach { m -> MenuRow(m.title, { m.open(nav, nav.go) }, sub = m.sub, icon = m.icon, badge = m.badge) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })

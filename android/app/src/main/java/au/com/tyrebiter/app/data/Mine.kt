@@ -144,7 +144,15 @@ data class SellerSale(
 
 /** A listing fee's tax invoice (one per payment: the listing, an upgrade, a higher price band). */
 @Serializable
-data class ListingFeeRow(val id: Long = 0, val status: String = "", val raised: Boolean = false)
+data class ListingFeeRow(
+    val id: Long = 0, val status: String = "", val raised: Boolean = false,
+    /** On the business's monthly account (migration 82): its tax invoice is the month's, by its number once it's issued. */
+    val account: Boolean = false, val invoice: String? = null,
+)
+
+/** A free promotion our team gave a listing (migration 83): what it is ("Premium"), and why. */
+@Serializable
+data class GivenPlan(val name: String = "", val why: String = "")
 
 /** The feedback both ways once it's sold (seller_lot_feedback()). */
 @Serializable
@@ -210,6 +218,7 @@ data class MyListing(
     val sale: SellerSale? = null,
     @SerialName("fee_paid") val feePaid: Boolean = true,
     val fees: List<ListingFeeRow> = emptyList(),
+    val given: List<GivenPlan> = emptyList(),
     val feedback: MyFeedback? = null,
     val ended: String? = null,
     val relist: Relisted? = null,
@@ -309,6 +318,9 @@ object MineLines {
     fun referred(bid: Double, by: String?) = "Bidding ended at ${money(bid)}, below your reserve. Decide by ${MemberWords.dateLong(by)}."
     fun offers(by: String?) = "Offers are open until ${MemberWords.dateLong(by)}."
     fun bidsTitle(n: Int) = "Bids ($n)"
+    /** A free promotion our team gave it: "Given by Tyrebiter: Premium, free (why)." (MY_WORDS.given). */
+    fun given(plan: String, why: String, words: WordSet): String =
+        MemberWords.fill(words[if (why.isEmpty()) "given" else "givenWhy"], mapOf("plan" to plan, "why" to why.replace(Regex("[.!?]$"), "")))
     /** A listing fee's tax invoice: the first payment, an upgrade, or the higher price band an edit moved it into. */
     fun feeInvoice(raised: Boolean, upgrade: Boolean, refunded: Boolean) =
         "${if (raised) "Higher price band tax invoice" else if (upgrade) "Upgrade tax invoice" else "Listing tax invoice"}${if (refunded) " (refunded)" else ""} ›"

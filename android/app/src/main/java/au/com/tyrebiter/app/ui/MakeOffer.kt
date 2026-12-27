@@ -361,7 +361,8 @@ fun MakeOfferForm(
         if (stock > 1) HowMany(buy.buyOnly["quantity"], quantity, stock, buy.buyOnly) { quantity = it }
         if (choices.isNotEmpty()) DeliveryPicker(choices, draft, buy.delivery, quantity, combine = combine) { draft = it }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DeliveryTotals(quantity * (typed ?: 0.0), draft.chosen(choices), buy.delivery, quantity, w["pay"])
+            // what they'd pay, once there's an amount
+            typed?.takeIf { it > 0 }?.let { DeliveryTotals(quantity * it, draft.chosen(choices), buy.delivery, quantity, w["pay"]) }
             Text(payNote, style = T.small)
         }
         Text(MemberWords.fill(w["rules"], mapOf("most" to "${MakeOffer.MOST}")), style = T.small)

@@ -130,7 +130,7 @@ class ShippingTest {
         }
         assertEquals("Cancel the sale", words.cancel["button"])
         assertTrue(words.cancel["confirmLead"].contains("{total}"))
-        assertEquals("File a dispute report", words.dispute.file)
+        assertEquals("File a dispute report", words.dispute["file"])
         assertEquals(6, words.dispute.reasons.size)
         assertEquals(5, words.dispute.outcomes.size)
         val p = json.decodeFromString(PurchaseDetail.serializer(), """
@@ -177,6 +177,7 @@ class ShippingTest {
     /** Shipping by destination (migration 94): app.json's shipPlace, reach and cardShipping cases, a card and a choice as
      *  the API sends them, and an address that must fit an option for one state. */
     @Test fun byDestination() {
+        for (c in list("costText")) assertEquals("$c", c.str("out"), ShipLines.costText(c["cost"]?.jsonPrimitive?.doubleOrNull))
         assertEquals(13, list("shipPlace").size)
         for (c in list("shipPlace")) {
             val code = c.str("code")

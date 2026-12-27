@@ -268,6 +268,8 @@ fun MyListingsContent(
                     if (shown.isEmpty()) Text(MineLines.noneInTab(w.tabs.firstOrNull { it.key == current }?.label.orEmpty()), style = T.muted)
                     CardGrid(min = 340.dp, even = true) { shown.forEach { l -> MyListingRow(l, shared) { nav.push(Route.MyListing(l.id)) } } }
                 }
+                // pick-up and shipping under a name, for as many listings as they like (migration 92)
+                TextLink(shared.words.templates["link"], { nav.push(Route.ShippingTemplates) })
                 TextLink(w.words["terms"], { nav.open("/seller-agreement") })
             }
             failed -> CantReach(retry)
@@ -509,7 +511,10 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
         Header(l, shared, nav)
         if (l.status != "draft") Facts(l, words)
         l.fees.forEachIndexed { k, fee ->
-            TextLink(if (fetching == fee.id) "…" else MineLines.feeInvoice(fee.raised, k > 0, fee.status == "refunded"), {
+            // on the business's account (migration 82): the month's invoice, once it's issued
+            val number = fee.invoice?.takeIf { fee.account }
+            if (fee.account && number == null) Text(shared.words.invoicing["nextInvoice"], style = T.label.copy(color = C.muted))
+            else TextLink(if (fetching == fee.id) "…" else number?.let(shared.words.invoicing::onInvoice) ?: MineLines.feeInvoice(fee.raised, k > 0, fee.status == "refunded"), {
                 if (fetching == null) {
                     fetching = fee.id
                     scope.launch {
@@ -526,6 +531,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 }
             })
         }
+        l.given.forEach { g -> Text(MineLines.given(g.name, g.why, words), style = T.label) }
         said?.let { (text, ok) -> Notice(text, ok = ok) }
         if ((l.status == "live" || l.status == "scheduled") && l.hasReserve) ReserveBox(l, shared, actions)
         // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
@@ -534,7 +540,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
         val plan: @Composable () -> Unit = {
             val holder = remember(l.id) { PlanState(member, shared.words.sell, l.id, scope) }
             LaunchedEffect(holder) { holder.load() }
-            PlanPicker(holder, nav, shared.words.autopay.pay["covers"] ?: "") { live, message ->
+            PlanPicker(holder, shared, nav) { live, message ->
                 said = message to live
                 planOpen = false
                 scope.launch { actions.reload() }
@@ -617,7 +623,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                     RelistRest(l, words, nav, busy) { relist() }
                 } else if (l.asking) {
                     // sold by an offer, then cancelled (migrations 142 and 150): the refund owed, then listing it again
-                    l.sale?.let { SaleBox(it, shared, actions, nav.web, nav.open) }
+                    l.sale?.let { SaleBox(it, shared, actions, nav) }
                     if (again != null) {
                         RelistedLink(again, words, nav)
                     } else {
@@ -628,7 +634,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 } else {
                     // a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it
                     val cancelled = l.sale
-                    if (cancelled != null) SaleBox(cancelled, shared, actions, nav.web, nav.open)
+                    if (cancelled != null) SaleBox(cancelled, shared, actions, nav)
                     else Text((if (l.bidCount > 0) MineLines.passedBids(l.currentBid) else words["passedNone"]) + if (again == null) " ${w.relistLine}" else "", style = T.muted)
                     if (again != null) RelistedLink(again, words, nav) else PillButton(words["listAgain"], { relist() }, enabled = !busy)
                 }
@@ -640,7 +646,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 // each purchase is under Sales; what's left after it closed can be listed again
                 if (l.left > 0) RelistRest(l, words, nav, busy) { relist() }
             } else {
-                l.sale?.let { SaleBox(it, shared, actions, nav.web, nav.open) }
+                l.sale?.let { SaleBox(it, shared, actions, nav) }
             }
         }
         // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
@@ -770,7 +776,7 @@ private fun Sales(l: MyListing, words: WordSet, shared: Shared, nav: Nav, action
             ) {
                 Text(MineLines.saleLine(x.quantity, x.price, x.at), style = T.strong)
                 val sale = x.sale
-                if (sale != null) SaleBox(sale, shared, actions, nav.web, nav.open) else Text(words["saleCancelled"], style = T.muted)
+                if (sale != null) SaleBox(sale, shared, actions, nav) else Text(words["saleCancelled"], style = T.muted)
                 x.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
             }
         }
@@ -821,7 +827,7 @@ private fun run(l: MyListing, shared: Shared, days: SellingDays) =
 
 /** The seller's side of a sale: who bought it, confirming the money's in, or a sale that fell through. */
 @Composable
-private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web: (String) -> Unit = {}, open: (String) -> Unit = web) {
+private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, nav: Nav) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -866,13 +872,13 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
         }
     }
 
-    // its dispute report (migration 96): what the buyer says, and the report on the website to give their side
+    // its dispute report (migration 96): what the buyer says, and the report to give their side
     val report = sale.dispute
     val dispW = shared.words.buy.dispute
     TradeLines.disputeLine(report, seller = true, words = dispW)?.let { line ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (report?.open == true) Notice(line) else Text(line, style = T.body)
-            TextLink(if (report?.open == true) dispW.answer else dispW.see, { web("/account/disputes/${report?.id}") })
+            report?.let { TextLink(dispW[if (it.open) "answer" else "see"], { nav.push(Route.Dispute(it.id)) }) }
         }
     }
     if (sale.cancelled) {
@@ -886,7 +892,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
             val relist = sale.problem?.relist
             if (sale.problem?.status == "approved" && relist != null) {
                 Text(ft["relisted"], style = T.body)
-                TextLink(ft["relistOpen"], { open("/sell/new?id=$relist") })
+                TextLink(ft["relistOpen"], { nav.open("/sell/new?id=$relist") })
             }
             sale.buyer?.let { b ->
                 Text(w["buyer"] + " " + (b.company?.takeIf { it.isNotEmpty() }?.let { "$it (${b.name})" } ?: b.name), style = T.body)
@@ -1016,7 +1022,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
         }
         if (options?.late == true) {
             Text(MemberWords.fill(ft["late"], mapOf("days" to "${FellThrough.APPLY_DAYS}")), style = T.small)
-            TextLink(ft["contact"], { open("/contact") })
+            TextLink(ft["contact"], { nav.open("/contact") })
         }
         if (reporting && options?.canTell == true) {
             Text(ft["title"], style = T.strong)

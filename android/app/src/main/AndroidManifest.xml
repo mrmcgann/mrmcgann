@@ -73,9 +73,11 @@
                 <data android:pathPrefix="/account/chats/" />
                 <data android:path="/account/recently-viewed" />
                 <data android:pathPrefix="/account/invoices/" />
+                <data android:pathPrefix="/account/disputes/" />
                 <data android:pathPrefix="/members/" />
                 <data android:path="/sell/new" />
                 <data android:path="/sell/dashboard" />
+                <data android:path="/sell/shipping-templates" />
                 <data android:path="/stores" />
                 <data android:pathPrefix="/stores/" />
                 <data android:path="/compare" />

@@ -53,6 +53,29 @@ data class PackageWords(val key: String = "", val name: String = "", val does: L
 @Serializable
 data class ExtraWords(val key: String = "", val name: String = "", val does: String = "")
 
+/** A dealer package's words in the plan picker: each level's name, the line while it's this listing's and while it would be,
+ *  and what's paid already (coveredLine(), held by app.json's cases). */
+@Serializable
+data class CoveredWords(val levels: Map<String, String> = emptyMap(), val paid: String = "", val now: String = "", val then: String = "") {
+    fun line(c: PlanCovered): String =
+        MemberWords.fill(if (c.now) now else then, mapOf("name" to levels[c.tier].orEmpty(), "used" to "${c.used ?: 0}", "limit" to "${c.limit ?: 0}"))
+    /** "Your Premium dealer package". */
+    fun paidBy(tier: String): String = MemberWords.fill(paid, mapOf("name" to levels[tier].orEmpty()))
+}
+
+/** Monthly invoicing's words in the apps (shared.json words.invoicing): its name in the menu, and paying on the account
+ *  (accountPay's cases in app.json). */
+@Serializable
+data class InvoicingWords(val title: String = "", val menu: Map<String, String> = emptyMap(), val pay: Map<String, String> = emptyMap()) {
+    operator fun get(key: String): String = pay[key].orEmpty()
+    private fun money(key: String, blank: String, n: Double) = MemberWords.fill(this[key], mapOf(blank to MemberWords.moneyAuto(n)))
+    /** "Put $49 on my account and list it". */
+    fun go(due: Double, live: Boolean): String = money(if (live) "goLive" else "go", "due", due)
+    fun full(room: Double): String = money("full", "room", maxOf(room, 0.0))
+    fun edit(due: Double): String = money("edit", "due", due)
+    fun onInvoice(number: String): String = MemberWords.fill(this["onInvoice"], mapOf("number" to number))
+}
+
 /** Selling's words (src/lib/sellWords.ts, listItem.ts, listingPlans.ts): each step's, each category's kinds and fields. */
 @Serializable
 data class SellWords(
@@ -99,6 +122,10 @@ data class SellWords(
     val shipMax: Int = 10,
     /** Price tests (migration 145): the plan picker's usual price beside a member's own, and its line (PRICE_TEST_WORDS). */
     val priceTest: WordSet = WordSet(),
+    /** A dealer package that covers a listing (migration 75), in the plan picker. */
+    val covered: CoveredWords = CoveredWords(),
+    /** Listing it again free, and an asking price's renewal, with their blanks (RELIST_WORDS). */
+    val relist: WordSet = WordSet(),
 ) {
     /** The extras a package already includes (listing_included()). */
     fun included(pkg: String): List<String> = packages.firstOrNull { it.key == pkg }?.includes ?: emptyList()
@@ -130,16 +157,20 @@ data class ListingForm(val values: Map<String, JsonElement> = emptyMap()) {
     fun list(key: String): List<String> = (values[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
     fun with(key: String, list: List<String>) = copy(values = values + (key to JsonArray(list.map { JsonPrimitive(it) })))
 
-    /** The shipping prices, as they're typed (a cost that isn't a number is left out by the API, as the website's cleanShipping()). */
-    val shipping: List<Pair<String, String>>
+    /** The shipping costs, as they're typed (one without a name or a price is refused by the API, in the website's words). */
+    val shipping: List<ShipRow>
         get() = (values["shipping"] as? JsonArray)?.map { o ->
             val obj = o as? JsonObject
-            val cost = obj?.get("cost") as? JsonPrimitive
-            ((obj?.get("label") as? JsonPrimitive)?.contentOrNull ?: "") to (if (cost == null) "" else if (cost.isString) cost.content else cost.doubleOrNull?.let { MemberWords.plain(it) } ?: "")
+            ShipRow((obj?.get("label") as? JsonPrimitive)?.contentOrNull ?: "", plainCost(obj?.get("cost")), ShipLines.destOf((obj?.get("to") as? JsonPrimitive)?.contentOrNull))
         } ?: emptyList()
 
-    fun withShipping(list: List<Pair<String, String>>) =
-        copy(values = values + ("shipping" to JsonArray(list.map { (label, cost) -> buildJsonObject { put("label", label); put("cost", cost) } })))
+    fun withShipping(list: List<ShipRow>) = copy(values = values + ("shipping" to JsonArray(list.map { r ->
+        buildJsonObject {
+            put("label", r.label)
+            put("cost", r.cost)
+            r.to?.let { put("to", it) }
+        }
+    })))
 
     /** Which way it ships (the website's shipMode()): free, the seller's costs, arranged after the sale, or none. */
     val shipMode: String get() = if (flag("ship_free")) "free" else if (shipping.isNotEmpty()) "costs" else if (flag("ship_arrange")) "later" else "none"
@@ -147,12 +178,30 @@ data class ListingForm(val values: Map<String, JsonElement> = emptyMap()) {
     /** Choosing a way to ship: free on its own, costs (one to fill in, if there are none), arranged after the sale, or none. */
     fun withShipMode(mode: String): ListingForm {
         val f = with("ship_free", mode == "free").with("ship_arrange", mode == "later")
-        return f.withShipping(if (mode == "costs") shipping.ifEmpty { listOf("" to "") } else emptyList())
+        return f.withShipping(if (mode == "costs") shipping.ifEmpty { listOf(ShipRow()) } else emptyList())
+    }
+
+    /** A shipping template chosen (migration 92): its pick-up and shipping, as the listing's. */
+    fun with(t: ShippingTemplate): ListingForm {
+        val d = TemplateDraft.of(t).form
+        return copy(values = values + d.values)
     }
 
     val category: String get() = text("category")
     val json: JsonObject get() = JsonObject(values)
+
+    companion object {
+        /** A cost as it's shown in its box: what was typed, or a number as money (costText()). */
+        fun plainCost(cost: JsonElement?): String {
+            val c = cost as? JsonPrimitive ?: return ""
+            return if (c.isString) c.content else ShipLines.costText(c.doubleOrNull)
+        }
+    }
 }
+
+/** A shipping cost as it's typed: what it's for, its price, and where it delivers to when a template says (migration 94:
+ *  "AU" for Australia-wide, or one state). */
+data class ShipRow(val label: String = "", val cost: String = "", val to: String? = null)
 
 /** A photo of a draft: its id, where it's kept and its address, and its place (0 is the cover). */
 @Serializable
@@ -170,7 +219,7 @@ data class EditState(val state: String? = null, val locks: List<String> = emptyL
 private data class DraftAnswer(
     val id: Long, val status: String = "draft", val form: JsonObject = JsonObject(emptyMap()), val photos: List<ListingPhoto> = emptyList(),
     val confirmed: Boolean = false, val address: String = "", val addressNotes: String = "", val bank: SellerBank? = null,
-    val mediaMax: Int = 10, val edit: EditState? = null, val video: String? = null, val videoStore: Boolean = false,
+    val mediaMax: Int = 10, val edit: EditState? = null, val video: String? = null, val videoStore: Boolean = false, val shipTemplate: Long? = null,
 )
 
 /** A listing of theirs as List an item opens it: the form, its photos, its promises, the private address and account. */
@@ -179,6 +228,8 @@ data class ListingDraft(
     val addressNotes: String, val bank: SellerBank?, val mediaMax: Int, val edit: EditState?,
     /** Its YouTube video's id (migration 124), and whether this seller has a store on show (a car part's video is a store's). */
     val video: String? = null, val videoStore: Boolean = false,
+    /** The shipping template it's on (migration 92), or null: its shipping's its own. */
+    val shipTemplate: Long? = null,
 )
 
 /**
@@ -204,28 +255,67 @@ internal data class PlanAnswer(
     val subtitle: String? = null, val balance: JsonElement? = null, val authenticated: Boolean = false, val asking: Boolean = false,
     val packagePrices: Map<String, JsonElement> = emptyMap(), val extraPrices: Map<String, JsonElement> = emptyMap(), val prices: JsonObject? = null,
     val autopay: JsonObject? = null, val usualPackagePrices: Map<String, JsonElement>? = null, val usualExtraPrices: Map<String, JsonElement>? = null,
-    val test: PriceTestSaw? = null,
+    val test: PriceTestSaw? = null, val cards: List<SavedCard> = emptyList(), val account: PlanAccount? = null, val covered: PlanCovered? = null,
 )
+
+/** Monthly invoicing (migration 82), for a business that has it: whether it's on hold, and what's left before its limit
+ *  (null: no limit). */
+@Serializable
+data class PlanAccount(val hold: Boolean = false, val room: Double? = null)
+
+/** A dealer package that covers the listing (migration 75): its level, how much of it is in use, and whether it's this
+ *  listing's already. */
+@Serializable
+data class PlanCovered(val tier: String = "", val used: Int? = null, val limit: Int? = null, val now: Boolean = false)
 
 /** The plan picker's view of a listing (GET /api/listing-fee?lotId=): its band, its own prices, what it has and has paid. */
 data class PlanView(
     val lotId: Long, val status: String, val state: String?, val band: Int, val bandText: String, val current: ListingPlan, val paid: Double,
     val hasPaid: Boolean, val runDays: Int?, val endHour: Int?, val subtitle: String?, val balance: Double, val authenticated: Boolean,
     val asking: Boolean, val packagePrices: Map<String, Double>, val extraPrices: Map<String, Double>, val classifiedDays: Int,
+    /** How long after it first went live it's listed again free; an asking price is renewed for so many days within so many of ending. */
+    val relistDays: Int = 90, val renewDays: Int = 30, val renewWindow: Int = 45,
     /** AutoPay (migration 133): while it's on, how far below zero a fee paid from the balance can take it (0 while it's off). */
     val autopayRoom: Double = 0.0,
     /** A price test (migration 145): the usual prices while one changes any of the member's own, and what the picker says of it. */
     val usualPackagePrices: Map<String, Double>? = null,
     val usualExtraPrices: Map<String, Double>? = null,
     val test: PriceTestSaw? = null,
+    /** The seller's saved cards in date, the one used last first (migration 132). */
+    val cards: List<SavedCard> = emptyList(),
+    val account: PlanAccount? = null,
+    val covered: PlanCovered? = null,
 ) {
+    /** Never moved down: what it has, it keeps (it's live, paid for, or its dealer package's). */
+    val locked: Boolean get() = status == "live" || hasPaid || covered?.now == true
     /** What the balance can pay: what's on it, and while AutoPay's on, how far below zero a fee can take it. */
     val spendable: Double get() = balance + autopayRoom
 }
 
-/** What paying for a plan did: live now, or paid and not live yet (and why). */
+/** How a plan's paid for: from the balance, on the business's monthly account, with a saved card, or a new card in Stripe's
+ *  own sheet. */
+sealed interface PlanPay {
+    data object Balance : PlanPay
+    data object Account : PlanPay
+    data class Saved(val card: Long) : PlanPay
+    data object NewCard : PlanPay
+}
+
+/**
+ * What paying for a plan did: live now, or paid and not live yet (and why). By card: the payment for Stripe's card sheet
+ * ([clientSecret]), or a saved card's that the bank wants to check first ([authenticate]), each then [confirmPlan]; or the
+ * bank's still taking it ([processing], and what to [said]).
+ */
 @Serializable
-data class PlanPaid(val live: Boolean = false, val liveError: String? = null)
+data class PlanPaid(
+    val paid: Boolean = false, val live: Boolean = false, val liveError: String? = null,
+    val clientSecret: String? = null, val intentId: String? = null, val authenticate: Boolean = false,
+    val processing: Boolean = false, val said: String? = null,
+)
+
+/** A card payment looked at again once Stripe's sheet is done: whether it's in ([ok]), and live now, or why not. */
+@Serializable
+data class PlanConfirmed(val ok: Boolean = false, val live: Boolean = false, val liveError: String? = null)
 
 /** A number the database may send as a number or as text ("20.00"). */
 private fun amount(e: JsonElement?): Double? = (e as? JsonPrimitive)?.let { p -> p.doubleOrNull ?: p.contentOrNull?.trim()?.toDoubleOrNull() }
@@ -301,8 +391,15 @@ object SellLines {
     fun closesLive(whenText: String) = "It closes $whenText. How long it runs and when it closes can't change once it's live."
     /** LIST_WORDS.closesBuy(): when a Buy Now only listing closes, if they haven't all sold first (migration 89). */
     fun closesBuy(whenText: String) = "Listed now, it closes $whenText, or as soon as they've all sold."
-    fun saved(paid: String?, closes: String?) =
-        "Saved: your listing shows the changes now.${if (paid != null) " $paid came off your balance; the tax invoice is in My listings." else ""}${if (closes != null) " It now closes $closes." else ""}"
+    /** What a higher price band cost came off the balance, or went on a business's monthly account (migration 82). */
+    fun saved(paid: String?, closes: String?, account: Boolean = false): String {
+        val cost = when {
+            paid == null -> ""
+            account -> " $paid went on your account, on your next monthly invoice."
+            else -> " $paid came off your balance; the tax invoice is in My listings."
+        }
+        return "Saved: your listing shows the changes now.$cost${if (closes != null) " It now closes $closes." else ""}"
+    }
     fun payAndSave(due: Double) = "Pay ${MemberWords.moneyAuto(due)} and save"
     fun takeTitle(t: String) = "Use “$t”"
     fun titleExample(example: String?, suggestion: String?) = example ?: suggestion?.takeIf { it.isNotEmpty() } ?: "2018 Toyota HiLux SR5"
@@ -343,6 +440,16 @@ object SellLines {
     fun planAskingLine(days: Int) =
         "It goes live as soon as you list it, with your asking price, for $days days. Buyers ring or email you; take it down once it's sold."
     fun pricedFor(band: String) = "(priced for $band)"
+    /** Under what a plan costs: that it includes GST and where its tax invoice will be, while there's something to pay (a fee
+     *  on a business's account has the monthly invoice as its tax invoice); and before it's live, listing it again. */
+    fun planUnder(due: Double, onAccount: Boolean, v: PlanView, w: SellWords): String {
+        val relist = when {
+            v.status == "live" -> ""
+            v.asking -> MemberWords.fill(w.relist["renew"], mapOf("run" to "${v.classifiedDays}", "window" to "${v.renewWindow}", "days" to "${v.renewDays}"))
+            else -> MemberWords.fill(w.relist["free"], mapOf("days" to "${v.relistDays}"))
+        }
+        return listOf(if (due > 0) w.plan["gst"] else "", if (due > 0 && !onAccount) w.plan["taxInvoice"] else "", relist).filter { it.isNotEmpty() }.joinToString(" ")
+    }
     fun included(pkg: String) = "included in $pkg"
     fun subtitleHint(max: Int) = "Up to $max characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter."
     fun due(due: Double) = if (due > 0) "To pay now" else "Nothing to pay"
@@ -360,13 +467,14 @@ object SellLines {
 suspend fun TyrebiterApi.listingDraft(id: Long): ListingDraft {
     val a = decode(DraftAnswer.serializer(), call("GET", "/api/listings?id=$id"))
     return ListingDraft(a.id, a.status, ListingForm(a.form), a.photos.sortedBy { it.sort }, a.confirmed, a.address, a.addressNotes, a.bank, a.mediaMax, a.edit,
-        VideoWords.checked(a.video), a.videoStore)
+        VideoWords.checked(a.video), a.videoStore, a.shipTemplate)
 }
 
-/** Saves the draft (a new one without an id), checked by the API up to the step they're on: its id. */
-suspend fun TyrebiterApi.saveListing(id: Long?, step: String, form: ListingForm): Long {
+/** Saves the draft (a new one without an id), checked by the API up to the step they're on, on this shipping template (none
+ *  takes it off): its id. */
+suspend fun TyrebiterApi.saveListing(id: Long?, step: String, form: ListingForm, template: Long? = null): Long {
     val text = call("POST", "/api/listings", buildJsonObject {
-        put("op", "save"); put("step", step); put("form", form.json)
+        put("op", "save"); put("step", step); put("form", form.json); put("shipTemplate", template)
         if (id != null) put("id", id)
     })
     return TyrebiterApi.json.parseToJsonElement(text).jsonObject["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: throw ApiFailure(200, ApiFailure.FALLBACK)
@@ -384,13 +492,14 @@ data class EditSaved(
 /**
  * Saves a change to their live listing until its first bid (migration 57), every part together, checked by the API in the
  * website's words. A higher price band is refused with code "edit_fee" and the amount `due`; sent back as `pay`, it comes
- * off their balance.
+ * off their balance, or goes on a business's monthly account (the refusal says which: `account`).
  */
-suspend fun TyrebiterApi.saveEdit(id: Long, form: ListingForm, pay: Double? = null): EditSaved =
+suspend fun TyrebiterApi.saveEdit(id: Long, form: ListingForm, template: Long? = null, pay: Double? = null): EditSaved =
     decode(EditSaved.serializer(), call("POST", "/api/listings", buildJsonObject {
         put("op", "edit")
         put("id", id)
         put("form", form.json)
+        put("shipTemplate", template)
         if (pay != null && pay > 0) put("pay", pay)
     }))
 
@@ -444,15 +553,16 @@ internal fun planViewOf(a: PlanAnswer): PlanView {
         (a.current?.get("package") as? JsonPrimitive)?.contentOrNull ?: "basic",
         (a.current?.get("extras") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList(),
     )
-    val days = amount(a.prices?.get("classified_days")) ?: 0.0
+    fun days(key: String, usual: Int) = (amount(a.prices?.get(key)) ?: 0.0).toInt().takeIf { it > 0 } ?: usual
     return PlanView(
         a.lotId, a.status, a.state, a.band, a.bandText, current, amount(a.paid) ?: 0.0, a.hasPaid, a.runDays, a.endHour, a.subtitle,
         amount(a.balance) ?: 0.0, a.authenticated, a.asking, a.packagePrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(),
-        a.extraPrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(), if (days > 0) days.toInt() else 90,
-        autopayRoom(a.autopay),
-        a.usualPackagePrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
-        a.usualExtraPrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
-        a.test,
+        a.extraPrices.mapNotNull { (k, v) -> amount(v)?.let { k to it } }.toMap(), days("classified_days", 90),
+        relistDays = days("free_relist_days", 90), renewDays = days("renew_days", 30), renewWindow = days("renew_window_days", 45),
+        autopayRoom = autopayRoom(a.autopay),
+        usualPackagePrices = a.usualPackagePrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
+        usualExtraPrices = a.usualExtraPrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
+        test = a.test, cards = CardLines.payable(a.cards), account = a.account, covered = a.covered,
     )
 }
 
@@ -463,8 +573,19 @@ internal fun autopayRoom(a: JsonObject?): Double {
     return if (room.isFinite() && room > 0) room else 0.0
 }
 
-/** Pays for a plan from the balance (how long it runs and its subtitle as [options]): live now, or why not yet. */
-suspend fun TyrebiterApi.payPlan(lotId: Long, plan: ListingPlan, options: JsonObject?): PlanPaid =
+/** Pays for a plan (how long it runs and its subtitle as [options]) the way they chose: live now, why not yet, or what
+ *  Stripe has to do first. */
+suspend fun TyrebiterApi.payPlan(lotId: Long, plan: ListingPlan, options: JsonObject?, how: PlanPay = PlanPay.Balance): PlanPaid =
     decode(PlanPaid.serializer(), call("POST", "/api/listing-fee", buildJsonObject {
-        put("lotId", lotId); put("plan", plan.json); put("options", options ?: JsonNull); put("method", "balance")
+        put("lotId", lotId); put("plan", plan.json); put("options", options ?: JsonNull)
+        when (how) {
+            PlanPay.Balance -> put("method", "balance")
+            PlanPay.Account -> put("method", "account")
+            is PlanPay.Saved -> { put("method", "card"); put("card", how.card); put("app", true) }
+            PlanPay.NewCard -> { put("method", "card"); put("app", true) }
+        }
     }))
+
+/** A card payment Stripe says is done: recorded (once: its own message records it too), and the listing live. */
+suspend fun TyrebiterApi.confirmPlan(lotId: Long, intentId: String): PlanConfirmed =
+    decode(PlanConfirmed.serializer(), call("POST", "/api/listing-fee", buildJsonObject { put("lotId", lotId); put("intentId", intentId) }))

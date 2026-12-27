@@ -41,6 +41,11 @@ sealed interface Route {
     data class Purchase(val id: String) : Route { override val key = "purchase:$id" }
     data class Member(val name: String) : Route { override val key = "member:$name" }
 
+    /** A dispute report (migration 96), for the buyer or the seller; one just filed says when a picture couldn't be kept. And
+     *  filing one about a purchase. */
+    data class Dispute(val id: Long, val picturesKept: Boolean = true) : Route { override val key = "dispute:$id:${if (picturesKept) "" else "no"}" }
+    data class FileDispute(val invoice: String) : Route { override val key = "file-dispute:$invoice" }
+
     /** Live chat (migration 137): the member's chats with businesses, one of them, and a listing's (their open one about
      *  it, else a new one written into from the listing: never from a link). */
     data object Chats : Route { override val key = "chats" }
@@ -57,6 +62,8 @@ sealed interface Route {
     data class MyListings(val tab: String? = null) : Route { override val key = "mine:${tab.orEmpty()}" }
     /** One of the seller's own listings, with what it needs next. */
     data class MyListing(val id: Long) : Route { override val key = "my-listing:$id" }
+    /** The seller's shipping templates (migrations 92 to 94): made here, put on as many listings as they like. */
+    data object ShippingTemplates : Route { override val key = "shipping-templates" }
 
     /** Every store, and a store's own page (from a banner's link: its listings in a category, or searched for words). */
     data object Stores : Route { override val key = "stores" }
@@ -90,7 +97,8 @@ sealed interface Route {
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
         Watchlists, SavedSearches -> Tab.Watchlists
-        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, Purchases, is Purchase, is MyListings, is MyListing, Chats, is Chat -> Tab.Account
+        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, Purchases, is Purchase, is Dispute, is FileDispute,
+        is MyListings, is MyListing, ShippingTemplates, Chats, is Chat -> Tab.Account
         else -> null
     }
 
@@ -102,6 +110,15 @@ sealed interface Route {
 
     /** Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them). */
     val reading: Boolean get() = this is Legal || this is Help
+
+    /** The page of My Tyrebiter's menu a screen is under: a purchase is under Purchases, shipping templates under My listings. */
+    val menu: Route get() = when (this) {
+        is Purchase, is FileDispute -> Purchases
+        is Chat, is LotChat -> Chats
+        is MyListings, is MyListing, ShippingTemplates -> MyListings()
+        is Legal, is Help -> Help()
+        else -> this
+    }
 
     companion object {
         fun from(key: String): Route? = when {
@@ -124,6 +141,9 @@ sealed interface Route {
             key.startsWith("chat:") -> key.removePrefix("chat:").toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
             key.startsWith("lot-chat:") -> key.removePrefix("lot-chat:").toLongOrNull()?.takeIf { it > 0 }?.let(::LotChat)
             key.startsWith("purchase:") -> key.removePrefix("purchase:").takeIf { it.isNotEmpty() }?.let(::Purchase)
+            key.startsWith("dispute:") -> key.removePrefix("dispute:").split(':').takeIf { it.size == 2 }?.let { (id, kept) -> id.toLongOrNull()?.takeIf { it > 0 }?.let { Dispute(it, kept != "no") } }
+            key.startsWith("file-dispute:") -> key.removePrefix("file-dispute:").takeIf { it.isNotEmpty() }?.let(::FileDispute)
+            key == "shipping-templates" -> ShippingTemplates
             key.startsWith("member:") -> key.removePrefix("member:").takeIf { it.isNotEmpty() }?.let(::Member)
             key.startsWith("list:") -> key.removePrefix("list:").split(':').takeIf { it.size == 2 }?.let { (id, nonce) ->
                 nonce.toLongOrNull()?.let { ListItem(id.toLongOrNull()?.takeIf { n -> n > 0 }, it) }
@@ -174,6 +194,8 @@ sealed interface Route {
                 parts == listOf("account", "chats") -> Chats
                 parts.size == 3 && parts[0] == "account" && parts[1] == "chats" -> parts[2].toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
                 parts.size == 3 && parts[0] == "account" && parts[1] == "invoices" -> Purchase(parts[2])
+                parts.size == 4 && parts[0] == "account" && parts[1] == "invoices" && parts[3] == "dispute" -> FileDispute(parts[2])
+                parts.size == 3 && parts[0] == "account" && parts[1] == "disputes" -> parts[2].toLongOrNull()?.takeIf { it > 0 }?.let(::Dispute)
                 parts.size == 2 && parts[0] == "members" -> Member(parts[1])
                 parts == listOf("sell", "new") -> ListItem(
                     (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "id" }?.get(1)?.toLongOrNull() }
@@ -182,6 +204,7 @@ sealed interface Route {
                 parts == listOf("sell", "dashboard") -> MyListings(
                     (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "tab" }?.get(1) }?.ifEmpty { null },
                 )
+                parts == listOf("sell", "shipping-templates") -> ShippingTemplates
                 parts == listOf("signin") -> SignIn
                 parts == listOf("join") -> Join(1)
                 parts == listOf("forgot") -> Forgot

@@ -34,6 +34,8 @@ import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BidSide
 import au.com.tyrebiter.app.data.ChatDoc
+import au.com.tyrebiter.app.data.DisputeForm
+import au.com.tyrebiter.app.data.DisputeView
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.FeedAdSlot
 import au.com.tyrebiter.app.data.FilterOption
@@ -57,6 +59,8 @@ import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.Photo
 import au.com.tyrebiter.app.data.PhotoFound
+import au.com.tyrebiter.app.data.PlanAnswer
+import au.com.tyrebiter.app.data.PlanPay
 import au.com.tyrebiter.app.data.PlanView
 import au.com.tyrebiter.app.data.PriceGuide
 import au.com.tyrebiter.app.data.PriceTestSaw
@@ -72,14 +76,17 @@ import au.com.tyrebiter.app.data.SecurityPage
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.ShippingTemplates
 import au.com.tyrebiter.app.data.Spots
 import au.com.tyrebiter.app.data.StoreCard
 import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.Suggestions
+import au.com.tyrebiter.app.data.TemplateDraft
 import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.parseSavedSearches
+import au.com.tyrebiter.app.data.planViewOf
 import au.com.tyrebiter.app.ui.AdOptions
 import au.com.tyrebiter.app.ui.AdSpots
 import au.com.tyrebiter.app.ui.AppFrame
@@ -93,7 +100,11 @@ import au.com.tyrebiter.app.ui.DescribeActions
 import au.com.tyrebiter.app.ui.DescribePanel
 import au.com.tyrebiter.app.ui.DetailsScreen
 import au.com.tyrebiter.app.ui.DiscoverContent
+import au.com.tyrebiter.app.ui.DisputeContent
+import au.com.tyrebiter.app.ui.DisputeModel
 import au.com.tyrebiter.app.ui.FeedAd
+import au.com.tyrebiter.app.ui.FileDisputeContent
+import au.com.tyrebiter.app.ui.FileDisputeModel
 import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.FinanceContent
 import au.com.tyrebiter.app.ui.Front
@@ -144,6 +155,7 @@ import au.com.tyrebiter.app.ui.SecurityActions
 import au.com.tyrebiter.app.ui.SecurityContent
 import au.com.tyrebiter.app.ui.SecurityState
 import au.com.tyrebiter.app.ui.SheetPage
+import au.com.tyrebiter.app.ui.ShippingTemplatesContent
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
@@ -155,6 +167,7 @@ import au.com.tyrebiter.app.ui.StoreContent
 import au.com.tyrebiter.app.ui.StoresContent
 import au.com.tyrebiter.app.ui.T
 import au.com.tyrebiter.app.ui.Tab
+import au.com.tyrebiter.app.ui.TemplatesModel
 import au.com.tyrebiter.app.ui.TyrebiterTheme
 import au.com.tyrebiter.app.ui.WatchActions
 import au.com.tyrebiter.app.ui.WatchlistsContent
@@ -879,9 +892,12 @@ fun SavedCardsPreview() = Frame(Tab.Account, members, me()) {
     SavedCardsContent(mine, false, false, null, null, 1L, shared.words.cards, {}, {}, {}, {})
 }
 
+/** The same member where cards are set up (Stripe's key, and Google Pay on this phone), so a fee can be paid with one. */
+private fun paying(): Me = me().let { it.copy(config = it.config!!.copy(stripe = true, stripeKey = "pk_test_x", googlePay = "test")) }
+
 /** Tia listing her ute with an asking price (migration 64), at a step: what she's typed so far. */
 @Composable
-private fun Listing(step: String, plan: PlanView? = null) = Frame(Tab.Account, members, me()) {
+private fun Listing(step: String, plan: PlanView? = null, business: Boolean = false) = Frame(Tab.Account, members, if (business) paying() else me()) {
     val session = LocalMember.current
     val scope = rememberCoroutineScope()
     val words = shared.words.sell
@@ -937,8 +953,8 @@ fun PriceGuidePreview() = Frame(Tab.Account, members, me()) {
 fun ListItemPricePreview() = Listing("price")
 
 @PreviewTest
-@Preview(name = "List an item, how it's shown", widthDp = 412, heightDp = 1500, showBackground = true)
-@Preview(name = "List an item, how it's shown, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "List an item, how it's shown", widthDp = 412, heightDp = 1750, showBackground = true)
+@Preview(name = "List an item, how it's shown, at night", widthDp = 412, heightDp = 1750, showBackground = true, uiMode = NIGHT)
 @Composable
 fun ListItemPlanPreview() = Listing(
     "confirm",
@@ -954,7 +970,7 @@ fun ListItemPlanPreview() = Listing(
 /** A price test (migration 145): her prices for an asking price of $20,000 or more, Standard $10 less and the home page
  *  spot $10 less than usual, with the usual prices beside them and why. */
 @PreviewTest
-@Preview(name = "List an item, a price test", widthDp = 412, heightDp = 1500, showBackground = true)
+@Preview(name = "List an item, a price test", widthDp = 412, heightDp = 1700, showBackground = true)
 @Composable
 fun ListItemPriceTestPreview() = Listing(
     "confirm",
@@ -967,6 +983,126 @@ fun ListItemPriceTestPreview() = Listing(
         test = PriceTestSaw(lower = true),
     ),
 )
+
+/** A business's listing fee with every way to pay it (migrations 82 and 132; tests/fixtures/api/plan-account.json): on its monthly account, from a balance that's short, with either saved card or with a new one. */
+@PreviewTest
+@Preview(name = "List an item, how to pay", widthDp = 412, heightDp = 2000, showBackground = true)
+@Preview(name = "List an item, how to pay, at night", widthDp = 412, heightDp = 2000, showBackground = true, uiMode = NIGHT)
+@Composable
+fun ListItemPayPreview() = Listing("confirm", planViewOf(TyrebiterApi.json.decodeFromString(PlanAnswer.serializer(), fixture("plan-account.json"))), business = true)
+
+/** The same business once its Premium dealer package covers the listing (migration 75; tests/fixtures/api/plan-covered.json): nothing to pay. */
+@PreviewTest
+@Preview(name = "List an item, covered by a dealer package", widthDp = 412, heightDp = 1650, showBackground = true)
+@Composable
+fun ListItemCoveredPreview() = Listing("confirm", planViewOf(TyrebiterApi.json.decodeFromString(PlanAnswer.serializer(), fixture("plan-covered.json"))), business = true)
+
+/** A seller's shipping templates (migrations 92 to 94), as the API answered (tests/fixtures/api/shipping-templates.json). */
+private fun templates() = TyrebiterApi.json.decodeFromString(ShippingTemplates.serializer(), fixture("shipping-templates.json"))
+
+/** Her pick-up and shipping step on a template: what it filled in, and where the cost for one state delivers to. */
+@PreviewTest
+@Preview(name = "List an item, a shipping template", widthDp = 412, heightDp = 1800, showBackground = true)
+@Composable
+fun ListItemTemplatePreview() = Frame(Tab.Account, members, me()) {
+    val session = LocalMember.current
+    val words = shared.words.sell
+    val model = remember {
+        ListItemModel(session, words).apply {
+            id = 10719
+            loaded = true
+            step = "delivery"
+            templates = templates().templates
+            template = templates.first().id
+            form = ListingForm(words.blank).with("category", "car-parts").with("kind", "Brakes").with("state", "QLD").with("suburb", "Toowoomba")
+                .with("sale", "buynow").with("quantity", "10").with("pay_methods", listOf("bank", "cash")).with(templates.first())
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
+}
+
+/** Every one of them: how a listing on each reads, and one being put on her open listings (the one with a sale can't be ticked). */
+@PreviewTest
+@Preview(name = "Shipping templates", widthDp = 412, heightDp = 2300, showBackground = true)
+@Preview(name = "Shipping templates, at night", widthDp = 412, heightDp = 2300, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Shipping templates, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
+@Composable
+fun ShippingTemplatesPreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Account, Route.MyListings(), Route.ShippingTemplates)) {
+    val session = LocalMember.current
+    val model = remember {
+        TemplatesModel(session, shared.words.templates).apply {
+            templates = templates().templates
+            using = templates().templates[1].id
+            listings = templates().listings
+            tick(10716L)
+        }
+    }
+    ShippingTemplatesContent(model, shared, nav)
+}
+
+/** One being changed: her own costs, each with where it delivers to and how long it takes, combined shipping, and how soon it's sent. */
+@PreviewTest
+@Preview(name = "A shipping template", widthDp = 412, heightDp = 3100, showBackground = true)
+@Preview(name = "A shipping template, at night", widthDp = 412, heightDp = 3100, showBackground = true, uiMode = NIGHT)
+@Composable
+fun ShippingTemplatePreview() = Frame(Tab.Account, members, me()) {
+    val session = LocalMember.current
+    val model = remember {
+        TemplatesModel(session, shared.words.templates).apply {
+            templates = templates().templates
+            editing = TemplateDraft.of(templates().templates.first())
+        }
+    }
+    ShippingTemplatesContent(model, shared, nav)
+}
+
+/** Filing a dispute report (migration 96; tests/fixtures/api/dispute-form.json): what's wrong, why some can't be chosen yet, what's happened, and two pictures. */
+@PreviewTest
+@Preview(name = "File a dispute report", widthDp = 412, heightDp = 1900, showBackground = true)
+@Preview(name = "File a dispute report, at night", widthDp = 412, heightDp = 1900, showBackground = true, uiMode = NIGHT)
+@Composable
+fun FileDisputePreview() = Frame(Tab.Account, reporting, me()) {
+    val session = LocalMember.current
+    val model = remember {
+        FileDisputeModel(session, "5a0c", shared.words.buy.dispute, "").apply {
+            form = Load.Ready(TyrebiterApi.json.decodeFromString(DisputeForm.serializer(), fixture("dispute-form.json")))
+            reason = "faulty"
+            message.body = "It doesn't charge. I had it tested at a workshop on Friday and it's putting out 9 volts."
+            message.pictures = listOf(ByteArray(1), ByteArray(2))
+        }
+    }
+    WithPhotos { FileDisputeContent(model, shared, nav, PhotoActions({}, {})) {} }
+}
+
+/** A report as its buyer reads it (tests/fixtures/api/dispute.json): what both have said with their pictures, our team's note to her alone, and adding to it. */
+@PreviewTest
+@Preview(name = "A dispute report", widthDp = 412, heightDp = 2500, showBackground = true)
+@Preview(name = "A dispute report, at night", widthDp = 412, heightDp = 2500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "A dispute report, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
+@Composable
+fun DisputePreview() = Report("dispute.json", listOf(Route.Account, Route.Dispute(31)))
+
+/** The same report as its seller reads it, once it's been sorted out (tests/fixtures/api/dispute-closed.json). */
+@PreviewTest
+@Preview(name = "A dispute report, closed", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun DisputeClosedPreview() = Report("dispute-closed.json")
+
+/** The Tuesday the report was answered by our team. */
+private val reporting = Instant.parse("2026-12-22T01:00:00Z")
+
+@Composable
+private fun Report(name: String, on: List<Route> = listOf(Route.Account)) = Frame(Tab.Account, reporting, me(), on = on) {
+    val session = LocalMember.current
+    val model = remember {
+        DisputeModel(session, 31, shared.words.buy.dispute, "").apply {
+            val v = TyrebiterApi.json.decodeFromString(DisputeView.serializer(), fixture(name))
+            view = Load.Ready(v)
+            pictures = v.pictures.associate { it.id to ByteArray(1) }
+        }
+    }
+    WithPhotos { DisputeContent(model, picturesKept = true, shared, nav, PhotoActions({}, {})) }
+}
 
 /** Her HiLux auction, live with no bids, changed on its price tab: what stays once it's live shows as it is. */
 @PreviewTest

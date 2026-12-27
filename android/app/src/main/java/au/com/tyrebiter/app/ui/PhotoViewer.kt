@@ -118,10 +118,11 @@ class Zoom {
 /**
  * A listing's photos over everything, as big as the screen lets them be: swiped along or with the arrows, pinched or
  * double-tapped to look closer, and dragged round while they're zoomed. With a keyboard the arrow keys turn them, plus and
- * minus zoom, and Escape closes; with a mouse, Ctrl and the wheel zoom.
+ * minus zoom, and Escape closes; with a mouse, Ctrl and the wheel zoom. Each photo is its address, or its own bytes (a
+ * dispute report's pictures, which are never kept on the phone).
  */
 @Composable
-fun PhotoViewer(photos: List<String>, start: Int, close: () -> Unit, turned: (Int) -> Unit = {}) {
+fun PhotoViewer(photos: List<Any>, start: Int, close: () -> Unit, turned: (Int) -> Unit = {}) {
     val side = LocalAppWindow.current.side
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         PhotoPages(photos, rememberPagerState(start.coerceIn(photos.indices)) { photos.size }, side, close, turned)
@@ -130,7 +131,7 @@ fun PhotoViewer(photos: List<String>, start: Int, close: () -> Unit, turned: (In
 
 /** The viewer as it's drawn: the photo, which one it is, Close, and in a wide window the arrows and every photo along the foot. */
 @Composable
-fun PhotoPages(photos: List<String>, pager: PagerState, side: Boolean, close: () -> Unit, turned: (Int) -> Unit = {}) {
+fun PhotoPages(photos: List<Any>, pager: PagerState, side: Boolean, close: () -> Unit, turned: (Int) -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val zoom = remember { Zoom() }
     val keys = remember { FocusRequester() }
@@ -197,14 +198,14 @@ fun PhotoPages(photos: List<String>, pager: PagerState, side: Boolean, close: ()
 
 /** Every photo, small, along the foot of a wide window: the one showing has a white edge. */
 @Composable
-private fun PhotoStrip(photos: List<String>, at: Int, modifier: Modifier, pick: (Int) -> Unit) {
+private fun PhotoStrip(photos: List<Any>, at: Int, modifier: Modifier, pick: (Int) -> Unit) {
     val list = rememberLazyListState()
     LaunchedEffect(at) { list.animateScrollToItem(maxOf(0, at - 3)) }
     LazyRow(modifier.padding(vertical = 12.dp), list, PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(photos) { i, url ->
+        itemsIndexed(photos) { i, photo ->
             val shape = RoundedCornerShape(10.dp)
             AsyncImage(
-                url, contentDescription = "Photo ${i + 1}", contentScale = ContentScale.Crop,
+                photo, contentDescription = "Photo ${i + 1}", contentScale = ContentScale.Crop,
                 modifier = Modifier.size(88.dp, 66.dp).clip(shape).background(NotYet)
                     .then(if (i == at) Modifier.border(3.dp, Color.White, shape) else Modifier).selectable(i == at, role = Role.Button) { pick(i) },
             )

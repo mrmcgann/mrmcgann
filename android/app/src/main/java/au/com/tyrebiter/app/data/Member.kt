@@ -66,12 +66,21 @@ data class Profile(
     val membership: String = "personal",
     @SerialName("business_since") val businessSince: String? = null,
     @SerialName("gst_registered") val gstRegistered: Boolean = false,
+    /** Monthly invoicing (migration 82), once a business has asked for it: where it's up to, and why it's on hold. */
+    val invoicing: InvoicingState? = null,
 ) {
     val fullName: String get() = listOfNotNull(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 
     /** A business membership (migration 87). */
     val isBusiness: Boolean get() = membership == "business"
+
+    /** Monthly invoicing is theirs to ask for or has been asked for: a business that's given its name and ABN. */
+    val canInvoice: Boolean get() = invoicing != null || (!companyName.isNullOrEmpty() && !abn.isNullOrEmpty())
 }
+
+/** Where a business's monthly invoicing is up to (new, asked, open, declined or closed), and its hold ("overdue", "staff"). */
+@Serializable
+data class InvoicingState(val status: String = "", val hold: String? = null)
 
 /** Our bank account, for a top-up by bank transfer or PayID. */
 @Serializable
