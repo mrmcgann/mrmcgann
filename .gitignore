@@ -53,6 +53,7 @@ android/local.properties
 android/captures/
 ios/Tyrebiter.xcodeproj/
 ios/Tyrebiter/Info.plist
+ios/Pictures/Info.plist
 ios/Tyrebiter/Tyrebiter.entitlements
 ios/TyrebiterKit/.build/
 ios/TyrebiterKit/.swiftpm/

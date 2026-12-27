@@ -54,7 +54,7 @@ internal val TRY = listOf(
 )
 
 /**
- * Discover, the reference site's way: search, the 13 categories with what's live in each, a member's saved searches with what's
+ * Discover, the reference site's way: search, the categories with what's live in each, a member's saved searches with what's
  * new on each and Look again, featured listings, their Listings you might like (after what sellers paid for), closing
  * soon, just listed, and List an item.
  */

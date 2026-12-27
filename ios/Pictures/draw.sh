@@ -1,0 +1,43 @@
+#!/bin/bash
+# Opens the iPhone app's main screens on a simulator, with the phone set to light and then to dark, and photographs each
+# one: into ios/build/pictures, or the folder named. A long screen's pictures sit side by side, down its length. It needs a
+# Mac with Xcode and xcodegen; DEVICE is another simulator's name ("iPad Pro 13-inch (M5)"). It fails, once the rest are
+# drawn, when a screen stops the app.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="${1:-$PWD/build/pictures}"
+mkdir -p "$out"
+xcodegen generate --quiet
+
+# the newest iOS here with that device, else the first of its kind
+device=$(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+want = sys.argv[1]
+found = [(r, d) for r, ds in json.load(sys.stdin)["devices"].items() if "SimRuntime.iOS-" in r for d in ds]
+found.sort(key=lambda x: [int(n) for n in x[0].split("iOS-")[1].split("-")], reverse=True)
+named = [d for _, d in found if d["name"] == want] or [d for _, d in found if d["name"].startswith(want.split()[0])]
+print(named[0]["name"], file=sys.stderr)
+print(named[0]["udid"])' "${DEVICE:-iPhone 17}")
+
+xcodebuild build -quiet -project Tyrebiter.xcodeproj -scheme TyrebiterPictures -destination "id=$device" \
+  -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO
+xcrun simctl boot "$device" 2>/dev/null || true
+xcrun simctl bootstatus "$device" -b
+xcrun simctl install "$device" build/derived/Build/Products/Debug-iphonesimulator/TyrebiterPictures.app
+
+stopped=0
+for look in light dark; do
+  xcrun simctl ui "$device" appearance "$look"
+  from=0
+  while :; do
+    said=$(SIMCTL_CHILD_TYREBITER_PICTURES="$out" xcrun simctl launch --console-pty "$device" au.com.tyrebiter.pictures "$from" 2>&1 || true)
+    echo "$said"
+    if grep -q '^all drawn' <<<"$said"; then break; fi
+    last=$(grep -oE '^drawing [0-9]+' <<<"$said" | tail -1 | grep -oE '[0-9]+' || true)
+    if [ -z "$last" ]; then echo "The app didn't start."; exit 1; fi
+    echo "Screen $last stopped the app ($look). Carrying on from the next."
+    stopped=1
+    from=$((last + 1))
+  done
+done
+exit "$stopped"

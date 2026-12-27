@@ -1,0 +1,121 @@
+import SwiftUI
+import TyrebiterKit
+
+/// One picture: a screen, the moment it's seen at, and who's looking. The same screens, answers and moments as the
+/// Android app's (its Screens.kt), so the two can be laid side by side.
+@MainActor
+struct ScreenPicture {
+    let name: String
+    var at = ScreenPicture.browsing
+    /// Tia, the member the saved answers are for, signed in; else nobody.
+    var member = false
+    /// Answers for this picture alone, over the usual ones.
+    var answers: [String: String] = [:]
+    let screen: @MainActor (Room) throws -> AnyView
+
+    // the moments the answers were saved: browsing, a member's own, and shopping for a business
+    static let browsing = "2026-12-12T06:00:00Z"
+    static let members = "2026-12-18T06:00:00Z"
+    static let shopping = "2026-12-19T06:00:00Z"
+
+    /// The app as it opens from a link to the website ("/lot/10599"); with none, on Discover.
+    static func link(_ name: String, _ link: String? = nil, at: String = browsing, member: Bool = false, answers: [String: String] = [:],
+                     then set: (@MainActor (Room) -> Void)? = nil) -> ScreenPicture {
+        ScreenPicture(name: name, at: at, member: member, answers: answers) { room in
+            if let link { room.nav.open(link: link) }
+            set?(room)
+            return AnyView(RootView())
+        }
+    }
+
+    /// Something that opens over the page.
+    static func sheet<Sheet: View>(_ name: String, at: String = members, member: Bool = true, @ViewBuilder _ content: @escaping @MainActor (Room) -> Sheet) -> ScreenPicture {
+        ScreenPicture(name: name, at: at, member: member) { room in
+            AnyView(Palette.bg.ignoresSafeArea().sheet(isPresented: .constant(true)) { content(room) })
+        }
+    }
+
+    static let all: [ScreenPicture] = [
+        .link("Discover"),
+        .link("Discover, for a member", member: true),
+        .link("Discover, can't reach Tyrebiter") { $0.app.outage = ReachBanner(title: "We're looking into a problem with logging in.", line: "Investigating.") },
+        .link("Categories") { $0.nav.go(.categories) },
+        .link("Search") { $0.nav.go(.search) },
+        .link("Search results", "/auctions?cat=cars&max=40000", answers: ["/api/ads": "ads.json"]),
+        .sheet("Search filters") { room in FilterPicture(room: room) },
+        .link("Listing, bidding", "/lot/10599", at: members, member: true, answers: ["/api/lots/10599": "lot-bid.json", "/api/lots/10599/me": "lot-me.json"]),
+        .sheet("Confirm a bid") { _ in
+            ConfirmBidSheet(title: "Warn 12V winch", sellerType: "private", side: BidSide(bid: 500, bids: 4, start: 100), typed: 1100, auto: false,
+                            place: {}, makeAuto: {}, close: {})
+        },
+        .link("Listing, watchlist offer", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-branded.json", "/api/lots/10716/me": "lot-me-offer.json"]),
+        .link("Listing, Buy Now only", "/lot/10760", at: members, member: true, answers: ["/api/lots/10760": "lot-buynow.json", "/api/lots/10760/me": "lot-me-buynow.json"]),
+        .link("Listing, make an offer", "/lot/10820", at: members, member: true, answers: ["/api/lots/10820": "lot-offers.json", "/api/lots/10820/me": "lot-me-offers.json"]),
+        .sheet("Make an offer, how much") { _ in
+            MakeOfferSheet(title: "Warn 12V winch", sellerType: "private", range: (min: 1, max: 499), stock: 3, payNote: "You pay the seller directly: Bank transfer.",
+                           send: { _, _, _ in nil }, close: {})
+        },
+        // opened from inside a grey box, as "Buying safely" opens it: still on a page of its own
+        ScreenPicture(name: "Report this listing", at: members, member: true) { _ in
+            AnyView(ZStack {
+                Palette.bg.ignoresSafeArea()
+                Text("Buying safely").padding(40).sheet(isPresented: .constant(true)) { ReportSheet(lotId: 10599, done: {}, close: {}) }.filled(Palette.panel, radius: 24)
+            })
+        },
+        .link("Listing, spin", "/lot/10716", at: members, answers: ["/api/lots/10716": "lot-spin.json"]),
+        ScreenPicture(name: "Spin, hotspots", at: members) { room in
+            let spin = try TyrebiterAPI.parseListing(try room.answer("lot-spots.json")).spin
+            return AnyView(Group { if let spin { SpinViewer(spin: spin, title: "2021 Ford Ranger") } })
+        },
+        .link("Listing, live chat", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-chat.json"]),
+        .link("Chat with a business", "/account/chats/9", at: "2026-12-25T05:10:00Z", member: true),
+        .link("Join", "/join"),
+        .link("Log in", "/signin"),
+        .link("My Tyrebiter, signed out", "/account"),
+        .link("My Tyrebiter", "/account", at: members, member: true),
+        .link("Watchlist", "/watchlist", at: members, member: true),
+        .link("Saved searches", "/watchlist#searches", member: true),
+        .link("Notifications", "/account/notifications", at: members, member: true),
+        .link("Balance", "/account/balance", at: members, member: true),
+        .link("Saved cards", "/account/cards", at: "2026-12-24T01:00:00Z", member: true),
+        .link("Recently viewed", "/account/recently-viewed", member: true),
+        .link("Log-in and security", "/account/security", at: shopping, member: true, answers: ["/api/auth/security": """
+        {"factors":[{"id":"f1","kind":"passkey","name":"iPhone 17","verified":true,"created":"2026-12-19T01:00:00Z","used":"2026-12-19T05:30:00Z"},
+        {"id":"f2","kind":"sms","name":"WhatsApp","verified":true,"created":"2026-12-19T01:05:00Z","phone":"•••• ••• 678","channel":"whatsapp","current":true}],
+        "recoveryLeft":9,"manage":true,"email":"tia@example.com","first":"passkey","whatsApp":true}
+        """]),
+        .link("Your details", at: members, member: true) { $0.nav.go(.details) },
+        .link("Alerts", at: members, member: true) { $0.nav.go(.alerts) },
+        .link("Purchases", at: members, member: true) { $0.nav.go(.purchases) },
+        .link("Purchase, to pay", "/account/invoices/1", at: members, member: true, answers: ["/api/purchases/1": "purchase.json"]),
+        .link("Purchase, shipping", "/account/invoices/1", at: "2026-12-21T01:00:00Z", member: true, answers: ["/api/purchases/1": "purchase-shipping.json"]),
+        .link("A member's page", "/members/wanda_wings", at: members),
+        .link("List an item", "/sell/new", at: members, member: true),
+        .link("My listings", "/sell/dashboard", at: members, member: true),
+        .link("My listing, live auction", at: members, member: true) { $0.nav.go(.myListing(id: 10717)) },
+        .link("My listing, sold", at: members, member: true) { $0.nav.go(.myListing(id: 10719)) },
+        .link("Stores", "/stores", at: shopping),
+        .link("A store", "/stores/westside-trucks", at: shopping),
+        .link("Compare", "/compare?ids=10599,10432,10633", at: shopping),
+        .link("Finance", "/finance?lot=10599", at: shopping, answers: ["/api/lots/10599": "lot-finance.json"]),
+        .link("Insurance", "/insurance?lot=10599", at: shopping, answers: ["/api/lots/10599": "lot-finance.json"]),
+        .link("Marketplace terms", "/terms", at: shopping),
+        .link("Help", "/help", at: shopping),
+        ScreenPicture(name: "Time for an update") { room in
+            room.app.config = AppConfig(minIOS: "99.0.0")
+            return AnyView(RootView())
+        },
+    ]
+}
+
+/// The filters as the search's own screen opens them, with its counts.
+private struct FilterPicture: View {
+    let room: Room
+
+    var body: some View {
+        if let words = room.app.words.search, let data = try? room.answer("search.json"), let page = try? JSONDecoder().decode(SearchPage.self, from: data) {
+            FilterSheet(words: words, categories: room.app.shared.categories, kinds: room.app.words.sell?.kinds ?? [:], filters: page.filters,
+                        facets: page.facets, total: page.facets?.total, apply: { _ in }, close: {})
+        }
+    }
+}

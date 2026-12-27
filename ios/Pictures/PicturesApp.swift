@@ -1,0 +1,229 @@
+import SwiftUI
+import TyrebiterKit
+import UIKit
+
+/// An app of its own, never shipped, that opens the iPhone app's main screens on a simulator and photographs each one:
+/// to look at them in both looks, and to know that each one opens without stopping the app. It's made from the app's own
+/// sources, with the API's saved answers (tests/fixtures/api) in place of the network, a fixed clock, and someone signed
+/// in or nobody. `ios/Pictures/draw.sh` runs it (on a Mac), and the workflow "iPhone pictures" runs that on GitHub's.
+@main
+struct PicturesApp: App {
+    var body: some Scene {
+        WindowGroup {
+            Palette.bg.ignoresSafeArea().task { await Easel.drawAll() }
+        }
+    }
+}
+
+/// Opens each picture's screen in a window of its own and photographs it. It says what it's drawing as it goes, so when
+/// a screen stops the app the script knows which one, and carries on from the next.
+@MainActor
+enum Easel {
+    /// The most a screen's photographed down its length.
+    private static let pages = 5
+
+    static func drawAll() async {
+        guard let folder = ProcessInfo.processInfo.environment["TYREBITER_PICTURES"].map({ URL(fileURLWithPath: $0, isDirectory: true) }) else {
+            say("where to put them? set TYREBITER_PICTURES")
+            exit(2)
+        }
+        URLProtocol.registerClass(SavedPhotos.self)
+        let from = ProcessInfo.processInfo.arguments.dropFirst().compactMap { Int($0) }.first ?? 0
+        for n in from..<max(from, ScreenPicture.all.count) {
+            let picture = ScreenPicture.all[n]
+            say("drawing \(n) \(picture.name)")
+            // one that never finishes doesn't hold up the rest
+            let bell = Task.detached {
+                try? await Task.sleep(for: .seconds(60))
+                if !Task.isCancelled { exit(3) }
+            }
+            do {
+                try await draw(picture, into: folder)
+            } catch {
+                say("failed \(n) \(picture.name): \(error)")
+            }
+            bell.cancel()
+        }
+        say("all drawn")
+        exit(0)
+    }
+
+    private static func say(_ words: String) { FileHandle.standardOutput.write(Data((words + "\n").utf8)) }
+
+    private static func draw(_ picture: ScreenPicture, into folder: URL) async throws {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { throw Trouble.noScreen }
+        let room = try await Room(picture)
+        let screen = try picture.screen(room)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: room.around(screen))
+        window.makeKeyAndVisible()
+        // the answers in, and anything that slides in at rest
+        try await Task.sleep(for: .seconds(2.5))
+        var shots = [photograph(window)]
+        if let scroller = scroller(in: front(window)) {
+            let inset = scroller.adjustedContentInset
+            let step = scroller.bounds.height - inset.top - inset.bottom - 60
+            while shots.count < pages, step > 100 {
+                let end = scroller.contentSize.height + inset.bottom - scroller.bounds.height
+                guard scroller.contentOffset.y < end - 1 else { break }
+                scroller.setContentOffset(CGPoint(x: scroller.contentOffset.x, y: min(scroller.contentOffset.y + step, end)), animated: false)
+                try await Task.sleep(for: .milliseconds(600))
+                shots.append(photograph(window))
+            }
+        }
+        let night = window.traitCollection.userInterfaceStyle == .dark
+        window.isHidden = true
+        window.rootViewController = nil
+        guard let png = sideBySide(shots).pngData() else { throw Trouble.noPicture }
+        try png.write(to: folder.appendingPathComponent(picture.name + (night ? ", at night" : "") + ".png"))
+    }
+
+    enum Trouble: Error { case noScreen, noPicture, noShared, badTime(String) }
+
+    /// The screen in front: a sheet's, when one's open.
+    private static func front(_ window: UIWindow) -> UIView {
+        var top = window.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        return top?.view ?? window
+    }
+
+    /// The biggest part of a screen that scrolls down.
+    private static func scroller(in view: UIView) -> UIScrollView? {
+        var best: UIScrollView?
+        var waiting = [view]
+        while !waiting.isEmpty {
+            let v = waiting.removeFirst()
+            if v.isHidden || v.alpha < 0.01 { continue }
+            if let s = v as? UIScrollView, s.bounds.width > 200, s.bounds.height > (best?.bounds.height ?? 0),
+               s.contentSize.height + s.adjustedContentInset.top + s.adjustedContentInset.bottom > s.bounds.height + 1 { best = s }
+            waiting.append(contentsOf: v.subviews)
+        }
+        return best
+    }
+
+    private static func photograph(_ window: UIWindow) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = true
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+    }
+
+    /// A long screen's photographs, down its length, left to right.
+    private static func sideBySide(_ shots: [UIImage]) -> UIImage {
+        guard shots.count > 1, let one = shots.first?.size else { return shots[0] }
+        let gap: CGFloat = 16
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = true
+        let size = CGSize(width: CGFloat(shots.count) * (one.width + gap) - gap, height: one.height)
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            for (n, shot) in shots.enumerated() { shot.draw(at: CGPoint(x: CGFloat(n) * (one.width + gap), y: 0)) }
+        }
+    }
+}
+
+/// What a screen has around it: the saved answers for an API, the clock the picture was taken at, and who's signed in.
+@MainActor
+struct Room {
+    /// The project's own folder on the Mac that built this (a simulator reads the Mac's files).
+    static let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    let app: AppModel
+    let nav: Navigator
+    let member: MemberSession
+    private let comparing: Comparing
+    private let deliverTo: DeliverTo
+
+    init(_ picture: ScreenPicture) async throws {
+        guard let file = Bundle.main.url(forResource: "shared", withExtension: "json") else { throw Easel.Trouble.noShared }
+        guard let clock = ISO8601DateFormatter().date(from: picture.at) else { throw Easel.Trouble.badTime(picture.at) }
+        let shared = try Shared.load(Data(contentsOf: file))
+        let site = URL(string: "https://tyrebiter.invalid")!
+        let answers = SavedAnswers(folder: Self.project.appendingPathComponent("tests/fixtures/api"), files: SavedAnswers.usual.merging(picture.answers) { $1 })
+        let session = picture.member ? Tokens(access: "saved", refresh: "saved") : nil
+        let api = TyrebiterAPI(site: site, transport: answers, auth: Auth(store: MemoryTokenStore(session)))
+        app = AppModel(api: api, shared: shared, site: site, now: { clock })
+        nav = Navigator()
+        nav.site = site
+        member = MemberSession(api: api)
+        comparing = Comparing(store: nil)
+        deliverTo = DeliverTo(store: nil)
+        await member.start()
+    }
+
+    /// A saved answer, read as the screen reads it.
+    func answer(_ name: String) throws -> Data { try Data(contentsOf: Self.project.appendingPathComponent("tests/fixtures/api/\(name)")) }
+
+    func around(_ screen: AnyView) -> some View {
+        screen.environment(app).environment(nav).environment(member).environment(comparing).environment(deliverTo).tint(Palette.blue)
+    }
+}
+
+/// The API's saved answers in place of the network (tests/fixtures/api: the kit's tests and the Android app read them too).
+struct SavedAnswers: Transport {
+    let folder: URL
+    /// The file each address answers with, or the answer itself. Any other address, and anything but a read, isn't in the
+    /// picture.
+    let files: [String: String]
+
+    /// The ones that are the same in every picture.
+    static let usual = [
+        "/api/home": "home.json", "/api/lots/search": "search.json", "/api/lots/cards": "compare.json",
+        "/api/me": "me.json", "/api/watchlist": "watchlist.json", "/api/notifications": "notifications.json",
+        "/api/notify-settings": "notify-settings.json", "/api/balance": "balance.json", "/api/cards": "cards.json",
+        "/api/purchases": "purchases.json", "/api/recently-viewed": "recently-viewed.json", "/api/suggestions": "suggestions.json",
+        "/api/saved-searches": "saved-searches.json", "/api/seller/listings": "seller-listings.json",
+        "/api/seller/questions": "seller-questions.json", "/api/stores": "stores.json", "/api/stores/westside-trucks": "store.json",
+        "/api/members/wanda_wings": "member.json", "/api/chats": "chats.json", "/api/chats/9": "chat.json", "/api/partners": "partners.json",
+        "/api/legal/terms": "legal-terms.json", "/api/legal/help": "help.json",
+    ]
+
+    func send(_ request: APIRequest) async throws -> (Data, Int) {
+        guard request.method == "GET", let answer = files[request.url.path] else { return (Data(#"{"error":"That isn't in this picture."}"#.utf8), 404) }
+        if answer.hasPrefix("{") || answer.hasPrefix("[") { return (Data(answer.utf8), 200) }
+        return (try Data(contentsOf: folder.appendingPathComponent(answer)), 200)
+    }
+}
+
+/// A photograph for every address a screen asks for one at: the same made-up road each time, so nothing's fetched.
+final class SavedPhotos: URLProtocol, @unchecked Sendable {
+    private static let road: Data = {
+        let size = CGSize(width: 1280, height: 960)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let drawn = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let c = context.cgContext
+            let colours = [UIColor(red: 0.55, green: 0.72, blue: 0.86, alpha: 1).cgColor, UIColor(red: 0.93, green: 0.90, blue: 0.82, alpha: 1).cgColor]
+            if let sky = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colours as CFArray, locations: [0, 1]) {
+                c.drawLinearGradient(sky, start: .zero, end: CGPoint(x: 0, y: 560), options: [])
+            }
+            UIColor(red: 0.62, green: 0.53, blue: 0.36, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 560, width: 1280, height: 400))
+            UIColor(red: 0.27, green: 0.28, blue: 0.30, alpha: 1).setFill()
+            c.beginPath()
+            c.addLines(between: [CGPoint(x: 600, y: 560), CGPoint(x: 680, y: 560), CGPoint(x: 1120, y: 960), CGPoint(x: 160, y: 960)])
+            c.fillPath()
+        }
+        return drawn.jpegData(compressionQuality: 0.8) ?? Data()
+    }()
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let answer = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "image/jpeg"]) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Self.road)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}

@@ -1,0 +1,45 @@
+# The iPhone app's main screens, opened on a Mac's simulator on the API's saved answers and photographed in both looks
+# (ios/Pictures): to look at a change to how they look, and to know that each one opens. Run it by hand (Actions > iPhone
+# pictures > Run workflow), or push to the branch "ios-pictures"; the pictures are the run's artifact. It isn't part of
+# every pull request: a Mac's minutes cost ten times a Linux machine's once the repository is private.
+name: iPhone pictures
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Which simulator ("iPhone 17", or "iPad Pro 13-inch (M5)")
+        default: iPhone 17
+  push:
+    branches: [ios-pictures]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-pictures
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    name: Draw the iPhone app's screens
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Open each screen and photograph it
+        env:
+          DEVICE: ${{ inputs.device || 'iPhone 17' }}
+        run: ios/Pictures/draw.sh
+      - name: What stopped the app, if anything did
+        if: failure()
+        run: |
+          mkdir -p ios/build/pictures
+          find ~/Library/Logs/DiagnosticReports -name 'TyrebiterPictures*' -exec cp {} ios/build/pictures/ \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-pictures
+          path: ios/build/pictures
+          retention-days: 14

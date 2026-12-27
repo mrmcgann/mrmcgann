@@ -70,7 +70,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        UIAppFonts:
+        UIAppFonts: &fonts
           - PlusJakartaSans_400Regular.ttf
           - PlusJakartaSans_500Medium.ttf
           - PlusJakartaSans_600SemiBold.ttf
@@ -90,3 +90,36 @@ targets:
         # set by whoever signs: developer.apple.com > Membership (the same team as APPLE_TEAM_ID on the website)
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_STYLE: Automatic
+
+  # An app of its own, never shipped: it opens the main screens on a simulator, on the API's saved answers, and photographs
+  # each one (Pictures/draw.sh; the workflow "iPhone pictures"). Made from the app's own sources, all but its start.
+  TyrebiterPictures:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tyrebiter/Sources
+        excludes:
+          - TyrebiterApp.swift
+      - path: Tyrebiter/Resources
+      - path: Pictures
+        includes:
+          - "*.swift"
+    dependencies:
+      - package: TyrebiterKit
+      - package: Stripe
+        product: StripePaymentSheet
+    info:
+      path: Pictures/Info.plist
+      properties:
+        CFBundleDisplayName: Pictures
+        CFBundleDevelopmentRegion: en-AU
+        UILaunchScreen:
+          UIColorName: Page
+        UIAppFonts: *fonts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.pictures
+        PRODUCT_NAME: TyrebiterPictures
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
